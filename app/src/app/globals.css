@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent-color: #5b4fe9; /* overridden per-user from Settings > accentColor */
+  --surface-color: #ffffff;
+  --surface-muted: #f1effd;
+  --text-color: #1f2937;
+}
+
+[data-theme="dark"] {
+  --surface-color: #111827;
+  --surface-muted: #1f2937;
+  --text-color: #f3f4f6;
+}
+
+body {
+  background-color: var(--surface-color);
+  color: var(--text-color);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}

@@ -1,0 +1,20 @@
+# Local dev: plain HTTP on localhost.
+# Once deployed behind Tailscale, swap the addresses below for your
+# Tailscale MagicDNS name and Caddy will handle HTTPS automatically.
+
+:80 {
+	# Main dashboard app
+	handle /* {
+		reverse_proxy app:3000
+	}
+
+	# Vaultwarden, served under /vault
+	handle_path /vault* {
+		reverse_proxy vaultwarden:80
+	}
+
+	# ntfy, served under /notify
+	handle_path /notify* {
+		reverse_proxy ntfy:80
+	}
+}

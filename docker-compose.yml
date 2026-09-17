@@ -1,0 +1,121 @@
+version: "3.9"
+
+# Personal Dashboard - full self-hosted stack
+# All services are free/open-source, no paid tiers required.
+# Run locally now (docker compose up) - same file deploys to the Pi later unchanged.
+
+services:
+  # ---------------------------------------------------------------
+  # Database - all module data lives here
+  # ---------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: dashboard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dashboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-dashboard}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dashboard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------
+  # Main app - Next.js frontend + API routes
+  # ---------------------------------------------------------------
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: dashboard-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dashboard}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-dashboard}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme-generate-a-real-secret}
+      OLLAMA_URL: http://ollama:11434
+      VAULTWARDEN_URL: http://vaultwarden:80
+      STORAGE_LOCAL_PATH: /data/files
+    volumes:
+      - ./app:/app
+      - /app/node_modules
+      - ${LOCAL_STORAGE_PATH:-./storage}:/data/files
+    ports:
+      - "3000:3000"
+
+  # ---------------------------------------------------------------
+  # Local LLM for the Chatbot module (function-calling / save+search)
+  # ---------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dashboard-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    # After first `docker compose up`, pull the model once with:
+    #   docker exec -it dashboard-ollama ollama pull llama3.2:3b
+
+  # ---------------------------------------------------------------
+  # Password vault (self-hosted, Bitwarden-compatible)
+  # ---------------------------------------------------------------
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: dashboard-vaultwarden
+    restart: unless-stopped
+    environment:
+      WEBSOCKET_ENABLED: "true"
+      SIGNUPS_ALLOWED: "false" # accounts are created manually by Admin only
+    volumes:
+      - vaultwarden_data:/data
+    ports:
+      - "8080:80"
+
+  # ---------------------------------------------------------------
+  # Reverse proxy - single entry point, handles HTTPS later
+  # ---------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    container_name: dashboard-caddy
+    restart: unless-stopped
+    depends_on:
+      - app
+      - vaultwarden
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+
+  # ---------------------------------------------------------------
+  # Push notifications for Deadlines / Bills / Habits reminders
+  # ---------------------------------------------------------------
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    container_name: dashboard-ntfy
+    restart: unless-stopped
+    command: serve
+    volumes:
+      - ntfy_data:/var/lib/ntfy
+    ports:
+      - "8081:80"
+
+volumes:
+  postgres_data:
+  ollama_data:
+  vaultwarden_data:
+  caddy_data:
+  caddy_config:
+  ntfy_data:
