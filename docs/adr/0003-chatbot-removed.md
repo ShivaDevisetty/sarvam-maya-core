@@ -14,5 +14,5 @@ Remove the chatbot from the UI and code, along with its Ollama service, packages
 ## Consequences
 
 - The Pi memory budget falls from about 4.5 GB to about 1.7 GB (estimate).
-- The database schema was left alone on purpose: the `ChatMessage` model, `chat_messages` table and `CHATBOT` permission value still exist, unused, and the seed still sets a CHATBOT permission row. Removing them needs a migration and drops data, so it is a separate, deliberate step.
+- The database pieces were removed too, by migration `20260918000400_remove_chatbot`: the `ChatMessage` model and `chat_messages` table (2 test rows), the `CHATBOT` permission value, and the User1 CHATBOT permission row. The older migrations (`init`, `add_tasks`) still mention them because applied migrations are never edited.
 - If a chatbot returns, revisit prompt-injection and permission checks first (see ADR 0001).

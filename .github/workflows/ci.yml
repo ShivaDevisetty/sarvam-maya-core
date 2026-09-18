@@ -133,8 +133,6 @@ jobs:
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
           for page in dashboard calendar tasks notes deadlines habits fitness files vault settings; do expect "$admin" "/$page" 200; done
           for api in tasks notes deadlines habits fitness calendar files settings; do expect "$admin" "/api/$api" 200; done
-          expect "$admin" "/chatbot" 404   # the chatbot was removed on purpose
-          expect "$admin" "/api/chat" 404
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401

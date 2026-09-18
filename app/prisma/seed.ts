@@ -48,7 +48,6 @@ async function main() {
     { module: "HABITS", access: "NONE" },
     { module: "FAMILY", access: "READ_WRITE" },
     { module: "TRAVEL", access: "READ" },
-    { module: "CHATBOT", access: "READ_WRITE" },
     { module: "VAULT", access: "NONE" }, // Vault is never shared, ever
      { module: "SETTINGS", access: "READ_WRITE" },
   ];

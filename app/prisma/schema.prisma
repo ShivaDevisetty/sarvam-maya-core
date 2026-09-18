@@ -44,7 +44,6 @@ enum ModuleName {
   HABITS
   FAMILY
   TRAVEL
-  CHATBOT
   VAULT
   SETTINGS
 }
@@ -99,7 +98,6 @@ model User {
   habitLogs      HabitLog[]
   familyEvents   FamilyEvent[]
   trips          Trip[]
-  chatMessages   ChatMessage[]
 
   @@map("users")
 }
@@ -438,23 +436,6 @@ model Trip {
   shared    Boolean  @default(false)
 
   @@map("trips")
-}
-
-// =========================================================
-// Chatbot - conversation log + what it saved/searched
-// =========================================================
-
-model ChatMessage {
-  id           String   @id @default(cuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role         String   // "user" | "assistant"
-  content      String
-  toolCalled   String?  // e.g. "save_expense", "query_deadlines"
-  toolResult   String?
-  createdAt    DateTime @default(now())
-
-  @@map("chat_messages")
 }
 
 // Note: Vault itself is NOT modeled here - Vaultwarden (its own service +

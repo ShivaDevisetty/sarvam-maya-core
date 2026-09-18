@@ -18,5 +18,5 @@ Vault data lives only in Vaultwarden. The dashboard's `/vault` page is a cockpit
 ## Consequences
 
 - Vault is Admin-only by default (seed permissions).
-- No other feature can read credentials, which keeps the blast radius small. (The chatbot that first motivated this was removed on 2026-09-18; the decision stands.)
+- No other feature can read credentials, which keeps the blast radius small.
 - Vault availability depends on the Vaultwarden container being up.
