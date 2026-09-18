@@ -64,6 +64,7 @@ Adapted from gstack: Think → Plan → Build → Review → Test → Ship. Scal
 - **Record decisions.** For lasting architectural choices (new service, schema shape, auth model, storage location), add a short ADR in `docs/adr/` using `docs/adr/0000-template.md`. Check existing ADRs before proposing something that contradicts one.
 - **Debug by hypothesis.** Reproduce, form a hypothesis, test it, then fix the root cause. Use `/investigate`.
 - **Review before shipping.** Use `/module-audit` on any new or changed module or API route, and the built-in `/code-review` for general bugs.
+- **CI:** `.github/workflows/ci.yml` runs on every push to `main` or `Raspberrypi-UI` and on pull requests (a fresh-database migrate and seed, a production build, and a smoke test of every page and API). When you add or rename a route, change seeded users or permissions, or change a script, update its smoke test in the same task.
 - **Ship deliberately.** Use `/ship`. Never commit, push, or open a PR unless asked.
 - **Be careful with destructive actions.** Confirm before `rm -rf`, `DROP`/`TRUNCATE`, `prisma migrate reset`, `docker compose down -v`, `git reset --hard`, or force-push. When debugging one module, don't edit files outside it.
 

@@ -1,0 +1,177 @@
+# CI for the personal dashboard. One file, two jobs, official GitHub actions only.
+#
+# When it runs: on a push to main or Raspberrypi-UI, on a pull request, or by hand
+# (Actions tab > CI > Run workflow). Docs-only changes are skipped. It never runs on
+# local commits, only after a push. Private repos use the free monthly minutes; a normal
+# run is a few minutes.
+#
+# What it proves, in the same order the Raspberry Pi will follow:
+#   1. the code type-checks and the Prisma schema is valid
+#   2. no secrets or build junk are tracked in git
+#   3. the Docker config is valid
+#   4. a FRESH database builds from the committed migrations (no laptop history)
+#   5. the app builds, starts, seeds, and every module page and API answers
+#   6. Admin and User1 permissions behave (User1 is blocked from Notes)
+#   7. every image the stack uses publishes an ARM64 build for the Pi
+#
+# Not covered on purpose: building the Docker image (the Pi's production Dockerfile is not
+# written yet) and running on real ARM hardware.
+
+name: CI
+
+on:
+  push:
+    branches: [main, Raspberrypi-UI]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  app:
+    name: Build, migrate and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    env:
+      # Throwaway values for this CI database only. Not real secrets.
+      DATABASE_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ci-only-throwaway-value
+      BASE: http://localhost:3000
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dashboard
+          POSTGRES_PASSWORD: dashboard
+          POSTGRES_DB: dashboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dashboard"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # matches node:20-alpine in app/Dockerfile
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies (from the lockfile)
+        run: npm ci --no-audit --no-fund
+
+      - name: Prisma schema is valid
+        run: |
+          npx prisma validate
+          npx prisma generate
+
+      - name: Type-check (strict, including unused code)
+        run: npx tsc --noEmit --noUnusedLocals --noUnusedParameters
+
+      - name: No secrets or build junk tracked in git
+        working-directory: .
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.env$|(^|/)\.env\.local$|(^|/)exit(\.pub)?$|id_(rsa|ed25519)|\.pem$|(^|/)node_modules/|(^|/)\.next/|\.stackdump$|\.tsbuildinfo$' || true)
+          if [ -n "$bad" ]; then
+            echo "These files must not be committed:"; echo "$bad"; exit 1
+          fi
+          echo "clean"
+
+      - name: Docker compose config is valid
+        working-directory: .
+        run: docker compose config --quiet
+
+      - name: Fresh database builds from the migrations, then seed
+        run: |
+          npx prisma migrate deploy
+          npx prisma db seed
+
+      - name: Production build
+        run: npm run build
+
+      - name: Start the app
+        run: |
+          nohup npx next start -p 3000 > "$GITHUB_WORKSPACE/app.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf "$BASE/login" > /dev/null && { echo "app is up after ${i}s"; exit 0; }
+            sleep 1
+          done
+          echo "app did not start"; cat "$GITHUB_WORKSPACE/app.log"; exit 1
+
+      - name: Smoke test as Admin and User1
+        run: |
+          fail=0
+          csrf() { curl -s -c "$1" "$BASE/api/auth/csrf" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).csrfToken"; }
+          login() { # $1 jar  $2 email  $3 password
+            curl -s -b "$1" -c "$1" -o /dev/null -w "%{http_code}" -X POST "$BASE/api/auth/callback/credentials" \
+              --data-urlencode "csrfToken=$(csrf "$1")" --data-urlencode "email=$2" --data-urlencode "password=$3" -d json=true
+          }
+          expect() { # $1 jar  $2 path  $3 expected status
+            got=$(curl -s -b "$1" -o /dev/null -w "%{http_code}" --max-time 60 "$BASE$2")
+            if [ "$got" = "$3" ]; then echo "ok    $2 -> $got"; else echo "FAIL  $2 -> $got (expected $3)"; fail=1; fi
+          }
+          admin=$(mktemp); user=$(mktemp)
+
+          echo "== Admin =="
+          [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
+          for page in dashboard calendar tasks notes deadlines habits fitness files vault settings; do expect "$admin" "/$page" 200; done
+          for api in tasks notes deadlines habits fitness calendar files settings; do expect "$admin" "/api/$api" 200; done
+          expect "$admin" "/chatbot" 404   # the chatbot was removed on purpose
+          expect "$admin" "/api/chat" 404
+
+          echo "== Signed out =="
+          expect /dev/null "/api/notes" 401
+
+          echo "== User1 (Admin has not enabled Notes or Fitness for User1) =="
+          [ "$(login "$user" user1@dashboard.local changeme-user1)" = "200" ] || { echo "FAIL user1 login"; fail=1; }
+          expect "$user" "/api/tasks" 200
+          expect "$user" "/api/notes" 403
+          expect "$user" "/api/fitness" 403
+
+          exit $fail
+
+      - name: App log (on failure)
+        if: failure()
+        run: cat "$GITHUB_WORKSPACE/app.log" || true
+
+  arm64-images:
+    name: Raspberry Pi (ARM64) image check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Docker Hub can rate-limit anonymous requests from shared runners, so a failure here
+    # warns instead of blocking. Look at the log when it goes red.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Every image in the stack publishes linux/arm64
+        run: |
+          images=$( { docker compose config --format json | node -e "const c=JSON.parse(require('fs').readFileSync(0,'utf8'));for(const s of Object.values(c.services)) if(s.image && !s.build) console.log(s.image)"; grep -E '^FROM' app/Dockerfile | awk '{print $2}'; } | sort -u )
+          fail=0
+          for img in $images; do
+            ok=no
+            for try in 1 2 3; do
+              if docker manifest inspect "$img" 2>/dev/null | grep -q '"architecture": "arm64"'; then ok=yes; break; fi
+              sleep 5
+            done
+            echo "$img -> arm64: $ok"
+            [ "$ok" = yes ] || fail=1
+          done
+          exit $fail

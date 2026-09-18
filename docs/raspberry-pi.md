@@ -11,7 +11,7 @@ Figures marked (measured) came from the laptop on 2026-09-18; (estimate) figures
 | State | Where it lives now | How it moves |
 |---|---|---|
 | Code, including the uncommitted work | Working tree (last commit is `1a487de`) | Commit everything first, then clone on the Pi |
-| Database (users, permissions, all modules) | Docker volume `pi-dashboard_postgres_data` (8.5 MB, measured) | On the Pi, let Prisma create the schema (`prisma migrate deploy`), then load the **data only** from a laptop `pg_dump --data-only` that excludes `_prisma_migrations`. See the checksum note below. |
+| Database (users, permissions, all modules) | Docker volume `pi-dashboard_postgres_data` (8.5 MB, measured) | On the Pi, let Prisma create the schema (`prisma migrate deploy`, now verified on an empty database), then load the **data only** from a laptop `pg_dump --data-only` that excludes `_prisma_migrations`. See the checksum note below. |
 | Uploaded files | `storage/` (1.2 MB, measured) | Copy the folder |
 | Vault (passwords) | Docker volume `vaultwarden_data` | Copy the volume, or export/import from Vaultwarden. Never through git. |
 | Secrets | `.env` (gitignored) | Recreate on the Pi with new values; don't copy the laptop's |
@@ -62,6 +62,9 @@ This is the first of several projects on the same Pi, so it must stay lean and m
 - **Native binaries exist for ARM64:** Next 15.5.25's compiler `@next/swc-linux-arm64-musl` is in the npm registry, and Prisma 5.22's query engine for `linux-musl-arm64-openssl-3.0.x` (and the glibc one) returns 200 on Prisma's servers. No npm package needs compiling from source.
 - **Case sensitivity:** all 71 local imports match the real file names exactly, so nothing relies on Windows ignoring upper/lower case (Linux does not).
 - **No Windows-only files** are tracked, and nothing in the compose file or Dockerfile pins an architecture or uses a Windows path. The laptop's `node_modules` holds Windows binaries and never moves (it is gitignored).
+- **Fresh database path (verified 2026-09-18, after two fixes).** An empty database now builds from the committed migrations with `prisma migrate deploy`, and the result has exactly the same schema as the laptop's (`prisma migrate diff`: no difference). `prisma db seed` then creates Admin and User1 with 18 permissions, and is safe to run again. Two bugs were fixed to get here: the `add_tasks` migration was dated before the `init` baseline it alters, so it ran too early on an empty database (renamed to `20260918000100_add_tasks`; the laptop database's history row was renamed to match), and the seed command crashed under ts-node with `Unknown file extension .ts` (fixed in `app/package.json` by forcing CommonJS).
+- **Production build (verified 2026-09-18).** `next build` succeeds (26 s in the container) and all module pages are server-rendered on demand. The Pi's production Dockerfile still has to be written.
+- **CI.** `.github/workflows/ci.yml` runs these same steps on every push to `main` or `Raspberrypi-UI` and on pull requests: type-check, Prisma validate, no tracked secrets, compose config, fresh migrate and seed, production build, a smoke test of every page and API as Admin and User1, and an ARM64 check of every image.
 - **Not verifiable without the Pi:** the first `prisma generate` and `next build` on the Pi itself, real memory in production mode, and real speed. Treat the first boot as the final test.
 
 ## 6. Day-of-migration order
