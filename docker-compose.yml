@@ -17,7 +17,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432" # loopback only: the database is never exposed to the network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dashboard}"]
       interval: 10s
@@ -40,29 +40,17 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-dashboard}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-dashboard}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme-generate-a-real-secret}
-      OLLAMA_URL: http://ollama:11434
+      APP_MODE: ${APP_MODE:-development}
       VAULTWARDEN_URL: http://vaultwarden:80
       STORAGE_LOCAL_PATH: /data/files
     volumes:
       - ./app:/app
       - app_node_modules:/app/node_modules
+      - app_next:/app/.next
       - ${LOCAL_STORAGE_PATH:-./storage}:/data/files
+    command: ["sh", "-c", "if [ \"$$APP_MODE\" = \"production\" ]; then npm run build && npm run start; else npm run dev; fi"]
     ports:
-      - "3000:3000"
-
-  # ---------------------------------------------------------------
-  # Local LLM for the Chatbot module (function-calling / save+search)
-  # ---------------------------------------------------------------
-  ollama:
-    image: ollama/ollama:latest
-    container_name: dashboard-ollama
-    restart: unless-stopped
-    volumes:
-      - ollama_data:/root/.ollama
-    ports:
-      - "11434:11434"
-    # After first `docker compose up`, pull the model once with:
-    #   docker exec -it dashboard-ollama ollama pull llama3.2:3b
+      - "${APP_HOST_PORT:-3000}:3000"
 
   # ---------------------------------------------------------------
   # Password vault (self-hosted, Bitwarden-compatible)
@@ -78,7 +66,7 @@ services:
     volumes:
       - vaultwarden_data:/data
     ports:
-      - "8080:80"
+      - "${VAULTWARDEN_HOST_PORT:-8080}:80"
 
   # ---------------------------------------------------------------
   # Reverse proxy - single entry point, handles HTTPS later
@@ -95,8 +83,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
       - "8443:8443"
 
   # ---------------------------------------------------------------
@@ -110,13 +98,13 @@ services:
     volumes:
       - ntfy_data:/var/lib/ntfy
     ports:
-      - "8081:80"
+      - "${NTFY_HOST_PORT:-8081}:80"
 
 volumes:
   postgres_data:
-  ollama_data:
   vaultwarden_data:
   caddy_data:
   caddy_config:
   ntfy_data:
   app_node_modules:
+  app_next:
