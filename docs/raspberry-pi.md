@@ -11,10 +11,12 @@ Figures marked (measured) came from the laptop on 2026-09-18; (estimate) figures
 | State | Where it lives now | How it moves |
 |---|---|---|
 | Code, including the uncommitted work | Working tree (last commit is `1a487de`) | Commit everything first, then clone on the Pi |
-| Database (users, permissions, all modules) | Docker volume `pi-dashboard_postgres_data` (8.5 MB, measured) | `pg_dump` on the laptop, restore on the Pi |
+| Database (users, permissions, all modules) | Docker volume `pi-dashboard_postgres_data` (8.5 MB, measured) | On the Pi, let Prisma create the schema (`prisma migrate deploy`), then load the **data only** from a laptop `pg_dump --data-only` that excludes `_prisma_migrations`. See the checksum note below. |
 | Uploaded files | `storage/` (1.2 MB, measured) | Copy the folder |
 | Vault (passwords) | Docker volume `vaultwarden_data` | Copy the volume, or export/import from Vaultwarden. Never through git. |
 | Secrets | `.env` (gitignored) | Recreate on the Pi with new values; don't copy the laptop's |
+
+**Migration checksum caveat (found 2026-09-18).** Git stores the migration files with LF line endings, but the laptop's Windows working folder has CRLF, and the laptop database recorded checksums from the CRLF files. For 3 of the 4 migrations (`add_tasks`, `add_profile_settings`, `extend_calendar_events`) that stored checksum does not match the LF file a Pi clone gets (verified by hashing both). Restoring a full laptop dump onto the Pi would carry those checksums, and Prisma can then report the migrations as modified after being applied. Avoid it by letting the Pi apply the migrations itself and restoring data only, as in the table above. Longer term, convert the laptop working files to LF (the `.gitattributes` rule does this on a fresh checkout) so both sides agree.
 
 ## 2. Known gaps before the Pi (not fixed yet, on purpose)
 
