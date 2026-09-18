@@ -8,13 +8,16 @@
 		reverse_proxy app:3000
 	}
 
-	# Vaultwarden, served under /vault
-	handle_path /vault* {
-		reverse_proxy vaultwarden:80
-	}
-
 	# ntfy, served under /notify
 	handle_path /notify* {
 		reverse_proxy ntfy:80
 	}
+}
+
+# Vaultwarden needs its own HTTPS origin - the web vault now refuses to run
+# over plain HTTP, even on localhost. Caddy generates a local self-signed
+# certificate automatically here.
+localhost:8443 {
+	tls internal
+	reverse_proxy vaultwarden:80
 }

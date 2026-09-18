@@ -1,5 +1,3 @@
-version: "3.9"
-
 # Personal Dashboard - full self-hosted stack
 # All services are free/open-source, no paid tiers required.
 # Run locally now (docker compose up) - same file deploys to the Pi later unchanged.
@@ -47,7 +45,7 @@ services:
       STORAGE_LOCAL_PATH: /data/files
     volumes:
       - ./app:/app
-      - /app/node_modules
+      - app_node_modules:/app/node_modules
       - ${LOCAL_STORAGE_PATH:-./storage}:/data/files
     ports:
       - "3000:3000"
@@ -75,7 +73,8 @@ services:
     restart: unless-stopped
     environment:
       WEBSOCKET_ENABLED: "true"
-      SIGNUPS_ALLOWED: "false" # accounts are created manually by Admin only
+      SIGNUPS_ALLOWED: "true"
+      DOMAIN: "https://localhost:8443"
     volumes:
       - vaultwarden_data:/data
     ports:
@@ -98,6 +97,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "8443:8443"
 
   # ---------------------------------------------------------------
   # Push notifications for Deadlines / Bills / Habits reminders
@@ -119,3 +119,4 @@ volumes:
   caddy_data:
   caddy_config:
   ntfy_data:
+  app_node_modules:
