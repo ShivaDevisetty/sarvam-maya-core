@@ -2,7 +2,7 @@
 
 Self-hosted personal dashboard: Fitness, Calendar, Deadlines, Notes, Files,
 Visa Tracker, Money (Finance/Banking/Subscriptions/Bills), Habits, Family,
-Travel, Chatbot (local LLM), Vault. Built to run on a laptop now, deploy to
+Travel, Vault. Built to run on a laptop now, deploy to
 a Raspberry Pi 5 (8GB) unchanged later.
 
 Two accounts: **Admin** (full frontend + backend access) and **User1**
@@ -10,7 +10,7 @@ Two accounts: **Admin** (full frontend + backend access) and **User1**
 
 ## Stack
 Next.js + TypeScript + Tailwind, PostgreSQL + Prisma, NextAuth (credentials),
-Ollama (local LLM), Vaultwarden (password vault), Caddy (reverse proxy),
+Vaultwarden (password vault), Caddy (reverse proxy),
 ntfy (notifications), Docker Compose. Everything free, no paid tiers.
 
 ## First-time setup
@@ -27,20 +27,19 @@ ntfy (notifications), Docker Compose. Everything free, no paid tiers.
    docker compose up -d
    ```
 
+  The default `APP_MODE=development` runs Next.js with hot reload. For a
+  faster optimized runtime on the Raspberry Pi, set `APP_MODE=production`
+  in `.env` and run `docker compose up -d --force-recreate`.
+
 3. Install dependencies and set up the database (first run only):
    ```
    cd app
    npm install
-   npx prisma migrate dev --name init
+  npx prisma migrate deploy
    npx prisma db seed
    ```
 
-4. Pull the local LLM model (first run only):
-   ```
-   docker exec -it dashboard-ollama ollama pull llama3.2:3b
-   ```
-
-5. Open the app: `http://localhost:3000`
+4. Open the app: `http://localhost:3000`
    - Admin login: `admin@dashboard.local` / `changeme-admin`
    - User1 login: `user1@dashboard.local` / `changeme-user1`
 
@@ -49,33 +48,33 @@ ntfy (notifications), Docker Compose. Everything free, no paid tiers.
 ## What's already wired up
 
 - `docker-compose.yml` — full stack, same file for local dev and the Pi later
-- `prisma/schema.prisma` — every module's tables, `User` with `role`
+- `app/prisma/schema.prisma` — every module's tables, `User` with `role`
   (ADMIN/USER), `ModulePermission` for per-module access control
-- `prisma/seed.ts` — creates Admin + User1 with sensible default
-  permissions (Vault and Settings always Admin-only; Family and Calendar
-  default to shared with User1)
-- `src/lib/auth.ts` — NextAuth config + `canAccessModule()` helper used to
+- `app/prisma/seed.ts` — creates Admin + User1 with sensible default
+  permissions (Vault remains Admin-only; Settings is available for each
+  user's own preferences; Family and Calendar default to shared with User1)
+- `app/src/lib/auth.ts` — NextAuth config + `canAccessModule()` helper used to
   gate every API route and page by role/permission
-- `src/components/Sidebar.tsx` — the confirmed nav structure, already
+- `app/src/components/Sidebar.tsx` — the confirmed nav structure, already
   role-aware (Admin sees everything, User1 sees only permitted modules)
-- Tailwind theme variables in `globals.css` for per-user accent
+- Tailwind theme variables in `app/src/app/globals.css` for per-user accent
   color/light-dark theme from Settings > Appearance
 
-## What's not built yet (next steps, module by module)
+## Current modules
 
-Each module needs: an API route (list/create/update/delete, checking
-`canAccessModule`), a page under `src/app/(dashboard)/<module>/`, and a
-form/list UI. Build Dashboard + one or two core modules first (Fitness,
-Notes) to prove the pattern, then repeat for the rest.
+Dashboard, Fitness, Calendar, To Do, Notes, Deadlines, Habits, Files,
+Settings, and Vault cockpit are implemented. Calendar recurrence,
+local file storage, and per-user permissions are wired
+through the existing Prisma and NextAuth patterns.
 
 Vault itself is **not** in this schema or database — it's entirely inside
-Vaultwarden, accessed via its own web UI (proxied at `/vault` through
-Caddy) or a Bitwarden-compatible client. The dashboard's "Vault" sidebar
-item should deep-link there rather than reimplement password storage.
+Vaultwarden, accessed through the dashboard's `/vault` cockpit and its secure
+web vault at `https://localhost:8443`, or through a Bitwarden-compatible client.
+Password storage is never reimplemented in dashboard Prisma.
 
 ## Deploying to the Raspberry Pi later
 
-No code changes needed. On the Pi: install Docker, copy this repo,
+Read `docs/raspberry-pi.md` first: it tracks what must be moved and fixed before the Pi is ready. On the Pi: install Docker, copy this repo,
 `cp .env.example .env` with real values, `docker compose up -d`, then run
 the same `npm install` / `prisma migrate` / `prisma db seed` steps once
 inside the `app` container.

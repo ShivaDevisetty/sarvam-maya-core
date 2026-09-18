@@ -1,0 +1,5 @@
+# Keep LF in the repo so files behave the same on Windows and on the Raspberry Pi (Linux).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

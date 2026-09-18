@@ -22,3 +22,6 @@ storage/*
 # Local SSH/key material
 exit
 exit.pub
+
+# TypeScript incremental build cache
+*.tsbuildinfo

@@ -1,0 +1,115 @@
+# Personal Dashboard
+
+Self-hosted dashboard (Next.js App Router + TypeScript + Tailwind, PostgreSQL + Prisma, NextAuth, Vaultwarden, Caddy, Docker Compose). Runs on a laptop now and deploys unchanged to a Raspberry Pi 5 (8GB). Application code lives in `app/`. See `README.md` for setup.
+
+Bias toward caution over speed. For trivial tasks, use judgment.
+
+## Target Platform: Raspberry Pi 5 (8 GB, ARM64)
+
+The Pi is the final home for this app. It isn't ready yet, so development happens on a Windows laptop (amd64, Docker Desktop). Everything built now must migrate to the Pi cleanly. Before adding or changing anything, ask "will this run well on the Pi?".
+
+- **Memory budget:** about 1.7 GB on the Pi (OS ~0.7, app in production ~1; estimate) out of 8 GB, so there is real headroom. Still say what a new always-on service or model would cost in RAM.
+- **Shared Pi:** other projects will run on the same Pi, so keep this project's footprint small and never rely on a fixed host port. Publish ports through `.env` variables with defaults, keep unique container/volume names, and never bind a database to all interfaces.
+- **ARM64:** new Docker images and npm packages with native code must have linux/arm64 builds. Check (`docker manifest inspect`) before adding.
+- **No laptop assumptions:** no hard-coded `localhost` URLs, Windows paths, or ports published to the whole network. Config goes through `.env`. Known exception: the Vault page's URL is a placeholder until the user points it at the other machine that will hold the vault.
+- **Keep it in sync:** any change to services, env vars, ports, volumes, or data locations must also be reflected in `docs/raspberry-pi.md` (the migration checklist) in the same task.
+- **State outside git** (Postgres data, `storage/` files, the Vaultwarden vault, `.env`) does not move with `git clone`; the checklist tracks how each one migrates.
+- Don't build Pi deployment config early unless asked. The checklist records it as pending.
+
+## 1. Think Before Coding
+
+Don't assume. Don't hide confusion. Surface tradeoffs.
+
+- Inspect the owning file, API route, schema model, or failing behavior before editing.
+- State assumptions and the cheapest check that could disprove them.
+- If a request has materially different interpretations, ask. Don't silently pick a large architectural direction.
+- Prefer existing patterns over a new framework, service, storage layer, or abstraction.
+
+## 2. Simplicity First
+
+Minimum code that solves the problem. Nothing speculative.
+
+- No unrequested features, abstractions, dependencies, or config.
+- Reuse existing Tailwind, Framer Motion, lucide-react, Prisma, and NextAuth patterns.
+- Keep the Pi deployment practical: local/self-hosted services only, no paid or cloud-only dependencies.
+- If 200 lines could be 50, rewrite it.
+
+## 3. Surgical Changes
+
+Touch only what you must. Clean up only your own mess.
+
+- Don't modify unrelated files, APIs, schemas, permissions, or auth behavior.
+- The worktree often has uncommitted work. Preserve it; never revert or reformat what you didn't change.
+- Match surrounding style. No drive-by formatting or refactors.
+- Remove only imports/code made unused by your change. Mention unrelated dead code rather than deleting it.
+
+## 4. Goal-Driven Execution
+
+Define success criteria. Loop until verified.
+
+- State a concrete success condition before editing, then run the narrowest check right after the first substantive edit.
+- TypeScript/React: check diagnostics, then `npm run build` from `app/` when practical.
+- Prisma: `npx prisma validate` and `npx prisma generate`. Create migrations only when the task requires a schema change.
+- Docker: `docker compose config`, then verify the affected service or route after restart.
+- Report failures honestly, including pre-existing failures and environment limits. Never claim a check passed that you didn't run.
+
+## Sprint Workflow
+
+Adapted from gstack: Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the task; a typo fix skips straight to Build.
+
+- **Search before building.** Look for an existing module, component, route, or Prisma model that already does most of it. Extend it rather than adding a parallel one.
+- **Plan non-trivial work first** (new module, schema change, auth/permission change, anything touching more than ~3 files). Write down the scope, data flow, edge cases, and how you'll verify it. Use `/plan-review`.
+- **Pick a scope mode** for planning and stay in it: *Expand* (build the bigger version), *Hold* (exactly the request), *Reduce* (cut to the minimum useful slice). Default is Hold.
+- **Gate each phase.** Don't move on until the previous phase's exit check passes: plan approved → it builds → validation passes → audit clean (for modules/API routes) → then ship.
+- **Record decisions.** For lasting architectural choices (new service, schema shape, auth model, storage location), add a short ADR in `docs/adr/` using `docs/adr/0000-template.md`. Check existing ADRs before proposing something that contradicts one.
+- **Debug by hypothesis.** Reproduce, form a hypothesis, test it, then fix the root cause. Use `/investigate`.
+- **Review before shipping.** Use `/module-audit` on any new or changed module or API route, and the built-in `/code-review` for general bugs.
+- **Ship deliberately.** Use `/ship`. Never commit, push, or open a PR unless asked.
+- **Be careful with destructive actions.** Confirm before `rm -rf`, `DROP`/`TRUNCATE`, `prisma migrate reset`, `docker compose down -v`, `git reset --hard`, or force-push. When debugging one module, don't edit files outside it.
+
+## Project Rules
+
+**Security (non-negotiable)**
+- API routes must call `getServerSession(authOptions)` and enforce `canAccessModule` (from `app/src/lib/auth.ts`) before any DB access.
+- Scope user-owned records to the authenticated user's ID.
+- Vault data lives only in Vaultwarden. Never add it to Prisma models.
+- Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, or `storage/` data.
+
+**Structure**
+- Pages: `app/src/app/(dashboard)/<module>/`. APIs: `app/src/app/api/<module>/`. Keep the routing structure and sidebar permission behavior.
+- Use the Prisma singleton at `app/src/lib/prisma.ts`.
+- Write actions: validate input explicitly, enforce write permission, scope ownership, and record an activity log where the module already does.
+
+**UI**
+- Use theme tokens (`bg-accent`, `bg-surface`, `bg-surface-muted`, `rounded-card`, pastel tints) and shared variants from `app/src/lib/motion.ts`.
+- Keep SSR output deterministic: no locale- or time-dependent rendering in client components unless a stable locale/time zone is set or it renders after mount.
+
+## UI Design Direction
+
+Adapted from taste-skill and impeccable. These dials are defaults for new or changed UI; change them here when you want a different feel.
+
+- `DESIGN_VARIANCE: 3/10` Consistent, predictable layouts that match the existing modules. No experimental asymmetry.
+- `MOTION_INTENSITY: 3/10` Subtle hover and enter/exit transitions using `app/src/lib/motion.ts`. No scroll-driven or magnetic effects.
+- `VISUAL_DENSITY: 6/10` Dashboard-level density: show the useful information without crowding.
+
+Rules for any UI you write or change:
+- Don't use gray text on colored backgrounds; use a darker or lighter shade of the background color.
+- Don't use pure black or pure gray. Tint neutrals toward the theme.
+- Don't wrap everything in cards or nest cards inside cards.
+- Don't use bounce or elastic easing.
+- Reuse the existing tokens and components (`components/ui/`, theme variables) before inventing new styles.
+- `backdrop-filter` blur runs on the viewing device (a phone, or the Pi only if it drives a kiosk display), not on the Pi server. Fine for a few surfaces; don't stack many blurred layers on one screen.
+- Don't add a font, animation library, or UI dependency for looks alone. Changing the global font is the user's call, not a drive-by edit.
+
+Visual style: **Gooey + Morph + Liquid Glass**. The sidebar is the reference implementation (`components/Sidebar.tsx`, `.sb-glass` in `globals.css`): tinted translucent glass with a saturated blur and specular edge highlights, a morphing active pill (shared `layoutId` spring plus the SVG goo filter), and smooth width/expand morphs. Its colors are the `--sb-*` variables in `globals.css`; recolor the sidebar there. Apply the same style to other surfaces only when asked, so the app doesn't get restyled piecemeal. This style overrides the "no bounce" rule only for the sidebar pill, and its spring is nearly critically damped.
+
+Use `/design-review` to audit a page or component against these rules.
+
+## External Services
+
+Before adding an outside API or hosted service, read `docs/free-resources.md`. Prefer what's already self-hosted here (ntfy, Caddy, Vaultwarden). Any external API must be free, need no key where possible, and be called from the server, never with Vault data or another person's private data in the request. Don't add a paid or key-gated service without asking.
+
+## Working Style
+
+- Keep diffs reviewable. Comments only where the code is otherwise hard to follow.
+- Finish implementation, focused validation, and runtime verification in the same task when feasible.
