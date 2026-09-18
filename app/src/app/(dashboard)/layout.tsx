@@ -22,7 +22,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="flex">
-      <Sidebar role={role} allowedModules={allowedModules as any} />
+      <Sidebar role={role} allowedModules={allowedModules as any} userName={session.user.name} />
       <main className="flex-1 overflow-y-auto">{children}</main>
     </div>
   );

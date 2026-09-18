@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { Dumbbell, Plus, Search } from "lucide-react";
+import { Activity, Dumbbell, Moon, Search } from "lucide-react";
 import { cardHover, formSlide, listContainer, listItem, pageEnter } from "@/lib/motion";
+import { Card } from "@/components/ui/Card";
+import { FilterPills } from "@/components/ui/FilterPills";
+import { IconChip } from "@/components/ui/IconChip";
+import { StatTile } from "@/components/ui/StatTile";
 
 type Exercise = {
   name: string;
@@ -107,11 +111,13 @@ export default function FitnessPage() {
   );
 
   return (
-    <motion.div {...pageEnter} className="flex flex-col gap-6 p-8">
+    <motion.div {...pageEnter} className="flex flex-col gap-6 p-5 sm:p-8">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Fitness</h1>
+        <div className="flex items-center gap-3">
+          <IconChip icon={Dumbbell} tint="mint" size={20} />
+          <div><h1 className="text-3xl font-bold">Fitness</h1>
           <p className="text-sm text-gray-500">Weight, workouts, calories and sleep, tracked over time.</p>
+          </div>
         </div>
         <button
           onClick={() => setShowExercises((v) => !v)}
@@ -122,8 +128,10 @@ export default function FitnessPage() {
         </button>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-3"><StatTile tint="mint" icon={<IconChip icon={Activity} tint="mint" size={16} />} label="Workouts logged" value={entries.filter((entry) => entry.workoutDone).length} sublabel="recent entries" /><StatTile tint="yellow" icon={<IconChip icon={Dumbbell} tint="yellow" size={16} />} label="Latest weight" value={entries[0]?.weightKg ? `${entries[0].weightKg} kg` : "--"} sublabel="body check-in" /><StatTile tint="lilac" icon={<IconChip icon={Moon} tint="lilac" size={16} />} label="Latest sleep" value={entries[0]?.sleepHours ? `${entries[0].sleepHours}h` : "--"} sublabel="last logged" /></div>
+
       {showExercises && (
-        <motion.section initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="rounded-card border border-surface-muted bg-surface p-5">
+        <motion.section initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="rounded-card bg-tint-mint p-6 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
           <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-semibold">Exercise library</h2>
@@ -134,9 +142,7 @@ export default function FitnessPage() {
               <input value={exerciseQuery} onChange={(event) => setExerciseQuery(event.target.value)} placeholder="Search exercises" className="w-full bg-transparent outline-none sm:w-44" />
             </label>
           </div>
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-            {muscles.map((muscle) => <button key={muscle} onClick={() => setMuscleFilter(muscle)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs ${muscleFilter === muscle ? "bg-accent text-white" : "bg-surface-muted text-gray-500 hover:text-accent"}`}>{muscle}</button>)}
-          </div>
+          <FilterPills options={muscles.map((muscle) => ({ value: muscle, label: muscle }))} value={muscleFilter} onChange={setMuscleFilter} />
           <motion.div variants={listContainer} initial="initial" animate="animate" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {filteredExercises.map((exercise) => <motion.button key={exercise.name} variants={listItem} {...cardHover} onClick={() => { setSelectedExercise(exercise); setShowForm(true); }} className="rounded-card border border-surface-muted p-3 text-left hover:border-accent hover:bg-surface-muted">
               <p className="text-sm font-medium">{exercise.name}</p>
@@ -182,7 +188,7 @@ export default function FitnessPage() {
       </AnimatePresence>
 
       {chartData.length > 1 && (
-        <div className="rounded-card border border-surface-muted bg-surface p-6">
+        <Card tint="yellow">
           <h2 className="mb-4 text-sm font-semibold text-gray-500">Weight trend</h2>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={chartData}>
@@ -192,10 +198,10 @@ export default function FitnessPage() {
               <Line type="monotone" dataKey="weight" stroke="var(--accent-color)" strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </Card>
       )}
 
-      <div className="rounded-card border border-surface-muted bg-surface">
+      <Card tint="mint" padding="compact">
         <div className="border-b border-surface-muted px-6 py-3 text-sm font-semibold text-gray-500">Recent entries</div>
         {loading ? (
           <div className="p-6 text-sm text-gray-500">Loading…</div>
@@ -227,7 +233,7 @@ export default function FitnessPage() {
             </tbody>
           </motion.table>
         )}
-      </div>
+      </Card>
     </motion.div>
   );
 }

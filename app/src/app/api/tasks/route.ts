@@ -3,12 +3,12 @@ import { NextResponse } from "next/server";
 import { authOptions, canAccessModule } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-async function getUser() {
+async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
 
   const user = session.user as typeof session.user & { id: string; role: "ADMIN" | "USER" };
-  const allowed = await canAccessModule(user.id, user.role, "TASKS");
+  const allowed = await canAccessModule(user.id, user.role, "TASKS", needsWrite);
   return allowed ? user : null;
 }
 
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = await getUser();
+  const user = await getUser(true);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const user = await getUser();
+  const user = await getUser(true);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
@@ -82,7 +82,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const user = await getUser();
+  const user = await getUser(true);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(request.url);

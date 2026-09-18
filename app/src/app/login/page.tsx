@@ -31,9 +31,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#eef3fa]">
-      <div className="m-5 w-full max-w-[380px] rounded-[40px] border-[5px] border-white bg-gradient-to-b from-white to-[#f4f7fb] p-8 shadow-[0_30px_30px_-20px_rgba(133,189,215,0.88)]">
-        <h1 className="text-center text-3xl font-black text-[#1089d3]">
+    <div className="flex min-h-screen items-center justify-center bg-transparent px-4">
+      <div className="m-5 w-full max-w-[380px] rounded-[32px] border border-white/80 bg-white/55 p-8 shadow-[0_30px_80px_rgba(75,73,140,0.18)] backdrop-blur-2xl">
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-[22px] bg-accent text-white shadow-lg shadow-accent/25">
+          <span className="text-xl font-black">P</span>
+        </div>
+        <h1 className="text-center text-3xl font-black text-gray-900">
           Sign In
         </h1>
 
@@ -44,7 +47,7 @@ export default function LoginPage() {
             type="email"
             placeholder="E-mail"
             autoComplete="email"
-            className="mt-4 rounded-[20px] border-2 border-transparent bg-white px-5 py-4 text-sm shadow-[#cff0ff_0px_10px_10px_-5px] outline-none placeholder:text-gray-400 focus:border-[#12b1d1]"
+            className="mt-4 rounded-[20px] border border-white/80 bg-white/65 px-5 py-4 text-sm shadow-inner shadow-white/80 outline-none placeholder:text-gray-400 focus:border-accent focus:bg-white"
           />
           <input
             required
@@ -52,15 +55,15 @@ export default function LoginPage() {
             type="password"
             placeholder="Password"
             autoComplete="current-password"
-            className="mt-4 rounded-[20px] border-2 border-transparent bg-white px-5 py-4 text-sm shadow-[#cff0ff_0px_10px_10px_-5px] outline-none placeholder:text-gray-400 focus:border-[#12b1d1]"
+            className="mt-4 rounded-[20px] border border-white/80 bg-white/65 px-5 py-4 text-sm shadow-inner shadow-white/80 outline-none placeholder:text-gray-400 focus:border-accent focus:bg-white"
           />
 
           <span className="ml-2 mt-2 block">
-            <span className="text-[11px] text-[#09f]">Forgot Password?</span>
+            <span className="text-[11px] text-accent">Forgot Password?</span>
           </span>
 
           {error && (
-            <p role="alert" className="mt-3 text-center text-sm text-red-500">
+            <p role="alert" className="mt-3 text-center text-sm text-red-700">
               {error}
             </p>
           )}
@@ -68,7 +71,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mx-auto my-5 block w-full rounded-[20px] bg-gradient-to-r from-[#1089d3] to-[#12b1d1] py-4 font-bold text-white shadow-[rgba(133,189,215,0.88)_0px_20px_10px_-15px] transition-transform duration-200 ease-in-out hover:scale-[1.03] active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mx-auto my-5 block w-full rounded-[20px] bg-accent py-4 font-bold text-white shadow-lg shadow-accent/25 hover:-translate-y-0.5 hover:shadow-accent/35 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>

@@ -138,7 +138,7 @@ function TaskRow({ task, onUpdate, onDelete }: { task: Task; onUpdate: (id: stri
       {task.dueDate && <p className="mt-2 flex items-center gap-1 text-xs text-gray-500"><CalendarDays size={13} />{new Date(task.dueDate).toLocaleDateString()}</p>}
     </div>
     <button aria-label={task.important ? "Remove importance" : "Mark important"} onClick={() => onUpdate(task.id, { important: !task.important })} className={`mt-0.5 shrink-0 ${task.important ? "text-amber-500" : "text-gray-300 hover:text-amber-500"}`}><Star size={17} fill={task.important ? "currentColor" : "none"} /></button>
-    <button aria-label="Delete task" onClick={() => onDelete(task.id)} className="mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity hover:text-red-500 group-hover:opacity-100"><Trash2 size={16} /></button>
+    <button aria-label="Delete task" onClick={() => onDelete(task.id)} className="mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity hover:text-red-700 group-hover:opacity-100"><Trash2 size={16} /></button>
   </motion.div>;
 }
 

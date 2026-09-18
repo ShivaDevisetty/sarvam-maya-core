@@ -50,15 +50,23 @@ async function main() {
     { module: "TRAVEL", access: "READ" },
     { module: "CHATBOT", access: "READ_WRITE" },
     { module: "VAULT", access: "NONE" }, // Vault is never shared, ever
-    { module: "SETTINGS", access: "NONE" }, // Admin-only, always
+     { module: "SETTINGS", access: "READ_WRITE" },
   ];
 
   for (const perm of defaultPermissions) {
     await prisma.modulePermission.upsert({
       where: { userId_module: { userId: user1.id, module: perm.module as any } },
-      update: {},
+      update: { access: perm.access },
       create: { userId: user1.id, module: perm.module as any, access: perm.access },
     });
+  }
+
+  if (await prisma.calendarEvent.count({ where: { userId: admin.id } }) === 0) {
+    await prisma.calendarEvent.createMany({ data: [
+      { userId: admin.id, title: "Amma's birthday", startsAt: new Date("2026-09-29T18:00:00"), endsAt: new Date("2026-09-29T20:00:00"), notes: "Family dinner and cake", color: "peach", icon: "cake", category: "Family", source: "calendar", participants: ["Amma", "Admin"] },
+      { userId: admin.id, title: "Morning walk", startsAt: new Date("2026-09-22T07:00:00"), endsAt: new Date("2026-09-22T07:45:00"), color: "mint", icon: "activity", repeatRule: "weekly", category: "Health", source: "calendar", reminderEnabled: true },
+      { userId: admin.id, title: "Project review", startsAt: new Date("2026-09-24T15:00:00"), endsAt: new Date("2026-09-24T16:00:00"), color: "periwinkle", icon: "briefcase", category: "Work", source: "calendar", participants: ["Admin", "Team"] },
+    ] });
   }
 
   console.log("Seeded:", { admin: admin.email, user1: user1.email });

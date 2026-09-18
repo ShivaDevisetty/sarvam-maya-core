@@ -54,6 +54,9 @@ model User {
   name          String
   email         String   @unique
   passwordHash  String
+  phoneNumber   String?
+  profilePhotoUrl String?
+  nickname      String?
   role          Role     @default(USER)
   createdById   String? // set for User1, pointing at Admin's id
   createdBy     User?    @relation("CreatedUsers", fields: [createdById], references: [id])
@@ -191,6 +194,14 @@ model CalendarEvent {
   endsAt    DateTime?
   location  String?
   notes     String?
+  color     String   @default("lavender")
+  icon      String   @default("calendar")
+  allDay    Boolean  @default(false)
+  repeatRule String   @default("none")
+  participants String[] @default([])
+  reminderEnabled Boolean @default(false)
+  category  String?
+  source    String   @default("calendar")
   shared    Boolean  @default(false) // Admin can toggle Calendar sharing
   createdAt DateTime @default(now())
 

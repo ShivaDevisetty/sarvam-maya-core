@@ -1,9 +1,7 @@
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-
-const prisma = new PrismaClient();
+import { prisma } from "@/lib/prisma";
 
 // Only Admin can create User1's account (see /admin/users route, to be built).
 // SIGNUPS_ALLOWED is off everywhere - no public registration anywhere in this app.
