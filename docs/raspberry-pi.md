@@ -65,6 +65,7 @@ This is the first of several projects on the same Pi, so it must stay lean and m
 ## 6. Day-of-migration order
 
 1. Commit and push all work. Re-check this file against `docker-compose.yml` and `.env.example`.
+   The first version is tag `v1.0.0` on branch `Raspberrypi-UI`; clone that (`git clone --branch Raspberrypi-UI ...`, or `git checkout v1.0.0`) so the Pi runs exactly what was tested.
 2. Prepare the Pi: OS, Docker, SSD, cooling.
 3. Clone, create a fresh `.env` with new secrets.
 4. Bring the stack up, restore the database and files, move the vault.
