@@ -131,8 +131,8 @@ jobs:
 
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
-          for page in dashboard calendar tasks notes deadlines habits fitness files vault settings; do expect "$admin" "/$page" 200; done
-          for api in tasks notes deadlines habits fitness calendar files settings; do expect "$admin" "/api/$api" 200; done
+          for page in dashboard calendar tasks notes deadlines habits fitness files identity vault settings; do expect "$admin" "/$page" 200; done
+          for api in tasks notes deadlines habits fitness fitness/dexa fitness/diet calendar files identity settings; do expect "$admin" "/api/$api" 200; done
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401
@@ -142,6 +142,7 @@ jobs:
           expect "$user" "/api/tasks" 200
           expect "$user" "/api/notes" 403
           expect "$user" "/api/fitness" 403
+          expect "$user" "/api/identity" 403
 
           exit $fail
 

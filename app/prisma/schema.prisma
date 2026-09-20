@@ -36,6 +36,7 @@ enum ModuleName {
   TASKS
   NOTES
   FILES
+  IDENTITY
   VISA_TRACKER
   FINANCE
   BANKING
@@ -98,6 +99,9 @@ model User {
   habitLogs      HabitLog[]
   familyEvents   FamilyEvent[]
   trips          Trip[]
+  identityRecords IdentityRecord[]
+  dexaScans      DexaScan[]
+  dietPlan       DietPlan?
 
   @@map("users")
 }
@@ -177,6 +181,85 @@ model FitnessEntry {
   createdAt   DateTime @default(now())
 
   @@map("fitness_entries")
+}
+
+// DEXA body-composition scans: the fields a standard DEXA report carries. Values are entered by hand.
+model DexaScan {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scanDate           DateTime
+  facility           String?
+  scannerModel       String?
+  heightCm           Float?
+  weightKg           Float?
+  bodyFatPct         Float?
+  totalMassKg        Float?
+  fatMassKg          Float?
+  leanMassKg         Float?
+  boneMineralContentKg Float?
+  boneMineralDensity Float?   // g/cm2
+  tScore             Float?
+  zScore             Float?
+  visceralFatMassKg  Float?
+  visceralFatAreaCm2 Float?
+  androidFatPct      Float?
+  gynoidFatPct       Float?
+  agRatio            Float?   // android / gynoid
+  fatMassIndex       Float?
+  fatFreeMassIndex   Float?
+  appendicularLeanMassIndex Float?
+  restingMetabolicRateKcal Int?
+  trunkFatPct        Float?
+  armsFatPct         Float?
+  legsFatPct         Float?
+  trunkLeanKg        Float?
+  armsLeanKg         Float?
+  legsLeanKg         Float?
+  notes              String?
+  createdAt          DateTime @default(now())
+
+  @@index([userId, scanDate])
+  @@map("dexa_scans")
+}
+
+// One diet plan per user; meals are ordered rows so the plan can be edited later without a schema change.
+model DietPlan {
+  id          String     @id @default(cuid())
+  userId      String     @unique
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  kcal        Int
+  proteinG    Int
+  carbsG      Int
+  fatG        Int
+  fiber       String?
+  water       String?
+  restDayNote String?
+  meals       DietMeal[]
+  updatedAt   DateTime   @updatedAt
+
+  @@map("diet_plans")
+}
+
+model DietMeal {
+  id             String   @id @default(cuid())
+  planId         String
+  plan           DietPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  sortOrder      Int
+  time           String
+  title          String
+  kcal           Int?
+  proteinG       Int?
+  carbsG         Int?
+  fatG           Int?
+  items          String[] @default([])
+  supplements    String[] @default([])
+  notes          String?
+  skipOnRestDays Boolean  @default(false)
+
+  @@index([planId, sortOrder])
+  @@map("diet_meals")
 }
 
 // =========================================================
@@ -309,6 +392,31 @@ model VisaRecord {
   createdAt   DateTime @default(now())
 
   @@map("visa_records")
+}
+
+// =========================================================
+// Identity & Legal (one row per document the user actually holds)
+// =========================================================
+
+model IdentityRecord {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identityType String    // "Passport", "PAN Card", or a custom value
+  isCustomType Boolean   @default(true)
+  idNumber     String?
+  issueDate    DateTime?
+  expiryDate   DateTime?
+  expiryKind   String    @default("date") // "date" | "never" | "na"; anything but "date" means expiryDate is null
+  status       String?   // "Active" | "Never expires" | "Expired"
+  notes        String?
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, identityType])
+  @@index([userId])
+  @@map("identity_records")
 }
 
 // =========================================================

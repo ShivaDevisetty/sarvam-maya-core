@@ -1,0 +1,163 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions, canAccessModule } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { EXPIRY_KINDS, IDENTITY_STATUSES } from "@/lib/identityTypes";
+
+async function getUser(needsWrite = false) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+
+  const userId = (session.user as any).id as string;
+  const role = (session.user as any).role;
+
+  const allowed = await canAccessModule(userId, role, "IDENTITY", needsWrite);
+  if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  return { userId };
+}
+
+const bad = (message: string) => NextResponse.json({ error: message }, { status: 400 });
+
+// Accepts "YYYY-MM-DD" (or a full ISO string); returns null for empty, undefined for invalid.
+function parseDate(value: unknown): Date | null | undefined {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "string") return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function trimOrNull(value: unknown) {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+// GET /api/identity - this user's saved rows plus previously used custom types (for the combobox)
+export async function GET() {
+  const auth = await getUser();
+  if (auth.error) return auth.error;
+
+  const records = await prisma.identityRecord.findMany({
+    where: { userId: auth.userId },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+
+  const customTypes = [...new Set(records.map((r) => r.identityType))];
+  return NextResponse.json({ records, customTypes });
+}
+
+// POST /api/identity - save the whole table: upsert filled rows, delete rows cleared to blank
+export async function POST(req: NextRequest) {
+  const auth = await getUser(true);
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+
+  const body = await req.json().catch(() => null);
+  if (!Array.isArray(body)) return bad("Expected an array of rows");
+
+  type Clean = { identityType: string; isCustomType: boolean; idNumber: string | null; issueDate: Date | null; expiryDate: Date | null; expiryKind: string; status: string | null; notes: string | null; sortOrder: number };
+  const rows: Clean[] = [];
+  const seen = new Set<string>();
+
+  for (let i = 0; i < body.length; i++) {
+    const row = body[i] ?? {};
+    const identityType = typeof row.identityType === "string" ? row.identityType.trim() : "";
+    if (!identityType) return bad(`Row ${i + 1}: Identity Type is required`);
+    const key = identityType.toLowerCase();
+    if (seen.has(key)) return bad(`Row ${i + 1}: "${identityType}" appears more than once`);
+    seen.add(key);
+
+    const idNumber = trimOrNull(row.idNumber);
+
+    const issueDate = parseDate(row.issueDate);
+    let expiryDate = parseDate(row.expiryDate);
+    if (issueDate === undefined) return bad(`${identityType}: Issue Date is not a valid date`);
+    if (expiryDate === undefined) return bad(`${identityType}: Expiry Date is not a valid date`);
+
+    const expiryKind = row.expiryKind ?? "date";
+    if (!EXPIRY_KINDS.includes(expiryKind)) return bad(`${identityType}: Expiry option must be one of ${EXPIRY_KINDS.join(", ")}`);
+    if (expiryKind !== "date" && expiryDate) return bad(`${identityType}: Expiry Date must be empty when the expiry option is not "date"`);
+    if (expiryKind !== "date") expiryDate = null;
+    if (issueDate && expiryDate && expiryDate < issueDate) return bad(`${identityType}: Expiry Date cannot be earlier than Issue Date`);
+
+    const status = trimOrNull(row.status);
+    if (status && !(IDENTITY_STATUSES as readonly string[]).includes(status)) return bad(`${identityType}: Status must be one of ${IDENTITY_STATUSES.join(", ")}`);
+
+    rows.push({ identityType, isCustomType: true, idNumber, issueDate, expiryDate, expiryKind, status, notes: trimOrNull(row.notes), sortOrder: Number.isInteger(row.sortOrder) ? row.sortOrder : i });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    for (const row of rows) {
+      const blank = !row.idNumber && !row.issueDate && !row.expiryDate && row.expiryKind === "date" && !row.status;
+      if (blank) {
+        await tx.identityRecord.deleteMany({ where: { userId, identityType: row.identityType } });
+        continue;
+      }
+      await tx.identityRecord.upsert({
+        where: { userId_identityType: { userId, identityType: row.identityType } },
+        update: { ...row },
+        create: { userId, ...row },
+      });
+    }
+  });
+
+  const records = await prisma.identityRecord.findMany({
+    where: { userId },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+  return NextResponse.json({ records });
+}
+
+// PATCH /api/identity - update one row's fields by id
+export async function PATCH(req: NextRequest) {
+  const auth = await getUser(true);
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body.id !== "string") return bad("id is required");
+
+  const existing = await prisma.identityRecord.findFirst({ where: { id: body.id, userId } });
+  if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const issueDate = "issueDate" in body ? parseDate(body.issueDate) : existing.issueDate;
+  let expiryDate = "expiryDate" in body ? parseDate(body.expiryDate) : existing.expiryDate;
+  if (issueDate === undefined) return bad(`${existing.identityType}: Issue Date is not a valid date`);
+  if (expiryDate === undefined) return bad(`${existing.identityType}: Expiry Date is not a valid date`);
+
+  const expiryKind = "expiryKind" in body ? body.expiryKind : existing.expiryKind;
+  if (!EXPIRY_KINDS.includes(expiryKind)) return bad(`${existing.identityType}: Expiry option must be one of ${EXPIRY_KINDS.join(", ")}`);
+  if (expiryKind !== "date") expiryDate = null;
+  if (issueDate && expiryDate && expiryDate < issueDate) return bad(`${existing.identityType}: Expiry Date cannot be earlier than Issue Date`);
+
+  const status = "status" in body ? trimOrNull(body.status) : existing.status;
+  if (status && !(IDENTITY_STATUSES as readonly string[]).includes(status)) return bad(`${existing.identityType}: Status must be one of ${IDENTITY_STATUSES.join(", ")}`);
+  const idNumber = "idNumber" in body ? trimOrNull(body.idNumber) : existing.idNumber;
+
+  const record = await prisma.identityRecord.update({
+    where: { id: existing.id },
+    data: {
+      issueDate,
+      expiryDate,
+      expiryKind,
+      status,
+      idNumber,
+      ...("notes" in body ? { notes: trimOrNull(body.notes) } : {}),
+    },
+  });
+  return NextResponse.json(record);
+}
+
+// DELETE /api/identity?id=... - remove one row
+export async function DELETE(req: NextRequest) {
+  const auth = await getUser(true);
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) return bad("id is required");
+
+  const existing = await prisma.identityRecord.findFirst({ where: { id, userId } });
+  if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  await prisma.identityRecord.delete({ where: { id: existing.id } });
+  return NextResponse.json({ ok: true });
+}

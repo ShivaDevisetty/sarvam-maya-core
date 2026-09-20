@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { seedDietPlan } from "./dietPlanData";
 
 const prisma = new PrismaClient();
 
@@ -40,6 +41,7 @@ async function main() {
     { module: "TASKS", access: "READ_WRITE" },
     { module: "NOTES", access: "NONE" },
     { module: "FILES", access: "NONE" },
+    { module: "IDENTITY", access: "NONE" },
     { module: "VISA_TRACKER", access: "NONE" },
     { module: "FINANCE", access: "NONE" },
     { module: "BANKING", access: "NONE" },
@@ -67,6 +69,8 @@ async function main() {
       { userId: admin.id, title: "Project review", startsAt: new Date("2026-09-24T15:00:00"), endsAt: new Date("2026-09-24T16:00:00"), color: "periwinkle", icon: "briefcase", category: "Work", source: "calendar", participants: ["Admin", "Team"] },
     ] });
   }
+
+  await seedDietPlan(prisma, admin.id);
 
   console.log("Seeded:", { admin: admin.email, user1: user1.email });
   console.log("Default passwords are placeholders - change them immediately after first login.");

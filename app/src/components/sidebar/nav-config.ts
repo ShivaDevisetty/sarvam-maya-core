@@ -5,7 +5,7 @@ import {
 
 // Modules Admin can toggle for User1: the lowercased ModuleName enum values in prisma/schema.prisma
 export type ModuleKey =
-  | "dashboard" | "fitness" | "calendar" | "deadlines" | "tasks" | "notes" | "files"
+  | "dashboard" | "fitness" | "calendar" | "deadlines" | "tasks" | "notes" | "files" | "identity"
   | "visa_tracker" | "finance" | "banking" | "subscriptions" | "bills"
   | "habits" | "family" | "travel" | "vault" | "settings";
 
@@ -33,7 +33,7 @@ export const NAV: NavNode[] = [
       { id: "tasks", label: "To-Do", route: "/tasks", permissionKey: "tasks" },
       { id: "notes", label: "Notes", route: "/notes", permissionKey: "notes" },
       { id: "files", label: "Files", route: "/files", permissionKey: "files" },
-      { id: "identity", label: "Identity & Legal", permissionKey: "visa_tracker", soon: true },
+      { id: "identity", label: "Identity & Legal", route: "/identity", permissionKey: "identity" },
     ],
   },
   {
