@@ -104,7 +104,7 @@ Rules for any UI you write or change:
 
 Visual style: **Gooey + Morph + Liquid Glass**. The sidebar is the reference implementation (`components/Sidebar.tsx`, `.sb-glass` in `globals.css`): tinted translucent glass with a saturated blur and specular edge highlights, a morphing active pill (shared `layoutId` spring plus the SVG goo filter), and smooth width/expand morphs. Its colors are the `--sb-*` variables in `globals.css`; recolor the sidebar there. Apply the same style to other surfaces only when asked, so the app doesn't get restyled piecemeal. This style overrides the "no bounce" rule only for the sidebar pill, and its spring is nearly critically damped.
 
-Use `/design-review` to audit a page or component against these rules.
+Use `/design-review` to audit a page or component against these rules. `/impeccable <command>` (audit, critique, polish, layout, ...) is installed too; when its "go bold" guidance conflicts with the dials or visual style above, the dials win. Its hooks are deliberately not enabled (they download and run a native binary), and `/impeccable init` and `document` would write `PRODUCT.md`/`DESIGN.md`, so don't run them without asking (a `DESIGN.md` already exists).
 
 ## External Services
 
@@ -112,6 +112,9 @@ Before adding an outside API or hosted service, read `docs/free-resources.md`. P
 
 ## Working Style
 
+- Always use Context7 (`resolve-library-id`, then `query-docs`) for library/API docs, setup, and config steps (Next.js 15, Prisma 5, NextAuth v4, Tailwind, Framer Motion, Docker images) without being asked. Don't use it for project business logic.
+
+- Use the `chrome-devtools` MCP (`.mcp.json`) to verify UI changes in a real browser against the dev app. It can read anything in the browser it drives, so never point it at the Vault (`:8443`) or a signed-in real account; log in with the seeded dev users only.
 - Keep diffs reviewable. Comments only where the code is otherwise hard to follow.
 - Finish implementation, focused validation, and runtime verification in the same task when feasible.
 

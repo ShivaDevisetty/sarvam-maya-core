@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, House, HeartPulse, Radar, CircleDollarSign, Users, Lock, Settings,
+  LayoutDashboard, House, HeartPulse, Radar, CircleDollarSign, Users, Lock, Settings, GitFork,
   type LucideIcon,
 } from "lucide-react";
 
@@ -70,6 +70,7 @@ export const NAV: NavNode[] = [
 
 // Pinned to the bottom, under a divider. Sign out and the profile row are added by the Sidebar.
 export const BOTTOM_NAV: NavNode[] = [
+  { id: "used-repos", label: "Used Repos", icon: GitFork, route: "/used-repos", adminOnly: true },
   { id: "vault", label: "Vault", icon: Lock, route: "/vault", permissionKey: "vault" },
   {
     id: "settings", label: "Settings", icon: Settings,
