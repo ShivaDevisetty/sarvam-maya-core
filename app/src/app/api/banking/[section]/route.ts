@@ -1,0 +1,91 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { bad, cleanBody, delegates, getBankingUser, getSection, removeDocuments, toDto } from "@/lib/bankingServer";
+
+type Ctx = { params: Promise<{ section: string }> };
+
+const noKey = () => bad("The server has no encryption key set (FIELD_ENCRYPTION_KEY), so locked fields cannot be saved", 503);
+
+async function log(userId: string, action: string, id: string, summary: string) {
+  await prisma.activityLog.create({ data: { userId, module: "BANKING", action, entityId: id, summary } });
+}
+
+// GET /api/banking/<section> - this user's records
+export async function GET(_req: NextRequest, { params }: Ctx) {
+  const cfg = getSection((await params).section);
+  if (!cfg) return bad("Unknown section", 404);
+  const auth = await getBankingUser();
+  if (auth.error) return auth.error;
+
+  const rows = await delegates[cfg.key].findMany({ where: { userId: auth.userId }, orderBy: cfg.orderBy, take: 500 });
+  return NextResponse.json(rows.map((row: any) => toDto(cfg, row)));
+}
+
+// POST /api/banking/<section> - add a record
+export async function POST(req: NextRequest, { params }: Ctx) {
+  const cfg = getSection((await params).section);
+  if (!cfg) return bad("Unknown section", 404);
+  const auth = await getBankingUser(true);
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") return bad("Invalid request");
+
+  let cleaned;
+  try { cleaned = await cleanBody(cfg, body, userId, false); } catch { return noKey(); }
+  if (cleaned.error) return bad(cleaned.error);
+
+  const row = await delegates[cfg.key].create({ data: { userId, ...cleaned.data } });
+  const dto = toDto(cfg, row);
+  await log(userId, "created", row.id, `Added ${cfg.singular} ${cfg.title(dto as any)}`);
+  return NextResponse.json(dto, { status: 201 });
+}
+
+// PATCH /api/banking/<section> - update fields of one record by id; leave a field out to keep it
+export async function PATCH(req: NextRequest, { params }: Ctx) {
+  const cfg = getSection((await params).section);
+  if (!cfg) return bad("Unknown section", 404);
+  const auth = await getBankingUser(true);
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body.id !== "string") return bad("id is required");
+
+  const existing = await delegates[cfg.key].findFirst({ where: { id: body.id, userId } });
+  if (!existing) return bad("Not found", 404);
+
+  let cleaned;
+  try { cleaned = await cleanBody(cfg, body, userId, true); } catch { return noKey(); }
+  if (cleaned.error) return bad(cleaned.error);
+  if (Object.keys(cleaned.data!).length === 0) return bad("Nothing to update");
+  if (cfg.key === "accounts" && "currentBalance" in cleaned.data!) cleaned.data!.lastUpdated = new Date();
+
+  const row = await delegates[cfg.key].update({ where: { id: existing.id }, data: cleaned.data });
+  const dto = toDto(cfg, row);
+  await log(userId, "updated", row.id, `Updated ${cfg.singular} ${cfg.title(dto as any)}`);
+  return NextResponse.json(dto);
+}
+
+// DELETE /api/banking/<section>?id=... - also removes the record's documents and unlinks its transactions
+export async function DELETE(req: NextRequest, { params }: Ctx) {
+  const cfg = getSection((await params).section);
+  if (!cfg) return bad("Unknown section", 404);
+  const auth = await getBankingUser(true);
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) return bad("id is required");
+
+  const existing = await delegates[cfg.key].findFirst({ where: { id, userId } });
+  if (!existing) return bad("Not found", 404);
+
+  const ref = `${cfg.key}:${id}`;
+  await removeDocuments(userId, { ownerRef: ref });
+  if (cfg.key !== "transactions") await prisma.transaction.updateMany({ where: { userId, accountRef: ref }, data: { accountRef: null } });
+  await delegates[cfg.key].delete({ where: { id } });
+  await log(userId, "deleted", id, `Deleted ${cfg.singular} ${cfg.title(toDto(cfg, existing) as any)}`);
+  return NextResponse.json({ ok: true });
+}

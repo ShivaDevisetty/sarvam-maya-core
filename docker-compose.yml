@@ -41,6 +41,8 @@ services:
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme-generate-a-real-secret}
       APP_MODE: ${APP_MODE:-development}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-pi-dashboard-personal}
       VAULTWARDEN_URL: http://vaultwarden:80
       STORAGE_LOCAL_PATH: /data/files
     volumes:

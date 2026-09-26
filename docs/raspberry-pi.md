@@ -15,6 +15,8 @@ Figures marked (measured) came from the laptop on 2026-09-18; (estimate) figures
 | Uploaded files | `storage/` (1.2 MB, measured) | Copy the folder |
 | Vault (passwords) | Docker volume `vaultwarden_data` | Copy the volume, or export/import from Vaultwarden. Never through git. |
 | Secrets | `.env` (gitignored) | Recreate on the Pi with new values; don't copy the laptop's |
+| Banking encryption key | `FIELD_ENCRYPTION_KEY` in `.env` | **Copy this one value across; do not generate a new one.** It encrypts the locked Banking fields (account, routing, loan numbers) in Postgres, so a new key makes the migrated values unreadable. Back it up somewhere safe, separate from the database backup (see ADR 0004). |
+| Banking documents | `storage/<userId>/banking/` (inside the uploaded-files folder) | Copied with `storage/`; the database rows in `financial_documents` point at these paths |
 
 **Migration checksum caveat (found 2026-09-18).** Git stores the migration files with LF line endings, but the laptop's Windows working folder has CRLF, and the laptop database recorded checksums from the CRLF files. For 3 of the 5 migrations (`add_tasks`, `add_profile_settings`, `extend_calendar_events`; the newest, `remove_chatbot`, was written with LF and matches) that stored checksum does not match the LF file a Pi clone gets (verified by hashing both). Restoring a full laptop dump onto the Pi would carry those checksums, and Prisma can then report the migrations as modified after being applied. Avoid it by letting the Pi apply the migrations itself and restoring data only, as in the table above. Longer term, convert the laptop working files to LF (the `.gitattributes` rule does this on a fresh checkout) so both sides agree.
 
@@ -29,6 +31,13 @@ Figures marked (measured) came from the laptop on 2026-09-18; (estimate) figures
 - **Page permission checks:** pages aren't gated, only APIs (see the module audit).
 - **Caddy front door redirects to the Vault (found 2026-09-18, present since the last commit).** `http://localhost/` answers 308 to `https://localhost:8443/`, the Vaultwarden login, not the dashboard, because Caddy's automatic HTTP-to-HTTPS redirect for the `localhost:8443` block captures requests for `localhost` on port 80. Today the dashboard works directly at port 3000. Likely fix when the Caddyfile is reworked for the Pi: add `auto_https disable_redirects` in a global block, or give the app its own named site. Reaching the Pi by IP address should not hit this rule, but it is untested.
 - **Vault link (intentional, to be set later).** The Vault page links to `https://localhost:8443`. The user plans to have the Vault open on another machine (where secrets and passwords are fetched) and will set that address later. Left as is on purpose. Open question: if the vault lives on another machine, the Pi may not need the Vaultwarden container or the Caddy `8443` block at all; decide when the address is chosen.
+
+## 2b. Outbound network the app needs
+
+The Trips module calls out, so the Pi needs internet access for it (nothing else does):
+
+- Server side: `nominatim.openstreetmap.org` (HTTPS), once per trip save, to find coordinates. Set `NOMINATIM_USER_AGENT` in `.env` with your own contact. If it is unreachable, trips still save, just without a map pin.
+- In the browser: `tile.openstreetmap.org` for map tiles (the viewer's device, not the Pi).
 
 ## 3. Pi hardware and OS
 

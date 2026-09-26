@@ -56,14 +56,14 @@ export const NAV: NavNode[] = [
     children: [
       { id: "expenses", label: "Expenses & Spending", permissionKey: "finance", soon: true },
       { id: "bills", label: "Bills & Subscriptions", permissionKey: ["bills", "subscriptions"], soon: true },
-      { id: "banking", label: "Banking & Accounts", permissionKey: "banking", soon: true },
+      { id: "banking", label: "Banking & Accounts", route: "/banking", permissionKey: "banking" },
     ],
   },
   {
     id: "family", label: "Family & Contacts", icon: Users,
     children: [
       { id: "contacts", label: "Contacts & Network", permissionKey: "family", soon: true },
-      { id: "trips", label: "Trips", permissionKey: "travel", soon: true },
+      { id: "trips", label: "Trips", route: "/trips", permissionKey: "travel" },
     ],
   },
 ];

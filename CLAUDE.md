@@ -110,6 +110,8 @@ Use `/design-review` to audit a page or component against these rules. `/impecca
 
 Before adding an outside API or hosted service, read `docs/free-resources.md`. Prefer what's already self-hosted here (ntfy, Caddy, Vaultwarden). Any external API must be free, need no key where possible, and be called from the server, never with Vault data or another person's private data in the request. Don't add a paid or key-gated service without asking.
 
+**Maps (Trips):** Leaflet only, no react-leaflet or other map library. Geocode with Nominatim from the server only, once when a trip is saved (lat/lng are stored; repeat only if the destination text changes), identified by `NOMINATIM_USER_AGENT`, about 1 request a second, never in a loop. Map tiles come from OpenStreetMap with attribution. Map links are plain URLs with the destination URL-encoded; no API keys and no paid map services.
+
 ## Working Style
 
 - Always use Context7 (`resolve-library-id`, then `query-docs`) for library/API docs, setup, and config steps (Next.js 15, Prisma 5, NextAuth v4, Tailwind, Framer Motion, Docker images) without being asked. Don't use it for project business logic.
