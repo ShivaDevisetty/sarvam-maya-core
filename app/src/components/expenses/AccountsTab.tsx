@@ -105,7 +105,7 @@ function AccountForm({ account, onDone, onCancel }: { account?: AccountDto; onDo
       </div>
 
       <p className="mb-1 mt-3 text-xs text-gray-500">Colour</p>
-      <div className="mb-2 flex flex-wrap gap-1.5">{PALETTE.map((hex) => <button key={hex} type="button" onClick={() => setColor(hex)} aria-label={hex} className={`h-6 w-6 rounded-lg border-2 ${color === hex ? "border-ink" : "border-transparent"}`} style={{ background: hex }} />)}</div>
+      <div className="mb-2 flex flex-wrap gap-1.5">{PALETTE.map((hex) => <button key={hex} type="button" onClick={() => setColor(hex)} aria-label={hex} className={`h-6 w-6 rounded-lg border-2 ${color === hex ? "border-gray-500" : "border-transparent"}`} style={{ background: hex }} />)}</div>
 
       <p className="mb-1 text-xs text-gray-500">Icon</p>
       <div className="mb-3 grid max-h-32 grid-cols-8 gap-1.5 overflow-y-auto rounded-lg border border-surface-muted bg-surface p-2 sm:grid-cols-10">

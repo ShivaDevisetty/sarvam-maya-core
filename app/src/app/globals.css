@@ -104,3 +104,17 @@ body {
     outline-offset: 2px;
   }
 }
+
+/* Chart and card motion (Banking and Expenses overviews). Only runs when the user has not asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .anim-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: anim-draw 1s cubic-bezier(.3, .7, .3, 1) forwards; } /* needs pathLength="1" */
+  .anim-ring { animation: anim-ring 1s cubic-bezier(.3, .7, .3, 1) both; }
+  .anim-grow { transform-origin: left; animation: anim-grow .65s cubic-bezier(.22, .7, .3, 1) both; }
+  .anim-fade { animation: anim-fade .5s both; }
+  .anim-lift { transition: transform .25s cubic-bezier(.22, .7, .3, 1), box-shadow .25s; }
+  .anim-lift:hover { transform: translateY(-5px) rotateX(4deg) rotateZ(-.4deg); box-shadow: 0 4px 8px rgba(23, 20, 46, .12), 0 26px 52px rgba(23, 20, 46, .22); }
+}
+@keyframes anim-draw { to { stroke-dashoffset: 0; } }
+@keyframes anim-ring { from { stroke-dasharray: 0 1000; } }
+@keyframes anim-grow { from { transform: scaleX(0); } }
+@keyframes anim-fade { from { opacity: 0; } }

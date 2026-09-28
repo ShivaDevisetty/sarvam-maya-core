@@ -8,6 +8,7 @@ import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type 
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { IconChip } from "@/components/ui/IconChip";
 import { OverviewTab } from "./OverviewTab";
+import { ExpensesChartCard } from "./ExpensesChartCard";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
 import { ReportsTab } from "./ReportsTab";
@@ -91,7 +92,7 @@ export function ExpensesShell() {
 
       <div className="flex gap-1 overflow-x-auto border-b border-surface-muted">
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)} className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm ${tab === t.key ? "border-accent font-medium text-accent" : "border-transparent text-gray-500 hover:text-ink"}`}>{t.icon}{t.label}</button>
+          <button key={t.key} onClick={() => setTab(t.key)} className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm ${tab === t.key ? "border-accent font-medium text-accent" : "border-transparent text-gray-500 hover:text-accent"}`}>{t.icon}{t.label}</button>
         ))}
       </div>
 
@@ -103,13 +104,23 @@ export function ExpensesShell() {
             const summary = summaries[cur];
             if (!summary) return null;
             switch (tab) {
-              case "overview": return <OverviewTab currency={cur} summary={summary} onGoto={setTab} />;
+              case "overview": return <OverviewTab part="hero" currency={cur} summary={summary} onGoto={setTab} />;
               case "budget": return <BudgetTab currency={cur} summary={summary} categories={categories} onChanged={refreshAll} />;
               case "reports": return <ReportsTab currency={cur} summary={summary} />;
               default: return null;
             }
           }}
         </PerCurrency>
+      )}
+
+      {/* Overview: heroes above, then one full-width chart card (one cell per currency), then the rest. */}
+      {!loading && tab === "overview" && shownCurrencies.length > 0 && (
+        <>
+          <ExpensesChartCard currencies={shownCurrencies} summaries={summaries} categories={categories} transactions={transactions} month={month} />
+          <PerCurrency currencies={shownCurrencies} tab={tab}>
+            {(cur) => summaries[cur] ? <OverviewTab part="body" currency={cur} summary={summaries[cur]} onGoto={setTab} /> : null}
+          </PerCurrency>
+        </>
       )}
 
       {!loading && tab === "transactions" && (

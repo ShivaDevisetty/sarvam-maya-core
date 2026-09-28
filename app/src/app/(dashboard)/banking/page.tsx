@@ -1,29 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowLeftRight, CreditCard, FileText, HandCoins, Landmark, TrendingUp, Wallet } from "lucide-react";
+import { MotionConfig, motion } from "framer-motion";
 import { pageEnter } from "@/lib/motion";
 import { ACCOUNT_SECTIONS, SECTIONS, type Option, type SectionKey } from "@/lib/bankingSections";
+import { AppIcon } from "@/components/icons/AppIcon";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { IconChip } from "@/components/ui/IconChip";
+import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
+import { CashflowView } from "@/components/banking/CashflowView";
 import { DocumentsPanel } from "@/components/banking/DocumentsPanel";
 import { SectionView } from "@/components/banking/SectionView";
 
-type Tab = SectionKey | "documents";
+type Tab = SectionKey | "overview" | "documents";
 
 const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
-  { value: "accounts", label: "Bank Accounts", icon: <Landmark size={14} /> },
-  { value: "cards", label: "Credit Cards", icon: <CreditCard size={14} /> },
-  { value: "loans", label: "Loans", icon: <HandCoins size={14} /> },
-  { value: "investments", label: "Investments", icon: <TrendingUp size={14} /> },
-  { value: "cash", label: "Cash & Wallet", icon: <Wallet size={14} /> },
-  { value: "transactions", label: "Transactions", icon: <ArrowLeftRight size={14} /> },
-  { value: "documents", label: "Financial Documents", icon: <FileText size={14} /> },
+  { value: "overview", label: "Overview", icon: <AppIcon name="analytics" size={14} /> },
+  { value: "accounts", label: "Bank Accounts", icon: <AppIcon name="bank" size={14} /> },
+  { value: "cards", label: "Credit Cards", icon: <AppIcon name="credit-card" size={14} /> },
+  { value: "loans", label: "Loans", icon: <AppIcon name="loan" size={14} /> },
+  { value: "investments", label: "Investments", icon: <AppIcon name="investment" size={14} /> },
+  { value: "cash", label: "Cash & Wallet", icon: <AppIcon name="cash" size={14} /> },
+  { value: "transactions", label: "Transactions", icon: <AppIcon name="transaction" size={14} /> },
+  { value: "cashflow", label: "Cashflow", icon: <AppIcon name="family" size={14} /> },
+  { value: "documents", label: "Financial Documents", icon: <AppIcon name="document" size={14} /> },
+];
+
+const CURRENCIES: { value: CurrencyView; label: string }[] = [
+  { value: "USD", label: "$ USD" },
+  { value: "INR", label: "₹ INR" },
+  { value: "ALL", label: "Both" },
 ];
 
 export default function BankingPage() {
-  const [tab, setTab] = useState<Tab>("accounts");
+  const [tab, setTab] = useState<Tab>("overview");
+  const [currency, setCurrency] = useState<CurrencyView>("USD");
   const [accountOptions, setAccountOptions] = useState<Option[]>([]);
 
   // Records a transaction or document can point at, refreshed whenever the tab changes.
@@ -39,24 +50,39 @@ export default function BankingPage() {
   }, [tab]);
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
-      <div className="flex items-center gap-3">
-        <IconChip icon="bank" tint="mint" />
-        <div>
-          <h1 className="text-3xl font-bold">Banking & Accounts</h1>
-          <p className="text-sm text-gray-500">Everything is entered by hand. Nothing connects to your bank. Locked fields are stored encrypted.</p>
+    <MotionConfig reducedMotion="user">
+      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <IconChip icon="bank" tint="mint" />
+            <div>
+              <h1 className="text-3xl font-bold">Banking & Accounts</h1>
+              <p className="max-w-xl text-sm text-gray-500">Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password.</p>
+            </div>
+          </div>
+          {(tab === "overview" || tab === "cashflow") && (
+            <div className="flex rounded-xl border border-surface-muted bg-surface p-1" role="group" aria-label="Currency">
+              {CURRENCIES.map((c) => (
+                <button key={c.value} onClick={() => setCurrency(c.value)} aria-pressed={currency === c.value} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c.value ? "bg-accent text-white" : "text-gray-500 hover:bg-surface-muted"}`}>{c.label}</button>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
 
-      <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
+        <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
 
-      {tab === "documents" ? (
-        <div className="rounded-card bg-surface p-6 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
-          <DocumentsPanel defaultDocType="bank_statement" linkOptions={accountOptions} />
-        </div>
-      ) : (
-        <SectionView key={tab} cfg={SECTIONS[tab]} accountOptions={accountOptions} />
-      )}
-    </motion.div>
+        {tab === "overview" ? (
+          <BankingOverview currency={currency} onGoto={setTab} />
+        ) : tab === "cashflow" ? (
+          <CashflowView currency={currency} />
+        ) : tab === "documents" ? (
+          <div className="rounded-card bg-surface p-6 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+            <DocumentsPanel defaultDocType="bank_statement" linkOptions={accountOptions} />
+          </div>
+        ) : (
+          <SectionView key={tab} cfg={SECTIONS[tab]} accountOptions={accountOptions} />
+        )}
+      </motion.div>
+    </MotionConfig>
   );
 }

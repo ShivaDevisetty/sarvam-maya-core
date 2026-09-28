@@ -1,7 +1,7 @@
 // One config drives the Banking forms, lists and server-side validation for every section.
 // Pure data and small pure helpers only: imported by both the browser and the API routes.
 
-export type SectionKey = "accounts" | "cards" | "loans" | "investments" | "cash" | "transactions";
+export type SectionKey = "accounts" | "cards" | "loans" | "investments" | "cash" | "transactions" | "cashflow";
 
 export type FieldKind =
   | "text" | "longtext" | "url" | "last4" | "currency" | "money" | "percent" | "day" | "date"
@@ -28,7 +28,7 @@ export type SectionConfig = {
   key: SectionKey;
   label: string;
   singular: string;
-  model: "bankAccount" | "creditCard" | "loan" | "investmentAccount" | "cashHolding" | "transaction";
+  model: "bankAccount" | "creditCard" | "loan" | "investmentAccount" | "cashHolding" | "transaction" | "cashflowEntry";
   fields: Field[];
   title: (row: Row) => string;
   subtitle: (row: Row) => string;
@@ -47,7 +47,7 @@ const currency: Field = { key: "currency", label: "Currency (3 letters)", kind: 
 const notes: Field = { key: "notes", label: "Notes", kind: "longtext" };
 const last4: Field = { key: "last4", label: "Last 4 digits", kind: "last4", placeholder: "1234" };
 
-export function formatMoney(amount: number, code: string) {
+export function formatMoney(amount: number, code = "USD") {
   try {
     return new Intl.NumberFormat(undefined, { style: "currency", currency: code }).format(amount);
   } catch {
@@ -229,6 +229,25 @@ export const SECTIONS: Record<SectionKey, SectionConfig> = {
       return { label: `Net ${code}`, value: formatMoney(total, code), sublabel: `In ${formatMoney(inflow, code)} · Out ${formatMoney(outflow, code)}` };
     }),
   },
+
+  // Money owed between the user and other people. Rendered by CashflowView, not SectionView; the config still
+  // drives validation in the generic route. Payments live in their own table (see the payments routes).
+  cashflow: {
+    key: "cashflow", label: "Cashflow", singular: "entry", model: "cashflowEntry",
+    title: (r) => r.person, subtitle: (r) => r.description ?? "",
+    amountKey: "amount", amountLabel: "Amount", filterKey: "direction", defaultDocType: "other", layout: "cards",
+    orderBy: { createdAt: "desc" },
+    fields: [
+      { key: "direction", label: "Direction", kind: "select", required: true, default: "RECEIVABLE", options: opts([["RECEIVABLE", "Owed to me"], ["PAYABLE", "I owe"]]) },
+      { key: "person", label: "Person", kind: "text", required: true, placeholder: "Who owes, or who is owed" },
+      { key: "description", label: "What it was for", kind: "text" },
+      { key: "amount", label: "Full amount", kind: "money", required: true },
+      { key: "currency", label: "Currency", kind: "select", required: true, default: "USD", options: opts([["USD", "$ USD"], ["INR", "₹ INR"]]) },
+      { key: "dueDate", label: "Due date", kind: "date" },
+      notes,
+    ],
+    summary: () => [],
+  },
 };
 
 export const SECTION_KEYS = Object.keys(SECTIONS) as SectionKey[];
@@ -242,3 +261,28 @@ export const DOC_TYPES: Option[] = opts([
 ]);
 
 export type DocumentDto = { id: string; docType: string; title: string; docDate: string | null; ownerRef: string | null; fileName: string; sizeBytes: number; mimeType: string; notes: string | null; createdAt: string };
+
+// ---- Balance snapshots (monthly history for the net-worth line) ----
+export const SNAPSHOT_SECTIONS = ["accounts", "cards", "loans", "investments", "cash"] as const;
+export type SnapshotSection = (typeof SNAPSHOT_SECTIONS)[number];
+export const BALANCE_KEY: Record<SnapshotSection, string> = { accounts: "currentBalance", cards: "currentBalance", loans: "currentBalance", investments: "currentValue", cash: "amount" };
+// Cards and loans are liabilities; everything else counts as an asset.
+export const LIABILITY_SECTIONS: readonly SnapshotSection[] = ["cards", "loans"];
+
+// ---- Cashflow status, derived at read time and never stored ----
+export type CashflowStatus = "SETTLED" | "OVERDUE" | "PARTIAL" | "DUE_SOON" | "OPEN";
+export const CASHFLOW_URGENCY: Record<CashflowStatus, number> = { OVERDUE: 0, DUE_SOON: 1, PARTIAL: 2, OPEN: 3, SETTLED: 4 };
+
+// today is YYYY-MM-DD. Priority: settled, overdue, partial, due within 7 days, open.
+export function cashflowState(amount: number, payments: { amount: number }[], dueDate: string | null, today: string) {
+  const settled = Math.round(payments.reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
+  const outstanding = Math.max(0, Math.round((amount - settled) * 100) / 100);
+  const days = dueDate ? Math.round((Date.parse(dueDate.slice(0, 10)) - Date.parse(today)) / 86400000) : null;
+  const status: CashflowStatus = outstanding === 0 ? "SETTLED"
+    : days !== null && days < 0 ? "OVERDUE"
+    : settled > 0 ? "PARTIAL"
+    : days !== null && days <= 7 ? "DUE_SOON"
+    : "OPEN";
+  return { settled, outstanding, status, days };
+}
+

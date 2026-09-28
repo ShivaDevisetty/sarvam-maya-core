@@ -6,10 +6,11 @@ import { cardHover, listContainer, listItem } from "@/lib/motion";
 import { formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import { ACCOUNT_KIND_LABEL } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
-import { BudgetRing, CategoryDonut, GradientBar, TrendChart } from "./charts";
+import { BudgetRing, GradientBar, TrendChart } from "./charts";
 import { ExpenseIcon, gradientFor } from "@/lib/expenseIcons";
 
-export function OverviewTab({ currency, summary, onGoto }: { currency: Currency; summary: CurrencySummary; onGoto: (tab: "add" | "budget" | "export") => void }) {
+// Rendered in two parts so the shell can put the full-width chart card between them (once, across currencies).
+export function OverviewTab({ currency, summary, onGoto, part }: { currency: Currency; summary: CurrencySummary; onGoto: (tab: "add" | "budget" | "export") => void; part: "hero" | "body" }) {
   const { totals, byCategory, accounts, budgets, average } = summary;
   const totalBudget = budgets.reduce((sum, b) => sum + b.limit, 0);
   const totalSpentOnBudgeted = budgets.reduce((sum, b) => sum + b.spent, 0);
@@ -17,6 +18,8 @@ export function OverviewTab({ currency, summary, onGoto }: { currency: Currency;
 
   return (
     <div className="flex flex-col gap-5">
+      {part === "hero" ? (
+        <>
       {/* Hero */}
       <div className="grid gap-5 rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-6 md:grid-cols-[180px_1fr] md:items-center">
         <div className="flex justify-center"><BudgetRing pct={totalBudget > 0 ? totalSpentOnBudgeted / totalBudget : 0} /></div>
@@ -37,6 +40,9 @@ export function OverviewTab({ currency, summary, onGoto }: { currency: Currency;
         </div>
       </div>
 
+        </>
+      ) : (
+      <>
       {/* Account cards */}
       {accounts.length > 0 && (
         <motion.div variants={listContainer} initial="initial" animate="animate" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -62,21 +68,7 @@ export function OverviewTab({ currency, summary, onGoto }: { currency: Currency;
         </motion.div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        {/* Category donut */}
-        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
-          <h2 className="mb-3 text-sm font-semibold">Spending by category</h2>
-          <div className="flex flex-wrap items-center gap-5">
-            <CategoryDonut rows={byCategory} total={catTotal} currency={currency} />
-            <div className="flex flex-1 flex-col gap-2 text-xs">
-              {byCategory.slice(0, 6).map((row) => (
-                <div key={row.categoryId} className="flex items-center gap-2"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: row.color }} /><span className="min-w-0 flex-1 truncate text-gray-500">{row.name}</span><span className="font-medium">{formatMoney(row.total, currency)}</span></div>
-              ))}
-              {byCategory.length === 0 && <p className="text-gray-500">Nothing spent yet.</p>}
-            </div>
-          </div>
-        </div>
-
+      <div className="grid gap-5">
         {/* Category ranking */}
         <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
           <h2 className="mb-1 text-sm font-semibold">Category ranking</h2>
@@ -129,6 +121,8 @@ export function OverviewTab({ currency, summary, onGoto }: { currency: Currency;
           <p className="text-sm font-medium">No accounts yet</p>
           <p className="mt-1 text-xs text-gray-500">Add one from the Accounts tab before logging transactions.</p>
         </div>
+      )}
+      </>
       )}
     </div>
   );

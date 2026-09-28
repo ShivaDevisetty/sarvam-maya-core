@@ -25,28 +25,6 @@ export function BudgetRing({ pct, size = 148 }: { pct: number; size?: number }) 
   );
 }
 
-// Donut of category spend, total in the middle. Falls back to a message when there is nothing to show.
-export function CategoryDonut({ rows, total, currency, size = 168 }: { rows: { name: string; color: string; total: number }[]; total: number; currency: Currency; size?: number }) {
-  if (total <= 0) return <p className="p-4 text-center text-sm text-gray-500">No spending yet this month</p>;
-  const r = size / 2 - 15;
-  const c = size / 2;
-  const circumference = 2 * Math.PI * r;
-  let offset = 0;
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Spending by category">
-      {rows.map((row) => {
-        const len = circumference * (row.total / total);
-        const dash = `${len.toFixed(2)} ${(circumference - len).toFixed(2)}`;
-        const el = <circle key={row.name} cx={c} cy={c} r={r} fill="none" stroke={row.color} strokeWidth={21} strokeDasharray={dash} strokeDashoffset={-offset} transform={`rotate(-90 ${c} ${c})`} />;
-        offset += len;
-        return el;
-      })}
-      <text x={c} y={c - 2} textAnchor="middle" fontSize={16} fontWeight={600} fill="currentColor">{formatMoney(total, currency)}</text>
-      <text x={c} y={c + 15} textAnchor="middle" fontSize={10} fill="currentColor" opacity={0.55}>total spent</text>
-    </svg>
-  );
-}
-
 // A gradient pill sized to its share of the group total, with the icon riding inside. Used for the
 // category ranking on Overview and the breakdown on Reports.
 export function GradientBar({ icon, color, label, value, pct, currency }: { icon: React.ReactNode; color: string; label: string; value: number; pct: number; currency: Currency }) {

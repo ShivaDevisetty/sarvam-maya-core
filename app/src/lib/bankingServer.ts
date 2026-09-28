@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, canAccessModule } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
-import { ACCOUNT_SECTIONS, SECTIONS, type Field, type SectionConfig, type SectionKey } from "@/lib/bankingSections";
+import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
 
 export const storageRoot = process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_PATH || "/data/files";
 
@@ -35,6 +35,12 @@ export const delegates: Record<SectionKey, any> = {
   investments: prisma.investmentAccount,
   cash: prisma.cashHolding,
   transactions: prisma.transaction,
+  cashflow: prisma.cashflowEntry,
+};
+
+// Extra relations a section's list and DTO need.
+export const SECTION_INCLUDE: Partial<Record<SectionKey, object>> = {
+  cashflow: { payments: { orderBy: { paidOn: "asc" } } },
 };
 
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -134,7 +140,47 @@ export function toDto(cfg: SectionConfig, row: Record<string, any>) {
     const value = row[field.key];
     out[field.key] = value && typeof value === "object" && "toNumber" in value ? value.toNumber() : value ?? null;
   }
+  if (cfg.key === "cashflow" && Array.isArray(row.payments)) {
+    const payments = row.payments.map((p: any) => ({ id: p.id, amount: Number(p.amount), paidOn: p.paidOn.toISOString().slice(0, 10), note: p.note }));
+    const dueDate = row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null;
+    Object.assign(out, { payments }, cashflowState(Number(row.amount), payments, dueDate, todayUtc()));
+  }
   return out;
+}
+
+export const todayUtc = () => new Date().toISOString().slice(0, 10);
+const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); };
+export const isSnapshotSection = (key: string): key is SnapshotSection => (SNAPSHOT_SECTIONS as readonly string[]).includes(key);
+
+// Write (or overwrite) this month's snapshot for one record. createdAt doubles as "last captured".
+export async function snapshotRecord(userId: string, section: SnapshotSection, row: Record<string, any>) {
+  const recordRef = `${section}:${row.id}`;
+  const capturedOn = monthStart();
+  const balance = row[BALANCE_KEY[section]];
+  await prisma.balanceSnapshot.upsert({
+    where: { userId_recordRef_capturedOn: { userId, recordRef, capturedOn } },
+    update: { balance, currency: row.currency, createdAt: new Date() },
+    create: { userId, recordRef, section, currency: row.currency, balance, capturedOn },
+  });
+}
+
+// One snapshot per record in the five balance sections for the current month. Upserts, so it is safe to call often.
+export async function captureSnapshots(userId: string) {
+  for (const section of SNAPSHOT_SECTIONS) {
+    const rows = await delegates[section].findMany({ where: { userId } });
+    for (const row of rows) await snapshotRecord(userId, section, row);
+  }
+}
+
+// No cron in this stack: the first /banking load of the day captures instead.
+export async function captureSnapshotsIfStale(userId: string) {
+  const newest = await prisma.balanceSnapshot.findFirst({ where: { userId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+  if (!newest || newest.createdAt.toISOString().slice(0, 10) < todayUtc()) await captureSnapshots(userId);
+}
+
+// A deleted record drops out of this month's figures; earlier months keep their history.
+export async function dropCurrentSnapshot(userId: string, section: SnapshotSection, id: string) {
+  await prisma.balanceSnapshot.deleteMany({ where: { userId, recordRef: `${section}:${id}`, capturedOn: monthStart() } });
 }
 
 export function documentPath(providerPath: string) {

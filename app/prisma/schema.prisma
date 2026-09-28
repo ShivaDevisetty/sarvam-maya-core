@@ -72,6 +72,7 @@ model User {
   accentColor   String   @default("#5B4FE9")
   language      String   @default("en")
   iconTheme     String   @default("default") // default | 3d | rive; see components/icons/iconThemes.ts
+  chartStyles   Json     @default("{}") // chart style per module, e.g. {"banking":"sankey"}; see components/charts
 
   // Security
   pinHash       String? // step-up re-auth PIN for Vault/Banking/Finance/Visa
@@ -110,6 +111,8 @@ model User {
   dietPlan       DietPlan?
 
   expenseAccounts     ExpenseAccount[]
+  balanceSnapshots    BalanceSnapshot[]
+  cashflowEntries     CashflowEntry[]
   expenseCategories   ExpenseCategory[]
   expenseBudgets      ExpenseBudget[]
   expenseTransactions ExpenseTransaction[]
@@ -710,6 +713,64 @@ model FinancialDocument {
 
   @@index([userId, ownerRef])
   @@map("financial_documents")
+}
+
+// One row per Banking record per month, so net worth has a history. capturedOn is the first of the month;
+// re-capturing within a month overwrites that month's row (unique key). createdAt is the last capture time.
+model BalanceSnapshot {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recordRef  String   // "<section>:<id>", same convention as Transaction.accountRef
+  section    String   // accounts | cards | loans | investments | cash
+  currency   String
+  balance    Decimal  @db.Decimal(14, 2)
+  capturedOn DateTime @db.Date
+  createdAt  DateTime @default(now())
+
+  @@index([userId, capturedOn])
+  @@unique([userId, recordRef, capturedOn])
+  @@map("balance_snapshots")
+}
+
+// Cashflow: informal money owed between the user and other people. Its own ledger on purpose:
+// a repayment never creates a Transaction. settled/outstanding/status are derived at read time.
+enum CashflowDirection {
+  RECEIVABLE
+  PAYABLE
+}
+
+model CashflowEntry {
+  id          String            @id @default(cuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  direction   CashflowDirection
+  person      String            // who owes, or who is owed
+  description String?           // what it was for
+  amount      Decimal           @db.Decimal(14, 2) // the original full amount
+  currency    String            // USD or INR
+  dueDate     DateTime?         @db.Date
+  notes       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  payments CashflowPayment[]
+
+  @@index([userId, direction])
+  @@map("cashflow_entries")
+}
+
+model CashflowPayment {
+  id        String        @id @default(cuid())
+  entryId   String
+  entry     CashflowEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  amount    Decimal       @db.Decimal(14, 2)
+  paidOn    DateTime      @db.Date
+  note      String?       // "UPI", "cash", "Venmo"
+  createdAt DateTime      @default(now())
+
+  @@index([entryId])
+  @@map("cashflow_payments")
 }
 
 model Subscription {

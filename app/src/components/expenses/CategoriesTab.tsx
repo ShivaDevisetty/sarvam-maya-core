@@ -106,7 +106,7 @@ function EditCategoryRow({ cat, onCancel, onSaved }: { cat: CategoryDto; onCance
   return (
     <div className="border-t border-surface-muted py-3 first:border-t-0">
       <input value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} mb-2`} />
-      <div className="mb-2 flex flex-wrap gap-1.5">{PALETTE.map((hex) => <button key={hex} type="button" onClick={() => setColor(hex)} aria-label={hex} className={`h-5 w-5 rounded-md border-2 ${color === hex ? "border-ink" : "border-transparent"}`} style={{ background: hex }} />)}</div>
+      <div className="mb-2 flex flex-wrap gap-1.5">{PALETTE.map((hex) => <button key={hex} type="button" onClick={() => setColor(hex)} aria-label={hex} className={`h-5 w-5 rounded-md border-2 ${color === hex ? "border-gray-500" : "border-transparent"}`} style={{ background: hex }} />)}</div>
       <div className="mb-2 grid max-h-28 grid-cols-8 gap-1 overflow-y-auto rounded-lg border border-surface-muted p-1.5 sm:grid-cols-10">{ICON_KEYS.map((key) => <button key={key} type="button" onClick={() => setIcon(key)} className={`flex h-7 items-center justify-center rounded-md ${icon === key ? "bg-accent text-white" : "text-gray-500 hover:bg-surface-muted"}`}><ExpenseIcon name={key} size={14} /></button>)}</div>
       <div className="flex gap-2"><button onClick={async () => { await expensesApi.updateCategory(cat.id, { name, color, icon }); onSaved(); }} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90">Save</button><button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs text-gray-500">Cancel</button></div>
     </div>
