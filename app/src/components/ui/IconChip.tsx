@@ -1,4 +1,5 @@
-import type { ElementType } from "react";
+import { AppIcon } from "@/components/icons/AppIcon";
+import type { IconName } from "@/components/icons/iconRegistry";
 import type { CardTint } from "./Card";
 
 const tintClasses: Record<CardTint, string> = {
@@ -10,6 +11,6 @@ const tintClasses: Record<CardTint, string> = {
   peach: "bg-orange-200/70 text-orange-700",
 };
 
-export function IconChip({ icon: Icon, tint = "white", size = 18 }: { icon: ElementType; tint?: CardTint; size?: number }) {
-  return <span className={`flex h-10 w-10 items-center justify-center rounded-chip ${tintClasses[tint]}`}><Icon size={size} /></span>;
+export function IconChip({ icon, tint = "white", size = 18 }: { icon: IconName; tint?: CardTint; size?: number }) {
+  return <span className={`flex h-10 w-10 items-center justify-center rounded-chip ${tintClasses[tint]}`}><AppIcon name={icon} size={size} /></span>;
 }

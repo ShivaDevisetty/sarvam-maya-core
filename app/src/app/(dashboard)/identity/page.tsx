@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { listContainer, listItem, pageEnter } from "@/lib/motion";
 import { EXPIRING_SOON_DAYS, IDENTITY_STATUSES, type ExpiryKind, type IdentityStatus } from "@/lib/identityTypes";
 import { Card } from "@/components/ui/Card";
@@ -189,7 +189,7 @@ export default function IdentityPage() {
     <motion.div {...pageEnter} className="flex flex-col gap-6 p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <IconChip icon={ShieldCheck} tint="lilac" size={20} />
+          <IconChip icon="identity" tint="lilac" size={20} />
           <div>
             <h1 className="text-3xl font-bold">Identity &amp; Legal</h1>
             <p className="text-sm text-gray-500">Which documents are about to expire, and what is the number.</p>

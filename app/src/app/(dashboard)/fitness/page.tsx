@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { Activity, ChevronDown, Dumbbell, Scale, ScanLine, Trash2 } from "lucide-react";
+import { ChevronDown, Dumbbell, Scale, ScanLine, Trash2 } from "lucide-react";
 import { formSlide, listContainer, listItem, pageEnter } from "@/lib/motion";
 import { DEXA_NUMBER_FIELDS } from "@/lib/dexaFields";
 import { WORKOUT_TYPES } from "@/lib/fitnessTypes";
@@ -118,7 +118,7 @@ export default function FitnessPage() {
     <motion.div {...pageEnter} className="flex flex-col gap-6 p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <IconChip icon={Dumbbell} tint="mint" size={20} />
+          <IconChip icon="fitness" tint="mint" size={20} />
           <div>
             <h1 className="text-3xl font-bold">Fitness</h1>
             <p className="text-sm text-gray-500">Weight, DEXA scans, workouts and your diet plan.</p>
@@ -134,9 +134,9 @@ export default function FitnessPage() {
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatTile tint="mint" icon={<IconChip icon={Activity} tint="mint" size={16} />} label="Workouts this week" value={workoutsThisWeek} sublabel="last 7 days" />
-        <StatTile tint="yellow" icon={<IconChip icon={Scale} tint="yellow" size={16} />} label="Latest weight" value={weights[0]?.weightKg ? `${weights[0].weightKg} kg` : "--"} sublabel={weights[0] ? fmtDate(weights[0].date) : "not logged yet"} />
-        <StatTile tint="lilac" icon={<IconChip icon={ScanLine} tint="lilac" size={16} />} label="Latest DEXA body fat" value={latestScan?.bodyFatPct != null ? `${latestScan.bodyFatPct}%` : "--"} sublabel={latestScan ? fmtDate(latestScan.scanDate) : "no scans yet"} />
+        <StatTile tint="mint" icon={<IconChip icon="activity" tint="mint" size={16} />} label="Workouts this week" value={workoutsThisWeek} sublabel="last 7 days" />
+        <StatTile tint="yellow" icon={<IconChip icon="weight" tint="yellow" size={16} />} label="Latest weight" value={weights[0]?.weightKg ? `${weights[0].weightKg} kg` : "--"} sublabel={weights[0] ? fmtDate(weights[0].date) : "not logged yet"} />
+        <StatTile tint="lilac" icon={<IconChip icon="scan" tint="lilac" size={16} />} label="Latest DEXA body fat" value={latestScan?.bodyFatPct != null ? `${latestScan.bodyFatPct}%` : "--"} sublabel={latestScan ? fmtDate(latestScan.scanDate) : "no scans yet"} />
       </div>
 
       <AnimatePresence initial={false}>

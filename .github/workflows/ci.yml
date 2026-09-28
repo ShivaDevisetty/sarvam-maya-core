@@ -131,8 +131,8 @@ jobs:
 
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
-          for page in dashboard calendar tasks notes deadlines habits fitness files identity banking trips vault settings used-repos; do expect "$admin" "/$page" 200; done
-          for api in tasks notes deadlines habits fitness fitness/dexa fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents trips settings; do expect "$admin" "/api/$api" 200; done
+          for page in dashboard calendar tasks notes deadlines habits fitness files identity banking trips expenses vault settings used-repos; do expect "$admin" "/$page" 200; done
+          for api in tasks notes deadlines habits fitness fitness/dexa fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents trips expenses/accounts expenses/categories expenses/budgets settings; do expect "$admin" "/api/$api" 200; done
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401
@@ -144,6 +144,7 @@ jobs:
           expect "$user" "/api/fitness" 403
           expect "$user" "/api/identity" 403
           expect "$user" "/api/trips" 200 # User1 has read access to Travel by default
+          expect "$user" "/api/expenses/accounts" 403
           expect "$user" "/api/banking/accounts" 403
           expect "$user" "/api/banking/documents" 403
           expect "$user" "/used-repos" 307

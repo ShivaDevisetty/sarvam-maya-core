@@ -91,7 +91,7 @@ export default function TripsPage() {
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <IconChip icon={Plane} tint="peach" />
+          <IconChip icon="trips" tint="peach" />
           <div>
             <h1 className="text-3xl font-bold">My Destination Trips</h1>
             <p className="text-sm text-gray-500">Trips you enter by hand, pinned on the map. Places are looked up once with OpenStreetMap.</p>

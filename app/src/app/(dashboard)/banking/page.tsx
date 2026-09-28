@@ -41,7 +41,7 @@ export default function BankingPage() {
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
       <div className="flex items-center gap-3">
-        <IconChip icon={Landmark} tint="mint" />
+        <IconChip icon="bank" tint="mint" />
         <div>
           <h1 className="text-3xl font-bold">Banking & Accounts</h1>
           <p className="text-sm text-gray-500">Everything is entered by hand. Nothing connects to your bank. Locked fields are stored encrypted.</p>

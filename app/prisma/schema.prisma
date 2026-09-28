@@ -71,6 +71,7 @@ model User {
   theme         String   @default("system") // light | dark | system
   accentColor   String   @default("#5B4FE9")
   language      String   @default("en")
+  iconTheme     String   @default("default") // default | 3d | rive; see components/icons/iconThemes.ts
 
   // Security
   pinHash       String? // step-up re-auth PIN for Vault/Banking/Finance/Visa
@@ -107,6 +108,11 @@ model User {
   identityRecords IdentityRecord[]
   dexaScans      DexaScan[]
   dietPlan       DietPlan?
+
+  expenseAccounts     ExpenseAccount[]
+  expenseCategories   ExpenseCategory[]
+  expenseBudgets      ExpenseBudget[]
+  expenseTransactions ExpenseTransaction[]
 
   @@map("users")
 }
@@ -378,6 +384,8 @@ model FileRecord {
   mimeType     String
   createdAt    DateTime        @default(now())
 
+  expenseAccountLogos ExpenseAccount[]
+
   @@map("files")
 }
 
@@ -446,6 +454,132 @@ model Transaction {
 
   @@index([userId, date])
   @@map("transactions")
+}
+
+// ---------------------------------------------------------
+// Expenses & Spending (Money > Expenses & Spending). Uses the FINANCE module
+// key (the nav item's existing permissionKey). A separate, purpose-built
+// ledger with its own accounts/categories/budgets, entered by hand. USD and
+// INR (or any currency pair present) are tracked separately, never summed.
+// ---------------------------------------------------------
+
+enum TxType {
+  EXPENSE
+  INCOME
+  TRANSFER
+}
+
+enum ExpenseCurrency {
+  USD
+  INR
+}
+
+enum AccountKind {
+  DEBIT
+  CREDIT
+  CASH
+  SAVINGS
+  INVESTMENT
+  LOAN
+}
+
+enum Frequency {
+  WEEK
+  MONTH
+  QUARTER
+  YEAR
+}
+
+model ExpenseAccount {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  kind           AccountKind     @default(DEBIT)
+  currency       ExpenseCurrency
+  openingBalance Decimal         @default(0) @db.Decimal(14, 2)
+  icon           String          @default("dots") // key into lib/expenseIcons.ts
+  color          String          @default("#6d4df0")
+  logoFileId     String?
+  logoFile       FileRecord?     @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
+  sortOrder      Int             @default(0)
+  archived       Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  transactions ExpenseTransaction[] @relation("ExpenseTxAccount")
+  transfersIn  ExpenseTransaction[] @relation("ExpenseTxToAccount")
+
+  @@index([userId])
+  @@unique([userId, name])
+  @@map("expense_accounts")
+}
+
+model ExpenseCategory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  group     String   // "Food & dining", "Housing", ...; "Income" for income categories
+  isIncome  Boolean  @default(false)
+  icon      String   @default("dots")
+  color     String   @default("#6d4df0")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions ExpenseTransaction[]
+  budgets      ExpenseBudget[]
+
+  @@index([userId])
+  @@unique([userId, name])
+  @@map("expense_categories")
+}
+
+model ExpenseBudget {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  currency   ExpenseCurrency
+  amount     Decimal         @db.Decimal(14, 2)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([userId])
+  @@unique([userId, categoryId, currency])
+  @@map("expense_budgets")
+}
+
+model ExpenseTransaction {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          TxType
+  description   String
+  merchant      String?
+  categoryId    String?                          // null only for TRANSFER
+  category      ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  currency      ExpenseCurrency
+  amount        Decimal          @db.Decimal(14, 2) // always positive; type carries the sign
+  date          DateTime         @db.Date
+  accountId     String                           // the "from" account for a transfer
+  account       ExpenseAccount   @relation("ExpenseTxAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  toAccountId   String?                          // required for TRANSFER, null otherwise
+  toAccount     ExpenseAccount?  @relation("ExpenseTxToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+  tags          String[]         @default([])
+  notes         String?
+  isRecurring   Boolean          @default(false)
+  frequency     Frequency?
+  recurringEnds DateTime?        @db.Date
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([userId, date])
+  @@index([userId, categoryId])
+  @@index([userId, accountId])
+  @@map("expense_transactions")
 }
 
 model BankAccount {

@@ -1,0 +1,42 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useState } from "react";
+import { DEFAULT_ICONS, RIVE_ICONS, THREE_D_ICONS, type IconName } from "./iconRegistry";
+import { useIconTheme } from "./IconProvider";
+
+const RiveIcon = dynamic(() => import("./RiveIcon"), { ssr: false });
+
+type AppIconProps = {
+  name: IconName;
+  size?: number;
+  className?: string;
+  // Decorative by default. Pass a label for an icon that carries meaning on its own.
+  "aria-label"?: string;
+};
+
+// The one place an icon style is chosen. Order: the selected style's version of `name`, else the default
+// line icon. A style asset that fails to load also drops back to the default icon, so nothing ever renders broken.
+export function AppIcon({ name, size = 18, className = "", "aria-label": label }: AppIconProps) {
+  const { theme } = useIconTheme();
+  const [failed, setFailed] = useState<string | null>(null);
+  const onFail = useCallback(() => setFailed(`${theme}:${name}`), [theme, name]);
+  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };
+  const usable = failed !== `${theme}:${name}`;
+
+  const slug = theme === "3d" ? THREE_D_ICONS[name] : undefined;
+  if (slug && usable) {
+    // eslint-disable-next-line @next/next/no-img-element -- tiny pre-sized static asset; next/image would add work on the Pi
+    // The ref catches an image that already failed before hydration, when React never saw its error event.
+    const checkLoaded = (img: HTMLImageElement | null) => { if (img?.complete && img.naturalWidth === 0) onFail(); };
+    return <img ref={checkLoaded} src={`/icons/3d/${slug}.webp`} width={size} height={size} loading="lazy" decoding="async" alt={label ?? ""} onError={onFail} className={`shrink-0 object-contain ${className}`} {...(label ? {} : { "aria-hidden": true })} />;
+  }
+
+  const rive = theme === "rive" ? RIVE_ICONS[name] : undefined;
+  if (rive && usable) {
+    return <span className={`inline-flex shrink-0 ${className}`} {...a11y}><RiveIcon artboard={rive.artboard} stateMachine={rive.stateMachine} size={size} onFail={onFail} /></span>;
+  }
+
+  const Icon = DEFAULT_ICONS[name] ?? DEFAULT_ICONS.more;
+  return <Icon size={size} className={`shrink-0 ${className}`} {...a11y} />;
+}

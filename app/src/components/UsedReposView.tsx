@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, GitFork } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { cardHover, listContainer, listItem, pageEnter } from "@/lib/motion";
 import { Card } from "@/components/ui/Card";
 import { FilterPills } from "@/components/ui/FilterPills";
@@ -22,6 +22,9 @@ const REPOS: Repo[] = [
   { name: "graphify", status: "implemented", what: "A knowledge graph of the codebase for fast questions.", how: "Installed in .graphify-venv, output in graphify-out/. Search and read hooks in .claude/settings.json; CLAUDE.md says to query it first." },
   { name: "frontend-design", status: "implemented", what: "Claude plugin for distinctive UI design.", how: "Installed as a Claude Code plugin; used when building or reshaping UI." },
   { name: "superpowers", status: "implemented", what: "Claude plugin with planning, debugging, TDD and review skills.", how: "Installed as a Claude Code plugin; its skills are available in every session." },
+  { name: "3dicons", url: "https://github.com/realvjy/3dicons", status: "implemented", what: "Open-source (CC0) glossy 3D icons.", how: "41 icons resized to small WebP files in public/icons/3d. Power the \"3D Colorful\" style in Settings > Appearance > Icons; anything without a 3D version falls back to a line icon." },
+  { name: "Rive Animated Icons", url: "https://github.com/nikkieke/rive_animated_icons", status: "implemented", what: "MIT-licensed animated icon set for the Rive runtime.", how: "Its icon-set.riv powers the \"Rive Animated\" style, played by the self-hosted Rive web runtime (no CDN). Icons animate on hover or click, not constantly." },
+  { name: "Free Icon Resources", url: "https://github.com/noahelhadedy/free-icon-resources", status: "reference", what: "A curated list of free icon sets.", how: "Reference only, for finding more icon sets. Each linked set's license must be checked before use (docs/icon-sources.md)." },
   { name: "Public APIs", url: "https://github.com/public-apis/public-apis", status: "reference", what: "A list of free public APIs.", how: "Source for the API table in docs/free-resources.md, which covers the modules still marked Soon. Nothing is called yet." },
   { name: "Free for Dev", url: "https://github.com/ripienaar/free-for-dev", status: "reference", what: "A list of services with free tiers.", how: "Source for the service options in docs/free-resources.md and the Tailscale free-plan limits in docs/raspberry-pi.md." },
 ];
@@ -41,7 +44,7 @@ export function UsedReposView() {
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
       <div className="flex items-center gap-3">
-        <IconChip icon={GitFork} tint="lilac" />
+        <IconChip icon="used-repos" tint="lilac" />
         <div>
           <h1 className="text-3xl font-bold">Used Repos</h1>
           <p className="text-sm text-gray-500">Open-source tools and references behind this project, and how each one is used.</p>

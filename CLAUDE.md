@@ -99,6 +99,7 @@ Rules for any UI you write or change:
 - Don't wrap everything in cards or nest cards inside cards.
 - Don't use bounce or elastic easing.
 - Reuse the existing tokens and components (`components/ui/`, theme variables) before inventing new styles.
+- Icons: render through `<AppIcon name="..." />` (`components/icons/`), never a library component directly, so the Settings > Appearance > Icons choice applies. Add a new concept to `ICON_NAMES` and `DEFAULT_ICONS` in `iconRegistry.ts`; 3D and Rive versions are optional and fall back. Sources and licenses: `docs/icon-sources.md`.
 - `backdrop-filter` blur runs on the viewing device (a phone, or the Pi only if it drives a kiosk display), not on the Pi server. Fine for a few surfaces; don't stack many blurred layers on one screen.
 - Don't add a font, animation library, or UI dependency for looks alone. Changing the global font is the user's call, not a drive-by edit.
 

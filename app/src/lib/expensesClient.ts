@@ -1,0 +1,67 @@
+"use client";
+
+import { CURRENCY_DECIMALS, CURRENCY_SYMBOL, type AccountDto, type BudgetDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
+
+export type Currency = "USD" | "INR";
+export type CurrencyFilter = Currency | "ALL";
+
+export function formatMoney(amount: number, currency: Currency) {
+  const decimals = CURRENCY_DECIMALS[currency];
+  return CURRENCY_SYMBOL[currency] + Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+export function monthLabel(month: string) {
+  return new Date(`${month}-01T00:00:00.000Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+export function shiftMonth(month: string, delta: number) {
+  const [year, mon] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(year, mon - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export const currentMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+
+async function api<T>(url: string, init?: RequestInit): Promise<{ data?: T; error?: string; status: number }> {
+  const response = await fetch(url, init);
+  const body = await response.json().catch(() => null);
+  if (!response.ok) return { error: body?.error ?? "Something went wrong", status: response.status };
+  return { data: body as T, status: response.status };
+}
+
+export const expensesApi = {
+  accounts: () => api<AccountDto[]>("/api/expenses/accounts"),
+  createAccount: (body: unknown) => api<AccountDto>("/api/expenses/accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  updateAccount: (id: string, body: unknown) => api<AccountDto>(`/api/expenses/accounts/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteAccount: (id: string) => api<{ ok: true }>(`/api/expenses/accounts/${id}`, { method: "DELETE" }),
+
+  categories: () => api<CategoryDto[]>("/api/expenses/categories"),
+  createCategory: (body: unknown) => api<CategoryDto>("/api/expenses/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  updateCategory: (id: string, body: unknown) => api<CategoryDto>(`/api/expenses/categories/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteCategory: (id: string) => api<{ ok: true; orphanedTransactions: number }>(`/api/expenses/categories/${id}`, { method: "DELETE" }),
+
+  budgets: () => api<BudgetDto[]>("/api/expenses/budgets"),
+  setBudget: (body: unknown) => api<BudgetDto>("/api/expenses/budgets", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteBudget: (id: string) => api<{ ok: true }>(`/api/expenses/budgets?id=${id}`, { method: "DELETE" }),
+
+  transactions: (params: Record<string, string | undefined>) => {
+    const search = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])));
+    return api<TransactionDto[]>(`/api/expenses/transactions?${search}`);
+  },
+  createTransaction: (body: unknown) => api<TransactionDto>("/api/expenses/transactions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  updateTransaction: (id: string, body: unknown) => api<TransactionDto>(`/api/expenses/transactions/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteTransaction: (id: string) => api<{ ok: true }>(`/api/expenses/transactions/${id}`, { method: "DELETE" }),
+
+  summary: (month: string, currency: CurrencyFilter) => api<SummaryResponse>(`/api/expenses/summary?month=${month}&currency=${currency}`),
+};
+
+export type CurrencySummary = {
+  totals: { income: number; expense: number; net: number; transactionCount: number; recurringCount: number };
+  byCategory: { categoryId: string; name: string; icon: string; color: string; total: number }[];
+  byMerchant: { merchant: string; total: number }[];
+  trend: { month: string; income: number; expense: number }[];
+  average: { average: number; thisMonth: number; variancePct: number };
+  budgets: { categoryId: string; name: string; icon: string; color: string; limit: number; spent: number; status: "ok" | "close" | "over" }[];
+  accounts: { id: string; name: string; kind: string; icon: string; color: string; logoUrl: string | null; balance: number; inThisMonth: number; outThisMonth: number; archived: boolean }[];
+};
+export type SummaryResponse = { month: string; currencies: Record<string, CurrencySummary> };

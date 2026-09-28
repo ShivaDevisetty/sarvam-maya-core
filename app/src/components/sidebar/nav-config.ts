@@ -1,7 +1,4 @@
-import {
-  LayoutDashboard, House, HeartPulse, Radar, CircleDollarSign, Users, Lock, Settings, GitFork,
-  type LucideIcon,
-} from "lucide-react";
+import type { IconName } from "@/components/icons/iconRegistry";
 
 // Modules Admin can toggle for User1: the lowercased ModuleName enum values in prisma/schema.prisma
 export type ModuleKey =
@@ -12,7 +9,7 @@ export type ModuleKey =
 export interface NavNode {
   id: string;
   label: string;
-  icon?: LucideIcon; // groups and top-level items only; sub-items show no icon
+  icon?: IconName; // groups and top-level items only; sub-items show no icon
   route?: string; // leaf nodes only; may carry a query, e.g. "/settings?section=data"
   permissionKey?: ModuleKey | ModuleKey[]; // leaf nodes only; User1 needs any one of them. A group shows if any child shows.
   adminOnly?: boolean; // hidden from User1 no matter what permissions are set
@@ -25,9 +22,9 @@ export interface NavNode {
 // an item with no permissionKey (no matching module yet) is visible to Admin only.
 // To add or rename a module, edit these arrays. Groups have `children`, leaves have `route`.
 export const NAV: NavNode[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, route: "/dashboard", permissionKey: "dashboard" },
+  { id: "dashboard", label: "Dashboard", icon: "dashboard", route: "/dashboard", permissionKey: "dashboard" },
   {
-    id: "home", label: "Home", icon: House,
+    id: "home", label: "Home", icon: "home",
     children: [
       { id: "calendar", label: "Calendar", route: "/calendar", permissionKey: "calendar" },
       { id: "tasks", label: "To-Do", route: "/tasks", permissionKey: "tasks" },
@@ -37,14 +34,14 @@ export const NAV: NavNode[] = [
     ],
   },
   {
-    id: "health", label: "Health", icon: HeartPulse,
+    id: "health", label: "Health", icon: "health",
     children: [
       { id: "fitness", label: "Fitness", route: "/fitness", permissionKey: "fitness" },
       { id: "habits", label: "Habits", route: "/habits", permissionKey: "habits" },
     ],
   },
   {
-    id: "tracker", label: "Tracker", icon: Radar,
+    id: "tracker", label: "Tracker", icon: "tracker",
     children: [
       { id: "deadlines", label: "Dates & Deadlines", route: "/deadlines", permissionKey: "deadlines" },
       { id: "routines", label: "Habits & Routines", permissionKey: "habits", soon: true },
@@ -52,15 +49,15 @@ export const NAV: NavNode[] = [
     ],
   },
   {
-    id: "money", label: "Money", icon: CircleDollarSign,
+    id: "money", label: "Money", icon: "money",
     children: [
-      { id: "expenses", label: "Expenses & Spending", permissionKey: "finance", soon: true },
+      { id: "expenses", label: "Expenses & Spending", route: "/expenses", permissionKey: "finance" },
       { id: "bills", label: "Bills & Subscriptions", permissionKey: ["bills", "subscriptions"], soon: true },
       { id: "banking", label: "Banking & Accounts", route: "/banking", permissionKey: "banking" },
     ],
   },
   {
-    id: "family", label: "Family & Contacts", icon: Users,
+    id: "family", label: "Family & Contacts", icon: "family",
     children: [
       { id: "contacts", label: "Contacts & Network", permissionKey: "family", soon: true },
       { id: "trips", label: "Trips", route: "/trips", permissionKey: "travel" },
@@ -70,10 +67,10 @@ export const NAV: NavNode[] = [
 
 // Pinned to the bottom, under a divider. Sign out and the profile row are added by the Sidebar.
 export const BOTTOM_NAV: NavNode[] = [
-  { id: "used-repos", label: "Used Repos", icon: GitFork, route: "/used-repos", adminOnly: true },
-  { id: "vault", label: "Vault", icon: Lock, route: "/vault", permissionKey: "vault" },
+  { id: "used-repos", label: "Used Repos", icon: "used-repos", route: "/used-repos", adminOnly: true },
+  { id: "vault", label: "Vault", icon: "vault", route: "/vault", permissionKey: "vault" },
   {
-    id: "settings", label: "Settings", icon: Settings,
+    id: "settings", label: "Settings", icon: "settings",
     children: [
       { id: "profile", label: "Profile & Security", route: "/settings?section=account", permissionKey: "settings", defaultActive: true },
       { id: "preferences", label: "App Preferences", route: "/settings?section=preferences", permissionKey: "settings" },

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, canAccessModule } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ICON_THEME_IDS } from "@/components/icons/iconThemes";
 
 const notificationModules = ["DEADLINES", "BILLS", "HABITS", "FAMILY", "TRAVEL"] as const;
 
@@ -18,7 +19,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [profile, notifications, activity, sessions, users] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, accentColor: true, language: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true } }),
     prisma.notificationPreference.findMany({ where: { userId: user.id, module: { in: [...notificationModules] } }, orderBy: { module: "asc" } }),
     prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 12 }),
     prisma.session.findMany({ where: { userId: user.id }, orderBy: { lastActiveAt: "desc" }, take: 10, select: { id: true, device: true, lastActiveAt: true, createdAt: true, expiresAt: true } }),
@@ -47,10 +48,11 @@ export async function PATCH(request: NextRequest) {
     ...(typeof body.dateFormat === "string" ? { dateFormat: body.dateFormat } : {}),
     ...(typeof body.timeFormat === "string" ? { timeFormat: body.timeFormat } : {}),
     ...(typeof body.theme === "string" ? { theme: body.theme } : {}),
+    ...(typeof body.iconTheme === "string" && (ICON_THEME_IDS as readonly string[]).includes(body.iconTheme) ? { iconTheme: body.iconTheme } : {}),
     ...(typeof body.accentColor === "string" ? { accentColor: body.accentColor } : {}),
     ...(typeof body.language === "string" ? { language: body.language } : {}),
     ...(typeof body.twoFactorOn === "boolean" ? { twoFactorOn: body.twoFactorOn } : {}),
-  }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, accentColor: true, language: true, twoFactorOn: true } });
+  }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true } });
 
   if (Array.isArray(body.notifications)) {
     for (const notification of body.notifications) {
