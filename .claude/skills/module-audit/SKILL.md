@@ -17,7 +17,7 @@ Audit the module or route the user names (or the modules touched in `git diff` i
 
 **Ownership and data scoping**
 - User-owned records are filtered by the session user's ID on reads, and updates/deletes can't target another user's record by guessing an `[id]` (check `where` includes the owner, not just the id).
-- Shared modules (Family, Calendar) follow their intended sharing rules; nothing leaks to User1 beyond their permissions.
+- Shared modules (Family, Calendar) follow their intended sharing rules; queries scope by the data owner (`dataOwnerOf`), never a raw session id; access checks use the signed-in id.
 
 **Input validation**
 - Request bodies and query params validated explicitly before use. No raw `req.json()` values passed into Prisma.
@@ -35,4 +35,4 @@ Audit the module or route the user names (or the modules touched in `git diff` i
 
 ## Output
 
-A findings list ranked by severity (High / Medium / Low), each with `file:line`, the concrete failure scenario (e.g. "User1 can PATCH /api/notes/<other user's id>"), and a suggested fix. End with "No issues found" for any checklist section that is clean. Do not invent findings.
+A findings list ranked by severity (High / Medium / Low), each with `file:line`, the concrete failure scenario (e.g. "another account can PATCH /api/notes/<other user's id>"), and a suggested fix. End with "No issues found" for any checklist section that is clean. Do not invent findings.

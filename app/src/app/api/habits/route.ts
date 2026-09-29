@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function startOfDay(date: Date) {
@@ -11,10 +11,11 @@ export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const userId = (session.user as any).id;
+  const actorId = (session.user as any).id;
   const role = (session.user as any).role;
-  const allowed = await canAccessModule(userId, role, "HABITS");
+  const allowed = await canAccessModule(actorId, role, "HABITS");
   if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
 
   const today = startOfDay(new Date());
   const sevenDaysAgo = new Date(today);
@@ -27,10 +28,11 @@ export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const userId = (session.user as any).id;
+  const actorId = (session.user as any).id;
   const role = (session.user as any).role;
-  const allowed = await canAccessModule(userId, role, "HABITS", true);
+  const allowed = await canAccessModule(actorId, role, "HABITS", true);
   if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
 
   const body = await req.json();
   const name = typeof body.name === "string" ? body.name.trim() : "";

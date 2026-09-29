@@ -2,19 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { LIABILITY_SECTIONS } from "@/lib/bankingSections";
-import { captureSnapshotsIfStale, getBankingUser } from "@/lib/bankingServer";
+import { captureSnapshots, getBankingUser } from "@/lib/bankingServer";
 
 type Row = { currency: string; month: Date; assets: Prisma.Decimal | null; liabilities: Prisma.Decimal | null };
 
 // GET /api/banking/snapshots?months=6&currency=USD|INR|ALL
 // Per currency, [{ month, assets, liabilities, net }] rolled up in SQL. Months with no snapshot are left out.
-// Also the daily capture trigger: the first call of the day refreshes this month's snapshots.
+// This month is refreshed from the live records on every call, so it never lags behind them.
 export async function GET(req: NextRequest) {
   const auth = await getBankingUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
-  await captureSnapshotsIfStale(userId);
+  await captureSnapshots(userId);
 
   const months = Math.min(24, Math.max(1, Number(req.nextUrl.searchParams.get("months")) || 6));
   const currency = req.nextUrl.searchParams.get("currency");

@@ -27,7 +27,7 @@ export default function RiveIcon({ artboard, stateMachine, size, onFail }: { art
         RuntimeLoader.setWasmUrl(WASM);
         const element = canvas.current;
         const rive = new Rive({
-          src: RIV, artboard, stateMachines: stateMachine, canvas: element, autoplay: true, autoBind: true,
+          src: RIV, artboard, stateMachine, canvas: element, autoplay: true, autoBind: true,
           onLoad: () => {
             rive.resizeDrawingSurfaceToCanvas();
             const vm = rive.viewModelInstance;

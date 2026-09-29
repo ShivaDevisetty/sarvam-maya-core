@@ -17,7 +17,7 @@ Produce a short plan for the requested change and pressure-test it before any co
    - Data flow: client → API route → Prisma → response. Note any schema change and its migration.
    - Auth/permissions: which module key for `canAccessModule`, read vs write, ownership scoping by user ID.
    - Pi impact: memory/CPU cost on a Raspberry Pi 5 (8GB), any new service or dependency (avoid; must be free and self-hostable).
-5. **Edge cases and failure modes:** empty state, validation errors, unauthorized user, User1 with no permission, concurrent edits, SSR/hydration determinism.
+5. **Edge cases and failure modes:** empty state, validation errors, unauthorized user, another account's data, concurrent edits, SSR/hydration determinism.
 6. **Verification plan:** the exact commands and manual route checks that prove it works (`npx prisma validate`, `npm run build`, which pages/routes to load, which role to log in as).
 7. **Open questions / risks**, most important first.
 

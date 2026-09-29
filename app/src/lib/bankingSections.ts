@@ -1,11 +1,11 @@
-// One config drives the Banking forms, lists and server-side validation for every section.
+// One config drives the Banking (and Fitness) forms, lists and server-side validation for every section.
 // Pure data and small pure helpers only: imported by both the browser and the API routes.
 
 export type SectionKey = "accounts" | "cards" | "loans" | "investments" | "cash" | "transactions" | "cashflow";
 
 export type FieldKind =
   | "text" | "longtext" | "url" | "last4" | "currency" | "money" | "percent" | "day" | "date"
-  | "select" | "expiry" | "secret" | "accountRef";
+  | "select" | "expiry" | "secret" | "accountRef" | "number";
 
 export type Option = { value: string; label: string };
 
@@ -19,22 +19,25 @@ export type Field = {
   negative?: boolean; // money may be below zero (overdrawn account, credit balance)
   placeholder?: string;
   hint?: string;
+  unit?: string; // number: shown after the value, e.g. "kg"
+  int?: boolean; // number: whole numbers only
+  max?: number; // number: upper bound (default 1e6)
 };
 
 export type Row = Record<string, any> & { id: string; currency?: string };
 export type Tile = { label: string; value: string; sublabel?: string };
 
-export type SectionConfig = {
-  key: SectionKey;
+export type SectionConfig<K extends string = SectionKey> = {
+  key: K;
   label: string;
   singular: string;
-  model: "bankAccount" | "creditCard" | "loan" | "investmentAccount" | "cashHolding" | "transaction" | "cashflowEntry";
   fields: Field[];
   title: (row: Row) => string;
   subtitle: (row: Row) => string;
   amountKey: string; // the headline number on each card
   amountLabel: string;
-  filterKey: string; // select field used for the filter pills
+  filterKey?: string; // select field used for the filter pills
+  formatAmount?: (row: Row) => string; // headline number when it is not money
   defaultDocType: string;
   layout: "cards" | "rows";
   orderBy: Record<string, "asc" | "desc">;
@@ -49,7 +52,7 @@ const last4: Field = { key: "last4", label: "Last 4 digits", kind: "last4", plac
 
 export function formatMoney(amount: number, code = "USD") {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency: code }).format(amount);
+    return new Intl.NumberFormat(code === "INR" ? "en-IN" : "en-US", { style: "currency", currency: code }).format(amount);
   } catch {
     return `${code} ${amount.toFixed(2)}`;
   }
@@ -81,9 +84,9 @@ function monthsUntil(isoDate: string) {
 export const TRANSACTION_IN = ["income", "refund", "deposit"];
 export const TRANSACTION_OUT = ["expense", "withdrawal"];
 
-export const SECTIONS: Record<SectionKey, SectionConfig> = {
+export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
   accounts: {
-    key: "accounts", label: "Bank Accounts", singular: "account", model: "bankAccount",
+    key: "accounts", label: "Bank Accounts", singular: "account",
     title: (r) => r.accountName, subtitle: (r) => [r.institution, r.last4 && `••${r.last4}`].filter(Boolean).join(" · "),
     amountKey: "currentBalance", amountLabel: "Balance", filterKey: "accountType", defaultDocType: "bank_statement", layout: "cards",
     orderBy: { accountName: "asc" },
@@ -105,7 +108,7 @@ export const SECTIONS: Record<SectionKey, SectionConfig> = {
   },
 
   cards: {
-    key: "cards", label: "Credit Cards", singular: "card", model: "creditCard",
+    key: "cards", label: "Credit Cards", singular: "card",
     title: (r) => r.cardName, subtitle: (r) => [r.issuer, r.last4 && `••${r.last4}`].filter(Boolean).join(" · "),
     amountKey: "currentBalance", amountLabel: "Balance owed", filterKey: "autopay", defaultDocType: "credit_card_statement", layout: "cards",
     orderBy: { cardName: "asc" },
@@ -138,7 +141,7 @@ export const SECTIONS: Record<SectionKey, SectionConfig> = {
   },
 
   loans: {
-    key: "loans", label: "Loans", singular: "loan", model: "loan",
+    key: "loans", label: "Loans", singular: "loan",
     title: (r) => r.lender, subtitle: (r) => String(r.loanType ?? "").replace(/_/g, " "),
     amountKey: "currentBalance", amountLabel: "Remaining balance", filterKey: "loanType", defaultDocType: "loan_agreement", layout: "cards",
     orderBy: { lender: "asc" },
@@ -171,7 +174,7 @@ export const SECTIONS: Record<SectionKey, SectionConfig> = {
   },
 
   investments: {
-    key: "investments", label: "Investments", singular: "investment account", model: "investmentAccount",
+    key: "investments", label: "Investments", singular: "investment account",
     title: (r) => r.accountName || r.institution, subtitle: (r) => [r.institution, r.last4 && `••${r.last4}`].filter(Boolean).join(" · "),
     amountKey: "currentValue", amountLabel: "Current value", filterKey: "accountType", defaultDocType: "investment_statement", layout: "cards",
     orderBy: { institution: "asc" },
@@ -193,7 +196,7 @@ export const SECTIONS: Record<SectionKey, SectionConfig> = {
   },
 
   cash: {
-    key: "cash", label: "Cash & Wallet", singular: "cash entry", model: "cashHolding",
+    key: "cash", label: "Cash & Wallet", singular: "cash entry",
     title: (r) => r.name, subtitle: (r) => r.location ?? "",
     amountKey: "amount", amountLabel: "Amount", filterKey: "holdingType", defaultDocType: "other", layout: "cards",
     orderBy: { name: "asc" },
@@ -209,7 +212,7 @@ export const SECTIONS: Record<SectionKey, SectionConfig> = {
   },
 
   transactions: {
-    key: "transactions", label: "Transactions", singular: "transaction", model: "transaction",
+    key: "transactions", label: "Transactions", singular: "transaction",
     title: (r) => r.merchant || r.category, subtitle: (r) => [r.category, String(r.date ?? "").slice(0, 10)].filter(Boolean).join(" · "),
     amountKey: "amount", amountLabel: "Amount", filterKey: "type", defaultDocType: "receipt", layout: "rows",
     orderBy: { date: "desc" },
@@ -233,7 +236,7 @@ export const SECTIONS: Record<SectionKey, SectionConfig> = {
   // Money owed between the user and other people. Rendered by CashflowView, not SectionView; the config still
   // drives validation in the generic route. Payments live in their own table (see the payments routes).
   cashflow: {
-    key: "cashflow", label: "Cashflow", singular: "entry", model: "cashflowEntry",
+    key: "cashflow", label: "Cashflow", singular: "entry",
     title: (r) => r.person, subtitle: (r) => r.description ?? "",
     amountKey: "amount", amountLabel: "Amount", filterKey: "direction", defaultDocType: "other", layout: "cards",
     orderBy: { createdAt: "desc" },

@@ -1,12 +1,13 @@
 # Personal Dashboard
 
 Self-hosted personal dashboard: Fitness, Calendar, Deadlines, Notes, Files,
-Visa Tracker, Money (Finance/Banking/Subscriptions/Bills), Habits, Family,
-Travel, Vault. Built to run on a laptop now, deploy to
+Identity & Legal, Money (Expenses & Spending, Banking & Accounts), Habits,
+Family, Trips, Vault. Built to run on a laptop now, deploy to
 a Raspberry Pi 5 (8GB) unchanged later.
 
-Two accounts: **Admin** (full frontend + backend access) and **User1**
-(frontend only, module-by-module permissions set by Admin).
+Two accounts, both full administrators with the same access: **Administrator**
+and **Admin_Backup** (a backup login). Both see and edit the same data; each keeps its own
+password, profile and display preferences.
 
 ## Stack
 Next.js + TypeScript + Tailwind, PostgreSQL + Prisma, NextAuth (credentials),
@@ -40,8 +41,8 @@ ntfy (notifications), Docker Compose. Everything free, no paid tiers.
    ```
 
 4. Open the app: `http://localhost:3000`
-   - Admin login: `admin@dashboard.local` / `changeme-admin`
-   - User1 login: `user1@dashboard.local` / `changeme-user1`
+   - Administrator: `admin@dashboard.local` / `changeme-admin`
+   - Admin_Backup: `backup_admin@dashboard.local` / `changeme-backup`
 
    **Change both passwords immediately** — these are seed placeholders.
 
@@ -50,13 +51,12 @@ ntfy (notifications), Docker Compose. Everything free, no paid tiers.
 - `docker-compose.yml` — full stack, same file for local dev and the Pi later
 - `app/prisma/schema.prisma` — every module's tables, `User` with `role`
   (ADMIN/USER), `ModulePermission` for per-module access control
-- `app/prisma/seed.ts` — creates Admin + User1 with sensible default
-  permissions (Vault remains Admin-only; Settings is available for each
-  user's own preferences; Family and Calendar default to shared with User1)
+- `app/prisma/seed.ts` — creates the two admin accounts (Administrator and
+  Admin_Backup), both with full access
 - `app/src/lib/auth.ts` — NextAuth config + `canAccessModule()` helper used to
   gate every API route and page by role/permission
 - `app/src/components/Sidebar.tsx` — the confirmed nav structure, already
-  role-aware (Admin sees everything, User1 sees only permitted modules)
+  role-aware (admins see everything; per-module permissions would apply only to a USER role)
 - Tailwind theme variables in `app/src/app/globals.css` for per-user accent
   color/light-dark theme from Settings > Appearance
 

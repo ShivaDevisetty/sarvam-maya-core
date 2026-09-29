@@ -109,8 +109,8 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
   const closeTimer = useRef<number | undefined>(undefined);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Admin sees everything, always. User1 sees an item only if Admin enabled one of its modules
-  // (allowedModules comes from ModulePermission rows). Admin-only items never show for User1.
+  // Admins (both current accounts) see everything. A non-admin would see an item only if one of its modules is
+  // enabled (allowedModules comes from ModulePermission rows); admin-only items never show for them.
   const canSee = (node: NavNode) => {
     if (role === "ADMIN") return true;
     if (node.adminOnly) return false;
@@ -418,6 +418,8 @@ function NavLeaf({ node, pillId, active, collapsed, hoverProps }: { node: NavNod
       href={node.route!}
       data-nav-item
       aria-current={active ? "page" : undefined}
+      // The Dashboard replays its intro when clicked while already open (the route doesn't remount).
+      onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
       className={clsx(
         "relative flex items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
         active ? "font-semibold text-sb" : "text-sb-muted hover:bg-white/12 hover:text-sb",

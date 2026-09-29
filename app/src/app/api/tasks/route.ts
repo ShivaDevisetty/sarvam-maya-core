@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 async function getUser(needsWrite = false) {
@@ -9,7 +9,7 @@ async function getUser(needsWrite = false) {
 
   const user = session.user as typeof session.user & { id: string; role: "ADMIN" | "USER" };
   const allowed = await canAccessModule(user.id, user.role, "TASKS", needsWrite);
-  return allowed ? user : null;
+  return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
 export async function GET(request: Request) {

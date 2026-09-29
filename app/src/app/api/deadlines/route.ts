@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const userId = (session.user as any).id;
+  const actorId = (session.user as any).id;
   const role = (session.user as any).role;
-  const allowed = await canAccessModule(userId, role, "DEADLINES");
+  const allowed = await canAccessModule(actorId, role, "DEADLINES");
   if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
 
   const deadlines = await prisma.deadline.findMany({ where: { userId }, orderBy: { dueDate: "asc" } });
   return NextResponse.json(deadlines);
@@ -20,10 +21,11 @@ export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const userId = (session.user as any).id;
+  const actorId = (session.user as any).id;
   const role = (session.user as any).role;
-  const allowed = await canAccessModule(userId, role, "DEADLINES", true);
+  const allowed = await canAccessModule(actorId, role, "DEADLINES", true);
   if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
 
   const body = await req.json();
   const title = typeof body.title === "string" ? body.title.trim() : "";

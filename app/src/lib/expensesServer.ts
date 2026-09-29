@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { autoColor, autoIcon } from "@/lib/expenseIcons";
 import { money, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
@@ -14,7 +14,7 @@ export async function getExpensesUser(needsWrite = false) {
   const role = (session.user as any).role as "ADMIN" | "USER";
   const allowed = await canAccessModule(userId, role, "FINANCE", needsWrite);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { userId };
+  return { userId: await dataOwnerOf(userId) };
 }
 
 export const bad = (message: string, status = 400) => NextResponse.json({ error: message }, { status });

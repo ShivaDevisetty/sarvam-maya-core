@@ -2,7 +2,7 @@ import { unlink } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
 import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
@@ -18,7 +18,7 @@ export async function getBankingUser(needsWrite = false) {
 
   const allowed = await canAccessModule(userId, role, "BANKING", needsWrite);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { userId };
+  return { userId: await dataOwnerOf(userId), actorId: userId }; // actorId: the signed-in account (password checks)
 }
 
 export const bad = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
@@ -79,6 +79,14 @@ function cleanField(field: Field, raw: unknown): { value?: unknown; error?: stri
       if (field.kind === "percent") return number > 100 ? fail("must be between 0 and 100") : { value: Math.round(number * 1000) / 1000 };
       return { value: Math.round(number * 100) / 100 };
     }
+    case "number": {
+      const number = typeof text === "string" ? Number(text) : text;
+      if (typeof number !== "number" || !Number.isFinite(number)) return fail("must be a number");
+      if (number < 0 && !field.negative) return fail("cannot be negative");
+      if (Math.abs(number) > (field.max ?? 1e6)) return fail(`must be at most ${field.max ?? 1e6}`);
+      if (field.int && !Number.isInteger(number)) return fail("must be a whole number");
+      return { value: Math.round(number * 1000) / 1000 };
+    }
     case "day": {
       const number = typeof text === "string" ? Number(text) : text;
       return Number.isInteger(number) && (number as number) >= 1 && (number as number) <= 31 ? { value: number } : fail("must be a day from 1 to 31");
@@ -93,7 +101,8 @@ function cleanField(field: Field, raw: unknown): { value?: unknown; error?: stri
 }
 
 // Validate a request body against a section's fields. Locked fields are encrypted here and written to <key>Enc.
-export async function cleanBody(cfg: SectionConfig, body: Record<string, unknown>, userId: string, partial: boolean) {
+// Shared with Fitness, whose sections use neither locked fields nor account links.
+export async function cleanBody(cfg: SectionConfig<string>, body: Record<string, unknown>, userId: string, partial: boolean) {
   const data: Record<string, unknown> = {};
 
   for (const field of cfg.fields) {
@@ -133,7 +142,7 @@ export async function cleanBody(cfg: SectionConfig, body: Record<string, unknown
 }
 
 // What the browser receives: numbers instead of Decimals, no ciphertext, and a has<Field> flag per locked field.
-export function toDto(cfg: SectionConfig, row: Record<string, any>) {
+export function toDto(cfg: SectionConfig<string>, row: Record<string, any>) {
   const out: Record<string, unknown> = { id: row.id, createdAt: row.createdAt, lastUpdated: row.lastUpdated ?? row.updatedAt ?? null };
   for (const field of cfg.fields) {
     if (field.kind === "secret") { out[`has${cap(field.key)}`] = Boolean(row[`${field.key}Enc`]); continue; }
@@ -164,18 +173,17 @@ export async function snapshotRecord(userId: string, section: SnapshotSection, r
   });
 }
 
-// One snapshot per record in the five balance sections for the current month. Upserts, so it is safe to call often.
+// Make this month's snapshots mirror the live records: one per record (upserted), and none for records that are gone.
+// Called on every snapshots read (no cron in this stack), so records added or removed outside the Banking API,
+// e.g. by a seed, a restore or a direct SQL edit, show up in net worth and the dashboard Savings straight away.
+// ponytail: one upsert per record per read; fine for a household's few dozen records, batch it if that grows.
 export async function captureSnapshots(userId: string) {
+  const refs: string[] = [];
   for (const section of SNAPSHOT_SECTIONS) {
     const rows = await delegates[section].findMany({ where: { userId } });
-    for (const row of rows) await snapshotRecord(userId, section, row);
+    for (const row of rows) { await snapshotRecord(userId, section, row); refs.push(`${section}:${row.id}`); }
   }
-}
-
-// No cron in this stack: the first /banking load of the day captures instead.
-export async function captureSnapshotsIfStale(userId: string) {
-  const newest = await prisma.balanceSnapshot.findFirst({ where: { userId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-  if (!newest || newest.createdAt.toISOString().slice(0, 10) < todayUtc()) await captureSnapshots(userId);
+  await prisma.balanceSnapshot.deleteMany({ where: { userId, capturedOn: monthStart(), recordRef: { notIn: refs } } });
 }
 
 // A deleted record drops out of this month's figures; earlier months keep their history.
@@ -191,13 +199,15 @@ export function documentPath(providerPath: string) {
 }
 
 // Delete documents (file and row) for a user, e.g. when the record they belong to is deleted.
-export async function removeDocuments(userId: string, where: { id?: string; ownerRef?: string }) {
-  const docs = await prisma.financialDocument.findMany({ where: { userId, ...where } });
+// Fitness keeps its documents in their own table (healthDocument) under the same storage root.
+export async function removeDocuments(userId: string, where: { id?: string; ownerRef?: string }, table: "financialDocument" | "healthDocument" = "financialDocument") {
+  const delegate = prisma[table] as any;
+  const docs: { id: string; providerPath: string }[] = await delegate.findMany({ where: { userId, ...where } });
   for (const doc of docs) {
     const absolute = documentPath(doc.providerPath);
     if (absolute) await unlink(absolute).catch(() => undefined);
   }
-  await prisma.financialDocument.deleteMany({ where: { id: { in: docs.map((doc) => doc.id) } } });
+  await delegate.deleteMany({ where: { id: { in: docs.map((doc) => doc.id) } } });
 }
 
 // ponytail: in-memory attempt limit for revealing locked fields; resets on restart. Move to the DB if this ever runs multi-instance.

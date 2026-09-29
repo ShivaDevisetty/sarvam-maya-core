@@ -7,7 +7,7 @@ export type CurrencyFilter = Currency | "ALL";
 
 export function formatMoney(amount: number, currency: Currency) {
   const decimals = CURRENCY_DECIMALS[currency];
-  return CURRENCY_SYMBOL[currency] + Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return CURRENCY_SYMBOL[currency] + Math.abs(amount).toLocaleString(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 export function monthLabel(month: string) {

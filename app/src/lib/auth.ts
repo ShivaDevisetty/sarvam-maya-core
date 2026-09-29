@@ -3,7 +3,7 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 
-// Only Admin can create User1's account (see /admin/users route, to be built).
+// Two accounts, both ADMIN: Administrator and Admin_Backup. No public registration.
 // SIGNUPS_ALLOWED is off everywhere - no public registration anywhere in this app.
 
 export const authOptions: NextAuthOptions = {
@@ -57,7 +57,7 @@ export const authOptions: NextAuthOptions = {
 };
 
 // Helper used across API routes / server components to check access.
-// Admin always passes; User1 is checked against modulePermission.
+// ADMIN always passes (both current accounts). A USER role would be checked against modulePermission.
 export async function canAccessModule(
   userId: string,
   role: "ADMIN" | "USER",
@@ -73,4 +73,12 @@ export async function canAccessModule(
   if (!permission) return false;
   if (needsWrite) return permission.access === "READ_WRITE";
   return permission.access === "READ" || permission.access === "READ_WRITE";
+}
+
+// Whose records an account works on. Admin_Backup shares Administrator's data (User.dataOwnerId); any other
+// account owns its own. Use this for data queries only: access checks (canAccessModule) and per-account
+// things (profile, password, preferences) keep the signed-in account's own id.
+export async function dataOwnerOf(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { dataOwnerId: true } });
+  return user?.dataOwnerId ?? userId;
 }

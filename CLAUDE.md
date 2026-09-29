@@ -72,7 +72,7 @@ Adapted from gstack: Think → Plan → Build → Review → Test → Ship. Scal
 
 **Security (non-negotiable)**
 - API routes must call `getServerSession(authOptions)` and enforce `canAccessModule` (from `app/src/lib/auth.ts`) before any DB access.
-- Scope user-owned records to the authenticated user's ID.
+- Scope user-owned records to the data owner: `dataOwnerOf(session user id)` from `lib/auth.ts` (Admin_Backup shares Administrator's data). Access checks (`canAccessModule`) and per-account things (profile, password, preferences, reveal password checks) use the signed-in account's own ID.
 - Vault data lives only in Vaultwarden. Never add it to Prisma models.
 - Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, or `storage/` data.
 

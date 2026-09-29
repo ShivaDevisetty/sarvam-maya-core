@@ -25,7 +25,7 @@ const REPOS: Repo[] = [
   { name: "3dicons", url: "https://github.com/realvjy/3dicons", status: "implemented", what: "Open-source (CC0) glossy 3D icons.", how: "41 icons resized to small WebP files in public/icons/3d. Power the \"3D Colorful\" style in Settings > Appearance > Icons; anything without a 3D version falls back to a line icon." },
   { name: "Rive Animated Icons", url: "https://github.com/nikkieke/rive_animated_icons", status: "implemented", what: "MIT-licensed animated icon set for the Rive runtime.", how: "Its icon-set.riv powers the \"Rive Animated\" style, played by the self-hosted Rive web runtime (no CDN). Icons animate on hover or click, not constantly." },
   { name: "Free Icon Resources", url: "https://github.com/noahelhadedy/free-icon-resources", status: "reference", what: "A curated list of free icon sets.", how: "Reference only, for finding more icon sets. Each linked set's license must be checked before use (docs/icon-sources.md)." },
-  { name: "Public APIs", url: "https://github.com/public-apis/public-apis", status: "reference", what: "A list of free public APIs.", how: "Source for the API table in docs/free-resources.md, which covers the modules still marked Soon. Nothing is called yet." },
+  { name: "Public APIs", url: "https://github.com/public-apis/public-apis", status: "reference", what: "A list of free public APIs.", how: "Source for the API table in docs/free-resources.md, which lists free APIs the modules could use. Nothing is called yet." },
   { name: "Free for Dev", url: "https://github.com/ripienaar/free-for-dev", status: "reference", what: "A list of services with free tiers.", how: "Source for the service options in docs/free-resources.md and the Tailscale free-plan limits in docs/raspberry-pi.md." },
 ];
 

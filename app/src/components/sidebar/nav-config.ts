@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/icons/iconRegistry";
 
-// Modules Admin can toggle for User1: the lowercased ModuleName enum values in prisma/schema.prisma
+// Module keys: the lowercased ModuleName enum values in prisma/schema.prisma
 export type ModuleKey =
   | "dashboard" | "fitness" | "calendar" | "deadlines" | "tasks" | "notes" | "files" | "identity"
   | "visa_tracker" | "finance" | "banking" | "subscriptions" | "bills"
@@ -11,14 +11,14 @@ export interface NavNode {
   label: string;
   icon?: IconName; // groups and top-level items only; sub-items show no icon
   route?: string; // leaf nodes only; may carry a query, e.g. "/settings?section=data"
-  permissionKey?: ModuleKey | ModuleKey[]; // leaf nodes only; User1 needs any one of them. A group shows if any child shows.
-  adminOnly?: boolean; // hidden from User1 no matter what permissions are set
+  permissionKey?: ModuleKey | ModuleKey[]; // leaf nodes only; a non-admin would need any one of them. A group shows if any child shows.
+  adminOnly?: boolean; // hidden from non-admins no matter what permissions are set
   defaultActive?: boolean; // active when the route's query param is absent (e.g. the default settings section)
   children?: NavNode[];
   soon?: boolean; // page not built yet: shown with a "Soon" badge, not clickable. Remove the flag once the page exists.
 }
 
-// Admin always sees every item. User1 sees only items whose permissionKey Admin enabled;
+// Admins (both current accounts) see every item. A non-admin would see only items whose permissionKey was enabled;
 // an item with no permissionKey (no matching module yet) is visible to Admin only.
 // To add or rename a module, edit these arrays. Groups have `children`, leaves have `route`.
 export const NAV: NavNode[] = [
@@ -44,22 +44,19 @@ export const NAV: NavNode[] = [
     id: "tracker", label: "Tracker", icon: "tracker",
     children: [
       { id: "deadlines", label: "Dates & Deadlines", route: "/deadlines", permissionKey: "deadlines" },
-      { id: "routines", label: "Habits & Routines", permissionKey: "habits", soon: true },
-      { id: "focus", label: "Time & Focus", soon: true },
     ],
   },
   {
     id: "money", label: "Money", icon: "money",
     children: [
       { id: "expenses", label: "Expenses & Spending", route: "/expenses", permissionKey: "finance" },
-      { id: "bills", label: "Bills & Subscriptions", permissionKey: ["bills", "subscriptions"], soon: true },
       { id: "banking", label: "Banking & Accounts", route: "/banking", permissionKey: "banking" },
     ],
   },
   {
     id: "family", label: "Family & Contacts", icon: "family",
     children: [
-      { id: "contacts", label: "Contacts & Network", permissionKey: "family", soon: true },
+      { id: "contacts", label: "Contacts & Network", route: "/contacts", permissionKey: "family" },
       { id: "trips", label: "Trips", route: "/trips", permissionKey: "travel" },
     ],
   },

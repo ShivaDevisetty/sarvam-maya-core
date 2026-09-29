@@ -17,6 +17,7 @@ Figures marked (measured) came from the laptop on 2026-09-18; (estimate) figures
 | Secrets | `.env` (gitignored) | Recreate on the Pi with new values; don't copy the laptop's |
 | Banking encryption key | `FIELD_ENCRYPTION_KEY` in `.env` | **Copy this one value across; do not generate a new one.** It encrypts the locked Banking fields (account, routing, loan numbers) in Postgres, so a new key makes the migrated values unreadable. Back it up somewhere safe, separate from the database backup (see ADR 0004). |
 | Banking documents | `storage/<userId>/banking/` (inside the uploaded-files folder) | Copied with `storage/`; the database rows in `financial_documents` point at these paths |
+| Health documents | `storage/<userId>/fitness/` (inside the uploaded-files folder) | Copied with `storage/`; the database rows in `health_documents` point at these paths |
 
 **Migration checksum caveat (found 2026-09-18).** Git stores the migration files with LF line endings, but the laptop's Windows working folder has CRLF, and the laptop database recorded checksums from the CRLF files. For 3 of the 5 migrations (`add_tasks`, `add_profile_settings`, `extend_calendar_events`; the newest, `remove_chatbot`, was written with LF and matches) that stored checksum does not match the LF file a Pi clone gets (verified by hashing both). Restoring a full laptop dump onto the Pi would carry those checksums, and Prisma can then report the migrations as modified after being applied. Avoid it by letting the Pi apply the migrations itself and restoring data only, as in the table above. Longer term, convert the laptop working files to LF (the `.gitattributes` rule does this on a fresh checkout) so both sides agree.
 
@@ -73,7 +74,7 @@ Plan for when the Pi is ready (none of this has been tried; verify each step aga
 2. In the Tailscale admin console, turn on MagicDNS and HTTPS certificates. The Pi then gets a stable name like `<pi-name>.<tailnet>.ts.net`.
 3. Point Caddy at that name in `docker/Caddyfile` (the file's own comment anticipates this) and set `NEXTAUTH_URL` in `.env` to the same `https://` address. Caddy is expected to obtain the Tailscale certificate for `*.ts.net` names itself.
 4. Set the Vault address to the Tailscale name too (or to the other machine that will hold the vault).
-5. Give User1 access by inviting them to the tailnet or sharing the Pi node with them (two users are within the free plan's three).
+5. Both logins are yours (Administrator and Admin_Backup), so one tailnet user is enough; add devices, not users.
 6. Stop publishing the app, Vaultwarden and ntfy ports to the whole network: with Tailscale, only Caddy needs to be reachable.
 
 What this does not fix: the default `changeme-*` passwords and the missing login rate limit still need fixing, because anyone on your tailnet can reach the login page.
@@ -84,10 +85,20 @@ What this does not fix: the default `changeme-*` passwords and the missing login
 - **Native binaries exist for ARM64:** Next 15.5.25's compiler `@next/swc-linux-arm64-musl` is in the npm registry, and Prisma 5.22's query engine for `linux-musl-arm64-openssl-3.0.x` (and the glibc one) returns 200 on Prisma's servers. No npm package needs compiling from source.
 - **Case sensitivity:** all 71 local imports match the real file names exactly, so nothing relies on Windows ignoring upper/lower case (Linux does not).
 - **No Windows-only files** are tracked, and nothing in the compose file or Dockerfile pins an architecture or uses a Windows path. The laptop's `node_modules` holds Windows binaries and never moves (it is gitignored).
-- **Fresh database path (verified 2026-09-18, after two fixes).** An empty database now builds from the committed migrations with `prisma migrate deploy`, and the result has exactly the same schema as the laptop's (`prisma migrate diff`: no difference). `prisma db seed` then creates Admin and User1 with 17 permissions, and is safe to run again. Two bugs were fixed to get here: the `add_tasks` migration was dated before the `init` baseline it alters, so it ran too early on an empty database (renamed to `20260918000100_add_tasks`; the laptop database's history row was renamed to match), and the seed command crashed under ts-node with `Unknown file extension .ts` (fixed in `app/package.json` by forcing CommonJS).
+- **Fresh database path (verified 2026-09-18, after two fixes).** An empty database now builds from the committed migrations with `prisma migrate deploy`, and the result has exactly the same schema as the laptop's (`prisma migrate diff`: no difference). `prisma db seed` then creates the two admin accounts (Administrator and Admin_Backup), and is safe to run again. Two bugs were fixed to get here: the `add_tasks` migration was dated before the `init` baseline it alters, so it ran too early on an empty database (renamed to `20260918000100_add_tasks`; the laptop database's history row was renamed to match), and the seed command crashed under ts-node with `Unknown file extension .ts` (fixed in `app/package.json` by forcing CommonJS).
 - **Production build (verified 2026-09-18).** `next build` succeeds (26 s in the container) and all module pages are server-rendered on demand. The Pi's production Dockerfile still has to be written.
-- **CI.** `.github/workflows/ci.yml` runs these same steps on every push to `main` or `Raspberrypi-UI` and on pull requests: type-check, Prisma validate, no tracked secrets, compose config, fresh migrate and seed, production build, a smoke test of every page and API as Admin and User1, and an ARM64 check of every image.
+- **CI.** `.github/workflows/ci.yml` runs these same steps on every push to `main` or `Raspberrypi-UI` and on pull requests: type-check, Prisma validate, no tracked secrets, compose config, fresh migrate and seed, production build, a smoke test of every page and API as both admin accounts, and an ARM64 check of every image.
 - **Not verifiable without the Pi:** the first `prisma generate` and `next build` on the Pi itself, real memory in production mode, and real speed. Treat the first boot as the final test.
+
+## 5a. Run in production mode
+
+Set `APP_MODE=production` in the Pi's `.env`. Measured on the laptop (2026-09-29): warm page loads went from ~0.8 s (dev server) to ~0.06 s, API calls from ~0.6 s to ~0.03 s, and each page from ~15 MB of JavaScript to ~250 KB. The container builds once on each start (about a minute on the laptop; expect several on the Pi) and then uses ~120 MB of RAM.
+
+## 5b. Dashboard "Mood worlds" (measured 2026-09-29, production build)
+
+All 17 worlds render in the viewer's browser; the Pi only serves files, so they cost it no CPU or RAM beyond static serving.
+Served over the LAN, gzip: the Dashboard page itself ~111 kB first load; Three.js 186 kB, fetched only when a 3D world is first shown;
+each world 1–4 kB (about 41 kB for all 17, loaded one at a time on demand). Fonts are self-hosted, no CDN.
 
 ## 6. Day-of-migration order
 
@@ -97,5 +108,5 @@ What this does not fix: the default `changeme-*` passwords and the missing login
 3. Clone, create a fresh `.env` with new secrets.
    Then set up Tailscale as described in section 4c, so the dashboard has its name before you test it.
 4. Bring the stack up, restore the database and files, move the vault.
-5. Run the smoke checks: log in as Admin and as User1, and open every module.
+5. Run the smoke checks: log in as Administrator and as Admin_Backup, and open every module.
 6. Only then close the laptop copy.

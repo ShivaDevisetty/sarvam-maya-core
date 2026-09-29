@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { geocode } from "@/lib/geocode";
 import { prisma } from "@/lib/prisma";
 
@@ -13,7 +13,7 @@ async function getTripUser(needsWrite = false) {
 
   const allowed = await canAccessModule(userId, role, "TRAVEL", needsWrite);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { userId, role };
+  return { userId: await dataOwnerOf(userId), actorId: userId, role };
 }
 
 const bad = (message: string) => NextResponse.json({ error: message }, { status: 400 });
@@ -40,7 +40,7 @@ export async function GET() {
 
   const trips = await prisma.trip.findMany({ where: { userId: auth.userId }, orderBy: { startDate: "asc" }, take: 500 });
   // Lets the page hide Add/Edit/Delete for a read-only user instead of failing on save.
-  const canWrite = await canAccessModule(auth.userId!, auth.role, "TRAVEL", true);
+  const canWrite = await canAccessModule(auth.actorId!, auth.role, "TRAVEL", true);
   return NextResponse.json(trips, { headers: { "X-Can-Write": canWrite ? "1" : "0" } });
 }
 

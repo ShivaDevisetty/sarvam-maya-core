@@ -16,14 +16,15 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 type Form = Record<string, string>;
 
-function blankForm(cfg: SectionConfig): Form {
+type Cfg = SectionConfig<string>;
+
+function blankForm(cfg: Cfg): Form {
   const form: Form = {};
-  for (const field of cfg.fields) form[field.key] = field.default ?? "";
-  if (cfg.key === "transactions") form.date = today();
+  for (const field of cfg.fields) form[field.key] = field.default ?? (field.kind === "date" && field.required ? today() : "");
   return form;
 }
 
-function rowToForm(cfg: SectionConfig, row: Row): Form {
+function rowToForm(cfg: Cfg, row: Row): Form {
   const form: Form = {};
   for (const field of cfg.fields) {
     const value = row[field.key];
@@ -38,6 +39,7 @@ function display(field: Field, row: Row, accountOptions: Option[]) {
   switch (field.kind) {
     case "money": return formatMoney(value, row.currency ?? "USD");
     case "percent": return `${value}%`;
+    case "number": return `${value.toLocaleString("en-US")}${field.unit ? ` ${field.unit}` : ""}`;
     case "date": return String(value).slice(0, 10);
     case "day": return `Day ${value}`;
     case "select": return field.options?.find((option) => option.value === value)?.label ?? String(value);
@@ -47,7 +49,7 @@ function display(field: Field, row: Row, accountOptions: Option[]) {
 }
 
 // A locked value: hidden until the user re-enters their password, then shown for 15 seconds.
-function Secret({ sectionKey, row, field }: { sectionKey: string; row: Row; field: Field }) {
+function Secret({ apiBase, sectionKey, row, field }: { apiBase: string; sectionKey: string; row: Row; field: Field }) {
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState("");
   const [value, setValue] = useState<string | null>(null);
@@ -63,7 +65,7 @@ function Secret({ sectionKey, row, field }: { sectionKey: string; row: Row; fiel
 
   async function reveal(event: React.FormEvent) {
     event.preventDefault();
-    const response = await fetch(`/api/banking/${sectionKey}/${row.id}/reveal`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ field: field.key, password }) });
+    const response = await fetch(`${apiBase}/${sectionKey}/${row.id}/reveal`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ field: field.key, password }) });
     const data = await response.json().catch(() => null);
     if (!response.ok) { setError(data?.error ?? "Could not reveal"); return; }
     setValue(data.value); setAsking(false); setPassword(""); setError("");
@@ -88,7 +90,8 @@ function Secret({ sectionKey, row, field }: { sectionKey: string; row: Row; fiel
   );
 }
 
-export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accountOptions: Option[] }) {
+// apiBase and docs let Fitness and Contacts reuse this with their own routes; Banking uses the defaults. docs={null} hides documents.
+export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking", docs: docsApi }: { cfg: Cfg; accountOptions?: Option[]; apiBase?: string; docs?: { api: string; types: Option[] } | null }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -100,15 +103,18 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
   const [docsOpen, setDocsOpen] = useState<string | null>(null);
 
   async function load() {
-    const response = await fetch(`/api/banking/${cfg.key}`);
+    const response = await fetch(`${apiBase}/${cfg.key}`);
     if (response.ok) setRows(await response.json());
     setLoading(false);
   }
   useEffect(() => { load(); }, [cfg.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filterField = cfg.fields.find((field) => field.key === cfg.filterKey);
-  const present = filterField?.options?.filter((option) => rows.some((row) => row[cfg.filterKey] === option.value)) ?? [];
-  const shown = filter === "all" ? rows : rows.filter((row) => row[cfg.filterKey] === filter);
+  const filterKey = cfg.filterKey ?? "";
+  const filterField = cfg.fields.find((field) => field.key === filterKey);
+  const present = filterField?.options?.filter((option) => rows.some((row) => row[filterKey] === option.value)) ?? [];
+  const shown = filter === "all" ? rows : rows.filter((row) => row[filterKey] === filter);
+  const amountText = (row: Row) => (cfg.formatAmount ? cfg.formatAmount(row) : formatMoney(row[cfg.amountKey], row.currency ?? "USD"));
+  const refField = cfg.fields.find((field) => field.kind === "accountRef");
   const tiles = cfg.summary(shown);
 
   function openAdd() { setEditing(null); setForm(blankForm(cfg)); setError(""); setShowForm(true); }
@@ -123,7 +129,7 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
       if (field.kind === "secret" && !form[field.key]) continue; // blank keeps what is saved
       body[field.key] = form[field.key];
     }
-    const response = await fetch(`/api/banking/${cfg.key}`, { method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const response = await fetch(`${apiBase}/${cfg.key}`, { method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     setSaving(false);
     if (!response.ok) { setError((await response.json().catch(() => null))?.error ?? "Could not save"); return; }
     setShowForm(false);
@@ -133,7 +139,7 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
 
   async function remove(row: Row) {
     if (!window.confirm(`Delete "${cfg.title(row)}"? Its documents are deleted too. This cannot be undone.`)) return;
-    const response = await fetch(`/api/banking/${cfg.key}?id=${row.id}`, { method: "DELETE" });
+    const response = await fetch(`${apiBase}/${cfg.key}?id=${row.id}`, { method: "DELETE" });
     if (response.ok) setRows((current) => current.filter((item) => item.id !== row.id));
   }
 
@@ -148,6 +154,7 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
       case "date": return <input {...common} type="date" required={field.required} />;
       case "money": return <input {...common} type="number" step="0.01" required={field.required} />;
       case "percent": return <input {...common} type="number" step="0.001" min="0" max="100" />;
+      case "number": return <input {...common} type="number" step={field.int ? 1 : "any"} min={field.negative ? undefined : 0} max={field.max} required={field.required} />;
       case "day": return <input {...common} type="number" min="1" max="31" />;
       case "currency": return <input {...common} required maxLength={3} className={`${inputClass} uppercase`} />;
       case "last4": return <input {...common} inputMode="numeric" pattern="\d{4}" maxLength={4} />;
@@ -163,13 +170,13 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
     return cfg.fields.filter((field) => {
       if (["currency", "last4", "notes", "note", "accountRef", cfg.amountKey].includes(field.key) || field.kind === "secret") return false;
       const text = display(field, row, accountOptions);
-      return text !== null && !(field.kind === "text" && heading.includes(text));
+      return text !== null && !((field.kind === "text" || field.kind === "date") && heading.includes(text));
     });
   };
 
   const actions = (row: Row) => (
     <div className="flex shrink-0 gap-1">
-      <button onClick={() => setDocsOpen(docsOpen === row.id ? null : row.id)} aria-label={`Documents for ${cfg.title(row)}`} className={`rounded-lg p-2 hover:bg-surface-muted hover:text-accent ${docsOpen === row.id ? "text-accent" : "text-gray-500"}`}><FileText size={16} /></button>
+      {docsApi !== null && <button onClick={() => setDocsOpen(docsOpen === row.id ? null : row.id)} aria-label={`Documents for ${cfg.title(row)}`} className={`rounded-lg p-2 hover:bg-surface-muted hover:text-accent ${docsOpen === row.id ? "text-accent" : "text-gray-500"}`}><FileText size={16} /></button>}
       <button onClick={() => openEdit(row)} aria-label={`Edit ${cfg.title(row)}`} className="rounded-lg p-2 text-gray-500 hover:bg-surface-muted hover:text-accent"><Pencil size={16} /></button>
       <button onClick={() => remove(row)} aria-label={`Delete ${cfg.title(row)}`} className="rounded-lg p-2 text-gray-500 hover:bg-surface-muted hover:text-red-600"><Trash2 size={16} /></button>
     </div>
@@ -178,7 +185,7 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
   const docs = (row: Row) => docsOpen === row.id && (
     <div className="border-t border-surface-muted pt-4">
       <p className="mb-3 text-sm font-semibold">Documents</p>
-      <DocumentsPanel ownerRef={`${cfg.key}:${row.id}`} defaultDocType={cfg.defaultDocType} />
+      <DocumentsPanel ownerRef={`${cfg.key}:${row.id}`} defaultDocType={cfg.defaultDocType} api={docsApi?.api} docTypes={docsApi?.types} />
     </div>
   );
 
@@ -226,19 +233,20 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
           {cfg.layout === "rows" ? (
             <ul className="divide-y divide-surface-muted rounded-card bg-surface shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
               {shown.map((row) => {
-                const sign = TRANSACTION_IN.includes(row.type) ? "+" : TRANSACTION_OUT.includes(row.type) ? "-" : "";
+                const sign = cfg.key !== "transactions" ? "" : TRANSACTION_IN.includes(row.type) ? "+" : TRANSACTION_OUT.includes(row.type) ? "-" : "";
+                const badge = filterField ? display(filterField, row, accountOptions) : null;
                 return (
                   <li key={row.id} className="flex flex-col gap-3 p-4">
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{cfg.title(row)}</p>
-                        <p className="truncate text-xs text-gray-500">{[cfg.subtitle(row), display(cfg.fields.find((field) => field.key === "accountRef")!, row, accountOptions)].filter(Boolean).join(" · ")}</p>
+                        <p className="truncate text-xs text-gray-500">{[cfg.subtitle(row), refField && display(refField, row, accountOptions)].filter(Boolean).join(" · ")}</p>
                       </div>
-                      <span className="hidden rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-gray-500 sm:inline">{cap(row.type)}</span>
-                      <p className={`w-32 shrink-0 text-right text-sm font-semibold ${sign === "+" ? "text-emerald-700" : sign === "-" ? "text-red-600" : ""}`}>{sign}{formatMoney(row.amount, row.currency ?? "USD")}</p>
+                      {badge && <span className="hidden rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-gray-500 sm:inline">{badge}</span>}
+                      <p className={`w-32 shrink-0 text-right text-sm font-semibold ${sign === "+" ? "text-emerald-700" : sign === "-" ? "text-red-600" : ""}`}>{sign}{amountText(row)}</p>
                       {actions(row)}
                     </div>
-                    {row.note && <p className="text-xs text-gray-500">{row.note}</p>}
+                    {(row.note || row.notes) && <p className="text-xs text-gray-500">{row.note || row.notes}</p>}
                     {docs(row)}
                   </li>
                 );
@@ -258,13 +266,13 @@ export function SectionView({ cfg, accountOptions }: { cfg: SectionConfig; accou
                     </div>
                     <div>
                       <p className="text-xs text-gray-500">{cfg.amountLabel}</p>
-                      <p className={`text-3xl font-bold tracking-tight ${row[cfg.amountKey] < 0 ? "text-red-600" : ""}`}>{formatMoney(row[cfg.amountKey], row.currency ?? "USD")}</p>
+                      <p className={`text-3xl font-bold tracking-tight ${row[cfg.amountKey] < 0 ? "text-red-600" : ""}`}>{amountText(row)}</p>
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                       {[...(cfg.derived?.(row) ?? []).map((item) => ({ label: item.label, text: item.value, url: false })), ...detailFields(row).map((field) => ({ label: field.label, text: display(field, row, accountOptions)!, url: field.kind === "url" }))].map((item) => (
                         <div key={item.label} className="min-w-0"><dt className="text-gray-500">{item.label}</dt><dd className="truncate text-sm font-medium">{item.url ? <a href={item.text} target="_blank" rel="noreferrer" className="text-accent">{item.text}</a> : item.text}</dd></div>
                       ))}
-                      {cfg.fields.filter((field) => field.kind === "secret").map((field) => <Secret key={field.key} sectionKey={cfg.key} row={row} field={field} />)}
+                      {cfg.fields.filter((field) => field.kind === "secret").map((field) => <Secret key={field.key} apiBase={apiBase} sectionKey={cfg.key} row={row} field={field} />)}
                     </dl>
                     {row.notes && <p className="text-sm text-gray-500">{row.notes}</p>}
                     {docs(row)}

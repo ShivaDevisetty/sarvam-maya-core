@@ -12,7 +12,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const userId = (session.user as any).id;
   const role = (session.user as any).role as "ADMIN" | "USER";
 
-  // Only fetch permissions for User1 - Admin's Sidebar ignores this entirely
+  // Only a non-admin needs permissions; admins' Sidebar ignores this entirely
   let allowedModules: string[] = [];
   if (role === "USER") {
     const perms = await prisma.modulePermission.findMany({

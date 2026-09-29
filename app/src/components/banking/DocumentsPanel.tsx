@@ -5,12 +5,12 @@ import { Download, Trash2, Upload } from "lucide-react";
 import { DOC_TYPES, type DocumentDto, type Option } from "@/lib/bankingSections";
 
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
-const typeLabel = (value: string) => DOC_TYPES.find((type) => type.value === value)?.label ?? value;
 const size = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 // Upload and list documents. With ownerRef it shows one record's documents; without it (Documents tab) it shows all
-// and offers a "belongs to" picker built from linkOptions.
-export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions }: { ownerRef?: string; defaultDocType: string; linkOptions?: Option[] }) {
+// and offers a "belongs to" picker built from linkOptions. api/docTypes default to Banking's; Fitness passes its own.
+export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions, api = "/api/banking/documents", docTypes = DOC_TYPES }: { ownerRef?: string; defaultDocType: string; linkOptions?: Option[]; api?: string; docTypes?: Option[] }) {
+  const typeLabel = (value: string) => docTypes.find((type) => type.value === value)?.label ?? value;
   const [docs, setDocs] = useState<DocumentDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [docType, setDocType] = useState(defaultDocType);
@@ -24,7 +24,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions }: { owne
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
-    const response = await fetch(`/api/banking/documents${ownerRef ? `?ownerRef=${encodeURIComponent(ownerRef)}` : ""}`);
+    const response = await fetch(`${api}${ownerRef ? `?ownerRef=${encodeURIComponent(ownerRef)}` : ""}`);
     if (response.ok) setDocs(await response.json());
     setLoading(false);
   }
@@ -44,7 +44,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions }: { owne
     form.set("notes", notes);
     const target = ownerRef ?? link;
     if (target) form.set("ownerRef", target);
-    const response = await fetch("/api/banking/documents", { method: "POST", body: form });
+    const response = await fetch(api, { method: "POST", body: form });
     setUploading(false);
     if (!response.ok) { setError((await response.json().catch(() => null))?.error ?? "Upload failed"); return; }
     setTitle(""); setDocDate(""); setNotes(""); setLink("");
@@ -54,7 +54,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions }: { owne
 
   async function remove(doc: DocumentDto) {
     if (!window.confirm(`Delete "${doc.title}"? The file is removed too.`)) return;
-    const response = await fetch(`/api/banking/documents/${doc.id}`, { method: "DELETE" });
+    const response = await fetch(`${api}/${doc.id}`, { method: "DELETE" });
     if (response.ok) setDocs((current) => current.filter((item) => item.id !== doc.id));
   }
 
@@ -66,7 +66,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions }: { owne
       <form onSubmit={upload} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <label className="flex flex-col gap-1 text-sm"><span className="text-gray-500">File (PDF, image, Word, Excel, CSV, ZIP; 25 MB max)</span><input ref={fileRef} type="file" required className={inputClass} /></label>
         <label className="flex flex-col gap-1 text-sm"><span className="text-gray-500">Type</span>
-          <select value={docType} onChange={(event) => setDocType(event.target.value)} className={inputClass}>{DOC_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select>
+          <select value={docType} onChange={(event) => setDocType(event.target.value)} className={inputClass}>{docTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select>
         </label>
         <label className="flex flex-col gap-1 text-sm"><span className="text-gray-500">Title (optional)</span><input maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Defaults to the file name" className={inputClass} /></label>
         <label className="flex flex-col gap-1 text-sm"><span className="text-gray-500">Document date (optional)</span><input type="date" value={docDate} onChange={(event) => setDocDate(event.target.value)} className={inputClass} /></label>
@@ -84,7 +84,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions }: { owne
 
       {!ownerRef && docs.length > 0 && (
         <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} className={`${inputClass} md:w-64`} aria-label="Filter by type">
-          <option value="all">All types</option>{DOC_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+          <option value="all">All types</option>{docTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
         </select>
       )}
 
@@ -97,7 +97,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions }: { owne
                 <p className="truncate text-xs text-gray-500">{[typeLabel(doc.docType), doc.docDate?.slice(0, 10), size(doc.sizeBytes), !ownerRef && ownerLabel(doc.ownerRef)].filter(Boolean).join(" · ")}</p>
                 {doc.notes && <p className="truncate text-xs text-gray-500">{doc.notes}</p>}
               </div>
-              <a href={`/api/banking/documents/${doc.id}`} aria-label={`Download ${doc.title}`} className="rounded-lg p-2 text-gray-500 hover:bg-surface-muted hover:text-accent"><Download size={16} /></a>
+              <a href={`${api}/${doc.id}`} aria-label={`Download ${doc.title}`} className="rounded-lg p-2 text-gray-500 hover:bg-surface-muted hover:text-accent"><Download size={16} /></a>
               <button onClick={() => remove(doc)} aria-label={`Delete ${doc.title}`} className="rounded-lg p-2 text-gray-500 hover:bg-surface-muted hover:text-red-600"><Trash2 size={16} /></button>
             </li>
           ))}

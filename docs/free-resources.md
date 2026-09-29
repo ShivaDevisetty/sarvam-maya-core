@@ -4,7 +4,7 @@ A short, checked list drawn from [public-apis](https://github.com/public-apis/pu
 
 Rules from `CLAUDE.md`: free only, no key where possible, call from the server, never send Vault data or private personal data, and prefer what's already self-hosted here.
 
-## APIs for the modules still marked "Soon"
+## APIs the modules could use
 
 Columns are Auth / HTTPS / CORS as listed in public-apis. CORS "No" means server-side calls only.
 

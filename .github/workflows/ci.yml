@@ -11,7 +11,7 @@
 #   3. the Docker config is valid
 #   4. a FRESH database builds from the committed migrations (no laptop history)
 #   5. the app builds, starts, seeds, and every module page and API answers
-#   6. Admin and User1 permissions behave (User1 is blocked from Notes)
+#   6. Both admin accounts (main and backup) have the same full access
 #   7. every image the stack uses publishes an ARM64 build for the Pi
 #
 # Not covered on purpose: building the Docker image (the Pi's production Dockerfile is not
@@ -115,7 +115,7 @@ jobs:
           done
           echo "app did not start"; cat "$GITHUB_WORKSPACE/app.log"; exit 1
 
-      - name: Smoke test as Admin and User1
+      - name: Smoke test as both admins
         run: |
           fail=0
           csrf() { curl -s -c "$1" "$BASE/api/auth/csrf" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).csrfToken"; }
@@ -127,29 +127,20 @@ jobs:
             got=$(curl -s -b "$1" -o /dev/null -w "%{http_code}" --max-time 60 "$BASE$2")
             if [ "$got" = "$3" ]; then echo "ok    $2 -> $got"; else echo "FAIL  $2 -> $got (expected $3)"; fail=1; fi
           }
-          admin=$(mktemp); user=$(mktemp)
+          admin=$(mktemp); backup=$(mktemp)
 
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
-          for page in dashboard calendar tasks notes deadlines habits fitness files identity banking trips expenses vault settings used-repos; do expect "$admin" "/$page" 200; done
-          for api in tasks notes deadlines habits fitness fitness/dexa fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips expenses/accounts expenses/categories expenses/budgets settings; do expect "$admin" "/api/$api" 200; done
+          for page in dashboard calendar tasks notes deadlines habits fitness files identity banking trips contacts expenses vault settings used-repos; do expect "$admin" "/$page" 200; done
+          for api in tasks notes deadlines habits fitness/workouts fitness/body fitness/daily fitness/dexa fitness/goals fitness/documents fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/chart-style settings; do expect "$admin" "/api/$api" 200; done
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401
 
-          echo "== User1 (Admin has not enabled Notes or Fitness for User1) =="
-          [ "$(login "$user" user1@dashboard.local changeme-user1)" = "200" ] || { echo "FAIL user1 login"; fail=1; }
-          expect "$user" "/api/tasks" 200
-          expect "$user" "/api/notes" 403
-          expect "$user" "/api/fitness" 403
-          expect "$user" "/api/identity" 403
-          expect "$user" "/api/trips" 200 # User1 has read access to Travel by default
-          expect "$user" "/api/expenses/accounts" 403
-          expect "$user" "/api/banking/accounts" 403
-          expect "$user" "/api/banking/documents" 403
-          expect "$user" "/api/banking/cashflow" 403
-          expect "$user" "/api/banking/snapshots" 403
-          expect "$user" "/used-repos" 307
+          echo "== Backup admin (same full access as Admin) =="
+          [ "$(login "$backup" backup_admin@dashboard.local changeme-backup)" = "200" ] || { echo "FAIL backup admin login"; fail=1; }
+          for page in dashboard notes fitness identity banking expenses settings used-repos; do expect "$backup" "/$page" 200; done
+          for api in tasks notes fitness/workouts fitness/goals identity trips expenses/accounts banking/accounts banking/documents banking/cashflow banking/snapshots settings; do expect "$backup" "/api/$api" 200; done
 
           exit $fail
 

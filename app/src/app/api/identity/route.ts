@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { EXPIRY_KINDS, IDENTITY_STATUSES } from "@/lib/identityTypes";
 
@@ -13,7 +13,7 @@ async function getUser(needsWrite = false) {
 
   const allowed = await canAccessModule(userId, role, "IDENTITY", needsWrite);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { userId };
+  return { userId: await dataOwnerOf(userId) };
 }
 
 const bad = (message: string) => NextResponse.json({ error: message }, { status: 400 });

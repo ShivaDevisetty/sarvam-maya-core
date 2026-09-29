@@ -2,7 +2,7 @@ import { readFile, unlink } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ async function getUser(needsWrite = false) {
   if (!session?.user) return null;
   const user = session.user as typeof session.user & { id: string; role: "ADMIN" | "USER" };
   const allowed = await canAccessModule(user.id, user.role, "FILES", needsWrite);
-  return allowed ? user : null;
+  return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -11,26 +11,29 @@ export type Slice = { name: string; value: number; color: string; tag?: string }
 export type LineSeries = { name: string; color: string; values: number[]; dashed?: boolean; fill?: boolean };
 export type Gauge = { label: string; pct: number; value: string; color: string };
 export type ChartCell = {
-  currency: string;
+  currency: string; // also the cell's key and heading; a non-money cell (Fitness) passes its own label here
+  format?: (value: number) => string; // non-money values, e.g. minutes or kg; defaults to chartMoney
   slices: Slice[];
   centerLabel?: string;
   centerValue?: number; // defaults to the slice total
-  trend?: { labels: string[]; series: LineSeries[]; note?: string };
+  trend?: { labels: string[]; series: LineSeries[]; note?: string; format?: (value: number) => string }; // format: when the line's unit differs from the slices'
   gauges?: Gauge[];
   sankey?: { left: Slice[]; right: Slice[]; note?: string };
 };
 
 export function chartMoney(value: number, currency: string) {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
   } catch {
     return `${currency} ${Math.round(value).toLocaleString()}`;
   }
 }
 
+const fmt = (cell: ChartCell, value: number) => (cell.format ? cell.format(value) : chartMoney(value, cell.currency));
+
 const Empty = ({ text = "Nothing recorded yet" }: { text?: string }) => <p className="py-16 text-center text-sm text-gray-500">{text}</p>;
 
-function Legend({ slices, currency }: { slices: Slice[]; currency: string }) {
+function Legend({ slices, cell }: { slices: Slice[]; cell: ChartCell }) {
   const total = slices.reduce((sum, s) => sum + s.value, 0) || 1;
   return (
     <ul className="flex min-w-[180px] max-w-[300px] flex-1 flex-col gap-2.5 text-sm">
@@ -38,7 +41,7 @@ function Legend({ slices, currency }: { slices: Slice[]; currency: string }) {
         <li key={s.name} className="flex items-center gap-2.5">
           <span className="h-3 w-3 shrink-0 rounded" style={{ background: s.color }} />
           <span className="min-w-0 flex-1 truncate text-gray-500">{s.name}{s.tag && <span className="ml-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold">{s.tag}</span>}</span>
-          <span className="whitespace-nowrap font-medium tabular-nums">{chartMoney(s.value, currency)} · {Math.round((s.value / total) * 100)}%</span>
+          <span className="whitespace-nowrap font-medium tabular-nums">{fmt(cell, s.value)} · {Math.round((s.value / total) * 100)}%</span>
         </li>
       ))}
     </ul>
@@ -60,10 +63,10 @@ function Doughnut({ cell }: { cell: ChartCell }) {
           offset += len;
           return el;
         })}
-        <text x={c} y={c - 1} textAnchor="middle" fontSize={17} fontWeight={600} fill="currentColor">{chartMoney(cell.centerValue ?? total, cell.currency)}</text>
+        <text x={c} y={c - 1} textAnchor="middle" fontSize={17} fontWeight={600} fill="currentColor">{fmt(cell, cell.centerValue ?? total)}</text>
         <text x={c} y={c + 17} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.55}>{cell.centerLabel ?? "total"}</text>
       </svg>
-      <Legend slices={slices} currency={cell.currency} />
+      <Legend slices={slices} cell={cell} />
     </div>
   );
 }
@@ -76,7 +79,7 @@ function BarGraph({ cell }: { cell: ChartCell }) {
     <div className="flex w-full flex-col gap-3.5">
       {slices.map((s, i) => (
         <div key={s.name}>
-          <div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate text-gray-500">{s.name}{s.tag && <span className="ml-1.5 text-[10px] font-semibold">({s.tag})</span>}</span><span className="whitespace-nowrap font-medium tabular-nums">{chartMoney(s.value, cell.currency)}</span></div>
+          <div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate text-gray-500">{s.name}{s.tag && <span className="ml-1.5 text-[10px] font-semibold">({s.tag})</span>}</span><span className="whitespace-nowrap font-medium tabular-nums">{fmt(cell, s.value)}</span></div>
           <div className="h-3.5 overflow-hidden rounded-full bg-surface-muted"><div className="anim-grow h-3.5 rounded-full" style={{ width: `${(s.value / max) * 100}%`, background: s.color, animationDelay: `${i * 60}ms` }} /></div>
         </div>
       ))}
@@ -96,7 +99,7 @@ function StackedBar({ cell }: { cell: ChartCell }) {
           return <div key={s.name} title={s.name} className="anim-fade flex items-center justify-center text-sm font-semibold text-white" style={{ width: `${pct}%`, background: s.color, animationDelay: `${i * 70}ms` }}>{pct > 9 ? `${Math.round(pct)}%` : ""}</div>;
         })}
       </div>
-      <div className="mt-5 flex justify-center"><Legend slices={slices} currency={cell.currency} /></div>
+      <div className="mt-5 flex justify-center"><Legend slices={slices} cell={cell} /></div>
     </div>
   );
 }
@@ -104,10 +107,12 @@ function StackedBar({ cell }: { cell: ChartCell }) {
 function LineChart({ cell }: { cell: ChartCell }) {
   const gradientId = useId().replace(/:/g, "");
   const trend = cell.trend;
-  if (!trend || trend.labels.length === 0) return <Empty text="No history for this currency yet" />;
+  if (!trend || trend.labels.length === 0) return <Empty text={cell.format ? "No history yet" : "No history for this currency yet"} />;
   const W = 560, H = 300, padL = 16, padR = 16, top = 16, bottom = 36;
   const all = trend.series.flatMap((s) => s.values);
-  const max = Math.max(1, ...all), min = Math.min(0, ...all);
+  // Money charts start at zero; formatted (non-money) charts zoom to the data, so a 2 kg change is visible.
+  const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+  const max = cell.format ? hi + span * 0.15 : Math.max(1, hi), min = cell.format ? lo - span * 0.15 : Math.min(0, lo);
   const x = (i: number) => (trend.labels.length === 1 ? W / 2 : padL + (i * (W - padL - padR)) / (trend.labels.length - 1));
   const y = (v: number) => top + (1 - (v - min) / (max - min || 1)) * (H - top - bottom);
   const path = (values: number[]) => values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
@@ -122,7 +127,7 @@ function LineChart({ cell }: { cell: ChartCell }) {
           <path key={s.name} d={path(s.values)} fill="none" stroke={s.color} strokeWidth={s.dashed ? 2 : 3} strokeLinecap="round" strokeLinejoin="round"
             {...(s.dashed ? { strokeDasharray: "5 4", className: "anim-fade" } : { pathLength: 1, className: "anim-draw" })} />
         ))}
-        {trend.series.filter((s) => !s.dashed).map((s) => s.values.map((v, i) => <circle key={`${s.name}${i}`} cx={x(i)} cy={y(v)} r={4} fill="white" stroke={s.color} strokeWidth={2.5}><title>{`${trend.labels[i]}: ${chartMoney(v, cell.currency)}`}</title></circle>))}
+        {trend.series.filter((s) => !s.dashed).map((s) => s.values.map((v, i) => <circle key={`${s.name}${i}`} cx={x(i)} cy={y(v)} r={4} fill="white" stroke={s.color} strokeWidth={2.5}><title>{`${trend.labels[i]}: ${trend.format ? trend.format(v) : fmt(cell, v)}`}</title></circle>))}
         {trend.labels.map((label, i) => <text key={label + i} x={x(i)} y={H - 12} fontSize={11} textAnchor="middle" fill="currentColor" opacity={0.5}>{label}</text>)}
       </svg>
       <div className="mt-2 flex flex-wrap justify-center gap-5 text-xs text-gray-500">
@@ -183,7 +188,7 @@ function Sankey({ cell }: { cell: ChartCell }) {
     <g key={side + p.s.name}>
       <rect x={side === "l" ? x1 : x2} y={p.y} width={nodeW} height={p.h} rx={4} fill={p.s.color} />
       <text x={side === "l" ? x1 - 8 : x2 + nodeW + 8} y={p.y + p.h / 2 - 2} fontSize={11} fontWeight={500} textAnchor={side === "l" ? "end" : "start"} fill="currentColor">{p.s.name}</text>
-      <text x={side === "l" ? x1 - 8 : x2 + nodeW + 8} y={p.y + p.h / 2 + 11} fontSize={10} textAnchor={side === "l" ? "end" : "start"} fill="currentColor" opacity={0.55}>{chartMoney(p.s.value, cell.currency)}</text>
+      <text x={side === "l" ? x1 - 8 : x2 + nodeW + 8} y={p.y + p.h / 2 + 11} fontSize={10} textAnchor={side === "l" ? "end" : "start"} fill="currentColor" opacity={0.55}>{fmt(cell, p.s.value)}</text>
     </g>
   );
   return (

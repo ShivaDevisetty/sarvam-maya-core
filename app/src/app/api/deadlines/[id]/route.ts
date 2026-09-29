@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 async function authorizedUser() {
@@ -9,7 +9,7 @@ async function authorizedUser() {
   const userId = (session.user as any).id;
   const role = (session.user as any).role;
   const allowed = await canAccessModule(userId, role, "DEADLINES", true);
-  return allowed ? { userId } : null;
+  return allowed ? { userId: await dataOwnerOf(userId) } : null;
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -37,8 +37,10 @@ export default function BankingPage() {
   const [currency, setCurrency] = useState<CurrencyView>("USD");
   const [accountOptions, setAccountOptions] = useState<Option[]>([]);
 
-  // Records a transaction or document can point at, refreshed whenever the tab changes.
+  // Records a transaction or document can point at. Only those two tabs use the list, so only they fetch it.
+  const needsAccounts = tab === "transactions" || tab === "documents";
   useEffect(() => {
+    if (!needsAccounts) return;
     let cancelled = false;
     Promise.all(ACCOUNT_SECTIONS.map(async (key) => {
       const response = await fetch(`/api/banking/${key}`);
@@ -47,7 +49,7 @@ export default function BankingPage() {
       return rows.map((row: any) => ({ value: `${key}:${row.id}`, label: `${cfg.singular[0].toUpperCase()}${cfg.singular.slice(1)}: ${cfg.title(row)}` }));
     })).then((groups) => { if (!cancelled) setAccountOptions(groups.flat()); });
     return () => { cancelled = true; };
-  }, [tab]);
+  }, [needsAccounts, tab]);
 
   return (
     <MotionConfig reducedMotion="user">

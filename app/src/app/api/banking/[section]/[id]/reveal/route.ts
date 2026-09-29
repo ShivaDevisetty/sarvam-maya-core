@@ -11,16 +11,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sec
   if (!cfg) return bad("Unknown section", 404);
   const auth = await getBankingUser();
   if (auth.error) return auth.error;
-  const userId = auth.userId!;
+  const userId = auth.userId!; // data owner
+  const actorId = auth.actorId!; // whoever is signed in: their own password unlocks it
 
   const body = await req.json().catch(() => null);
   const field = cfg.fields.find((item) => item.kind === "secret" && item.key === body?.field);
   if (!field || typeof body?.password !== "string") return bad("field and password are required");
 
-  if (!revealAllowed(userId)) return bad("Too many wrong passwords. Try again in 10 minutes.", 429);
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+  if (!revealAllowed(actorId)) return bad("Too many wrong passwords. Try again in 10 minutes.", 429);
+  const user = await prisma.user.findUnique({ where: { id: actorId }, select: { passwordHash: true } });
   if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) {
-    revealAllowed(userId, true);
+    revealAllowed(actorId, true);
     return bad("Password is incorrect", 403);
   }
 

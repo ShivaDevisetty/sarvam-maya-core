@@ -5,7 +5,7 @@ export type ChartStyle = (typeof CHART_STYLES)[number][0];
 export const CHART_STYLE_IDS = CHART_STYLES.map(([id]) => id) as readonly ChartStyle[];
 
 // Modules that remember a style per user (User.chartStyles), so each can differ.
-export const CHART_MODULES = ["banking", "expenses"] as const;
+export const CHART_MODULES = ["banking", "expenses", "fitness"] as const;
 export type ChartModule = (typeof CHART_MODULES)[number];
 
 export const toChartStyle = (value: unknown): ChartStyle => (CHART_STYLE_IDS as readonly unknown[]).includes(value) ? (value as ChartStyle) : "doughnut";

@@ -1,7 +1,7 @@
 // Personal Dashboard - full database schema
-// 2 accounts: Admin (owner, frontend + backend) and User1 (frontend only)
-// Every module table carries userId so data stays separated per person.
-// modulePermission controls what User1 can see/edit - Admin always has full access.
+// 2 accounts, both full administrators: Administrator and Admin_Backup (the same permissions).
+// Every module table carries userId: the data owner. Admin_Backup shares Administrator's data (User.dataOwnerId).
+// modulePermission only applies to role USER; both accounts are ADMIN, which bypasses these permissions; the per-module mechanism stays for a future limited user.
 
 generator client {
   provider = "prisma-client-js"
@@ -58,9 +58,14 @@ model User {
   profilePhotoUrl String?
   nickname      String?
   role          Role     @default(USER)
-  createdById   String? // set for User1, pointing at Admin's id
+  createdById   String? // which admin created this account (null for the seeded two)
   createdBy     User?    @relation("CreatedUsers", fields: [createdById], references: [id])
   createdUsers  User[]   @relation("CreatedUsers")
+  // Shared data: an account with dataOwnerId works on that account's records (Admin_Backup -> Administrator).
+  // Access checks still use the signed-in account; see dataOwnerOf() in lib/auth.ts.
+  dataOwnerId   String?
+  dataOwner     User?    @relation("SharedData", fields: [dataOwnerId], references: [id], onDelete: SetNull)
+  dataSharers   User[]   @relation("SharedData")
 
   // Preferences (Settings > Profile / Appearance)
   timezone      String   @default("Asia/Kolkata")
@@ -72,7 +77,7 @@ model User {
   accentColor   String   @default("#5B4FE9")
   language      String   @default("en")
   iconTheme     String   @default("default") // default | 3d | rive; see components/icons/iconThemes.ts
-  chartStyles   Json     @default("{}") // chart style per module, e.g. {"banking":"sankey"}; see components/charts
+  preferences   Json     @default("{}") // the one per-user UI store: { chartStyles: {banking, expenses}, dashboard: {...} }; see lib/preferences.ts
 
   // Security
   pinHash       String? // step-up re-auth PIN for Vault/Banking/Finance/Visa
@@ -108,6 +113,12 @@ model User {
   trips          Trip[]
   identityRecords IdentityRecord[]
   dexaScans      DexaScan[]
+  workouts       Workout[]
+  bodyMeasurements BodyMeasurement[]
+  dailyLogs      DailyLog[]
+  fitnessGoals   FitnessGoal[]
+  healthDocuments HealthDocument[]
+  contacts       Contact[]
   dietPlan       DietPlan?
 
   expenseAccounts     ExpenseAccount[]
@@ -178,6 +189,8 @@ model ActivityLog {
 // Fitness
 // =========================================================
 
+// Legacy: the old combined weight/workout log. Its rows were copied into workouts, body_measurements and
+// daily_logs on 2026-09-29 and nothing reads it any more. Drop it once the new Fitness module is reviewed.
 model FitnessEntry {
   id         String   @id @default(cuid())
   userId     String
@@ -195,6 +208,109 @@ model FitnessEntry {
   createdAt   DateTime @default(now())
 
   @@map("fitness_entries")
+}
+
+// ---- Fitness (Health > Fitness). Everything is entered by hand; field configs live in lib/fitnessSections.ts ----
+
+model Workout {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date          DateTime @db.Date
+  type          String   // push | pull | legs | upper | lower | full_body | cardio | hiit | yoga | sport | walk | other
+  durationMin   Int
+  intensity     String   @default("moderate") // easy | moderate | hard
+  caloriesBurned Int?
+  distanceKm    Float?
+  avgHeartRate  Int?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, date])
+  @@map("workouts")
+}
+
+model BodyMeasurement {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date            DateTime @db.Date
+  weightKg        Float?
+  bodyFatPct      Float?
+  waistCm         Float?
+  chestCm         Float?
+  hipsCm          Float?
+  armsCm          Float?
+  thighsCm        Float?
+  restingHeartRate Int?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, date])
+  @@map("body_measurements")
+}
+
+// One row per day: nutrition, recovery and activity.
+model DailyLog {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  caloriesIn  Int?
+  proteinG    Int?
+  carbsG      Int?
+  fatG        Int?
+  waterLiters Float?
+  sleepHours  Float?
+  steps       Int?
+  energy      String?  // 1..5
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@map("daily_logs")
+}
+
+model FitnessGoal {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  metric      String    // weight | body_fat | workouts_per_week | steps | protein | sleep | custom
+  targetValue Float
+  startValue  Float?
+  currentValue Float?    // only for custom goals; the others are computed from the logs
+  deadline    DateTime? @db.Date
+  status      String    @default("active") // active | achieved | paused
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, status])
+  @@map("fitness_goals")
+}
+
+// DEXA reports, blood tests, prescriptions, progress photos. Its own table so the Fitness permission governs it.
+model HealthDocument {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  docType      String
+  title        String
+  docDate      DateTime?
+  ownerRef     String?   // "<section>:<id>" of the record it belongs to, or null
+  fileName     String
+  providerPath String    // relative to STORAGE_LOCAL_PATH
+  sizeBytes    Int
+  mimeType     String
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, ownerRef])
+  @@map("health_documents")
 }
 
 // DEXA body-composition scans: the fields a standard DEXA report carries. Values are entered by hand.
@@ -847,6 +963,28 @@ model FamilyEvent {
   shared    Boolean  @default(true) // Family defaults to shared
 
   @@map("family_events")
+}
+
+// Family & Contacts > Contacts & Network. Field config lives in lib/contactSections.ts.
+model Contact {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  relationship String    @default("friend") // family | friend | colleague | professional | neighbour | other
+  phone        String?
+  email        String?
+  birthday     DateTime? @db.Date
+  anniversary  DateTime? @db.Date
+  company      String?   // or role, e.g. "Family doctor"
+  city         String?
+  lastContacted DateTime? @db.Date
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("contacts")
 }
 
 // =========================================================
