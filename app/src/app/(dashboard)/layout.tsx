@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { IconProvider } from "@/components/icons/IconProvider";
+import { CommandPalette } from "@/components/palette/CommandPalette";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -25,10 +26,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <IconProvider initialTheme={iconTheme}>
-    <div className="flex">
-      <Sidebar role={role} allowedModules={allowedModules as any} userName={session.user.name} />
-      <main className="flex-1 overflow-y-auto">{children}</main>
-    </div>
+      <div className="flex">
+        <Sidebar role={role} allowedModules={allowedModules as any} userName={session.user.name} />
+        <main className="flex-1 overflow-y-auto">{children}</main>
+        <CommandPalette />
+      </div>
     </IconProvider>
   );
 }

@@ -26,21 +26,21 @@
 }
 
 [data-theme="dark"] {
-  --surface-color: #111827;
-  --surface-muted: #1f2937;
+  --surface-color: #121320;
+  --surface-muted: #1a1b2d;
   --text-color: #f3f4f6;
-  --tint-yellow: #4b4326;
-  --tint-mint: #1e4438;
-  --tint-pink: #4b2938;
-  --tint-lilac: #352c53;
-  --tint-peach: #4b3428;
+  --tint-yellow: #3d3419;
+  --tint-mint: #16362d;
+  --tint-pink: #3c1e2b;
+  --tint-lilac: #2b2344;
+  --tint-peach: #3d291e;
 }
 
 [data-theme="dark"] body {
   background:
-    radial-gradient(circle at 8% 4%, rgba(106, 91, 190, 0.22), transparent 26rem),
-    radial-gradient(circle at 92% 92%, rgba(34, 128, 116, 0.16), transparent 24rem),
-    #15152a;
+    radial-gradient(circle at 10% 6%, rgba(123, 97, 255, 0.18), transparent 32rem),
+    radial-gradient(circle at 92% 92%, rgba(34, 211, 187, 0.12), transparent 30rem),
+    #0c0d18;
 }
 
 body {
@@ -54,19 +54,37 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Subtle micro-grain texture overlay for tactile depth (zero CPU cost, pointer-events none) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.015;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
 @layer components {
   .bg-surface {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.58));
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.60));
     border-color: var(--glass-border);
-    box-shadow: var(--glass-shadow);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.75),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.2),
+      var(--glass-shadow);
     backdrop-filter: blur(22px) saturate(125%);
     -webkit-backdrop-filter: blur(22px) saturate(125%);
   }
 
   [data-theme="dark"] .bg-surface {
-    background: linear-gradient(145deg, rgba(38, 38, 62, 0.9), rgba(25, 25, 44, 0.88));
-    --glass-border: rgba(255, 255, 255, 0.10);
-    --glass-shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
+    background: linear-gradient(145deg, rgba(28, 28, 44, 0.88), rgba(18, 18, 30, 0.85));
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.40);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+      var(--glass-shadow);
   }
 
   /* Liquid glass: tinted translucent body, colored glows, specular edge highlights, heavy saturated blur */

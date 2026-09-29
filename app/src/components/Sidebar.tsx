@@ -236,18 +236,39 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
         <div className="mx-4 border-t border-white/20" />
 
         <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col" onKeyDown={handleNavKeys}>
-          {!isCollapsed && (
-            <label className="mx-3 mt-4 flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.12] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] focus-within:border-white/50">
-              <Search size={16} className="shrink-0 text-sb-muted" />
-              <input
-                data-nav-item
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search modules"
-                aria-label="Search modules"
-                className="w-full bg-transparent text-sm text-sb outline-none placeholder:text-sb-dim"
-              />
-            </label>
+          {!isCollapsed ? (
+            <div className="mx-3 mt-4 flex items-center justify-between gap-2 rounded-full border border-white/25 bg-white/[0.12] px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] focus-within:border-white/50">
+              <div className="flex flex-1 items-center gap-2">
+                <Search size={15} className="shrink-0 text-sb-muted" />
+                <input
+                  data-nav-item
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Filter nav..."
+                  aria-label="Filter modules"
+                  className="w-full bg-transparent text-xs text-sb outline-none placeholder:text-sb-dim"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("palette:open"))}
+                title="Open Command Palette (⌘K)"
+                className="hidden sm:inline-flex items-center rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-sb-muted hover:bg-white/20 hover:text-sb"
+              >
+                ⌘K
+              </button>
+            </div>
+          ) : (
+            <div className="mx-auto mt-3">
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("palette:open"))}
+                title="Command Palette (⌘K)"
+                className="grid h-10 w-10 place-items-center rounded-2xl text-sb-muted hover:bg-white/15 hover:text-sb transition-colors"
+              >
+                <Search size={17} />
+              </button>
+            </div>
           )}
 
           <ul className="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-width:thin]">

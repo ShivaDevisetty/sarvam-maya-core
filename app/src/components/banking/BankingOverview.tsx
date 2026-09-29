@@ -8,6 +8,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import type { IconName } from "@/components/icons/iconRegistry";
 import { StyleChartCard, type ChartCell } from "@/components/charts/StyleChartCard";
 import { useChartStyle } from "@/components/charts/useChartStyle";
+import { Sparkline } from "@/components/ui/Sparkline";
 
 export type CurrencyView = "USD" | "INR" | "ALL";
 type Tab = SectionKey | "overview" | "documents";
@@ -195,8 +196,18 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               <span className="absolute text-center"><span className="block text-2xl font-semibold tabular-nums tracking-tight">{Math.round(pct * 100)}%</span><span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">net / assets</span></span>
             </div>
             <div>
-              <p className="text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">Net worth · {cu}</p>
-              <p className={`mt-1 text-4xl font-semibold tabular-nums tracking-tight ${w.net < 0 ? "text-red-600" : ""}`}>{w.net < 0 ? "−" : ""}{formatMoney(Math.abs(w.net), cu)}</p>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">Net worth · {cu}</p>
+                  <p className={`mt-1 text-4xl font-semibold tabular-nums tracking-tight ${w.net < 0 ? "text-red-600" : ""}`}>{w.net < 0 ? "−" : ""}{formatMoney(Math.abs(w.net), cu)}</p>
+                </div>
+                {data.snapshots[cu] && data.snapshots[cu].length >= 2 && (
+                  <div className="flex flex-col items-end">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">6mo trend</span>
+                    <Sparkline data={data.snapshots[cu].map((s) => s.net)} color={w.net >= 0 ? "#10b981" : "#ef4444"} width={110} height={36} className="mt-1" />
+                  </div>
+                )}
+              </div>
               <div className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
                 {[["Assets", formatMoney(w.assets, cu), "text-emerald-700"], ["Liabilities", formatMoney(w.liabilities, cu), "text-red-600"], ["Cash on hand", formatMoney(w.liquid, cu), ""], ["Invested", formatMoney(w.investments, cu), ""], ["Records", String(records), ""]].map(([label, value, tone]) => (
                   <div key={label}><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{label}</p><p className={`text-lg font-semibold tabular-nums ${tone}`}>{value}</p></div>

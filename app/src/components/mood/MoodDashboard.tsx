@@ -7,6 +7,7 @@ import "@fontsource/ibm-plex-sans/500.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MoodEngine } from "./engine";
 import { InfoBar } from "./InfoBar";
+import { HudWidgets } from "./HudWidgets";
 import { AUTO, GROUPS, SURPRISE, WORLDS, findWorld, resolveChoice, type MoodChoice } from "./registry";
 import { QUALITY_SCALE, type DashboardPrefs } from "./prefs";
 
@@ -44,6 +45,7 @@ export function MoodDashboard({ initialPrefs }: { initialPrefs: DashboardPrefs }
   const [choice, setChoice] = useState<MoodChoice>(AUTO);
   const [worldId, setWorldId] = useState<string | null>(null);
   const [barOn, setBarOn] = useState(true);
+  const [hudOn, setHudOn] = useState(true);
   const [error, setError] = useState("");
 
   const showWorld = useCallback((id: string) => {
@@ -78,7 +80,22 @@ export function MoodDashboard({ initialPrefs }: { initialPrefs: DashboardPrefs }
     // Clicking Dashboard in the sidebar while already here replays the intro (see Sidebar NavLeaf).
     const onReplay = () => engine.replay();
     window.addEventListener("mood:replay", onReplay);
-    return () => { window.removeEventListener("mood:replay", onReplay); engine.destroy(); engineRef.current = null; };
+
+    // Command palette custom switch event
+    const onSwitch = (e: Event) => {
+      const targetId = (e as CustomEvent<string>).detail;
+      if (targetId && findWorld(targetId)) {
+        onChoose(targetId);
+      }
+    };
+    window.addEventListener("mood:switch", onSwitch);
+
+    return () => {
+      window.removeEventListener("mood:replay", onReplay);
+      window.removeEventListener("mood:switch", onSwitch);
+      engine.destroy();
+      engineRef.current = null;
+    };
   }, [mounted, initialPrefs]);
 
   function persist(mood: string, bar: boolean) {
@@ -117,11 +134,15 @@ export function MoodDashboard({ initialPrefs }: { initialPrefs: DashboardPrefs }
         </div>
       )}
 
+      {/* Floating telemetry HUD over the generative world */}
+      <HudWidgets visible={hudOn} />
+
       {/* Below md the sidebar menu button (fixed, bottom-right, 44px) would cover the bar, so the dock sits above it. */}
       {mounted && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2.5 px-[clamp(10px,2.5vw,28px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] max-md:pb-[calc(env(safe-area-inset-bottom,0px)+72px)]">
           <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
             <button type="button" onClick={() => engineRef.current?.replay()} className={BUTTON}>Replay intro</button>
+            <button type="button" onClick={() => setHudOn(!hudOn)} aria-pressed={hudOn} className={BUTTON}>{hudOn ? "Hide HUD" : "Show HUD"}</button>
             <button type="button" onClick={toggleBar} aria-pressed={barOn} className={BUTTON}>{barOn ? "Hide bar" : "Show bar"}</button>
             <div className="flex items-center gap-2 rounded-[22px] border border-[rgba(255,196,107,0.35)] bg-[rgba(20,16,26,0.72)] py-[5px] pl-3.5 pr-1.5 backdrop-blur-sm">
               <label htmlFor="mood-world" className="text-xs text-[#B3A58E]">Mood</label>

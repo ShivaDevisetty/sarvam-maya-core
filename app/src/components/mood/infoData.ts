@@ -1,3 +1,5 @@
+import { nextOccurrence } from "@/lib/contactSections";
+
 // Data for the Dashboard's bottom info bar. Each loader returns null when the signed-in user has no
 // permission for the source module (401/403), so the bar hides that section instead of showing a zero.
 
@@ -23,10 +25,25 @@ async function fromDeadlines(): Promise<Reminder[] | null> {
     .filter((d) => !d.completed)
     .map((d) => ({ title: d.title, due: new Date(d.dueDate), source: "deadline" as const }));
 }
-// TODO: Family (birthdays, anniversaries) and Reminders aren't built yet. Replace these stubs with their real
-// queries when they are; nothing else in the bar needs to change. They return nothing rather than sample data,
-// so the bar never shows made-up reminders.
-async function fromFamily(): Promise<Reminder[]> { return []; }
+
+// Family (birthdays, anniversaries) coming up in the next 30 days
+async function fromFamily(): Promise<Reminder[]> {
+  const res = await getJson("/api/contacts");
+  if (!res.ok) return [];
+  const contacts = (res.data as { name: string; birthday?: string; anniversary?: string }[]) || [];
+  const reminders: Reminder[] = [];
+  for (const c of contacts) {
+    const b = nextOccurrence(c.birthday);
+    if (b && b.days <= 30) {
+      reminders.push({ title: `${c.name}'s Birthday`, due: b.date, source: "family" });
+    }
+    const a = nextOccurrence(c.anniversary);
+    if (a && a.days <= 30) {
+      reminders.push({ title: `${c.name}'s Anniversary`, due: a.date, source: "family" });
+    }
+  }
+  return reminders;
+}
 async function fromReminders(): Promise<Reminder[]> { return []; }
 
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();

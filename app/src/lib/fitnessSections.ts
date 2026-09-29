@@ -104,10 +104,11 @@ export const FITNESS_SECTIONS: { [K in FitnessKey]: SectionConfig<K> } = {
       notes,
     ],
     summary: (rows) => {
+      const weights = [...rows].filter((r) => num(r.weightKg) !== null).sort((a, b) => day(a).localeCompare(day(b))).map((r) => Number(r.weightKg));
       const latest = newest(rows, "weightKg"), first = [...rows].filter((r) => num(r.weightKg) !== null).sort((a, b) => day(a).localeCompare(day(b)))[0];
       const fat = newest(rows, "bodyFatPct"), hr = newest(rows, "restingHeartRate");
       const tiles: Tile[] = [];
-      if (latest) tiles.push({ label: "Latest weight", value: `${latest.weightKg} kg`, sublabel: day(latest) });
+      if (latest) tiles.push({ label: "Latest weight", value: `${latest.weightKg} kg`, sublabel: day(latest), sparkline: weights.length >= 2 ? weights.slice(-10) : undefined });
       if (latest && first && first.id !== latest.id) { const change = round1(latest.weightKg - first.weightKg); tiles.push({ label: "Change since first entry", value: `${change > 0 ? "+" : ""}${change} kg`, sublabel: `since ${day(first)}` }); }
       if (fat) tiles.push({ label: "Latest body fat", value: `${fat.bodyFatPct}%`, sublabel: day(fat) });
       if (hr) tiles.push({ label: "Resting heart rate", value: `${hr.restingHeartRate} bpm`, sublabel: day(hr) });

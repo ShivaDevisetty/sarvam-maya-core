@@ -25,7 +25,7 @@ export type Field = {
 };
 
 export type Row = Record<string, any> & { id: string; currency?: string };
-export type Tile = { label: string; value: string; sublabel?: string };
+export type Tile = { label: string; value: string; sublabel?: string; sparkline?: number[] };
 
 export type SectionConfig<K extends string = SectionKey> = {
   key: K;
