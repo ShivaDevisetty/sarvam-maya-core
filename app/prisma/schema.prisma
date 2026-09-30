@@ -502,6 +502,7 @@ model FileRecord {
   providerPath String          // local path, or remote file id/path
   sizeBytes    Int
   mimeType     String
+  hidden       Boolean         @default(false) // Files > View > Show > Hidden items
   createdAt    DateTime        @default(now())
 
   expenseAccountLogos ExpenseAccount[]

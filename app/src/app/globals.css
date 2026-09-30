@@ -1962,3 +1962,145 @@ a.rw-title:hover { color: var(--rw-a); }
 .rw-label { flex-shrink: 0; align-self: flex-start; border-radius: 999px; border: 1px solid; padding: 0 8px; font-size: 11px; line-height: 20px; font-weight: 500; }
 .rw-label.is-implemented { color: #63d188; border-color: rgb(99 209 136 / 40%); }
 .rw-label.is-reference { color: #c3c6cc; border-color: #45474d; }
+
+/* ============================================================
+   Files: animated action buttons and drop zone (in the style of cssbuttons.io / uiverse.io, built on the palette
+   tokens so they follow every palette and dark mode). Motion stops for prefers-reduced-motion.
+   ============================================================ */
+.fx-btn {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 999px; font-weight: 600; font-size: 12px; line-height: 1;
+  color: var(--text); background: var(--surface); box-shadow: var(--neu-sm);
+  transition: color .25s, box-shadow .25s, transform .15s;
+}
+.fx-btn:active { box-shadow: var(--neu-pressed); transform: translateY(1px); }
+.fx-btn svg { flex-shrink: 0; }
+/* Fill that sweeps in from the left on hover. */
+.fx-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--fx, var(--accent)); transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(.22,.7,.3,1); }
+.fx-btn:hover::before, .fx-btn:focus-visible::before { transform: scaleX(1); }
+.fx-btn:hover, .fx-btn:focus-visible { color: var(--fx-on, var(--on-accent)); }
+
+/* + Add: the plus spins a quarter turn. */
+.fx-add { height: 32px; padding: 0 12px 0 9px; }
+.fx-add .fx-plus { transition: transform .35s cubic-bezier(.22,.7,.3,1); }
+.fx-add:hover .fx-plus { transform: rotate(90deg); }
+
+/* + Add files: accent pill whose icon bubble slides to the far end. */
+.fx-add-files { height: 40px; padding: 0 18px 0 44px; color: var(--on-accent); background: var(--accent); font-size: 13px; box-shadow: 4px 4px 10px color-mix(in oklab, var(--accent) 35%, var(--neu-dark)), -4px -4px 10px var(--neu-light); }
+.fx-add-files::before { display: none; }
+.fx-add-files:hover, .fx-add-files:focus-visible { color: var(--on-accent); }
+.fx-add-files .fx-bubble { position: absolute; left: 5px; top: 5px; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; background: color-mix(in oklab, var(--on-accent) 22%, transparent); transition: left .4s cubic-bezier(.22,.7,.3,1), transform .4s; }
+.fx-add-files:hover .fx-bubble { left: calc(100% - 35px); transform: rotate(180deg); }
+.fx-add-files .fx-label { transition: transform .4s cubic-bezier(.22,.7,.3,1); }
+.fx-add-files:hover .fx-label { transform: translateX(-26px); }
+
+/* Save: the arrow drops into the tray. */
+.fx-save { height: 30px; padding: 0 11px; --fx: var(--success); --fx-on: #fff; }
+.fx-save .fx-arrow { transition: transform .3s; }
+.fx-save:hover .fx-arrow { animation: fx-drop .7s cubic-bezier(.3,.7,.3,1) infinite; }
+@keyframes fx-drop { 0% { transform: translateY(-5px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(2px); opacity: 1; } }
+
+/* Delete: bin lid tips open. */
+.fx-delete { height: 30px; padding: 0 11px; --fx: var(--danger); --fx-on: #fff; }
+.fx-delete .fx-lid { transform-origin: 3px 6px; transition: transform .3s cubic-bezier(.22,.7,.3,1); }
+.fx-delete:hover .fx-lid { transform: rotate(-24deg) translateY(-1px); }
+
+/* Copy: swaps to a tick with a "Copied!" tip. */
+.fx-copy { height: 30px; padding: 0 11px; --fx: var(--accent-2); --fx-on: var(--text); }
+.fx-copy .fx-check { display: none; }
+.fx-copy[data-copied="true"] .fx-check { display: block; animation: fx-pop .35s cubic-bezier(.3,1.4,.5,1); }
+.fx-copy[data-copied="true"] .fx-copyicon { display: none; }
+@keyframes fx-pop { from { transform: scale(.3); } }
+
+/* Icon-only variants (small screens, dense views). */
+.fx-icon { width: 30px; padding: 0; }
+
+/* Drag and drop upload box: the user's uiverse design (cloud icon, "Drag and Drop / or / Browse file", 40px dashed
+   box with a large soft shadow). Its greys are palette neutrals (--fx-ink), so it matches light mode and stays readable in
+   dark palettes; while a file is over it the border and button take the accent and the cloud bobs. */
+.file-upload-form { width: 100%; display: flex; align-items: center; justify-content: center; }
+.file-upload-label {
+  --fx-ink: color-mix(in oklab, var(--text) 68%, var(--bg));
+  cursor: pointer;
+  background-color: var(--surface-2);
+  width: 100%;          /* full-width, slim strip */
+  padding: 12px 28px;
+  border-radius: 40px;
+  border: 2px dashed var(--fx-ink);
+  box-shadow: 0 0 200px -50px color-mix(in oklab, var(--neu-dark) 90%, black);
+  transition: border-color .2s, background-color .2s;
+  max-width: 100%;
+}
+.file-upload-label svg { height: 30px; fill: var(--fx-ink); transition: fill .2s; flex-shrink: 0; }
+/* One row: cloud, "Drag and Drop", "or", Browse file, hint. Wraps to a centred stack on narrow screens. */
+.file-upload-design { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; text-align: center; color: var(--text); }
+.browse-button { background-color: var(--fx-ink); padding: 5px 15px; border-radius: 10px; color: var(--bg); transition: all .3s; }
+.browse-button:hover, .file-upload-label:hover .browse-button { background-color: var(--text); }
+.file-upload-label:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
+.file-upload-label[data-over="true"] { border-color: var(--accent); background-color: color-mix(in oklab, var(--accent) 8%, var(--surface-2)); }
+.file-upload-label[data-over="true"] svg { fill: var(--accent); animation: fx-bounce .6s ease-in-out infinite alternate; }
+.file-upload-label[data-over="true"] .browse-button { background-color: var(--accent); color: var(--on-accent); }
+@media (max-width: 640px) { .file-upload-label { padding: 14px 18px; border-radius: 28px; } .file-upload-design { flex-direction: column; gap: 4px; } }
+@keyframes fx-bounce { to { transform: translateY(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-btn, .fx-btn::before, .fx-add .fx-plus, .fx-add-files .fx-bubble, .fx-add-files .fx-label, .fx-delete .fx-lid { transition: none; }
+  .fx-save:hover .fx-arrow, .file-upload-label[data-over="true"] svg, .fx-copy[data-copied="true"] .fx-check { animation: none; }
+}
+/* File item actions: always visible on touch screens; on pointer devices, shown on hover/focus/selection. */
+@media (hover: hover) {
+  .file-item .file-actions { opacity: 0; transition: opacity .15s; }
+  .file-item:hover .file-actions, .file-item:focus-within .file-actions, .file-item[data-selected="true"] .file-actions { opacity: 1; }
+}
+/* Duplicate: the back page slides out. Hide: the eye blinks. */
+.fx-dup { height: 30px; padding: 0 11px; --fx: var(--accent); }
+.fx-dup .fx-page { transition: transform .3s cubic-bezier(.22,.7,.3,1); }
+.fx-dup:hover .fx-page { transform: translate(-2px, -2px); }
+.fx-hide { height: 30px; padding: 0 11px; --fx: var(--text-muted); --fx-on: var(--bg); }
+.fx-hide .fx-eye { transform-origin: 12px 12px; }
+.fx-hide:hover .fx-eye { animation: fx-blink .5s ease-in-out; }
+.fx-hide .fx-slash { stroke-dasharray: 23; stroke-dashoffset: 23; transition: stroke-dashoffset .3s; }
+.fx-hide:hover .fx-slash { stroke-dashoffset: 0; }
+@keyframes fx-blink { 50% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) { .fx-dup .fx-page, .fx-hide .fx-slash { transition: none; } .fx-hide:hover .fx-eye { animation: none; } }
+/* Hidden files, shown faded when View > Show > Hidden items is on (like Explorer). */
+.file-item[data-hidden="true"] { opacity: .55; }
+
+/* ============================================================
+   Files: upload popup in the user's "data packets" design (overlay, card, stage, packet track, progress bar, done
+   banner). Their blues map to the palette accent, the success green stays green; the card is liquid glass (floating).
+   ============================================================ */
+.up-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(10 16 24 / .55); }
+.up-card { position: relative; width: min(400px, 100%); border-radius: 20px; padding: 22px; animation: up-pop .35s cubic-bezier(.2,1.4,.4,1); }
+@keyframes up-pop { from { transform: scale(.85); opacity: 0; } }
+.up-card h3 { margin: 0 0 14px; font-size: 20px; font-weight: 700; }
+.up-close { position: absolute; top: 10px; right: 14px; border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: var(--text-muted); }
+.up-stage { display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--surface-2); border-radius: 12px; box-shadow: var(--neu-inset); }
+.up-row { display: flex; align-items: center; gap: 10px; }
+.up-row svg { width: 40px; height: 40px; flex: none; }
+.up-row img, .up-thumb { width: 38px; height: 38px; flex: none; border-radius: 8px; object-fit: cover; display: grid; place-items: center; overflow: hidden; }
+.up-arrow { color: var(--accent); }
+.up-cloud path:first-child { fill: color-mix(in oklab, var(--accent) 82%, white); }
+.up-cloud-arrow { stroke: var(--on-accent); }
+/* Data packets */
+.up-track { position: relative; flex: 1; height: 26px; overflow: hidden; }
+.up-track i { position: absolute; top: 9px; left: -10px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: up-move 1s linear infinite; }
+.up-track i:nth-child(2) { animation-delay: .25s; }
+.up-track i:nth-child(3) { animation-delay: .5s; }
+.up-track i:nth-child(4) { animation-delay: .75s; }
+@keyframes up-move { to { left: 100%; } }
+.up-stage.ok .up-track i, .up-stage.bad .up-track i { animation: none; opacity: 0; }
+/* Progress bar */
+.up-bar { height: 10px; border-radius: 9px; background: color-mix(in oklab, var(--text) 14%, var(--surface-2)); overflow: hidden; }
+.up-bar b { display: block; width: 0; height: 100%; background: var(--accent); border-radius: 9px; transition: background .3s; }
+.up-stage.ok .up-bar b { background: #2bb24c; }
+.up-stage.bad .up-bar b { background: var(--danger); }
+.up-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text-muted); }
+.up-meta span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Done banner */
+.up-done { margin-top: 16px; text-align: center; font-weight: 800; background: #bff5c8; color: #0d3b1d; border-radius: 8px; padding: 10px; opacity: 0; transform: translateY(10px) scale(.96); transition: .45s cubic-bezier(.2,1.4,.4,1); }
+.up-done.show { opacity: 1; transform: none; }
+.up-done.bad { background: color-mix(in oklab, var(--danger) 18%, white); color: #5c0f12; font-weight: 700; }
+.up-skipped { margin-top: 10px; font-size: 12px; color: var(--text-muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .up-card { animation: none; } .up-track i { animation: none; opacity: .6; } .up-done { transition: none; } }
