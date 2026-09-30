@@ -9,6 +9,8 @@ import { Card } from "@/components/ui/Card";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { StatTile } from "@/components/ui/StatTile";
 import { DocumentsPanel } from "./DocumentsPanel";
+import { InteractiveWallet } from "./InteractiveWallet";
+import { FlipCreditCard } from "./FlipCreditCard";
 
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -116,6 +118,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
   const amountText = (row: Row) => (cfg.formatAmount ? cfg.formatAmount(row) : formatMoney(row[cfg.amountKey], row.currency ?? "USD"));
   const refField = cfg.fields.find((field) => field.kind === "accountRef");
   const tiles = cfg.summary(shown);
+  const isCardOrAccount = cfg.key === "cards" || cfg.key === "accounts";
 
   function openAdd() { setEditing(null); setForm(blankForm(cfg)); setError(""); setShowForm(true); }
   function openEdit(row: Row) { setEditing(row); setForm(rowToForm(cfg, row)); setError(""); setShowForm(true); }
@@ -220,12 +223,46 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
       {loading ? (
         <Card tint="mint"><p className="text-center text-sm text-emerald-800">Loading...</p></Card>
       ) : rows.length === 0 ? (
-        <div className="rounded-card border border-dashed border-surface-muted bg-surface p-12 text-center">
-          <p className="text-sm font-medium">No {cfg.label.toLowerCase()} yet</p>
-          <button onClick={openAdd} className="mt-2 text-xs font-medium text-accent">Add your first {cfg.singular}</button>
+        <div className="flex flex-col items-center gap-6">
+          {isCardOrAccount && (
+            <div className="flex w-full flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl">
+              <InteractiveWallet
+                rows={rows}
+                sectionKey={cfg.key}
+                currency="USD"
+                onAddCard={openAdd}
+              />
+            </div>
+          )}
+          <div className="w-full rounded-card border border-dashed border-surface-muted bg-surface p-12 text-center">
+            <p className="text-sm font-medium">No {cfg.label.toLowerCase()} yet</p>
+            <button onClick={openAdd} className="mt-2 text-xs font-medium text-accent">Add your first {cfg.singular}</button>
+          </div>
         </div>
       ) : (
         <>
+          {/* Interactive Leather Wallet Showcase */}
+          {isCardOrAccount && (
+            <div className="flex flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+              <InteractiveWallet
+                rows={rows}
+                sectionKey={cfg.key}
+                currency={rows[0]?.currency ?? "USD"}
+                onCardClick={(row) => {
+                  const el = document.getElementById(`card-${row.id}`);
+                  if (el) {
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    el.classList.add("ring-2", "ring-accent");
+                    setTimeout(() => el.classList.remove("ring-2", "ring-accent"), 2000);
+                  } else {
+                    openEdit(row);
+                  }
+                }}
+                onAddCard={openAdd}
+              />
+            </div>
+          )}
+
           {tiles.length > 0 && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile) => <StatTile key={tile.label} tint="mint" label={tile.label} value={tile.value} sublabel={tile.sublabel} sparkline={tile.sparkline} />)}</div>}
 
           {present.length > 1 && <FilterPills<string> value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, ...present.map((option) => ({ value: option.value, label: option.label }))]} />}
@@ -253,30 +290,56 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
               })}
             </ul>
           ) : (
-            <motion.div key={filter} variants={listContainer} initial="initial" animate="animate" className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <motion.div key={filter} variants={listContainer} initial="initial" animate="animate" className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((row) => (
                 <motion.div key={row.id} variants={listItem} {...(docsOpen === row.id ? {} : cardHover)}>
-                  <Card className="flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h2 className="truncate text-lg font-semibold">{cfg.title(row)}</h2>
-                        <p className="truncate text-xs text-gray-500">{cfg.subtitle(row)}</p>
+                  {isCardOrAccount ? (
+                    <div id={`card-${row.id}`} className="transition-all duration-300 rounded-2xl">
+                      <FlipCreditCard
+                        row={row}
+                        sectionKey={cfg.key}
+                        currency={row.currency ?? "USD"}
+                        onEdit={openEdit}
+                        onDelete={remove}
+                        onToggleDocs={docsApi !== null ? (id) => setDocsOpen(docsOpen === id ? null : id) : undefined}
+                        docsOpen={docsOpen === row.id}
+                        renderDocs={docs(row)}
+                        renderSecrets={
+                          cfg.fields.filter((field) => field.kind === "secret").length > 0 ? (
+                            <div className="flex flex-col gap-2 pt-1">
+                              {cfg.fields
+                                .filter((field) => field.kind === "secret")
+                                .map((field) => (
+                                  <Secret key={field.key} apiBase={apiBase} sectionKey={cfg.key} row={row} field={field} />
+                                ))}
+                            </div>
+                          ) : null
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <Card className="flex flex-col gap-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="truncate text-lg font-semibold">{cfg.title(row)}</h2>
+                          <p className="truncate text-xs text-gray-500">{cfg.subtitle(row)}</p>
+                        </div>
+                        {actions(row)}
                       </div>
-                      {actions(row)}
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500">{cfg.amountLabel}</p>
-                      <p className={`text-3xl font-bold tracking-tight ${row[cfg.amountKey] < 0 ? "text-red-600" : ""}`}>{amountText(row)}</p>
-                    </div>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                      {[...(cfg.derived?.(row) ?? []).map((item) => ({ label: item.label, text: item.value, url: false })), ...detailFields(row).map((field) => ({ label: field.label, text: display(field, row, accountOptions)!, url: field.kind === "url" }))].map((item) => (
-                        <div key={item.label} className="min-w-0"><dt className="text-gray-500">{item.label}</dt><dd className="truncate text-sm font-medium">{item.url ? <a href={item.text} target="_blank" rel="noreferrer" className="text-accent">{item.text}</a> : item.text}</dd></div>
-                      ))}
-                      {cfg.fields.filter((field) => field.kind === "secret").map((field) => <Secret key={field.key} apiBase={apiBase} sectionKey={cfg.key} row={row} field={field} />)}
-                    </dl>
-                    {row.notes && <p className="text-sm text-gray-500">{row.notes}</p>}
-                    {docs(row)}
-                  </Card>
+                      <div>
+                        <p className="text-xs text-gray-500">{cfg.amountLabel}</p>
+                        <p className={`text-3xl font-bold tracking-tight ${row[cfg.amountKey] < 0 ? "text-red-600" : ""}`}>{amountText(row)}</p>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                        {[...(cfg.derived?.(row) ?? []).map((item) => ({ label: item.label, text: item.value, url: false })), ...detailFields(row).map((field) => ({ label: field.label, text: display(field, row, accountOptions)!, url: field.kind === "url" }))].map((item) => (
+                          <div key={item.label} className="min-w-0"><dt className="text-gray-500">{item.label}</dt><dd className="truncate text-sm font-medium">{item.url ? <a href={item.text} target="_blank" rel="noreferrer" className="text-accent">{item.text}</a> : item.text}</dd></div>
+                        ))}
+                        {cfg.fields.filter((field) => field.kind === "secret").map((field) => <Secret key={field.key} apiBase={apiBase} sectionKey={cfg.key} row={row} field={field} />)}
+                      </dl>
+                      {row.notes && <p className="text-sm text-gray-500">{row.notes}</p>}
+                      {docs(row)}
+                    </Card>
+                  )}
                 </motion.div>
               ))}
             </motion.div>

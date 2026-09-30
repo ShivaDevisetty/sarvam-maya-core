@@ -1056,4 +1056,643 @@ body::before {
   }
 }
 
+/* ============================================================
+   Interactive Pocket Leather Wallet (Banking: Cards & Accounts)
+   ============================================================ */
+
+.wallet {
+  position: relative;
+  width: 280px;
+  height: 230px;
+  cursor: pointer;
+  perspective: 1000px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  transition: transform 0.4s ease;
+  user-select: none;
+}
+
+.wallet::after {
+  content: "Hover to reveal balance & cards";
+  position: absolute;
+  bottom: -28px;
+  font-style: italic;
+  color: var(--accent-color, #4f46e5);
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+  transition: opacity 0.3s ease;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .wallet::after {
+  color: #a5b4fc;
+}
+
+.wallet:hover::after {
+  opacity: 1;
+}
+
+@keyframes slideIntoPocket {
+  0% {
+    transform: translateY(-80px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Wallet Back Leather Layer */
+.wallet .wallet-back {
+  position: absolute;
+  bottom: 0;
+  width: 280px;
+  height: 200px;
+  background: #1e341e;
+  border-radius: 22px 22px 60px 60px;
+  z-index: 5;
+  box-shadow:
+    inset 0 25px 35px rgba(0, 0, 0, 0.4),
+    inset 0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+/* Cards stacked inside wallet */
+.wallet .card {
+  position: absolute;
+  width: 260px;
+  height: 140px;
+  left: 10px;
+  border-radius: 16px;
+  padding: 16px;
+  color: white;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 -4px 15px rgba(0, 0, 0, 0.15);
+  transition:
+    transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s ease,
+    z-index 0s;
+  animation: slideIntoPocket 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  cursor: pointer;
+}
+
+.wallet .card-inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.wallet .card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.wallet .chip {
+  width: 32px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.wallet .chip::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+}
+
+.wallet .card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.wallet .label {
+  font-size: 8px;
+  opacity: 0.75;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+  display: block;
+}
+
+.wallet .value {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wallet .card-number-wrapper {
+  text-align: right;
+}
+
+.wallet .hidden-stars {
+  font-size: 15px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.wallet .card-number {
+  display: none;
+  font-size: 13px;
+  letter-spacing: 1px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+}
+
+/* Card variant presets */
+.wallet .card.stripe {
+  background: linear-gradient(135deg, #635bff, #4f46e5);
+}
+
+.wallet .card.wise {
+  background: linear-gradient(135deg, #9bd86a, #84cc16);
+  color: #1a2e05;
+}
+.wallet .card.wise .chip {
+  background: rgba(0, 0, 0, 0.12);
+  border-color: rgba(0, 0, 0, 0.15);
+}
+.wallet .card.wise .chip::before {
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+.wallet .card.paypal {
+  background: #ffffff;
+  color: #003087;
+}
+.wallet .card.paypal .chip {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+.wallet .card.paypal .chip::before {
+  border-color: rgba(0, 0, 0, 0.15);
+}
+.wallet .card.paypal .label {
+  color: #8c979d;
+}
+
+.wallet .card.titanium {
+  background: linear-gradient(135deg, #334155, #0f172a);
+  color: #f8fafc;
+}
+
+.wallet .card.gold {
+  background: linear-gradient(135deg, #d97706, #92400e);
+  color: #fffbeb;
+}
+
+.wallet .card.sapphire {
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  color: #eff6ff;
+}
+
+.wallet .card.rose {
+  background: linear-gradient(135deg, #e11d48, #9f1239);
+  color: #fff1f2;
+}
+
+.wallet .card.emerald {
+  background: linear-gradient(135deg, #059669, #065f46);
+  color: #ecfdf5;
+}
+
+/* Front Leather Pocket */
+.wallet .pocket {
+  position: absolute;
+  bottom: 0;
+  width: 280px;
+  height: 160px;
+  z-index: 40;
+  filter: drop-shadow(0 15px 25px rgba(20, 40, 20, 0.4));
+  pointer-events: none;
+}
+
+.wallet .pocket-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.wallet .pocket-content {
+  position: absolute;
+  top: 45px;
+  width: 100%;
+  text-align: center;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.wallet .balance-stars {
+  color: #839e7b;
+  font-size: 24px;
+  letter-spacing: 4px;
+  font-weight: 700;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.wallet .balance-real {
+  color: #a7c59e;
+  font-size: 22px;
+  font-weight: 700;
+  opacity: 0;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, 10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  white-space: nowrap;
+}
+
+.wallet .eye-icon-wrapper {
+  margin-top: 6px;
+  height: 20px;
+  width: 20px;
+  position: relative;
+  opacity: 0.4;
+  cursor: pointer;
+  transition: opacity 0.3s ease, transform 0.2s ease;
+}
+
+.wallet .eye-icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  stroke: #3be60b;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* Hover interactions */
+.wallet:hover {
+  transform: translateY(-5px);
+}
+
+.wallet:hover .eye-icon-wrapper {
+  opacity: 1;
+}
+
+.wallet:hover .balance-stars,
+.wallet.wallet--revealed .balance-stars {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.wallet:hover .balance-real,
+.wallet.wallet--revealed .balance-real {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.wallet:hover .eye-slash,
+.wallet.wallet--revealed .eye-slash {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.wallet:hover .eye-open,
+.wallet.wallet--revealed .eye-open {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Individual card hover inside wallet */
+.wallet .card:hover {
+  z-index: 100 !important;
+  transition-delay: 0s !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.wallet .card:hover .hidden-stars {
+  display: none;
+}
+
+.wallet .card:hover .card-number {
+  display: block;
+}
+
+/* Dynamic wallet cards hover popup */
+.wallet:hover .card {
+  transform: translateY(var(--wallet-hover-y, -45px)) rotate(var(--wallet-hover-rot, 0deg));
+}
+
+.wallet:hover .card:hover {
+  transform: translateY(var(--wallet-card-lift, -75px)) scale(1.05) rotate(0deg) !important;
+}
+
+/* ============================================================
+   3D Flip Credit Card Component (Money > Banking & Accounts)
+   ============================================================ */
+
+.flip-card {
+  background-color: transparent;
+  width: 100%;
+  max-width: 320px;
+  height: 200px;
+  perspective: 1000px;
+  color: white;
+  user-select: none;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+.flip-card:hover .flip-card-inner,
+.flip-card--flipped .flip-card-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-card-front,
+.flip-card-back {
+  box-shadow:
+    rgba(0, 0, 0, 0.35) 0px 4px 6px,
+    rgba(0, 0, 0, 0.25) 0px 10px 24px -3px,
+    rgba(0, 0, 0, 0.2) 0px -1px 0px inset;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.flip-card-front {
+  background: linear-gradient(135deg, #1f242d 0%, #11141a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 1.25rem 1.4rem;
+}
+
+.flip-card-front::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Card Themes for Flip Card */
+.flip-card-front.theme-mastercard {
+  background: linear-gradient(135deg, #1e1b2e 0%, #0f0d18 100%);
+}
+.flip-card-front.theme-visa {
+  background: linear-gradient(135deg, #0f2042 0%, #081124 100%);
+}
+.flip-card-front.theme-amex {
+  background: linear-gradient(135deg, #2b2518 0%, #15120a 100%);
+}
+.flip-card-front.theme-sapphire {
+  background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+}
+.flip-card-front.theme-emerald {
+  background: linear-gradient(135deg, #064e3b 0%, #022c22 100%);
+}
+
+.flip-card .heading_8264 {
+  position: absolute;
+  letter-spacing: 0.25em;
+  font-size: 0.65rem;
+  font-weight: 700;
+  top: 1.4rem;
+  right: 1.4rem;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.flip-card .logo {
+  position: absolute;
+  bottom: 1.2rem;
+  right: 1.3rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+}
+
+.flip-card .chip {
+  position: absolute;
+  top: 3.2rem;
+  left: 1.4rem;
+  width: 40px;
+  height: 32px;
+  border-radius: 6px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+
+.flip-card .contactless {
+  position: absolute;
+  top: 3.6rem;
+  left: 4.8rem;
+  width: 22px;
+  height: 22px;
+  opacity: 0.85;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.flip-card .number {
+  position: absolute;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.18em;
+  top: 6.2rem;
+  left: 1.4rem;
+  right: 1.4rem;
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.flip-card .valid_thru_wrapper {
+  position: absolute;
+  top: 8.4rem;
+  left: 1.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.flip-card .valid_thru {
+  font-size: 0.45rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  color: rgba(255, 255, 255, 0.6);
+  text-transform: uppercase;
+  text-align: right;
+}
+
+.flip-card .date_8264 {
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  color: #f8fafc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.flip-card .name {
+  position: absolute;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  bottom: 1.25rem;
+  left: 1.4rem;
+  max-width: 180px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* Flip Card Back */
+.flip-card-back {
+  background: linear-gradient(135deg, #181b22 0%, #0d0f14 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transform: rotateY(180deg);
+  padding: 0;
+  position: relative;
+}
+
+.flip-card .strip {
+  position: absolute;
+  top: 1.75rem;
+  left: 0;
+  width: 100%;
+  height: 2.4rem;
+  background: repeating-linear-gradient(
+    45deg,
+    #1c1c1c,
+    #1c1c1c 10px,
+    #0d0d0d 10px,
+    #0d0d0d 20px
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.flip-card .back-signature-row {
+  position: absolute;
+  top: 5rem;
+  left: 1.2rem;
+  right: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.flip-card .mstrip {
+  flex: 1;
+  height: 1.8rem;
+  background: #f8fafc;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.flip-card .mstrip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    rgba(148, 163, 184, 0.25) 8px,
+    rgba(148, 163, 184, 0.25) 12px
+  );
+}
+
+.flip-card .sstrip {
+  width: 3.5rem;
+  height: 1.8rem;
+  background: #ffffff;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.flip-card .code {
+  font-weight: 700;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  color: #0f172a;
+  font-style: italic;
+}
+
+.flip-card .back-notice {
+  position: absolute;
+  bottom: 1.1rem;
+  left: 1.2rem;
+  right: 1.2rem;
+  font-size: 0.52rem;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 1.3;
+  text-align: left;
+}
+
+.flip-card .flip-hint {
+  position: absolute;
+  top: 0.6rem;
+  right: 1.2rem;
+  font-size: 0.55rem;
+  color: rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallet,
+  .wallet .card,
+  .wallet .balance-stars,
+  .wallet .balance-real,
+  .wallet .eye-icon,
+  .flip-card-inner {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+
 
