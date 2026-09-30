@@ -30,7 +30,18 @@ export default function FilesPage() {
     if (response.ok) setFiles(await response.json());
   }
 
-  useEffect(() => { loadFiles(); }, []);
+  useEffect(() => {
+    loadFiles();
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const shelfParam = params.get("shelf");
+      if (shelfParam && ["PHOTO", "VIDEO", "DOCUMENT", "ZIP", "ALL"].includes(shelfParam)) {
+        setShelf(shelfParam as Shelf);
+      } else if (window.location.hash.toLowerCase().includes("doc")) {
+        setShelf("DOCUMENT");
+      }
+    }
+  }, []);
 
   async function uploadFiles(incoming: FileList | File[]) {
     if (!incoming.length) return;
@@ -79,7 +90,15 @@ export default function FilesPage() {
           >
             Files
           </button>
-          {shelf !== "ALL" && (
+          <span className="text-gray-400">/</span>
+          <button
+            type="button"
+            onClick={() => setShelf("DOCUMENT")}
+            className={`transition hover:text-accent ${shelf === "DOCUMENT" ? "font-semibold text-accent" : ""}`}
+          >
+            Documents
+          </button>
+          {shelf !== "ALL" && shelf !== "DOCUMENT" && (
             <>
               <span className="text-gray-400">/</span>
               <span className="font-semibold text-accent">
@@ -114,7 +133,7 @@ export default function FilesPage() {
                 key={item.key}
                 type="button"
                 onClick={() => setShelf(item.key)}
-                className={`group relative overflow-hidden rounded-[24px] border p-5 text-left transition ${
+                className={`group relative rounded-[24px] border p-5 text-left transition ${
                   isSelected
                     ? "border-accent bg-white/80 shadow-lg dark:bg-white/10"
                     : "border-white/70 bg-white/45 hover:bg-white/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
@@ -123,7 +142,7 @@ export default function FilesPage() {
                 <div className={`absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${item.color} opacity-20 blur-xl transition group-hover:scale-125`} />
                 <div className="relative flex items-start justify-between">
                   {isDoc ? (
-                    <div className="flex h-11 w-11 items-center justify-center">
+                    <div className="flex h-12 w-12 items-center justify-center">
                       <FolderIcon
                         iconOnly
                         size="xs"
@@ -151,7 +170,6 @@ export default function FilesPage() {
               title="Documents"
               count={`${counts["DOCUMENT"] || 0} ${counts["DOCUMENT"] === 1 ? "item" : "items"}`}
               size="lg"
-              checked={true}
             />
             <p className="mt-4 text-xs text-gray-400">
               Interactive 3D folder: hover or click to expand papers

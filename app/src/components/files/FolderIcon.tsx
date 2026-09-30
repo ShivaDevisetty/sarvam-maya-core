@@ -6,6 +6,7 @@ export interface FolderIconProps {
   title?: string;
   count?: string | number;
   checked?: boolean;
+  defaultChecked?: boolean;
   onToggle?: (checked: boolean) => void;
   className?: string;
   size?: "xs" | "sm" | "md" | "lg" | "custom";
@@ -24,7 +25,8 @@ export interface FolderIconProps {
 export function FolderIcon({
   title = "Documents",
   count,
-  checked,
+  checked: controlledChecked,
+  defaultChecked = false,
   onToggle,
   className = "",
   size = "md",
@@ -33,6 +35,15 @@ export function FolderIcon({
   style,
   colorTheme,
 }: FolderIconProps) {
+  const [internalChecked, setInternalChecked] = React.useState(defaultChecked);
+  const isChecked = controlledChecked !== undefined ? controlledChecked : internalChecked;
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (controlledChecked === undefined) {
+      setInternalChecked(e.target.checked);
+    }
+    onToggle?.(e.target.checked);
+  };
   // Preset font-sizes to scale the em-based folder nicely
   const computedFontSize =
     fontSize ||
@@ -65,8 +76,8 @@ export function FolderIcon({
         type="checkbox"
         className="folder__toggle"
         aria-label={`Open ${title}`}
-        checked={checked}
-        onChange={(e) => onToggle?.(e.target.checked)}
+        checked={isChecked}
+        onChange={handleChange}
       />
       <span className="folder__shape">
         <span className="folder__back"></span>
