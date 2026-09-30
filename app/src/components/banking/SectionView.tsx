@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { StatTile } from "@/components/ui/StatTile";
 import { DocumentsPanel } from "./DocumentsPanel";
-import { TripleWalletShowcase } from "./TripleWalletShowcase";
+import { InteractiveWallet } from "./InteractiveWallet";
 import { FlipCreditCard } from "./FlipCreditCard";
 
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
@@ -93,7 +93,7 @@ function Secret({ apiBase, sectionKey, row, field }: { apiBase: string; sectionK
 }
 
 // apiBase and docs let Fitness and Contacts reuse this with their own routes; Banking uses the defaults. docs={null} hides documents.
-export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking", docs: docsApi, onGoto }: { cfg: Cfg; accountOptions?: Option[]; apiBase?: string; docs?: { api: string; types: Option[] } | null; onGoto?: (tab: any) => void }) {
+export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking", docs: docsApi }: { cfg: Cfg; accountOptions?: Option[]; apiBase?: string; docs?: { api: string; types: Option[] } | null }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -225,14 +225,14 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center gap-6">
           {isCardOrAccount && (
-            <TripleWalletShowcase
-              creditCards={cfg.key === "cards" ? rows : undefined}
-              debitCards={cfg.key === "accounts" ? rows : undefined}
-              activeTab={cfg.key}
-              currency="USD"
-              onSelectTab={onGoto}
-              onAddCard={openAdd}
-            />
+            <div className="flex w-full flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl">
+              <InteractiveWallet
+                rows={rows}
+                sectionKey={cfg.key}
+                currency="USD"
+                onAddCard={openAdd}
+              />
+            </div>
           )}
           <div className="w-full rounded-card border border-dashed border-surface-muted bg-surface p-12 text-center">
             <p className="text-sm font-medium">No {cfg.label.toLowerCase()} yet</p>
@@ -241,16 +241,14 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
         </div>
       ) : (
         <>
-          {/* Triple Leather Wallets Showcase: 3 Wallets in the same space */}
+          {/* Interactive Leather Wallet Showcase */}
           {isCardOrAccount && (
-            <TripleWalletShowcase
-              creditCards={cfg.key === "cards" ? rows : undefined}
-              debitCards={cfg.key === "accounts" ? rows : undefined}
-              activeTab={cfg.key}
-              currency={rows[0]?.currency ?? "USD"}
-              onSelectTab={onGoto}
-              onCardClick={(row, sectionKey) => {
-                if (sectionKey === cfg.key) {
+            <div className="flex flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+              <InteractiveWallet
+                rows={rows}
+                sectionKey={cfg.key}
+                currency={rows[0]?.currency ?? "USD"}
+                onCardClick={(row) => {
                   const el = document.getElementById(`card-${row.id}`);
                   if (el) {
                     el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -259,18 +257,10 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
                   } else {
                     openEdit(row);
                   }
-                } else if (onGoto) {
-                  onGoto(sectionKey);
-                }
-              }}
-              onAddCard={(sectionKey) => {
-                if (sectionKey === cfg.key) {
-                  openAdd();
-                } else if (onGoto) {
-                  onGoto(sectionKey);
-                }
-              }}
-            />
+                }}
+                onAddCard={openAdd}
+              />
+            </div>
           )}
 
           {tiles.length > 0 && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile) => <StatTile key={tile.label} tint="mint" label={tile.label} value={tile.value} sublabel={tile.sublabel} sparkline={tile.sparkline} />)}</div>}

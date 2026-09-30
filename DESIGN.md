@@ -50,5 +50,16 @@ Two levels only: page (gradient canvas) and glass surface (`--glass-shadow: 0 18
 ## 8. Responsive Behavior
 Tailwind breakpoints; the main breakpoint is `md`. At `md` and up the glass sidebar is sticky on the left, with hover flyouts for nested items. Below `md` it is hidden and replaced by a 44px floating round button (bottom-right, `sb-glass`) that opens a drawer. Cards stack single-column on small screens and keep the 24px radius; touch targets are at least 44px.
 
-## 9. Agent Prompt Guide
-"Build this as a glass card (`bg-surface rounded-card`) on the lilac canvas, use `accent` for the primary action and a `tint-*` background for category emphasis. Follow DESIGN.md; use existing tokens only; verify light and dark."
+## 9. Module Design Craft (via VoltAgent/awesome-design-md)
+The repository integrates curated brand DESIGN.md files in `docs/design-systems/` to govern component aesthetics and micro-interactions across modules:
+- **Main Dashboard (`/dashboard`)**: Linear + Raycast HUD — System telemetry gauges (Pi 5 CPU/Temp/RAM), command search, high-density glass cards with hairline borders.
+- **Expenses & Spending (`/expenses`)**: Stripe Financial Suite — Mesh gradient cards, slide-over interactive digital receipt drawers, animated spend meters.
+- **Banking & Accounts (`/banking`)**: Revolut & Stripe — Triple leather wallets, 3D flip card, quick-action chips (Transfer, Statements, Freeze), spending limit controls.
+- **Tasks & Deadlines (`/tasks`, `/deadlines`)**: Linear Issue Tracker — Cycle progress bars, keyboard-first priority badges (Urgent, High, Medium, Low), triage dropdowns.
+- **Health & Fitness (`/fitness`)**: Apple Health & Fitness — Concentric SVG activity rings (Move, Exercise, Stand), fluid hydration wave widget, SF-style metrics.
+- **Trips & Travel (`/trips`)**: Airbnb + Apple Boarding Pass — Notched tear-off boarding pass ticket cards, day-by-day travel timeline, packing checklists.
+- **Notes & Ideas (`/notes`)**: Notion — Distraction-free canvas, structured callouts, sticky note pinboards.
+- **Files & Storage (`/files`)**: Apple Finder — Tactile 3D physical widgets (Folder, Photos, Videos, ZIP), floating view toolbars, animated storage meters.
+
+## 10. Agent Prompt Guide
+"Build this as a glass card (`bg-surface rounded-card`) on the lilac canvas, use `accent` for the primary action and a `tint-*` background for category emphasis. Follow DESIGN.md and the module's corresponding docs/design-systems/ guide; verify light and dark."

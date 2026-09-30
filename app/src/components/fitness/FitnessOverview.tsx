@@ -10,6 +10,8 @@ import type { IconName } from "@/components/icons/iconRegistry";
 import { StyleChartCard, type ChartCell } from "@/components/charts/StyleChartCard";
 import { useChartStyle } from "@/components/charts/useChartStyle";
 import type { DietPlan } from "./DietPlanView";
+import { AppleActivityRings } from "./AppleActivityRings";
+import { HydrationWave } from "./HydrationWave";
 
 type Tab = FitnessKey | "overview" | "diet" | "documents";
 type Data = { workouts: Row[]; body: Row[]; daily: Row[]; dexa: Row[]; goals: Row[]; documents: DocumentDto[]; plan: DietPlan | null };
@@ -166,17 +168,25 @@ export function FitnessOverview({ onGoto }: { onGoto: (tab: Tab) => void }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* 1. Hero: this week's training against the weekly target */}
-      <div className="grid items-center gap-6 rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-6 md:grid-cols-[180px_1fr]">
-        <div className="relative mx-auto flex h-[172px] w-[172px] items-center justify-center">
-          <svg width={172} height={172} viewBox="0 0 172 172" aria-hidden="true">
-            <circle cx={86} cy={86} r={r} fill="none" stroke="currentColor" strokeOpacity={0.1} strokeWidth={13} />
-            {ringPct > 0 && <circle cx={86} cy={86} r={r} fill="none" stroke="#00b37e" strokeWidth={13} strokeLinecap="round" transform="rotate(-90 86 86)" className="anim-ring" strokeDasharray={`${(circumference * ringPct).toFixed(1)} ${circumference.toFixed(1)}`} />}
-          </svg>
-          <span className="absolute text-center"><span className="block text-2xl font-semibold tabular-nums tracking-tight">{week.length} / {t.workouts}</span><span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">workouts, 7 days</span></span>
+      {/* 1. Hero: Apple Health Activity Rings */}
+      <div className="flex flex-col gap-6 rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex justify-center shrink-0">
+          <AppleActivityRings
+            movePct={t.workouts > 0 ? week.length / t.workouts : 0}
+            exercisePct={minutes(week) / 150}
+            standPct={(average(week7, "steps") ?? 0) / (t.steps || 10000)}
+            moveLabel={`${week.length}/${t.workouts} Workouts`}
+            exerciseLabel={`${minutes(week)}/150 Min`}
+            standLabel={`${Math.round(average(week7, "steps") ?? 0).toLocaleString()} Steps`}
+          />
         </div>
-        <div>
-          <p className="text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">Weight{latestWeight ? ` · ${short(latestWeight.date)}` : ""}</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">Weight{latestWeight ? ` · ${short(latestWeight.date)}` : ""}</p>
+            <span className="rounded-full border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-[10px] font-mono font-medium text-rose-500">
+              Apple Health Rings
+            </span>
+          </div>
           <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight">{latestWeight ? `${latestWeight.value} kg` : "—"}
             {change !== null && <span className={`ml-3 text-base font-semibold ${change > 0 ? "text-amber-700" : change < 0 ? "text-emerald-700" : "text-gray-500"}`}>{change > 0 ? "+" : ""}{change} kg since {short(monthAgo!.date)}</span>}
           </p>
@@ -193,15 +203,20 @@ export function FitnessOverview({ onGoto }: { onGoto: (tab: Tab) => void }) {
         </div>
       </div>
 
-      {/* 2. Body tiles */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {tiles.map((tile) => (
-          <button key={tile.label} onClick={() => onGoto(tile.tab)} className="rounded-2xl border border-surface-muted bg-surface p-4 text-left shadow-sm transition hover:-translate-y-0.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{tile.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{tile.value}</p>
-            <p className="text-xs text-gray-500">{tile.sub}</p>
-          </button>
-        ))}
+      {/* 2. Body tiles & Hydration Tracker */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 lg:col-span-2">
+          {tiles.map((tile) => (
+            <button key={tile.label} onClick={() => onGoto(tile.tab)} className="rounded-2xl border border-surface-muted bg-surface p-4 text-left shadow-sm transition hover:-translate-y-0.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{tile.label}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{tile.value}</p>
+              <p className="text-xs text-gray-500">{tile.sub}</p>
+            </button>
+          ))}
+        </div>
+        <div className="lg:col-span-1">
+          <HydrationWave currentLiters={Number(todayLog?.waterL ?? 1.8)} targetLiters={t.water} />
+        </div>
       </div>
 
       {/* 3. The six-style chart */}

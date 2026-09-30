@@ -85,6 +85,32 @@ export default function FilesPage() {
   const visibleFiles = useMemo(() => files.filter((file) => (shelf === "ALL" || file.category === shelf) && file.fileName.toLowerCase().includes(query.toLowerCase())), [files, query, shelf]);
   const counts = Object.fromEntries(SHELVES.map((item) => [item.key, files.filter((file) => file.category === item.key).length]));
 
+  const storageStats = useMemo(() => {
+    const stats: Record<Shelf, { count: number; bytes: number }> = {
+      ALL: { count: files.length, bytes: 0 },
+      DOCUMENT: { count: 0, bytes: 0 },
+      PHOTO: { count: 0, bytes: 0 },
+      VIDEO: { count: 0, bytes: 0 },
+      ZIP: { count: 0, bytes: 0 },
+    };
+    files.forEach((f) => {
+      stats.ALL.bytes += f.sizeBytes;
+      if (stats[f.category]) {
+        stats[f.category].count += 1;
+        stats[f.category].bytes += f.sizeBytes;
+      }
+    });
+    return stats;
+  }, [files]);
+
+  function formatBytes(bytes: number) {
+    if (!bytes || bytes === 0) return "0 B";
+    const k = 1024;
+    const sizes = ["B", "KB", "MB", "GB", "TB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
+  }
+
   return (
     <div className="min-h-screen bg-surface-muted p-5 sm:p-8">
       <div className="mx-auto max-w-7xl">
@@ -146,6 +172,79 @@ export default function FilesPage() {
             <Plus size={17} /> Add files
           </button>
         </header>
+
+        {/* macOS Finder Storage Breakdown Bar */}
+        <div className="mb-6 rounded-2xl border border-surface-muted bg-surface p-4 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Storage Usage</span>
+              <span className="rounded-full bg-blue-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                macOS Finder
+              </span>
+            </div>
+            <p className="font-mono text-xs text-gray-500">
+              <strong className="text-gray-900 dark:text-white font-semibold">{formatBytes(storageStats.ALL.bytes)}</strong> used across {files.length} items
+            </p>
+          </div>
+
+          {/* Segmented Bar */}
+          <div className="h-3 w-full overflow-hidden rounded-full bg-surface-muted flex">
+            {storageStats.ALL.bytes > 0 ? (
+              <>
+                {storageStats.DOCUMENT.bytes > 0 && (
+                  <div
+                    style={{ width: `${(storageStats.DOCUMENT.bytes / storageStats.ALL.bytes) * 100}%` }}
+                    className="bg-[#007aff] transition-all"
+                    title={`Documents: ${formatBytes(storageStats.DOCUMENT.bytes)}`}
+                  />
+                )}
+                {storageStats.PHOTO.bytes > 0 && (
+                  <div
+                    style={{ width: `${(storageStats.PHOTO.bytes / storageStats.ALL.bytes) * 100}%` }}
+                    className="bg-[#ff2d55] transition-all"
+                    title={`Photos: ${formatBytes(storageStats.PHOTO.bytes)}`}
+                  />
+                )}
+                {storageStats.VIDEO.bytes > 0 && (
+                  <div
+                    style={{ width: `${(storageStats.VIDEO.bytes / storageStats.ALL.bytes) * 100}%` }}
+                    className="bg-[#af52de] transition-all"
+                    title={`Videos: ${formatBytes(storageStats.VIDEO.bytes)}`}
+                  />
+                )}
+                {storageStats.ZIP.bytes > 0 && (
+                  <div
+                    style={{ width: `${(storageStats.ZIP.bytes / storageStats.ALL.bytes) * 100}%` }}
+                    className="bg-[#30b0c7] transition-all"
+                    title={`ZIP Archives: ${formatBytes(storageStats.ZIP.bytes)}`}
+                  />
+                )}
+              </>
+            ) : (
+              <div className="w-full bg-gray-200 dark:bg-gray-800" />
+            )}
+          </div>
+
+          {/* Legend */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
+              <span className="h-2 w-2 rounded-full bg-[#007aff]" />
+              Documents ({formatBytes(storageStats.DOCUMENT.bytes)})
+            </span>
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
+              <span className="h-2 w-2 rounded-full bg-[#ff2d55]" />
+              Photos ({formatBytes(storageStats.PHOTO.bytes)})
+            </span>
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
+              <span className="h-2 w-2 rounded-full bg-[#af52de]" />
+              Videos ({formatBytes(storageStats.VIDEO.bytes)})
+            </span>
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
+              <span className="h-2 w-2 rounded-full bg-[#30b0c7]" />
+              ZIP Archives ({formatBytes(storageStats.ZIP.bytes)})
+            </span>
+          </div>
+        </div>
 
         {/* Four Shelf Selector Cards with Custom Animated 3D Physical Badges */}
         <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

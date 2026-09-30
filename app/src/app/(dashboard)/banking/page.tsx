@@ -82,7 +82,7 @@ export default function BankingPage() {
             <DocumentsPanel defaultDocType="bank_statement" linkOptions={accountOptions} />
           </div>
         ) : (
-          <SectionView key={tab} cfg={SECTIONS[tab]} accountOptions={accountOptions} onGoto={setTab} />
+          <SectionView key={tab} cfg={SECTIONS[tab]} accountOptions={accountOptions} />
         )}
       </motion.div>
     </MotionConfig>

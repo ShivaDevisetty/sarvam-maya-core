@@ -226,6 +226,40 @@ export function TripleWalletShowcase({
           onAddCard={() => onAddCard?.("investments")}
         />
       </div>
+
+      {/* Revolut-style Quick Actions Strip */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-surface-muted pt-4 text-xs">
+        <div className="flex items-center gap-2 text-gray-500 font-medium">
+          <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Revolut & Stripe Security Active · Encrypted Storage</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onSelectTab?.("cashflow")}
+            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-300"
+          >
+            <span>Transfer / Cashflow</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectTab?.("documents")}
+            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-300"
+          >
+            <span>Statements</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onAddCard?.("cards")}
+            className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 font-semibold text-white shadow-sm transition hover:opacity-90"
+          >
+            <span>+ Add New Card</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarDays, Check, ChevronDown, Flag, ListTodo, Plus, Star, Trash2 } from "lucide-react";
+import { LinearCycleProgress } from "@/components/tasks/LinearCycleProgress";
 
 type Task = {
   id: string;
@@ -107,16 +108,19 @@ export default function TasksPage() {
           </button>
         </div>
 
-        <form onSubmit={addTask} className="mb-6 flex items-center gap-3 rounded-card border border-surface-muted bg-surface p-3 shadow-sm">
+        {/* Linear Cycle & Sprint Progress */}
+        <LinearCycleProgress total={tasks.length} completed={completedCount} activeCycleName={`${viewTitle} Cycle`} />
+
+        <form onSubmit={addTask} className="mb-6 flex items-center gap-3 rounded-card border border-surface-muted bg-surface p-3 shadow-sm transition focus-within:border-accent">
           <Plus className="shrink-0 text-accent" size={20} />
-          <input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Add a task" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400" />
+          <input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Add a task (Press Enter to save)" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400" />
           <button type="submit" disabled={!newTitle.trim()} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40">Add</button>
         </form>
 
-        <section className="overflow-hidden rounded-card border border-surface-muted bg-surface">
+        <section className="overflow-hidden rounded-card border border-surface-muted bg-surface shadow-sm">
           <div className="flex items-center justify-between border-b border-surface-muted px-5 py-3 text-sm text-gray-500">
-            <span>{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"}</span>
-            {completedCount > 0 && <button onClick={() => setShowCompleted((current) => !current)} className="flex items-center gap-1 text-xs hover:text-accent">{completedCount} completed <ChevronDown size={14} /></button>}
+            <span className="font-mono text-xs">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"}</span>
+            {completedCount > 0 && <button onClick={() => setShowCompleted((current) => !current)} className="flex items-center gap-1 text-xs hover:text-accent font-medium">{completedCount} completed <ChevronDown size={14} /></button>}
           </div>
           {loading ? <div className="p-8 text-center text-sm text-gray-500">Loading tasks...</div> : visibleTasks.length === 0 ? <EmptyState view={view} /> : <div>{visibleTasks.map((task) => <TaskRow key={task.id} task={task} onUpdate={updateTask} onDelete={deleteTask} />)}</div>}
         </section>
@@ -130,14 +134,30 @@ function ViewButton({ active, icon, label, count, onClick }: { active: boolean; 
 }
 
 function TaskRow({ task, onUpdate, onDelete }: { task: Task; onUpdate: (id: string, data: Partial<Task>) => void; onDelete: (id: string) => void }) {
-  return <motion.div layout className="group flex items-start gap-3 border-b border-surface-muted px-5 py-4 last:border-b-0">
-    <button aria-label={task.completed ? "Mark task incomplete" : "Mark task complete"} onClick={() => onUpdate(task.id, { completed: !task.completed })} className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${task.completed ? "border-accent bg-accent text-white" : "border-gray-300 hover:border-accent"}`}>{task.completed && <Check size={13} />}</button>
+  return <motion.div layout className="group flex items-start gap-3 border-b border-surface-muted px-5 py-3.5 transition-colors hover:bg-surface-muted/30 last:border-b-0">
+    <button aria-label={task.completed ? "Mark task incomplete" : "Mark task complete"} onClick={() => onUpdate(task.id, { completed: !task.completed })} className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${task.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-gray-300 hover:border-[#5E6AD2]"}`}>{task.completed && <Check size={13} strokeWidth={3} />}</button>
     <div className="min-w-0 flex-1">
-      <p className={`text-sm ${task.completed ? "text-gray-400 line-through" : ""}`}>{task.title}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className={`text-sm font-medium ${task.completed ? "text-gray-400 line-through" : ""}`}>{task.title}</p>
+        {/* Linear Priority Pill */}
+        <button
+          type="button"
+          onClick={() => onUpdate(task.id, { important: !task.important })}
+          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono font-medium transition ${
+            task.important
+              ? "bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20"
+              : "bg-surface-muted text-gray-500 hover:bg-surface-muted/80"
+          }`}
+          title="Toggle priority (Linear issue style)"
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${task.important ? "bg-red-500 animate-pulse" : "bg-gray-400"}`} />
+          {task.important ? "Urgent" : "Normal"}
+        </button>
+      </div>
       {task.notes && <p className="mt-1 truncate text-xs text-gray-400">{task.notes}</p>}
-      {task.dueDate && <p className="mt-2 flex items-center gap-1 text-xs text-gray-500"><CalendarDays size={13} />{new Date(task.dueDate).toLocaleDateString()}</p>}
+      {task.dueDate && <p className="mt-1.5 flex items-center gap-1 text-[11px] font-mono text-gray-500"><CalendarDays size={12} />{new Date(task.dueDate).toLocaleDateString()}</p>}
     </div>
-    <button aria-label={task.important ? "Remove importance" : "Mark important"} onClick={() => onUpdate(task.id, { important: !task.important })} className={`mt-0.5 shrink-0 ${task.important ? "text-amber-500" : "text-gray-300 hover:text-amber-500"}`}><Star size={17} fill={task.important ? "currentColor" : "none"} /></button>
+    <button aria-label={task.important ? "Remove importance" : "Mark important"} onClick={() => onUpdate(task.id, { important: !task.important })} className={`mt-0.5 shrink-0 transition ${task.important ? "text-amber-500" : "text-gray-300 hover:text-amber-500"}`}><Star size={17} fill={task.important ? "currentColor" : "none"} /></button>
     <button aria-label="Delete task" onClick={() => onDelete(task.id)} className="mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity hover:text-red-700 group-hover:opacity-100"><Trash2 size={16} /></button>
   </motion.div>;
 }

@@ -9,6 +9,7 @@ import { formatRange, localToday, mapLinks, STATUS, tripStatus, type TripDto, ty
 import { Card } from "@/components/ui/Card";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { IconChip } from "@/components/ui/IconChip";
+import { BoardingPassCard } from "@/components/trips/BoardingPassCard";
 
 // Leaflet touches window, so it only loads in the browser.
 const TripMap = dynamic(() => import("@/components/trips/TripMap"), { ssr: false, loading: () => <div className="h-80 w-full animate-pulse rounded-card bg-surface" /> });
@@ -93,8 +94,13 @@ export default function TripsPage() {
         <div className="flex items-center gap-3">
           <IconChip icon="trips" tint="peach" />
           <div>
-            <h1 className="text-3xl font-bold">My Destination Trips</h1>
-            <p className="text-sm text-gray-500">Trips you enter by hand, pinned on the map. Places are looked up once with OpenStreetMap.</p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-3xl font-bold">My Destination Trips</h1>
+              <span className="rounded-full border border-[#FF385C]/20 bg-[#FF385C]/10 px-2.5 py-0.5 text-xs font-mono font-medium text-[#FF385C]">
+                Airbnb Boarding Passes
+              </span>
+            </div>
+            <p className="text-sm text-gray-500">Trips you enter by hand, pinned on the map with aviation tear-off boarding passes.</p>
           </div>
         </div>
         {!readOnly && <button onClick={openAdd} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"><Plus size={16} /> Add trip</button>}
@@ -134,9 +140,18 @@ export default function TripsPage() {
           {trips.length === 0 && !readOnly && <button onClick={openAdd} className="mt-2 text-xs font-medium text-accent">Add your first trip</button>}
         </div>
       ) : (
-        <motion.div key={filter} variants={listContainer} initial="initial" animate="animate" className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <motion.div key={filter} variants={listContainer} initial="initial" animate="animate" className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map(({ trip, status }) => (
-            <TripCard key={trip.id} trip={trip} status={status} readOnly={readOnly} onEdit={openEdit} onDelete={remove} onRetry={retryLocation} />
+            <motion.div key={trip.id} variants={listItem}>
+              <BoardingPassCard
+                trip={trip}
+                status={status}
+                readOnly={readOnly}
+                onEdit={openEdit}
+                onDelete={remove}
+                onRetry={retryLocation}
+              />
+            </motion.div>
           ))}
         </motion.div>
       )}

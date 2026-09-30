@@ -20,22 +20,52 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
     <div className="flex flex-col gap-5">
       {part === "hero" ? (
         <>
-      {/* Hero */}
-      <div className="grid gap-5 rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-6 md:grid-cols-[180px_1fr] md:items-center">
-        <div className="flex justify-center"><BudgetRing pct={totalBudget > 0 ? totalSpentOnBudgeted / totalBudget : 0} /></div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Net this month</p>
-          <p className={`mt-1 text-4xl font-bold tracking-tight ${totals.net < 0 ? "text-red-600" : ""}`}>{totals.net < 0 ? "-" : ""}{formatMoney(totals.net, currency)}</p>
-          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
-            <Stat label="Income" value={formatMoney(totals.income, currency)} />
-            <Stat label="Spent" value={formatMoney(totals.expense, currency)} />
-            <Stat label="Avg/month" value={formatMoney(average.average, currency)} />
-            <Stat label="vs average" value={`${average.variancePct >= 0 ? "+" : ""}${Math.round(average.variancePct)}%`} tone={average.variancePct > 0 ? "text-red-600" : "text-emerald-600"} />
+      {/* Hero: Stripe Atmospheric Mesh */}
+      <div className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-[#1A1F2C] via-[#121624] to-[#0A0D14] p-5 text-white shadow-[0_20px_50px_rgba(15,18,34,0.35)] sm:p-6 md:grid md:grid-cols-[180px_1fr] md:items-center">
+        {/* Atmospheric mesh gradient glows */}
+        <div className="pointer-events-none absolute -left-12 -top-12 h-64 w-64 rounded-full bg-[#635bff]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-[#00d4b6]/15 blur-3xl" />
+
+        <div className="relative flex justify-center">
+          <BudgetRing pct={totalBudget > 0 ? totalSpentOnBudgeted / totalBudget : 0} />
+        </div>
+        <div className="relative mt-4 md:mt-0">
+          <div className="flex items-center gap-2">
+            <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-indigo-300">
+              Net Flow This Month
+            </p>
+            <span className="rounded-full border border-indigo-500/30 bg-[#635bff]/20 px-2 py-0.5 text-[10px] font-mono text-indigo-200">
+              Stripe Suite
+            </span>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={() => onGoto("add")} className="flex items-center gap-1 rounded-card bg-accent px-3 py-2 text-xs font-medium text-white hover:opacity-90">Add expense <ArrowRight size={13} /></button>
-            <button onClick={() => onGoto("budget")} className="rounded-card border border-surface-muted px-3 py-2 text-xs font-medium hover:bg-surface-muted">Budget</button>
-            <button onClick={() => onGoto("export")} className="rounded-card border border-surface-muted px-3 py-2 text-xs font-medium hover:bg-surface-muted">Export</button>
+          <p className={`mt-1 font-mono text-3xl sm:text-4xl font-bold tracking-tight ${totals.net < 0 ? "text-rose-400" : "text-white"}`}>
+            {totals.net < 0 ? "-" : ""}{formatMoney(totals.net, currency)}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
+            <Stat label="Income" value={formatMoney(totals.income, currency)} light />
+            <Stat label="Spent" value={formatMoney(totals.expense, currency)} light />
+            <Stat label="Avg/month" value={formatMoney(average.average, currency)} light />
+            <Stat label="vs average" value={`${average.variancePct >= 0 ? "+" : ""}${Math.round(average.variancePct)}%`} tone={average.variancePct > 0 ? "text-rose-400" : "text-emerald-400"} light />
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button 
+              onClick={() => onGoto("add")} 
+              className="flex items-center gap-1.5 rounded-lg bg-[#635bff] hover:bg-[#534be8] px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-all active:scale-95"
+            >
+              Add expense <ArrowRight size={13} />
+            </button>
+            <button 
+              onClick={() => onGoto("budget")} 
+              className="rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20 transition-colors"
+            >
+              Budget
+            </button>
+            <button 
+              onClick={() => onGoto("export")} 
+              className="rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20 transition-colors"
+            >
+              Export
+            </button>
           </div>
         </div>
       </div>
@@ -128,8 +158,13 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return <div><p className="text-[11px] text-gray-500">{label}</p><p className={`text-base font-semibold ${tone ?? ""}`}>{value}</p></div>;
+function Stat({ label, value, tone, light }: { label: string; value: string; tone?: string; light?: boolean }) {
+  return (
+    <div>
+      <p className={`text-[11px] font-medium ${light ? "text-indigo-200/80" : "text-gray-500"}`}>{label}</p>
+      <p className={`text-base font-mono font-semibold ${tone ?? (light ? "text-white" : "")}`}>{value}</p>
+    </div>
+  );
 }
 function MiniBar({ label, value, max }: { label: string; value: number; max: number }) {
   return <div className="flex-1"><p className="text-[10px] font-semibold opacity-80">{label} {value.toFixed(0)}</p><div className="mt-1 h-1 overflow-hidden rounded-full bg-white/25"><div className="h-1 rounded-full bg-white" style={{ width: `${(value / max) * 100}%` }} /></div></div>;

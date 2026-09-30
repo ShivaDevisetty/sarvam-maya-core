@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Pencil, Search, Trash2, X } from "lucide-react";
+import { Check, Pencil, Receipt, Search, Trash2, X } from "lucide-react";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
+import { DigitalReceiptDrawer } from "./DigitalReceiptDrawer";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
 
@@ -17,6 +18,7 @@ export function TransactionsTab({
   const [categoryId, setCategoryId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [receiptTx, setReceiptTx] = useState<TransactionDto | null>(null);
 
   const filtered = useMemo(() => transactions.filter((t) => {
     if (categoryId && t.categoryId !== categoryId) return false;
@@ -64,18 +66,46 @@ export function TransactionsTab({
                 {rows.map((t) => editingId === t.id ? (
                   <EditRow key={t.id} tx={t} accounts={accounts} categories={categories} onCancel={() => setEditingId(null)} onSaved={() => { setEditingId(null); onChanged(); }} />
                 ) : (
-                  <Row key={t.id} tx={t} overBudget={t.categoryId ? budgetOverspend.has(t.categoryId) : false} onEdit={() => setEditingId(t.id)} onDelete={() => remove(t.id)} />
+                  <Row 
+                    key={t.id} 
+                    tx={t} 
+                    overBudget={t.categoryId ? budgetOverspend.has(t.categoryId) : false} 
+                    onEdit={() => setEditingId(t.id)} 
+                    onDelete={() => remove(t.id)} 
+                    onReceipt={() => setReceiptTx(t)}
+                  />
                 ))}
               </div>
             );
           })}
         </div>
       )}
+
+      {receiptTx && (
+        <DigitalReceiptDrawer
+          transaction={receiptTx}
+          account={accounts.find((a) => a.id === receiptTx.accountId)}
+          category={categories.find((c) => c.id === receiptTx.categoryId)}
+          onClose={() => setReceiptTx(null)}
+        />
+      )}
     </div>
   );
 }
 
-function Row({ tx, overBudget, onEdit, onDelete }: { tx: TransactionDto; overBudget: boolean; onEdit: () => void; onDelete: () => void }) {
+function Row({ 
+  tx, 
+  overBudget, 
+  onEdit, 
+  onDelete, 
+  onReceipt 
+}: { 
+  tx: TransactionDto; 
+  overBudget: boolean; 
+  onEdit: () => void; 
+  onDelete: () => void; 
+  onReceipt: () => void;
+}) {
   const amountTone = tx.type === "INCOME" ? "text-emerald-600" : tx.type === "TRANSFER" ? "text-gray-400" : overBudget ? "text-red-600" : "";
   const sign = tx.type === "INCOME" ? "+" : tx.type === "EXPENSE" ? "-" : "";
   return (
@@ -85,9 +115,10 @@ function Row({ tx, overBudget, onEdit, onDelete }: { tx: TransactionDto; overBud
         <p className="truncate text-sm font-medium">{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-medium text-violet-700">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">over budget</span>}</p>
         <p className="truncate text-xs text-gray-500">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
       </div>
-      <span className={`shrink-0 text-sm font-semibold ${amountTone}`}>{sign}{formatMoney(Number(tx.amount), tx.currency as Currency)}</span>
-      <button onClick={onEdit} aria-label={`Edit ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent"><Pencil size={15} /></button>
-      <button onClick={onDelete} aria-label={`Delete ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600"><Trash2 size={15} /></button>
+      <span className={`shrink-0 font-mono text-sm font-semibold ${amountTone}`}>{sign}{formatMoney(Number(tx.amount), tx.currency as Currency)}</span>
+      <button onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View Digital Receipt (Stripe Slip)" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-[#635bff] transition-colors"><Receipt size={15} /></button>
+      <button onClick={onEdit} aria-label={`Edit ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Pencil size={15} /></button>
+      <button onClick={onDelete} aria-label={`Delete ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600 transition-colors"><Trash2 size={15} /></button>
     </div>
   );
 }
