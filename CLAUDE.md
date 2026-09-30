@@ -105,6 +105,19 @@ Rules for any UI you write or change:
 
 Visual style: **Gooey + Morph + Liquid Glass**. The sidebar is the reference implementation (`components/Sidebar.tsx`, `.sb-glass` in `globals.css`): tinted translucent glass with a saturated blur and specular edge highlights, a morphing active pill (shared `layoutId` spring plus the SVG goo filter), and smooth width/expand morphs. Its colors are the `--sb-*` variables in `globals.css`; recolor the sidebar there. Apply the same style to other surfaces only when asked, so the app doesn't get restyled piecemeal. This style overrides the "no bounce" rule only for the sidebar pill, and its spring is nearly critically damped.
 
+### Brand Design Systems (VoltAgent/awesome-design-md)
+The dashboard incorporates curated brand design systems documented in `docs/design-systems/`, `DESIGN.md` (Section 9), and summarized in `AI_REFERENCE.md`:
+- **Linear:** Tasks & Cycle Sprint (`LinearCycleProgress.tsx`), Deadlines triage (`T-0d`, `+3d OVERDUE`).
+- **Raycast:** Main Dashboard telemetry HUD (`TelemetryHud.tsx`), keyboard shortcut chips (`⌘K`, `T`, `F`, `E`).
+- **Stripe:** Expenses atmospheric dark gradient mesh (`OverviewTab.tsx`), Digital Receipt Drawer (`DigitalReceiptDrawer.tsx`).
+- **Revolut:** Banking quick actions (`Exchange`, `Cards`, `Send`, `Analytics`), Triple Wallet Showcase (`TripleWalletShowcase.tsx`).
+- **Apple Health:** Fitness 3-concentric rings (`AppleActivityRings.tsx`), fluid hydration tracker (`HydrationWave.tsx`).
+- **Airbnb:** Trips aviation tear-off boarding passes (`BoardingPassCard.tsx`).
+- **Notion:** Notes knowledge canvas, callouts, and database property tag filters.
+- **macOS Finder:** Files proportional storage allocation bar and 3D physical folders.
+
+For complete AI architectural references and runbooks, consult `AI_REFERENCE.md`.
+
 Use `/design-review` to audit a page or component against these rules. `/impeccable <command>` (audit, critique, polish, layout, ...) is installed too; when its "go bold" guidance conflicts with the dials or visual style above, the dials win. Its hooks are deliberately not enabled (they download and run a native binary), and `/impeccable init` and `document` would write `PRODUCT.md`/`DESIGN.md`, so don't run them without asking (a `DESIGN.md` already exists).
 
 ## External Services
