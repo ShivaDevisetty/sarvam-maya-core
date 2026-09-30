@@ -1,43 +1,129 @@
 import type { WorldModule } from "../types";
-import { R, deer, forestOn, glowAt, mkForest, mkRidge, ridge, skyFill } from "../paint2d";
-import { TAU } from "../threeKit";
+import {
+  R,
+  deer,
+  glowAt,
+  mkForest,
+  mkRealisticRain,
+  mkRidge,
+  pine,
+  ridge,
+  skyFill,
+  updateAndDrawRain,
+  type CapillaryRipple,
+  type SplashParticle,
+} from "../paint2d";
 
-// Four pine layers with drifting fog, rain streaks, puddle ripples, occasional distant lightning,
-// and a deer that lowers and raises its head.
-const COLS = ["#3a4c50", "#2a3a3e", "#1a282b", "#0d181a"], BASES = [0.56, 0.66, 0.76, 0.88], SCALE = [0.07, 0.1, 0.14, 0.2];
+// Lifelike Rainy Forest: depth-layered rain streaks with wind gust turbulence,
+// ballistic rebound splash droplets and expanding capillary rings, wind-swayed pines,
+// rolling volumetric ground mist, realistic multi-flash stepped-leader lightning,
+// and a wild deer grazing in the downpour.
+const COLS = ["#2f3f44", "#223136", "#152226", "#091418"];
+const BASES = [0.55, 0.65, 0.76, 0.88];
+const SCALE = [0.075, 0.11, 0.15, 0.22];
 
 const world: WorldModule = {
   kind: "2d",
   create({ s, quality }) {
-    const rain = Array.from({ length: Math.round(650 * quality) }, () => ({ x: Math.random(), y: Math.random(), v: R(0.8, 1.3), l: R(10, 22) }));
-    const layers = [0, 1, 2, 3].map((i) => ({ f: mkRidge(4), t: mkForest(70 + i * 10, 0.8, 1.2) }));
-    let ripples: { x: number; y: number; r: number }[] = [];
-    let nextFlash = 4, flash = 0;
+    const rainDrops = mkRealisticRain(Math.round(750 * quality));
+    const splashes: SplashParticle[] = [];
+    const ripples: CapillaryRipple[] = [];
+
+    const layers = [0, 1, 2, 3].map((i) => ({
+      f: mkRidge(4),
+      t: mkForest(Math.round((60 + i * 14) * quality), 0.75, 1.25),
+    }));
+
+    let nextFlash = R(5, 10);
+    let flashStage = 0;
+    let flashTimer = 0;
+    let flashBrightness = 0;
 
     return {
       draw(t, dt) {
         const { g, W, H } = s;
-        if (t > nextFlash) { flash = 1; nextFlash = t + R(7, 12); }
-        flash *= Math.pow(0.02, dt);
-        skyFill(s, [[0, "#18252b"], [0.6, "#34454a"], [1, "#4a5a5c"]]);
-        if (flash > 0.05) { g.fillStyle = `rgba(210,230,255,${flash * 0.45})`; g.fillRect(0, 0, W, H * 0.7); }
+        const groundY = H * 0.94;
+
+        if (t > nextFlash && flashStage === 0) {
+          flashStage = 1;
+          flashTimer = 0.04;
+          flashBrightness = 0.45;
+          nextFlash = t + R(8, 15);
+        } else if (flashStage > 0) {
+          flashTimer -= dt;
+          if (flashTimer <= 0) {
+            flashStage++;
+            if (flashStage === 2) {
+              flashTimer = 0.03;
+              flashBrightness = 0.15;
+            } else if (flashStage === 3) {
+              flashTimer = 0.09;
+              flashBrightness = 1.0;
+            } else if (flashStage === 4) {
+              flashTimer = 0.22;
+              flashBrightness = 0.4;
+            } else {
+              flashStage = 0;
+              flashBrightness = 0;
+            }
+          }
+        }
+
+        skyFill(s, [
+          [0, "#10181d"],
+          [0.45, "#1e292e"],
+          [0.85, "#303d42"],
+          [1, "#414f54"],
+        ]);
+
+        if (flashBrightness > 0.05) {
+          g.save();
+          g.globalCompositeOperation = "lighter";
+          g.fillStyle = `rgba(215, 235, 255, ${flashBrightness * 0.55})`;
+          g.fillRect(0, 0, W, H * 0.8);
+          glowAt(s, W * 0.4, H * 0.15, W * 0.5, "225, 240, 255", flashBrightness * 0.4);
+          g.restore();
+        }
+
+        const windSway = Math.sin(t * 1.8) * 4 + Math.cos(t * 0.8) * 2;
+
         layers.forEach((l, i) => {
-          ridge(s, l.f, H * BASES[i], H * 0.03, COLS[i]);
-          forestOn(s, l.t, l.f, H * BASES[i], H * 0.03, H * SCALE[i], COLS[i]);
-          if (i < 3) for (let k = 0; k < 8; k++) { const x = (((k / 8 + t * 0.008 * (i + 1)) % 1.2) - 0.1) * W; glowAt(s, x, H * (BASES[i] + 0.02), W * 0.18, "170,190,190", 0.22); }
+          const baseY = H * BASES[i];
+          const amp = H * 0.035;
+          const treeH = H * SCALE[i];
+
+          ridge(s, l.f, baseY, amp, COLS[i]);
+
+          for (const tr of l.t) {
+            const px = tr.x * W;
+            const py = baseY - (l.f ? l.f(tr.x * 3) * amp : 0) + 3;
+            pine(s, px + (windSway * (i + 1) * 0.15), py, tr.h * treeH, COLS[i]);
+          }
+
+          if (i < 3) {
+            const mistCount = 7;
+            for (let k = 0; k < mistCount; k++) {
+              const mx = (((k / mistCount + t * 0.007 * (i + 1)) % 1.25) - 0.12) * W;
+              const my = baseY + 4 + Math.sin(t * 0.5 + k) * 6;
+              glowAt(s, mx, my, W * 0.19, "175, 195, 200", 0.22);
+            }
+          }
         });
-        const head = Math.max(0, Math.min(1, (Math.sin(t * 0.35) - 0.1) * 2));
-        deer(s, W * 0.7, H * 0.9, Math.min(W, H) / 520, head, "#050c0d");
-        g.fillStyle = "#050c0d"; g.fillRect(0, H * 0.94, W, H * 0.06);
 
-        if (Math.random() < 0.5) ripples.push({ x: Math.random() * W, y: R(H * 0.95, H), r: 0 });
-        g.strokeStyle = "rgba(170,200,205,.35)"; g.lineWidth = 1;
-        ripples = ripples.filter((r) => { r.r += dt * 22; if (r.r > 18) return false; g.globalAlpha = 1 - r.r / 18; g.beginPath(); g.ellipse(r.x, r.y, r.r, r.r * 0.3, 0, 0, TAU); g.stroke(); return true; });
-        g.globalAlpha = 1;
+        const headCycle = (Math.sin(t * 0.38) - 0.15) * 1.8;
+        const headAngle = Math.max(0, Math.min(1, headCycle));
+        const deerScale = Math.min(W, H) / 510;
+        deer(s, W * 0.72, H * 0.895, deerScale, headAngle, "#060e11");
 
-        g.strokeStyle = "rgba(190,212,218,.35)"; g.lineWidth = 1; g.beginPath();
-        for (const d of rain) { d.y += d.v * dt * 1.3; if (d.y > 1) { d.y = 0; d.x = Math.random(); } const x = d.x * W, y = d.y * H; g.moveTo(x, y); g.lineTo(x - 3, y - d.l); }
-        g.stroke();
+        g.fillStyle = "#050b0d";
+        g.fillRect(0, groundY, W, H - groundY);
+
+        g.save();
+        g.fillStyle = "rgba(180, 210, 220, 0.08)";
+        g.fillRect(0, groundY, W, 4);
+        g.restore();
+
+        updateAndDrawRain(s, rainDrops, splashes, ripples, dt, t, groundY);
       },
     };
   },

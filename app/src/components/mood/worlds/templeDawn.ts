@@ -1,48 +1,185 @@
 import type { WorldModule } from "../types";
-import { R, birds, diya, glowAt, mkBirds, rays, skyFill, temple, vgrad } from "../paint2d";
+import {
+  R,
+  diya,
+  drawSoaringFlock,
+  glowAt,
+  mkSoaringFlock,
+  rays,
+  skyFill,
+  temple,
+  vgrad,
+} from "../paint2d";
 import { TAU, ease, lerp } from "../threeKit";
 
-// A gopuram silhouette against the sunrise with side shrines, a waving saffron flag, its reflection in the
-// temple tank, a row of flickering diyas and curling incense smoke. Architecture and light only, no figures.
+// Lifelike Temple at Dawn: sacred gopuram silhouette against radiant dawn sky,
+// waving saffron dhwaja flag, authentic curling incense eddy plumes,
+// flickering oil diya lamps with breathing light halos, and a serene temple tank reflection.
 const world: WorldModule = {
   kind: "2d",
   create({ s }) {
-    const bd = mkBirds(6);
-    let smoke: { x: number; y: number; l: number; r: number; o: number }[] = [];
+    const flock = mkSoaringFlock(5);
+    let smokePlumes: {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      life: number;
+      radius: number;
+      curlFreq: number;
+      phase: number;
+    }[] = [];
 
     return {
       draw(t, dt) {
         const { g, W, H } = s;
-        const p = ease(t / 10), x = W * 0.5, b = H * 0.7, S = Math.min(W * 0.95, H * 1.05);
-        skyFill(s, [[0, "#2b1d44"], [0.45, "#a0506a"], [0.72, "#f08c4a"], [0.9, "#ffc56b"]]);
-        const sy = lerp(b, H * 0.24, p);
+        const p = ease(t / 11);
+        const x = W * 0.5;
+        const b = H * 0.7;
+        const S = Math.min(W * 0.95, H * 1.05);
+
+        skyFill(s, [
+          [0, "#221438"],
+          [0.42, "#8a3c5a"],
+          [0.72, "#e6793c"],
+          [0.9, "#ffb858"],
+          [1, "#ffe2a2"],
+        ]);
+
+        const sy = lerp(b, H * 0.23, p);
+
+        g.save();
         g.globalCompositeOperation = "lighter";
-        glowAt(s, x, sy, Math.max(W, H) * 0.5, "255,170,90", 0.4); glowAt(s, x, sy, H * 0.07, "255,245,215", 1);
-        g.globalCompositeOperation = "source-over";
-        rays(s, x, sy, 16, "255,210,150", 0.03, t);
-        birds(s, bd, t, "rgba(50,20,30,.8)");
-        const top = temple(s, x, b, S, "#2a1420");
-        // saffron flag on the tower
-        g.strokeStyle = "#2a1420"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, top + S * 0.05); g.lineTo(x, top - S * 0.03); g.stroke();
-        const wave = Math.sin(t * 3) * S * 0.006;
-        g.fillStyle = "#ff8c1a"; g.beginPath(); g.moveTo(x, top - S * 0.03); g.quadraticCurveTo(x + S * 0.02, top - S * 0.025 + wave, x + S * 0.045, top - S * 0.018 + wave); g.lineTo(x, top); g.fill();
-        // temple tank with the reflection
+        glowAt(s, x, sy, Math.max(W, H) * 0.52, "255, 160, 80", 0.42);
+        glowAt(s, x, sy, H * 0.12, "255, 230, 160", 0.85);
+        glowAt(s, x, sy, H * 0.05, "255, 255, 240", 1.0);
+        g.restore();
+
+        rays(s, x, sy, 18, "255, 210, 145", 0.035, t);
+        drawSoaringFlock(s, flock, t, "rgba(42, 18, 28, 0.88)");
+
+        const top = temple(s, x, b, S, "#220e1a");
+
+        g.strokeStyle = "#220e1a";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(x, top + S * 0.05);
+        g.lineTo(x, top - S * 0.035);
+        g.stroke();
+
+        const flagWave1 = Math.sin(t * 3.5) * S * 0.007;
+        const flagWave2 = Math.cos(t * 5.2) * S * 0.005;
+        g.fillStyle = "#ff7a00";
+        g.beginPath();
+        g.moveTo(x, top - S * 0.035);
+        g.bezierCurveTo(
+          x + S * 0.02,
+          top - S * 0.03 + flagWave1,
+          x + S * 0.035,
+          top - S * 0.02 + flagWave2,
+          x + S * 0.052,
+          top - S * 0.015 + flagWave1
+        );
+        g.lineTo(x, top - S * 0.002);
+        g.closePath();
+        g.fill();
+
         const tb = H * 0.86;
-        g.fillStyle = vgrad(s, [[0, "#5a2a30"], [1, "#1a0c14"]], b, tb); g.fillRect(0, b, W, tb - b);
-        g.save(); g.beginPath(); g.rect(0, b, W, tb - b); g.clip(); g.translate(0, 2 * b); g.scale(1, -1); g.globalAlpha = 0.35;
-        g.globalCompositeOperation = "lighter"; glowAt(s, x, sy, H * 0.25, "255,170,90", 0.6); g.globalCompositeOperation = "source-over";
-        temple(s, x, b, S, "#140810"); g.restore(); g.globalAlpha = 1;
-        g.strokeStyle = "rgba(255,190,130,.15)";
-        for (let i = 0; i < 10; i++) { const y = b + 6 + (i * (tb - b)) / 10; g.beginPath(); g.moveTo(x - W * 0.3 + Math.sin(t + i) * 15, y); g.lineTo(x + W * 0.3 + Math.sin(t * 1.2 + i) * 15, y); g.stroke(); }
-        g.fillStyle = "#140a10"; g.fillRect(0, tb, W, H - tb);
-        const n = W < 700 ? 7 : 11, ds = Math.min(W, H) / 90;
-        for (let i = 0; i < n; i++) diya(s, W * (0.08 + (i * 0.84) / (n - 1)), H * 0.93, ds, t, i * 1.7);
-        // incense sticks and smoke
-        for (const [sx, sy2] of [[0.27, 0.92], [0.73, 0.92]]) {
-          g.fillStyle = "#3a2018"; g.fillRect(W * sx - 1, H * sy2 - 18, 2, 18);
-          if (Math.random() < 0.7) smoke.push({ x: W * sx, y: H * sy2 - 18, l: 1, r: 2, o: R(0, TAU) });
+        g.fillStyle = vgrad(
+          s,
+          [
+            [0, "#4a1e28"],
+            [0.5, "#220e18"],
+            [1, "#10060d"],
+          ],
+          b,
+          tb
+        );
+        g.fillRect(0, b, W, tb - b);
+
+        g.save();
+        g.beginPath();
+        g.rect(0, b, W, tb - b);
+        g.clip();
+        g.translate(0, 2 * b);
+        g.scale(1, -1);
+        g.globalAlpha = 0.38;
+
+        g.save();
+        g.globalCompositeOperation = "lighter";
+        glowAt(s, x, sy, H * 0.28, "255, 160, 80", 0.55);
+        g.restore();
+
+        temple(s, x, b, S, "#10050d");
+        g.restore();
+
+        g.save();
+        g.strokeStyle = "rgba(255, 180, 120, 0.16)";
+        g.lineWidth = 1.1;
+        for (let i = 0; i < 11; i++) {
+          const y = b + 5 + (i * (tb - b - 6)) / 11;
+          const rw = W * (0.28 + 0.1 * Math.sin(t + i));
+          g.beginPath();
+          g.moveTo(x - rw + Math.sin(t * 1.1 + i) * 18, y);
+          g.lineTo(x + rw + Math.sin(t * 1.3 + i) * 18, y);
+          g.stroke();
         }
-        smoke = smoke.filter((m) => { m.y -= dt * 28; m.l -= dt * 0.22; m.r += dt * 4; m.x += Math.sin(t * 1.5 + m.y * 0.03 + m.o) * 0.5; if (m.l <= 0) return false; glowAt(s, m.x, m.y, m.r * 2, "230,220,215", m.l * 0.14); return true; });
+        g.restore();
+
+        g.fillStyle = "#10070e";
+        g.fillRect(0, tb, W, H - tb);
+        g.fillStyle = "#1b0d18";
+        g.fillRect(0, tb, W, 4);
+
+        const diyaCount = W < 700 ? 7 : 11;
+        const diyaSize = Math.min(W, H) / 88;
+        for (let i = 0; i < diyaCount; i++) {
+          const dx = W * (0.08 + (i * 0.84) / (diyaCount - 1));
+          diya(s, dx, H * 0.935, diyaSize, t, i * 1.8);
+        }
+
+        for (const [sx, sy2] of [
+          [0.26, 0.925],
+          [0.74, 0.925],
+        ]) {
+          const ix = W * sx;
+          const iy = H * sy2;
+          g.fillStyle = "#2c1610";
+          g.fillRect(ix - 1.5, iy - 20, 3, 20);
+
+          g.save();
+          g.globalCompositeOperation = "lighter";
+          glowAt(s, ix, iy - 20, 4, "255, 100, 30", 0.7);
+          g.restore();
+
+          if (Math.random() < 0.65) {
+            smokePlumes.push({
+              x: ix,
+              y: iy - 20,
+              vx: R(-1.5, 1.5),
+              vy: -R(22, 38),
+              life: 1,
+              radius: R(2.5, 4.5),
+              curlFreq: R(1.8, 3.2),
+              phase: R(0, TAU),
+            });
+          }
+        }
+
+        g.save();
+        smokePlumes = smokePlumes.filter((m) => {
+          m.life -= dt * 0.22;
+          m.radius += dt * 5.5;
+          m.vy *= 0.98;
+          m.y += m.vy * dt;
+          m.x += (Math.sin(t * m.curlFreq + m.y * 0.04 + m.phase) * 18 + m.vx) * dt;
+
+          if (m.life <= 0 || m.y < H * 0.2) return false;
+
+          glowAt(s, m.x, m.y, m.radius * 2.2, "240, 225, 215", m.life * 0.16);
+          return true;
+        });
+        g.restore();
       },
     };
   },

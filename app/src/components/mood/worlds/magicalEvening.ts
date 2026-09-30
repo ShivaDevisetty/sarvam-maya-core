@@ -1,40 +1,113 @@
 import type { WorldModule } from "../types";
-import { R, forestOn, glowAt, mkForest, mkRidge, mkStars, ridge, shimmer, skyFill, stars, vgrad } from "../paint2d";
-import { TAU } from "../threeKit";
+import {
+  drawSpectralStars,
+  forestOn,
+  glowAt,
+  mkFireflySwarm,
+  mkForest,
+  mkRidge,
+  mkSpectralStars,
+  realisticGlitterPath,
+  ridge,
+  skyFill,
+  updateAndDrawFireflies,
+  vgrad,
+} from "../paint2d";
 
-// Twilight sky, a crescent moon, a still lake, forest framing both sides and about 140 blinking fireflies.
+// Lifelike Magical Evening: twilight blue-hour sky, crescent moon with luminous lunar halo,
+// a still lake mirroring the evening twilight and moonlit shore, and a swarm of fireflies
+// exhibiting true luciferase enzymatic flash kinetics and erratic Brownian flight.
 const world: WorldModule = {
   kind: "2d",
   create({ s, quality }) {
-    const st = mkStars(160, 0.5), f = mkRidge(4);
-    const back = mkForest(90, 0.7, 1.1), front = mkForest(34, 1, 1.6, (x) => x < 0.26 || x > 0.74);
-    const flies = Array.from({ length: Math.round(140 * Math.max(0.5, quality)) }, () => ({ x: Math.random(), y: R(0.5, 0.95), p: R(0, TAU), q: R(0.5, 1.5), b: R(0, TAU) }));
+    const stars = mkSpectralStars(Math.round(180 * quality), 0.52);
+    const f = mkRidge(4);
+    const back = mkForest(Math.round(95 * quality), 0.7, 1.15);
+    const front = mkForest(Math.round(36 * quality), 1.0, 1.7, (x) => x < 0.25 || x > 0.75);
+    const swarm = mkFireflySwarm(Math.round(150 * Math.max(0.5, quality)), 0.48, 0.94);
 
     return {
-      draw(t) {
+      draw(t, dt) {
         const { g, W, H } = s;
-        const hz = H * 0.64;
-        skyFill(s, [[0, "#120f33"], [0.5, "#43285f"], [0.8, "#b0506a"], [1, "#f08a5d"]], hz);
-        stars(s, st, t, Math.min(1, t / 6) * 0.8);
-        const mx = W * 0.24, my = H * 0.18, r = H * 0.05;
-        g.globalCompositeOperation = "lighter"; glowAt(s, mx, my, r * 5, "255,240,210", 0.2); g.globalCompositeOperation = "source-over";
-        // crescent: a half disc plus a half ellipse carved the other way
-        g.fillStyle = "#fff3d9"; g.beginPath(); g.arc(mx, my, r, Math.PI / 2, Math.PI * 1.5, false); g.ellipse(mx, my, r * 0.45, r, 0, Math.PI * 1.5, Math.PI / 2, true); g.fill();
-        ridge(s, f, hz, H * 0.03, "#1e1433"); forestOn(s, back, f, hz, H * 0.03, H * 0.08, "#1e1433");
-        g.fillStyle = vgrad(s, [[0, "#6a3a5e"], [0.5, "#2c1e48"], [1, "#120d28"]], hz, H * 0.86); g.fillRect(0, hz, W, H * 0.86 - hz);
-        shimmer(s, mx, hz, H * 0.84, "255,235,200", 0.25, t, 0.3);
-        g.strokeStyle = "rgba(255,210,200,.12)";
-        for (let i = 0; i < 8; i++) { const y = hz + 8 + i * ((H * 0.2) / 8); g.beginPath(); g.moveTo(W * 0.3 + Math.sin(t + i) * 20, y); g.lineTo(W * 0.7 + Math.sin(t * 1.3 + i) * 20, y); g.stroke(); }
-        ridge(s, null, H * 0.87, 0, "#0b0716"); forestOn(s, front, null, H * 0.88, 0, H * 0.26, "#0b0716");
+        const hz = H * 0.63;
+        const lakeEnd = H * 0.88;
+
+        skyFill(
+          s,
+          [
+            [0, "#0c0a26"],
+            [0.45, "#331c4f"],
+            [0.75, "#933d59"],
+            [0.92, "#db6d4f"],
+            [1, "#f59666"],
+          ],
+          hz
+        );
+
+        drawSpectralStars(s, stars, t, Math.min(1, t / 5) * 0.85);
+
+        const mx = W * 0.25;
+        const my = H * 0.17;
+        const r = H * 0.048;
+
+        g.save();
         g.globalCompositeOperation = "lighter";
-        for (const fl of flies) {
-          const x = (fl.x + Math.sin(t * 0.3 * fl.q + fl.p) * 0.03) * W, y = (fl.y + Math.cos(t * 0.25 * fl.q + fl.b) * 0.03) * H;
-          const a = Math.pow(Math.max(0, Math.sin(t * fl.q * 1.5 + fl.p)), 3);
-          if (a < 0.03) continue;
-          glowAt(s, x, y, 12, "220,255,120", a * 0.7);
-          g.fillStyle = `rgba(255,255,200,${a})`; g.fillRect(x - 1, y - 1, 2, 2);
+        glowAt(s, mx, my, r * 6, "255, 235, 195", 0.22);
+        glowAt(s, mx, my, r * 1.8, "255, 245, 220", 0.6);
+        g.restore();
+
+        g.fillStyle = "#fff4dc";
+        g.beginPath();
+        g.arc(mx, my, r, Math.PI / 2, Math.PI * 1.5, false);
+        g.ellipse(mx, my, r * 0.48, r, 0, Math.PI * 1.5, Math.PI / 2, true);
+        g.fill();
+
+        ridge(s, f, hz, H * 0.03, "#19102c");
+        forestOn(s, back, f, hz, H * 0.03, H * 0.08, "#19102c");
+
+        g.fillStyle = vgrad(
+          s,
+          [
+            [0, "#5a2d52"],
+            [0.35, "#24183e"],
+            [0.75, "#100a22"],
+            [1, "#070412"],
+          ],
+          hz,
+          lakeEnd
+        );
+        g.fillRect(0, hz, W, lakeEnd - hz);
+
+        realisticGlitterPath(
+          s,
+          [{ wavelength: 180, speed: 12, amp: 2.2, phase: 0 }],
+          mx,
+          my,
+          hz,
+          lakeEnd,
+          "255, 235, 195",
+          0.38,
+          t
+        );
+
+        g.save();
+        g.strokeStyle = "rgba(255, 195, 180, 0.14)";
+        g.lineWidth = 1;
+        for (let i = 0; i < 9; i++) {
+          const y = hz + 6 + (i * (lakeEnd - hz - 10)) / 9;
+          const rippleX = W * 0.35 + Math.sin(t * 0.8 + i) * 35;
+          const rippleW = W * 0.3 + Math.cos(t * 0.6 + i * 2) * 20;
+          g.beginPath();
+          g.moveTo(rippleX, y);
+          g.lineTo(rippleX + rippleW, y);
+          g.stroke();
         }
-        g.globalCompositeOperation = "source-over";
+        g.restore();
+
+        ridge(s, null, H * 0.88, 0, "#080410");
+        forestOn(s, front, null, H * 0.89, 0, H * 0.27, "#080410");
+
+        updateAndDrawFireflies(s, swarm, t, dt);
       },
     };
   },
