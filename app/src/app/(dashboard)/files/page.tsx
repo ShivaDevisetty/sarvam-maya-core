@@ -2,19 +2,21 @@
 
 import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, ArrowDownToLine, Check, FileText, FolderOpen, Image, PlaySquare, Plus, Search, Trash2, Upload } from "lucide-react";
 import { motion } from "framer-motion";
+import { ArrowDownToLine, Check, FolderOpen, Plus, Search, Trash2, Upload } from "lucide-react";
 import { FolderIcon } from "@/components/files/FolderIcon";
 import { PhotoIcon } from "@/components/files/PhotoIcon";
+import { VideoIcon } from "@/components/files/VideoIcon";
+import { ZipIcon } from "@/components/files/ZipIcon";
 
 type Shelf = "ALL" | "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP";
 type StoredFile = { id: string; fileName: string; category: Shelf; sizeBytes: number; mimeType: string; createdAt: string };
 
-const SHELVES: { key: Shelf; label: string; description: string; icon: typeof Image; color: string }[] = [
-  { key: "PHOTO", label: "Photos", description: "Images and memories", icon: Image, color: "from-rose-400 to-orange-300" },
-  { key: "VIDEO", label: "Videos", description: "Clips and recordings", icon: PlaySquare, color: "from-violet-400 to-indigo-400" },
-  { key: "DOCUMENT", label: "Documents", description: "Every document type", icon: FileText, color: "from-amber-400 to-yellow-400" },
-  { key: "ZIP", label: "ZIP", description: "Compressed archives", icon: Archive, color: "from-amber-400 to-yellow-300" },
+const SHELVES: { key: Shelf; label: string; description: string; color: string }[] = [
+  { key: "PHOTO", label: "Photos", description: "Images and memories", color: "from-rose-500 to-orange-400" },
+  { key: "VIDEO", label: "Videos", description: "Clips and recordings", color: "from-violet-500 to-indigo-500" },
+  { key: "DOCUMENT", label: "Documents", description: "Every document type", color: "from-blue-500 to-indigo-500" },
+  { key: "ZIP", label: "ZIP", description: "Compressed archives", color: "from-emerald-400 to-teal-500" },
 ];
 
 export default function FilesPage() {
@@ -42,6 +44,10 @@ export default function FilesPage() {
         setShelf("DOCUMENT");
       } else if (window.location.hash.toLowerCase().includes("photo")) {
         setShelf("PHOTO");
+      } else if (window.location.hash.toLowerCase().includes("video")) {
+        setShelf("VIDEO");
+      } else if (window.location.hash.toLowerCase().includes("zip")) {
+        setShelf("ZIP");
       }
     }
   }, []);
@@ -82,8 +88,8 @@ export default function FilesPage() {
   return (
     <div className="min-h-screen bg-surface-muted p-5 sm:p-8">
       <div className="mx-auto max-w-7xl">
-        {/* Breadcrumb Navigation: Home > Files > Photos / Documents */}
-        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-medium text-gray-500">
+        {/* Breadcrumb Navigation: Home > Files > Categories */}
+        <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium text-gray-500">
           <Link href="/" className="transition hover:text-accent">Home</Link>
           <span className="text-gray-400">/</span>
           <button
@@ -96,6 +102,14 @@ export default function FilesPage() {
           <span className="text-gray-400">/</span>
           <button
             type="button"
+            onClick={() => setShelf("DOCUMENT")}
+            className={`transition hover:text-accent ${shelf === "DOCUMENT" ? "font-semibold text-accent" : ""}`}
+          >
+            Documents
+          </button>
+          <span className="text-gray-400">/</span>
+          <button
+            type="button"
             onClick={() => setShelf("PHOTO")}
             className={`transition hover:text-accent ${shelf === "PHOTO" ? "font-semibold text-accent" : ""}`}
           >
@@ -104,19 +118,19 @@ export default function FilesPage() {
           <span className="text-gray-400">/</span>
           <button
             type="button"
-            onClick={() => setShelf("DOCUMENT")}
-            className={`transition hover:text-accent ${shelf === "DOCUMENT" ? "font-semibold text-accent" : ""}`}
+            onClick={() => setShelf("VIDEO")}
+            className={`transition hover:text-accent ${shelf === "VIDEO" ? "font-semibold text-accent" : ""}`}
           >
-            Documents
+            Videos
           </button>
-          {shelf !== "ALL" && shelf !== "DOCUMENT" && shelf !== "PHOTO" && (
-            <>
-              <span className="text-gray-400">/</span>
-              <span className="font-semibold text-accent">
-                {SHELVES.find((s) => s.key === shelf)?.label}
-              </span>
-            </>
-          )}
+          <span className="text-gray-400">/</span>
+          <button
+            type="button"
+            onClick={() => setShelf("ZIP")}
+            className={`transition hover:text-accent ${shelf === "ZIP" ? "font-semibold text-accent" : ""}`}
+          >
+            ZIP
+          </button>
         </nav>
 
         <header className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
@@ -133,12 +147,13 @@ export default function FilesPage() {
           </button>
         </header>
 
-        {/* Four Shelf Selector Cards */}
+        {/* Four Shelf Selector Cards with Custom Animated 3D Physical Badges */}
         <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {SHELVES.map((item) => {
-            const Icon = item.icon;
             const isDoc = item.key === "DOCUMENT";
             const isPhoto = item.key === "PHOTO";
+            const isVideo = item.key === "VIDEO";
+            const isZip = item.key === "ZIP";
             const isSelected = shelf === item.key;
             return (
               <button
@@ -153,27 +168,12 @@ export default function FilesPage() {
               >
                 <div className={`absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${item.color} opacity-20 blur-xl transition group-hover:scale-125`} />
                 <div className="relative flex items-start justify-between">
-                  {isDoc ? (
-                    <div className="flex h-12 w-12 items-center justify-center">
-                      <FolderIcon
-                        iconOnly
-                        size="xs"
-                        checked={isSelected}
-                      />
-                    </div>
-                  ) : isPhoto ? (
-                    <div className="flex h-12 w-12 items-center justify-center">
-                      <PhotoIcon
-                        iconOnly
-                        size="xs"
-                        checked={isSelected}
-                      />
-                    </div>
-                  ) : (
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${item.color} text-white shadow-md`}>
-                      <Icon size={20} />
-                    </span>
-                  )}
+                  <div className="flex h-12 w-12 items-center justify-center">
+                    {isDoc && <FolderIcon iconOnly size="xs" checked={isSelected} />}
+                    {isPhoto && <PhotoIcon iconOnly size="xs" checked={isSelected} />}
+                    {isVideo && <VideoIcon iconOnly size="xs" checked={isSelected} />}
+                    {isZip && <ZipIcon iconOnly size="xs" checked={isSelected} />}
+                  </div>
                   <span className="text-2xl font-bold text-gray-800 dark:text-gray-100">{counts[item.key] || 0}</span>
                 </div>
                 <p className="relative mt-5 font-semibold">{item.label}</p>
@@ -207,6 +207,34 @@ export default function FilesPage() {
             />
             <p className="mt-4 text-xs text-gray-400">
               Interactive sunset landscape: hover to see parallax mountains & glowing sun rings
+            </p>
+          </div>
+        )}
+
+        {/* Featured Interactive Cinema Clapperboard Showcase when Videos shelf is active */}
+        {shelf === "VIDEO" && (
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+            <VideoIcon
+              title="Videos"
+              count={`${counts["VIDEO"] || 0} ${counts["VIDEO"] === 1 ? "item" : "items"}`}
+              size="lg"
+            />
+            <p className="mt-4 text-xs text-gray-400">
+              Interactive clapperboard: hover to open clapper stick & illuminate play lens
+            </p>
+          </div>
+        )}
+
+        {/* Featured Interactive Zipper Archive Box Showcase when ZIP shelf is active */}
+        {shelf === "ZIP" && (
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+            <ZipIcon
+              title="Compressed Archives"
+              count={`${counts["ZIP"] || 0} ${counts["ZIP"] === 1 ? "archive" : "archives"}`}
+              size="lg"
+            />
+            <p className="mt-4 text-xs text-gray-400">
+              Interactive zipper archive: hover to slide zipper down & reveal compressed files
             </p>
           </div>
         )}
@@ -246,6 +274,16 @@ export default function FilesPage() {
                   <PhotoIcon iconOnly size="xs" checked />
                 </div>
               )}
+              {shelf === "VIDEO" && (
+                <div className="flex h-9 w-9 items-center justify-center">
+                  <VideoIcon iconOnly size="xs" checked />
+                </div>
+              )}
+              {shelf === "ZIP" && (
+                <div className="flex h-9 w-9 items-center justify-center">
+                  <ZipIcon iconOnly size="xs" checked />
+                </div>
+              )}
               <div>
                 <h2 className="font-semibold">{shelf === "ALL" ? "Everything" : SHELVES.find((item) => item.key === shelf)?.label}</h2>
                 <p className="mt-1 text-xs text-gray-500">{visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}</p>
@@ -261,14 +299,24 @@ export default function FilesPage() {
             {visibleFiles.length === 0 ? (
               <div className="p-12 text-center flex flex-col items-center">
                 {shelf === "DOCUMENT" ? (
-                  <div className="py-2">
+                  <div className="py-2 flex flex-col items-center">
                     <FolderIcon title="Documents" count={0} size="md" />
                     <p className="mt-4 text-xs text-gray-500">Add a document above to place it on this shelf.</p>
                   </div>
                 ) : shelf === "PHOTO" ? (
-                  <div className="py-2">
+                  <div className="py-2 flex flex-col items-center">
                     <PhotoIcon title="Photos" count={0} size="md" />
                     <p className="mt-4 text-xs text-gray-500">Drop pictures above to build your private photo album.</p>
+                  </div>
+                ) : shelf === "VIDEO" ? (
+                  <div className="py-2 flex flex-col items-center">
+                    <VideoIcon title="Videos" count={0} size="md" />
+                    <p className="mt-4 text-xs text-gray-500">Upload video recordings to keep your memories moving.</p>
+                  </div>
+                ) : shelf === "ZIP" ? (
+                  <div className="py-2 flex flex-col items-center">
+                    <ZipIcon title="ZIP Archives" count={0} size="md" />
+                    <p className="mt-4 text-xs text-gray-500">Drop ZIP or tarball archives to store them compressed.</p>
                   </div>
                 ) : (
                   <>
@@ -291,18 +339,17 @@ export default function FilesPage() {
 function FileRow({ file, onDelete }: { file: StoredFile; onDelete: (id: string) => void }) {
   const isImage = file.category === "PHOTO";
   const isDoc = file.category === "DOCUMENT";
-  const Icon = file.category === "PHOTO" ? Image : file.category === "VIDEO" ? PlaySquare : file.category === "ZIP" ? Archive : FileText;
+  const isVideo = file.category === "VIDEO";
+  const isZip = file.category === "ZIP";
 
   return (
     <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="group flex items-center gap-3 p-4 hover:bg-white/45 sm:gap-4 dark:hover:bg-white/5">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-accent">
-        {isImage ? (
-          <PhotoIcon iconOnly size="xs" />
-        ) : isDoc ? (
-          <FolderIcon iconOnly size="xs" />
-        ) : (
-          <Icon size={18} />
-        )}
+        {isImage && <PhotoIcon iconOnly size="xs" />}
+        {isDoc && <FolderIcon iconOnly size="xs" />}
+        {isVideo && <VideoIcon iconOnly size="xs" />}
+        {isZip && <ZipIcon iconOnly size="xs" />}
+        {!isImage && !isDoc && !isVideo && !isZip && <FolderOpen size={18} />}
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{file.fileName}</p>
