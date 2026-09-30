@@ -10,6 +10,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Search, X } from 
 import clsx from "clsx";
 import { BOTTOM_NAV, NAV, type ModuleKey, type NavNode } from "./sidebar/nav-config";
 import { AppIcon } from "./icons/AppIcon";
+import { Buddy } from "@/components/buddy/Buddy";
 
 interface SidebarProps {
   role: "ADMIN" | "USER";
@@ -83,15 +84,10 @@ function handleNavKeys(event: ReactKeyboardEvent<HTMLElement>) {
   items[next]?.focus();
 }
 
-// The liquid highlight. All panels share one layoutId per panel, so the pill morphs (slides and
-// reshapes) from the previous active item to the new one. The blurred + thresholded layer is the "goo".
+// The selected-item highlight: a soft raised pill (.sb-pill). All panels share one layoutId per panel, so the pill
+// slides from the previous active item to the new one.
 function Pill({ id }: { id: string }) {
-  return (
-    <motion.span layoutId={id} aria-hidden transition={PILL_SPRING} className="pointer-events-none absolute inset-0 rounded-2xl">
-      <span className="absolute inset-0 rounded-[inherit] bg-sb-active" style={{ filter: "url(#sb-goo)" }} />
-      <span className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-sb-line" />
-    </motion.span>
-  );
+  return <motion.span layoutId={id} aria-hidden transition={PILL_SPRING} className="sb-pill pointer-events-none absolute inset-0 rounded-2xl" />;
 }
 
 export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
@@ -301,6 +297,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
             <p className="truncate whitespace-nowrap text-sm font-semibold">{displayName}</p>
             <p className="truncate whitespace-nowrap text-xs text-sb-muted">{roleLabel}</p>
           </div>
+          {!isCollapsed && <Buddy />}
         </div>
       </div>
     );
@@ -308,16 +305,6 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
 
   return (
     <>
-      {/* SVG goo filter used by the morphing pill: blur, then threshold the alpha so shapes look liquid */}
-      <svg aria-hidden width="0" height="0" className="absolute">
-        <defs>
-          <filter id="sb-goo" x="-20%" y="-60%" width="140%" height="220%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
-            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6" />
-          </filter>
-        </defs>
-      </svg>
-
       <motion.aside
         ref={asideRef}
         initial={false}
@@ -352,7 +339,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
         >
           <span className="rounded-full px-3 py-1 text-xs font-semibold text-sb-active-fg shadow-lg" style={{ background: ACCENT }}>{flyout.node.label}</span>
           {flyout.node.children && (
-            <ul aria-label={flyout.node.label} className="sb-glass min-w-[190px] rounded-3xl p-1.5 text-sb">
+            <ul aria-label={flyout.node.label} className="liquid-glass-sb min-w-[190px] rounded-3xl p-1.5">
               {flyout.node.children.map((child) => {
                 if (child.soon) {
                   return (
@@ -372,7 +359,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
                       data-nav-item
                       aria-current={active ? "page" : undefined}
                       onClick={() => setFlyout(null)}
-                      className={clsx("flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-[13px]", active ? "bg-sb-active font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb")}
+                      className={clsx("flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-[13px]", active ? "sb-pill font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb")}
                     >
                       {child.label}
                       {active && <ChevronRight size={14} />}
@@ -390,7 +377,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
         onClick={() => setDrawerOpen(true)}
         aria-label="Open menu"
         aria-expanded={drawerOpen}
-        className="sb-glass fixed bottom-4 right-4 z-30 grid h-11 w-11 place-items-center rounded-full text-sb md:hidden"
+        className="liquid-glass-sb fixed bottom-4 right-4 z-30 grid h-11 w-11 place-items-center rounded-full text-sb md:hidden"
       >
         <Menu size={20} />
       </button>

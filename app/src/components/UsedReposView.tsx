@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
-import { cardHover, listContainer, listItem, pageEnter } from "@/lib/motion";
-import { Card } from "@/components/ui/Card";
-import { FilterPills } from "@/components/ui/FilterPills";
+import { listContainer, listItem, pageEnter } from "@/lib/motion";
+import { AppIcon } from "@/components/icons/AppIcon";
+import type { IconName } from "@/components/icons/iconRegistry";
 import { IconChip } from "@/components/ui/IconChip";
 
 type Status = "implemented" | "reference";
@@ -30,17 +29,45 @@ const REPOS: Repo[] = [
   { name: "Free for Dev", url: "https://github.com/ripienaar/free-for-dev", status: "reference", what: "A list of services with free tiers.", how: "Source for the service options in docs/free-resources.md and the Tailscale free-plan limits in docs/raspberry-pi.md." },
 ];
 
-const STATUS: Record<Status, { label: string; className: string }> = {
-  implemented: { label: "Implemented", className: "bg-emerald-200/70 text-emerald-800" },
-  reference: { label: "Reference only", className: "bg-accent-soft text-accent" },
+const STATUS: Record<Status, { label: string; icon: IconName }> = {
+  implemented: { label: "Implemented", icon: "used-repos" },
+  reference: { label: "Reference only", icon: "link" },
 };
 
 type Filter = "all" | Status;
+const PROJECT = { owner: "ShivaDevisetty", name: "pi-dashboard", url: "https://github.com/ShivaDevisetty/pi-dashboard" };
+
+// "https://github.com/owner/repo" -> "owner/repo"; tools without a repo say where they come from.
+const slug = (repo: Repo) => repo.url?.replace("https://github.com/", "") ?? "Claude Code plugin / local install";
+
+function GitHubMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-full w-full">
+      <path d="M12,2A10,10 0 0,0 2,12C2,16.42 4.87,20.17 8.84,21.5C9.34,21.58 9.5,21.27 9.5,21C9.5,20.77 9.5,20.14 9.5,19.31C6.73,19.91 6.14,17.97 6.14,17.97C5.68,16.81 5.03,16.5 5.03,16.5C4.12,15.88 5.1,15.9 5.1,15.9C6.1,15.97 6.63,16.93 6.63,16.93C7.5,18.45 8.97,18 9.54,17.76C9.63,17.11 9.89,16.67 10.17,16.42C7.95,16.17 5.62,15.31 5.62,11.5C5.62,10.39 6,9.5 6.65,8.79C6.55,8.54 6.2,7.5 6.75,6.15C6.75,6.15 7.59,5.88 9.5,7.17C10.29,6.95 11.15,6.84 12,6.84C12.85,6.84 13.71,6.95 14.5,7.17C16.41,5.88 17.25,6.15 17.25,6.15C17.8,7.5 17.45,8.54 17.35,8.79C18,9.5 18.38,10.39 18.38,11.5C18.38,15.32 16.04,16.16 13.81,16.41C14.17,16.72 14.5,17.33 14.5,18.26C14.5,19.6 14.5,20.68 14.5,21C14.5,21.27 14.66,21.59 15.17,21.5C19.14,20.16 22,16.42 22,12A10,10 0 0,0 12,2Z" />
+    </svg>
+  );
+}
+
+// Threshold filters that turn the blurred gradient into a crisp glow (the spinning border).
+function GlowFilters() {
+  return (
+    <svg aria-hidden="true" style={{ position: "absolute", width: 0, height: 0 }}>
+      <filter id="rw-unopaq" y="-100%" height="300%" x="-100%" width="300%"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 5 0" /></filter>
+      <filter id="rw-unopaq2" y="-100%" height="300%" x="-100%" width="300%"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 10 0" /></filter>
+      <filter id="rw-unopaq3" y="-100%" height="300%" x="-100%" width="300%"><feColorMatrix values="1 0 0 1 0 0 1 0 1 0 0 0 1 1 0 0 0 0 2 0" /></filter>
+    </svg>
+  );
+}
 
 export function UsedReposView() {
   const [filter, setFilter] = useState<Filter>("all");
   const count = (status: Status) => REPOS.filter((repo) => repo.status === status).length;
   const shown = filter === "all" ? REPOS : REPOS.filter((repo) => repo.status === filter);
+  const tabs: { value: Filter; label: string; icon: IconName; n: number }[] = [
+    { value: "all", label: "All", icon: "list", n: REPOS.length },
+    { value: "implemented", label: "Implemented", icon: "used-repos", n: count("implemented") },
+    { value: "reference", label: "Reference only", icon: "link", n: count("reference") },
+  ];
 
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
@@ -52,35 +79,52 @@ export function UsedReposView() {
         </div>
       </div>
 
-      <FilterPills<Filter>
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: "all", label: `All (${REPOS.length})` },
-          { value: "implemented", label: `Implemented (${count("implemented")})` },
-          { value: "reference", label: `Reference only (${count("reference")})` },
-        ]}
-      />
-
-      <motion.div key={filter} variants={listContainer} initial="initial" animate="animate" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {shown.map((repo) => (
-          <motion.div key={repo.name} variants={listItem} {...cardHover}>
-            <Card className="flex h-full flex-col gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-lg font-semibold">{repo.name}</h2>
-                <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${STATUS[repo.status].className}`}>{STATUS[repo.status].label}</span>
+      <GlowFilters />
+      <div className="rw mx-auto mt-6 w-full max-w-5xl">
+        <div className="rw-spin rw-spin-blur" />
+        <div className="rw-spin rw-spin-intense" />
+        <div className="rw-backdrop" />
+        <div className="rw-border"><div className="rw-spin rw-spin-inside" /></div>
+        <div className="rw-card">
+          <div className="rw-header">
+            <div className="rw-top">
+              <a href={PROJECT.url} target="_blank" rel="noreferrer" className="rw-gh" aria-label="This project on GitHub"><GitHubMark /></a>
+              <div className="rw-repo">
+                <a href={`https://github.com/${PROJECT.owner}`} target="_blank" rel="noreferrer">{PROJECT.owner}</a>
+                <span className="rw-slash">/</span>
+                <a href={PROJECT.url} target="_blank" rel="noreferrer" className="rw-name">{PROJECT.name}</a>
               </div>
-              <p className="text-sm font-medium">{repo.what}</p>
-              <p className="flex-1 text-sm text-gray-500">{repo.how}</p>
-              {repo.url && (
-                <a href={repo.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs font-medium text-accent">
-                  View on GitHub <ArrowUpRight size={14} />
-                </a>
-              )}
-            </Card>
-          </motion.div>
-        ))}
-      </motion.div>
+              <div className="flex-1" />
+              <span className="rw-icon max-sm:hidden" title="Implemented"><AppIcon name="used-repos" size={14} />{count("implemented")}</span>
+              <span className="rw-icon max-sm:hidden" title="Reference only"><AppIcon name="link" size={14} />{count("reference")}</span>
+              <span className="rw-pfp" aria-hidden="true">P</span>
+            </div>
+            <div role="tablist" aria-label="Filter repos" className="rw-tabs">
+              {tabs.map((tab) => (
+                <button key={tab.value} type="button" role="tab" aria-selected={filter === tab.value} onClick={() => setFilter(tab.value)} className="rw-tab">
+                  <AppIcon name={tab.icon} size={15} />{tab.label}<span className="rw-count">{tab.n}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <motion.ul key={filter} variants={listContainer} initial="initial" animate="animate" role="tabpanel" className="rw-list">
+            {shown.map((repo) => (
+              <motion.li key={repo.name} variants={listItem} className="rw-row">
+                <span className={`rw-row-icon is-${repo.status}`}><AppIcon name={STATUS[repo.status].icon} size={16} /></span>
+                <div className="min-w-0 flex-1">
+                  {repo.url
+                    ? <a href={repo.url} target="_blank" rel="noreferrer" className="rw-title">{repo.name}</a>
+                    : <span className="rw-title">{repo.name}</span>}
+                  <p className="rw-desc">{slug(repo)} · {repo.what}</p>
+                  <p className="rw-how">{repo.how}</p>
+                </div>
+                <span className={`rw-label is-${repo.status}`}>{STATUS[repo.status].label}</span>
+              </motion.li>
+            ))}
+          </motion.ul>
+        </div>
+      </div>
     </motion.div>
   );
 }

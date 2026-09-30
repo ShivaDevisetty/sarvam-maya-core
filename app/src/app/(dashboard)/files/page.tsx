@@ -284,7 +284,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive 3D Folder Showcase when Documents shelf is active */}
         {shelf === "DOCUMENT" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] bg-surface p-8 text-center shadow-md">
             <FolderIcon
               title="Documents"
               count={`${counts["DOCUMENT"] || 0} ${counts["DOCUMENT"] === 1 ? "item" : "items"}`}
@@ -298,7 +298,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive Sunset Mountains Showcase when Photos shelf is active */}
         {shelf === "PHOTO" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] bg-surface p-8 text-center shadow-md">
             <PhotoIcon
               title="Photos"
               count={`${counts["PHOTO"] || 0} ${counts["PHOTO"] === 1 ? "item" : "items"}`}
@@ -312,7 +312,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive Cinema Clapperboard Showcase when Videos shelf is active */}
         {shelf === "VIDEO" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] bg-surface p-8 text-center shadow-md">
             <VideoIcon
               title="Videos"
               count={`${counts["VIDEO"] || 0} ${counts["VIDEO"] === 1 ? "item" : "items"}`}
@@ -326,7 +326,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive Zipper Archive Box Showcase when ZIP shelf is active */}
         {shelf === "ZIP" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] bg-surface p-8 text-center shadow-md">
             <ZipIcon
               title="Compressed Archives"
               count={`${counts["ZIP"] || 0} ${counts["ZIP"] === 1 ? "archive" : "archives"}`}
@@ -360,7 +360,7 @@ export default function FilesPage() {
         {message && <p className="mb-4 flex items-center gap-2 text-sm text-accent"><Check size={16} />{message}</p>}
 
         {/* File List Section */}
-        <section className="overflow-hidden rounded-[26px] border border-glass/75 bg-glass/50 shadow-[0_18px_50px_color-mix(in_oklab,var(--text)_8%,transparent)] backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+        <section className="overflow-hidden rounded-[26px] bg-surface shadow-md dark:border-white/10 dark:bg-white/5">
           <div className="flex flex-col justify-between gap-3 border-b border-glass/70 p-4 sm:flex-row sm:items-center dark:border-white/10">
             <div className="flex items-center gap-3">
               {shelf === "DOCUMENT" && (

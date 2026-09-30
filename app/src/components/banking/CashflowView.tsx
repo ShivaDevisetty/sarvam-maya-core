@@ -214,7 +214,7 @@ function PaymentDialog({ entry, onClose, onSaved }: { entry: Row; onClose: () =>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-5 backdrop-blur-sm" onClick={onClose}>
-      <form role="dialog" aria-modal="true" aria-label={`Record payment for ${entry.person}`} onSubmit={save} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-card bg-surface-muted p-6 shadow-2xl">
+      <form role="dialog" aria-modal="true" aria-label={`Record payment for ${entry.person}`} onSubmit={save} onClick={(e) => e.stopPropagation()} className="liquid-glass w-full max-w-sm rounded-card p-6">
         <p className="text-base font-semibold">Record payment</p>
         <p className="mb-4 text-xs text-gray-500">{entry.person} · {formatMoney(entry.outstanding, entry.currency)} outstanding</p>
         <label className="mb-3 flex flex-col gap-1 text-xs text-gray-500">Amount ({entry.currency})<input autoFocus required type="number" step="0.01" min="0.01" max={entry.outstanding} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} /></label>

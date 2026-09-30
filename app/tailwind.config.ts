@@ -47,6 +47,18 @@ const config: Config = {
       // Accent-coloured text uses --accent-text (accent pulled toward the text colour in light mode), so a bright
       // accent such as Turmeric stays readable as text on a light background. Fills and borders keep the pure accent.
       textColor: { accent: v("--accent-text") },
+      // Flat + neumorphic soft UI: every shadow utility is a soft double shadow mixed from the palette background
+      // (see --neu-* in globals.css), so existing shadow-sm/md/lg classes across the app follow the style.
+      boxShadow: {
+        sm: "var(--neu-sm)",
+        DEFAULT: "var(--neu-sm)",
+        md: "var(--neu-md)",
+        lg: "var(--neu-md)",
+        xl: "var(--neu-lg)",
+        "2xl": "var(--neu-lg)",
+        inner: "var(--neu-inset)",
+        pressed: "var(--neu-pressed)",
+      },
       borderRadius: {
         card: "24px",
         chip: "16px",

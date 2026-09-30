@@ -1,6 +1,6 @@
 // WCAG AA contrast for every palette in both modes. Run: npm run check:palettes (CI runs it too).
 // Body text pairs need 4.5:1; the sidebar nav labels are bold, so they need 3:1.
-import { PALETTES } from "./palettes";
+import { ACCENT_PRESETS, PALETTES, onAccentFor } from "./palettes";
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -28,8 +28,14 @@ for (const p of PALETTES) {
   }
 }
 
+// Accent colour presets: button text picked by onAccentFor() must read at 4.5:1.
+for (const hex of ACCENT_PRESETS) {
+  const ratio = contrast(onAccentFor(hex), hex);
+  if (ratio < 4.5) failures.push(`accent preset ${hex} with ${onAccentFor(hex)} text: ${ratio.toFixed(2)} < 4.5`);
+}
+
 if (failures.length) {
   console.error(`Palette contrast failures (${failures.length}):\n${failures.join("\n")}`);
   process.exit(1);
 }
-console.log(`All ${PALETTES.length * 2} palette variants pass WCAG AA contrast.`);
+console.log(`All ${PALETTES.length * 2} palette variants and ${ACCENT_PRESETS.length} accent presets pass WCAG AA contrast.`);

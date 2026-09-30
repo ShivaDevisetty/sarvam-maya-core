@@ -3,7 +3,7 @@
 Design system for AI agents building UI in `app/`. Source of truth for tokens: `app/src/app/globals.css` and `app/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 
 ## 1. Visual Theme & Atmosphere
-Soft, calm "liquid glass" in a **two-tone colour palette** the user picks in Settings > Appearance (19 palettes, each with a light and a dark variant; default Cyprus × Sand). Colour 1 paints the sidebar, colour 2 the main area: a flat page background with one faint accent glow, translucent cards, and accent-coloured actions. Pastel tint cards add colour-coded categories. Friendly and airy, not dense or corporate. No purple anywhere in the UI (the Dashboard's mood artwork keeps its own colours).
+**Flat Design 2.0 (semi-flat) + Neumorphism 2.0 (soft UI)**, with **liquid glass** for floating layers, in a **two-tone colour palette** the user picks in Settings > Appearance (30 palettes, each with a light and a dark variant; default Cyprus × Sand). Colour 1 paints the sidebar, colour 2 the main area: a flat page with cards in the same colour, lifted only by soft double shadows; inputs are pressed in; actions are accent-coloured raised pills. Pastel tint cards add colour-coded categories. Friendly and airy, not dense or corporate. No purple anywhere in the UI (the Dashboard's mood artwork keeps its own colours).
 
 ## 2. Color Palette & Roles
 Palettes live in `app/src/theme/palettes.ts`; `applyPalette()` sets nine base variables on `<html>` and everything else is derived in `globals.css` with `color-mix()`. Use the Tailwind names, never hex.
@@ -15,13 +15,13 @@ Palettes live in `app/src/theme/palettes.ts`; `applyPalette()` sets nine base va
 | `--accent` (`accent`), `--on-accent` (`on-accent`) | Buttons, active items, toggles, focus; text/icons on accent. Accent-coloured *text* (`text-accent`) uses `--accent-text` |
 | `--accent-2` (`accent2`) | Charts, badges, secondary highlights |
 | `--accent-soft`, `--accent-hover` | Hover/selected tints; darker hover of accent |
-| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--glass` (`glass`) | Cards; inputs, inner nav, chips; translucent light panels (`bg-glass/60`) |
+| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--glass` (`glass`) | Cards (same colour as the page); inner nav, chips and input wells (a shade darker); legacy `bg-glass/NN` panels (now flat) |
 | `--border` (`line` / `border`), `--shadow` | Hairlines; the one card shadow |
 | `--sb-bg`, `--sb-text`, `--sb-active-bg`, `--sb-active-text` (+ derived `--sb-muted`, `--sb-dim`, `--sb-divider`, `--sb-hover`, `--sb-input-bg`) | Sidebar only (`sb`, `sb-muted`, `sb-active`, `sb-active-fg`, `sb-line`, `sb-hover`, `sb-input`) |
 | `--danger`, `--success`, `--warning` | Status colours; never themed |
 | `--tint-yellow/mint/pink/lilac/peach` | Category card backgrounds, mixed toward the palette surface |
 
-Runtime: the palette and Light/Dark/System theme are saved per account (`User.palette`, `User.theme`). An inline script paints them before first paint (server value when signed in, localStorage otherwise), and System follows the OS switch live. `<html>` carries `data-palette`, `data-mode` and `data-theme` (same value as data-mode); Tailwind `dark:` variants key off `[data-mode="dark"]`.
+Runtime: the palette, Light/Dark/System theme and optional accent colour are saved per account (`User.palette`, `User.theme`, `User.accentColor`). The accent colour (Settings > Appearance > Accent colour: a preset, a custom colour, or the palette default) replaces only `--accent` in the main area, in both modes; `--on-accent` is then picked automatically (white or near-black, whichever reads better), so never assume the palette accent. An inline script paints them before first paint (server value when signed in, localStorage otherwise), and System follows the OS switch live. `<html>` carries `data-palette`, `data-mode` and `data-theme` (same value as data-mode); Tailwind `dark:` variants key off `[data-mode="dark"]`.
 
 Rules: every palette passes WCAG AA (`npm run check:palettes`), and CI fails on any purple/indigo literal (`npm run check:colors`). Category colours (expense categories, workout types, file kinds) are fixed, distinct, non-purple hues, not palette colours.
 
@@ -29,10 +29,11 @@ Rules: every palette passes WCAG AA (`npm run check:palettes`), and CI fails on 
 Font stack: `"Avenir Next", "Segoe UI", sans-serif` (no web font is loaded, so it renders as Avenir Next on Apple devices and Segoe UI on Windows). Headings are bold; helper and footer text is small (about 11-12px) in muted gray. Hierarchy comes from size and weight, not extra families. Small/muted text must use `gray-400`/`gray-500` (already contrast-checked), never lighter grays.
 
 ## 4. Component Styling
-- **Cards:** `bg-surface` (glass gradient, 1px glass border, `--glass-shadow`, 22px blur), radius `rounded-card` (24px).
+- **Cards:** `bg-surface` (flat page colour with a faint top-left sheen, raised by `--neu-md` via `--shadow`, which includes a 1px top highlight and a hairline edge), radius `rounded-card` (24px). Tinted cards and icon chips add `.sheen`. Primary `bg-accent` buttons get a top-lit gradient and an accent-tinted shadow. Inputs, selects and textareas get `--neu-inset` automatically; buttons on `bg-accent`/`bg-surface` get a soft raise and press in on `:active`.
 - **Radii in practice:** `rounded-card` (24px) for cards (dominant); `rounded-full` for pills, badges and round buttons; `rounded-2xl` / `rounded-xl` for inner panels, inputs and controls; `rounded-3xl` and `rounded-[32px]` for the sidebar and its flyouts. `rounded-chip` (16px) is defined but barely used.
 - **Tint cards:** one of the five `tint-*` backgrounds; keep one hue per category consistently.
-- **Sidebar:** `.sb-glass` (vertical gradient of `--sb-bg`, soft specular edge). Only `--sb-*` tokens; the selected item is a solid `sb-active` pill with `sb-active-fg` text. Focus outline is `--sb-text`.
+- **Sidebar:** `.sb-glass` (flat `--sb-bg`, extruded from the page with `--neu-lg`). Only `--sb-*` tokens; the selected item is a soft raised `.sb-pill` with `sb-active-fg` text, and the filter box is pressed in. Focus outline is `--sb-text`.
+- **Liquid glass (floating layers only):** `.liquid-glass` (translucent palette surface, 20px saturated blur, specular top edge) for the dashboard overlays, command palette and modal dialogs; `.liquid-glass-sb` (sidebar-tinted) for sidebar flyouts and the phone menu button. It falls back to a solid surface where `backdrop-filter` is unsupported. Never on in-page cards, never stacked.
 - **Buttons/links:** accent-filled primary; muted `surface-muted` secondary. All interactive elements transition 160ms.
 - **Focus:** `3px` ring of `--focus-ring` (accent at 55%), 2px offset. Never remove it.
 
@@ -40,19 +41,18 @@ Font stack: `"Avenir Next", "Segoe UI", sans-serif` (no web font is loaded, so i
 Generous padding, large radii, card-based grid. Group related content in a single card; separate groups with consistent gaps rather than dividers.
 
 ## 6. Depth & Elevation
-Two levels only: page and surface (`--shadow`, tinted by the palette text colour; `shadow-[var(--shadow)]`). The sidebar is the highest elevation (a shadow of its own darker gradient end). Do not add extra shadow tiers.
+Neumorphism 2.0, three steps plus inset, all from the palette background (`--neu-dark` / `--neu-light`); raised steps also carry `--neu-highlight` (1px top light, Flat 2.0) and `--neu-edge` (hairline, for contrast; a palette may set its own card edge tint via `edge` in palettes.ts, used in light mode): `--neu-sm` (chips, pills, small buttons; `shadow-sm`), `--neu-md` (cards; `--shadow`, `shadow-md`/`lg`), `--neu-lg` (sidebar, hover lift; `shadow-xl`), `--neu-inset` (inputs, tracks; `shadow-inner`) and `--neu-pressed` (pressed buttons; `shadow-pressed`). Dark mode deepens the dark shadow and keeps a faint light edge. Do not add other shadow tiers.
 
 ## 7. Do's and Don'ts
-- A few hard-coded hexes exist in components (`#2a1f7a`, `#17152e`, `#1b1442`, `#ffd5dc`); don't add more, and prefer tokens when touching them.
 - Do use CSS variables and Tailwind token classes (`bg-accent`, `bg-tint-mint`, `text-gray-500`).
 - Do support both themes for every new component; test dark mode.
 - Do keep text at WCAG AA contrast (4.5:1) on tint cards.
 - Don't introduce new brand colors, gradients, or font families.
-- Don't use hard borders or heavy shadows; keep the glass look.
-- Don't use pure black/white text on glass.
+- Don't use hard borders, glass blur or gradients on in-page chrome (glass is for floating layers only); depth comes only from the soft `--neu-*` shadows (Tailwind `shadow-sm/md/lg/xl/inner`).
+- Don't raise things that aren't interactive or grouped content; keep the page calm.
 
 ## 8. Responsive Behavior
-Tailwind breakpoints; the main breakpoint is `md`. At `md` and up the glass sidebar is sticky on the left, with hover flyouts for nested items. Below `md` it is hidden and replaced by a 44px floating round button (bottom-right, `sb-glass`) that opens a drawer. Cards stack single-column on small screens and keep the 24px radius; touch targets are at least 44px.
+Tailwind breakpoints; the main breakpoint is `md`. At `md` and up the sidebar is sticky on the left, with hover flyouts for nested items. Below `md` it is hidden and replaced by a 44px floating round button (bottom-right, `sb-glass`) that opens a drawer. Cards stack single-column on small screens and keep the 24px radius; touch targets are at least 44px.
 
 ## 9. Module Design Craft (via VoltAgent/awesome-design-md)
 The repository integrates curated brand DESIGN.md files in `docs/design-systems/` to govern component aesthetics and micro-interactions across modules:
@@ -66,4 +66,4 @@ The repository integrates curated brand DESIGN.md files in `docs/design-systems/
 - **Files & Storage (`/files`)**: Apple Finder — Tactile 3D physical widgets (Folder, Photos, Videos, ZIP), floating view toolbars, animated storage meters.
 
 ## 10. Agent Prompt Guide
-"Build this as a glass card (`bg-surface rounded-card`) on the lilac canvas, use `accent` for the primary action and a `tint-*` background for category emphasis. Follow DESIGN.md and the module's corresponding docs/design-systems/ guide; verify light and dark."
+"Build this as a soft raised card (`bg-surface rounded-card`, flat on the page), use `accent` for the primary action and a `tint-*` background for category emphasis. Follow DESIGN.md and the module's corresponding docs/design-systems/ guide; verify light and dark."

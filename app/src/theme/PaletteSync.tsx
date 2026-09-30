@@ -6,9 +6,9 @@ import { toThemePref } from "./palettes";
 
 // Applies the signed-in account's saved palette (server wins over the localStorage cache) and, while the theme
 // is "system", follows the OS light/dark switch. The latest choice is read from localStorage, which Settings updates.
-export function PaletteSync({ palette, theme }: { palette: string; theme: string }) {
+export function PaletteSync({ palette, theme, accent }: { palette: string; theme: string; accent: string | null }) {
   useEffect(() => {
-    applyPalette(palette, toThemePref(theme));
+    applyPalette(palette, toThemePref(theme), accent);
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
       let saved = { palette, theme };
@@ -17,6 +17,6 @@ export function PaletteSync({ palette, theme }: { palette: string; theme: string
     };
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, [palette, theme]);
+  }, [palette, theme, accent]);
   return null;
 }

@@ -49,7 +49,7 @@ export function InfoBar() {
 
   return (
     <div role="region" aria-label="Today at a glance"
-      className="pointer-events-auto grid overflow-hidden rounded-2xl border border-line bg-surface/80 text-fg backdrop-blur-[12px] max-sm:!grid-cols-2"
+      className="pointer-events-auto grid overflow-hidden rounded-2xl liquid-glass max-sm:!grid-cols-2"
       style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
       {sections}
     </div>

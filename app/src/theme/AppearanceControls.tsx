@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { applyPalette, resolveMode } from "./applyPalette";
-import { PALETTES, THEME_PREFS, findPalette, toThemePref, type Mode, type Palette, type ThemePref } from "./palettes";
+import { ACCENT_PRESETS, PALETTES, THEME_PREFS, findPalette, isHexColor, onAccentFor, toThemePref, type Mode, type Palette, type ThemePref } from "./palettes";
 
 const THEME_LABELS: Record<ThemePref, string> = { light: "Light", dark: "Dark", system: "System" };
 
@@ -33,14 +33,15 @@ function Preview({ palette, mode }: { palette: Palette; mode: Mode }) {
   );
 }
 
-// Theme (Light / Dark / System) and the colour palette. Both apply instantly, then save to this account after
-// 300 ms; if the save fails the previous choice is put back.
-export function AppearanceControls({ initialPalette, initialTheme }: { initialPalette: string; initialTheme: string }) {
+// Theme (Light / Dark / System), the colour palette and an optional accent colour. All apply instantly, then save
+// to this account after 300 ms; if the save fails the previous choice is put back.
+export function AppearanceControls({ initialPalette, initialTheme, initialAccent }: { initialPalette: string; initialTheme: string; initialAccent: string | null }) {
   const [palette, setPalette] = useState(findPalette(initialPalette).id);
   const [theme, setTheme] = useState<ThemePref>(toThemePref(initialTheme));
   const [mode, setMode] = useState<Mode>("light");
+  const [accent, setAccent] = useState<string | null>(isHexColor(initialAccent) ? initialAccent : null); // null = palette accent
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
-  const saved = useRef({ palette, theme });
+  const saved = useRef({ palette, theme, accentColor: accent });
   const timer = useRef<number>();
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -60,22 +61,24 @@ export function AppearanceControls({ initialPalette, initialTheme }: { initialPa
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  function choose(next: { palette?: string; theme?: ThemePref }) {
-    const value = { palette: next.palette ?? palette, theme: next.theme ?? theme };
+  function choose(next: { palette?: string; theme?: ThemePref; accentColor?: string | null }) {
+    const value = { palette: next.palette ?? palette, theme: next.theme ?? theme, accentColor: next.accentColor !== undefined ? next.accentColor : accent };
     setPalette(value.palette);
     setTheme(value.theme);
-    applyPalette(value.palette, value.theme);
+    setAccent(value.accentColor);
+    applyPalette(value.palette, value.theme, value.accentColor);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
       const response = await fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) }).catch(() => null);
       if (response?.ok) {
         saved.current = value;
-        setToast({ text: next.palette ? "Palette saved" : "Theme saved", ok: true });
+        setToast({ text: next.palette ? "Palette saved" : next.theme ? "Theme saved" : "Accent colour saved", ok: true });
       } else {
         const back = saved.current;
         setPalette(back.palette);
         setTheme(back.theme);
-        applyPalette(back.palette, back.theme);
+        setAccent(back.accentColor);
+        applyPalette(back.palette, back.theme, back.accentColor);
         setToast({ text: "Could not save. Your previous colours are back.", ok: false });
       }
     }, 300);
@@ -131,11 +134,47 @@ export function AppearanceControls({ initialPalette, initialTheme }: { initialPa
         </div>
       </div>
 
+      <AccentPicker accent={accent} paletteAccent={findPalette(palette)[mode].main.accent} onChoose={(value) => choose({ accentColor: value })} />
+
       {toast && (
         <div role="status" className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-sm font-medium shadow-lg ${toast.ok ? "bg-accent text-on-accent" : "bg-danger text-white"}`}>
           {toast.text}
         </div>
       )}
+    </div>
+  );
+}
+
+// Accent colour: the palette's own accent (default) or an override, for buttons, active items and highlights in the
+// main area. Button text switches between white and near-black to stay readable on whatever is picked.
+function AccentPicker({ accent, paletteAccent, onChoose }: { accent: string | null; paletteAccent: string; onChoose: (value: string | null) => void }) {
+  const swatch = (hex: string | null, label: string) => {
+    const color = hex ?? paletteAccent;
+    const selected = (accent ?? null) === hex;
+    return (
+      <button key={label} type="button" role="radio" aria-checked={selected} aria-label={label} title={label} onClick={() => onChoose(hex)}
+        className={`grid h-9 w-9 place-items-center rounded-full border border-line transition ${selected ? "ring-2 ring-offset-2 ring-offset-[var(--surface)] ring-[var(--text)]" : "hover:scale-105"}`}
+        style={{ background: color, color: onAccentFor(color) }}>
+        {selected ? <Check size={15} strokeWidth={3} /> : hex === null ? <span className="text-[9px] font-bold">P</span> : null}
+      </button>
+    );
+  };
+  return (
+    <div className="border-t border-line pt-5">
+      <p id="accent-label" className="text-sm font-semibold">Accent colour</p>
+      <p className="text-xs text-gray-500">Buttons, active items and highlights in the main area. Uses the palette's accent unless you pick one.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <div role="radiogroup" aria-labelledby="accent-label" className="flex flex-wrap items-center gap-2.5">
+          {swatch(null, "Palette accent")}
+          {ACCENT_PRESETS.map((hex) => swatch(hex, hex))}
+        </div>
+        <label className="flex items-center gap-2 rounded-full border border-line bg-surface-muted py-1 pl-1 pr-3 text-xs">
+          <input type="color" aria-label="Custom accent colour" value={(accent ?? paletteAccent).toLowerCase()} onChange={(event) => onChoose(event.target.value.toUpperCase())} className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent p-0" />
+          Custom
+        </label>
+        {accent && <button type="button" onClick={() => onChoose(null)} className="text-xs font-medium text-accent">Use palette accent</button>}
+      </div>
+      <p className="mt-2 font-mono text-[11px] text-gray-500">{accent ? `Custom ${accent}` : `Palette accent ${paletteAccent}`}</p>
     </div>
   );
 }

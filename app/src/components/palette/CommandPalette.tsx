@@ -240,7 +240,7 @@ export function CommandPalette() {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -10 }}
           transition={{ type: "spring", damping: 28, stiffness: 350 }}
-          className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-white/20 bg-surface/90 shadow-[0_24px_60px_rgba(0,0,0,0.35)] backdrop-blur-2xl"
+          className="relative w-full max-w-xl overflow-hidden rounded-3xl liquid-glass"
         >
           {/* Search Header */}
           <div className="flex items-center gap-3 border-b border-white/15 px-4 py-3.5">

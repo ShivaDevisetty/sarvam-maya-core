@@ -53,7 +53,7 @@ export function TelemetryHud() {
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="group flex items-center gap-2.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-xl transition hover:border-accent/60 hover:bg-surface/95"
+        className="group flex items-center gap-2.5 liquid-glass rounded-full px-3 py-1.5 transition hover:border-accent/60 hover:bg-surface/95"
         title="Raspberry Pi 5 System Vitals (Raycast & Linear style)"
       >
         {/* Pulsing indicator */}
@@ -106,7 +106,7 @@ export function TelemetryHud() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute right-0 top-full mt-2 w-72 rounded-xl border border-line bg-surface/95 p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+            className="absolute right-0 top-full mt-2 w-72 liquid-glass rounded-xl p-3.5"
           >
             <div className="flex items-center justify-between border-b border-line pb-2 text-xs">
               <span className="font-semibold text-white">System Telemetry</span>

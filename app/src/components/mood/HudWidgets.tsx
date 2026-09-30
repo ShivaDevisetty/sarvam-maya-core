@@ -54,7 +54,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event("palette:open"))}
-        className="flex items-center gap-2.5 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-xs text-fg shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:border-accent/60 hover:bg-surface/95"
+        className="flex items-center gap-2.5 liquid-glass rounded-full px-3.5 py-1.5 text-xs transition hover:border-accent/60 hover:bg-surface/95"
       >
         <Search size={13} className="text-accent" />
         <span className="font-medium">Quick Command</span>
@@ -65,7 +65,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       {habits && habits.total > 0 && (
         <Link
           href="/habits"
-          className="group flex items-center gap-3 rounded-2xl border border-line bg-surface/80 p-2 pr-3.5 text-xs text-fg shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:border-accent/60 hover:bg-surface/95"
+          className="group flex items-center gap-3 liquid-glass rounded-2xl p-2 pr-3.5 text-xs transition hover:border-accent/60 hover:bg-surface/95"
         >
           <div className="relative grid h-10 w-10 place-items-center">
             <svg width={40} height={40} className="-rotate-90">
@@ -105,7 +105,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       )}
 
       {/* 3. Quick Action Floating Pill (Linear style shortcuts) */}
-      <div className="flex items-center gap-1.5 rounded-full border border-line bg-surface/80 p-1 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+      <div className="flex items-center gap-1.5 liquid-glass rounded-full p-1 text-xs">
         <Link
           href="/tasks"
           title="Add or view tasks (Shortcut: T)"

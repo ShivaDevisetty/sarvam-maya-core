@@ -1,7 +1,9 @@
 // Two-tone colour palettes: each re-themes the sidebar (colour 1) and the main area (colour 2) together.
 // `swatch` is the reference pair; the other values are tints/shades of it chosen for readable contrast
-// (checked by palettes.check.ts: WCAG AA across all 38 light/dark variants). True Pink and Wild Strawberry use a
-// slightly deeper main-area accent (#E0133C, #D6336F) so white button text passes 4.5:1; their swatch and sidebar stay exact.
+// (checked by palettes.check.ts: WCAG AA across every light/dark variant). Where a brand colour can't carry white button
+// text at 4.5:1, the main-area accent is a slightly deeper shade of it (True Pink #E0133C, Wild Strawberry #D6336F,
+// WhatsApp teal #0F7A6E, Claude clay #B85C3C, Databricks red #D92A17); swatches, sidebars and pills stay exact.
+// `edge` (optional) is the palette's own card border tint, used in light mode for the Neumorphism 2.0 hairline.
 // No React here, so the settings API can validate against it.
 
 export type Mode = "light" | "dark";
@@ -23,7 +25,7 @@ export interface ZoneTokens {
   };
 }
 
-export interface Palette { id: string; name: string; swatch: [string, string]; light: ZoneTokens; dark: ZoneTokens }
+export interface Palette { id: string; name: string; swatch: [string, string]; light: ZoneTokens; dark: ZoneTokens; edge?: string }
 
 export const PALETTES: Palette[] = [
   { id: "tiffany-darkgray", name: "Tiffany × Dark Gray", swatch: ["#21F1A8", "#171717"],
@@ -139,6 +141,73 @@ export const PALETTES: Palette[] = [
              sidebar: { bg: "#32292F", text: "#99E1D9", activeBg: "#99E1D9", activeText: "#32292F" } },
     dark:  { main:    { bg: "#32292F", text: "#EEF9F8", accent: "#99E1D9", onAccent: "#32292F", accent2: "#C9B7C2" },
              sidebar: { bg: "#99E1D9", text: "#32292F", activeBg: "#32292F", activeText: "#99E1D9" } } },
+
+  // ---- Brand-inspired combos (sidebar/brand × pill), each with its own card edge tint ----
+  { id: "teal-mint", name: "Teal × Mint", swatch: ["#128C7E", "#25D366"], edge: "rgba(18, 140, 126, 0.12)",
+    light: { main:    { bg: "#FFFFFF", text: "#0B2E2A", accent: "#0F7A6E", onAccent: "#FFFFFF", accent2: "#25D366" },
+             sidebar: { bg: "#128C7E", text: "#FFFFFF", activeBg: "#25D366", activeText: "#062B21" } },
+    dark:  { main:    { bg: "#0B1F1C", text: "#E8F7F4", accent: "#25D366", onAccent: "#062B21", accent2: "#5FD1C0" },
+             sidebar: { bg: "#128C7E", text: "#FFFFFF", activeBg: "#25D366", activeText: "#062B21" } } },
+
+  { id: "purple-indigo", name: "Purple × Indigo", swatch: ["#464EB8", "#6264A7"], edge: "rgba(70, 78, 184, 0.10)",
+    light: { main:    { bg: "#F5F5F5", text: "#1B1D4A", accent: "#464EB8", onAccent: "#FFFFFF", accent2: "#6264A7" },
+             sidebar: { bg: "#464EB8", text: "#FFFFFF", activeBg: "#6264A7", activeText: "#FFFFFF" } },
+    dark:  { main:    { bg: "#1B1C3A", text: "#EDEEFB", accent: "#9EA3F0", onAccent: "#1B1C3A", accent2: "#B7B9E8" },
+             sidebar: { bg: "#464EB8", text: "#FFFFFF", activeBg: "#6264A7", activeText: "#FFFFFF" } } },
+
+  { id: "mint-slate", name: "Mint × Dark Slate", swatch: ["#10A37F", "#202123"], edge: "rgba(16, 163, 127, 0.15)",
+    light: { main:    { bg: "#F7F7F8", text: "#202123", accent: "#202123", onAccent: "#FFFFFF", accent2: "#10A37F" },
+             sidebar: { bg: "#10A37F", text: "#FFFFFF", activeBg: "#202123", activeText: "#FFFFFF" } },
+    dark:  { main:    { bg: "#202123", text: "#ECECF1", accent: "#10A37F", onAccent: "#04120E", accent2: "#6EE7C7" },
+             sidebar: { bg: "#10A37F", text: "#FFFFFF", activeBg: "#202123", activeText: "#FFFFFF" } } },
+
+  { id: "terracotta-cream", name: "Terracotta × Cream", swatch: ["#D97756", "#FBF0DF"], edge: "rgba(217, 119, 86, 0.08)",
+    light: { main:    { bg: "#F9F6F0", text: "#2B1C14", accent: "#B85C3C", onAccent: "#FFFFFF", accent2: "#D97756" },
+             sidebar: { bg: "#D97756", text: "#FFFFFF", activeBg: "#FBF0DF", activeText: "#7A3A22" } },
+    dark:  { main:    { bg: "#262019", text: "#F5EDE3", accent: "#E08B6D", onAccent: "#1F140E", accent2: "#FBF0DF" },
+             sidebar: { bg: "#D97756", text: "#FFFFFF", activeBg: "#FBF0DF", activeText: "#7A3A22" } } },
+
+  { id: "slate-emerald", name: "Slate × Emerald", swatch: ["#0F172A", "#10A37F"], edge: "rgba(15, 23, 42, 0.08)",
+    light: { main:    { bg: "#F9F9F9", text: "#0F172A", accent: "#0F172A", onAccent: "#FFFFFF", accent2: "#10A37F" },
+             sidebar: { bg: "#0F172A", text: "#F9F9F9", activeBg: "#10A37F", activeText: "#04120E" } },
+    dark:  { main:    { bg: "#0F172A", text: "#E2E8F0", accent: "#10A37F", onAccent: "#04120E", accent2: "#34D399" },
+             sidebar: { bg: "#1E293B", text: "#E2E8F0", activeBg: "#10A37F", activeText: "#04120E" } } },
+
+  { id: "alpine-lavender", name: "Alpine × Lavender", swatch: ["#0C6A50", "#BFA2DB"], edge: "rgba(12, 106, 80, 0.05)",
+    light: { main:    { bg: "#FDFBF2", text: "#0E2A20", accent: "#0C6A50", onAccent: "#FFFFFF", accent2: "#BFA2DB" },
+             sidebar: { bg: "#0C6A50", text: "#FDFBF2", activeBg: "#BFA2DB", activeText: "#1E1230" } },
+    dark:  { main:    { bg: "#0A2A20", text: "#F3ECFA", accent: "#BFA2DB", onAccent: "#1E1230", accent2: "#3FB58F" },
+             sidebar: { bg: "#0C6A50", text: "#FDFBF2", activeBg: "#BFA2DB", activeText: "#1E1230" } } },
+
+  { id: "azure-seafoam", name: "Azure Blue × Seafoam", swatch: ["#0078D4", "#00BCF2"], edge: "rgba(0, 120, 212, 0.12)",
+    light: { main:    { bg: "#F3F2F1", text: "#201F1E", accent: "#0078D4", onAccent: "#FFFFFF", accent2: "#00BCF2" },
+             sidebar: { bg: "#0078D4", text: "#FFFFFF", activeBg: "#00BCF2", activeText: "#002B45" } },
+    dark:  { main:    { bg: "#0F1B2D", text: "#F3F2F1", accent: "#3AA0F3", onAccent: "#06162A", accent2: "#00BCF2" },
+             sidebar: { bg: "#0078D4", text: "#FFFFFF", activeBg: "#00BCF2", activeText: "#002B45" } } },
+
+  { id: "squidink-orange", name: "Squid Ink × Orange", swatch: ["#232F3E", "#FF9900"], edge: "rgba(35, 47, 62, 0.10)",
+    light: { main:    { bg: "#FAFAFA", text: "#0F1111", accent: "#FF9900", onAccent: "#0F1111", accent2: "#232F3E" },
+             sidebar: { bg: "#232F3E", text: "#FFFFFF", activeBg: "#FF9900", activeText: "#232F3E" } },
+    dark:  { main:    { bg: "#161E2A", text: "#F3F4F6", accent: "#FF9900", onAccent: "#0F1111", accent2: "#8DA2BB" },
+             sidebar: { bg: "#232F3E", text: "#FFFFFF", activeBg: "#FF9900", activeText: "#232F3E" } } },
+
+  { id: "glacier-blue", name: "Glacier Ice × Blue", swatch: ["#29B6F6", "#0056B3"], edge: "rgba(41, 182, 246, 0.15)",
+    light: { main:    { bg: "#F4FAFC", text: "#0B2540", accent: "#0056B3", onAccent: "#FFFFFF", accent2: "#29B6F6" },
+             sidebar: { bg: "#29B6F6", text: "#05324A", activeBg: "#0056B3", activeText: "#FFFFFF" } },
+    dark:  { main:    { bg: "#0A1A2B", text: "#E6F6FD", accent: "#29B6F6", onAccent: "#05324A", accent2: "#5C9EE6" },
+             sidebar: { bg: "#29B6F6", text: "#05324A", activeBg: "#0056B3", activeText: "#FFFFFF" } } },
+
+  { id: "brick-amber", name: "Brick Red × Amber", swatch: ["#FF3621", "#FF9900"], edge: "rgba(255, 54, 33, 0.08)",
+    light: { main:    { bg: "#FFF9F8", text: "#2A0A06", accent: "#D92A17", onAccent: "#FFFFFF", accent2: "#FF9900" },
+             sidebar: { bg: "#FF3621", text: "#FFFFFF", activeBg: "#FF9900", activeText: "#2A0A04" } },
+    dark:  { main:    { bg: "#241310", text: "#FFF1EE", accent: "#FF5A45", onAccent: "#1A0503", accent2: "#FF9900" },
+             sidebar: { bg: "#FF3621", text: "#FFFFFF", activeBg: "#FF9900", activeText: "#2A0A04" } } },
+
+  { id: "black-white", name: "Black × White", swatch: ["#0A0A0A", "#FFFFFF"],
+    light: { main:    { bg: "#FFFFFF", text: "#0A0A0A", accent: "#0A0A0A", onAccent: "#FFFFFF", accent2: "#737373" },
+             sidebar: { bg: "#0A0A0A", text: "#FFFFFF", activeBg: "#FFFFFF", activeText: "#0A0A0A" } },
+    dark:  { main:    { bg: "#0A0A0A", text: "#FAFAFA", accent: "#FAFAFA", onAccent: "#0A0A0A", accent2: "#A3A3A3" },
+             sidebar: { bg: "#FAFAFA", text: "#0A0A0A", activeBg: "#0A0A0A", activeText: "#FAFAFA" } } },
 ];
 
 export const DEFAULT_PALETTE = "cyprus-sand";
@@ -147,3 +216,20 @@ export const THEME_PREFS: ThemePref[] = ["light", "dark", "system"];
 
 export const findPalette = (id: string | null | undefined) => PALETTES.find((p) => p.id === id) ?? PALETTES.find((p) => p.id === DEFAULT_PALETTE)!;
 export const toThemePref = (value: unknown): ThemePref => (THEME_PREFS as unknown[]).includes(value) ? (value as ThemePref) : "system";
+
+// ---- Accent colour override (Settings > Appearance > Accent colour) ----
+// Optional, per account: replaces the palette's main-area accent in both modes. Null = use the palette's accent.
+export const ACCENT_PRESETS = ["#004741", "#087F5B", "#14B8A6", "#2B8FFF", "#14213D", "#FF6B35", "#FFBE0B", "#E0133C", "#D6336F", "#741A2F", "#59C749", "#32292F"];
+
+export const isHexColor = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Text/icon colour on top of any accent: whichever of near-white or near-black reads better (WCAG contrast).
+export function onAccentFor(hex: string) {
+  const l = luminance(hex);
+  return 1.05 / (l + 0.05) >= (l + 0.05) / (luminance("#141414") + 0.05) ? "#FFFFFF" : "#141414";
+}

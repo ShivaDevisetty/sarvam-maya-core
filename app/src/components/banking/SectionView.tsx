@@ -225,7 +225,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center gap-6">
           {isCardOrAccount && (
-            <div className="flex w-full flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl">
+            <div className="flex w-full flex-col items-center justify-center rounded-card bg-surface p-6 shadow-md">
               <InteractiveWallet
                 rows={rows}
                 sectionKey={cfg.key}
@@ -243,7 +243,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
         <>
           {/* Interactive Leather Wallet Showcase */}
           {isCardOrAccount && (
-            <div className="flex flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl shadow-[var(--shadow)]">
+            <div className="flex flex-col items-center justify-center rounded-card bg-surface p-6 shadow-[var(--shadow)]">
               <InteractiveWallet
                 rows={rows}
                 sectionKey={cfg.key}

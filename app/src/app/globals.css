@@ -18,7 +18,6 @@
   --accent-soft: color-mix(in oklab, var(--accent) 16%, var(--bg));
   --accent-hover: color-mix(in oklab, var(--accent) 88%, var(--text));
   --focus-ring: color-mix(in oklab, var(--accent) 55%, transparent);
-  --main-glow: radial-gradient(1200px 600px at 70% -10%, color-mix(in oklab, var(--accent-2) 18%, transparent), transparent 70%);
 
   /* sidebar, derived */
   --sb-bg-end: color-mix(in oklab, var(--sb-bg) 82%, black);
@@ -28,16 +27,33 @@
   --sb-divider: color-mix(in oklab, var(--sb-text) 18%, transparent);
   --sb-hover: color-mix(in oklab, var(--sb-text) 10%, transparent);
   --sb-input-bg: color-mix(in oklab, var(--sb-text) 12%, transparent);
+  --sb-neu-dark: color-mix(in oklab, var(--sb-bg), black 32%);
+  --sb-neu-light: color-mix(in oklab, var(--sb-bg), white 14%);
 
   --danger: #E5484D; --success: #30A46C; --warning: #F5A524; /* never themed */
 
-  /* light-mode surfaces (also the default before data-mode is set) */
-  --surface: color-mix(in oklab, var(--bg), white 60%);   /* cards */
-  --surface-2: color-mix(in oklab, var(--bg), white 30%); /* settings inner nav, inputs, chips */
-  --glass: #ffffff;                                        /* translucent light panels (bg-glass/60) */
+  /* ---- Flat Design 2.0 + Neumorphism 2.0 (soft UI), with liquid glass for floating layers ----
+     Flat 2.0 (semi-flat): flat palette colours with a faint top-left sheen and a 1px top highlight, no heavy gradients.
+     Neumorphism 2.0: surfaces the same colour as the page, lifted by two soft shadows (dark bottom-right, light
+     top-left) mixed from the palette background, PLUS a hairline edge so outlines stay visible at low contrast.
+     Raised = cards, buttons, chips; inset = inputs, tracks and pressed states. Light values are also the default
+     before data-mode is set. */
+  --neu-dark: color-mix(in oklab, var(--bg), black 13%);
+  --neu-light: color-mix(in oklab, var(--bg), white 70%);
+  --neu-edge: color-mix(in oklab, var(--text) 8%, transparent);           /* Neumorphism 2.0 hairline */
+  --neu-highlight: color-mix(in oklab, white 60%, transparent);           /* Flat 2.0 top light */
+  --neu-sheen: color-mix(in oklab, white 38%, transparent);               /* Flat 2.0 top-left sheen */
+  --neu-sm: 3px 3px 7px var(--neu-dark), -3px -3px 7px var(--neu-light), inset 0 1px 0 var(--neu-highlight), inset 0 0 0 1px var(--neu-edge);
+  --neu-md: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light), inset 0 1px 0 var(--neu-highlight), inset 0 0 0 1px var(--neu-edge);
+  --neu-lg: 10px 10px 24px var(--neu-dark), -10px -10px 24px var(--neu-light), inset 0 1px 0 var(--neu-highlight), inset 0 0 0 1px var(--neu-edge);
+  --neu-inset: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
+  --neu-pressed: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
+  --surface: var(--bg);                                    /* cards: flat, raised by --shadow */
+  --surface-2: color-mix(in oklab, var(--bg), black 4%);   /* muted chips, inner panels, input wells */
+  --glass: var(--bg);                                      /* legacy bg-glass/NN panels, now flat */
   --accent-text: color-mix(in oklab, var(--accent) 70%, var(--text));
-  --shadow: 0 8px 24px color-mix(in oklab, var(--text) 8%, transparent);
-  --glass-border: color-mix(in oklab, white 70%, transparent);
+  --shadow: var(--neu-md);
+  --glass-border: transparent;
 
   /* Pastel card tints keep their hue but lean toward the palette background. */
   --tint-yellow: color-mix(in oklab, #ffe68a 32%, var(--surface));
@@ -55,12 +71,16 @@
 }
 
 [data-mode="dark"] {
-  --surface: color-mix(in oklab, var(--bg), white 7%);
-  --surface-2: color-mix(in oklab, var(--bg), white 12%);
-  --glass: color-mix(in oklab, var(--bg), white 14%);
+  --neu-dark: color-mix(in oklab, var(--bg), black 48%);
+  --neu-light: color-mix(in oklab, var(--bg), white 8%);
+  --neu-edge: rgb(255 255 255 / 0.07);
+  --neu-highlight: rgb(255 255 255 / 0.07);
+  --neu-sheen: rgb(255 255 255 / 0.05);
+  --surface: var(--bg);
+  --surface-2: color-mix(in oklab, var(--bg), black 16%);
+  --glass: var(--bg);
   --accent-text: var(--accent);
-  --shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-border: transparent;
   --tint-yellow: color-mix(in oklab, #ffd23f 16%, var(--surface));
   --tint-mint: color-mix(in oklab, #30a46c 18%, var(--surface));
   --tint-pink: color-mix(in oklab, #f15596 16%, var(--surface));
@@ -80,51 +100,73 @@ html, body { background: var(--bg); color: var(--text); }
 
 body {
   min-height: 100vh;
-  background: var(--main-glow), var(--bg);
-  background-attachment: fixed;
+  background: var(--bg); /* flat: no glow, no texture */
   color: var(--text);
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Subtle micro-grain texture overlay for tactile depth (zero CPU cost, pointer-events none) */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.015;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-}
-
 @layer components {
+  /* Cards: flat page colour with a faint top-left sheen (Flat 2.0), raised by the soft shadow + hairline (Neumorphism 2.0). */
   .bg-surface {
-    background: linear-gradient(145deg, color-mix(in oklab, var(--surface) 92%, transparent), color-mix(in oklab, var(--surface) 72%, transparent));
-    border-color: var(--glass-border);
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
-      var(--shadow);
-    backdrop-filter: blur(22px) saturate(125%);
-    -webkit-backdrop-filter: blur(22px) saturate(125%);
+    background-color: var(--surface);
+    background-image: linear-gradient(145deg, var(--neu-sheen), transparent 55%);
+    border-color: transparent;
+    box-shadow: var(--shadow);
   }
+  /* The same sheen for tinted cards, icon chips and other semi-flat fills. */
+  .sheen { background-image: linear-gradient(145deg, var(--neu-sheen), transparent 60%); }
 
-  [data-mode="dark"] .bg-surface {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.08),
-      var(--shadow);
-  }
-
-  /* Sidebar: palette colour 1 as a vertical gradient, with a soft specular edge. Only --sb-* tokens. */
+  /* Sidebar: flat palette colour 1, extruded from the page with the same soft shadows. Only --sb-* tokens inside. */
   .sb-glass {
-    background:
-      linear-gradient(135deg, color-mix(in oklab, var(--sb-text) 10%, transparent) 0%, transparent 40%),
-      var(--sb-gradient);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--sb-bg), white 5%), color-mix(in oklab, var(--sb-bg), black 6%));
     color: var(--sb-text);
-    border: 1px solid var(--sb-divider);
+    border: 0;
+    box-shadow: var(--neu-lg), inset 0 1px 0 color-mix(in oklab, var(--sb-text) 18%, transparent);
+  }
+  /* Selected nav item: a soft raised pill. */
+  .sb-pill {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--sb-active-bg), white 8%), var(--sb-active-bg));
+    box-shadow: 3px 3px 7px var(--sb-neu-dark), -2px -2px 6px var(--sb-neu-light), inset 0 1px 0 color-mix(in oklab, white 30%, transparent);
+  }
+  /* ---- Liquid glass: only for layers that FLOAT over other content (dashboard overlays on the artwork, the command
+     palette, modal dialogs, sidebar flyouts, the phone menu button). Neumorphism needs a solid same-colour ground, so
+     floating layers use glass instead: translucent palette tint, saturated blur, specular edge. Never stack several. */
+  .liquid-glass {
+    background: linear-gradient(135deg, color-mix(in oklab, var(--surface) 78%, transparent), color-mix(in oklab, var(--surface) 62%, transparent));
+    color: var(--text);
+    border: 1px solid color-mix(in oklab, white 45%, transparent);
     box-shadow:
-      inset 0 1px 0 color-mix(in oklab, var(--sb-text) 22%, transparent),
-      0 24px 60px color-mix(in oklab, var(--sb-bg-end) 45%, transparent);
+      inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, white 12%, transparent),
+      0 14px 36px color-mix(in oklab, var(--neu-dark) 70%, transparent);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+  }
+  [data-mode="dark"] .liquid-glass {
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 14px 36px rgb(0 0 0 / 0.45);
+  }
+  /* Same glass tinted with the sidebar colour, for the sidebar's own floating pieces. */
+  .liquid-glass-sb {
+    background: linear-gradient(135deg, color-mix(in oklab, var(--sb-bg) 86%, transparent), color-mix(in oklab, var(--sb-bg) 72%, transparent));
+    color: var(--sb-text);
+    border: 1px solid color-mix(in oklab, var(--sb-text) 22%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sb-text) 25%, transparent), 0 14px 36px rgb(0 0 0 / 0.3);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+  }
+  /* No backdrop-filter support: fall back to solid soft-UI surfaces. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .liquid-glass { background: var(--surface); }
+    .liquid-glass-sb { background: var(--sb-bg); }
+  }
+
+  /* Filter box: pressed into the sidebar. */
+  .sb-glass .bg-sb-input {
+    background: var(--sb-bg);
+    border-color: transparent;
+    box-shadow: inset 2px 2px 5px var(--sb-neu-dark), inset -2px -2px 5px var(--sb-neu-light);
   }
 
   .sb-glass :is(a, button, input):focus-visible {
@@ -133,8 +175,24 @@ body::before {
   }
 
   .bg-surface-muted {
-    background-color: color-mix(in oklab, var(--surface-2) 72%, transparent);
+    background-color: var(--surface-2);
   }
+
+  /* Soft UI controls. :where() keeps these at zero specificity, so any explicit Tailwind shadow still wins. */
+  :where(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"], [type="hidden"]), select, textarea):where(:not(.sb-glass *)) {
+    box-shadow: var(--neu-inset);
+  }
+  /* Primary actions: semi-flat top-lit gradient, accent-tinted soft shadow, crisp top highlight. */
+  :where(button, a).bg-accent {
+    background-image: linear-gradient(180deg, color-mix(in oklab, white 14%, transparent), transparent);
+    box-shadow: 4px 4px 10px color-mix(in oklab, var(--accent) 35%, var(--neu-dark)), -4px -4px 10px var(--neu-light), inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
+  }
+  :where(button, a).bg-surface { box-shadow: var(--neu-sm); }
+  /* Raised controls lift a touch on hover (pointer devices only). */
+  @media (hover: hover) {
+    :where(button, a):where(.bg-accent, .bg-surface):hover { filter: brightness(1.03); }
+  }
+  :where(button, a):where(.bg-accent, .bg-surface, .bg-surface-muted):active { box-shadow: var(--neu-pressed); transform: translateY(1px); }
 
   button, a, input, textarea, select {
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
@@ -153,7 +211,7 @@ body::before {
   .anim-grow { transform-origin: left; animation: anim-grow .65s cubic-bezier(.22, .7, .3, 1) both; }
   .anim-fade { animation: anim-fade .5s both; }
   .anim-lift { transition: transform .25s cubic-bezier(.22, .7, .3, 1), box-shadow .25s; }
-  .anim-lift:hover { transform: translateY(-5px) rotateX(4deg) rotateZ(-.4deg); box-shadow: 0 4px 8px color-mix(in oklab, var(--text) 12%, transparent), 0 26px 52px color-mix(in oklab, var(--text) 22%, transparent); }
+  .anim-lift:hover { transform: translateY(-3px); box-shadow: var(--neu-lg); }
 }
 @keyframes anim-draw { to { stroke-dashoffset: 0; } }
 @keyframes anim-ring { from { stroke-dasharray: 0 1000; } }
@@ -1810,3 +1868,97 @@ body::before {
 
 
 
+
+/* ============================================================
+   Used Repos: GitHub-style repo window with a spinning glow border
+   (adapted from a community "GitHub card" snippet). The window itself is a fixed dark "app" surface; the glow uses
+   the palette accents, so it follows Settings > Appearance. One instance per page, so one animated blur.
+   ============================================================ */
+.rw {
+  --rw-a: color-mix(in oklab, var(--accent-2) 75%, white);
+  --rw-b: color-mix(in oklab, var(--accent) 60%, white);
+  --rw-line: #343539;
+  --rw-dim: #8b8f98;
+  position: relative;
+  isolation: isolate;
+  border-radius: 1em;
+}
+.rw-border { position: absolute; inset: 0; background: #0005; border-radius: inherit; }
+.rw-card {
+  position: relative;
+  margin: 0.125em;
+  border-radius: 0.875em;
+  background: #111215;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(78vh, 760px);
+}
+.rw-backdrop {
+  position: absolute;
+  inset: -2.5rem;
+  background: radial-gradient(circle at 50% 50%, transparent 0, transparent 30%, color-mix(in oklab, var(--text) 30%, transparent) 75%);
+  background-size: 3px 3px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent);
+  mask-image: radial-gradient(closest-side, #000 60%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+.rw-spin { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
+.rw-spin-blur { filter: blur(3em) url(#rw-unopaq); }
+.rw-spin-intense { inset: -0.125em; filter: blur(0.5em) url(#rw-unopaq2); border-radius: 0.75em; }
+.rw-spin-inside { inset: -2px; border-radius: inherit; filter: blur(2px) url(#rw-unopaq3); z-index: 0; }
+.rw-spin::before { content: ""; position: absolute; inset: -30%; }
+.rw-spin-blur::before { background: linear-gradient(-45deg, var(--rw-b), transparent 46% 54%, var(--rw-a)); }
+.rw-spin-intense::before { background: linear-gradient(-45deg, var(--rw-b), transparent 35% 65%, var(--rw-a)); }
+.rw-spin-inside::before { background: linear-gradient(-45deg, color-mix(in oklab, var(--rw-b) 60%, white), transparent 35% 65%, color-mix(in oklab, var(--rw-a) 60%, white)); }
+@media (prefers-reduced-motion: no-preference) {
+  .rw-spin::before { animation: rw-speen 8s cubic-bezier(0.56, 0.15, 0.28, 0.86) infinite; }
+}
+@keyframes rw-speen { 0% { rotate: 10deg; } 50% { rotate: 190deg; } to { rotate: 370deg; } }
+
+.rw-header { background: #0b0d10; display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid #1d1f23; }
+.rw-top { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; }
+.rw-gh { display: flex; height: 2em; width: 2em; fill: #fff; flex-shrink: 0; }
+.rw-repo { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+.rw-repo a { position: relative; color: #bebebe; font-weight: 300; text-decoration: none; white-space: nowrap; }
+.rw-repo a.rw-name { color: #fff; font-weight: 500; }
+.rw-repo a::before { content: ""; position: absolute; inset: -2px -4px; border-radius: 6px; background: rgb(255 255 255 / 7%); opacity: 0; transition: opacity 0.3s; }
+.rw-repo a:hover::before { opacity: 1; }
+.rw-slash { font-size: 10px; color: #bebebe; }
+.rw-icon {
+  display: flex; align-items: center; gap: 6px; height: 1.75em; padding: 0 0.4em; border-radius: 0.3em;
+  color: var(--rw-dim); outline: 1px solid #303236; font-size: 12px; white-space: nowrap;
+}
+.rw-pfp {
+  display: grid; place-items: center; width: 1.75em; height: 1.75em; flex-shrink: 0; border-radius: 999px;
+  background: var(--rw-a); color: #111215; font-size: 12px; font-weight: 700;
+}
+.rw-tabs { display: flex; gap: 8px; padding: 0 10px; overflow-x: auto; }
+.rw-tab {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px;
+  padding: 4px 4px 12px; font-size: 14px; color: #fff; white-space: nowrap; border-bottom: 2px solid transparent;
+}
+.rw-tab svg { color: var(--rw-dim); }
+.rw-tab::before { content: ""; position: absolute; inset: 0 0 8px; border-radius: 8px; background: #fff; opacity: 0; z-index: -1; transition: opacity 0.3s; }
+.rw-tab:hover::before { opacity: 0.07; }
+.rw-tab[aria-selected="true"] { border-bottom-color: var(--rw-a); }
+.rw-count { border-radius: 999px; background: rgb(255 255 255 / 10%); padding: 0 7px; font-size: 12px; line-height: 18px; color: #d0d3d9; }
+
+.rw-list {
+  margin: 12px; display: flex; flex-direction: column; gap: 1px; min-height: 0; overflow: auto;
+  border: 1px solid var(--rw-line); border-radius: 6px; scrollbar-width: thin; scrollbar-color: #343539 transparent;
+}
+.rw-row { display: flex; gap: 10px; padding: 10px 12px; outline: 1px solid var(--rw-line); }
+.rw-row:hover { background: rgb(255 255 255 / 3%); }
+.rw-row-icon { display: flex; padding-top: 2px; flex-shrink: 0; }
+.rw-row-icon.is-implemented { color: #63d188; }
+.rw-row-icon.is-reference { color: var(--rw-dim); }
+.rw-title { font-size: 14px; font-weight: 600; color: #fff; text-decoration: none; }
+a.rw-title:hover { color: var(--rw-a); }
+.rw-desc { font-size: 12px; color: var(--rw-dim); }
+.rw-how { margin-top: 2px; font-size: 12px; line-height: 1.45; color: #c3c6cc; }
+.rw-label { flex-shrink: 0; align-self: flex-start; border-radius: 999px; border: 1px solid; padding: 0 8px; font-size: 11px; line-height: 20px; font-weight: 500; }
+.rw-label.is-implemented { color: #63d188; border-color: rgb(99 209 136 / 40%); }
+.rw-label.is-reference { color: #c3c6cc; border-color: #45474d; }
