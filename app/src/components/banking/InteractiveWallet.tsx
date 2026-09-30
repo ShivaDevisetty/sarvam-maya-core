@@ -4,46 +4,85 @@ import React, { useState } from "react";
 import type { Row } from "@/lib/bankingSections";
 import { formatMoney } from "@/lib/bankingSections";
 
-interface InteractiveWalletProps {
+export interface InteractiveWalletProps {
+  title?: string;
   rows: Row[];
-  sectionKey: "cards" | "accounts" | string;
+  sectionKey?: "cards" | "accounts" | "other" | string;
   currency?: string;
+  totalBalanceOverride?: number;
+  balanceLabel?: string;
+  leatherTheme?: "dark" | "green" | "cognac" | string;
   onCardClick?: (row: Row) => void;
   onAddCard?: () => void;
+  onWalletClick?: () => void;
   className?: string;
+  isActive?: boolean;
 }
 
 export function InteractiveWallet({
+  title,
   rows,
-  sectionKey,
+  sectionKey = "cards",
   currency = "USD",
+  totalBalanceOverride,
+  balanceLabel: customBalanceLabel,
+  leatherTheme: customLeatherTheme,
   onCardClick,
   onAddCard,
+  onWalletClick,
   className = "",
+  isActive = false,
 }: InteractiveWalletProps) {
   const [isRevealed, setIsRevealed] = useState(false);
 
-  // Total balance computation
-  const totalBalance = rows.reduce((sum, r) => {
-    const val = typeof r.currentBalance === "number" ? r.currentBalance : parseFloat(r.currentBalance) || 0;
-    return sum + val;
-  }, 0);
+  // Auto-detect theme if not explicitly specified
+  const leatherTheme: "dark" | "green" | "cognac" =
+    customLeatherTheme === "dark" || customLeatherTheme === "green" || customLeatherTheme === "cognac"
+      ? customLeatherTheme
+      : sectionKey === "cards"
+      ? "dark"
+      : sectionKey === "accounts"
+      ? "green"
+      : "cognac";
 
-  const formattedBalance = formatMoney(totalBalance, currency);
+  // Total balance computation
+  const computedBalance =
+    totalBalanceOverride !== undefined
+      ? totalBalanceOverride
+      : rows.reduce((sum, r) => {
+          const val =
+            typeof r.currentBalance === "number"
+              ? r.currentBalance
+              : typeof r.currentValue === "number"
+              ? r.currentValue
+              : typeof r.amount === "number"
+              ? r.amount
+              : parseFloat(r.currentBalance || r.currentValue || r.amount) || 0;
+          return sum + val;
+        }, 0);
+
+  const formattedBalance = formatMoney(computedBalance, currency);
 
   const isCards = sectionKey === "cards";
-  const balanceLabel = isCards ? "Total Balance Owed" : "Total Balance";
+  const defaultLabel = isCards
+    ? "Total Balance Owed"
+    : sectionKey === "accounts"
+    ? "Total Bank Balance"
+    : "Total Other Balance";
+
+  const balanceLabel = customBalanceLabel || defaultLabel;
+  const walletTitle = title || (isCards ? "Credit Cards" : sectionKey === "accounts" ? "Debit Cards" : "All Other Cards");
 
   // Pick or assign a theme for each card
   const getTheme = (row: Row, index: number): string => {
-    const name = `${row.cardName || ""} ${row.issuer || ""} ${row.bankName || ""}`.toLowerCase();
+    const name = `${row.cardName || ""} ${row.issuer || ""} ${row.bankName || ""} ${row.institution || ""} ${row.accountType || ""}`.toLowerCase();
     if (name.includes("stripe")) return "stripe";
     if (name.includes("wise")) return "wise";
     if (name.includes("paypal")) return "paypal";
     if (name.includes("apple") || name.includes("titanium") || name.includes("black")) return "titanium";
     if (name.includes("amex") || name.includes("gold") || name.includes("express")) return "gold";
     if (name.includes("sapphire") || name.includes("chase") || name.includes("blue")) return "sapphire";
-    if (name.includes("emerald") || name.includes("fidelity") || name.includes("green")) return "emerald";
+    if (name.includes("emerald") || name.includes("fidelity") || name.includes("green") || name.includes("vanguard")) return "emerald";
     if (name.includes("rose") || name.includes("citi") || name.includes("red")) return "rose";
 
     const presets = ["stripe", "wise", "paypal", "sapphire", "gold", "titanium", "emerald", "rose"];
@@ -54,21 +93,72 @@ export function InteractiveWallet({
   const displayRows = rows.slice(0, 8);
   const count = displayRows.length;
 
+  // Visual leather colors based on theme
+  const themeColors = {
+    green: {
+      pocketFill: "#1e341e",
+      stitchStroke: "#3d5635",
+      subtextColor: "#698263",
+      accentBadge: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+    },
+    dark: {
+      pocketFill: "#141720",
+      stitchStroke: "#6366f1",
+      subtextColor: "#818cf8",
+      accentBadge: "bg-indigo-500/10 text-indigo-500 border-indigo-500/20",
+    },
+    cognac: {
+      pocketFill: "#382010",
+      stitchStroke: "#b45309",
+      subtextColor: "#f59e0b",
+      accentBadge: "bg-amber-500/10 text-amber-600 border-amber-500/20",
+    },
+  }[leatherTheme];
+
   return (
-    <div className={`flex flex-col items-center justify-center py-4 ${className}`}>
+    <div
+      onClick={onWalletClick}
+      className={`wallet-showcase-box flex flex-col items-center justify-center p-3 rounded-2xl transition duration-300 ${
+        isActive ? "wallet-showcase-box--active bg-surface/70 shadow-lg" : "hover:bg-surface/40"
+      } ${className}`}
+    >
+      {/* Header Pill / Wallet Title */}
+      <div className="mb-3 flex items-center justify-between w-full max-w-[280px] px-1">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-bold tracking-tight text-gray-800 dark:text-gray-100">
+            {walletTitle}
+          </span>
+          <span
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${themeColors.accentBadge}`}
+          >
+            {count} {count === 1 ? "card" : "cards"}
+          </span>
+        </div>
+        {isActive && (
+          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-accent">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+            Active
+          </span>
+        )}
+      </div>
+
+      {/* The 3D Interactive Leather Wallet */}
       <div
-        className={`wallet ${isRevealed ? "wallet--revealed" : ""}`}
+        className={`wallet wallet--${leatherTheme} ${isRevealed ? "wallet--revealed" : ""}`}
         role="region"
-        aria-label={`${balanceLabel} Leather Wallet`}
+        aria-label={`${walletTitle} ${balanceLabel} Leather Wallet`}
       >
-        {/* Back leather container */}
+        {/* Back leather layer */}
         <div className="wallet-back" />
 
-        {/* Empty state: If no cards exist yet */}
+        {/* Empty state: If no cards exist in this wallet */}
         {count === 0 && (
           <div
-            onClick={onAddCard}
-            className="card stripe"
+            onClick={(e) => {
+              e.stopPropagation();
+              onAddCard?.();
+            }}
+            className={`card ${leatherTheme === "dark" ? "stripe" : leatherTheme === "green" ? "wise" : "gold"}`}
             style={{
               bottom: "40px",
               zIndex: 10,
@@ -108,8 +198,8 @@ export function InteractiveWallet({
           const cardLift = hoverY - 18;
 
           const theme = getTheme(row, idx);
-          const brandTitle = row.cardName || row.issuer || row.bankName || "Card";
-          const holderLabel = isCards ? "Holder" : "Account";
+          const brandTitle = row.cardName || row.issuer || row.bankName || row.institution || row.lender || "Card";
+          const holderLabel = isCards ? "Holder" : sectionKey === "accounts" ? "Account" : "Asset";
           const holderValue = (row.cardholder || row.issuer || row.accountType || row.bankName || "STUDIO LLC").toUpperCase();
           const last4 = row.last4 ? String(row.last4) : "4242";
           const fullFakeNumber = `5524 9910 ${last4.padStart(4, "0")}`;
@@ -117,7 +207,10 @@ export function InteractiveWallet({
           return (
             <div
               key={row.id}
-              onClick={() => onCardClick?.(row)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onCardClick?.(row);
+              }}
               className={`card ${theme}`}
               style={
                 {
@@ -164,11 +257,11 @@ export function InteractiveWallet({
           <svg className="pocket-svg" viewBox="0 0 280 160" fill="none">
             <path
               d="M 0 20 C 0 10, 5 10, 10 10 C 20 10, 25 25, 40 25 L 240 25 C 255 25, 260 10, 270 10 C 275 10, 280 10, 280 20 L 280 120 C 280 155, 260 160, 240 160 L 40 160 C 20 160, 0 155, 0 120 Z"
-              fill="#1e341e"
+              fill={themeColors.pocketFill}
             />
             <path
               d="M 8 22 C 8 16, 12 16, 15 16 C 23 16, 27 29, 40 29 L 240 29 C 253 29, 257 16, 265 16 C 268 16, 272 16, 272 22 L 272 120 C 272 150, 255 152, 240 152 L 40 152 C 25 152, 8 152, 8 120 Z"
-              stroke="#3d5635"
+              stroke={themeColors.stitchStroke}
               strokeWidth="1.5"
               strokeDasharray="6 4"
             />
@@ -180,7 +273,7 @@ export function InteractiveWallet({
               <div className="balance-stars">******</div>
               <div className="balance-real">{formattedBalance}</div>
             </div>
-            <div style={{ color: "#698263", fontSize: "12px", fontWeight: 500 }}>
+            <div style={{ color: themeColors.subtextColor, fontSize: "12px", fontWeight: 500 }}>
               {balanceLabel}
             </div>
             <div
@@ -201,7 +294,7 @@ export function InteractiveWallet({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z" />
                 <circle cx="12" cy="12" r="3" />
                 <line x1="3" y1="3" x2="21" y2="21" />
               </svg>

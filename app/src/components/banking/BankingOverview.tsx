@@ -9,6 +9,7 @@ import type { IconName } from "@/components/icons/iconRegistry";
 import { StyleChartCard, type ChartCell } from "@/components/charts/StyleChartCard";
 import { useChartStyle } from "@/components/charts/useChartStyle";
 import { Sparkline } from "@/components/ui/Sparkline";
+import { TripleWalletShowcase } from "./TripleWalletShowcase";
 
 export type CurrencyView = "USD" | "INR" | "ALL";
 type Tab = SectionKey | "overview" | "documents";
@@ -179,6 +180,44 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
   return (
     <div className="flex flex-col gap-5">
       {currencies.length === 0 && <p className="rounded-card border border-dashed border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Nothing recorded yet. Add an account to get started.</p>}
+
+      {/* Triple Digital Wallets Showcase: Credit, Debit, and Other */}
+      <TripleWalletShowcase
+        creditCards={data.cards}
+        debitCards={data.accounts}
+        otherCards={[
+          ...data.investments.map((i) => ({
+            id: i.id,
+            cardName: i.institution || "Investment",
+            issuer: i.accountType || "Brokerage",
+            currentBalance: i.currentValue ?? 0,
+            currency: i.currency ?? "USD",
+            last4: "INV",
+            cardholder: "PORTFOLIO",
+          })),
+          ...data.cash.map((c) => ({
+            id: c.id,
+            cardName: `Cash (${c.location || "Holding"})`,
+            issuer: "Liquid Reserve",
+            currentBalance: c.amount ?? 0,
+            currency: c.currency ?? "USD",
+            last4: "CASH",
+            cardholder: "CASH ON HAND",
+          })),
+          ...data.loans.map((l) => ({
+            id: l.id,
+            cardName: l.lender || "Loan",
+            issuer: String(l.loanType || "Loan").replace(/_/g, " "),
+            currentBalance: l.currentBalance ?? 0,
+            currency: l.currency ?? "USD",
+            last4: "LOAN",
+            cardholder: "LIABILITY",
+          })),
+        ]}
+        activeTab="overview"
+        currency={currencies[0] ?? "USD"}
+        onSelectTab={onGoto}
+      />
 
       {/* 1. Hero, one per currency */}
       {currencies.map((cu) => {

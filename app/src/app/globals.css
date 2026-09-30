@@ -1401,6 +1401,97 @@ body::before {
 }
 
 /* ============================================================
+   Wallet Leather Themes (Green: Debit, Dark: Credit, Cognac: Other)
+   ============================================================ */
+
+/* Green Leather (Debit Cards / Bank Accounts) */
+.wallet.wallet--green .wallet-back {
+  background: #1e341e;
+  box-shadow: inset 0 25px 35px rgba(0, 0, 0, 0.4), inset 0 5px 15px rgba(0, 0, 0, 0.5);
+}
+.wallet.wallet--green .pocket-svg path:first-child {
+  fill: #1e341e;
+}
+.wallet.wallet--green .pocket-svg path:last-child {
+  stroke: #3d5635;
+}
+.wallet.wallet--green .balance-stars {
+  color: #839e7b;
+}
+.wallet.wallet--green .balance-real {
+  color: #a7c59e;
+}
+.wallet.wallet--green .eye-icon {
+  stroke: #3be60b;
+}
+.wallet.wallet--green::after {
+  content: "Hover for Debit Balance";
+  color: #10b981;
+}
+
+/* Obsidian / Dark Midnight Leather (Credit Cards) */
+.wallet.wallet--dark .wallet-back {
+  background: #141720;
+  box-shadow: inset 0 25px 35px rgba(0, 0, 0, 0.6), inset 0 5px 15px rgba(0, 0, 0, 0.7);
+}
+.wallet.wallet--dark .pocket-svg path:first-child {
+  fill: #141720;
+}
+.wallet.wallet--dark .pocket-svg path:last-child {
+  stroke: #6366f1;
+}
+.wallet.wallet--dark .balance-stars {
+  color: #818cf8;
+}
+.wallet.wallet--dark .balance-real {
+  color: #c7d2fe;
+}
+.wallet.wallet--dark .eye-icon {
+  stroke: #818cf8;
+}
+.wallet.wallet--dark::after {
+  content: "Hover for Credit Balance";
+  color: #818cf8;
+}
+
+/* Cognac / Warm Whiskey Brown Leather (All Other Cards) */
+.wallet.wallet--cognac .wallet-back {
+  background: #382010;
+  box-shadow: inset 0 25px 35px rgba(0, 0, 0, 0.5), inset 0 5px 15px rgba(0, 0, 0, 0.6);
+}
+.wallet.wallet--cognac .pocket-svg path:first-child {
+  fill: #382010;
+}
+.wallet.wallet--cognac .pocket-svg path:last-child {
+  stroke: #b45309;
+}
+.wallet.wallet--cognac .balance-stars {
+  color: #d97706;
+}
+.wallet.wallet--cognac .balance-real {
+  color: #fde68a;
+}
+.wallet.wallet--cognac .eye-icon {
+  stroke: #f59e0b;
+}
+.wallet.wallet--cognac::after {
+  content: "Hover for Other Balance";
+  color: #f59e0b;
+}
+
+/* Wallet Showcase Card in Triple Showcase */
+.wallet-showcase-box {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.wallet-showcase-box:hover {
+  transform: translateY(-4px);
+}
+.wallet-showcase-box--active {
+  border-color: var(--accent-color, #6366f1);
+  box-shadow: 0 0 25px rgba(99, 102, 241, 0.2);
+}
+
+/* ============================================================
    3D Flip Credit Card Component (Money > Banking & Accounts)
    ============================================================ */
 
