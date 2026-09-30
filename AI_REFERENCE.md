@@ -32,7 +32,35 @@ The user interface follows modern design specifications curated from [VoltAgent/
 | `/trips` | **Trips & Travel** | **Airbnb** | [`app/src/components/trips/BoardingPassCard.tsx`](file:///d:/Personal%20Dashboard%20-%20Raspberry%20Pi%205%20Build/pi-dashboard/app/src/components/trips/BoardingPassCard.tsx), aviation tear-off boarding passes with airport codes, flight status banners, and simulated barcodes. |
 | `/notes` | **Notes & Ideas** | **Notion** | [`app/src/app/(dashboard)/notes/page.tsx`](file:///d:/Personal%20Dashboard%20-%20Raspberry%20Pi%205%20Build/pi-dashboard/app/src/app/(dashboard)/notes/page.tsx), distraction-free workspace with Notion callout block, tag filter pills, and colorful database properties. |
 | `/files` | **Vault & Files** | **macOS Finder** | [`app/src/app/(dashboard)/files/page.tsx`](file:///d:/Personal%20Dashboard%20-%20Raspberry%20Pi%205%20Build/pi-dashboard/app/src/app/(dashboard)/files/page.tsx), proportional storage breakdown bar (Documents, Photos, Videos, ZIP) and 3D animated physical folders. |
-| `/used-repos` | **Attribution** | **Open Source Registry** | [`app/src/components/UsedReposView.tsx`](file:///d:/Personal%20Dashboard%20-%20Raspberry%20Pi%205%20Build/pi-dashboard/app/src/components/UsedReposView.tsx) & [`docs/free-resources.md`](file:///d:/Personal%20Dashboard%20-%20Raspberry%20Pi%205%20Build/pi-dashboard/docs/free-resources.md), full attribution of all open-source libraries and prompts. |
+| `/used-repos` | **Attribution** | **GitHub repo window** | `app/src/components/UsedReposView.tsx`: one dark GitHub-style window (owner/repo header, All / Implemented / Reference tabs, PR-style rows) with a spinning glow border in the palette accents (`.rw-*` classes in `globals.css`). The repo list is the `REPOS` array in that file. |
+| `/contacts` | **Contacts & Network** | Palette tokens (section engine) | `app/src/lib/contactSections.ts` (fields, next birthday/anniversary), `app/src/app/api/contacts/route.ts` (FAMILY permission), rendered by the shared `SectionView`. |
+
+**Shared record engine.** Banking, Fitness (Workouts, Body, Daily log, DEXA, Goals) and Contacts are driven by field configs (`lib/bankingSections.ts`, `lib/fitnessSections.ts`, `lib/contactSections.ts`) rendered by one component, `components/banking/SectionView.tsx`, with shared validation in `lib/bankingServer.ts` (`cleanBody`, `toDto`). Add a section by adding a config, not a new page.
+
+---
+
+## 2a. Theme, Colour & Visual Style (applies to every module)
+
+**Visual style: Flat Design 2.0 (semi-flat) + Neumorphism 2.0 (soft UI), with Liquid Glass only for floating layers.**
+* Surfaces are flat and the same colour as the page. Depth comes from soft double shadows (dark bottom-right, light top-left) mixed from the palette background, plus a hairline edge and a faint top-left sheen. Tokens: `--neu-sm / --neu-md / --neu-lg` (raised), `--neu-inset` (inputs, tracks), `--neu-pressed` (pressed). Tailwind `shadow-sm/md/lg/xl/inner/pressed` map to these, so use the classes, not arbitrary shadows.
+* Inputs, selects and textareas are pressed in automatically. `bg-accent` buttons get a top-lit gradient and an accent-tinted shadow. `bg-surface` cards carry the sheen (`.sheen` for tinted cards).
+* **Liquid glass** (`.liquid-glass`, sidebar-tinted `.liquid-glass-sb`) is ONLY for layers that float over other content: dashboard overlays on the artwork, command palette, modal dialogs, sidebar flyouts, phone menu button. Never on in-page cards, never stacked.
+* The sidebar (`components/Sidebar.tsx`, `.sb-glass`) is flat `--sb-bg` with a soft raised selected pill (`.sb-pill`). Only `--sb-*` tokens inside it.
+
+**Colour palettes (Settings > Appearance).** 30 two-tone palettes, each with light and dark variants, in `app/src/theme/palettes.ts`. Colour 1 paints the sidebar, colour 2 the main area. Theme is Light / Dark / System.
+* `applyPalette()` (`src/theme/applyPalette.ts`) sets nine CSS variables on `<html>` (`--bg --text --accent --on-accent --accent-2 --sb-bg --sb-text --sb-active-bg --sb-active-text`) plus `data-palette`, `data-mode` and `data-theme`. Everything else is derived in `globals.css` with `color-mix()`.
+* An inline boot script (`paletteBootScript`) paints the palette before first paint (no flash); signed-in values from the database win over the localStorage cache. `PaletteSync` follows the OS when the theme is System.
+* **Accent colour** (optional, per account) overrides only `--accent` in the main area; `--on-accent` is picked automatically for contrast. Stored in `User.accentColor` (null = the palette's accent).
+* Stored per account: `User.palette`, `User.theme`, `User.accentColor` (Administrator and Admin_Backup choose separately). `PATCH /api/settings` validates them.
+* A palette may set its own card edge tint (`edge`), used in light mode.
+
+**Colour rules (enforced in CI).**
+* UI chrome uses palette tokens only: Tailwind `accent`, `on-accent`, `accent2`, `accent-soft`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `sb-*`, `danger/success/warning`. `gray-*` is derived from the palette text colour, so it works in every palette and mode.
+* Put `text-on-accent` (not `text-white`) on `bg-accent`. `dark:` variants key off `[data-mode="dark"]`.
+* No purple/indigo colour literals in the app: `npm run check:colors` fails otherwise (palette data in `src/theme/` and the dashboard mood artwork are exempt). Category colours (expense categories, workout types, file kinds) are fixed, distinct, non-purple hues.
+* Every palette variant and accent preset must pass WCAG AA: `npm run check:palettes`.
+
+**Activity buddy.** `components/buddy/`: a small SVG character in the sidebar footer whose mood follows real `/api/` requests (thinking on slow requests, happy after saves, worried on failures, sleeping at night or when idle). It wraps `window.fetch` once and passes every request through unchanged; `/api/system` and `/api/auth` are ignored.
 
 ---
 
@@ -58,13 +86,18 @@ pi-dashboard/
 │   └── raspberry-pi.md       <- Pi 5 migration & deployment checklist
 └── app/
     ├── prisma/
-    │   └── schema.prisma     <- Database schema (all modules except Vaultwarden)
+    │   ├── schema.prisma     <- Database schema (all modules except Vaultwarden)
+    │   ├── migrations/       <- One folder per schema change (applied with migrate deploy)
+    │   └── demoData.ts       <- Removable demo data for every module (ids start with demo_)
+    ├── scripts/
+    │   └── check-colors.cjs  <- CI guard: no purple/indigo colour literals
     └── src/
         ├── app/
         │   ├── (dashboard)/  <- Authenticated dashboard route pages
         │   └── api/          <- Next.js REST API route handlers
-        ├── components/       <- React UI components organized by module
-        └── lib/              <- Shared utilities, Prisma client, auth, motion
+        ├── components/       <- React UI components organized by module (buddy/, charts/, ui/, ...)
+        ├── lib/              <- Shared utilities, Prisma client, auth, motion, section configs
+        └── theme/            <- Colour palettes, applyPalette + boot script, Appearance controls, contrast check
 ```
 
 ---
@@ -78,7 +111,8 @@ pi-dashboard/
 
 2. **Security & Data Ownership**:
    * Every API route handler in `app/src/app/api/` must call `getServerSession(authOptions)` and `canAccessModule(...)`.
-   * Scope queries with `dataOwnerOf(session.user.id)`.
+   * Scope queries with `dataOwnerOf(session.user.id)`. Two ADMIN accounts share one set of data: Administrator (`admin@dashboard.local`) and Admin_Backup (`backup_admin@dashboard.local`, whose `dataOwnerId` points at Administrator). Per-account things (profile, password, preferences, palette, reveal-password checks) use the signed-in account's own id.
+   * Locked banking fields are AES-256-GCM encrypted with `FIELD_ENCRYPTION_KEY` (in `.env`); never print or regenerate that key.
    * Password vault credentials live **strictly** in Vaultwarden; **never** create Prisma models for vault secrets.
 
 3. **Shell & PowerShell Quirks on Windows**:
@@ -97,8 +131,27 @@ Always verify changes locally before committing:
 cd app
 npx tsc --noEmit
 
-# 2. Production build compilation (44 routes)
+# 2. Production build compilation
 npm run build
+
+# 3. Colour checks (CI runs both)
+npm run check:palettes   # every palette variant and accent preset passes WCAG AA
+npm run check:colors     # no purple/indigo literals in the app
+```
+
+### Database changes
+```bash
+# Generate SQL for a schema change, save it as a new folder in app/prisma/migrations/, then apply it
+docker exec dashboard-app sh -c 'npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script'
+docker exec dashboard-app npx prisma migrate deploy
+docker exec dashboard-app npx prisma generate   # and `npx prisma generate` on the host for the IDE
+```
+Never run `prisma migrate reset`, `DROP`/`TRUNCATE` or `docker compose down -v` without asking the user.
+
+### Demo data
+```bash
+docker exec dashboard-app npm run demo              # add (replaces earlier demo rows)
+docker exec dashboard-app npm run demo -- --remove  # remove all of it; real data is untouched
 ```
 
 ### Docker Container Operations
@@ -106,7 +159,8 @@ npm run build
 # View active stack
 docker ps
 
-# Restart the Next.js application container
+# Restart the Next.js application container. The app runs in production mode (APP_MODE=production):
+# it rebuilds on start (about 1-2 minutes), and code changes only show after a restart.
 docker restart dashboard-app
 
 # Inspect live container logs
@@ -127,6 +181,8 @@ git add "app/src/app/(dashboard)/deadlines/page.tsx"
 # Commit with a clear descriptive message
 git commit -m "Your concise commit summary"
 
-# Push to origin
-git push origin Raspberrypi-UI
+# Push over HTTPS (the SSH 'origin' remote fails on this laptop)
+GIT_TERMINAL_PROMPT=0 git push https://github.com/ShivaDevisetty/pi-dashboard.git Raspberrypi-UI
 ```
+
+Commit and push only when the user asks. Never commit `.env`, the SSH keys `exit`/`exit.pub`, `node_modules`, `.next` or `storage/`. The repo stores LF line endings (`.gitattributes`); "CRLF will be replaced by LF" warnings on Windows are harmless.
