@@ -195,7 +195,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
   return (
     <div className="flex flex-col gap-6">
       <div className="flex justify-end">
-        <button onClick={openAdd} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"><Plus size={16} /> Add {cfg.singular}</button>
+        <button onClick={openAdd} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"><Plus size={16} /> Add {cfg.singular}</button>
       </div>
 
       <AnimatePresence initial={false}>
@@ -213,7 +213,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
             </div>
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
             <div className="mt-4 flex gap-2">
-              <button type="submit" disabled={saving} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
+              <button type="submit" disabled={saving} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
               <button type="button" onClick={() => setShowForm(false)} className="rounded-card px-4 py-2 text-sm font-medium text-gray-500 hover:bg-surface-muted">Cancel</button>
             </div>
           </motion.form>
@@ -243,7 +243,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
         <>
           {/* Interactive Leather Wallet Showcase */}
           {isCardOrAccount && (
-            <div className="flex flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+            <div className="flex flex-col items-center justify-center rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl shadow-[var(--shadow)]">
               <InteractiveWallet
                 rows={rows}
                 sectionKey={cfg.key}
@@ -268,7 +268,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
           {present.length > 1 && <FilterPills<string> value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, ...present.map((option) => ({ value: option.value, label: option.label }))]} />}
 
           {cfg.layout === "rows" ? (
-            <ul className="divide-y divide-surface-muted rounded-card bg-surface shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+            <ul className="divide-y divide-surface-muted rounded-card bg-surface shadow-[var(--shadow)]">
               {shown.map((row) => {
                 const sign = cfg.key !== "transactions" ? "" : TRANSACTION_IN.includes(row.type) ? "+" : TRANSACTION_OUT.includes(row.type) ? "-" : "";
                 const badge = filterField ? display(filterField, row, accountOptions) : null;

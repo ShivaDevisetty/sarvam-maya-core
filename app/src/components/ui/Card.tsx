@@ -12,5 +12,5 @@ const tintClasses: Record<CardTint, string> = {
 };
 
 export function Card({ tint = "white", padding = "generous", children, className = "", ...props }: HTMLAttributes<HTMLDivElement> & { tint?: CardTint; padding?: "compact" | "generous"; children: ReactNode }) {
-  return <div className={`rounded-card shadow-[0_16px_40px_rgba(86,76,150,0.10)] ${tintClasses[tint]} ${padding === "generous" ? "p-6" : "p-4"} ${className}`} {...props}>{children}</div>;
+  return <div className={`rounded-card shadow-[var(--shadow)] ${tintClasses[tint]} ${padding === "generous" ? "p-6" : "p-4"} ${className}`} {...props}>{children}</div>;
 }

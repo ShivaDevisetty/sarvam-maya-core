@@ -7,10 +7,10 @@ const SERIF = "font-['Cormorant_Garamond',Georgia,serif]";
 
 function Section({ label, value, sub }: { label: string; value: React.ReactNode; sub: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 border-[rgba(255,220,170,0.12)] px-3 py-2.5 sm:px-[18px] sm:py-3 [&:not(:first-child)]:border-l max-sm:[&:nth-child(odd)]:border-l-0 max-sm:[&:nth-child(n+3)]:border-t">
-      <span className="text-xs text-[#B3A58E]">{label}</span>
+    <div className="flex min-w-0 flex-col gap-0.5 border-line px-3 py-2.5 sm:px-[18px] sm:py-3 [&:not(:first-child)]:border-l max-sm:[&:nth-child(odd)]:border-l-0 max-sm:[&:nth-child(n+3)]:border-t">
+      <span className="text-xs text-muted">{label}</span>
       <span className={`${SERIF} whitespace-nowrap text-[clamp(20px,2.2vw,28px)] font-semibold leading-[1.1] tabular-nums`}>{value}</span>
-      <span className="truncate text-xs text-[#B3A58E]">{sub}</span>
+      <span className="truncate text-xs text-muted">{sub}</span>
     </div>
   );
 }
@@ -44,12 +44,12 @@ export function InfoBar() {
   if (savings !== null) {
     const parts = savings ? [savings.usd !== null ? formatUsd(savings.usd) : null, savings.inr !== null ? formatInr(savings.inr) : null].filter(Boolean) : [];
     sections.push(<Section key="sav" label="Savings" sub={parts.length ? "Net worth, kept separate by currency" : savings === undefined ? "" : "No accounts yet"}
-      value={savings === undefined ? "…" : parts.length ? parts.map((p, i) => <span key={i}>{i > 0 && <em className="px-1 font-medium not-italic text-[#B3A58E]">|</em>}{p}</span>) : "—"} />);
+      value={savings === undefined ? "…" : parts.length ? parts.map((p, i) => <span key={i}>{i > 0 && <em className="px-1 font-medium not-italic text-muted">|</em>}{p}</span>) : "—"} />);
   }
 
   return (
     <div role="region" aria-label="Today at a glance"
-      className="pointer-events-auto grid overflow-hidden rounded-2xl border border-[rgba(255,220,170,0.16)] bg-[rgba(12,10,18,0.55)] backdrop-blur-[14px] max-sm:!grid-cols-2"
+      className="pointer-events-auto grid overflow-hidden rounded-2xl border border-line bg-surface/80 text-fg backdrop-blur-[12px] max-sm:!grid-cols-2"
       style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
       {sections}
     </div>

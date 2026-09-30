@@ -74,7 +74,7 @@ model User {
   dateFormat    String   @default("DD/MM/YYYY")
   timeFormat    String   @default("24h")
   theme         String   @default("system") // light | dark | system
-  accentColor   String   @default("#5B4FE9")
+  palette       String   @default("cyprus-sand") // two-tone colour palette id; see src/theme/palettes.ts
   language      String   @default("en")
   iconTheme     String   @default("default") // default | 3d | rive; see components/icons/iconThemes.ts
   preferences   Json     @default("{}") // the one per-user UI store: { chartStyles: {banking, expenses}, dashboard: {...} }; see lib/preferences.ts
@@ -618,7 +618,7 @@ model ExpenseAccount {
   currency       ExpenseCurrency
   openingBalance Decimal         @default(0) @db.Decimal(14, 2)
   icon           String          @default("dots") // key into lib/expenseIcons.ts
-  color          String          @default("#6d4df0")
+  color          String          @default("#5b6b7f")
   logoFileId     String?
   logoFile       FileRecord?     @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
   sortOrder      Int             @default(0)
@@ -642,7 +642,7 @@ model ExpenseCategory {
   group     String   // "Food & dining", "Housing", ...; "Income" for income categories
   isIncome  Boolean  @default(false)
   icon      String   @default("dots")
-  color     String   @default("#6d4df0")
+  color     String   @default("#5b6b7f")
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

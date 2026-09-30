@@ -7,7 +7,7 @@ const tintClasses: Record<CardTint, string> = {
   yellow: "bg-yellow-200/70 text-yellow-700",
   mint: "bg-emerald-200/70 text-emerald-700",
   pink: "bg-pink-200/70 text-pink-700",
-  lilac: "bg-violet-200/70 text-violet-700",
+  lilac: "bg-accent-soft text-accent",
   peach: "bg-orange-200/70 text-orange-700",
 };
 

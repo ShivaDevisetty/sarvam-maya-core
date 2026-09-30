@@ -87,7 +87,7 @@ async function add(userId: string) {
     { id: "demo_note_5", userId, title: "Gift ideas", content: "Amma: silk saree, reading glasses\nRavi: running shoes", tags: ["family", "ideas"] },
   ] });
 
-  const photo = await sharp({ create: { width: 800, height: 500, channels: 3, background: "#6d4df0" } })
+  const photo = await sharp({ create: { width: 800, height: 500, channels: 3, background: "#004741" } })
     .composite([{ input: Buffer.from(`<svg width="800" height="500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fe0a6"/><stop offset="1" stop-color="#5326e0"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><text x="50%" y="52%" font-size="42" font-family="sans-serif" fill="white" text-anchor="middle">Demo photo: Goa beach</text></svg>`), top: 0, left: 0 }]).jpeg().toBuffer();
   const files: [string, "PHOTO" | "DOCUMENT" | "OTHER", string, Buffer][] = [
     ["goa-beach.jpg", "PHOTO", "image/jpeg", photo],

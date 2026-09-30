@@ -18,14 +18,14 @@ type Data = { workouts: Row[]; body: Row[]; daily: Row[]; dexa: Row[]; goals: Ro
 
 // One colour per workout type and intensity, shared by the chart and the lists.
 const TYPE_COLORS: Record<string, string> = {
-  push: "#6d4df0", pull: "#2b8fff", legs: "#ff6b2c", upper: "#b56bff", lower: "#ffa416", full_body: "#00b37e",
+  push: "#b0763a", pull: "#2b8fff", legs: "#ff6b2c", upper: "#c2185b", lower: "#ffa416", full_body: "#00b37e",
   cardio: "#e0457b", hiit: "#d3403a", yoga: "#1fb5c9", sport: "#8a6d3b", walk: "#7cb342", other: "#94a3b8",
 };
 const INTENSITY_COLORS: Record<string, string> = { easy: "#7cc9a4", moderate: "#ffa416", hard: "#d3403a" };
 const GOAL_LOOK: Record<string, { from: string; to: string; icon: IconName }> = {
-  weight: { from: "#8f74ff", to: "#5326e0", icon: "weight" }, body_fat: { from: "#ff9152", to: "#e04a05", icon: "scan" },
+  weight: { from: "#5fa3b8", to: "#1f5f73", icon: "weight" }, body_fat: { from: "#ff9152", to: "#e04a05", icon: "scan" },
   workouts_per_week: { from: "#1fe0a6", to: "#00885e", icon: "fitness" }, steps: { from: "#5fb0ff", to: "#0063d6", icon: "activity" },
-  protein: { from: "#ffc355", to: "#e07f00", icon: "target" }, sleep: { from: "#6f7bd9", to: "#33408f", icon: "clock" }, custom: { from: "#ff7eb3", to: "#c2185b", icon: "trophy" },
+  protein: { from: "#ffc355", to: "#e07f00", icon: "target" }, sleep: { from: "#4f8bd9", to: "#1d4f8f", icon: "clock" }, custom: { from: "#ff7eb3", to: "#c2185b", icon: "trophy" },
 };
 const grad = (from: string, to: string) => `linear-gradient(140deg, ${from}, ${to})`;
 const day = (r: Row, key = "date") => String(r[key] ?? "").slice(0, 10);
@@ -99,16 +99,16 @@ function chartCell(data: Data): ChartCell {
     trend: {
       labels: weights.map((w) => short(w.date)),
       series: [
-        { name: "Weight", color: "#6d4df0", values: weights.map((w) => w.value), fill: true },
+        { name: "Weight", color: "var(--accent)", values: weights.map((w) => w.value), fill: true },
         ...(t.weightGoal !== null && weights.length ? [{ name: "Goal", color: "#00b37e", values: weights.map(() => t.weightGoal as number), dashed: true }] : []),
       ],
       format: (v) => `${r1(v)} kg`,
       note: "Weight from your measurements and DEXA scans, last 12 entries.",
     },
     gauges: [
-      gauge("Workouts / week", since(data.workouts, 7).length, t.workouts, (v) => `${v} of ${t.workouts}`, "#6d4df0"),
+      gauge("Workouts / week", since(data.workouts, 7).length, t.workouts, (v) => `${v} of ${t.workouts}`, "var(--accent)"),
       gauge("Protein", average(week, "proteinG"), t.protein, (v) => `${Math.round(v)} / ${t.protein} g`, "#ffa416"),
-      gauge("Sleep", average(week, "sleepHours"), t.sleep, (v) => `${r1(v)} / ${t.sleep} h`, "#33408f"),
+      gauge("Sleep", average(week, "sleepHours"), t.sleep, (v) => `${r1(v)} / ${t.sleep} h`, "#1d4f8f"),
       gauge("Water", average(week, "waterLiters"), t.water, (v) => `${r1(v)} / ${t.water} L`, "#2b8fff"),
       gauge("Steps", average(week, "steps"), t.steps, (v) => `${Math.round(v / 100) / 10}k / ${t.steps / 1000}k`, "#00b37e"),
       { label: "Goals achieved", pct: data.goals.length ? doneGoals / data.goals.length : 0, value: data.goals.length ? `${doneGoals} of ${data.goals.length}` : "—", color: "#e0457b" },
@@ -119,7 +119,7 @@ function chartCell(data: Data): ChartCell {
 
 function Panel({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+    <section className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
       <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">{title}</h2>{aside}</div>
       {children}
     </section>
@@ -169,7 +169,7 @@ export function FitnessOverview({ onGoto }: { onGoto: (tab: Tab) => void }) {
   return (
     <div className="flex flex-col gap-5">
       {/* 1. Hero: Apple Health Activity Rings */}
-      <div className="flex flex-col gap-6 rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-6 rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)] sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex justify-center shrink-0">
           <AppleActivityRings
             movePct={t.workouts > 0 ? week.length / t.workouts : 0}
@@ -231,7 +231,7 @@ export function FitnessOverview({ onGoto }: { onGoto: (tab: Tab) => void }) {
               const fmt = (v: number | null) => (v === null ? "—" : `${g.metric === "steps" ? Math.round(v).toLocaleString("en-US") : r1(v)} ${unit}`.trim());
               return (
                 <motion.button type="button" key={g.id} variants={listItem} onClick={() => onGoto("goals")} aria-label={`Open goal ${g.title}`}
-                  className={`anim-lift relative flex min-h-[160px] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left text-white shadow-[0_18px_40px_rgba(23,20,46,0.18)] ${g.status === "paused" ? "opacity-60" : ""}`}
+                  className={`anim-lift relative flex min-h-[160px] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left text-white shadow-[0_18px_40px_color-mix(in_oklab,var(--text)_18%,transparent)] ${g.status === "paused" ? "opacity-60" : ""}`}
                   style={{ background: grad(look.from, look.to) }}>
                   <span className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/20 blur-2xl" />
                   <span className="relative flex items-start justify-between gap-3">

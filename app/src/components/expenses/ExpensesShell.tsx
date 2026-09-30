@@ -67,7 +67,7 @@ export function ExpensesShell() {
   for (const cur of shownCurrencies) overspendByCurrency.set(cur, new Set((summaries[cur]?.budgets ?? []).filter((b) => b.status === "over").map((b) => b.categoryId)));
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-5 bg-surface-muted p-5 sm:p-8">
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <IconChip icon="expenses" tint="lilac" />
@@ -79,7 +79,7 @@ export function ExpensesShell() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-xl border border-surface-muted bg-surface p-1">
             {(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => (
-              <button key={c} onClick={() => setCurrency(c)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c ? "bg-accent text-white" : "text-gray-500 hover:bg-surface-muted"}`}>{c === "ALL" ? "Both" : `${CURRENCY_SYMBOL[c]} ${c}`}</button>
+              <button key={c} onClick={() => setCurrency(c)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c === "ALL" ? "Both" : `${CURRENCY_SYMBOL[c]} ${c}`}</button>
             ))}
           </div>
           <div className="flex items-center gap-1 rounded-xl border border-surface-muted bg-surface p-1">

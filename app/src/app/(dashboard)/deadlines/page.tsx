@@ -123,7 +123,7 @@ export default function DeadlinesPage() {
   }, [deadlines, filter]);
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -131,7 +131,7 @@ export default function DeadlinesPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Deadlines</h1>
-              <span className="rounded-full border border-purple-500/20 bg-purple-500/10 px-2.5 py-0.5 text-xs font-mono font-medium text-purple-600 dark:text-purple-400">
+              <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-xs font-mono font-medium text-accent dark:text-accent">
                 Linear Triage
               </span>
             </div>
@@ -143,7 +143,7 @@ export default function DeadlinesPage() {
 
         <button 
           onClick={() => setShowForm((current) => !current)} 
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#5e6ad2] hover:bg-[#4b55be] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all active:scale-95"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent hover:bg-accent-hover px-4 py-2 text-sm font-medium text-on-accent shadow-sm transition-all active:scale-95"
         >
           <Plus size={16} /> 
           Add deadline
@@ -156,7 +156,7 @@ export default function DeadlinesPage() {
           onClick={() => setFilter(filter === "all" ? "all" : "all")}
           className={`flex flex-col rounded-xl border p-3.5 text-left transition-all ${
             filter === "all"
-              ? "border-[#5e6ad2]/50 bg-surface shadow-sm"
+              ? "border-accent/50 bg-surface shadow-sm"
               : "border-border/60 bg-surface/60 hover:bg-surface"
           }`}
         >
@@ -213,7 +213,7 @@ export default function DeadlinesPage() {
           <motion.form 
             {...formSlide} 
             action={addDeadline} 
-            className="overflow-hidden rounded-xl border border-[#5e6ad2]/30 bg-surface p-6 shadow-sm"
+            className="overflow-hidden rounded-xl border border-accent/30 bg-surface p-6 shadow-sm"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-gray-900 dark:text-white">New Milestone Deadline</h3>
@@ -224,12 +224,12 @@ export default function DeadlinesPage() {
               <Field label="Due date" name="dueDate" type="date" required />
               <Field label="Category" name="category" placeholder="Document, Financial, Project..." />
               <label className="flex flex-col gap-1 text-xs md:col-span-2">
-                <span className="font-medium text-gray-500 dark:text-gray-400">Context Notes</span>
+                <span className="font-medium text-gray-500 dark:text-gray-600">Context Notes</span>
                 <textarea 
                   name="notes" 
                   rows={2} 
                   placeholder="Additional context or checklist items..."
-                  className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-[#5e6ad2] transition-colors" 
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent transition-colors" 
                 />
               </label>
             </div>
@@ -243,7 +243,7 @@ export default function DeadlinesPage() {
               </button>
               <button 
                 type="submit" 
-                className="rounded-lg bg-[#5e6ad2] px-4 py-2 text-xs font-medium text-white hover:bg-[#4b55be] transition-colors"
+                className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors"
               >
                 Create Deadline
               </button>
@@ -261,7 +261,7 @@ export default function DeadlinesPage() {
         <Card tint="peach">
           <div className="p-8 text-center">
             <Clock3 className="mx-auto mb-3 text-orange-600 dark:text-orange-400 opacity-60" size={32} />
-            <p className="text-sm font-medium text-gray-800 dark:text-gray-200">No deadlines in this filter</p>
+            <p className="text-sm font-medium text-gray-800 dark:text-fg">No deadlines in this filter</p>
             <p className="mt-1 text-xs text-gray-400">Switch filter view or create a new deadline milestone.</p>
           </div>
         </Card>
@@ -310,8 +310,8 @@ function DeadlineRow({
           onClick={() => onToggle(deadline)} 
           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
             deadline.completed 
-              ? "border-[#5e6ad2] bg-[#5e6ad2] text-white" 
-              : "border-border hover:border-[#5e6ad2]"
+              ? "border-accent bg-accent text-on-accent" 
+              : "border-border hover:border-accent"
           }`}
         >
           {deadline.completed && <Check size={12} strokeWidth={3} />}
@@ -321,7 +321,7 @@ function DeadlineRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className={`text-sm font-medium tracking-tight ${
-              deadline.completed ? "text-gray-400 line-through dark:text-gray-500" : "text-gray-900 dark:text-gray-100"
+              deadline.completed ? "text-gray-400 line-through dark:text-gray-600" : "text-gray-900 dark:text-fg"
             }`}>
               {deadline.title}
             </h2>
@@ -339,7 +339,7 @@ function DeadlineRow({
               {formattedDate}
             </span>
             {deadline.notes && (
-              <span className="truncate max-w-[280px] text-gray-500 dark:text-gray-400">
+              <span className="truncate max-w-[280px] text-gray-500 dark:text-gray-600">
                 {deadline.notes}
               </span>
             )}
@@ -443,13 +443,13 @@ function Field({
 }) { 
   return (
     <label className="flex flex-col gap-1 text-xs">
-      <span className="font-medium text-gray-500 dark:text-gray-400">{label}</span>
+      <span className="font-medium text-gray-500 dark:text-gray-600">{label}</span>
       <input 
         name={name} 
         type={type} 
         required={required} 
         placeholder={placeholder} 
-        className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-[#5e6ad2] transition-colors" 
+        className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent transition-colors" 
       />
     </label>
   ); 

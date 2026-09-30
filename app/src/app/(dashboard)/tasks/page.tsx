@@ -76,10 +76,10 @@ export default function TasksPage() {
   const viewDescription = view === "my-day" ? "Focus on what matters today." : "Keep your tasks moving forward.";
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface-muted lg:flex-row">
+    <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="w-full border-b border-surface-muted bg-surface p-5 lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
         <div className="mb-7 flex items-center gap-3 text-lg font-semibold">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-white"><ListTodo size={19} /></span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-on-accent"><ListTodo size={19} /></span>
           To Do
         </div>
         <nav className="grid grid-cols-2 gap-1 lg:block lg:space-y-1">
@@ -114,7 +114,7 @@ export default function TasksPage() {
         <form onSubmit={addTask} className="mb-6 flex items-center gap-3 rounded-card border border-surface-muted bg-surface p-3 shadow-sm transition focus-within:border-accent">
           <Plus className="shrink-0 text-accent" size={20} />
           <input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Add a task (Press Enter to save)" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400" />
-          <button type="submit" disabled={!newTitle.trim()} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40">Add</button>
+          <button type="submit" disabled={!newTitle.trim()} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40">Add</button>
         </form>
 
         <section className="overflow-hidden rounded-card border border-surface-muted bg-surface shadow-sm">
@@ -135,7 +135,7 @@ function ViewButton({ active, icon, label, count, onClick }: { active: boolean; 
 
 function TaskRow({ task, onUpdate, onDelete }: { task: Task; onUpdate: (id: string, data: Partial<Task>) => void; onDelete: (id: string) => void }) {
   return <motion.div layout className="group flex items-start gap-3 border-b border-surface-muted px-5 py-3.5 transition-colors hover:bg-surface-muted/30 last:border-b-0">
-    <button aria-label={task.completed ? "Mark task incomplete" : "Mark task complete"} onClick={() => onUpdate(task.id, { completed: !task.completed })} className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${task.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-gray-300 hover:border-[#5E6AD2]"}`}>{task.completed && <Check size={13} strokeWidth={3} />}</button>
+    <button aria-label={task.completed ? "Mark task incomplete" : "Mark task complete"} onClick={() => onUpdate(task.id, { completed: !task.completed })} className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${task.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-gray-300 hover:border-accent"}`}>{task.completed && <Check size={13} strokeWidth={3} />}</button>
     <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-2">
         <p className={`text-sm font-medium ${task.completed ? "text-gray-400 line-through" : ""}`}>{task.title}</p>

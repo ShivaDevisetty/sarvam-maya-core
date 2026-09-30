@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 
 // Mirrors the icon/color auto-assignment in src/lib/expenseIcons.tsx (kept separate so this plain seed
 // script never has to import a .tsx file with React components).
-const PALETTE = ["#6d4df0", "#00b37e", "#ff6b2c", "#ff3d8b", "#2b8fff", "#ffa416", "#54c23a", "#b56bff", "#00c2d7", "#ff3b5c", "#18c9a8", "#8b5cff"];
+const PALETTE = ["#5b6b7f", "#00b37e", "#ff6b2c", "#ff3d8b", "#2b8fff", "#ffa416", "#54c23a", "#c2185b", "#00c2d7", "#ff3b5c", "#18c9a8", "#b0763a"]; // same order as lib/expenseIcons.tsx
 const AUTO_ICON_RULES: [RegExp, string][] = [
   [/grocer|market|kirana/i, "cart"], [/restaur|dining|dinner|food|eat/i, "utensils"], [/coffee|cafe|tea/i, "coffee"],
   [/rent|hous|mortgage/i, "home"], [/util|electric|power/i, "zap"], [/repair|maint/i, "wrench"],

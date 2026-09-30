@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { paletteBootScript } from "@/theme/applyPalette";
 
 export const metadata: Metadata = {
   title: "Personal Dashboard",
@@ -8,7 +9,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // The inline script sets the palette variables from the last cached choice before first paint (no flash);
+    // it changes attributes on <html>, hence suppressHydrationWarning.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content="#004741" />
+        <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
+      </head>
       <body>{children}</body>
     </html>
   );

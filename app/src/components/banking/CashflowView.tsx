@@ -66,13 +66,13 @@ export function CashflowView({ currency }: { currency: CurrencyView }) {
           const list = rows.filter((r) => r.direction === direction && currencies.includes(r.currency ?? ""))
             .sort((a, b) => CASHFLOW_URGENCY[a.status as CashflowStatus] - CASHFLOW_URGENCY[b.status as CashflowStatus] || (a.days ?? 9999) - (b.days ?? 9999));
           return (
-            <section key={direction} className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+            <section key={direction} className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-md" style={{ background: col.chip }}><AppIcon name={col.icon} size={19} /></span>
                   <div><h2 className="text-base font-semibold">{col.title}</h2><p className="text-xs text-gray-500">{col.sub}</p></div>
                 </div>
-                <button onClick={() => { setEditing(null); setAdding(direction); }} className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"><AppIcon name="add" size={13} /> Add</button>
+                <button onClick={() => { setEditing(null); setAdding(direction); }} className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><AppIcon name="add" size={13} /> Add</button>
               </div>
 
               {currencies.map((cu) => {
@@ -82,7 +82,7 @@ export function CashflowView({ currency }: { currency: CurrencyView }) {
                 return (
                   <div key={cu} className="mb-3 rounded-2xl bg-surface-muted p-3">
                     <div className="flex items-baseline justify-between"><span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Outstanding · {SYMBOL[cu]} {cu}</span><span className={`text-xl font-semibold tabular-nums ${col.tone}`}>{formatMoney(outstanding, cu)}</span></div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/70"><div className="anim-grow h-2 rounded-full" style={{ width: `${total ? (settled / total) * 100 : 0}%`, background: col.bar }} /></div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-glass/70"><div className="anim-grow h-2 rounded-full" style={{ width: `${total ? (settled / total) * 100 : 0}%`, background: col.bar }} /></div>
                     <p className="mt-1 text-xs text-gray-500">{formatMoney(settled, cu)} cleared of {formatMoney(total, cu)} · {inCur.filter((r) => r.outstanding > 0).length} open</p>
                   </div>
                 );
@@ -116,7 +116,7 @@ export function CashflowView({ currency }: { currency: CurrencyView }) {
                             {row.settled > 0 && !settled && <p className="text-xs text-gray-500">of {formatMoney(row.amount, row.currency)}</p>}
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
-                            {!settled && <button onClick={() => setPaying(row)} className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90">Record payment</button>}
+                            {!settled && <button onClick={() => setPaying(row)} className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-medium text-on-accent hover:opacity-90">Record payment</button>}
                             <button onClick={() => setOpen(open === row.id ? null : row.id)} aria-label={`Payment history for ${row.person}`} aria-expanded={open === row.id} className={`rounded-lg p-1.5 hover:bg-surface-muted ${open === row.id ? "text-accent" : "text-gray-500"}`}><AppIcon name="clock" size={16} /></button>
                             <button onClick={() => { setAdding(null); setEditing(row); }} aria-label={`Edit ${row.person}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent"><AppIcon name="edit" size={16} /></button>
                             <button onClick={() => remove(row)} aria-label={`Delete ${row.person}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600"><AppIcon name="delete" size={16} /></button>
@@ -181,7 +181,7 @@ function EntryForm({ direction, entry, defaultCurrency, onCancel, onSaved }: { d
       </div>
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
       <div className="mt-3 flex gap-2">
-        <button type="submit" disabled={saving} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
+        <button type="submit" disabled={saving} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-surface">Cancel</button>
       </div>
     </form>
@@ -223,7 +223,7 @@ function PaymentDialog({ entry, onClose, onSaved }: { entry: Row; onClose: () =>
         {error && <p className="mb-3 text-xs text-red-600">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-surface">Cancel</button>
-          <button type="submit" disabled={saving} className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save payment"}</button>
+          <button type="submit" disabled={saving} className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save payment"}</button>
         </div>
       </form>
     </div>

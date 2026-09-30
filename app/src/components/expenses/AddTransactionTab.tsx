@@ -47,11 +47,11 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
 
   return (
     <div className="max-w-lg">
-      <form onSubmit={save} className="rounded-card border border-surface-muted bg-surface p-6 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+      <form onSubmit={save} className="rounded-card border border-surface-muted bg-surface p-6 shadow-[var(--shadow)]">
         <h2 className="mb-4 text-base font-semibold">Add transaction</h2>
         <div className="mb-4 flex rounded-xl border border-surface-muted p-1">
           {(["EXPENSE", "INCOME", "TRANSFER"] as TxType[]).map((t) => (
-            <button key={t} type="button" onClick={() => setType(t)} className={`flex-1 rounded-lg py-1.5 text-xs font-medium ${type === t ? "bg-accent text-white" : "text-gray-500 hover:bg-surface-muted"}`}>{t[0] + t.slice(1).toLowerCase()}</button>
+            <button key={t} type="button" onClick={() => setType(t)} className={`flex-1 rounded-lg py-1.5 text-xs font-medium ${type === t ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{t[0] + t.slice(1).toLowerCase()}</button>
           ))}
         </div>
 
@@ -83,7 +83,7 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
         )}
 
         {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
-        <button type="submit" disabled={saving} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save transaction"}</button>
+        <button type="submit" disabled={saving} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save transaction"}</button>
       </form>
     </div>
   );

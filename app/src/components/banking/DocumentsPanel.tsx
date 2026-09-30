@@ -77,7 +77,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions, api = "/
         )}
         <label className="flex flex-col gap-1 text-sm"><span className="text-gray-500">Notes (optional)</span><input maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} className={inputClass} /></label>
         <div className="flex items-end gap-3">
-          <button type="submit" disabled={uploading} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"><Upload size={16} /> {uploading ? "Uploading..." : "Upload"}</button>
+          <button type="submit" disabled={uploading} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60"><Upload size={16} /> {uploading ? "Uploading..." : "Upload"}</button>
           {error && <p className="text-sm text-red-600">{error}</p>}
         </div>
       </form>

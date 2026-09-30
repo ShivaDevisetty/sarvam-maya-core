@@ -7,7 +7,7 @@ import { ExpenseIcon, gradientFor } from "@/lib/expenseIcons";
 export function Chip({ icon, color, logoUrl, size = 36 }: { icon: string; color: string; logoUrl?: string | null; size?: number }) {
   return (
     <span
-      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-[0_3px_10px_rgba(23,20,46,0.18)]"
+      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-[0_3px_10px_color-mix(in_oklab,var(--text)_18%,transparent)]"
       style={{ width: size, height: size, background: logoUrl ? undefined : gradientFor(color) }}
     >
       {logoUrl ? (

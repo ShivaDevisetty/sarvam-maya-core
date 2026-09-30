@@ -9,6 +9,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
+    "check:colors": "node scripts/check-colors.cjs",
+    "check:palettes": "ts-node -P scripts/tsconfig.node.json src/theme/palettes.check.ts",
     "demo": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"esModuleInterop\":true}' prisma/demoData.ts"
   },
   "dependencies": {

@@ -54,8 +54,8 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
               isIncome
                 ? "bg-gradient-to-r from-emerald-400 to-teal-500"
                 : isTransfer
-                ? "bg-gradient-to-r from-blue-400 to-indigo-500"
-                : "bg-gradient-to-r from-[#635BFF] via-[#7A73FF] to-[#00D4B6]"
+                ? "bg-gradient-to-r from-blue-400 to-accent"
+                : "bg-gradient-to-r from-accent via-accent2 to-[#00D4B6]"
             }`}
           />
 
@@ -63,7 +63,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
             {/* Header with close */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#635BFF]/10 text-[#635BFF] dark:bg-white/10 dark:text-[#828FFF]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-accent dark:bg-white/10 dark:text-accent2">
                   <Receipt size={16} />
                 </span>
                 <div>
@@ -107,7 +107,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
               {transaction.description && transaction.merchant && (
                 <div className="flex justify-between">
                   <span className="text-gray-500">Description</span>
-                  <span className="font-medium text-right text-gray-600 dark:text-gray-300">{transaction.description}</span>
+                  <span className="font-medium text-right text-gray-600 dark:text-gray-600">{transaction.description}</span>
                 </div>
               )}
 
@@ -118,12 +118,12 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
 
               <div className="flex justify-between">
                 <span className="text-gray-500">Category</span>
-                <span className="font-medium text-[#635BFF] dark:text-[#828FFF]">{category?.name ?? "General"}</span>
+                <span className="font-medium text-accent dark:text-accent2">{category?.name ?? "General"}</span>
               </div>
 
               <div className="flex justify-between">
                 <span className="text-gray-500">Date</span>
-                <span className="font-mono text-gray-600 dark:text-gray-300">
+                <span className="font-mono text-gray-600 dark:text-gray-600">
                   {new Date(`${transaction.date}T00:00:00Z`).toLocaleDateString(undefined, {
                     weekday: "short",
                     year: "numeric",
@@ -139,7 +139,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
                   <span className="text-gray-500">Tags</span>
                   <div className="flex flex-wrap gap-1 justify-end">
                     {transaction.tags.map((t) => (
-                      <span key={t} className="rounded bg-black/5 px-1.5 py-0.5 font-mono text-[10px] text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                      <span key={t} className="rounded bg-black/5 px-1.5 py-0.5 font-mono text-[10px] text-gray-600 dark:bg-white/10 dark:text-gray-600">
                         #{t}
                       </span>
                     ))}
@@ -161,7 +161,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#635BFF] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#5349e0]"
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shadow-sm transition hover:bg-accent-hover"
               >
                 <Download size={13} />
                 Print Receipt

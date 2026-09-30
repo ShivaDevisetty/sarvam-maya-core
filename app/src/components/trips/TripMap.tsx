@@ -63,5 +63,5 @@ export default function TripMap({ trips }: { trips: TripDto[] }) {
   useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
 
   // isolate keeps Leaflet's high z-index panes from covering the sidebar drawer
-  return <div ref={container} className="isolate h-80 w-full overflow-hidden rounded-card shadow-[0_16px_40px_rgba(86,76,150,0.10)]" />;
+  return <div ref={container} className="isolate h-80 w-full overflow-hidden rounded-card shadow-[var(--shadow)]" />;
 }

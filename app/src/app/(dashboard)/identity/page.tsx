@@ -64,7 +64,7 @@ function suggestStatus(row: Row, today: string): Row["status"] {
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
 const statusTone: Record<string, string> = {
   Active: "bg-emerald-100 text-emerald-800",
-  "Never expires": "bg-violet-100 text-violet-800",
+  "Never expires": "bg-accent-soft text-accent",
   Expired: "bg-red-100 text-red-700",
 };
 
@@ -200,7 +200,7 @@ export default function IdentityPage() {
           <button
             onClick={save}
             disabled={!dirty || saving || hasDuplicate || missingType}
-            className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save"}
           </button>

@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
       const limit = num(b.amount);
       const pct = limit > 0 ? (spent / limit) * 100 : 0;
       const status = pct > 100 ? "over" : pct > 85 ? "close" : "ok";
-      return { categoryId: b.categoryId, name: cat?.name ?? "Unknown", icon: cat?.icon ?? "more-horizontal", color: cat?.color ?? "#6d4df0", limit, spent, status };
+      return { categoryId: b.categoryId, name: cat?.name ?? "Unknown", icon: cat?.icon ?? "more-horizontal", color: cat?.color ?? "#5b6b7f", limit, spent, status };
     });
 
     const accountsOut = [];

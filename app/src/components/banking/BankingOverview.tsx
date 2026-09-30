@@ -21,7 +21,7 @@ const LOOK: Record<"accounts" | "cards" | "loans" | "investments" | "cash", { fr
   accounts: { from: "#1fe0a6", to: "#00885e", color: "#00b37e", icon: "bank", label: "Bank accounts" },
   investments: { from: "#5fb0ff", to: "#0063d6", color: "#2b8fff", icon: "investment", label: "Investments" },
   cash: { from: "#ffc355", to: "#e07f00", color: "#ffa416", icon: "cash", label: "Cash & wallet" },
-  cards: { from: "#8f74ff", to: "#5326e0", color: "#b56bff", icon: "credit-card", label: "Credit cards" },
+  cards: { from: "#e0457b", to: "#8e0f42", color: "#c2185b", icon: "credit-card", label: "Credit cards" },
   loans: { from: "#ff9152", to: "#e04a05", color: "#ff6b2c", icon: "loan", label: "Loans" },
 };
 const grad = (from: string, to: string) => `linear-gradient(140deg, ${from}, ${to})`;
@@ -77,23 +77,23 @@ function chartCell(data: Data, cu: string): ChartCell {
     trend: {
       labels: history.map((h) => monthLabel(h.month)),
       series: [
-        { name: "Net worth", color: "#6d4df0", values: history.map((h) => h.net), fill: true },
+        { name: "Net worth", color: "var(--accent)", values: history.map((h) => h.net), fill: true },
         { name: "Assets", color: "#00b37e", values: history.map((h) => h.assets), dashed: true },
         { name: "Liabilities", color: "#ff6b2c", values: history.map((h) => h.liabilities), dashed: true },
       ],
       note: "From monthly balance snapshots, captured automatically. History starts the month snapshots began.",
     },
     gauges: [
-      { label: "Net / assets", pct: netShare, value: `${Math.round(netShare * 100)}%`, color: "#6d4df0" },
+      { label: "Net / assets", pct: netShare, value: `${Math.round(netShare * 100)}%`, color: "var(--accent)" },
       { label: "Card use", pct: util, value: limit ? `${Math.round(util * 100)}%` : "No limit", color: util > 0.3 ? "#d3403a" : "#00b37e" },
       { label: "Loans paid", pct: paid, value: original ? `${Math.round(paid * 100)}%` : "—", color: "#ff6b2c" },
       { label: "Invest gain", pct: Math.max(0, growth), value: basis ? `${growth >= 0 ? "+" : ""}${Math.round(growth * 100)}%` : "—", color: "#2b8fff" },
       { label: "Liquid", pct: w.assets > 0 ? w.liquid / w.assets : 0, value: w.assets > 0 ? `${Math.round((w.liquid / w.assets) * 100)}%` : "—", color: "#00b37e" },
-      { label: "Credit free", pct: limit ? 1 - util : 0, value: limit ? formatMoney(limit - w.cards, cu) : "—", color: "#b56bff" },
+      { label: "Credit free", pct: limit ? 1 - util : 0, value: limit ? formatMoney(limit - w.cards, cu) : "—", color: "#c2185b" },
     ],
     sankey: {
       left: assetsSlices,
-      right: [...owed, { name: "Net worth", value: Math.max(0, w.net), color: "#6d4df0" }],
+      right: [...owed, { name: "Net worth", value: Math.max(0, w.net), color: "var(--accent)" }],
       note: "What you hold on the left, flowing to what claims it on the right. What is left over is net worth.",
     },
   };
@@ -127,7 +127,7 @@ function RecordCard({ kind, row, onOpen }: { kind: keyof typeof LOOK; row: Row; 
 
   return (
     <motion.button type="button" variants={listItem} onClick={onOpen} aria-label={`Open ${title}`}
-      className="anim-lift relative flex min-h-[168px] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left text-white shadow-[0_18px_40px_rgba(23,20,46,0.18)]"
+      className="anim-lift relative flex min-h-[168px] w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left text-white shadow-[0_18px_40px_color-mix(in_oklab,var(--text)_18%,transparent)]"
       style={{ background: red ? grad("#ff7086", "#c3172f") : grad(look.from, look.to) }}>
       <span className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/20 blur-2xl" />
       <span className="relative flex items-start justify-between gap-3">
@@ -146,7 +146,7 @@ function RecordCard({ kind, row, onOpen }: { kind: keyof typeof LOOK; row: Row; 
 
 function Panel({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+    <section className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
       <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">{title}</h2>{aside}</div>
       {children}
     </section>
@@ -226,11 +226,11 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
         const r = 72, circumference = 2 * Math.PI * r;
         const records = kinds.reduce((n, k) => n + data[k].filter((row) => row.currency === cu).length, 0);
         return (
-          <div key={cu} className="grid items-center gap-6 rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-6 md:grid-cols-[180px_1fr]">
+          <div key={cu} className="grid items-center gap-6 rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)] sm:p-6 md:grid-cols-[180px_1fr]">
             <div className="relative mx-auto flex h-[172px] w-[172px] items-center justify-center">
               <svg width={172} height={172} viewBox="0 0 172 172" aria-hidden="true">
                 <circle cx={86} cy={86} r={r} fill="none" stroke="currentColor" strokeOpacity={0.1} strokeWidth={13} />
-                <circle cx={86} cy={86} r={r} fill="none" stroke="#6d4df0" strokeWidth={13} strokeLinecap="round" transform="rotate(-90 86 86)" className="anim-ring" strokeDasharray={`${(circumference * pct).toFixed(1)} ${circumference.toFixed(1)}`} />
+                <circle cx={86} cy={86} r={r} fill="none" stroke="var(--accent)" strokeWidth={13} strokeLinecap="round" transform="rotate(-90 86 86)" className="anim-ring" strokeDasharray={`${(circumference * pct).toFixed(1)} ${circumference.toFixed(1)}`} />
               </svg>
               <span className="absolute text-center"><span className="block text-2xl font-semibold tabular-nums tracking-tight">{Math.round(pct * 100)}%</span><span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">net / assets</span></span>
             </div>

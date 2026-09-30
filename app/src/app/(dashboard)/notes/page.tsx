@@ -10,11 +10,11 @@ import { IconChip } from "@/components/ui/IconChip";
 type Note = { id: string; title: string; content: string; tags: string[] };
 
 const NOTION_TAG_COLORS = [
-  { bg: "bg-[#e6e0f5] dark:bg-[#7b3ff2]/20", text: "text-[#7b3ff2] dark:text-[#d6b6f6]", dot: "bg-[#7b3ff2]" },
+  { bg: "bg-accent-soft", text: "text-accent", dot: "bg-accent" },
   { bg: "bg-[#ffe8d4] dark:bg-[#dd5b00]/20", text: "text-[#dd5b00] dark:text-[#ff9152]", dot: "bg-[#dd5b00]" },
   { bg: "bg-[#d9f3e1] dark:bg-[#1aae39]/20", text: "text-[#1aae39] dark:text-[#6ee7b7]", dot: "bg-[#1aae39]" },
   { bg: "bg-[#dcecfa] dark:bg-[#0075de]/20", text: "text-[#0075de] dark:text-[#70b5f9]", dot: "bg-[#0075de]" },
-  { bg: "bg-[#fde0ec] dark:bg-[#ff64c8]/20", text: "text-[#d81b60] dark:text-[#f472b6]", dot: "bg-[#d81b60]" },
+  { bg: "bg-[#fde0ec] dark:bg-[#d81b60]/20", text: "text-[#d81b60] dark:text-[#f472b6]", dot: "bg-[#d81b60]" },
   { bg: "bg-[#fef7d6] dark:bg-[#f5d75e]/20", text: "text-[#b45309] dark:text-[#fbbf24]", dot: "bg-[#b45309]" },
 ];
 
@@ -94,7 +94,7 @@ export default function NotesPage() {
   }, [notes, activeTag, search]);
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -102,7 +102,7 @@ export default function NotesPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Notes & Ideas</h1>
-              <span className="rounded-full border border-purple-500/20 bg-purple-500/10 px-2.5 py-0.5 text-xs font-mono font-medium text-purple-600 dark:text-purple-400">
+              <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-xs font-mono font-medium text-accent dark:text-accent">
                 Notion Canvas
               </span>
             </div>
@@ -114,7 +114,7 @@ export default function NotesPage() {
 
         <button 
           onClick={() => setShowForm((current) => !current)} 
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#5645d4] hover:bg-[#4534b3] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all active:scale-95"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent hover:bg-accent-hover px-4 py-2 text-sm font-medium text-on-accent shadow-sm transition-all active:scale-95"
         >
           <Plus size={16} /> 
           New note
@@ -122,13 +122,13 @@ export default function NotesPage() {
       </div>
 
       {/* Notion Callout Box */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#e5e3df] bg-[#f8f5e8]/70 dark:border-white/10 dark:bg-amber-950/20 p-4 text-sm text-gray-700 dark:text-gray-300">
+      <div className="flex items-start gap-3 rounded-2xl border border-[#e5e3df] bg-[#f8f5e8]/70 dark:border-white/10 dark:bg-amber-950/20 p-4 text-sm text-gray-700 dark:text-gray-600">
         <span className="text-lg">💡</span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-gray-900 dark:text-gray-100">
+          <p className="font-semibold text-gray-900 dark:text-fg">
             Quick Markdown & Categorization Canvas
           </p>
-          <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+          <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-600 leading-relaxed">
             Separate tags with commas to automatically assign Notion-style colorful property badges. Search across all notes, tags, and document bodies.
           </p>
         </div>
@@ -142,8 +142,8 @@ export default function NotesPage() {
             onClick={() => setActiveTag("ALL")}
             className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
               activeTag === "ALL"
-                ? "bg-[#5645d4] text-white shadow-sm"
-                : "bg-surface border border-border/60 text-gray-600 dark:text-gray-300 hover:bg-surface-muted"
+                ? "bg-accent text-on-accent shadow-sm"
+                : "bg-surface border border-border/60 text-gray-600 dark:text-gray-600 hover:bg-surface-muted"
             }`}
           >
             All ({notes.length})
@@ -157,7 +157,7 @@ export default function NotesPage() {
                 onClick={() => setActiveTag(isSelected ? "ALL" : tag)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
                   isSelected
-                    ? "ring-2 ring-[#5645d4] bg-surface shadow-sm font-semibold"
+                    ? "ring-2 ring-accent bg-surface shadow-sm font-semibold"
                     : `${style.bg} ${style.text} hover:opacity-85`
                 }`}
               >
@@ -176,7 +176,7 @@ export default function NotesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes..."
-            className="w-full bg-transparent outline-none text-gray-900 dark:text-gray-100 placeholder:text-gray-400"
+            className="w-full bg-transparent outline-none text-gray-900 dark:text-fg placeholder:text-gray-400"
           />
         </div>
       </div>
@@ -187,7 +187,7 @@ export default function NotesPage() {
           <motion.form 
             {...formSlide} 
             action={addNote} 
-            className="overflow-hidden rounded-2xl border border-[#5645d4]/30 bg-surface p-6 shadow-sm"
+            className="overflow-hidden rounded-2xl border border-accent/30 bg-surface p-6 shadow-sm"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-gray-900 dark:text-white">New Knowledge Memo</h3>
@@ -197,13 +197,13 @@ export default function NotesPage() {
               <Field label="Title" name="title" required placeholder="Design principles, Server architecture..." />
               <Field label="Tags (comma-separated)" name="tags" placeholder="work, ideas, docs, reference" />
               <label className="flex flex-col gap-1 text-xs md:col-span-2">
-                <span className="font-medium text-gray-500 dark:text-gray-400">Content</span>
+                <span className="font-medium text-gray-500 dark:text-gray-600">Content</span>
                 <textarea 
                   name="content" 
                   required 
                   rows={5} 
                   placeholder="Capture raw ideas, snippets, or bullet points..." 
-                  className="resize-y rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-[#5645d4] transition-colors" 
+                  className="resize-y rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent transition-colors" 
                 />
               </label>
             </div>
@@ -217,7 +217,7 @@ export default function NotesPage() {
               </button>
               <button 
                 type="submit" 
-                className="rounded-lg bg-[#5645d4] px-4 py-2 text-xs font-medium text-white hover:bg-[#4534b3] transition-colors shadow-sm"
+                className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors shadow-sm"
               >
                 Save Note
               </button>
@@ -244,12 +244,12 @@ export default function NotesPage() {
                 key={note.id} 
                 variants={listItem} 
                 {...cardHover} 
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all hover:border-[#5645d4]/40"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all hover:border-accent/40"
               >
                 <div>
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f0eeec] dark:bg-white/10 text-gray-600 dark:text-gray-300">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f0eeec] dark:bg-white/10 text-gray-600 dark:text-gray-600">
                         <FileText size={15} />
                       </span>
                       <span className="text-[10px] font-mono text-gray-400">
@@ -266,11 +266,11 @@ export default function NotesPage() {
                     </button>
                   </div>
 
-                  <h2 className="text-base font-bold text-gray-900 dark:text-gray-100 tracking-tight">
+                  <h2 className="text-base font-bold text-gray-900 dark:text-fg tracking-tight">
                     {note.title}
                   </h2>
 
-                  <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+                  <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-gray-600 dark:text-gray-600">
                     {note.content}
                   </p>
                 </div>
@@ -314,12 +314,12 @@ function Field({
 }) { 
   return (
     <label className="flex flex-col gap-1 text-xs">
-      <span className="font-medium text-gray-500 dark:text-gray-400">{label}</span>
+      <span className="font-medium text-gray-500 dark:text-gray-600">{label}</span>
       <input 
         name={name} 
         required={required} 
         placeholder={placeholder} 
-        className="rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-[#5645d4] transition-colors" 
+        className="rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent transition-colors" 
       />
     </label>
   ); 
@@ -328,12 +328,12 @@ function Field({
 function EmptyNotes({ onAdd }: { onAdd: () => void }) { 
   return (
     <div className="rounded-2xl border border-dashed border-border bg-surface p-12 text-center">
-      <BookOpen className="mx-auto mb-3 text-[#5645d4] opacity-70" size={32} />
-      <p className="text-base font-semibold text-gray-800 dark:text-gray-200">No notes found</p>
+      <BookOpen className="mx-auto mb-3 text-accent opacity-70" size={32} />
+      <p className="text-base font-semibold text-gray-800 dark:text-fg">No notes found</p>
       <p className="mt-1 text-xs text-gray-400">Capture your first memo or adjust your tag filter.</p>
       <button 
         onClick={onAdd} 
-        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#5645d4] px-4 py-2 text-xs font-medium text-white hover:bg-[#4534b3] transition-colors shadow-sm"
+        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors shadow-sm"
       >
         <Plus size={14} /> Create note
       </button>

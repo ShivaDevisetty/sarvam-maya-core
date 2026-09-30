@@ -53,7 +53,7 @@ export default function FitnessPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
         <div className="flex items-center gap-3">
           <IconChip icon="fitness" tint="mint" />
           <div>
@@ -69,7 +69,7 @@ export default function FitnessPage() {
         ) : tab === "diet" ? (
           plan === undefined ? <p className="rounded-card bg-surface p-10 text-center text-sm text-gray-500">Loading...</p> : <DietPlanView plan={plan} />
         ) : tab === "documents" ? (
-          <div className="rounded-card bg-surface p-6 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+          <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)]">
             <DocumentsPanel defaultDocType="dexa_report" linkOptions={linkOptions} api={DOCS.api} docTypes={DOCS.types} />
           </div>
         ) : (

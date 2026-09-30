@@ -54,18 +54,18 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event("palette:open"))}
-        className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#0F1011]/80 px-3.5 py-1.5 text-xs text-[#F7F8F8] shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:border-[#5E6AD2]/60 hover:bg-[#141516]/95"
+        className="flex items-center gap-2.5 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-xs text-fg shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:border-accent/60 hover:bg-surface/95"
       >
-        <Search size={13} className="text-[#5E6AD2]" />
+        <Search size={13} className="text-accent" />
         <span className="font-medium">Quick Command</span>
-        <kbd className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 text-[9px] font-mono text-[#8A8F98]">⌘K</kbd>
+        <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 text-[9px] font-mono text-muted">⌘K</kbd>
       </button>
 
       {/* 2. Today's Habits Progress Pill */}
       {habits && habits.total > 0 && (
         <Link
           href="/habits"
-          className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0F1011]/80 p-2 pr-3.5 text-xs text-[#F7F8F8] shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:border-[#5E6AD2]/60 hover:bg-[#141516]/95"
+          className="group flex items-center gap-3 rounded-2xl border border-line bg-surface/80 p-2 pr-3.5 text-xs text-fg shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl transition hover:border-accent/60 hover:bg-surface/95"
         >
           <div className="relative grid h-10 w-10 place-items-center">
             <svg width={40} height={40} className="-rotate-90">
@@ -74,7 +74,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
                 cy={20}
                 r={radius}
                 fill="none"
-                stroke="rgba(255,255,255,0.12)"
+                stroke="var(--border)"
                 strokeWidth={3.5}
               />
               <circle
@@ -95,45 +95,45 @@ export function HudWidgets({ visible }: { visible: boolean }) {
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-[#8A8F98]">Habits Today</span>
+            <span className="text-[10px] uppercase tracking-wider text-muted">Habits Today</span>
             <span className="font-semibold text-white">
               {habits.completed} of {habits.total} complete
             </span>
           </div>
-          <ChevronRight size={14} className="text-[#8A8F98] opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+          <ChevronRight size={14} className="text-muted opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
         </Link>
       )}
 
       {/* 3. Quick Action Floating Pill (Linear style shortcuts) */}
-      <div className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0F1011]/80 p-1 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+      <div className="flex items-center gap-1.5 rounded-full border border-line bg-surface/80 p-1 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl">
         <Link
           href="/tasks"
           title="Add or view tasks (Shortcut: T)"
-          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#F7F8F8] transition hover:bg-white/15"
+          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg transition hover:bg-accent-soft"
         >
-          <Plus size={12} className="text-[#5E6AD2]" />
+          <Plus size={12} className="text-accent" />
           <span>Task</span>
-          <kbd className="rounded bg-white/10 px-1 py-0.2 text-[8px] font-mono text-[#8A8F98]">T</kbd>
+          <kbd className="rounded bg-surface-muted px-1 py-0.2 text-[8px] font-mono text-muted">T</kbd>
         </Link>
-        <span className="h-3 w-px bg-white/15" />
+        <span className="h-3 w-px bg-line" />
         <Link
           href="/fitness"
           title="Log workout or weight (Shortcut: F)"
-          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#F7F8F8] transition hover:bg-white/15"
+          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg transition hover:bg-accent-soft"
         >
           <Activity size={12} className="text-emerald-400" />
           <span>Fitness</span>
-          <kbd className="rounded bg-white/10 px-1 py-0.2 text-[8px] font-mono text-[#8A8F98]">F</kbd>
+          <kbd className="rounded bg-surface-muted px-1 py-0.2 text-[8px] font-mono text-muted">F</kbd>
         </Link>
-        <span className="h-3 w-px bg-white/15" />
+        <span className="h-3 w-px bg-line" />
         <Link
           href="/expenses"
           title="Log spending or check budgets (Shortcut: E)"
-          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-[#F7F8F8] transition hover:bg-white/15"
+          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg transition hover:bg-accent-soft"
         >
           <DollarSign size={12} className="text-amber-400" />
           <span>Expense</span>
-          <kbd className="rounded bg-white/10 px-1 py-0.2 text-[8px] font-mono text-[#8A8F98]">E</kbd>
+          <kbd className="rounded bg-surface-muted px-1 py-0.2 text-[8px] font-mono text-muted">E</kbd>
         </Link>
       </div>
     </motion.aside>

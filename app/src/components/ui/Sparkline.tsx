@@ -8,7 +8,7 @@ interface SparklineProps {
   className?: string;
 }
 
-export function Sparkline({ data, color = "var(--accent-color, #5b4fe9)", width = 84, height = 30, className }: SparklineProps) {
+export function Sparkline({ data, color = "var(--accent)", width = 84, height = 30, className }: SparklineProps) {
   const gradientId = useId();
 
   if (!data || data.length < 2) return null;

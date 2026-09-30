@@ -85,6 +85,11 @@ jobs:
       - name: Type-check (strict, including unused code)
         run: npx tsc --noEmit --noUnusedLocals --noUnusedParameters
 
+      - name: Colour palettes pass WCAG AA, and no purple colour literals in the app
+        run: |
+          npm run check:palettes
+          npm run check:colors
+
       - name: No secrets or build junk tracked in git
         working-directory: .
         run: |

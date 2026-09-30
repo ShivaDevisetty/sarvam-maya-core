@@ -22,7 +22,7 @@ interface SidebarProps {
 const STORAGE_KEY = "sidebar-collapsed";
 const EXPANDED_WIDTH = 288;
 const COLLAPSED_WIDTH = 76;
-const ACCENT = "var(--sidebar-accent)";
+const ACCENT = "var(--sb-active-bg)"; // sidebar colours come only from the --sb-* palette tokens
 const PILL_SPRING = { type: "spring", stiffness: 420, damping: 34, mass: 0.9 } as const;
 
 interface Flyout { node: NavNode; top: number; left: number; focusFirst: boolean }
@@ -45,7 +45,7 @@ function isNodeActive(node: NavNode, pathname: string, search: URLSearchParams):
 }
 
 function SoonBadge() {
-  return <span className="shrink-0 rounded-full border border-white/25 bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sb-muted">Soon</span>;
+  return <span className="shrink-0 rounded-full border border-sb-line bg-sb-hover px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sb-muted">Soon</span>;
 }
 
 // Keeps only visible items that match the search. A group is kept only if it has at least one
@@ -88,8 +88,8 @@ function handleNavKeys(event: ReactKeyboardEvent<HTMLElement>) {
 function Pill({ id }: { id: string }) {
   return (
     <motion.span layoutId={id} aria-hidden transition={PILL_SPRING} className="pointer-events-none absolute inset-0 rounded-2xl">
-      <span className="absolute inset-0 rounded-[inherit] bg-white opacity-[0.22]" style={{ filter: "url(#sb-goo)" }} />
-      <span className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/35" />
+      <span className="absolute inset-0 rounded-[inherit] bg-sb-active" style={{ filter: "url(#sb-goo)" }} />
+      <span className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-sb-line" />
     </motion.span>
   );
 }
@@ -225,19 +225,19 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
     return (
       <div className="sb-glass flex h-full flex-col overflow-hidden rounded-[32px] text-sb">
         <div className="flex items-center gap-3 px-[18px] py-5">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-[#2a1f7a] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_14px_rgba(30,20,110,0.35)]" style={{ background: ACCENT }}>P</div>
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-sb-active-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,0,0,0.25)]" style={{ background: ACCENT }}>P</div>
           <p className={clsx("min-w-0 flex-1 truncate whitespace-nowrap text-sm font-semibold transition-opacity", isCollapsed && "opacity-0")}>Personal Dashboard</p>
           {isDrawer && (
-            <button ref={drawerCloseRef} type="button" onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="grid h-8 w-8 place-items-center rounded-full text-sb-muted hover:bg-white/15 hover:text-sb">
+            <button ref={drawerCloseRef} type="button" onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="grid h-8 w-8 place-items-center rounded-full text-sb-muted hover:bg-sb-hover hover:text-sb">
               <X size={18} />
             </button>
           )}
         </div>
-        <div className="mx-4 border-t border-white/20" />
+        <div className="mx-4 border-t border-sb-line" />
 
         <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col" onKeyDown={handleNavKeys}>
           {!isCollapsed ? (
-            <div className="mx-3 mt-4 flex items-center justify-between gap-2 rounded-full border border-white/25 bg-white/[0.12] px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] focus-within:border-white/50">
+            <div className="mx-3 mt-4 flex items-center justify-between gap-2 rounded-full border border-sb-line bg-sb-input px-3 py-2 focus-within:border-sb-muted">
               <div className="flex flex-1 items-center gap-2">
                 <Search size={15} className="shrink-0 text-sb-muted" />
                 <input
@@ -253,7 +253,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("palette:open"))}
                 title="Open Command Palette (⌘K)"
-                className="hidden sm:inline-flex items-center rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-sb-muted hover:bg-white/20 hover:text-sb"
+                className="hidden sm:inline-flex items-center rounded-md border border-sb-line bg-sb-hover px-1.5 py-0.5 text-[10px] font-mono text-sb-muted hover:bg-sb-hover hover:text-sb"
               >
                 ⌘K
               </button>
@@ -264,7 +264,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("palette:open"))}
                 title="Command Palette (⌘K)"
-                className="grid h-10 w-10 place-items-center rounded-2xl text-sb-muted hover:bg-white/15 hover:text-sb transition-colors"
+                className="grid h-10 w-10 place-items-center rounded-2xl text-sb-muted hover:bg-sb-hover hover:text-sb transition-colors"
               >
                 <Search size={17} />
               </button>
@@ -276,7 +276,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
             {nav.length === 0 && !isCollapsed && <li className="px-3 py-2 text-sm text-sb-muted">No matching modules</li>}
           </ul>
 
-          <div className="mx-4 border-t border-white/20" />
+          <div className="mx-4 border-t border-sb-line" />
           <ul className="flex flex-col gap-1 px-3 py-3">
             {bottomNav.map(renderNode)}
             <li>
@@ -284,7 +284,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
                 type="button"
                 data-nav-item
                 onClick={() => signOut({ callbackUrl: "/login" })}
-                className="relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium text-[#ffd5dc] hover:bg-white/12 hover:text-white"
+                className="relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium text-sb hover:bg-sb-hover"
                 {...hoverProps({ id: "signout", label: "Sign out" })}
               >
                 <LogOut size={18} className="shrink-0" />
@@ -294,9 +294,9 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
           </ul>
         </nav>
 
-        <div className="mx-4 border-t border-white/20" />
+        <div className="mx-4 border-t border-sb-line" />
         <div className="flex items-center gap-3 px-5 py-4">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">{initial}</div>
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sb-hover text-sm font-semibold text-sb">{initial}</div>
           <div className={clsx("min-w-0 flex-1 transition-opacity", isCollapsed && "opacity-0")}>
             <p className="truncate whitespace-nowrap text-sm font-semibold">{displayName}</p>
             <p className="truncate whitespace-nowrap text-xs text-sb-muted">{roleLabel}</p>
@@ -331,7 +331,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
           onClick={toggleCollapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
-          className="absolute -right-3.5 top-[26px] z-10 grid h-7 w-7 place-items-center rounded-full text-[#2a1f7a] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_6px_16px_rgba(30,20,110,0.4)]"
+          className="absolute -right-3.5 top-[26px] z-10 grid h-7 w-7 place-items-center rounded-full text-sb-active-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_rgba(0,0,0,0.3)]"
           style={{ background: ACCENT }}
         >
           <ChevronLeft size={16} className={clsx("transition-transform duration-300", collapsed && "rotate-180")} />
@@ -350,7 +350,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
             handleNavKeys(event);
           }}
         >
-          <span className="rounded-full px-3 py-1 text-xs font-semibold text-[#2a1f7a] shadow-lg" style={{ background: ACCENT }}>{flyout.node.label}</span>
+          <span className="rounded-full px-3 py-1 text-xs font-semibold text-sb-active-fg shadow-lg" style={{ background: ACCENT }}>{flyout.node.label}</span>
           {flyout.node.children && (
             <ul aria-label={flyout.node.label} className="sb-glass min-w-[190px] rounded-3xl p-1.5 text-sb">
               {flyout.node.children.map((child) => {
@@ -372,7 +372,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
                       data-nav-item
                       aria-current={active ? "page" : undefined}
                       onClick={() => setFlyout(null)}
-                      className={clsx("flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-[13px]", active ? "bg-white/25 font-semibold text-sb" : "text-sb-muted hover:bg-white/15 hover:text-sb")}
+                      className={clsx("flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-[13px]", active ? "bg-sb-active font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb")}
                     >
                       {child.label}
                       {active && <ChevronRight size={14} />}
@@ -404,7 +404,7 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 z-40 bg-[#1b1442]/45"
+              className="fixed inset-0 z-40 bg-black/40"
             />
             <motion.aside
               key="drawer"
@@ -443,7 +443,7 @@ function NavLeaf({ node, pillId, active, collapsed, hoverProps }: { node: NavNod
       onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
       className={clsx(
         "relative flex items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
-        active ? "font-semibold text-sb" : "text-sb-muted hover:bg-white/12 hover:text-sb",
+        active ? "font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
       )}
       {...hoverProps}
     >
@@ -494,7 +494,7 @@ function NavGroup({
         }}
         className={clsx(
           "relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
-          active ? "text-sb" : "text-sb-muted hover:bg-white/12 hover:text-sb",
+          active ? "text-sb" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
         )}
         {...hoverProps}
       >
@@ -525,11 +525,11 @@ function NavGroup({
               return (
                 <li key={child.id} className="relative py-0.5">
                   {last ? (
-                    <span aria-hidden className="absolute -left-5 top-0 h-[calc(50%+1px)] w-4 rounded-bl-xl border-b border-l border-white/35" />
+                    <span aria-hidden className="absolute -left-5 top-0 h-[calc(50%+1px)] w-4 rounded-bl-xl border-b border-l border-sb-line" />
                   ) : (
                     <>
-                      <span aria-hidden className="absolute -left-5 top-0 h-full w-px bg-white/35" />
-                      <span aria-hidden className="absolute -left-5 top-1/2 h-px w-4 bg-white/35" />
+                      <span aria-hidden className="absolute -left-5 top-0 h-full w-px bg-sb-line" />
+                      <span aria-hidden className="absolute -left-5 top-1/2 h-px w-4 bg-sb-line" />
                     </>
                   )}
                   {child.soon ? (
@@ -544,7 +544,7 @@ function NavGroup({
                       aria-current={childActive ? "page" : undefined}
                       className={clsx(
                         "relative flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px]",
-                        childActive ? "font-semibold text-sb" : "text-sb-muted hover:bg-white/12 hover:text-sb",
+                        childActive ? "font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
                       )}
                     >
                       {childActive && <Pill id={pillId} />}

@@ -9,10 +9,10 @@ export function BudgetRing({ pct, size = 148 }: { pct: number; size?: number }) 
   const c = size / 2;
   const circumference = 2 * Math.PI * r;
   const clamped = Math.min(pct, 1);
-  const color = pct > 1 ? "#d3403a" : pct > 0.85 ? "#b87709" : "#6650e8";
+  const color = pct > 1 ? "#d3403a" : pct > 0.85 ? "#b87709" : "var(--accent)";
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(pct * 100)}% of budget used`}>
-      <circle cx={c} cy={c} r={r} fill="none" stroke="var(--surface-muted-color, #f1effa)" strokeWidth={13} />
+      <circle cx={c} cy={c} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={13} />
       <circle
         cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={13} strokeLinecap="round"
         transform={`rotate(-90 ${c} ${c})`}
@@ -32,7 +32,7 @@ export function GradientBar({ icon, color, label, value, pct, currency }: { icon
     <div className="flex items-center gap-3 border-t border-surface-muted py-2.5 first:border-t-0">
       <div className="min-w-0 flex-1">
         <div
-          className="flex h-8 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full px-3 text-xs font-semibold text-white shadow-[0_3px_10px_rgba(23,20,46,0.14)] transition-[width] duration-500"
+          className="flex h-8 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full px-3 text-xs font-semibold text-white shadow-[0_3px_10px_color-mix(in_oklab,var(--text)_14%,transparent)] transition-[width] duration-500"
           style={{ background: gradientFor(color), width: `${Math.max(22, pct)}%`, minWidth: 74 }}
         >
           {icon}<span className="truncate">{label}</span>
@@ -53,7 +53,7 @@ export function TrendChart({ rows, currency }: { rows: { month: string; income: 
   const path = (key: "income" | "expense") => rows.map((row, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(row[key]).toFixed(1)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-36 w-full" role="img" aria-label="Six month trend">
-      <path d={path("expense")} fill="none" stroke="#6650e8" strokeWidth={2.5} />
+      <path d={path("expense")} fill="none" stroke="var(--accent)" strokeWidth={2.5} />
       <path d={path("income")} fill="none" stroke="#10906a" strokeWidth={2.5} strokeDasharray="5 4" />
       {rows.map((row, i) => <text key={row.month} x={x(i)} y={h - 1} fontSize={9} textAnchor="middle" fill="currentColor" opacity={0.5}>{new Date(`${row.month}-01`).toLocaleDateString(undefined, { month: "short" })}</text>)}
       <title>{rows.map((row) => `${row.month}: spent ${formatMoney(row.expense, currency)}, income ${formatMoney(row.income, currency)}`).join("; ")}</title>

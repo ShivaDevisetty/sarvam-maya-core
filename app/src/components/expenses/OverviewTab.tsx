@@ -21,9 +21,9 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
       {part === "hero" ? (
         <>
       {/* Hero: Stripe Atmospheric Mesh */}
-      <div className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-[#1A1F2C] via-[#121624] to-[#0A0D14] p-5 text-white shadow-[0_20px_50px_rgba(15,18,34,0.35)] sm:p-6 md:grid md:grid-cols-[180px_1fr] md:items-center">
+      <div className="relative overflow-hidden rounded-2xl border border-accent/20 bg-gradient-to-br from-[#1A1F2C] via-[#121624] to-[#0A0D14] p-5 text-white shadow-[0_20px_50px_rgba(0,0,0,0.35)] sm:p-6 md:grid md:grid-cols-[180px_1fr] md:items-center">
         {/* Atmospheric mesh gradient glows */}
-        <div className="pointer-events-none absolute -left-12 -top-12 h-64 w-64 rounded-full bg-[#635bff]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -left-12 -top-12 h-64 w-64 rounded-full bg-accent/25 blur-3xl" />
         <div className="pointer-events-none absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-[#00d4b6]/15 blur-3xl" />
 
         <div className="relative flex justify-center">
@@ -31,10 +31,10 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
         </div>
         <div className="relative mt-4 md:mt-0">
           <div className="flex items-center gap-2">
-            <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-indigo-300">
+            <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-accent2">
               Net Flow This Month
             </p>
-            <span className="rounded-full border border-indigo-500/30 bg-[#635bff]/20 px-2 py-0.5 text-[10px] font-mono text-indigo-200">
+            <span className="rounded-full border border-accent/30 bg-accent/20 px-2 py-0.5 text-[10px] font-mono text-accent2">
               Stripe Suite
             </span>
           </div>
@@ -50,7 +50,7 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
           <div className="mt-5 flex flex-wrap gap-2">
             <button 
               onClick={() => onGoto("add")} 
-              className="flex items-center gap-1.5 rounded-lg bg-[#635bff] hover:bg-[#534be8] px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-all active:scale-95"
+              className="flex items-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover px-3.5 py-2 text-xs font-medium text-on-accent shadow-sm transition-all active:scale-95"
             >
               Add expense <ArrowRight size={13} />
             </button>
@@ -78,7 +78,7 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
         <motion.div variants={listContainer} initial="initial" animate="animate" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {accounts.map((account) => (
             <motion.div key={account.id} variants={listItem} {...cardHover}>
-              <div className="relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl p-4 text-white shadow-[0_18px_40px_rgba(23,20,46,0.18)]" style={{ background: gradientFor(account.color) }}>
+              <div className="relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl p-4 text-white shadow-[0_18px_40px_color-mix(in_oklab,var(--text)_18%,transparent)]" style={{ background: gradientFor(account.color) }}>
                 <span className="pointer-events-none absolute -right-6 -top-10 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
                 <div className="relative flex items-start justify-between">
                   <div><p className="text-sm font-semibold">{account.name}</p><p className="text-[10px] font-semibold uppercase tracking-wide opacity-75">{ACCOUNT_KIND_LABEL[account.kind as keyof typeof ACCOUNT_KIND_LABEL]}</p></div>
@@ -100,7 +100,7 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
 
       <div className="grid gap-5">
         {/* Category ranking */}
-        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
           <h2 className="mb-1 text-sm font-semibold">Category ranking</h2>
           {byCategory.length === 0 ? <p className="text-sm text-gray-500">No spending yet.</p> : byCategory.slice(0, 8).map((row) => (
             <GradientBar key={row.categoryId} icon={<ExpenseIcon name={row.icon} size={14} />} color={row.color} label={row.name} value={row.total} pct={catTotal ? (row.total / catTotal) * 100 : 0} currency={currency} />
@@ -110,7 +110,7 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
 
       <div className="grid gap-5 xl:grid-cols-2">
         {/* Budget tiles */}
-        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
           <h2 className="mb-3 text-sm font-semibold">Budgets</h2>
           {budgets.length === 0 ? <p className="text-sm text-gray-500">No budgets set. Add one from the Budget tab.</p> : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -122,7 +122,7 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
                     <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl text-white" style={{ background: gradientFor(b.color) }}><ExpenseIcon name={b.icon} size={16} /></div>
                     <p className="truncate text-xs font-semibold">{b.name}</p>
                     <p className="text-base font-bold">{formatMoney(b.spent, currency)}</p>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/10"><div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: b.status === "over" ? "#d3403a" : b.status === "close" ? "#b87709" : "#6650e8" }} /></div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/10"><div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: b.status === "over" ? "#d3403a" : b.status === "close" ? "#b87709" : "var(--accent)" }} /></div>
                     <p className="mt-1 text-[11px] opacity-75">{Math.round(pct)}% of {formatMoney(b.limit, currency)}</p>
                   </div>
                 );
@@ -133,11 +133,11 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
 
         {/* Recurring + trend */}
         <div className="flex flex-col gap-5">
-          <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+          <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
             <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Repeat size={14} /> Recurring this month</h2>
             <p className="text-sm text-gray-500">{totals.recurringCount} recurring transaction{totals.recurringCount === 1 ? "" : "s"} logged.</p>
           </div>
-          <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+          <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{totals.net >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />} 6-month trend</h2>
             <TrendChart rows={summary.trend} currency={currency} />
             <p className="mt-1 text-[11px] text-gray-500">Solid = spending, dashed = income</p>
@@ -161,7 +161,7 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
 function Stat({ label, value, tone, light }: { label: string; value: string; tone?: string; light?: boolean }) {
   return (
     <div>
-      <p className={`text-[11px] font-medium ${light ? "text-indigo-200/80" : "text-gray-500"}`}>{label}</p>
+      <p className={`text-[11px] font-medium ${light ? "text-accent2/80" : "text-gray-500"}`}>{label}</p>
       <p className={`text-base font-mono font-semibold ${tone ?? (light ? "text-white" : "")}`}>{value}</p>
     </div>
   );

@@ -54,7 +54,7 @@ export function TransactionsTab({
       </div>
 
       {groups.length === 0 ? <p className="rounded-card border border-dashed border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">No transactions match.</p> : (
-        <div className="rounded-card border border-surface-muted bg-surface p-4 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-5">
+        <div className="rounded-card border border-surface-muted bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
           {groups.map(([date, rows]) => {
             const net = rows.reduce((sum, t) => sum + (t.type === "INCOME" ? Number(t.amount) : t.type === "EXPENSE" ? -Number(t.amount) : 0), 0);
             return (
@@ -112,11 +112,11 @@ function Row({
     <div className={`flex items-center gap-3 py-2.5 ${overBudget ? "rounded-xl bg-red-50 px-2" : ""}`}>
       <Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "#9ca3af"} size={34} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-medium text-violet-700">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">over budget</span>}</p>
+        <p className="truncate text-sm font-medium">{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">over budget</span>}</p>
         <p className="truncate text-xs text-gray-500">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
       </div>
       <span className={`shrink-0 font-mono text-sm font-semibold ${amountTone}`}>{sign}{formatMoney(Number(tx.amount), tx.currency as Currency)}</span>
-      <button onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View Digital Receipt (Stripe Slip)" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-[#635bff] transition-colors"><Receipt size={15} /></button>
+      <button onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View Digital Receipt (Stripe Slip)" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Receipt size={15} /></button>
       <button onClick={onEdit} aria-label={`Edit ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Pencil size={15} /></button>
       <button onClick={onDelete} aria-label={`Delete ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600 transition-colors"><Trash2 size={15} /></button>
     </div>

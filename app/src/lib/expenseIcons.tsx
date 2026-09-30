@@ -32,15 +32,15 @@ export function ExpenseIcon({ name, size = 18 }: { name: string; size?: number }
 }
 
 export const PALETTE = [
-  "#6d4df0", "#00b37e", "#ff6b2c", "#ff3d8b", "#2b8fff", "#ffa416",
-  "#54c23a", "#b56bff", "#00c2d7", "#ff3b5c", "#18c9a8", "#8b5cff",
+  "#5b6b7f", "#00b37e", "#ff6b2c", "#ff3d8b", "#2b8fff", "#ffa416",
+  "#54c23a", "#c2185b", "#00c2d7", "#ff3b5c", "#18c9a8", "#b0763a",
 ] as const;
 
 const GRADIENTS: Record<string, [string, string]> = {
-  "#6d4df0": ["#8f74ff", "#5326e0"], "#00b37e": ["#1fe0a6", "#00885e"], "#ff6b2c": ["#ff9152", "#e04a05"],
+  "#5b6b7f": ["#8494a8", "#3d4a5a"], "#00b37e": ["#1fe0a6", "#00885e"], "#ff6b2c": ["#ff9152", "#e04a05"],
   "#ff3d8b": ["#ff6fab", "#e00a63"], "#2b8fff": ["#5fb0ff", "#0063d6"], "#ffa416": ["#ffc355", "#e07f00"],
-  "#54c23a": ["#7ee05f", "#329a1c"], "#b56bff": ["#cf95ff", "#8b33e8"], "#00c2d7": ["#3ae0f2", "#0092a6"],
-  "#ff3b5c": ["#ff7086", "#e00a34"], "#18c9a8": ["#4ee8ca", "#019c80"], "#8b5cff": ["#ac86ff", "#6229e8"],
+  "#54c23a": ["#7ee05f", "#329a1c"], "#c2185b": ["#e0457b", "#8e0f42"], "#00c2d7": ["#3ae0f2", "#0092a6"],
+  "#ff3b5c": ["#ff7086", "#e00a34"], "#18c9a8": ["#4ee8ca", "#019c80"], "#b0763a": ["#d49a5c", "#85531f"],
 };
 
 export function gradientFor(hex: string) {

@@ -7,7 +7,7 @@ import type { CategoryDto, TransactionDto } from "@/lib/expensesTypes";
 
 const monthLabel = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
 const pctText = (value: number) => `${Math.round(value * 100)}%`;
-const GROUP_COLORS = ["#6d4df0", "#00b37e", "#ff6b2c", "#2b8fff", "#ffa416", "#ff3d8b", "#18c9a8", "#b56bff"];
+const GROUP_COLORS = ["#5b6b7f", "#00b37e", "#ff6b2c", "#2b8fff", "#ffa416", "#ff3d8b", "#18c9a8", "#c2185b"];
 
 // Everything here comes from what the page already loads: /api/expenses/summary, the category list and this
 // month's transactions. No API or schema change. The line style reads transaction totals by month, so unlike
@@ -41,18 +41,18 @@ function cellFor(currency: Currency, summary: CurrencySummary, categories: Categ
     trend: {
       labels: trend.map((t) => monthLabel(t.month)),
       series: [
-        { name: "Spending", color: "#6d4df0", values: trend.map((t) => t.expense), fill: true },
+        { name: "Spending", color: "var(--accent)", values: trend.map((t) => t.expense), fill: true },
         { name: "Income", color: "#10906a", values: trend.map((t) => t.income), dashed: true },
       ],
       note: `The six months to ${monthLabel(month)} ${month.slice(0, 4)}, from transaction dates.`,
     },
     gauges: [
-      { label: "Budget used", pct: budgetUsed, value: budgetLimit ? pctText(budgetUsed) : "No budgets", color: budgetUsed > 1 ? "#d3403a" : budgetUsed > 0.85 ? "#b87709" : "#6650e8" },
+      { label: "Budget used", pct: budgetUsed, value: budgetLimit ? pctText(budgetUsed) : "No budgets", color: budgetUsed > 1 ? "#d3403a" : budgetUsed > 0.85 ? "#b87709" : "var(--accent)" },
       { label: "vs 6-mo average", pct: Math.min(1, vsAverage / 2), value: average.average ? `${average.variancePct >= 0 ? "+" : ""}${Math.round(average.variancePct)}%` : "—", color: vsAverage > 1 ? "#d3403a" : "#00b37e" },
       { label: "Savings rate", pct: savingsRate, value: totals.income > 0 ? pctText(savingsRate) : "No income", color: "#10906a" },
       { label: "Recurring share", pct: spent ? recurringSpend / spent : 0, value: spent ? pctText(recurringSpend / spent) : "—", color: "#2b8fff" },
       { label: "Largest category", pct: spent ? largest / spent : 0, value: spent ? `${pctText(largest / spent)}` : "—", color: "#ff6b2c" },
-      { label: "Budgeted share", pct: spent ? budgetedSpend / spent : 0, value: spent ? pctText(budgetedSpend / spent) : "—", color: "#b56bff" },
+      { label: "Budgeted share", pct: spent ? budgetedSpend / spent : 0, value: spent ? pctText(budgetedSpend / spent) : "—", color: "var(--accent-2)" },
     ],
     sankey: { left, right, note: "Income on the left, flowing to what it was spent on and what was saved." },
   };

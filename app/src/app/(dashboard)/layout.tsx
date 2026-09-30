@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { IconProvider } from "@/components/icons/IconProvider";
 import { CommandPalette } from "@/components/palette/CommandPalette";
+import { paletteBootScript } from "@/theme/applyPalette";
+import { PaletteSync } from "@/theme/PaletteSync";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -22,10 +24,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
     allowedModules = perms.map((p) => p.module.toLowerCase());
   }
 
-  const { iconTheme } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true } })) ?? { iconTheme: "default" };
+  const { iconTheme, palette, theme } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system" };
 
   return (
     <IconProvider initialTheme={iconTheme}>
+      {/* Paint this account's saved palette before the sidebar renders (another laptop's cache may differ). */}
+      <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme }) }} />
+      <PaletteSync palette={palette} theme={theme} />
       <div className="flex">
         <Sidebar role={role} allowedModules={allowedModules as any} userName={session.user.name} />
         <main className="flex-1 overflow-y-auto">{children}</main>

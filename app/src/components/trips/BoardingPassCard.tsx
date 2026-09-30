@@ -31,7 +31,7 @@ export function BoardingPassCard({
   return (
     <motion.div
       whileHover={{ y: -4, transition: { duration: 0.2 } }}
-      className="relative flex flex-col overflow-hidden rounded-3xl border border-surface-muted bg-surface shadow-[0_16px_40px_rgba(86,76,150,0.10)] transition-all"
+      className="relative flex flex-col overflow-hidden rounded-3xl border border-surface-muted bg-surface shadow-[var(--shadow)] transition-all"
     >
       {/* Top flight header band */}
       <div
@@ -40,7 +40,7 @@ export function BoardingPassCard({
             ? "bg-gradient-to-r from-[#FF5A5F] via-[#FF385C] to-[#E00B41]" // Airbnb coral
             : isCompleted
             ? "bg-gradient-to-r from-gray-600 to-gray-700"
-            : "bg-gradient-to-r from-[#5E6AD2] to-[#828FFF]"
+            : "bg-gradient-to-r from-accent to-accent2"
         }`}
       >
         <div className="flex items-center gap-2">
@@ -90,7 +90,7 @@ export function BoardingPassCard({
         </div>
 
         {/* Date range & Notes */}
-        <div className="flex items-center gap-2 text-xs font-mono font-medium text-gray-600 dark:text-gray-300">
+        <div className="flex items-center gap-2 text-xs font-mono font-medium text-gray-600 dark:text-gray-600">
           <Calendar size={13} className="text-accent" />
           <span>{formatRange(trip.startDate, trip.endDate)}</span>
         </div>

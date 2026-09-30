@@ -49,7 +49,7 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
   return (
     <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
       <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-5 rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+        <div className="flex items-center gap-5 rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
           <BudgetRing pct={totalLimit > 0 ? totalSpent / totalLimit : 0} size={110} />
           <div>
             <p className="text-sm font-semibold">{formatMoney(totalSpent, currency)} of {formatMoney(totalLimit, currency)} spent</p>
@@ -58,7 +58,7 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
           </div>
         </div>
 
-        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
           <h2 className="mb-3 text-sm font-semibold">Budgets</h2>
           {budgets.length === 0 && <p className="mb-3 text-sm text-gray-500">No budgets yet.</p>}
           {budgets.map((b) => {
@@ -70,7 +70,7 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
                 <Chip icon={b.icon} color={b.color} size={32} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{b.name}</p>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: b.status === "over" ? "#d3403a" : b.status === "close" ? "#b87709" : "#6650e8" }} /></div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: b.status === "over" ? "#d3403a" : b.status === "close" ? "#b87709" : "var(--accent)" }} /></div>
                 </div>
                 <input
                   value={editing[b.categoryId] ?? String(b.limit)}
@@ -87,13 +87,13 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
           <form onSubmit={addBudget} className="mt-3 flex flex-wrap items-center gap-2 border-t border-surface-muted pt-3">
             <select value={newCategoryId} onChange={(e) => setNewCategoryId(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-surface-muted bg-transparent px-2 py-1.5 text-sm"><option value="">Choose a category</option>{spendableCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             <input value={newAmount} onChange={(e) => setNewAmount(e.target.value)} type="number" step="0.01" placeholder="Limit" className="w-24 rounded-lg border border-surface-muted bg-transparent px-2 py-1.5 text-sm" />
-            <button type="submit" className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"><Plus size={13} /> Add budget</button>
+            <button type="submit" className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><Plus size={13} /> Add budget</button>
           </form>
           {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
         </div>
       </div>
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
         <h2 className="mb-3 text-sm font-semibold">Unbudgeted categories</h2>
         <p className="mb-3 text-xs text-gray-500">Spending happened here this month, but there's no limit set.</p>
         {unbudgeted.length === 0 ? <p className="text-sm text-gray-500">Everything you spent on this month has a budget.</p> : unbudgeted.map((c) => (

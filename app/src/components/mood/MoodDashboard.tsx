@@ -14,7 +14,7 @@ import { QUALITY_SCALE, type DashboardPrefs } from "./prefs";
 // Fonts are self-hosted (@fontsource) and used only by the classes below, so the rest of the app keeps its font.
 const SERIF = "font-['Cormorant_Garamond',Georgia,serif]";
 const SANS = "font-['IBM_Plex_Sans',system-ui,-apple-system,'Segoe_UI',sans-serif]";
-const BUTTON = "rounded-[20px] border border-[rgba(255,196,107,0.35)] bg-[rgba(20,16,26,0.7)] px-3.5 py-2 text-[13px] text-[#F4ECDD] backdrop-blur-sm hover:border-[#FFC46B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#FFC46B] max-sm:px-3 max-sm:py-1.5 max-sm:text-xs";
+const BUTTON = "rounded-[20px] border border-line bg-surface/80 px-3.5 py-2 text-[13px] text-fg backdrop-blur-[12px] hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent max-sm:px-3 max-sm:py-1.5 max-sm:text-xs";
 
 // Mood and bar choices are saved per user on the server (User.preferences.dashboard), so they follow you
 // across laptops. A copy is kept in localStorage; if a save fails (offline), the local copy wins on the next
@@ -124,13 +124,13 @@ export function MoodDashboard({ initialPrefs }: { initialPrefs: DashboardPrefs }
       <div ref={overlayRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" />
       <div ref={fadeRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black" />
 
-      {error && <p className="absolute inset-0 grid place-items-center p-6 text-center text-[#B3A58E]">{error}</p>}
+      {error && <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted">{error}</p>}
 
       {meta && (
         <div className="pointer-events-none absolute left-[clamp(16px,4vw,48px)] top-5 z-10 max-w-[min(440px,calc(100%-32px))]">
           <p className="text-[13px] tracking-[0.08em] text-[#FFC46B]">{meta.group}</p>
           <h1 className={`${SERIF} my-1 text-[clamp(30px,4.6vw,52px)] font-semibold leading-[1.05] [text-shadow:0_0_30px_rgba(255,196,107,.35)]`}>{meta.title}</h1>
-          <p className="text-[clamp(13px,1.3vw,15px)] leading-relaxed text-[#B3A58E] [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">{meta.description}</p>
+          <p className="text-[clamp(13px,1.3vw,15px)] leading-relaxed text-muted [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">{meta.description}</p>
         </div>
       )}
 
@@ -144,10 +144,10 @@ export function MoodDashboard({ initialPrefs }: { initialPrefs: DashboardPrefs }
             <button type="button" onClick={() => engineRef.current?.replay()} className={BUTTON}>Replay intro</button>
             <button type="button" onClick={() => setHudOn(!hudOn)} aria-pressed={hudOn} className={BUTTON}>{hudOn ? "Hide HUD" : "Show HUD"}</button>
             <button type="button" onClick={toggleBar} aria-pressed={barOn} className={BUTTON}>{barOn ? "Hide bar" : "Show bar"}</button>
-            <div className="flex items-center gap-2 rounded-[22px] border border-[rgba(255,196,107,0.35)] bg-[rgba(20,16,26,0.72)] py-[5px] pl-3.5 pr-1.5 backdrop-blur-sm">
-              <label htmlFor="mood-world" className="text-xs text-[#B3A58E]">Mood</label>
+            <div className="flex items-center gap-2 rounded-[22px] border border-line bg-surface/80 py-[5px] pl-3.5 pr-1.5 backdrop-blur-[12px]">
+              <label htmlFor="mood-world" className="text-xs text-muted">Mood</label>
               <select id="mood-world" value={choice} onChange={(e) => onChoose(e.target.value)}
-                className="cursor-pointer rounded-2xl border-0 bg-[#15101c] px-2.5 py-[7px] text-sm text-[#F4ECDD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFC46B] max-sm:text-[13px]">
+                className="cursor-pointer rounded-2xl border-0 bg-surface-muted px-2.5 py-[7px] text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:text-[13px]">
                 <option value={AUTO}>Auto (time of day)</option>
                 <option value={SURPRISE}>Surprise me</option>
                 {GROUPS.map((group) => {

@@ -89,7 +89,7 @@ export default function TripsPage() {
   const set = (key: keyof Form) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <IconChip icon="trips" tint="peach" />
@@ -103,7 +103,7 @@ export default function TripsPage() {
             <p className="text-sm text-gray-500">Trips you enter by hand, pinned on the map with aviation tear-off boarding passes.</p>
           </div>
         </div>
-        {!readOnly && <button onClick={openAdd} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"><Plus size={16} /> Add trip</button>}
+        {!readOnly && <button onClick={openAdd} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"><Plus size={16} /> Add trip</button>}
       </div>
 
       <TripMap trips={trips} />
@@ -122,7 +122,7 @@ export default function TripsPage() {
             </div>
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
             <div className="mt-4 flex gap-2">
-              <button type="submit" disabled={saving} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
+              <button type="submit" disabled={saving} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
               <button type="button" onClick={() => setShowForm(false)} className="rounded-card px-4 py-2 text-sm font-medium text-gray-500 hover:bg-surface-muted">Cancel</button>
             </div>
           </motion.form>

@@ -32,7 +32,7 @@ const REPOS: Repo[] = [
 
 const STATUS: Record<Status, { label: string; className: string }> = {
   implemented: { label: "Implemented", className: "bg-emerald-200/70 text-emerald-800" },
-  reference: { label: "Reference only", className: "bg-violet-200/70 text-violet-800" },
+  reference: { label: "Reference only", className: "bg-accent-soft text-accent" },
 };
 
 type Filter = "all" | Status;
@@ -43,7 +43,7 @@ export function UsedReposView() {
   const shown = filter === "all" ? REPOS : REPOS.filter((repo) => repo.status === filter);
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
       <div className="flex items-center gap-3">
         <IconChip icon="used-repos" tint="lilac" />
         <div>

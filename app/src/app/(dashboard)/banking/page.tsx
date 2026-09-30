@@ -53,7 +53,7 @@ export default function BankingPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <IconChip icon="bank" tint="mint" />
@@ -65,7 +65,7 @@ export default function BankingPage() {
           {(tab === "overview" || tab === "cashflow") && (
             <div className="flex rounded-xl border border-surface-muted bg-surface p-1" role="group" aria-label="Currency">
               {CURRENCIES.map((c) => (
-                <button key={c.value} onClick={() => setCurrency(c.value)} aria-pressed={currency === c.value} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c.value ? "bg-accent text-white" : "text-gray-500 hover:bg-surface-muted"}`}>{c.label}</button>
+                <button key={c.value} onClick={() => setCurrency(c.value)} aria-pressed={currency === c.value} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c.value ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c.label}</button>
               ))}
             </div>
           )}
@@ -78,7 +78,7 @@ export default function BankingPage() {
         ) : tab === "cashflow" ? (
           <CashflowView currency={currency} />
         ) : tab === "documents" ? (
-          <div className="rounded-card bg-surface p-6 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+          <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)]">
             <DocumentsPanel defaultDocType="bank_statement" linkOptions={accountOptions} />
           </div>
         ) : (

@@ -2,56 +2,89 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Colour palette (Settings > Appearance > Color palette) ----
+   The nine base colours are set on <html> by src/theme/applyPalette.ts (and its no-flash inline script);
+   the defaults below are Cyprus × Sand (light) for the instant before that runs. Everything else is derived.
+   Sidebar = --sb-*, main area = the rest. Never hard-code a UI colour: use these tokens. */
 :root {
-  --accent-color: #5b4fe9;
-  --surface-color: rgba(255, 255, 255, 0.68);
-  --surface-muted: #eeeafb;
-  --text-color: #202238;
-  --tint-yellow: #fff8d9;
-  --tint-mint: #ddf7ed;
-  --tint-pink: #ffe5ee;
-  --tint-lilac: #eee7ff;
-  --tint-peach: #ffeadb;
-  --glass-border: rgba(255, 255, 255, 0.78);
-  --glass-shadow: 0 18px 50px rgba(72, 69, 135, 0.12);
-  --sidebar-accent: #a9c7ff;
-  /* Sidebar liquid glass: change these to recolor the whole sidebar */
-  --sb-glass-from: rgba(92, 68, 214, 0.9);
-  --sb-glass-to: rgba(52, 38, 142, 0.93);
-  --sb-glow-top: rgba(150, 190, 255, 0.34);
-  --sb-glow-bottom: rgba(226, 118, 214, 0.22);
-  --sb-text: #f7f5ff;
-  --sb-muted: #e6e2ff;
-  --sb-dim: rgba(230, 226, 255, 0.58);
+  /* main area: set by JS */
+  --bg: #F0EDE4; --text: #0F2B28; --accent: #004741; --on-accent: #F0EDE4; --accent-2: #5E8F89;
+  /* sidebar: set by JS */
+  --sb-bg: #004741; --sb-text: #F0EDE4; --sb-active-bg: #F0EDE4; --sb-active-text: #004741;
+
+  /* main, derived */
+  --text-muted: color-mix(in oklab, var(--text) 62%, var(--bg));
+  --border: color-mix(in oklab, var(--text) 12%, transparent);
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, var(--bg));
+  --accent-hover: color-mix(in oklab, var(--accent) 88%, var(--text));
+  --focus-ring: color-mix(in oklab, var(--accent) 55%, transparent);
+  --main-glow: radial-gradient(1200px 600px at 70% -10%, color-mix(in oklab, var(--accent-2) 18%, transparent), transparent 70%);
+
+  /* sidebar, derived */
+  --sb-bg-end: color-mix(in oklab, var(--sb-bg) 82%, black);
+  --sb-gradient: linear-gradient(180deg, var(--sb-bg) 0%, var(--sb-bg-end) 100%);
+  --sb-muted: color-mix(in oklab, var(--sb-text) 70%, var(--sb-bg));
+  --sb-dim: color-mix(in oklab, var(--sb-text) 58%, var(--sb-bg));
+  --sb-divider: color-mix(in oklab, var(--sb-text) 18%, transparent);
+  --sb-hover: color-mix(in oklab, var(--sb-text) 10%, transparent);
+  --sb-input-bg: color-mix(in oklab, var(--sb-text) 12%, transparent);
+
+  --danger: #E5484D; --success: #30A46C; --warning: #F5A524; /* never themed */
+
+  /* light-mode surfaces (also the default before data-mode is set) */
+  --surface: color-mix(in oklab, var(--bg), white 60%);   /* cards */
+  --surface-2: color-mix(in oklab, var(--bg), white 30%); /* settings inner nav, inputs, chips */
+  --glass: #ffffff;                                        /* translucent light panels (bg-glass/60) */
+  --accent-text: color-mix(in oklab, var(--accent) 70%, var(--text));
+  --shadow: 0 8px 24px color-mix(in oklab, var(--text) 8%, transparent);
+  --glass-border: color-mix(in oklab, white 70%, transparent);
+
+  /* Pastel card tints keep their hue but lean toward the palette background. */
+  --tint-yellow: color-mix(in oklab, #ffe68a 32%, var(--surface));
+  --tint-mint: color-mix(in oklab, #8fe3c1 30%, var(--surface));
+  --tint-pink: color-mix(in oklab, #ffadc6 30%, var(--surface));
+  --tint-lilac: color-mix(in oklab, var(--accent-2) 22%, var(--surface));
+  --tint-peach: color-mix(in oklab, #ffbb8e 30%, var(--surface));
+
+  /* Older names still used by components and widget CSS */
+  --accent-color: var(--accent);
+  --text-color: var(--text);
+  --surface-color: var(--surface);
+  --surface-muted: var(--surface-2);
+  --glass-shadow: var(--shadow);
 }
 
-[data-theme="dark"] {
-  --surface-color: #121320;
-  --surface-muted: #1a1b2d;
-  --text-color: #f3f4f6;
-  --tint-yellow: #3d3419;
-  --tint-mint: #16362d;
-  --tint-pink: #3c1e2b;
-  --tint-lilac: #2b2344;
-  --tint-peach: #3d291e;
+[data-mode="dark"] {
+  --surface: color-mix(in oklab, var(--bg), white 7%);
+  --surface-2: color-mix(in oklab, var(--bg), white 12%);
+  --glass: color-mix(in oklab, var(--bg), white 14%);
+  --accent-text: var(--accent);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --tint-yellow: color-mix(in oklab, #ffd23f 16%, var(--surface));
+  --tint-mint: color-mix(in oklab, #30a46c 18%, var(--surface));
+  --tint-pink: color-mix(in oklab, #f15596 16%, var(--surface));
+  --tint-lilac: color-mix(in oklab, var(--accent-2) 18%, var(--surface));
+  --tint-peach: color-mix(in oklab, #ff8a4c 16%, var(--surface));
+  color-scheme: dark;
 }
 
-[data-theme="dark"] body {
-  background:
-    radial-gradient(circle at 10% 6%, rgba(123, 97, 255, 0.18), transparent 32rem),
-    radial-gradient(circle at 92% 92%, rgba(34, 211, 187, 0.12), transparent 30rem),
-    #0c0d18;
-}
+html, body { background: var(--bg); color: var(--text); }
+
+/* Dark mode: status text written as fixed Tailwind shades (gains, losses, warnings) is lifted so it stays readable on
+   dark palette backgrounds. Chips that paint their own light background (any bg-* class) keep their colours. */
+[data-mode="dark"] :is(.text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-rose-500, .text-rose-600):not([class*="bg-"]) { color: #ff8f94; }
+[data-mode="dark"] :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-600, .text-green-700):not([class*="bg-"]) { color: #62d9a4; }
+[data-mode="dark"] :is(.text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-orange-600, .text-orange-700, .text-orange-800, .text-yellow-700):not([class*="bg-"]) { color: #f5bd5c; }
+[data-mode="dark"] .text-sky-800:not([class*="bg-"]) { color: #86cdf5; }
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 8% 4%, rgba(127, 112, 241, 0.17), transparent 26rem),
-    radial-gradient(circle at 92% 92%, rgba(72, 207, 190, 0.13), transparent 24rem),
-    #eeeafb;
-  color: var(--text-color);
+  background: var(--main-glow), var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
   font-family: "Avenir Next", "Segoe UI", sans-serif;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* Subtle micro-grain texture overlay for tactile depth (zero CPU cost, pointer-events none) */
@@ -67,50 +100,40 @@ body::before {
 
 @layer components {
   .bg-surface {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.60));
+    background: linear-gradient(145deg, color-mix(in oklab, var(--surface) 92%, transparent), color-mix(in oklab, var(--surface) 72%, transparent));
     border-color: var(--glass-border);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.75),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.2),
-      var(--glass-shadow);
+      inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
+      var(--shadow);
     backdrop-filter: blur(22px) saturate(125%);
     -webkit-backdrop-filter: blur(22px) saturate(125%);
   }
 
-  [data-theme="dark"] .bg-surface {
-    background: linear-gradient(145deg, rgba(28, 28, 44, 0.88), rgba(18, 18, 30, 0.85));
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.40);
+  [data-mode="dark"] .bg-surface {
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-      var(--glass-shadow);
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      var(--shadow);
   }
 
-  /* Liquid glass: tinted translucent body, colored glows, specular edge highlights, heavy saturated blur */
+  /* Sidebar: palette colour 1 as a vertical gradient, with a soft specular edge. Only --sb-* tokens. */
   .sb-glass {
     background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 30%, rgba(255, 255, 255, 0) 55%),
-      radial-gradient(circle at 12% 0%, var(--sb-glow-top), transparent 46%),
-      radial-gradient(circle at 92% 100%, var(--sb-glow-bottom), transparent 50%),
-      linear-gradient(165deg, var(--sb-glass-from), var(--sb-glass-to));
-    border: 1px solid rgba(255, 255, 255, 0.34);
+      linear-gradient(135deg, color-mix(in oklab, var(--sb-text) 10%, transparent) 0%, transparent 40%),
+      var(--sb-gradient);
+    color: var(--sb-text);
+    border: 1px solid var(--sb-divider);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
-      inset 1px 0 0 rgba(255, 255, 255, 0.2),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-      0 24px 60px rgba(52, 38, 142, 0.38);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
+      inset 0 1px 0 color-mix(in oklab, var(--sb-text) 22%, transparent),
+      0 24px 60px color-mix(in oklab, var(--sb-bg-end) 45%, transparent);
   }
 
   .sb-glass :is(a, button, input):focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.9);
+    outline: 2px solid var(--sb-text);
     outline-offset: -2px;
   }
 
   .bg-surface-muted {
-    background-color: rgba(238, 240, 248, 0.72);
+    background-color: color-mix(in oklab, var(--surface-2) 72%, transparent);
   }
 
   button, a, input, textarea, select {
@@ -118,7 +141,7 @@ body::before {
   }
 
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--accent-color) 28%, transparent);
+    outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
   }
 }
@@ -130,7 +153,7 @@ body::before {
   .anim-grow { transform-origin: left; animation: anim-grow .65s cubic-bezier(.22, .7, .3, 1) both; }
   .anim-fade { animation: anim-fade .5s both; }
   .anim-lift { transition: transform .25s cubic-bezier(.22, .7, .3, 1), box-shadow .25s; }
-  .anim-lift:hover { transform: translateY(-5px) rotateX(4deg) rotateZ(-.4deg); box-shadow: 0 4px 8px rgba(23, 20, 46, .12), 0 26px 52px rgba(23, 20, 46, .22); }
+  .anim-lift:hover { transform: translateY(-5px) rotateX(4deg) rotateZ(-.4deg); box-shadow: 0 4px 8px color-mix(in oklab, var(--text) 12%, transparent), 0 26px 52px color-mix(in oklab, var(--text) 22%, transparent); }
 }
 @keyframes anim-draw { to { stroke-dashoffset: 0; } }
 @keyframes anim-ring { from { stroke-dasharray: 0 1000; } }
@@ -628,7 +651,7 @@ body::before {
   left: 0.625em;
   width: 11.25em;
   height: 2.25em;
-  background: #181424;
+  background: #1c1c1e;
   border-radius: 0.625em;
   overflow: hidden;
   box-shadow: 0 0.25em 0.75em rgba(0, 0, 0, 0.3);
@@ -644,8 +667,8 @@ body::before {
   height: 100%;
   background: repeating-linear-gradient(
     -45deg,
-    #181424,
-    #181424 0.9em,
+    #1c1c1e,
+    #1c1c1e 0.9em,
     #f8fafc 0.9em,
     #f8fafc 1.8em
   );
@@ -668,8 +691,8 @@ body::before {
   width: 12.5em;
   height: 10em;
   border-radius: 1.5em;
-  background: linear-gradient(145deg, #7c3aed, #4f46e5);
-  box-shadow: 0 0.625em 1.75em -0.25em rgba(124, 58, 237, 0.45);
+  background: linear-gradient(145deg, var(--accent), color-mix(in oklab, var(--accent) 65%, var(--accent-2)));
+  box-shadow: 0 0.625em 1.75em -0.25em color-mix(in oklab, var(--accent) 45%, transparent);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -704,7 +727,7 @@ body::before {
 .film-hole {
   width: 0.5em;
   height: 0.75em;
-  background: #181424;
+  background: #1c1c1e;
   border-radius: 0.15em;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
 }
@@ -718,7 +741,7 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0.5em 1.25em rgba(0, 0, 0, 0.25), 0 0 1.25em rgba(168, 85, 247, 0.4);
+  box-shadow: 0 0.5em 1.25em rgba(0, 0, 0, 0.25), 0 0 1.25em color-mix(in oklab, var(--accent-2) 40%, transparent);
   transition: transform 0.45s var(--video-ease), box-shadow 0.45s var(--video-ease);
 }
 
@@ -728,8 +751,8 @@ body::before {
   margin-left: 0.35em;
   border-top: 0.9em solid transparent;
   border-bottom: 0.9em solid transparent;
-  border-left: 1.4em solid #7c3aed;
-  filter: drop-shadow(0 2px 4px rgba(124, 58, 237, 0.35));
+  border-left: 1.4em solid var(--accent);
+  filter: drop-shadow(0 2px 4px color-mix(in oklab, var(--accent) 35%, transparent));
   transition: transform 0.45s var(--video-ease), border-left-color 0.45s var(--video-ease);
 }
 
@@ -758,15 +781,15 @@ body::before {
   }
   .video-widget:hover .clapper-board {
     transform: translateY(-0.375em) rotateX(6deg);
-    box-shadow: 0 1.25em 2.5em -0.5em rgba(124, 58, 237, 0.6), 0 0 2em rgba(168, 85, 247, 0.4);
+    box-shadow: 0 1.25em 2.5em -0.5em color-mix(in oklab, var(--accent) 60%, transparent), 0 0 2em color-mix(in oklab, var(--accent-2) 40%, transparent);
   }
   .video-widget:hover .play-lens {
     transform: scale(1.12);
-    box-shadow: 0 0.75em 1.75em rgba(0, 0, 0, 0.3), 0 0 2em rgba(216, 180, 254, 0.9);
+    box-shadow: 0 0.75em 1.75em rgba(0, 0, 0, 0.3), 0 0 2em color-mix(in oklab, var(--accent-2) 90%, transparent);
   }
   .video-widget:hover .play-triangle {
     transform: scale(1.08) translateX(0.08em);
-    border-left-color: #6d28d9;
+    border-left-color: var(--accent-hover);
   }
   .video-widget:hover .film-holes--left {
     transform: translateY(-0.25em);
@@ -787,12 +810,12 @@ body::before {
 .video-widget__toggle:checked ~ .video-clapper .clapper-board,
 .video-widget--active .clapper-board {
   transform: translateY(-0.375em) rotateX(6deg);
-  box-shadow: 0 1.25em 2.5em -0.5em rgba(124, 58, 237, 0.65), 0 0 2.2em rgba(168, 85, 247, 0.5);
+  box-shadow: 0 1.25em 2.5em -0.5em color-mix(in oklab, var(--accent) 65%, transparent), 0 0 2.2em color-mix(in oklab, var(--accent-2) 50%, transparent);
 }
 .video-widget__toggle:checked ~ .video-clapper .play-lens,
 .video-widget--active .play-lens {
   transform: scale(1.15);
-  box-shadow: 0 0.75em 1.75em rgba(0, 0, 0, 0.3), 0 0 2.5em rgba(216, 180, 254, 1);
+  box-shadow: 0 0.75em 1.75em rgba(0, 0, 0, 0.3), 0 0 2.5em var(--accent-2);
 }
 
 /* Animated Zipper Archive Box Icon (Files > ZIP) */
@@ -1078,7 +1101,7 @@ body::before {
   position: absolute;
   bottom: -28px;
   font-style: italic;
-  color: var(--accent-color, #4f46e5);
+  color: var(--accent-text);
   font-size: 13px;
   font-weight: 600;
   opacity: 0.85;
@@ -1219,7 +1242,7 @@ body::before {
 
 /* Card variant presets */
 .wallet .card.stripe {
-  background: linear-gradient(135deg, #635bff, #4f46e5);
+  background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 60%, black));
 }
 
 .wallet .card.wise {
@@ -1438,20 +1461,20 @@ body::before {
   fill: #141720;
 }
 .wallet.wallet--dark .pocket-svg path:last-child {
-  stroke: #6366f1;
+  stroke: var(--accent-2);
 }
 .wallet.wallet--dark .balance-stars {
-  color: #818cf8;
+  color: var(--accent-2);
 }
 .wallet.wallet--dark .balance-real {
-  color: #c7d2fe;
+  color: color-mix(in oklab, var(--accent-2) 60%, white);
 }
 .wallet.wallet--dark .eye-icon {
-  stroke: #818cf8;
+  stroke: var(--accent-2);
 }
 .wallet.wallet--dark::after {
   content: "Hover for Credit Balance";
-  color: #818cf8;
+  color: var(--accent-2);
 }
 
 /* Cognac / Warm Whiskey Brown Leather (All Other Cards) */
@@ -1487,8 +1510,8 @@ body::before {
   transform: translateY(-4px);
 }
 .wallet-showcase-box--active {
-  border-color: var(--accent-color, #6366f1);
-  box-shadow: 0 0 25px rgba(99, 102, 241, 0.2);
+  border-color: var(--accent);
+  box-shadow: 0 0 25px color-mix(in oklab, var(--accent) 20%, transparent);
 }
 
 /* ============================================================
@@ -1559,7 +1582,7 @@ body::before {
 
 /* Card Themes for Flip Card */
 .flip-card-front.theme-mastercard {
-  background: linear-gradient(135deg, #1e1b2e 0%, #0f0d18 100%);
+  background: linear-gradient(135deg, #1f1f22 0%, #0f0f11 100%);
 }
 .flip-card-front.theme-visa {
   background: linear-gradient(135deg, #0f2042 0%, #081124 100%);

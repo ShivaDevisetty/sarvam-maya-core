@@ -29,7 +29,7 @@ export function HydrationWave({
   }
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-500">

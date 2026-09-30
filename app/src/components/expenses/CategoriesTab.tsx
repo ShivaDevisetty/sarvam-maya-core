@@ -28,18 +28,18 @@ export function CategoriesTab({ categories, summary, onChanged }: { categories: 
         <GroupCard key={group} group={group} rows={rows} overBudget={overBudget} adding={addingGroup === group} onAdd={() => setAddingGroup(group)} onCancelAdd={() => setAddingGroup(null)} editingId={editingId} onEdit={setEditingId} onChanged={onChanged} />
       ))}
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
         <h2 className="mb-3 text-sm font-semibold">New group</h2>
         <form onSubmit={async (e) => { e.preventDefault(); if (!newGroupName.trim()) return; await expensesApi.createCategory({ name: `${newGroupName.trim()} misc`, group: newGroupName.trim(), isIncome: false }); setNewGroupName(""); onChanged(); }} className="flex gap-2">
           <input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="Group name, e.g. Pets" className={inputClass} />
-          <button type="submit" className="flex shrink-0 items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"><Plus size={13} /> Create</button>
+          <button type="submit" className="flex shrink-0 items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><Plus size={13} /> Create</button>
         </form>
         <p className="mt-2 text-xs text-gray-500">A group is created by adding its first category. Rename that category afterwards if you like.</p>
       </div>
 
       <GroupCard group="Income" rows={income} overBudget={new Map()} adding={addingGroup === "Income"} onAdd={() => setAddingGroup("Income")} onCancelAdd={() => setAddingGroup(null)} editingId={editingId} onEdit={setEditingId} onChanged={onChanged} isIncome />
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
         <h2 className="mb-3 text-sm font-semibold">Icon library</h2>
         <div className="grid grid-cols-8 gap-2 sm:grid-cols-12">{ICON_KEYS.map((key) => <div key={key} className="flex h-9 flex-col items-center justify-center rounded-lg bg-surface-muted text-gray-500"><ExpenseIcon name={key} size={16} /></div>)}</div>
       </div>
@@ -70,7 +70,7 @@ function GroupCard({ group, rows, overBudget, adding, onAdd, onCancelAdd, editin
   }
 
   return (
-    <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+    <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-sm font-semibold">{group}</h2>
         <button onClick={onAdd} className="flex items-center gap-1 text-xs font-medium text-accent"><Plus size={13} /> Add</button>
@@ -90,7 +90,7 @@ function GroupCard({ group, rows, overBudget, adding, onAdd, onCancelAdd, editin
       {adding && (
         <form onSubmit={addCategory} className="mt-2 flex gap-2 border-t border-surface-muted pt-2.5">
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Category name" className={inputClass} autoFocus />
-          <button type="submit" className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90">Add</button>
+          <button type="submit" className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90">Add</button>
           <button type="button" onClick={onCancelAdd} className="shrink-0 rounded-lg px-2 py-1.5 text-xs text-gray-500">Cancel</button>
         </form>
       )}
@@ -107,8 +107,8 @@ function EditCategoryRow({ cat, onCancel, onSaved }: { cat: CategoryDto; onCance
     <div className="border-t border-surface-muted py-3 first:border-t-0">
       <input value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} mb-2`} />
       <div className="mb-2 flex flex-wrap gap-1.5">{PALETTE.map((hex) => <button key={hex} type="button" onClick={() => setColor(hex)} aria-label={hex} className={`h-5 w-5 rounded-md border-2 ${color === hex ? "border-gray-500" : "border-transparent"}`} style={{ background: hex }} />)}</div>
-      <div className="mb-2 grid max-h-28 grid-cols-8 gap-1 overflow-y-auto rounded-lg border border-surface-muted p-1.5 sm:grid-cols-10">{ICON_KEYS.map((key) => <button key={key} type="button" onClick={() => setIcon(key)} className={`flex h-7 items-center justify-center rounded-md ${icon === key ? "bg-accent text-white" : "text-gray-500 hover:bg-surface-muted"}`}><ExpenseIcon name={key} size={14} /></button>)}</div>
-      <div className="flex gap-2"><button onClick={async () => { await expensesApi.updateCategory(cat.id, { name, color, icon }); onSaved(); }} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90">Save</button><button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs text-gray-500">Cancel</button></div>
+      <div className="mb-2 grid max-h-28 grid-cols-8 gap-1 overflow-y-auto rounded-lg border border-surface-muted p-1.5 sm:grid-cols-10">{ICON_KEYS.map((key) => <button key={key} type="button" onClick={() => setIcon(key)} className={`flex h-7 items-center justify-center rounded-md ${icon === key ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}><ExpenseIcon name={key} size={14} /></button>)}</div>
+      <div className="flex gap-2"><button onClick={async () => { await expensesApi.updateCategory(cat.id, { name, color, icon }); onSaved(); }} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90">Save</button><button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs text-gray-500">Cancel</button></div>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { SectionView } from "@/components/banking/SectionView";
 export default function ContactsPage() {
   return (
     <MotionConfig reducedMotion="user">
-      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 bg-surface-muted p-5 sm:p-8">
+      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
         <div className="flex items-center gap-3">
           <IconChip icon="family" tint="peach" />
           <div>

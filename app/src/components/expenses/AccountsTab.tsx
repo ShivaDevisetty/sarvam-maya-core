@@ -17,10 +17,10 @@ export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; o
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Accounts</h2>
-          <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"><Plus size={13} /> Add account</button>
+          <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><Plus size={13} /> Add account</button>
         </div>
         <p className="mb-3 text-xs text-gray-500">Balances are computed entirely from your manual entries — nothing syncs with a bank.</p>
         {adding && <AccountForm onDone={() => { setAdding(false); onChanged(); }} onCancel={() => setAdding(false)} />}
@@ -43,7 +43,7 @@ export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; o
         )}
       </div>
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
         <h2 className="mb-2 text-sm font-semibold">Net position</h2>
         <p className="mb-3 text-xs text-gray-500">Totals below are opening balances only, grouped by currency, never converted or summed together. Live balances (including transactions) are computed automatically and shown on Overview.</p>
         <div className="flex flex-wrap gap-4">
@@ -109,7 +109,7 @@ function AccountForm({ account, onDone, onCancel }: { account?: AccountDto; onDo
 
       <p className="mb-1 text-xs text-gray-500">Icon</p>
       <div className="mb-3 grid max-h-32 grid-cols-8 gap-1.5 overflow-y-auto rounded-lg border border-surface-muted bg-surface p-2 sm:grid-cols-10">
-        {ICON_KEYS.map((key) => <button key={key} type="button" onClick={() => setIcon(key)} className={`flex h-8 items-center justify-center rounded-lg ${icon === key ? "bg-accent text-white" : "text-gray-500 hover:bg-surface-muted"}`}><ExpenseIcon name={key} size={16} /></button>)}
+        {ICON_KEYS.map((key) => <button key={key} type="button" onClick={() => setIcon(key)} className={`flex h-8 items-center justify-center rounded-lg ${icon === key ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}><ExpenseIcon name={key} size={16} /></button>)}
       </div>
 
       <label className="mb-3 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-surface-muted p-2.5 text-xs text-gray-500 hover:border-accent hover:text-accent">
@@ -119,7 +119,7 @@ function AccountForm({ account, onDone, onCancel }: { account?: AccountDto; onDo
 
       {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={save} disabled={saving || !name} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
+        <button onClick={save} disabled={saving || !name} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
         <button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-surface">Cancel</button>
       </div>
     </div>

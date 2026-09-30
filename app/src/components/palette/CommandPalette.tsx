@@ -30,6 +30,8 @@ import {
   X,
 } from "lucide-react";
 import { WORLDS } from "@/components/mood/registry";
+import { applyPalette } from "@/theme/applyPalette";
+import { DEFAULT_PALETTE } from "@/theme/palettes";
 
 interface CommandItem {
   id: string;
@@ -80,20 +82,12 @@ export function CommandPalette() {
     }
   }, [open]);
 
-  // Theme toggle helper
+  // Flip Light/Dark within the current colour palette and save it to this account (same as Settings > Appearance).
   const toggleTheme = () => {
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    const nextTheme = isDark ? "light" : "dark";
-    if (nextTheme === "dark") {
-      document.documentElement.setAttribute("data-theme", "dark");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-    }
-    try {
-      localStorage.setItem("theme", nextTheme);
-    } catch {
-      // ignore
-    }
+    const root = document.documentElement;
+    const nextTheme = root.dataset.mode === "dark" ? "light" : "dark";
+    applyPalette(root.dataset.palette ?? DEFAULT_PALETTE, nextTheme);
+    fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: nextTheme }) }).catch(() => undefined);
   };
 
   const commands = useMemo<CommandItem[]>(() => {
@@ -291,8 +285,8 @@ export function CommandPalette() {
                           onMouseEnter={() => setActiveIndex(itemIdx)}
                           className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
                             isCurrent
-                              ? "bg-accent text-white shadow-sm"
-                              : "text-gray-700 hover:bg-white/15 dark:text-gray-200"
+                              ? "bg-accent text-on-accent shadow-sm"
+                              : "text-gray-700 hover:bg-white/15 dark:text-fg"
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">

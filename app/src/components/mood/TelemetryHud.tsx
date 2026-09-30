@@ -48,12 +48,12 @@ export function TelemetryHud() {
   const isNominal = stats.status === "nominal";
 
   return (
-    <div className="relative font-mono text-[11px] text-[#F7F8F8]">
+    <div className="relative font-mono text-[11px] text-fg">
       {/* Compact Status Pill */}
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="group flex items-center gap-2.5 rounded-full border border-white/10 bg-[#0F1011]/85 px-3 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-xl transition hover:border-[#5E6AD2]/60 hover:bg-[#141516]/95"
+        className="group flex items-center gap-2.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-xl transition hover:border-accent/60 hover:bg-surface/95"
         title="Raspberry Pi 5 System Vitals (Raycast & Linear style)"
       >
         {/* Pulsing indicator */}
@@ -68,33 +68,33 @@ export function TelemetryHud() {
           />
         </span>
 
-        <span className="font-semibold tracking-tight text-[#D0D6E0]">
+        <span className="font-semibold tracking-tight text-fg">
           RPi 5
         </span>
 
-        <span className="flex items-center gap-1 text-[#8A8F98]">
-          <Cpu size={12} className="text-[#5E6AD2]" />
-          <span className="tabular-nums font-medium text-[#F7F8F8]">{stats.cpuLoad}%</span>
+        <span className="flex items-center gap-1 text-muted">
+          <Cpu size={12} className="text-accent" />
+          <span className="tabular-nums font-medium text-fg">{stats.cpuLoad}%</span>
         </span>
 
-        <span className="h-3 w-px bg-white/10" />
+        <span className="h-3 w-px bg-line" />
 
-        <span className="flex items-center gap-1 text-[#8A8F98]">
+        <span className="flex items-center gap-1 text-muted">
           <Thermometer size={12} className={stats.temperatureC > 65 ? "text-amber-400" : "text-emerald-400"} />
-          <span className="tabular-nums font-medium text-[#F7F8F8]">{stats.temperatureC}°C</span>
+          <span className="tabular-nums font-medium text-fg">{stats.temperatureC}°C</span>
         </span>
 
-        <span className="h-3 w-px bg-white/10" />
+        <span className="h-3 w-px bg-line" />
 
-        <span className="flex items-center gap-1 text-[#8A8F98]">
-          <Activity size={12} className="text-[#828FFF]" />
-          <span className="tabular-nums font-medium text-[#F7F8F8]">{stats.memPercent}% RAM</span>
+        <span className="flex items-center gap-1 text-muted">
+          <Activity size={12} className="text-accent2" />
+          <span className="tabular-nums font-medium text-fg">{stats.memPercent}% RAM</span>
         </span>
 
         {expanded ? (
-          <ChevronUp size={12} className="text-[#8A8F98] transition group-hover:text-white" />
+          <ChevronUp size={12} className="text-muted transition group-hover:text-fg" />
         ) : (
-          <ChevronDown size={12} className="text-[#8A8F98] transition group-hover:text-white" />
+          <ChevronDown size={12} className="text-muted transition group-hover:text-fg" />
         )}
       </button>
 
@@ -106,9 +106,9 @@ export function TelemetryHud() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute right-0 top-full mt-2 w-72 rounded-xl border border-[#23252A] bg-[#0F1011]/95 p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+            className="absolute right-0 top-full mt-2 w-72 rounded-xl border border-line bg-surface/95 p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#23252A] pb-2 text-xs">
+            <div className="flex items-center justify-between border-b border-line pb-2 text-xs">
               <span className="font-semibold text-white">System Telemetry</span>
               <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
                 Live · {stats.uptime} up
@@ -118,17 +118,17 @@ export function TelemetryHud() {
             <div className="mt-3 space-y-2.5">
               {/* CPU */}
               <div>
-                <div className="flex justify-between text-[#8A8F98]">
+                <div className="flex justify-between text-muted">
                   <span className="flex items-center gap-1.5">
-                    <Cpu size={12} className="text-[#5E6AD2]" /> CPU Load
+                    <Cpu size={12} className="text-accent" /> CPU Load
                   </span>
-                  <span className="font-medium text-[#F7F8F8] tabular-nums">
+                  <span className="font-medium text-fg tabular-nums">
                     {stats.cpuLoad}% ({stats.cpuCores} Cores)
                   </span>
                 </div>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
                   <div
-                    className="h-full bg-gradient-to-r from-[#5E6AD2] to-[#828FFF] transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-accent to-accent2 transition-all duration-500"
                     style={{ width: `${stats.cpuLoad}%` }}
                   />
                 </div>
@@ -136,15 +136,15 @@ export function TelemetryHud() {
 
               {/* Memory */}
               <div>
-                <div className="flex justify-between text-[#8A8F98]">
+                <div className="flex justify-between text-muted">
                   <span className="flex items-center gap-1.5">
-                    <HardDrive size={12} className="text-[#828FFF]" /> Memory
+                    <HardDrive size={12} className="text-accent2" /> Memory
                   </span>
-                  <span className="font-medium text-[#F7F8F8] tabular-nums">
+                  <span className="font-medium text-fg tabular-nums">
                     {stats.memUsedMb} / {stats.memTotalMb} MB
                   </span>
                 </div>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
                   <div
                     className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
                     style={{ width: `${stats.memPercent}%` }}
@@ -153,7 +153,7 @@ export function TelemetryHud() {
               </div>
 
               {/* Thermal & System info */}
-              <div className="flex items-center justify-between border-t border-[#23252A] pt-2 text-[10px] text-[#8A8F98]">
+              <div className="flex items-center justify-between border-t border-line pt-2 text-[10px] text-muted">
                 <span className="flex items-center gap-1">
                   <Thermometer size={11} /> SoC Temp: <b className="text-white">{stats.temperatureC}°C</b>
                 </span>

@@ -14,8 +14,8 @@ type StoredFile = { id: string; fileName: string; category: Shelf; sizeBytes: nu
 
 const SHELVES: { key: Shelf; label: string; description: string; color: string }[] = [
   { key: "PHOTO", label: "Photos", description: "Images and memories", color: "from-rose-500 to-orange-400" },
-  { key: "VIDEO", label: "Videos", description: "Clips and recordings", color: "from-violet-500 to-indigo-500" },
-  { key: "DOCUMENT", label: "Documents", description: "Every document type", color: "from-blue-500 to-indigo-500" },
+  { key: "VIDEO", label: "Videos", description: "Clips and recordings", color: "from-rose-500 to-pink-600" },
+  { key: "DOCUMENT", label: "Documents", description: "Every document type", color: "from-blue-500 to-sky-600" },
   { key: "ZIP", label: "ZIP", description: "Compressed archives", color: "from-emerald-400 to-teal-500" },
 ];
 
@@ -112,7 +112,7 @@ export default function FilesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-muted p-5 sm:p-8">
+    <div className="min-h-screen p-5 sm:p-8">
       <div className="mx-auto max-w-7xl">
         {/* Breadcrumb Navigation: Home > Files > Categories */}
         <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium text-gray-500">
@@ -167,7 +167,7 @@ export default function FilesPage() {
           </div>
           <button
             onClick={() => inputRef.current?.click()}
-            className="flex items-center justify-center gap-2 rounded-card bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-accent/20 hover:-translate-y-0.5"
+            className="flex items-center justify-center gap-2 rounded-card bg-accent px-4 py-2.5 text-sm font-medium text-on-accent shadow-lg shadow-accent/20 hover:-translate-y-0.5"
           >
             <Plus size={17} /> Add files
           </button>
@@ -208,7 +208,7 @@ export default function FilesPage() {
                 {storageStats.VIDEO.bytes > 0 && (
                   <div
                     style={{ width: `${(storageStats.VIDEO.bytes / storageStats.ALL.bytes) * 100}%` }}
-                    className="bg-[#af52de] transition-all"
+                    className="bg-rose-500 transition-all"
                     title={`Videos: ${formatBytes(storageStats.VIDEO.bytes)}`}
                   />
                 )}
@@ -221,25 +221,25 @@ export default function FilesPage() {
                 )}
               </>
             ) : (
-              <div className="w-full bg-gray-200 dark:bg-gray-800" />
+              <div className="w-full bg-gray-200 dark:bg-surface-muted" />
             )}
           </div>
 
           {/* Legend */}
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-600">
               <span className="h-2 w-2 rounded-full bg-[#007aff]" />
               Documents ({formatBytes(storageStats.DOCUMENT.bytes)})
             </span>
-            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-600">
               <span className="h-2 w-2 rounded-full bg-[#ff2d55]" />
               Photos ({formatBytes(storageStats.PHOTO.bytes)})
             </span>
-            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
-              <span className="h-2 w-2 rounded-full bg-[#af52de]" />
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-600">
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
               Videos ({formatBytes(storageStats.VIDEO.bytes)})
             </span>
-            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-300">
+            <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-600">
               <span className="h-2 w-2 rounded-full bg-[#30b0c7]" />
               ZIP Archives ({formatBytes(storageStats.ZIP.bytes)})
             </span>
@@ -261,8 +261,8 @@ export default function FilesPage() {
                 onClick={() => setShelf(item.key)}
                 className={`group relative rounded-[24px] border p-5 text-left transition ${
                   isSelected
-                    ? "border-accent bg-white/80 shadow-lg dark:bg-white/10"
-                    : "border-white/70 bg-white/45 hover:bg-white/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+                    ? "border-accent bg-glass/80 shadow-lg dark:bg-white/10"
+                    : "border-glass/70 bg-glass/45 hover:bg-glass/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
                 }`}
               >
                 <div className={`absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${item.color} opacity-20 blur-xl transition group-hover:scale-125`} />
@@ -273,7 +273,7 @@ export default function FilesPage() {
                     {isVideo && <VideoIcon iconOnly size="xs" checked={isSelected} />}
                     {isZip && <ZipIcon iconOnly size="xs" checked={isSelected} />}
                   </div>
-                  <span className="text-2xl font-bold text-gray-800 dark:text-gray-100">{counts[item.key] || 0}</span>
+                  <span className="text-2xl font-bold text-gray-800 dark:text-fg">{counts[item.key] || 0}</span>
                 </div>
                 <p className="relative mt-5 font-semibold">{item.label}</p>
                 <p className="relative mt-1 text-xs text-gray-500">{item.description}</p>
@@ -284,7 +284,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive 3D Folder Showcase when Documents shelf is active */}
         {shelf === "DOCUMENT" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
             <FolderIcon
               title="Documents"
               count={`${counts["DOCUMENT"] || 0} ${counts["DOCUMENT"] === 1 ? "item" : "items"}`}
@@ -298,7 +298,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive Sunset Mountains Showcase when Photos shelf is active */}
         {shelf === "PHOTO" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
             <PhotoIcon
               title="Photos"
               count={`${counts["PHOTO"] || 0} ${counts["PHOTO"] === 1 ? "item" : "items"}`}
@@ -312,7 +312,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive Cinema Clapperboard Showcase when Videos shelf is active */}
         {shelf === "VIDEO" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
             <VideoIcon
               title="Videos"
               count={`${counts["VIDEO"] || 0} ${counts["VIDEO"] === 1 ? "item" : "items"}`}
@@ -326,7 +326,7 @@ export default function FilesPage() {
 
         {/* Featured Interactive Zipper Archive Box Showcase when ZIP shelf is active */}
         {shelf === "ZIP" && (
-          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-glass/70 bg-glass/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
             <ZipIcon
               title="Compressed Archives"
               count={`${counts["ZIP"] || 0} ${counts["ZIP"] === 1 ? "archive" : "archives"}`}
@@ -346,7 +346,7 @@ export default function FilesPage() {
           onDrop={handleDrop}
           onClick={() => inputRef.current?.click()}
           className={`mb-6 cursor-pointer rounded-[26px] border border-dashed p-7 text-center transition ${
-            dragging ? "border-accent bg-accent/10" : "border-accent/35 bg-white/35 hover:bg-white/55 dark:bg-white/5 dark:hover:bg-white/10"
+            dragging ? "border-accent bg-accent/10" : "border-accent/35 bg-glass/35 hover:bg-glass/55 dark:bg-white/5 dark:hover:bg-white/10"
           }`}
         >
           <input ref={inputRef} type="file" multiple className="hidden" onChange={handleInput} />
@@ -360,8 +360,8 @@ export default function FilesPage() {
         {message && <p className="mb-4 flex items-center gap-2 text-sm text-accent"><Check size={16} />{message}</p>}
 
         {/* File List Section */}
-        <section className="overflow-hidden rounded-[26px] border border-white/75 bg-white/50 shadow-[0_18px_50px_rgba(72,69,135,0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
-          <div className="flex flex-col justify-between gap-3 border-b border-white/70 p-4 sm:flex-row sm:items-center dark:border-white/10">
+        <section className="overflow-hidden rounded-[26px] border border-glass/75 bg-glass/50 shadow-[0_18px_50px_color-mix(in_oklab,var(--text)_8%,transparent)] backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="flex flex-col justify-between gap-3 border-b border-glass/70 p-4 sm:flex-row sm:items-center dark:border-white/10">
             <div className="flex items-center gap-3">
               {shelf === "DOCUMENT" && (
                 <div className="flex h-9 w-9 items-center justify-center">
@@ -388,7 +388,7 @@ export default function FilesPage() {
                 <p className="mt-1 text-xs text-gray-500">{visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}</p>
               </div>
             </div>
-            <label className="flex items-center gap-2 rounded-xl bg-white/65 px-3 py-2 text-sm dark:bg-white/10">
+            <label className="flex items-center gap-2 rounded-xl bg-glass/65 px-3 py-2 text-sm dark:bg-white/10">
               <Search size={16} className="text-gray-400" />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search files" className="w-full bg-transparent outline-none sm:w-48" />
             </label>
@@ -442,7 +442,7 @@ function FileRow({ file, onDelete }: { file: StoredFile; onDelete: (id: string) 
   const isZip = file.category === "ZIP";
 
   return (
-    <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="group flex items-center gap-3 p-4 hover:bg-white/45 sm:gap-4 dark:hover:bg-white/5">
+    <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="group flex items-center gap-3 p-4 hover:bg-glass/45 sm:gap-4 dark:hover:bg-white/5">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-accent">
         {isImage && <PhotoIcon iconOnly size="xs" />}
         {isDoc && <FolderIcon iconOnly size="xs" />}

@@ -146,7 +146,7 @@ export function FlipCreditCard({
   const availableCredit = limit > 0 ? limit - balance : null;
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] transition hover:shadow-lg">
+    <div className="flex flex-col gap-4 rounded-2xl border border-surface-muted bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-lg">
       {/* Header bar: Title, Subtitle, and Action Buttons (Edit, Docs, Delete) */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

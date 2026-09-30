@@ -120,7 +120,7 @@ function LineChart({ cell }: { cell: ChartCell }) {
   return (
     <div className="w-full">
       <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-[720px]" role="img" aria-label="Trend">
-        <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={filled?.color ?? "#6d4df0"} stopOpacity=".25" /><stop offset="1" stopColor={filled?.color ?? "#6d4df0"} stopOpacity="0" /></linearGradient></defs>
+        <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={filled?.color ?? "var(--accent)"} stopOpacity=".25" /><stop offset="1" stopColor={filled?.color ?? "var(--accent)"} stopOpacity="0" /></linearGradient></defs>
         {[0, 0.5, 1].map((f) => <line key={f} x1={padL} x2={W - padR} y1={top + f * (H - top - bottom)} y2={top + f * (H - top - bottom)} stroke="currentColor" opacity={0.1} />)}
         {filled && trend.labels.length > 1 && <path className="anim-fade" d={`${path(filled.values)} L ${x(trend.labels.length - 1)} ${H - bottom} L ${x(0)} ${H - bottom} Z`} fill={`url(#${gradientId})`} />}
         {trend.series.map((s) => (
@@ -208,7 +208,7 @@ export function StyleChartCard({ title, cells, style, onStyleChange }: { title: 
   const Chart = RENDERERS[style];
   const styleLabel = CHART_STYLES.find(([id]) => id === style)?.[1];
   return (
-    <section className="rounded-card border border-surface-muted bg-surface p-5 shadow-[0_16px_40px_rgba(86,76,150,0.10)] sm:p-7">
+    <section className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)] sm:p-7">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">{title}</h2>
         <label htmlFor={selectId} className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">

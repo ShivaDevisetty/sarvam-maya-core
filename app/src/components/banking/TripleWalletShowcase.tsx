@@ -130,7 +130,7 @@ export function TripleWalletShowcase({
 
   return (
     <div
-      className={`rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl shadow-[0_16px_40px_rgba(86,76,150,0.10)] transition ${className}`}
+      className={`rounded-card border border-surface-muted bg-surface/60 p-6 backdrop-blur-xl shadow-[var(--shadow)] transition ${className}`}
     >
       {/* Header bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-surface-muted pb-4">
@@ -152,7 +152,7 @@ export function TripleWalletShowcase({
             <button
               onClick={() => onSelectTab("cards")}
               className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                activeTab === "cards" ? "bg-indigo-600 text-white" : "text-gray-500 hover:bg-surface-muted"
+                activeTab === "cards" ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"
               }`}
             >
               Credit ({creditCards.length})
@@ -238,7 +238,7 @@ export function TripleWalletShowcase({
           <button
             type="button"
             onClick={() => onSelectTab?.("cashflow")}
-            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-300"
+            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-600"
           >
             <span>Transfer / Cashflow</span>
           </button>
@@ -246,7 +246,7 @@ export function TripleWalletShowcase({
           <button
             type="button"
             onClick={() => onSelectTab?.("documents")}
-            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-300"
+            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-600"
           >
             <span>Statements</span>
           </button>
@@ -254,7 +254,7 @@ export function TripleWalletShowcase({
           <button
             type="button"
             onClick={() => onAddCard?.("cards")}
-            className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 font-semibold text-white shadow-sm transition hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 font-semibold text-on-accent shadow-sm transition hover:opacity-90"
           >
             <span>+ Add New Card</span>
           </button>
