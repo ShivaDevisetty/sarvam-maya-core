@@ -1,8 +1,10 @@
 "use client";
 
 import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Archive, ArrowDownToLine, Check, FileText, FolderOpen, Image, PlaySquare, Plus, Search, Trash2, Upload } from "lucide-react";
+import { FolderIcon } from "@/components/files/FolderIcon";
 
 type Shelf = "ALL" | "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP";
 type StoredFile = { id: string; fileName: string; category: Shelf; sizeBytes: number; mimeType: string; createdAt: string };
@@ -10,7 +12,7 @@ type StoredFile = { id: string; fileName: string; category: Shelf; sizeBytes: nu
 const SHELVES: { key: Shelf; label: string; description: string; icon: typeof Image; color: string }[] = [
   { key: "PHOTO", label: "Photos", description: "Images and memories", icon: Image, color: "from-rose-400 to-orange-300" },
   { key: "VIDEO", label: "Videos", description: "Clips and recordings", icon: PlaySquare, color: "from-violet-400 to-indigo-400" },
-  { key: "DOCUMENT", label: "Documents", description: "Every document type", icon: FileText, color: "from-cyan-400 to-blue-400" },
+  { key: "DOCUMENT", label: "Documents", description: "Every document type", icon: FileText, color: "from-amber-400 to-yellow-400" },
   { key: "ZIP", label: "ZIP", description: "Compressed archives", icon: Archive, color: "from-amber-400 to-yellow-300" },
 ];
 
@@ -63,17 +65,199 @@ export default function FilesPage() {
   const visibleFiles = useMemo(() => files.filter((file) => (shelf === "ALL" || file.category === shelf) && file.fileName.toLowerCase().includes(query.toLowerCase())), [files, query, shelf]);
   const counts = Object.fromEntries(SHELVES.map((item) => [item.key, files.filter((file) => file.category === item.key).length]));
 
-  return <div className="min-h-screen bg-surface-muted p-5 sm:p-8"><div className="mx-auto max-w-7xl">
-    <header className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end"><div><p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-accent">The Cabinet</p><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Files</h1><p className="mt-2 max-w-xl text-sm text-gray-500">A private four-shelf cabinet for everything you want to keep close.</p></div><button onClick={() => inputRef.current?.click()} className="flex items-center justify-center gap-2 rounded-card bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-accent/20 hover:-translate-y-0.5"><Plus size={17} /> Add files</button></header>
+  return (
+    <div className="min-h-screen bg-surface-muted p-5 sm:p-8">
+      <div className="mx-auto max-w-7xl">
+        {/* Breadcrumb Navigation: Home > Files > Documents */}
+        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-medium text-gray-500">
+          <Link href="/" className="transition hover:text-accent">Home</Link>
+          <span className="text-gray-400">/</span>
+          <button
+            type="button"
+            onClick={() => setShelf("ALL")}
+            className={`transition hover:text-accent ${shelf === "ALL" ? "font-semibold text-accent" : ""}`}
+          >
+            Files
+          </button>
+          {shelf !== "ALL" && (
+            <>
+              <span className="text-gray-400">/</span>
+              <span className="font-semibold text-accent">
+                {SHELVES.find((s) => s.key === shelf)?.label}
+              </span>
+            </>
+          )}
+        </nav>
 
-    <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{SHELVES.map((item) => { const Icon = item.icon; return <button key={item.key} onClick={() => setShelf(item.key)} className={`group relative overflow-hidden rounded-[24px] border p-5 text-left transition ${shelf === item.key ? "border-accent bg-white/80 shadow-lg" : "border-white/70 bg-white/45 hover:bg-white/70"}`}><div className={`absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${item.color} opacity-20 blur-xl transition group-hover:scale-125`} /><div className="relative flex items-start justify-between"><span className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${item.color} text-white shadow-md`}><Icon size={20} /></span><span className="text-2xl font-bold text-gray-800">{counts[item.key] || 0}</span></div><p className="relative mt-5 font-semibold">{item.label}</p><p className="relative mt-1 text-xs text-gray-500">{item.description}</p></button>; })}</div>
+        <header className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+          <div>
+            <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-accent">The Cabinet</p>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Files</h1>
+            <p className="mt-2 max-w-xl text-sm text-gray-500">A private four-shelf cabinet for everything you want to keep close.</p>
+          </div>
+          <button
+            onClick={() => inputRef.current?.click()}
+            className="flex items-center justify-center gap-2 rounded-card bg-accent px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-accent/20 hover:-translate-y-0.5"
+          >
+            <Plus size={17} /> Add files
+          </button>
+        </header>
 
-    <div onDragEnter={(event) => { event.preventDefault(); setDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={() => setDragging(false)} onDrop={handleDrop} onClick={() => inputRef.current?.click()} className={`mb-6 cursor-pointer rounded-[26px] border border-dashed p-7 text-center transition ${dragging ? "border-accent bg-accent/10" : "border-accent/35 bg-white/35 hover:bg-white/55"}`}><input ref={inputRef} type="file" multiple className="hidden" onChange={handleInput} /><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent"><Upload size={21} /></div><p className="mt-3 text-sm font-semibold">{uploading ? "Placing files in your cabinet..." : "Drop files here, or click to browse"}</p><p className="mt-1 text-xs text-gray-500">Photos, videos, documents, and ZIP archives up to 100 MB each</p></div>
+        {/* Four Shelf Selector Cards */}
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {SHELVES.map((item) => {
+            const Icon = item.icon;
+            const isDoc = item.key === "DOCUMENT";
+            const isSelected = shelf === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setShelf(item.key)}
+                className={`group relative overflow-hidden rounded-[24px] border p-5 text-left transition ${
+                  isSelected
+                    ? "border-accent bg-white/80 shadow-lg dark:bg-white/10"
+                    : "border-white/70 bg-white/45 hover:bg-white/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+                }`}
+              >
+                <div className={`absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${item.color} opacity-20 blur-xl transition group-hover:scale-125`} />
+                <div className="relative flex items-start justify-between">
+                  {isDoc ? (
+                    <div className="flex h-11 w-11 items-center justify-center">
+                      <FolderIcon
+                        iconOnly
+                        size="xs"
+                        checked={isSelected}
+                      />
+                    </div>
+                  ) : (
+                    <span className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${item.color} text-white shadow-md`}>
+                      <Icon size={20} />
+                    </span>
+                  )}
+                  <span className="text-2xl font-bold text-gray-800 dark:text-gray-100">{counts[item.key] || 0}</span>
+                </div>
+                <p className="relative mt-5 font-semibold">{item.label}</p>
+                <p className="relative mt-1 text-xs text-gray-500">{item.description}</p>
+              </button>
+            );
+          })}
+        </div>
 
-    {message && <p className="mb-4 flex items-center gap-2 text-sm text-accent"><Check size={16} />{message}</p>}
-    <section className="overflow-hidden rounded-[26px] border border-white/75 bg-white/50 shadow-[0_18px_50px_rgba(72,69,135,0.08)] backdrop-blur-xl"><div className="flex flex-col justify-between gap-3 border-b border-white/70 p-4 sm:flex-row sm:items-center"><div><h2 className="font-semibold">{shelf === "ALL" ? "Everything" : SHELVES.find((item) => item.key === shelf)?.label}</h2><p className="mt-1 text-xs text-gray-500">{visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}</p></div><label className="flex items-center gap-2 rounded-xl bg-white/65 px-3 py-2 text-sm"><Search size={16} className="text-gray-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search files" className="w-full bg-transparent outline-none sm:w-48" /></label></div><div className="divide-y divide-white/70">{visibleFiles.length === 0 ? <div className="p-12 text-center"><FolderOpen className="mx-auto mb-3 text-accent" size={30} /><p className="text-sm font-medium">This shelf is empty</p><p className="mt-1 text-xs text-gray-500">Add a file and it will land here automatically.</p></div> : visibleFiles.map((file) => <FileRow key={file.id} file={file} onDelete={deleteFile} />)}</div></section>
-  </div></div>;
+        {/* Featured Interactive 3D Folder Showcase when Documents shelf is active */}
+        {shelf === "DOCUMENT" && (
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+            <FolderIcon
+              title="Documents"
+              count={`${counts["DOCUMENT"] || 0} ${counts["DOCUMENT"] === 1 ? "item" : "items"}`}
+              size="lg"
+              checked={true}
+            />
+            <p className="mt-4 text-xs text-gray-400">
+              Interactive 3D folder: hover or click to expand papers
+            </p>
+          </div>
+        )}
+
+        {/* Drag and Drop Zone */}
+        <div
+          onDragEnter={(event) => { event.preventDefault(); setDragging(true); }}
+          onDragOver={(event) => event.preventDefault()}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+          onClick={() => inputRef.current?.click()}
+          className={`mb-6 cursor-pointer rounded-[26px] border border-dashed p-7 text-center transition ${
+            dragging ? "border-accent bg-accent/10" : "border-accent/35 bg-white/35 hover:bg-white/55 dark:bg-white/5 dark:hover:bg-white/10"
+          }`}
+        >
+          <input ref={inputRef} type="file" multiple className="hidden" onChange={handleInput} />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+            <Upload size={21} />
+          </div>
+          <p className="mt-3 text-sm font-semibold">{uploading ? "Placing files in your cabinet..." : "Drop files here, or click to browse"}</p>
+          <p className="mt-1 text-xs text-gray-500">Photos, videos, documents, and ZIP archives up to 100 MB each</p>
+        </div>
+
+        {message && <p className="mb-4 flex items-center gap-2 text-sm text-accent"><Check size={16} />{message}</p>}
+
+        {/* File List Section */}
+        <section className="overflow-hidden rounded-[26px] border border-white/75 bg-white/50 shadow-[0_18px_50px_rgba(72,69,135,0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+          <div className="flex flex-col justify-between gap-3 border-b border-white/70 p-4 sm:flex-row sm:items-center dark:border-white/10">
+            <div className="flex items-center gap-3">
+              {shelf === "DOCUMENT" && (
+                <div className="flex h-9 w-9 items-center justify-center">
+                  <FolderIcon iconOnly size="xs" checked />
+                </div>
+              )}
+              <div>
+                <h2 className="font-semibold">{shelf === "ALL" ? "Everything" : SHELVES.find((item) => item.key === shelf)?.label}</h2>
+                <p className="mt-1 text-xs text-gray-500">{visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}</p>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 rounded-xl bg-white/65 px-3 py-2 text-sm dark:bg-white/10">
+              <Search size={16} className="text-gray-400" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search files" className="w-full bg-transparent outline-none sm:w-48" />
+            </label>
+          </div>
+
+          <div className="divide-y divide-white/70 dark:divide-white/10">
+            {visibleFiles.length === 0 ? (
+              <div className="p-12 text-center flex flex-col items-center">
+                {shelf === "DOCUMENT" ? (
+                  <div className="py-2">
+                    <FolderIcon title="Documents" count={0} size="md" />
+                    <p className="mt-4 text-xs text-gray-500">Add a document above to place it on this shelf.</p>
+                  </div>
+                ) : (
+                  <>
+                    <FolderOpen className="mx-auto mb-3 text-accent" size={30} />
+                    <p className="text-sm font-medium">This shelf is empty</p>
+                    <p className="mt-1 text-xs text-gray-500">Add a file and it will land here automatically.</p>
+                  </>
+                )}
+              </div>
+            ) : (
+              visibleFiles.map((file) => <FileRow key={file.id} file={file} onDelete={deleteFile} />)
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
 }
 
-function FileRow({ file, onDelete }: { file: StoredFile; onDelete: (id: string) => void }) { const isImage = file.category === "PHOTO"; const Icon = file.category === "PHOTO" ? Image : file.category === "VIDEO" ? PlaySquare : file.category === "ZIP" ? Archive : FileText; return <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="group flex items-center gap-3 p-4 hover:bg-white/45 sm:gap-4"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-accent">{isImage ? <Image size={18} /> : <Icon size={18} />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{file.fileName}</p><p className="mt-1 text-xs text-gray-500">{formatBytes(file.sizeBytes)} · {new Date(file.createdAt).toLocaleDateString()}</p></div><a href={`/api/files/${file.id}`} download aria-label={`Download ${file.fileName}`} className="rounded-xl p-2 text-gray-400 hover:bg-surface-muted hover:text-accent"><ArrowDownToLine size={17} /></a><button aria-label={`Delete ${file.fileName}`} onClick={() => onDelete(file.id)} className="rounded-xl p-2 text-gray-300 hover:bg-red-50 hover:text-red-700"><Trash2 size={17} /></button></motion.div>; }
-function formatBytes(bytes: number) { if (bytes < 1024) return `${bytes} B`; if (bytes < 1048576) return `${Math.round(bytes / 1024)} KB`; return `${(bytes / 1048576).toFixed(1)} MB`; }
+function FileRow({ file, onDelete }: { file: StoredFile; onDelete: (id: string) => void }) {
+  const isImage = file.category === "PHOTO";
+  const isDoc = file.category === "DOCUMENT";
+  const Icon = file.category === "PHOTO" ? Image : file.category === "VIDEO" ? PlaySquare : file.category === "ZIP" ? Archive : FileText;
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="group flex items-center gap-3 p-4 hover:bg-white/45 sm:gap-4 dark:hover:bg-white/5">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-accent">
+        {isImage ? (
+          <Image size={18} />
+        ) : isDoc ? (
+          <FolderIcon iconOnly size="xs" />
+        ) : (
+          <Icon size={18} />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{file.fileName}</p>
+        <p className="mt-1 text-xs text-gray-500">{formatBytes(file.sizeBytes)} · {new Date(file.createdAt).toLocaleDateString()}</p>
+      </div>
+      <a href={`/api/files/${file.id}`} download aria-label={`Download ${file.fileName}`} className="rounded-xl p-2 text-gray-400 hover:bg-surface-muted hover:text-accent">
+        <ArrowDownToLine size={17} />
+      </a>
+      <button aria-label={`Delete ${file.fileName}`} onClick={() => onDelete(file.id)} className="rounded-xl p-2 text-gray-300 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40">
+        <Trash2 size={17} />
+      </button>
+    </motion.div>
+  );
+}
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
