@@ -2,9 +2,10 @@
 
 import { ChangeEvent, DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Archive, ArrowDownToLine, Check, FileText, FolderOpen, Image, PlaySquare, Plus, Search, Trash2, Upload } from "lucide-react";
+import { motion } from "framer-motion";
 import { FolderIcon } from "@/components/files/FolderIcon";
+import { PhotoIcon } from "@/components/files/PhotoIcon";
 
 type Shelf = "ALL" | "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP";
 type StoredFile = { id: string; fileName: string; category: Shelf; sizeBytes: number; mimeType: string; createdAt: string };
@@ -39,6 +40,8 @@ export default function FilesPage() {
         setShelf(shelfParam as Shelf);
       } else if (window.location.hash.toLowerCase().includes("doc")) {
         setShelf("DOCUMENT");
+      } else if (window.location.hash.toLowerCase().includes("photo")) {
+        setShelf("PHOTO");
       }
     }
   }, []);
@@ -79,7 +82,7 @@ export default function FilesPage() {
   return (
     <div className="min-h-screen bg-surface-muted p-5 sm:p-8">
       <div className="mx-auto max-w-7xl">
-        {/* Breadcrumb Navigation: Home > Files > Documents */}
+        {/* Breadcrumb Navigation: Home > Files > Photos / Documents */}
         <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-medium text-gray-500">
           <Link href="/" className="transition hover:text-accent">Home</Link>
           <span className="text-gray-400">/</span>
@@ -93,12 +96,20 @@ export default function FilesPage() {
           <span className="text-gray-400">/</span>
           <button
             type="button"
+            onClick={() => setShelf("PHOTO")}
+            className={`transition hover:text-accent ${shelf === "PHOTO" ? "font-semibold text-accent" : ""}`}
+          >
+            Photos
+          </button>
+          <span className="text-gray-400">/</span>
+          <button
+            type="button"
             onClick={() => setShelf("DOCUMENT")}
             className={`transition hover:text-accent ${shelf === "DOCUMENT" ? "font-semibold text-accent" : ""}`}
           >
             Documents
           </button>
-          {shelf !== "ALL" && shelf !== "DOCUMENT" && (
+          {shelf !== "ALL" && shelf !== "DOCUMENT" && shelf !== "PHOTO" && (
             <>
               <span className="text-gray-400">/</span>
               <span className="font-semibold text-accent">
@@ -127,6 +138,7 @@ export default function FilesPage() {
           {SHELVES.map((item) => {
             const Icon = item.icon;
             const isDoc = item.key === "DOCUMENT";
+            const isPhoto = item.key === "PHOTO";
             const isSelected = shelf === item.key;
             return (
               <button
@@ -144,6 +156,14 @@ export default function FilesPage() {
                   {isDoc ? (
                     <div className="flex h-12 w-12 items-center justify-center">
                       <FolderIcon
+                        iconOnly
+                        size="xs"
+                        checked={isSelected}
+                      />
+                    </div>
+                  ) : isPhoto ? (
+                    <div className="flex h-12 w-12 items-center justify-center">
+                      <PhotoIcon
                         iconOnly
                         size="xs"
                         checked={isSelected}
@@ -173,6 +193,20 @@ export default function FilesPage() {
             />
             <p className="mt-4 text-xs text-gray-400">
               Interactive 3D folder: hover or click to expand papers
+            </p>
+          </div>
+        )}
+
+        {/* Featured Interactive Sunset Mountains Showcase when Photos shelf is active */}
+        {shelf === "PHOTO" && (
+          <div className="mb-6 flex flex-col items-center justify-center rounded-[26px] border border-white/70 bg-white/40 p-8 text-center backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
+            <PhotoIcon
+              title="Photos"
+              count={`${counts["PHOTO"] || 0} ${counts["PHOTO"] === 1 ? "item" : "items"}`}
+              size="lg"
+            />
+            <p className="mt-4 text-xs text-gray-400">
+              Interactive sunset landscape: hover to see parallax mountains & glowing sun rings
             </p>
           </div>
         )}
@@ -207,6 +241,11 @@ export default function FilesPage() {
                   <FolderIcon iconOnly size="xs" checked />
                 </div>
               )}
+              {shelf === "PHOTO" && (
+                <div className="flex h-9 w-9 items-center justify-center">
+                  <PhotoIcon iconOnly size="xs" checked />
+                </div>
+              )}
               <div>
                 <h2 className="font-semibold">{shelf === "ALL" ? "Everything" : SHELVES.find((item) => item.key === shelf)?.label}</h2>
                 <p className="mt-1 text-xs text-gray-500">{visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}</p>
@@ -225,6 +264,11 @@ export default function FilesPage() {
                   <div className="py-2">
                     <FolderIcon title="Documents" count={0} size="md" />
                     <p className="mt-4 text-xs text-gray-500">Add a document above to place it on this shelf.</p>
+                  </div>
+                ) : shelf === "PHOTO" ? (
+                  <div className="py-2">
+                    <PhotoIcon title="Photos" count={0} size="md" />
+                    <p className="mt-4 text-xs text-gray-500">Drop pictures above to build your private photo album.</p>
                   </div>
                 ) : (
                   <>
@@ -253,7 +297,7 @@ function FileRow({ file, onDelete }: { file: StoredFile; onDelete: (id: string) 
     <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="group flex items-center gap-3 p-4 hover:bg-white/45 sm:gap-4 dark:hover:bg-white/5">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-accent">
         {isImage ? (
-          <Image size={18} />
+          <PhotoIcon iconOnly size="xs" />
         ) : isDoc ? (
           <FolderIcon iconOnly size="xs" />
         ) : (

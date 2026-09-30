@@ -374,3 +374,211 @@ body::before {
   }
 }
 
+/* Animated Sunset Mountains Photo Icon (Files > Photos) */
+.photo-widget {
+  --photo-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --photo-ink: #2a2520;
+  --photo-ink-soft: #7c736a;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  font-size: 16px;
+  perspective: 600px;
+}
+
+[data-theme="dark"] .photo-widget {
+  --photo-ink: #f3f4f6;
+  --photo-ink-soft: #9ca3af;
+}
+
+.photo-widget__toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photo-widget .center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.photo-widget .design {
+  height: 12.5em; /* 200px */
+  width: 12.5em;
+  border-radius: 2.5em; /* 40px */
+  background: rgb(255, 11, 0);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 11, 0, 1) 13%,
+    rgba(255, 158, 0, 1) 100%
+  );
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0.625em 1.75em -0.25em rgba(255, 60, 0, 0.35);
+  transition: transform 0.45s var(--photo-ease), box-shadow 0.45s var(--photo-ease);
+}
+
+.photo-widget .color-border {
+  border-radius: 50%;
+  background-color: #ffffff20;
+  box-shadow: 0px 0px 0.625em 0.125em rgba(0, 0, 0, 0.1);
+  transition: transform 0.5s var(--photo-ease), background-color 0.5s var(--photo-ease);
+}
+
+.photo-widget .circle-1 {
+  height: 13.75em; /* 220px */
+  width: 13.75em;
+  position: absolute;
+  right: -3.125em; /* -50px */
+  top: -3.125em;
+  transition: transform 0.5s var(--photo-ease);
+}
+
+.photo-widget .circle-2 {
+  height: 11.25em; /* 180px */
+  width: 11.25em;
+}
+
+.photo-widget .circle-3 {
+  height: 8.75em; /* 140px */
+  width: 8.75em;
+}
+
+.photo-widget .circle-4 {
+  height: 6.5625em; /* 105px */
+  width: 6.5625em;
+}
+
+.photo-widget .circle-5 {
+  height: 4.375em; /* 70px */
+  width: 4.375em;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 0 1.25em rgba(255, 255, 255, 0.8);
+  transition: transform 0.5s var(--photo-ease), box-shadow 0.5s var(--photo-ease);
+}
+
+.photo-widget .shape {
+  height: 12.5em; /* 200px */
+  width: 12.5em;
+  background-color: #484848;
+  transform: rotate(45deg);
+  position: absolute;
+  transition: transform 0.45s var(--photo-ease), background-color 0.45s var(--photo-ease);
+}
+
+.photo-widget .shadow {
+  box-shadow: 0px 0px 1.25em 0px rgba(0, 0, 0, 0.75);
+}
+
+.photo-widget .mountain-1 {
+  z-index: 1;
+  bottom: -6.25em; /* -100px */
+  left: -6.25em;
+}
+
+.photo-widget .mountain-2 {
+  bottom: -6.875em; /* -110px */
+  left: -1.875em; /* -30px */
+  background-color: #3b3b3b;
+}
+
+.photo-widget .mountain-3 {
+  z-index: 2;
+  bottom: -9.375em; /* -150px */
+  left: 5.625em; /* 90px */
+}
+
+.photo-widget__meta {
+  display: block;
+  margin-top: 1.1em;
+  text-align: center;
+}
+.photo-widget__title {
+  display: block;
+  font-weight: 700;
+  font-size: 1.05em;
+  letter-spacing: -0.01em;
+  color: var(--photo-ink);
+}
+.photo-widget__count {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 0.85em;
+  color: var(--photo-ink-soft);
+}
+
+/* Hover & Interactive Lifelike Animations */
+@media (hover: hover) {
+  .photo-widget:hover .design {
+    transform: translateY(-0.375em) rotateX(6deg) scale(1.02);
+    box-shadow: 0 1.25em 2.5em -0.5em rgba(255, 60, 0, 0.5), 0 0 1.5em rgba(255, 160, 0, 0.3);
+  }
+  .photo-widget:hover .circle-1 {
+    transform: scale(1.08) translate(-0.3em, 0.3em);
+  }
+  .photo-widget:hover .circle-5 {
+    box-shadow: 0 0 2em rgba(255, 255, 255, 1);
+    transform: scale(1.06);
+  }
+  .photo-widget:hover .mountain-1 {
+    transform: rotate(45deg) translate(-0.35em, -0.35em);
+  }
+  .photo-widget:hover .mountain-2 {
+    transform: rotate(45deg) translateY(-0.6em);
+  }
+  .photo-widget:hover .mountain-3 {
+    transform: rotate(45deg) translate(0.4em, -0.25em);
+  }
+}
+
+.photo-widget:active .design {
+  transform: translateY(-0.125em) scale(0.98);
+}
+
+.photo-widget__toggle:checked ~ .center .design,
+.photo-widget--active .design {
+  transform: translateY(-0.375em) scale(1.03);
+  box-shadow: 0 1.25em 2.5em -0.5em rgba(255, 60, 0, 0.55), 0 0 2em rgba(255, 160, 0, 0.4);
+}
+.photo-widget__toggle:checked ~ .center .design .circle-1,
+.photo-widget--active .circle-1 {
+  transform: scale(1.12) translate(-0.4em, 0.4em);
+}
+.photo-widget__toggle:checked ~ .center .design .circle-5,
+.photo-widget--active .circle-5 {
+  box-shadow: 0 0 2.5em rgba(255, 255, 255, 1);
+  transform: scale(1.1);
+}
+.photo-widget__toggle:checked ~ .center .design .mountain-1,
+.photo-widget--active .mountain-1 {
+  transform: rotate(45deg) translate(-0.5em, -0.5em);
+}
+.photo-widget__toggle:checked ~ .center .design .mountain-2,
+.photo-widget--active .mountain-2 {
+  transform: rotate(45deg) translateY(-0.8em);
+}
+.photo-widget__toggle:checked ~ .center .design .mountain-3,
+.photo-widget--active .mountain-3 {
+  transform: rotate(45deg) translate(0.6em, -0.4em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-widget .design,
+  .photo-widget .circle-1,
+  .photo-widget .circle-5,
+  .photo-widget .mountain-1,
+  .photo-widget .mountain-2,
+  .photo-widget .mountain-3 {
+    transition: none;
+  }
+}
+
+
