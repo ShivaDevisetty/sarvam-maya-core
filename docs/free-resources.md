@@ -11,13 +11,14 @@ Columns are Auth / HTTPS / CORS as listed in public-apis. CORS "No" means server
 | Module | API | Auth | HTTPS | CORS | Notes |
 |---|---|---|---|---|---|
 | Dashboard (weather) | [Open-Meteo](https://open-meteo.com/) | No | Yes | Yes | Non-commercial use. Checked: returns current temperature for a lat/lon. |
-| Finance (currency) | [Frankfurter](https://www.frankfurter.app/docs) | No | Yes | Yes | Checked: returns USD to INR. The old domain redirects, so use the URL its docs give. |
+| Finance (currency) | [Frankfurter](https://frankfurter.dev) | No | Yes | Yes | **In use** for net worth (`app/src/lib/fx.ts`, `api.frankfurter.dev/v1/latest?base=USD`); the last rates are stored in the database for offline starts. |
 | Finance (currency, alt) | [Currency-api](https://github.com/fawazahmed0/currency-api#readme) | No | Yes | Yes | 150+ currencies, no rate limits. |
 | Travel (geocoding) | [Nominatim](https://nominatim.org/release-docs/latest/api/Overview/) | No | Yes | Yes | Has a usage policy (identify your app, about 1 request/second). Cache results. |
-| Travel (countries) | [REST Countries](https://restcountries.com) | No | Yes | Yes | Country facts for trips. |
+| Travel (countries) | [REST Countries](https://restcountries.com) | **Now needs a key** | Yes | Yes | Checked 2026-10-01: v3.1 is retired and v5 needs an API key. Trips uses its source data instead, bundled: [mledoze/countries](https://github.com/mledoze/countries) (npm `world-countries`, ODbL). |
 | Travel (airports) | [airportsapi](https://airport-web.appspot.com/api/docs/) | No | Yes | Unknown | Airport name and website by ICAO code. |
 | Visa/Immigration | [Can I enter](https://canienter.com) | No | Yes | Yes | Entry requirements by passport, for lookup only. It doesn't track your own visa dates. |
-| Calendar / Family (holidays) | [Nager.Date](https://date.nager.at) | No | Yes | No | **Checked: India is not in its country list.** Fine for other countries, no use for Indian holidays. |
+| Calendar / Family (holidays) | [Nager.Date](https://date.nager.at) | No | Yes | No | **In use** for US holidays (`/api/holidays`). India is not in its country list. |
+| Calendar (India holidays) | [Google Calendar](https://developers.google.com/google-apps/calendar/) public holiday feed | No (public iCal) | Yes | No | **In use** for India holidays: `en.indian#holiday@group.v.calendar.google.com/public/basic.ics`, parsed server-side, cached a day. Marks each day "Public holiday" or "Observance". |
 
 Nothing suitable found in these lists for Banking, Subscriptions or Bills (personal bank data isn't something to send to a public API anyway). Those modules will be manual entry or file import.
 

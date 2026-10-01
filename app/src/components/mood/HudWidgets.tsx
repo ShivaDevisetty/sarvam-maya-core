@@ -113,7 +113,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
         >
           <Plus size={12} className="text-accent" />
           <span>Task</span>
-          <kbd className="rounded bg-surface-muted px-1 py-0.2 text-[8px] font-mono text-muted">T</kbd>
+          <kbd className="rounded bg-surface-muted px-1 py-0.5 text-[10px] font-mono text-muted">T</kbd>
         </Link>
         <span className="h-3 w-px bg-line" />
         <Link
@@ -123,7 +123,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
         >
           <Activity size={12} className="text-emerald-400" />
           <span>Fitness</span>
-          <kbd className="rounded bg-surface-muted px-1 py-0.2 text-[8px] font-mono text-muted">F</kbd>
+          <kbd className="rounded bg-surface-muted px-1 py-0.5 text-[10px] font-mono text-muted">F</kbd>
         </Link>
         <span className="h-3 w-px bg-line" />
         <Link
@@ -133,7 +133,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
         >
           <DollarSign size={12} className="text-amber-400" />
           <span>Expense</span>
-          <kbd className="rounded bg-surface-muted px-1 py-0.2 text-[8px] font-mono text-muted">E</kbd>
+          <kbd className="rounded bg-surface-muted px-1 py-0.5 text-[10px] font-mono text-muted">E</kbd>
         </Link>
       </div>
     </motion.aside>

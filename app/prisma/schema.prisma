@@ -449,6 +449,7 @@ model Task {
   reminderAt  DateTime?
   completed   Boolean  @default(false)
   important   Boolean  @default(false)
+  position    Float?   // manual order from drag-and-drop; null = the automatic order (important, then due date)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -931,6 +932,7 @@ model Habit {
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   targetPerWeek Int    @default(7)
+  position  Float?     // manual order from drag-and-drop; null = oldest first
   createdAt DateTime   @default(now())
   logs      HabitLog[]
 
@@ -993,23 +995,39 @@ model Contact {
 // Travel / Trips
 // =========================================================
 
+// Trips is a lifetime bucket list: places to see, with no dates required. A place moves dream -> planned -> visited.
 model Trip {
   id          String    @id @default(cuid())
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title       String    // trip name; defaults to the destination
+  title       String    // a name for it; defaults to the destination
   destination String    // the place as typed; the map links use this text
   country     String?
-  startDate   DateTime
+  countryCode String?   // ISO 3166-1 alpha-2 from the geocoder; country facts and the flag come from it (lib/countries.ts)
+  status      String    @default("dream") // "dream" | "planned" | "visited"
+  favorite    Boolean   @default(false)   // "must see"
+  category    String?   // lib/trips.ts CATEGORIES
+  links       String[]  @default([])      // blogs, videos, bookings (http/https only)
+  startDate   DateTime? // planned: when; visited: when you went. Optional for a dream.
   endDate     DateTime?
   notes       String?
-  lat         Float?    // saved once from Nominatim when the trip is saved
+  lat         Float?    // saved once from Nominatim when the place is saved (or from the map click)
   lng         Float?
   geocodedFor String?   // the destination text lat/lng belong to; a lookup only repeats when it changes
   shared      Boolean   @default(false)
 
-  @@index([userId, startDate])
+  @@index([userId, status])
   @@map("trips")
+}
+
+// Last exchange rates from Frankfurter (ECB), kept so net worth still converts when the Pi starts up offline.
+model FxRate {
+  base      String   @id // "USD"
+  rates     Json     // { "INR": 95.83, "EUR": 0.86, ... } per 1 unit of base
+  asOf      DateTime // the ECB publication date of these rates
+  fetchedAt DateTime @updatedAt
+
+  @@map("fx_rates")
 }
 
 // Note: Vault itself is NOT modeled here - Vaultwarden (its own service +

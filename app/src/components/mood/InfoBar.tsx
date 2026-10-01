@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { formatInr, formatUsd, loadReminders, loadSavings, type RemindersInfo, type SavingsInfo } from "./infoData";
+import { rateNote, total, useFx } from "@/lib/useFx";
+import { CountUp } from "@/components/ui/CountUp";
+
+const NET_IN_KEY = "dash.netWorthIn"; // which currency the combined net worth is shown in
 
 const SERIF = "font-['Cormorant_Garamond',Georgia,serif]";
 
@@ -20,6 +24,10 @@ export function InfoBar() {
   const [now, setNow] = useState(() => new Date());
   const [reminders, setReminders] = useState<RemindersInfo | null | undefined>(undefined);
   const [savings, setSavings] = useState<SavingsInfo | null | undefined>(undefined);
+  const [netIn, setNetIn] = useState<"INR" | "USD">("INR");
+  const fx = useFx();
+  useEffect(() => { try { if (localStorage.getItem(NET_IN_KEY) === "USD") setNetIn("USD"); } catch { /* default INR */ } }, []);
+  const flipNetIn = () => setNetIn((current) => { const next = current === "INR" ? "USD" : "INR"; try { localStorage.setItem(NET_IN_KEY, next); } catch { /* not saved */ } return next; });
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 10_000);
@@ -35,7 +43,7 @@ export function InfoBar() {
 
   const sections: React.ReactNode[] = [
     <Section key="time" label="Date and time" value={now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} sub={now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric" })} />,
-    <Section key="year" label={`Days left in ${year}`} value={`${daysLeft} days`} sub={`${pctDone}% of ${year} done`} />,
+    <Section key="year" label={`Days left in ${year}`} value={<><CountUp value={daysLeft} /> days</>} sub={`${pctDone}% of ${year} done`} />,
   ];
   if (reminders !== null) {
     sections.push(<Section key="rem" label="Reminders" value={reminders === undefined ? "…" : `${reminders.dueToday} today`}
@@ -43,8 +51,16 @@ export function InfoBar() {
   }
   if (savings !== null) {
     const parts = savings ? [savings.usd !== null ? formatUsd(savings.usd) : null, savings.inr !== null ? formatInr(savings.inr) : null].filter(Boolean) : [];
-    sections.push(<Section key="sav" label="Savings" sub={parts.length ? "Net worth, kept separate by currency" : savings === undefined ? "" : "No accounts yet"}
-      value={savings === undefined ? "…" : parts.length ? parts.map((p, i) => <span key={i}>{i > 0 && <em className="px-1 font-medium not-italic text-muted">|</em>}{p}</span>) : "—"} />);
+    const held = savings ? [savings.usd !== null ? { amount: savings.usd, currency: "USD" } : null, savings.inr !== null ? { amount: savings.inr, currency: "INR" } : null].filter((p): p is { amount: number; currency: string } => !!p) : [];
+    // Both currencies held and a rate known: one net worth (Frankfurter rate), tap to switch ₹/$.
+    const combined = fx && held.length > 1 ? total(held, netIn, fx) : null;
+    if (fx && combined !== null) {
+      sections.push(<Section key="sav" label="Net worth" sub={`${parts.join(" + ")} · ${rateNote(fx)}`}
+        value={<button type="button" onClick={flipNetIn} title={`Show in ${netIn === "INR" ? "US dollars" : "rupees"}`} className="hit pointer-events-auto"><CountUp value={combined} format={netIn === "INR" ? formatInr : formatUsd} /></button>} />);
+    } else {
+      sections.push(<Section key="sav" label="Savings" sub={parts.length ? "Net worth, kept separate by currency" : savings === undefined ? "" : "No accounts yet"}
+        value={savings === undefined ? "…" : parts.length ? parts.map((p, i) => <span key={i}>{i > 0 && <em className="px-1 font-medium not-italic text-muted">|</em>}{p}</span>) : "—"} />);
+    }
   }
 
   return (

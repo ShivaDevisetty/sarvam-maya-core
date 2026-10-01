@@ -20,7 +20,7 @@ export async function GET() {
   const today = startOfDay(new Date());
   const sevenDaysAgo = new Date(today);
   sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 6);
-  const habits = await prisma.habit.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, include: { logs: { where: { date: { gte: sevenDaysAgo, lte: today } }, orderBy: { date: "asc" } } } });
+  const habits = await prisma.habit.findMany({ where: { userId }, orderBy: [{ position: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }], include: { logs: { where: { date: { gte: sevenDaysAgo, lte: today } }, orderBy: { date: "asc" } } } });
   return NextResponse.json(habits);
 }
 
@@ -42,4 +42,20 @@ export async function POST(req: NextRequest) {
   const habit = await prisma.habit.create({ data: { userId, name, targetPerWeek: Number.isFinite(targetPerWeek) ? Math.min(7, Math.max(1, targetPerWeek)) : 7 } });
   await prisma.activityLog.create({ data: { userId, module: "HABITS", action: "created", entityId: habit.id, summary: `Created habit ${habit.name}` } });
   return NextResponse.json(habit, { status: 201 });
+}
+
+// PATCH /api/habits { order: [id, ...] } - save a drag-and-drop order
+export async function PATCH(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const actorId = (session.user as any).id;
+  const allowed = await canAccessModule(actorId, (session.user as any).role, "HABITS", true);
+  if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const userId = await dataOwnerOf(actorId);
+
+  const body = await req.json().catch(() => null);
+  if (!Array.isArray(body?.order)) return NextResponse.json({ error: "order is required" }, { status: 400 });
+  const ids = body.order.filter((id: unknown): id is string => typeof id === "string").slice(0, 500);
+  await prisma.$transaction(ids.map((id: string, index: number) => prisma.habit.updateMany({ where: { id, userId }, data: { position: index } })));
+  return NextResponse.json({ ok: true });
 }

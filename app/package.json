@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-tesseract.cjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-tesseract.cjs",
     "build": "next build",
     "start": "next start",
     "prisma:generate": "prisma generate",
@@ -11,6 +13,11 @@
     "prisma:studio": "prisma studio",
     "check:colors": "node scripts/check-colors.cjs",
     "check:palettes": "ts-node -P scripts/tsconfig.node.json src/theme/palettes.check.ts",
+    "check:calendar": "ts-node -P scripts/tsconfig.node.json src/lib/calendar.check.ts",
+    "check:quickadd": "ts-node -P scripts/tsconfig.node.json src/lib/quickAdd.check.ts",
+    "check:scan": "ts-node -P scripts/tsconfig.node.json src/lib/scan.check.ts",
+    "audit:ui": "node scripts/ui-audit.mjs",
+    "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../.git/hooks/pre-push')\"",
     "demo": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"esModuleInterop\":true}' prisma/demoData.ts"
   },
   "dependencies": {
@@ -18,10 +25,12 @@
     "@fontsource/ibm-plex-sans": "5.3.0",
     "@prisma/client": "^5.20.0",
     "@rive-app/canvas-lite": "2.43.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/leaflet": "^1.9.22",
     "bcryptjs": "^2.4.3",
+    "chrono-node": "^2.10.1",
     "clsx": "^2.1.1",
-    "framer-motion": "^11.5.0",
+    "framer-motion": "^13.4.6",
     "heic-to": "1.5.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.445.0",
@@ -30,7 +39,9 @@
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "recharts": "^2.12.7",
+    "tesseract.js": "^7.0.0",
     "three": "0.186.1",
+    "world-countries": "^5.1.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

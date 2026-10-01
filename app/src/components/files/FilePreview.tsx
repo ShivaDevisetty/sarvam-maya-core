@@ -134,7 +134,7 @@ export function FileViewer({ files, index, onIndex, onClose, onDelete, onDuplica
               <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface shadow-sm"><X size={17} /></button>
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto">
-              <FilePreview key={file.id} file={file} />
+              {file.category === "PHOTO" ? <motion.div key={file.id} layoutId={`photo-${file.id}`} transition={{ type: "spring", damping: 30, stiffness: 300 }}><FilePreview file={file} /></motion.div> : <FilePreview key={file.id} file={file} />}
               {index! > 0 && <button type="button" onClick={() => onIndex(index! - 1)} aria-label="Previous" className="absolute left-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronLeft size={20} /></button>}
               {index! < files.length - 1 && <button type="button" onClick={() => onIndex(index! + 1)} aria-label="Next" className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronRight size={20} /></button>}
             </div>

@@ -124,13 +124,13 @@ export function MoodDashboard({ initialPrefs }: { initialPrefs: DashboardPrefs }
       <div ref={overlayRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" />
       <div ref={fadeRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black" />
 
-      {error && <p className="absolute inset-0 grid place-items-center p-6 text-center text-muted">{error}</p>}
+      {error && <p className="absolute inset-0 grid place-items-center p-6 text-center text-[#F4ECDD]/75">{error}</p>}
 
       {meta && (
         <div className="pointer-events-none absolute left-[clamp(16px,4vw,48px)] top-5 z-10 max-w-[min(440px,calc(100%-32px))]">
           <p className="text-[13px] tracking-[0.08em] text-[#FFC46B]">{meta.group}</p>
           <h1 className={`${SERIF} my-1 text-[clamp(30px,4.6vw,52px)] font-semibold leading-[1.05] [text-shadow:0_0_30px_rgba(255,196,107,.35)]`}>{meta.title}</h1>
-          <p className="text-[clamp(13px,1.3vw,15px)] leading-relaxed text-muted [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">{meta.description}</p>
+          <p className="text-[clamp(13px,1.3vw,15px)] leading-relaxed text-[#F4ECDD]/80 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">{meta.description}</p>
         </div>
       )}
 

@@ -10,6 +10,8 @@ import { StyleChartCard, type ChartCell } from "@/components/charts/StyleChartCa
 import { useChartStyle } from "@/components/charts/useChartStyle";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
+import { CountUp } from "@/components/ui/CountUp";
+import { rateNote, total, useFx } from "@/lib/useFx";
 
 export type CurrencyView = "USD" | "INR" | "ALL";
 type Tab = SectionKey | "overview" | "documents";
@@ -153,6 +155,28 @@ function Panel({ title, aside, children }: { title: string; aside?: React.ReactN
   );
 }
 
+// All currencies in one figure, converted at the latest Frankfurter (ECB) rate. The per-currency cards below stay exact.
+function CombinedWorth({ data, currencies }: { data: Data; currencies: string[] }) {
+  const fx = useFx();
+  const [to, setTo] = useState<"INR" | "USD">("INR");
+  if (!fx) return fx === null ? <p className="rounded-card border border-dashed border-surface-muted bg-surface px-5 py-3 text-xs text-gray-500">Combined net worth needs an exchange rate. It appears once the Pi has been online.</p> : null;
+  const pick = (key: "net" | "assets" | "liabilities") => total(currencies.map((cu) => ({ amount: worth(data, cu)[key], currency: cu })), to, fx);
+  const net = pick("net"), assets = pick("assets"), liabilities = pick("liabilities");
+  if (net === null || assets === null || liabilities === null) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
+      <div>
+        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">Total net worth · all currencies</p>
+        <p className={`mt-1 text-4xl font-semibold tabular-nums tracking-tight ${net < 0 ? "text-red-600" : ""}`}>{net < 0 ? "−" : ""}<CountUp value={Math.abs(net)} format={(v) => formatMoney(v, to)} /></p>
+        <p className="mt-1 text-xs text-gray-500">Assets {formatMoney(assets, to)} · Liabilities {formatMoney(liabilities, to)} · {rateNote(fx)}</p>
+      </div>
+      <div role="group" aria-label="Show total in" className="flex rounded-xl bg-surface-muted p-1 text-sm font-semibold">
+        {(["INR", "USD"] as const).map((c) => <button key={c} type="button" aria-pressed={to === c} onClick={() => setTo(c)} className={`rounded-lg px-3 py-1.5 transition ${to === c ? "bg-accent text-on-accent shadow-sm" : "text-gray-500"}`}>{c === "INR" ? "₹ INR" : "$ USD"}</button>)}
+      </div>
+    </div>
+  );
+}
+
 export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; onGoto: (tab: Tab) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [style, setStyle] = useChartStyle("banking");
@@ -219,6 +243,8 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
         onSelectTab={onGoto}
       />
 
+      {currencies.length > 1 && <CombinedWorth data={data} currencies={currencies} />}
+
       {/* 1. Hero, one per currency */}
       {currencies.map((cu) => {
         const w = worth(data, cu);
@@ -238,7 +264,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">Net worth · {cu}</p>
-                  <p className={`mt-1 text-4xl font-semibold tabular-nums tracking-tight ${w.net < 0 ? "text-red-600" : ""}`}>{w.net < 0 ? "−" : ""}{formatMoney(Math.abs(w.net), cu)}</p>
+                  <p className={`mt-1 text-4xl font-semibold tabular-nums tracking-tight ${w.net < 0 ? "text-red-600" : ""}`}>{w.net < 0 ? "−" : ""}<CountUp value={Math.abs(w.net)} format={(v) => formatMoney(v, cu)} /></p>
                 </div>
                 {data.snapshots[cu] && data.snapshots[cu].length >= 2 && (
                   <div className="flex flex-col items-end">
@@ -328,7 +354,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             <p className="mt-3 text-xs text-gray-500">A reminder built from what you entered. Nothing is ever paid automatically.</p>
           </Panel>
 
-          <Panel title="Cashflow with people" aside={<button onClick={() => onGoto("cashflow")} className="text-xs font-medium text-accent">Open</button>}>
+          <Panel title="Cashflow with people" aside={<button onClick={() => onGoto("cashflow")} className="hit text-xs font-medium text-accent">Open</button>}>
             {currencies.map((cu) => {
               const rec = cashflowTotals(data, "RECEIVABLE", cu), pay = cashflowTotals(data, "PAYABLE", cu), net = rec.outstanding - pay.outstanding;
               if (!rec.rows.length && !pay.rows.length) return <p key={cu} className="text-sm text-gray-500">No {cu} entries.</p>;
@@ -343,7 +369,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             })}
           </Panel>
 
-          <Panel title="Recent documents" aside={<button onClick={() => onGoto("documents")} className="text-xs font-medium text-accent">All {data.documents.length}</button>}>
+          <Panel title="Recent documents" aside={<button onClick={() => onGoto("documents")} className="hit text-xs font-medium text-accent">All {data.documents.length}</button>}>
             {data.documents.length === 0 ? <p className="text-sm text-gray-500">No documents yet.</p> : data.documents.slice(0, 4).map((d) => (
               <a key={d.id} href={`/api/banking/documents/${d.id}`} className="flex items-center gap-3 border-t border-surface-muted py-2 first:border-t-0 hover:text-accent">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-muted"><AppIcon name="document" size={14} /></span>

@@ -308,7 +308,7 @@ function DeadlineRow({
         <button 
           aria-label={deadline.completed ? "Reopen deadline" : "Complete deadline"} 
           onClick={() => onToggle(deadline)} 
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
+          className={`hit flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
             deadline.completed 
               ? "border-accent bg-accent text-on-accent" 
               : "border-border hover:border-accent"

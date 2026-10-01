@@ -1,0 +1,38 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+// Browser side of lib/fx.ts: one /api/fx request per page load, shared by every component that converts.
+export type FxRates = { base: string; rates: Record<string, number>; asOf: string; stale: boolean };
+
+let pending: Promise<FxRates | null> | null = null;
+export function loadFx(): Promise<FxRates | null> {
+  pending ??= fetch("/api/fx").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((fx) => { if (!fx) pending = null; return fx; });
+  return pending;
+}
+
+// undefined while loading, null when no rate is available
+export function useFx() {
+  const [fx, setFx] = useState<FxRates | null | undefined>(undefined);
+  useEffect(() => { loadFx().then(setFx); }, []);
+  return fx;
+}
+
+export function convert(amount: number, from: string, to: string, fx: FxRates): number | null {
+  const a = fx.rates[from], b = fx.rates[to];
+  return a && b ? (amount / a) * b : null;
+}
+
+// Sum amounts held in different currencies, in one currency. null if any of them has no rate.
+export function total(parts: { amount: number; currency: string }[], to: string, fx: FxRates): number | null {
+  let sum = 0;
+  for (const p of parts) { const v = convert(p.amount, p.currency, to, fx); if (v === null) return null; sum += v; }
+  return sum;
+}
+
+// "$1 = ₹95.83 · 30 Sep" (and "last known rate" when the Pi couldn't refresh it)
+export function rateNote(fx: FxRates) {
+  const inr = fx.rates.INR;
+  const date = new Date(`${fx.asOf}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${inr ? `$1 = ₹${inr.toFixed(2)} · ` : ""}${fx.stale ? "last known rate, " : ""}${date}`;
+}

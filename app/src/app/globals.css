@@ -59,7 +59,7 @@
   --tint-yellow: color-mix(in oklab, #ffe68a 32%, var(--surface));
   --tint-mint: color-mix(in oklab, #8fe3c1 30%, var(--surface));
   --tint-pink: color-mix(in oklab, #ffadc6 30%, var(--surface));
-  --tint-lilac: color-mix(in oklab, var(--accent-2) 22%, var(--surface));
+  --tint-lilac: color-mix(in oklab, var(--accent) 9%, var(--surface)); /* brand-soft card: a faint wash of the accent (accent-2 is dark in some palettes and turned it grey) */
   --tint-peach: color-mix(in oklab, #ffbb8e 30%, var(--surface));
 
   /* Older names still used by components and widget CSS */
@@ -84,7 +84,7 @@
   --tint-yellow: color-mix(in oklab, #ffd23f 16%, var(--surface));
   --tint-mint: color-mix(in oklab, #30a46c 18%, var(--surface));
   --tint-pink: color-mix(in oklab, #f15596 16%, var(--surface));
-  --tint-lilac: color-mix(in oklab, var(--accent-2) 18%, var(--surface));
+  --tint-lilac: color-mix(in oklab, var(--accent) 12%, var(--surface));
   --tint-peach: color-mix(in oklab, #ff8a4c 16%, var(--surface));
   color-scheme: dark;
 }
@@ -201,6 +201,28 @@ body {
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  /* Tailwind's reset gives buttons the arrow cursor; everything clickable shows the hand. */
+  button:not(:disabled), [role="button"], [role="tab"], summary, select, label:has(> input[type="checkbox"], > input[type="radio"]) {
+    cursor: pointer;
+  }
+  :disabled { cursor: not-allowed; }
+}
+
+/* Bigger tap area for small controls (20px checkboxes, text buttons) without changing their look: an invisible
+   6px ring that still receives the click, so each target is at least 24px (WCAG 2.2 target size). Buttons only. */
+.hit { position: relative; }
+.hit::after { content: ""; position: absolute; inset: -6px; }
+
+/* Reduced motion (OS setting): CSS animations and transitions end at once. framer-motion is handled by
+   MotionProvider. Loading spinners show still. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -2104,3 +2126,7 @@ a.rw-title:hover { color: var(--rw-a); }
 .up-done.bad { background: color-mix(in oklab, var(--danger) 18%, white); color: #5c0f12; font-weight: 700; }
 .up-skipped { margin-top: 10px; font-size: 12px; color: var(--text-muted); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .up-card { animation: none; } .up-track i { animation: none; opacity: .6; } .up-done { transition: none; } }
+
+/* Trips map: OpenStreetMap tiles have no dark style, so dark mode inverts the tile layer only (pins, popups and
+   controls keep their real colours). */
+[data-mode="dark"] .trip-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }

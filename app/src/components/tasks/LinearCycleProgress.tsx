@@ -17,11 +17,11 @@ export function LinearCycleProgress({ total, completed, activeCycleName = "Sprin
     <div className="mb-6 rounded-2xl border border-white/10 bg-[#0F1011]/80 p-4 shadow-[0_4px_24px_rgba(0,0,0,0.3)] backdrop-blur-xl transition hover:border-accent/50">
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 text-accent2">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 text-white">
             <Flame size={12} />
           </span>
           <span className="font-semibold text-white">{activeCycleName}</span>
-          <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#8A8F98]">
+          <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/65">
             Linear Flow
           </span>
         </div>
@@ -31,11 +31,11 @@ export function LinearCycleProgress({ total, completed, activeCycleName = "Sprin
             <CheckCircle2 size={12} />
             <b>{completed}</b> done
           </span>
-          <span className="flex items-center gap-1.5 text-[#8A8F98]">
-            <CircleDashed size={12} className="text-accent2" />
+          <span className="flex items-center gap-1.5 text-white/65">
+            <CircleDashed size={12} className="text-white/60" />
             <b>{inProgress}</b> remaining
           </span>
-          <span className="rounded bg-accent/20 px-2 py-0.5 font-bold text-accent2">
+          <span className="rounded bg-accent/20 px-2 py-0.5 font-bold text-white">
             {percent}%
           </span>
         </div>

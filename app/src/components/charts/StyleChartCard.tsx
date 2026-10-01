@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
+import { Table2 } from "lucide-react";
 import { CHART_STYLES, type ChartStyle } from "./chartStyles";
 
 // One large chart card with a Style dropdown, shared by the Banking and Expenses overviews. Every style is
@@ -31,14 +32,30 @@ export function chartMoney(value: number, currency: string) {
 
 const fmt = (cell: ChartCell, value: number) => (cell.format ? cell.format(value) : chartMoney(value, cell.currency));
 
+// Part-to-whole charts stay readable with at most 6 parts: the 5 largest plus "Other".
+const MAX_SLICES = 6;
+function limitSlices(slices: Slice[]): Slice[] {
+  const sorted = slices.filter((s) => s.value > 0).sort((a, b) => b.value - a.value);
+  if (sorted.length <= MAX_SLICES) return sorted;
+  const rest = sorted.slice(MAX_SLICES - 1);
+  return [...sorted.slice(0, MAX_SLICES - 1), { name: `Other (${rest.length})`, value: rest.reduce((sum, r) => sum + r.value, 0), color: "#94a3b8" }];
+}
+
+// What a screen reader hears instead of "chart": every part with its value and share.
+const describe = (cell: ChartCell, slices: Slice[]) => {
+  const total = slices.reduce((sum, s) => sum + s.value, 0) || 1;
+  return slices.map((s) => `${s.name} ${fmt(cell, s.value)} (${Math.round((s.value / total) * 100)}%)`).join(", ");
+};
+
 const Empty = ({ text = "Nothing recorded yet" }: { text?: string }) => <p className="py-16 text-center text-sm text-gray-500">{text}</p>;
 
-function Legend({ slices, cell }: { slices: Slice[]; cell: ChartCell }) {
+function Legend({ slices, cell, active, onActive }: { slices: Slice[]; cell: ChartCell; active?: string | null; onActive?: (name: string | null) => void }) {
   const total = slices.reduce((sum, s) => sum + s.value, 0) || 1;
   return (
-    <ul className="flex min-w-[180px] max-w-[300px] flex-1 flex-col gap-2.5 text-sm">
+    <ul className="flex min-w-[180px] max-w-[300px] flex-1 flex-col gap-1 text-sm" onMouseLeave={() => onActive?.(null)}>
       {slices.map((s) => (
-        <li key={s.name} className="flex items-center gap-2.5">
+        <li key={s.name} tabIndex={onActive ? 0 : undefined} onMouseEnter={() => onActive?.(s.name)} onFocus={() => onActive?.(s.name)} onBlur={() => onActive?.(null)}
+          className={`flex items-center gap-2.5 rounded-lg px-1.5 py-1 outline-none transition ${onActive ? "focus-visible:ring-2 focus-visible:ring-accent" : ""} ${active === s.name ? "bg-surface-muted" : ""} ${active && active !== s.name ? "opacity-50" : ""}`}>
           <span className="h-3 w-3 shrink-0 rounded" style={{ background: s.color }} />
           <span className="min-w-0 flex-1 truncate text-gray-500">{s.name}{s.tag && <span className="ml-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold">{s.tag}</span>}</span>
           <span className="whitespace-nowrap font-medium tabular-nums">{fmt(cell, s.value)} · {Math.round((s.value / total) * 100)}%</span>
@@ -49,24 +66,26 @@ function Legend({ slices, cell }: { slices: Slice[]; cell: ChartCell }) {
 }
 
 function Doughnut({ cell }: { cell: ChartCell }) {
-  const slices = cell.slices.filter((s) => s.value > 0);
+  const [active, setActive] = useState<string | null>(null);
+  const slices = limitSlices(cell.slices);
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   if (!total) return <Empty />;
   const size = 280, r = size / 2 - 16, c = size / 2, circumference = 2 * Math.PI * r;
+  const shown = slices.find((s) => s.name === active);
   let offset = 0;
   return (
     <div className="flex flex-wrap items-center justify-center gap-8">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Breakdown" className="anim-fade max-w-full">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Breakdown: ${describe(cell, slices)}`} className="anim-fade max-w-full" onMouseLeave={() => setActive(null)}>
         {slices.map((s) => {
           const len = circumference * (s.value / total);
-          const el = <circle key={s.name} cx={c} cy={c} r={r} fill="none" stroke={s.color} strokeWidth={22} strokeDasharray={`${len.toFixed(2)} ${(circumference - len).toFixed(2)}`} strokeDashoffset={-offset} transform={`rotate(-90 ${c} ${c})`}><title>{s.name}</title></circle>;
+          const el = <circle key={s.name} cx={c} cy={c} r={r} fill="none" stroke={s.color} strokeWidth={active === s.name ? 30 : 22} opacity={active && active !== s.name ? 0.35 : 1} onMouseEnter={() => setActive(s.name)} style={{ transition: "stroke-width .15s, opacity .15s" }} strokeDasharray={`${len.toFixed(2)} ${(circumference - len).toFixed(2)}`} strokeDashoffset={-offset} transform={`rotate(-90 ${c} ${c})`}><title>{`${s.name}: ${fmt(cell, s.value)}`}</title></circle>;
           offset += len;
           return el;
         })}
-        <text x={c} y={c - 1} textAnchor="middle" fontSize={17} fontWeight={600} fill="currentColor">{fmt(cell, cell.centerValue ?? total)}</text>
-        <text x={c} y={c + 17} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.55}>{cell.centerLabel ?? "total"}</text>
+        <text x={c} y={c - 1} textAnchor="middle" fontSize={17} fontWeight={600} fill="currentColor">{fmt(cell, shown ? shown.value : cell.centerValue ?? total)}</text>
+        <text x={c} y={c + 17} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.6}>{shown ? `${shown.name} · ${Math.round((shown.value / total) * 100)}%` : cell.centerLabel ?? "total"}</text>
       </svg>
-      <Legend slices={slices} cell={cell} />
+      <Legend slices={slices} cell={cell} active={active} onActive={setActive} />
     </div>
   );
 }
@@ -76,9 +95,9 @@ function BarGraph({ cell }: { cell: ChartCell }) {
   if (!slices.length) return <Empty />;
   const max = slices[0].value;
   return (
-    <div className="flex w-full flex-col gap-3.5">
+    <div className="flex w-full flex-col gap-3.5" role="list" aria-label={`Ranking: ${describe(cell, slices)}`}>
       {slices.map((s, i) => (
-        <div key={s.name}>
+        <div key={s.name} role="listitem">
           <div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate text-gray-500">{s.name}{s.tag && <span className="ml-1.5 text-[10px] font-semibold">({s.tag})</span>}</span><span className="whitespace-nowrap font-medium tabular-nums">{fmt(cell, s.value)}</span></div>
           <div className="h-3.5 overflow-hidden rounded-full bg-surface-muted"><div className="anim-grow h-3.5 rounded-full" style={{ width: `${(s.value / max) * 100}%`, background: s.color, animationDelay: `${i * 60}ms` }} /></div>
         </div>
@@ -88,15 +107,15 @@ function BarGraph({ cell }: { cell: ChartCell }) {
 }
 
 function StackedBar({ cell }: { cell: ChartCell }) {
-  const slices = cell.slices.filter((s) => s.value > 0);
+  const slices = limitSlices(cell.slices);
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   if (!total) return <Empty />;
   return (
     <div className="w-full">
-      <div className="flex h-16 overflow-hidden rounded-2xl shadow-sm">
+      <div className="flex h-16 overflow-hidden rounded-2xl shadow-sm" role="img" aria-label={`Share: ${describe(cell, slices)}`}>
         {slices.map((s, i) => {
           const pct = (s.value / total) * 100;
-          return <div key={s.name} title={s.name} className="anim-fade flex items-center justify-center text-sm font-semibold text-white" style={{ width: `${pct}%`, background: s.color, animationDelay: `${i * 70}ms` }}>{pct > 9 ? `${Math.round(pct)}%` : ""}</div>;
+          return <div key={s.name} title={`${s.name}: ${fmt(cell, s.value)}`} className="anim-fade flex items-center justify-center text-sm font-semibold text-white" style={{ width: `${pct}%`, background: s.color, animationDelay: `${i * 70}ms` }}>{pct > 9 ? `${Math.round(pct)}%` : ""}</div>;
         })}
       </div>
       <div className="mt-5 flex justify-center"><Legend slices={slices} cell={cell} /></div>
@@ -119,7 +138,7 @@ function LineChart({ cell }: { cell: ChartCell }) {
   const filled = trend.series.find((s) => s.fill);
   return (
     <div className="w-full">
-      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-[720px]" role="img" aria-label="Trend">
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-[720px]" role="img" aria-label={`Trend, ${trend.labels[0]} to ${trend.labels[trend.labels.length - 1]}: ${trend.series.map((s) => `${s.name} from ${(trend.format ?? ((v: number) => fmt(cell, v)))(s.values[0])} to ${(trend.format ?? ((v: number) => fmt(cell, v)))(s.values[s.values.length - 1])}`).join("; ")}`}>
         <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={filled?.color ?? "var(--accent)"} stopOpacity=".25" /><stop offset="1" stopColor={filled?.color ?? "var(--accent)"} stopOpacity="0" /></linearGradient></defs>
         {[0, 0.5, 1].map((f) => <line key={f} x1={padL} x2={W - padR} y1={top + f * (H - top - bottom)} y2={top + f * (H - top - bottom)} stroke="currentColor" opacity={0.1} />)}
         {filled && trend.labels.length > 1 && <path className="anim-fade" d={`${path(filled.values)} L ${x(trend.labels.length - 1)} ${H - bottom} L ${x(0)} ${H - bottom} Z`} fill={`url(#${gradientId})`} />}
@@ -193,10 +212,30 @@ function Sankey({ cell }: { cell: ChartCell }) {
   );
   return (
     <div className="w-full">
-      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-[720px]" role="img" aria-label="Flow diagram">{ribbons}{L.map((p) => label(p, "l"))}{R.map((p) => label(p, "r"))}</svg>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-[720px]" role="img" aria-label={`Flow from ${left.map((s) => `${s.name} ${fmt(cell, s.value)}`).join(", ")} to ${right.map((s) => `${s.name} ${fmt(cell, s.value)}`).join(", ")}`}>{ribbons}{L.map((p) => label(p, "l"))}{R.map((p) => label(p, "r"))}</svg>
       {cell.sankey?.note && <p className="mt-2 text-center text-xs text-gray-500">{cell.sankey.note}</p>}
     </div>
   );
+}
+
+function DataTable({ cell, style }: { cell: ChartCell; style: ChartStyle }) {
+  const th = "border-b border-surface-muted px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500";
+  const td = "border-b border-surface-muted px-3 py-2 tabular-nums";
+  if (style === "line" && cell.trend?.labels.length) {
+    const t = cell.trend;
+    const f = t.format ?? ((v: number) => fmt(cell, v));
+    return <table className="w-full text-sm"><thead><tr><th className={th}>Period</th>{t.series.map((s) => <th key={s.name} className={th}>{s.name}</th>)}</tr></thead>
+      <tbody>{t.labels.map((label, i) => <tr key={label + i}><td className={td}>{label}</td>{t.series.map((s) => <td key={s.name} className={td}>{f(s.values[i])}</td>)}</tr>)}</tbody></table>;
+  }
+  if (style === "gauge" && cell.gauges?.length) {
+    return <table className="w-full text-sm"><thead><tr><th className={th}>Measure</th><th className={th}>Value</th><th className={th}>Level</th></tr></thead>
+      <tbody>{cell.gauges.map((g) => <tr key={g.label}><td className={td}>{g.label}</td><td className={td}>{g.value}</td><td className={td}>{Math.round(g.pct * 100)}%</td></tr>)}</tbody></table>;
+  }
+  const rows = style === "sankey" && cell.sankey ? [...cell.sankey.left.map((s) => ({ ...s, tag: "Has" })), ...cell.sankey.right.map((s) => ({ ...s, tag: "Owed to / left" }))] : cell.slices.filter((s) => s.value > 0).sort((a, b) => b.value - a.value);
+  const total = rows.reduce((sum, s) => sum + s.value, 0) || 1;
+  if (!rows.length) return <Empty />;
+  return <table className="w-full text-sm"><thead><tr><th className={th}>Item</th><th className={`${th} text-right`}>Amount</th>{style !== "sankey" && <th className={`${th} text-right`}>Share</th>}</tr></thead>
+    <tbody>{rows.map((s) => <tr key={s.name + (s.tag ?? "")}><td className={td}><span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: s.color }} />{s.name}{s.tag && <span className="ml-1.5 text-xs text-gray-500">{s.tag}</span>}</td><td className={`${td} text-right`}>{fmt(cell, s.value)}</td>{style !== "sankey" && <td className={`${td} text-right`}>{((s.value / total) * 100).toFixed(1)}%</td>}</tr>)}</tbody></table>;
 }
 
 const RENDERERS: Record<ChartStyle, (props: { cell: ChartCell }) => React.ReactNode> = {
@@ -207,23 +246,28 @@ export function StyleChartCard({ title, cells, style, onStyleChange }: { title: 
   const selectId = useId();
   const Chart = RENDERERS[style];
   const styleLabel = CHART_STYLES.find(([id]) => id === style)?.[1];
+  const [asTable, setAsTable] = useState(false);
   return (
     <section className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)] sm:p-7">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">{title}</h2>
+        <div className="flex items-center gap-2">
+        <button type="button" aria-pressed={asTable} onClick={() => setAsTable((on) => !on)} title="Show the numbers as a table"
+          className={`flex items-center gap-1.5 rounded-lg border border-surface-muted px-2.5 py-1.5 text-xs font-medium transition ${asTable ? "bg-accent text-on-accent" : "text-gray-500 hover:text-fg"}`}><Table2 size={14} />Table</button>
         <label htmlFor={selectId} className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
           Style
           <select id={selectId} value={style} onChange={(e) => onStyleChange(e.target.value as ChartStyle)} className="min-w-[140px] rounded-lg border border-surface-muted bg-surface px-2.5 py-1.5 text-xs font-medium normal-case tracking-normal outline-none focus:border-accent">
             {CHART_STYLES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
+        </div>
       </div>
       {cells.length === 0 ? <Empty /> : (
         <div className={`grid gap-8 ${cells.length > 1 ? "lg:grid-cols-2" : ""}`}>
           {cells.map((cell) => (
             <div key={cell.currency} className="min-w-0">
               {cells.length > 1 && <p className="mb-3 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500">{cell.currency} · {styleLabel}</p>}
-              <div key={style} className="anim-fade flex min-h-[300px] items-center justify-center"><Chart cell={cell} /></div>
+              {asTable ? <div className="overflow-x-auto"><DataTable cell={cell} style={style} /></div> : <div key={style} className="anim-fade flex min-h-[300px] items-center justify-center"><Chart cell={cell} /></div>}
             </div>
           ))}
         </div>

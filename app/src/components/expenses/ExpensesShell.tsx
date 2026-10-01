@@ -31,7 +31,10 @@ const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
 
 export function ExpensesShell() {
   const [tab, setTab] = useState<Tab>("overview");
-  const [month, setMonth] = useState(currentMonth());
+  // The month comes from the browser's clock after mount: the server runs in UTC, so in the evening (US time) at a
+  // month end it would render next month and the page would fail to hydrate. "" until then.
+  const [month, setMonth] = useState("");
+  useEffect(() => setMonth(currentMonth()), []);
   const [currency, setCurrency] = useState<CurrencyFilter>("USD");
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -48,23 +51,27 @@ export function ExpensesShell() {
   }, []);
 
   const loadSummary = useCallback(async () => {
+    if (!month) return;
     const { data } = await expensesApi.summary(month, currency);
     if (data) setSummaries(data.currencies);
   }, [month, currency]);
 
   const loadTransactions = useCallback(async () => {
+    if (!month) return;
     const { data } = await expensesApi.transactions({ month, currency });
     if (data) setTransactions(data);
   }, [month, currency]);
 
   const refreshAll = useCallback(async () => { setLoading(true); await Promise.all([loadStatic(), loadSummary(), loadTransactions()]); setLoading(false); }, [loadStatic, loadSummary, loadTransactions]);
 
-  useEffect(() => { refreshAll(); }, [refreshAll]);
+  useEffect(() => { if (month) refreshAll(); }, [refreshAll, month]);
 
   const shownCurrencies: Currency[] = currency === "ALL" ? CURRENCIES.filter((c) => summaries[c]) : [currency];
   const transactionCountMonth = transactions.length;
   const overspendByCurrency = new Map<Currency, Set<string>>();
   for (const cur of shownCurrencies) overspendByCurrency.set(cur, new Set((summaries[cur]?.budgets ?? []).filter((b) => b.status === "over").map((b) => b.categoryId)));
+
+  if (!month) return null;
 
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-5 p-5 sm:p-8">

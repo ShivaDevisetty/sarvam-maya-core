@@ -8,6 +8,7 @@ import { ACCOUNT_KIND_LABEL } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
 import { BudgetRing, GradientBar, TrendChart } from "./charts";
 import { ExpenseIcon, gradientFor } from "@/lib/expenseIcons";
+import { CountUp } from "@/components/ui/CountUp";
 
 // Rendered in two parts so the shell can put the full-width chart card between them (once, across currencies).
 export function OverviewTab({ currency, summary, onGoto, part }: { currency: Currency; summary: CurrencySummary; onGoto: (tab: "add" | "budget" | "export") => void; part: "hero" | "body" }) {
@@ -31,15 +32,15 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
         </div>
         <div className="relative mt-4 md:mt-0">
           <div className="flex items-center gap-2">
-            <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-accent2">
+            <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-white/70">
               Net Flow This Month
             </p>
-            <span className="rounded-full border border-accent/30 bg-accent/20 px-2 py-0.5 text-[10px] font-mono text-accent2">
+            <span className="rounded-full border border-accent/30 bg-accent/20 px-2 py-0.5 text-[10px] font-mono text-white/85">
               Stripe Suite
             </span>
           </div>
           <p className={`mt-1 font-mono text-3xl sm:text-4xl font-bold tracking-tight ${totals.net < 0 ? "text-rose-400" : "text-white"}`}>
-            {totals.net < 0 ? "-" : ""}{formatMoney(totals.net, currency)}
+            {totals.net < 0 ? "-" : ""}<CountUp value={Math.abs(totals.net)} format={(v) => formatMoney(v, currency)} />
           </p>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
             <Stat label="Income" value={formatMoney(totals.income, currency)} light />
@@ -161,7 +162,7 @@ export function OverviewTab({ currency, summary, onGoto, part }: { currency: Cur
 function Stat({ label, value, tone, light }: { label: string; value: string; tone?: string; light?: boolean }) {
   return (
     <div>
-      <p className={`text-[11px] font-medium ${light ? "text-accent2/80" : "text-gray-500"}`}>{label}</p>
+      <p className={`text-[11px] font-medium ${light ? "text-white/60" : "text-gray-500"}`}>{label}</p>
       <p className={`text-base font-mono font-semibold ${tone ?? (light ? "text-white" : "")}`}>{value}</p>
     </div>
   );

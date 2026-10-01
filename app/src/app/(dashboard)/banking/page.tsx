@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MotionConfig, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { pageEnter } from "@/lib/motion";
 import { ACCOUNT_SECTIONS, SECTIONS, type Option, type SectionKey } from "@/lib/bankingSections";
 import { AppIcon } from "@/components/icons/AppIcon";
@@ -52,7 +52,7 @@ export default function BankingPage() {
   }, [needsAccounts, tab]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -85,6 +85,6 @@ export default function BankingPage() {
           <SectionView key={tab} cfg={SECTIONS[tab]} accountOptions={accountOptions} />
         )}
       </motion.div>
-    </MotionConfig>
+    </>
   );
 }

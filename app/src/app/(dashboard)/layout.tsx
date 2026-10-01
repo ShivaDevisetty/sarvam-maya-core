@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { IconProvider } from "@/components/icons/IconProvider";
+import { MotionProvider } from "@/components/MotionProvider";
 import { CommandPalette } from "@/components/palette/CommandPalette";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
@@ -28,14 +29,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <IconProvider initialTheme={iconTheme}>
-      {/* Paint this account's saved palette before the sidebar renders (another laptop's cache may differ). */}
-      <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
-      <PaletteSync palette={palette} theme={theme} accent={accentColor} />
-      <div className="flex">
-        <Sidebar role={role} allowedModules={allowedModules as any} userName={session.user.name} />
-        <main className="flex-1 overflow-y-auto">{children}</main>
-        <CommandPalette />
-      </div>
+      <MotionProvider>
+        {/* Paint this account's saved palette before the sidebar renders (another laptop's cache may differ). */}
+        <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
+        <PaletteSync palette={palette} theme={theme} accent={accentColor} />
+        <div className="flex">
+          <Sidebar role={role} allowedModules={allowedModules as any} userName={session.user.name} />
+          <main className="flex-1 overflow-y-auto">{children}</main>
+          <CommandPalette />
+        </div>
+      </MotionProvider>
     </IconProvider>
   );
 }

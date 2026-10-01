@@ -28,3 +28,9 @@ exit.pub
 
 # graphify output
 graphify-out/
+
+# OCR engine copied from node_modules by app/scripts/copy-tesseract.cjs
+app/public/tesseract/
+
+# Python bytecode (skill scripts)
+__pycache__/

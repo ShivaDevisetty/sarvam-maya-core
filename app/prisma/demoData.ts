@@ -15,7 +15,14 @@ const DEMO = { startsWith: "demo_" };
 
 // UTC midnight n days before today (negative = in the future), and a time on that day.
 const day = (n: number) => { const t = new Date(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - n)); };
-const at = (n: number, hour: number, minute = 0) => new Date(day(n).getTime() + (hour * 60 + minute) * 60000);
+// Hours are wall-clock time in the dashboard's home time zone (DASHBOARD_TZ, default America/Chicago, where this
+// laptop is), so "10 AM" shows as 10 AM in the browser. The container itself runs in UTC. DST is handled by Intl.
+const HOME_TZ = process.env.DASHBOARD_TZ || "America/Chicago";
+const tzOffsetMinutes = (date: Date) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: HOME_TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(date).map((p) => [p.type, Number(p.value)]));
+  return (Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - date.getTime()) / 60000;
+};
+const at = (n: number, hour: number, minute = 0) => { const wall = new Date(day(n).getTime() + (hour * 60 + minute) * 60000); return new Date(wall.getTime() - tzOffsetMinutes(wall) * 60000); };
 const monthStart = (back: number) => { const t = new Date(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - back, 1)); };
 const lockedOrNull = (value: string) => { try { return encryptField(value); } catch { return null; } }; // no key set: leave locked fields empty
 
@@ -225,12 +232,21 @@ async function add(userId: string) {
     id: `demo_snap_${id}_${back}`, userId, recordRef: `${section}:${id}`, section, currency, balance: Math.max(0, Math.round((now + step * back) * 100) / 100), capturedOn: monthStart(back),
   }))) });
 
-  // ---- Family & Contacts: Trips and Contacts ----
+  // ---- Family & Contacts: Trips (a lifetime bucket list) and Contacts ----
+  const wiki = (page: string) => `https://en.wikipedia.org/wiki/${page}`;
   await prisma.trip.createMany({ data: [
-    { id: "demo_trip_1", userId, title: "Goa long weekend", destination: "Goa, India", country: "India", startDate: day(75), endDate: day(71), lat: 15.2993, lng: 74.124, geocodedFor: "Goa, India", notes: "Villa in Assagao with Priya and Ravi" },
-    { id: "demo_trip_2", userId, title: "Tokyo in autumn", destination: "Tokyo, Japan", country: "Japan", startDate: day(-24), endDate: day(-33), lat: 35.6762, lng: 139.6503, geocodedFor: "Tokyo, Japan", notes: "JR pass bought. Hotel in Shinjuku." },
-    { id: "demo_trip_3", userId, title: "New York for New Year", destination: "New York, USA", country: "United States", startDate: day(-92), endDate: day(-97), lat: 40.7128, lng: -74.006, geocodedFor: "New York, USA" },
-    { id: "demo_trip_4", userId, title: "Hyderabad family visit", destination: "Hyderabad, India", country: "India", startDate: day(200), endDate: day(186), lat: 17.385, lng: 78.4867, geocodedFor: "Hyderabad, India" },
+    { id: "demo_trip_1", userId, title: "Goa long weekend", destination: "Goa, India", country: "India", countryCode: "IN", status: "visited", category: "Beach", startDate: day(75), endDate: day(71), lat: 15.2993, lng: 74.124, geocodedFor: "Goa, India", notes: "Villa in Assagao with Priya and Ravi" },
+    { id: "demo_trip_2", userId, title: "Tokyo in autumn", destination: "Tokyo, Japan", country: "Japan", countryCode: "JP", status: "planned", favorite: true, category: "City", startDate: day(-24), endDate: day(-33), lat: 35.6762, lng: 139.6503, geocodedFor: "Tokyo, Japan", notes: "JR pass bought. Hotel in Shinjuku. Autumn leaves at Rikugien.", links: [wiki("Tokyo")] },
+    { id: "demo_trip_3", userId, title: "New York for New Year", destination: "New York, USA", country: "United States", countryCode: "US", status: "planned", category: "City", startDate: day(-92), endDate: day(-97), lat: 40.7128, lng: -74.006, geocodedFor: "New York, USA", notes: "Times Square ball drop, then brunch in the West Village." },
+    { id: "demo_trip_4", userId, title: "Hyderabad family visit", destination: "Hyderabad, India", country: "India", countryCode: "IN", status: "visited", category: "Heritage", startDate: day(200), endDate: day(186), lat: 17.385, lng: 78.4867, geocodedFor: "Hyderabad, India", notes: "Charminar at dawn, biryani at Paradise." },
+    { id: "demo_trip_5", userId, title: "Santorini", destination: "Santorini", country: "Greece", countryCode: "GR", status: "dream", favorite: true, category: "Beach", lat: 36.3932, lng: 25.4615, geocodedFor: "Santorini", notes: "Sunset at Oia, the caldera hike from Fira, a night in a cave hotel.", links: [wiki("Santorini")] },
+    { id: "demo_trip_6", userId, title: "Machu Picchu", destination: "Machu Picchu", country: "Peru", countryCode: "PE", status: "dream", favorite: true, category: "Wonder", lat: -13.1631, lng: -72.545, geocodedFor: "Machu Picchu", notes: "Walk the Inca Trail in four days and arrive through the Sun Gate.", links: [wiki("Machu_Picchu")] },
+    { id: "demo_trip_7", userId, title: "Northern lights", destination: "Tromsø", country: "Norway", countryCode: "NO", status: "dream", category: "Nature", lat: 69.6492, lng: 18.9553, geocodedFor: "Tromsø", notes: "Aurora season is September to March. Husky sledding, a fjord cruise.", links: [wiki("Aurora")] },
+    { id: "demo_trip_8", userId, title: "Kyoto", destination: "Kyoto", country: "Japan", countryCode: "JP", status: "dream", category: "Heritage", lat: 35.0116, lng: 135.7681, geocodedFor: "Kyoto", notes: "Fushimi Inari early morning, the Arashiyama bamboo grove, a ryokan stay." },
+    { id: "demo_trip_9", userId, title: "Kedarnath", destination: "Kedarnath", country: "India", countryCode: "IN", status: "dream", favorite: true, category: "Spiritual", lat: 30.7346, lng: 79.0669, geocodedFor: "Kedarnath", notes: "The trek from Gaurikund; temple opens around May.", links: [wiki("Kedarnath_Temple")] },
+    { id: "demo_trip_10", userId, title: "The great migration", destination: "Serengeti", country: "Tanzania", countryCode: "TZ", status: "dream", category: "Adventure", lat: -2.3333, lng: 34.8333, geocodedFor: "Serengeti", notes: "July to October for river crossings. Hot-air balloon at sunrise." },
+    { id: "demo_trip_11", userId, title: "Queenstown", destination: "Queenstown", country: "New Zealand", countryCode: "NZ", status: "dream", category: "Adventure", lat: -45.0312, lng: 168.6626, geocodedFor: "Queenstown", notes: "Milford Sound day trip, the Kawarau bungy." },
+    { id: "demo_trip_12", userId, title: "Iceland ring road", destination: "Reykjavík", country: "Iceland", countryCode: "IS", status: "dream", category: "Nature", lat: 64.1466, lng: -21.9426, geocodedFor: "Reykjavík", notes: "Ten days around Route 1: waterfalls, black beaches, glacier lagoon." },
   ] });
 
   // Birthdays are placed relative to today so "coming up" always has something in it.

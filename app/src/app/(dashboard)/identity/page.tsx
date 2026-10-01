@@ -6,6 +6,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { listContainer, listItem, pageEnter } from "@/lib/motion";
 import { EXPIRING_SOON_DAYS, IDENTITY_STATUSES, type ExpiryKind, type IdentityStatus } from "@/lib/identityTypes";
 import { Card } from "@/components/ui/Card";
+import { ScanButton } from "@/components/ui/ScanButton";
+import { dayFirstLocale, parseIdDocument } from "@/lib/scan";
 import { IconChip } from "@/components/ui/IconChip";
 
 interface SavedRecord {
@@ -77,6 +79,7 @@ export default function IdentityPage() {
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [today, setToday] = useState("");
+  const [scannedKey, setScannedKey] = useState<string | null>(null);
   const nextKey = useRef(0);
 
   useEffect(() => {
@@ -131,6 +134,31 @@ export default function IdentityPage() {
       }),
     );
   };
+
+  // Scan a document photo: fill the row of the same type (or a new row). Nothing is saved until you press Save.
+  function applyScan(text: string) {
+    const scan = parseIdDocument(text, dayFirstLocale());
+    if (!scan.number && !scan.expiryDate && !scan.issueDate) return "Couldn't find a number or dates on it. Try a closer photo.";
+    const sameType = (row: Row) => !!scan.type && row.identityType.trim().toLowerCase().slice(0, 5) === scan.type.toLowerCase().slice(0, 5);
+    const target = rows.find(sameType);
+    const patch: Partial<Row> = {
+      ...(scan.number ? { idNumber: scan.number } : {}),
+      ...(scan.issueDate ? { issueDate: scan.issueDate } : {}),
+      ...(scan.expiryDate ? { expiryDate: scan.expiryDate, expiryKind: "date" as ExpiryKind } : {}),
+    };
+    let key = target?.key;
+    if (key) update(key, patch, !!scan.expiryDate);
+    else {
+      key = `new-${nextKey.current++}`;
+      const blank: Row = { key, identityType: scan.type ?? "", savedId: null, idNumber: "", issueDate: "", expiryDate: "", expiryKind: "date", status: "" };
+      const row = { ...blank, ...patch };
+      setRows((current) => [...current, { ...row, status: suggestStatus(row, today) }]);
+      setBaseline((current) => ({ ...current, [key!]: snapshot(blank) }));
+    }
+    setScannedKey(key);
+    const found = [scan.number && "number", scan.issueDate && "issue date", scan.expiryDate && "expiry"].filter(Boolean).join(", ");
+    return `${target ? "Updated" : "Added"} ${scan.type ?? "a document"}${scan.fromMrz ? " (read from the passport code)" : ""}: ${found}. Check the highlighted row, then Save.`;
+  }
 
   function addRow() {
     const key = `new-${nextKey.current++}`;
@@ -195,7 +223,8 @@ export default function IdentityPage() {
             <p className="text-sm text-gray-500">Which documents are about to expire, and what is the number.</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <ScanButton label="Scan a document" onText={applyScan} />
           {result && <span role="status" className={`text-sm ${result.ok ? "text-emerald-700" : "text-red-700"}`}>{result.message}</span>}
           <button
             onClick={save}
@@ -240,7 +269,7 @@ export default function IdentityPage() {
                   const days = row.expiryKind === "date" && row.expiryDate && today ? daysUntil(row.expiryDate, today) : null;
                   const label = row.identityType || "new row";
                   return (
-                    <motion.tr key={row.key} variants={listItem} className="align-top">
+                    <motion.tr key={row.key} variants={listItem} className={`align-top transition-colors ${scannedKey === row.key ? "bg-accent/10 outline outline-2 -outline-offset-2 outline-accent" : ""}`}>
                       <td className="border border-surface-muted px-4 py-2">
                         <input
                           list="identity-suggestions"

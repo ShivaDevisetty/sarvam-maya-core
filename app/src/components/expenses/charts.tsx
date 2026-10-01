@@ -52,7 +52,7 @@ export function TrendChart({ rows, currency }: { rows: { month: string; income: 
   const y = (v: number) => h - pad - (v / max) * (h - pad * 2);
   const path = (key: "income" | "expense") => rows.map((row, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(row[key]).toFixed(1)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-36 w-full" role="img" aria-label="Six month trend">
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-36 w-full" role="img" aria-label={`Six month trend, spending solid, income dashed. ${rows.map((row) => `${row.month}: spent ${formatMoney(row.expense, currency)}, income ${formatMoney(row.income, currency)}`).join("; ")}`}>
       <path d={path("expense")} fill="none" stroke="var(--accent)" strokeWidth={2.5} />
       <path d={path("income")} fill="none" stroke="#10906a" strokeWidth={2.5} strokeDasharray="5 4" />
       {rows.map((row, i) => <text key={row.month} x={x(i)} y={h - 1} fontSize={9} textAnchor="middle" fill="currentColor" opacity={0.5}>{new Date(`${row.month}-01`).toLocaleDateString(undefined, { month: "short" })}</text>)}

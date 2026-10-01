@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ScanButton } from "@/components/ui/ScanButton";
+import { dayFirstLocale, parseReceipt } from "@/lib/scan";
 import { expensesApi } from "@/lib/expensesClient";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TxType } from "@/lib/expensesTypes";
 
@@ -43,12 +45,27 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
     onSaved(date.slice(0, 7), currency);
   }
 
+  // Scan a receipt photo: fill amount, date, merchant and currency (read in the browser). You review, then Save.
+  function applyReceipt(text: string) {
+    const r = parseReceipt(text, dayFirstLocale());
+    if (r.amount === null && !r.date && !r.merchant) return "Couldn't find a total, date or shop name. Try a flatter, closer photo.";
+    setType("EXPENSE");
+    if (r.amount !== null) setAmount(r.amount.toFixed(2));
+    if (r.date) setDate(r.date);
+    if (r.currency) setCurrency(r.currency);
+    if (r.merchant) { setMerchant(r.merchant); setDescription((current) => current || r.merchant!); }
+    return `Read: ${[r.merchant, r.amount !== null && `${r.currency === "INR" ? "₹" : r.currency === "USD" ? "$" : ""}${r.amount.toFixed(2)}`, r.date].filter(Boolean).join(" · ")}. Check before saving.`;
+  }
+
   if (accounts.length === 0) return <p className="rounded-card border border-dashed border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Add an account first, from the Accounts tab.</p>;
 
   return (
     <div className="max-w-lg">
       <form onSubmit={save} className="rounded-card border border-surface-muted bg-surface p-6 shadow-[var(--shadow)]">
-        <h2 className="mb-4 text-base font-semibold">Add transaction</h2>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <h2 className="text-base font-semibold">Add transaction</h2>
+          <ScanButton label="Scan receipt" onText={applyReceipt} className="py-1.5 text-xs" />
+        </div>
         <div className="mb-4 flex rounded-xl border border-surface-muted p-1">
           {(["EXPENSE", "INCOME", "TRANSFER"] as TxType[]).map((t) => (
             <button key={t} type="button" onClick={() => setType(t)} className={`flex-1 rounded-lg py-1.5 text-xs font-medium ${type === t ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{t[0] + t.slice(1).toLowerCase()}</button>

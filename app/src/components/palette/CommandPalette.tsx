@@ -30,13 +30,14 @@ import {
   X,
 } from "lucide-react";
 import { WORLDS } from "@/components/mood/registry";
+import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { applyPalette } from "@/theme/applyPalette";
 import { DEFAULT_PALETTE } from "@/theme/palettes";
 
 interface CommandItem {
   id: string;
   title: string;
-  category: "Navigation" | "Mood Worlds" | "Quick Actions";
+  category: "Quick add" | "Navigation" | "Mood Worlds" | "Quick Actions";
   shortcut?: string;
   icon: React.ReactNode;
   perform: () => void;
@@ -47,6 +48,7 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -78,6 +80,7 @@ export function CommandPalette() {
     if (open) {
       setQuery("");
       setActiveIndex(0);
+      setNotice(null);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [open]);
@@ -176,17 +179,36 @@ export function CommandPalette() {
     return items;
   }, [router]);
 
+  // Quick add (chrono-node): "dentist tomorrow 4pm" offers a task, an event and a deadline with that date.
+  const quick = useMemo<CommandItem[]>(() => {
+    const parsed = query.trim().length > 2 ? parseQuickAdd(query) : null;
+    if (!parsed?.date) return [];
+    const when = describeWhen(parsed);
+    const create = async (what: string, url: string, body: Record<string, unknown>) => {
+      const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+      setNotice(response?.ok ? { text: `Added ${what} "${parsed.title}" · ${when}`, ok: true } : { text: response?.status === 401 || response?.status === 403 ? `You can't add ${what}s` : `Couldn't add the ${what}`, ok: false });
+      if (response?.ok) { setQuery(""); window.dispatchEvent(new CustomEvent("quickadd:created", { detail: what })); }
+    };
+    const start = parsed.date;
+    const end = new Date(start.getTime() + 3600000);
+    return [
+      { id: "qa-task", title: `Add task: ${parsed.title} · ${when}${parsed.important ? " · important" : ""}`, category: "Quick add", icon: <CheckSquare size={16} />, perform: () => create("task", "/api/tasks", { title: parsed.title, dueDate: ymd(start), important: parsed.important }) },
+      { id: "qa-event", title: `Add event: ${parsed.title} · ${parsed.hasTime ? when : `${when}, all day`}`, category: "Quick add", icon: <Calendar size={16} />, perform: () => create("event", "/api/calendar", parsed.hasTime ? { title: parsed.title, startsAt: start.toISOString(), endsAt: end.toISOString() } : { title: parsed.title, startsAt: start.toISOString(), allDay: true }) },
+      { id: "qa-deadline", title: `Add deadline: ${parsed.title} · ${when}`, category: "Quick add", icon: <Clock size={16} />, perform: () => create("deadline", "/api/deadlines", { title: parsed.title, dueDate: ymd(start) }) },
+    ];
+  }, [query]);
+
   // Filter commands
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return commands;
-    return commands.filter((cmd) => {
+    return [...quick, ...commands.filter((cmd) => {
       if (cmd.title.toLowerCase().includes(q)) return true;
       if (cmd.category.toLowerCase().includes(q)) return true;
       if (cmd.keywords?.some((k) => k.toLowerCase().includes(q))) return true;
       return false;
-    });
-  }, [commands, query]);
+    })];
+  }, [commands, query, quick]);
 
   // Group filtered results
   const grouped = useMemo(() => {
@@ -254,13 +276,16 @@ export function CommandPalette() {
                 setActiveIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search pages, mood worlds, or type a command..."
+              placeholder="Search, or add: “dentist tomorrow 4pm”, “pay rent by Oct 5 !”"
+              aria-label="Search or quick add"
               className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-gray-400"
             />
             <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-mono font-medium text-gray-400">
               ESC
             </kbd>
           </div>
+
+          {notice && <p role="status" className={`border-b border-white/15 px-4 py-2 text-xs font-medium ${notice.ok ? "text-emerald-700 dark:text-emerald-300" : "text-danger"}`}>{notice.text}</p>}
 
           {/* Results List */}
           <div className="max-h-[55vh] overflow-y-auto p-2 scrollbar-thin">

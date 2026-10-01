@@ -28,7 +28,8 @@ export async function GET(request: Request) {
 
   const tasks = await prisma.task.findMany({
     where,
-    orderBy: [{ completed: "asc" }, { important: "desc" }, { dueDate: "asc" }, { createdAt: "desc" }],
+    // Your drag-and-drop order first (position), then the automatic order for tasks never moved.
+    orderBy: [{ completed: "asc" }, { position: { sort: "asc", nulls: "last" } }, { important: "desc" }, { dueDate: "asc" }, { createdAt: "desc" }],
   });
 
   return NextResponse.json(tasks);
@@ -42,9 +43,12 @@ export async function POST(request: Request) {
   const title = typeof body.title === "string" ? body.title.trim() : "";
   if (!title) return NextResponse.json({ error: "Title is required" }, { status: 400 });
 
+  // Once you've reordered, a new task goes to the top of your order.
+  const first = await prisma.task.aggregate({ where: { userId: user.id, completed: false }, _min: { position: true } });
   const task = await prisma.task.create({
     data: {
       userId: user.id,
+      position: first._min.position === null ? null : first._min.position - 1,
       title,
       notes: typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null,
       list: typeof body.list === "string" && body.list.trim() ? body.list.trim() : "Tasks",
@@ -61,6 +65,12 @@ export async function PATCH(request: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
+  // { order: [id, id, ...] } saves a drag-and-drop order. Only this user's tasks are touched.
+  if (Array.isArray(body.order)) {
+    const ids = body.order.filter((id: unknown): id is string => typeof id === "string").slice(0, 2000);
+    await prisma.$transaction(ids.map((id: string, index: number) => prisma.task.updateMany({ where: { id, userId: user.id }, data: { position: index } })));
+    return NextResponse.json({ ok: true });
+  }
   if (typeof body.id !== "string") return NextResponse.json({ error: "Task id is required" }, { status: 400 });
 
   const existing = await prisma.task.findFirst({ where: { id: body.id, userId: user.id } });

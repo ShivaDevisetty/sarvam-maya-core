@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MotionConfig, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { pageEnter } from "@/lib/motion";
 import type { Option } from "@/lib/bankingSections";
 import { FITNESS_KEYS, FITNESS_SECTIONS, HEALTH_DOC_TYPES, type FitnessKey } from "@/lib/fitnessSections";
@@ -52,7 +52,7 @@ export default function FitnessPage() {
   }, [tab]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
         <div className="flex items-center gap-3">
           <IconChip icon="fitness" tint="mint" />
@@ -76,6 +76,6 @@ export default function FitnessPage() {
           <SectionView key={tab} cfg={FITNESS_SECTIONS[tab]} apiBase="/api/fitness" docs={DOCS} />
         )}
       </motion.div>
-    </MotionConfig>
+    </>
   );
 }

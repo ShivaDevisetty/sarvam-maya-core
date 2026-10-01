@@ -1,14 +1,14 @@
 export const pageEnter = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.25, ease: "easeOut" },
+  transition: { duration: 0.25, ease: "easeOut" as const },
 };
 
 export const formSlide = {
   initial: { opacity: 0, height: 0 },
   animate: { opacity: 1, height: "auto" },
   exit: { opacity: 0, height: 0 },
-  transition: { duration: 0.2, ease: "easeOut" },
+  transition: { duration: 0.2, ease: "easeOut" as const },
 };
 
 export const listContainer = {
@@ -18,7 +18,7 @@ export const listContainer = {
 export const listItem = {
   initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.18, ease: "easeOut" },
+  transition: { duration: 0.18, ease: "easeOut" as const },
 };
 
 export const cardHover = {

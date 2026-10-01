@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { ArrowDownUp, ArrowLeft, Check, ChevronDown, ChevronRight, LayoutGrid, MoreHorizontal, Search } from "lucide-react";
 import { KIND_ACCEPT, KIND_LABEL, NO_BROWSER_VIEW, extensionOf, type FileKind } from "@/lib/fileKinds";
 import { FolderIcon } from "./FolderIcon";
@@ -52,8 +53,11 @@ function FileGlyph({ file, size }: { file: StoredFile; size: number }) {
 
 // Thumbnail: real image for photos, a playable video where there's room (videos play in place), a glyph otherwise.
 // HEIC photos are converted in the browser when needed; formats no browser can show get a glyph.
-function Thumb({ file, size, playable }: { file: StoredFile; size: number; playable: boolean }) {
+// `shared`: the main grid's photo carries a layoutId, so opening it zooms the photo into the viewer (framer-motion
+// shared layout). Only one thumbnail per file may have it, so small list icons and the preview pane don't.
+function Thumb({ file, size, playable, shared = false }: { file: StoredFile; size: number; playable: boolean; shared?: boolean }) {
   if (NO_BROWSER_VIEW.test(file.fileName)) return <FileGlyph file={file} size={size} />;
+  if (file.category === "PHOTO" && shared) return <motion.div layoutId={`photo-${file.id}`} className="h-full w-full"><SmartImage file={file} lazy className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} /></motion.div>;
   if (file.category === "PHOTO") return <SmartImage file={file} lazy className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} />;
   if (file.category === "VIDEO" && playable) return <video src={fileUrl(file, true)} controls preload="metadata" className="h-full w-full rounded-xl bg-black object-contain" style={{ maxHeight: size }} onClick={(event) => event.stopPropagation()} />;
   if (file.category === "VIDEO") return <span className="grid place-items-center" style={{ width: size, height: size }}><VideoIcon iconOnly size="xs" /></span>;
@@ -192,7 +196,7 @@ export function CategoryView({ kind, files, busy, onUpload, onDelete, onDuplicat
           {items.map((file) => (
             <div key={file.id} {...itemProps(file)} className={`${itemProps(file).className} flex flex-col gap-2 rounded-2xl bg-surface p-2.5 shadow-sm`}>
               <div className="relative grid place-items-center overflow-hidden rounded-xl bg-surface-muted" style={{ height: size }}>
-                <Thumb file={file} size={size} playable={v !== "md"} />
+                <Thumb file={file} size={size} playable={v !== "md"} shared />
                 {prefs.checkboxes && <span className="absolute left-2 top-2">{box(file)}</span>}
               </div>
               <div className="flex items-center gap-2 px-1">

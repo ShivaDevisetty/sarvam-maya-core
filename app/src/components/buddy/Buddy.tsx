@@ -36,11 +36,11 @@ export function Buddy({ size = 36 }: { size?: number }) {
   }, [mood, still]);
 
   const body = still ? {} : {
-    idle: { y: [0, -1.2, 0], transition: { duration: 3.2, repeat: Infinity, ease: "easeInOut" } },
-    thinking: { rotate: [-4, 4, -4], transition: { duration: 1.4, repeat: Infinity, ease: "easeInOut" } },
-    happy: { y: [0, -9, 0, -5, 0], transition: { duration: 0.9, ease: "easeOut" } },
+    idle: { y: [0, -1.2, 0], transition: { duration: 3.2, repeat: Infinity, ease: "easeInOut" as const } },
+    thinking: { rotate: [-4, 4, -4], transition: { duration: 1.4, repeat: Infinity, ease: "easeInOut" as const } },
+    happy: { y: [0, -9, 0, -5, 0], transition: { duration: 0.9, ease: "easeOut" as const } },
     worried: { x: [0, -3, 3, -2, 2, 0], transition: { duration: 0.5 } },
-    sleeping: { scale: [1, 1.03, 1], transition: { duration: 4, repeat: Infinity, ease: "easeInOut" } },
+    sleeping: { scale: [1, 1.03, 1], transition: { duration: 4, repeat: Infinity, ease: "easeInOut" as const } },
   }[mood];
   const eyeScaleY = mood === "sleeping" || blink ? 0.12 : mood === "happy" ? 0.55 : 1;
   const look = !still && mood === "thinking" ? { x: [-2, 2, 2, -2], y: [-1, -1, 0, 0], transition: { duration: 2.4, repeat: Infinity } } : { x: 0, y: 0 };

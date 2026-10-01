@@ -77,11 +77,11 @@ function Secret({ apiBase, sectionKey, row, field }: { apiBase: string; sectionK
     <div className="text-xs">
       <p className="text-gray-500">{field.label}</p>
       {value !== null ? (
-        <p className="flex items-center gap-2 font-mono text-sm">{value} <button onClick={() => setValue(null)} className="font-sans text-xs font-medium text-accent">Hide</button></p>
+        <p className="flex items-center gap-2 font-mono text-sm">{value} <button onClick={() => setValue(null)} className="font-sans hit text-xs font-medium text-accent">Hide</button></p>
       ) : asking ? (
         <form onSubmit={reveal} className="mt-1 flex flex-wrap items-center gap-2">
           <input type="password" autoFocus autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" className={`${inputClass} !w-40 !py-1`} />
-          <button type="submit" className="text-xs font-medium text-accent">Show</button>
+          <button type="submit" className="hit text-xs font-medium text-accent">Show</button>
           <button type="button" onClick={() => { setAsking(false); setError(""); }} className="text-xs text-gray-500">Cancel</button>
           {error && <span className="w-full text-red-600">{error}</span>}
         </form>
@@ -236,7 +236,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
           )}
           <div className="w-full rounded-card border border-dashed border-surface-muted bg-surface p-12 text-center">
             <p className="text-sm font-medium">No {cfg.label.toLowerCase()} yet</p>
-            <button onClick={openAdd} className="mt-2 text-xs font-medium text-accent">Add your first {cfg.singular}</button>
+            <button onClick={openAdd} className="mt-2 hit text-xs font-medium text-accent">Add your first {cfg.singular}</button>
           </div>
         </div>
       ) : (

@@ -126,7 +126,7 @@ function Panel({ title, aside, children }: { title: string; aside?: React.ReactN
   );
 }
 
-const Open = ({ onClick, label = "Open" }: { onClick: () => void; label?: string }) => <button onClick={onClick} className="text-xs font-medium text-accent">{label}</button>;
+const Open = ({ onClick, label = "Open" }: { onClick: () => void; label?: string }) => <button onClick={onClick} className="hit text-xs font-medium text-accent">{label}</button>;
 
 export function FitnessOverview({ onGoto }: { onGoto: (tab: Tab) => void }) {
   const [data, setData] = useState<Data | null>(null);
@@ -287,7 +287,7 @@ export function FitnessOverview({ onGoto }: { onGoto: (tab: Tab) => void }) {
                 </div>
               ));
             })()}
-            {!todayLog && <button onClick={() => onGoto("daily")} className="text-xs font-medium text-accent">Nothing logged today. Add today&apos;s log</button>}
+            {!todayLog && <button onClick={() => onGoto("daily")} className="hit text-xs font-medium text-accent">Nothing logged today. Add today&apos;s log</button>}
           </Panel>
 
           <Panel title="Coming up" aside={<span className="text-xs text-gray-500">{coming.length} dates</span>}>
