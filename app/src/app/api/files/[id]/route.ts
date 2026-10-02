@@ -8,6 +8,8 @@ import { prisma } from "@/lib/prisma";
 import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { isVaultShortcut } from "@/lib/vault/files";
 import { DriveOffline, localPathOf, remoteStream, removeBytes } from "@/lib/storage/backends";
+import { getSettings } from "@/lib/storage/settings";
+import { thumbFor } from "@/lib/storage/thumbs";
 
 export const runtime = "nodejs";
 
@@ -68,6 +70,7 @@ async function zipEntries(absolute: string, size: number) {
 // GET /api/files/<id>            download (supports Range, streamed from disk)
 // GET /api/files/<id>?inline=1   show in the browser when the type is safe to (photos, videos, audio, PDF, text)
 // GET /api/files/<id>?list=1     ZIP contents as JSON
+// GET /api/files/<id>?thumb=1    a 400 px JPEG thumbnail (photos)
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -78,6 +81,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   // A Vault shortcut has no bytes here: the file is opened from the vault, with a reason and the view password.
   if (isVaultShortcut(file.providerPath)) return NextResponse.json({ error: "This file is locked in the Password Vault", vault: true }, { status: 409 });
   const search = new URL(request.url).searchParams;
+  // ?thumb=1: the small JPEG for the Photos grid (made on first request). 404 = show the full photo instead.
+  if (search.get("thumb") === "1") {
+    const thumb = (await getSettings()).thumbnails ? await thumbFor(file).catch(() => null) : null;
+    if (thumb) return new Response(new Uint8Array(thumb), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" } });
+    return NextResponse.json({ error: "No thumbnail" }, { status: 404 });
+  }
   // Files on a cloud backend stream through rclone (whole file; no seeking or ZIP listing).
   const backend = file.backendId ? await prisma.storageBackend.findUnique({ where: { id: file.backendId } }) : null;
   if (backend && backend.kind !== "local") {

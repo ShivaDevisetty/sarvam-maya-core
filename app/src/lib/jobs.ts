@@ -15,8 +15,11 @@ export type JobContext = {
 export type JobHandler = (ctx: JobContext) => Promise<Record<string, unknown> | void>;
 
 class Paused extends Error {}
-const handlers = new Map<string, { run: JobHandler; lane: string }>();
-const lanes = new Map<string, Promise<unknown>>();
+// On globalThis: instrumentation.ts (where handlers register) and the route handlers (which start jobs) are
+// bundled separately by Next.js, each with its own copy of this module.
+const g = globalThis as { __jobHandlers?: Map<string, { run: JobHandler; lane: string }>; __jobLanes?: Map<string, Promise<unknown>> };
+const handlers = (g.__jobHandlers ??= new Map());
+const lanes = (g.__jobLanes ??= new Map());
 
 export function registerJob(type: string, run: JobHandler, lane = "disk") {
   handlers.set(type, { run, lane });

@@ -2,6 +2,7 @@
 
 import { Backends } from "./Backends";
 import { Overview } from "./Overview";
+import { Uploads } from "./Uploads";
 
 // Settings > Data & Storage (DATA_STORAGE.md). One card per section; both admins see and change everything.
 export function DataStorage() {
@@ -9,6 +10,7 @@ export function DataStorage() {
     <div className="space-y-6">
       <Overview />
       <Backends />
+      <Uploads />
     </div>
   );
 }

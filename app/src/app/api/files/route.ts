@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { FILE_KINDS, kindOf, mismatch, type FileKind } from "@/lib/fileKinds";
-import { cleanFolder, MAX_UPLOAD_BYTES, saveUpload } from "@/lib/fileStore";
+import { cleanFolder, saveUpload, uploadProblem } from "@/lib/fileStore";
 
 export const runtime = "nodejs";
 
@@ -45,8 +45,8 @@ export async function POST(request: Request) {
   if (folder === undefined) return NextResponse.json({ error: "Folder names are up to 60 characters, without / \\ : * ? \" < > |" }, { status: 400 });
   const problems = wanted ? incoming.map((file) => mismatch(file.name, file.type, wanted as FileKind)).filter(Boolean) : [];
   if (problems.length) return NextResponse.json({ error: problems.join(" ") }, { status: 400 });
-  const tooBig = incoming.find((file) => file.size > MAX_UPLOAD_BYTES);
-  if (tooBig) return NextResponse.json({ error: `${tooBig.name} is larger than 100 MB` }, { status: 413 });
+  const problem = await uploadProblem(incoming);
+  if (problem) return NextResponse.json({ error: problem }, { status: 413 });
 
   const created = [];
   for (const file of incoming) created.push(await saveUpload(user.id, file, { folder }));

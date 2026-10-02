@@ -68,8 +68,8 @@ function FolderOpenIcon() {
 
 function Thumb({ file, size, playable, shared = false }: { file: StoredFile; size: number; playable: boolean; shared?: boolean }) {
   if (NO_BROWSER_VIEW.test(file.fileName)) return <FileGlyph file={file} size={size} />;
-  if (file.category === "PHOTO" && shared) return <motion.div layoutId={`photo-${file.id}`} className="h-full w-full"><SmartImage file={file} lazy className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} /></motion.div>;
-  if (file.category === "PHOTO") return <SmartImage file={file} lazy className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} />;
+  if (file.category === "PHOTO" && shared) return <motion.div layoutId={`photo-${file.id}`} className="h-full w-full"><SmartImage file={file} lazy thumb={size <= 400} className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} /></motion.div>;
+  if (file.category === "PHOTO") return <SmartImage file={file} lazy thumb={size <= 400} className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} />;
   if (file.category === "VIDEO" && playable) return <video src={fileUrl(file, true)} controls preload="metadata" className="h-full w-full rounded-xl bg-black object-contain" style={{ maxHeight: size }} onClick={(event) => event.stopPropagation()} />;
   if (file.category === "VIDEO") return <span className="grid place-items-center" style={{ width: size, height: size }}><VideoIcon iconOnly size="xs" /></span>;
   return <FileGlyph file={file} size={size} />;
@@ -156,6 +156,8 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
   const [selected, setSelected] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [viewer, setViewer] = useState<number | null>(null);
+  const [maxMb, setMaxMb] = useState<number | null>(null); // Settings > Data & Storage > Uploads
+  useEffect(() => { fetch("/api/storage/settings").then((r) => (r.ok ? r.json() : null)).then((d) => d && setMaxMb(d.settings.maxUploadMb)).catch(() => undefined); }, []);
   const input = useRef<HTMLInputElement>(null);
   const label = KIND_LABEL[kind].many;
 
@@ -334,7 +336,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
       {/* Upload: files dropped or browsed here are saved only in this category */}
       <input ref={input} type="file" multiple accept={KIND_ACCEPT[kind]} className="hidden" onChange={(event) => { if (event.target.files?.length) onUpload(Array.from(event.target.files), kind); event.target.value = ""; }} />
       <DropZone busy={busy} onBrowse={() => input.current?.click()} onFiles={(list) => onUpload(Array.from(list), kind)}
-        title={folder ? `Upload ${label.toLowerCase()} to ${folder}: drag and drop, or browse` : `Upload ${label.toLowerCase()}: drag and drop, or browse`} hint={`${label} only · several at once · up to 100 MB each`} />
+        title={folder ? `Upload ${label.toLowerCase()} to ${folder}: drag and drop, or browse` : `Upload ${label.toLowerCase()}: drag and drop, or browse`} hint={`${label} only · several at once ${maxMb ? ` · up to ${maxMb} MB each` : ""}`} />
 
       {/* Folders in this shelf (e.g. Identity & Legal, filled from that module) */}
       {!folder && folders.length > 0 && (

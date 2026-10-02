@@ -38,14 +38,16 @@ function heicAsJpeg(file: StoredFile) {
 }
 
 // A photo that also works for HEIC in any browser; renders `fallback` if the format can't be shown at all.
-export function SmartImage({ file, className, alt = "", style, lazy = false, fallback }: { file: StoredFile; className?: string; alt?: string; style?: React.CSSProperties; lazy?: boolean; fallback: React.ReactNode }) {
-  const [src, setSrc] = useState(fileUrl(file, true));
+// `thumb`: start from the small cached thumbnail (Photos grid); if there is none, load the photo itself.
+export function SmartImage({ file, className, alt = "", style, lazy = false, thumb = false, fallback }: { file: StoredFile; className?: string; alt?: string; style?: React.CSSProperties; lazy?: boolean; thumb?: boolean; fallback: React.ReactNode }) {
+  const first = thumb ? `/api/files/${file.id}?thumb=1` : fileUrl(file, true);
+  const [src, setSrc] = useState(first);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { setSrc(fileUrl(file, true)); setFailed(false); }, [file]);
+  useEffect(() => { setSrc(first); setFailed(false); }, [file, first]);
   if (failed) return <>{fallback}</>;
   return (
     <img src={src} alt={alt} loading={lazy ? "lazy" : undefined} className={className} style={style}
-      onError={() => { if (HEIC_EXT.test(file.fileName) && !src.startsWith("blob:")) heicAsJpeg(file).then(setSrc).catch(() => setFailed(true)); else setFailed(true); }} />
+      onError={() => { if (src.includes("thumb=1")) setSrc(fileUrl(file, true)); else if (HEIC_EXT.test(file.fileName) && !src.startsWith("blob:")) heicAsJpeg(file).then(setSrc).catch(() => setFailed(true)); else setFailed(true); }} />
   );
 }
 

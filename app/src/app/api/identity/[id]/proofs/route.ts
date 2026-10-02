@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { kindOf } from "@/lib/fileKinds";
-import { MAX_UPLOAD_BYTES, saveUpload } from "@/lib/fileStore";
+import { saveUpload, uploadProblem } from "@/lib/fileStore";
 import { IDENTITY_FOLDER } from "@/lib/identityTypes";
 
 export const runtime = "nodejs";
@@ -32,8 +32,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (record._count.proofs + files.length > MAX_PROOFS) return NextResponse.json({ error: `Up to ${MAX_PROOFS} proofs per document` }, { status: 400 });
   const wrong = files.find((f) => { const kind = kindOf(f.name, f.type); return kind !== "PHOTO" && !(kind === "DOCUMENT" && (f.type === "application/pdf" || /\.pdf$/i.test(f.name))); });
   if (wrong) return NextResponse.json({ error: `${wrong.name}: add a photo (JPG, PNG, HEIC…) or a PDF` }, { status: 400 });
-  const tooBig = files.find((f) => f.size > MAX_UPLOAD_BYTES);
-  if (tooBig) return NextResponse.json({ error: `${tooBig.name} is larger than 100 MB` }, { status: 413 });
+  const problem = await uploadProblem(files);
+  if (problem) return NextResponse.json({ error: problem }, { status: 413 });
 
   const created = [];
   for (const file of files) created.push(await saveUpload(userId, file, { folder: IDENTITY_FOLDER, identityRecordId: record.id }));

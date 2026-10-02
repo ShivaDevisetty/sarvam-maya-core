@@ -6,7 +6,6 @@ import { Readable } from "node:stream";
 import type { StorageBackend } from "@prisma/client";
 import { decryptField, encryptField } from "@/lib/fieldCrypto";
 import { DRIVES, isConnected, type DriveId } from "@/lib/drives";
-import { storageRoot } from "@/lib/fileStore";
 
 // Where a file's bytes live. No backend = the default local storage folder (STORAGE_LOCAL_PATH). A "local" backend
 // is a folder on one of the drives; gdrive / mega / rclone are rclone remotes, configured per call through
@@ -18,6 +17,7 @@ const REMOTE_DIR = "pi-dashboard";
 const TIMEOUT_MS = 60_000;
 
 export class DriveOffline extends Error {}
+const storageRoot = process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_PATH || "/data/files"; // = fileStore.storageRoot
 
 export function localRoot(drive: string | null) {
   if (!drive || drive === "boot") return path.resolve(storageRoot);
