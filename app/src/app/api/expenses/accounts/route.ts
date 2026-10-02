@@ -4,7 +4,7 @@ import { accountSchema } from "@/lib/expensesTypes";
 import { accountDto, bad, getExpensesUser, iconColorFor, log, zodMessage } from "@/lib/expensesServer";
 
 async function withLogo(row: any) {
-  const file = row.logoFileId ? await prisma.fileRecord.findUnique({ where: { id: row.logoFileId }, select: { id: true } }) : null;
+  const file = row.logoFileId ? await prisma.fileRecord.findFirst({ where: { id: row.logoFileId, deletedAt: null }, select: { id: true } }) : null;
   return accountDto(row, file ? `/api/files/${file.id}` : null);
 }
 
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
 
   if (data.logoFileId) {
-    const owns = await prisma.fileRecord.findFirst({ where: { id: data.logoFileId, userId }, select: { id: true } });
+    const owns = await prisma.fileRecord.findFirst({ where: { id: data.logoFileId, userId, deletedAt: null }, select: { id: true } });
     if (!owns) return bad("That uploaded file does not belong to you");
   }
 

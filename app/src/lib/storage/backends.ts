@@ -165,3 +165,13 @@ export async function removeBytes(b: StorageBackend | null, rel: string) {
   }
   await run(["deletefile", remotePath(rel)], await remoteEnv(b));
 }
+
+// SHA-256 of a file's bytes, streamed (videos never sit in memory).
+export async function hashFile(file: { providerPath: string; backendId: string | null }) {
+  const { createHash } = await import("node:crypto");
+  const b = file.backendId ? await (await import("@/lib/prisma")).prisma.storageBackend.findUnique({ where: { id: file.backendId } }) : null;
+  const hash = createHash("sha256");
+  const stream = b && b.kind !== "local" ? Readable.fromWeb((await remoteStream(b, file.providerPath)) as import("node:stream/web").ReadableStream) : createReadStream(localPathOf(file.providerPath, b) ?? "");
+  for await (const chunk of stream) hash.update(chunk as Buffer);
+  return hash.digest("hex");
+}

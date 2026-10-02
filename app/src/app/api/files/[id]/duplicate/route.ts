@@ -28,11 +28,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const userId = await dataOwnerOf(signedIn.id);
 
   const { id } = await params;
-  const file = await prisma.fileRecord.findFirst({ where: { id, userId } });
+  const file = await prisma.fileRecord.findFirst({ where: { id, userId, deletedAt: null } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
   if (file.providerPath.startsWith("vault:")) return NextResponse.json({ error: "Vault files can't be copied" }, { status: 409 });
 
-  const taken = new Set((await prisma.fileRecord.findMany({ where: { userId }, select: { fileName: true } })).map((f) => f.fileName.toLowerCase()));
+  const taken = new Set((await prisma.fileRecord.findMany({ where: { userId, deletedAt: null }, select: { fileName: true } })).map((f) => f.fileName.toLowerCase()));
   const fileName = copyName(file.fileName, taken);
   const relativePath = path.join(userId, `${randomUUID()}-${fileName.replace(/[^a-zA-Z0-9._ -]/g, "_")}`);
   // The copy goes on the same backend as the original.

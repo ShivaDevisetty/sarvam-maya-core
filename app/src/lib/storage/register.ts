@@ -6,6 +6,9 @@ import { registerTask } from "@/lib/scheduler";
 import { thumbFor, THUMBABLE } from "@/lib/storage/thumbs";
 import { lastDue, runBackup, runRestore, TZ, type Part } from "@/lib/storage/backup";
 import { getSettings } from "@/lib/storage/settings";
+import { emptyTrash } from "@/lib/storage/trash";
+import { hashFile } from "@/lib/storage/backends";
+import { audit } from "@/lib/audit";
 import { Bw } from "@/lib/vault/bw";
 import { isIdle, lockVault } from "@/lib/vault/session";
 
@@ -40,4 +43,30 @@ registerTask("backup-schedule", async () => {
   if (await prisma.backupRun.findFirst({ where: { startedAt: { gte: due }, trigger: { in: ["scheduled", "manual"] } } })) return;
   if (await prisma.job.findFirst({ where: { type: { in: ["backup", "restore"] }, status: { in: ["queued", "running"] } } })) return;
   await startJob("backup", { trigger: "scheduled", startedBy: null }, null);
+});
+
+// Cleanup: identical files, found by size then SHA-256 (hashes are kept on the file for the next scan).
+registerJob("scan.duplicates", async ({ progress }) => {
+  const files = await prisma.fileRecord.findMany({ where: { deletedAt: null, sizeBytes: { gt: 0 }, NOT: { providerPath: { startsWith: "vault:" } } }, orderBy: { createdAt: "asc" } });
+  const bySize = new Map<number, typeof files>();
+  for (const f of files) bySize.set(f.sizeBytes, [...(bySize.get(f.sizeBytes) ?? []), f]);
+  const candidates = [...bySize.values()].filter((g) => g.length > 1).flat(); // a unique size can't be a duplicate
+  for (const [i, f] of candidates.entries()) {
+    if (!f.sha256) f.sha256 = await hashFile(f).then(async (h) => (await prisma.fileRecord.update({ where: { id: f.id }, data: { sha256: h } })).sha256, () => null);
+    await progress(((i + 1) / Math.max(1, candidates.length)) * 100, `Checked ${i + 1} of ${candidates.length} files`);
+  }
+  const byHash = new Map<string, typeof files>();
+  for (const f of candidates) if (f.sha256) byHash.set(f.sha256, [...(byHash.get(f.sha256) ?? []), f]);
+  const groups = [...byHash.values()].filter((g) => g.length > 1).map((g) => ({ size: g[0].sizeBytes, files: g.map((f) => ({ id: f.id, fileName: f.fileName, folder: f.folder, createdAt: f.createdAt })) }));
+  return { groups, scanned: files.length, wasted: groups.reduce((n, g) => n + g.size * (g.files.length - 1), 0) };
+}, "cpu");
+
+// Trash: empty files trashed more than trashDays ago (checked hourly).
+let lastTrashSweep = 0;
+registerTask("trash-auto-empty", async () => {
+  if (Date.now() - lastTrashSweep < 3_600_000) return;
+  lastTrashSweep = Date.now();
+  const days = (await getSettings()).trashDays;
+  const n = await emptyTrash({ olderThan: new Date(Date.now() - days * 86_400_000) });
+  if (n) await audit(null, "data-storage", "trash.auto-empty", null, { count: n, days });
 });

@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
           .then((r) => num(r._sum.amount)),
         prisma.expenseTransaction.aggregate({ where: { userId, currency, accountId: account.id, type: "EXPENSE", date: { gte: start, lt: end } }, _sum: { amount: true } })
           .then((r) => num(r._sum.amount)),
-        account.logoFileId ? prisma.fileRecord.findUnique({ where: { id: account.logoFileId }, select: { id: true } }) : null,
+        account.logoFileId ? prisma.fileRecord.findFirst({ where: { id: account.logoFileId, deletedAt: null }, select: { id: true } }) : null,
       ]);
       accountsOut.push({ id: account.id, name: account.name, kind: account.kind, icon: account.icon, color: account.color, logoUrl: logoFile ? `/api/files/${logoFile.id}` : null, balance, inThisMonth, outThisMonth, archived: account.archived });
     }

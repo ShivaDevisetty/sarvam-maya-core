@@ -196,7 +196,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
   const itemProps = (file: StoredFile) => ({
     "data-selected": selected === file.id, "data-hidden": file.hidden, tabIndex: 0,
     onClick: () => activate(file), onDoubleClick: () => open(file),
-    onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter") open(file); if (event.key === "Delete" && window.confirm(`Are you sure? "${file.fileName}" will be deleted for good.`)) remove([file.id]); },
+    onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter") open(file); if (event.key === "Delete" && window.confirm(`Move "${file.fileName}" to the Trash?`)) remove([file.id]); },
     className: `file-item group cursor-pointer outline-none transition ${selected === file.id ? "ring-2 ring-accent" : ""}`,
   });
 
@@ -360,7 +360,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
           <button type="button" onClick={saveAll} className="fx-btn fx-save"><span>Save all</span></button>
           <button type="button" onClick={() => onDuplicate(checkedFiles.map((f) => f.id))} className="fx-btn fx-dup"><span>Duplicate</span></button>
           <button type="button" onClick={() => onHide(checkedFiles.map((f) => f.id), !checkedFiles.every((f) => f.hidden))} className="fx-btn fx-hide"><span>{checkedFiles.every((f) => f.hidden) ? "Unhide" : "Hide"}</span></button>
-          <button type="button" onClick={() => { if (window.confirm(`Are you sure? ${checkedFiles.length} files will be deleted for good.`)) remove(checkedFiles.map((f) => f.id)); }} className="fx-btn fx-delete"><span>Delete all</span></button>
+          <button type="button" onClick={() => { if (window.confirm(`Move ${checkedFiles.length} files to the Trash? They can be restored from Settings > Data & Storage.`)) remove(checkedFiles.map((f) => f.id)); }} className="fx-btn fx-delete"><span>Delete all</span></button>
         </div>
       )}
 

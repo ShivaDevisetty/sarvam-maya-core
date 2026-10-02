@@ -7,7 +7,8 @@ import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { isVaultShortcut } from "@/lib/vault/files";
-import { DriveOffline, localPathOf, remoteStream, removeBytes } from "@/lib/storage/backends";
+import { DriveOffline, localPathOf, remoteStream } from "@/lib/storage/backends";
+import { moveToTrash, purge } from "@/lib/storage/trash";
 import { getSettings } from "@/lib/storage/settings";
 import { thumbFor } from "@/lib/storage/thumbs";
 
@@ -76,7 +77,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id } });
+  const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id, deletedAt: null } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
   // A Vault shortcut has no bytes here: the file is opened from the vault, with a reason and the view password.
   if (isVaultShortcut(file.providerPath)) return NextResponse.json({ error: "This file is locked in the Password Vault", vault: true }, { status: 409 });
@@ -141,7 +142,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const body = await request.json().catch(() => null);
   if (typeof body?.hidden !== "boolean") return NextResponse.json({ error: "hidden (true or false) is required" }, { status: 400 });
   const { id } = await params;
-  const updated = await prisma.fileRecord.updateMany({ where: { id, userId: user.id }, data: { hidden: body.hidden } });
+  const updated = await prisma.fileRecord.updateMany({ where: { id, userId: user.id, deletedAt: null }, data: { hidden: body.hidden } });
   if (!updated.count) return NextResponse.json({ error: "File not found" }, { status: 404 });
   return NextResponse.json({ id, hidden: body.hidden });
 }
@@ -151,12 +152,12 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id } });
+  const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id, deletedAt: null } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
 
-  // Deleting a Vault shortcut removes only the shortcut; the attachment stays in Vaultwarden.
-  if (isVaultShortcut(file.providerPath)) await prisma.vaultFile.deleteMany({ where: { shortcutFileId: id } });
-  else await removeBytes(file.backendId ? await prisma.storageBackend.findUnique({ where: { id: file.backendId } }) : null, file.providerPath);
-  await prisma.fileRecord.delete({ where: { id } });
+  // Files go to the Trash (Settings > Data & Storage > Cleanup). A Vault shortcut is just removed: the attachment
+  // stays in Vaultwarden.
+  if (isVaultShortcut(file.providerPath)) await purge(file);
+  else await moveToTrash([id]);
   return new NextResponse(null, { status: 204 });
 }

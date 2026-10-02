@@ -54,7 +54,7 @@ export async function PATCH(request: NextRequest) {
     if (fragment && !FRAME_FRAGMENT.test(fragment)) return NextResponse.json({ error: "Invalid photo adjustment" }, { status: 400 });
     const fileId = url.match(/^\/api\/files\/([A-Za-z0-9_-]{4,64})\?inline=1$/)?.[1]; // cuid or demo_ ids
     if (fileId) {
-      const file = await prisma.fileRecord.findFirst({ where: { id: fileId, userId: await dataOwnerOf(user.id) } });
+      const file = await prisma.fileRecord.findFirst({ where: { id: fileId, userId: await dataOwnerOf(user.id), deletedAt: null } });
       if (!file || kindOf(file.fileName, file.mimeType) !== "PHOTO") return NextResponse.json({ error: "Choose a photo from Files › Photos" }, { status: 400 });
     } else if (!/^\/avatars\/[\w.-]+\.(webp|png|jpe?g)$/.test(url)) return NextResponse.json({ error: "Choose a photo from Files › Photos" }, { status: 400 });
   }

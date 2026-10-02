@@ -42,7 +42,7 @@ export function SaveButton({ href, fileName, label = "Save", iconOnly, className
 export function DeleteButton({ fileName, onConfirm, label = "Delete", iconOnly, className = "" }: Common & { fileName: string; onConfirm: () => void }) {
   return (
     <button type="button" title={`Delete ${fileName}`} aria-label={`Delete ${fileName}`} className={`fx-btn fx-delete ${iconOnly ? "fx-icon" : ""} ${className}`}
-      onClick={(event) => { event.stopPropagation(); if (window.confirm(`Are you sure? "${fileName}" will be deleted for good.`)) onConfirm(); }}>
+      onClick={(event) => { event.stopPropagation(); if (window.confirm(`Move "${fileName}" to the Trash? It can be restored from the Trash in Settings > Data & Storage.`)) onConfirm(); }}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <g className="fx-lid"><path d="M3 6h18" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></g>
         <path d="M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14" /><path d="M10 11v6M14 11v6" />

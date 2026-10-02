@@ -6,7 +6,7 @@ import { EXPIRY_KINDS, IDENTITY_STATUSES } from "@/lib/identityTypes";
 import { kindOf } from "@/lib/fileKinds";
 
 // Proofs as the page needs them (newest first); category follows the Files shelf rules.
-const withProofs = { proofs: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true, hidden: true, folder: true }, orderBy: { createdAt: "desc" as const } } };
+const withProofs = { proofs: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true, hidden: true, folder: true }, orderBy: { createdAt: "desc" as const } } };
 const shapeProofs = <T extends { proofs: { fileName: string; mimeType: string }[] }>(record: T) => ({ ...record, proofs: record.proofs.map((f) => ({ ...f, category: kindOf(f.fileName, f.mimeType) })) });
 
 async function getUser(needsWrite = false) {
