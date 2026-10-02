@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Eye, EyeOff, Info, Loader2, Pencil, Trash2, X, XCircle } from "lucide-react";
+import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Eye, EyeOff, Info, Loader2, Pencil, Save, Trash2, Undo2, X, XCircle } from "lucide-react";
 import { SmartImage } from "@/components/files/FilePreview";
 import { findingFor, remediation, REVIEW_STATES, stateOf } from "@/lib/identityFindings";
 import { IDENTITY_FOLDER } from "@/lib/identityTypes";
@@ -69,6 +69,8 @@ export function DocumentBlade({ doc, today, startEditing, prefill, nameTaken, on
     setBusy(false);
     if (problem) setError(problem); else setEditing(false);
   }
+  // Discard: a new document closes; an existing one goes back to its saved values.
+  const discard = () => { if (!doc.id) return close(); setForm(fieldsOf(doc)); setError(""); setEditing(false); };
   async function copy() {
     try { await navigator.clipboard.writeText(doc.idNumber); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ }
   }
@@ -92,20 +94,28 @@ export function DocumentBlade({ doc, today, startEditing, prefill, nameTaken, on
           </div>
         </div>
         <div className={`${s.cmd} mt-2 px-3`}>
-          {!editing && <button type="button" className={s.cmdBtn} onClick={() => { setEditing(true); setTab("Overview"); }}><Pencil size={16} />Edit</button>}
-          <button type="button" className={s.cmdBtn} disabled={!doc.id || uploading} title={doc.id ? `Saved to Files › ${IDENTITY_FOLDER}` : "Save the document first"} onClick={() => picker.current?.click()}>{uploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}Add proof</button>
-          <button type="button" className={s.cmdBtn} disabled={!doc.idNumber} onClick={() => setRevealed((v) => !v)}>{revealed ? <EyeOff size={16} /> : <Eye size={16} />}{revealed ? "Hide number" : "Show number"}</button>
-          <button type="button" className={s.cmdBtn} disabled={!doc.idNumber} onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Copied" : "Copy number"}</button>
-          <button type="button" className={`${s.cmdBtn} ${s.danger}`} onClick={onDelete}><Trash2 size={16} />Delete</button>
+          {editing ? (
+            <>
+              <button type="button" className={s.cmdBtn} disabled={busy} onClick={() => { setTab("Overview"); save(); }}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}Save</button>
+              <button type="button" className={s.cmdBtn} disabled={busy} onClick={discard}><Undo2 size={16} />{doc.id ? "Discard changes" : "Discard"}</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className={s.cmdBtn} onClick={() => { setEditing(true); setTab("Overview"); }}><Pencil size={16} />Edit</button>
+              <button type="button" className={s.cmdBtn} disabled={uploading} title={`Saved to Files › ${IDENTITY_FOLDER}`} onClick={() => picker.current?.click()}>{uploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}Add proof</button>
+              <button type="button" className={s.cmdBtn} disabled={!doc.idNumber} onClick={() => setRevealed((v) => !v)}>{revealed ? <EyeOff size={16} /> : <Eye size={16} />}{revealed ? "Hide number" : "Show number"}</button>
+              <button type="button" className={s.cmdBtn} disabled={!doc.idNumber} onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Copied" : "Copy number"}</button>
+            </>
+          )}
+          {doc.id && <button type="button" className={`${s.cmdBtn} ${s.danger}`} onClick={onDelete}><Trash2 size={16} />Delete</button>}
           <input ref={picker} type="file" multiple accept="image/*,.heic,.heif,application/pdf,.pdf" className="hidden" tabIndex={-1} aria-hidden
             onChange={async (e) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; if (!files.length) return; setUploading(true); await onAddProofs(files); setUploading(false); }} />
         </div>
 
         <div className="grid min-h-0 flex-1 md:grid-cols-[180px_minmax(0,1fr)]">
           <nav className={`${s.bladeMenu} max-md:flex max-md:overflow-x-auto max-md:border-b max-md:border-r-0 max-md:py-0`} aria-label="Document sections">
-            {TABS.map((t, i) => (
-              <div key={t} className="max-md:shrink-0">
-                {i === 3 && <div className={`${s.menuGroup} max-md:hidden`}>Settings</div>}
+            {(doc.id ? TABS : TABS.slice(0, 1)).map((t, i) => (
+              <div key={t} className={`max-md:shrink-0 ${i === 3 ? "md:mt-2 md:border-t md:pt-2" : ""}`} style={i === 3 ? { borderColor: "var(--az-ln)" } : undefined}>
                 <button type="button" aria-current={tab === t} className={`${s.menuItem} ${tab === t ? s.menuOn : ""} max-md:whitespace-nowrap`} onClick={() => setTab(t)}>
                   {t}{t === "Proofs" && doc.proofs.length ? ` (${doc.proofs.length})` : ""}
                 </button>
@@ -132,7 +142,7 @@ export function DocumentBlade({ doc, today, startEditing, prefill, nameTaken, on
                 {error && <p role="alert" className="text-[13px]" style={{ color: "var(--sev-high)" }}>{error}</p>}
                 <div className="flex gap-2">
                   <button type="submit" className={s.btn} disabled={busy}>{busy ? <Loader2 size={15} className="animate-spin" /> : null}{busy ? "Saving" : "Save"}</button>
-                  <button type="button" className={s.btnGhost} onClick={() => { if (!doc.id) return close(); setForm(fieldsOf(doc)); setError(""); setEditing(false); }}>Cancel</button>
+                  <button type="button" className={s.btnGhost} onClick={discard}>Cancel</button>
                 </div>
               </form>
             ) : (

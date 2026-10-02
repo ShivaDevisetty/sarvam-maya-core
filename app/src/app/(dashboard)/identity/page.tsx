@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, FolderOpen, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Download, FolderOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { IDENTITY_FOLDER, type ExpiryKind } from "@/lib/identityTypes";
 import { findingFor, REVIEW_STATES, SEVERITIES, severityRank, stateOf, type Severity } from "@/lib/identityFindings";
 import { dayFirstLocale, parseIdDocument } from "@/lib/scan";
@@ -190,7 +190,7 @@ export default function IdentityPage() {
                 <thead>
                   <tr>
                     <th className="w-8"><input type="checkbox" aria-label="Select all" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? new Set(shown.map((r) => r.doc.key)) : new Set())} /></th>
-                    <th>Severity</th><th>Name</th><th>Finding</th><th className="max-md:hidden">State</th><th className="max-lg:hidden">Number</th><th className="max-sm:hidden">Expires</th><th className="max-lg:hidden">Proofs</th>
+                    <th>Severity</th><th>Name</th><th>Finding</th><th className="max-md:hidden">State</th><th className="max-lg:hidden">Number</th><th className="max-sm:hidden">Expires</th><th className="max-lg:hidden">Proofs</th><th><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -204,9 +204,10 @@ export default function IdentityPage() {
                       <td className={`${s.mono} max-lg:hidden`}>{masked(doc.idNumber)}</td>
                       <td className="max-sm:hidden whitespace-nowrap">{doc.expiryKind === "date" ? fmtDate(doc.expiryDate) : "—"}</td>
                       <td className="max-lg:hidden">{doc.proofs.length}</td>
+                      <td className="text-right"><button type="button" className={`${s.cmdBtn} !h-7`} aria-label={`Edit ${doc.identityType}`} onClick={() => setOpen({ key: doc.key, editing: true })}><Pencil size={14} /><span className="max-sm:hidden">Edit</span></button></td>
                     </tr>
                   ))}
-                  {!shown.length && <tr><td colSpan={8} className={`py-6 text-center ${s.muted}`}>No documents match these filters.</td></tr>}
+                  {!shown.length && <tr><td colSpan={9} className={`py-6 text-center ${s.muted}`}>No documents match these filters.</td></tr>}
                 </tbody>
               </table>
             </div>

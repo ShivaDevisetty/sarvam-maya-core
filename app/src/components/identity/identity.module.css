@@ -72,7 +72,6 @@ textarea.input { height: auto; padding: 6px 8px; resize: vertical; }
 .menuItem { display: block; width: 100%; text-align: left; padding: 8px 16px; border: 0; background: transparent; color: var(--az-tx); font: inherit; cursor: pointer; }
 .menuItem:hover { background: var(--az-hover); }
 .menuOn { background: var(--az-sel); box-shadow: inset 3px 0 0 var(--az-blue); font-weight: 600; }
-.menuGroup { padding: 14px 16px 4px; font-size: 12px; font-weight: 600; color: var(--az-tx2); }
 
 .banner { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 2px; font-size: 13px; }
 .kv { display: grid; grid-template-columns: 1fr; column-gap: 40px; }
