@@ -1,42 +1,21 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, Plus, RefreshCw, Wallet } from "lucide-react";
-import { formatMoney, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
+import { formatMoney, monthLabel, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import { ACCOUNT_KIND_LABEL, CURRENCY_SYMBOL } from "@/lib/expensesTypes";
-import { BarGauge, Dashboard, Donut, G, GBG, Gauge, gs, Panel, Stat, TimeSeries, Variable } from "@/components/grafana/Grafana";
+import { BarGauge, Donut, Gauge, gs, Panel, Stat, TimeSeries } from "@/components/grafana/Grafana";
 
+// Chart colours that read on the app's light and dark backgrounds (status colours match --success/--warning/--danger).
+const G = { green: "#30A46C", yellow: "#F5A524", orange: "#F97316", red: "#E5484D", blue: "#3B82F6", purple: "#8B5CF6", teal: "#14B8A6" };
 const PALETTE = [G.blue, G.green, G.yellow, G.orange, G.purple, G.teal, G.red];
 const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
 
-// Expenses & Spending › Overview as a Grafana dashboard: currency and month are dashboard variables; with "Both" the
-// panels repeat once per currency (amounts are never converted).
-export function ExpensesGrafana({ currencies, summaries, month, currency, onMonth, onCurrency, onGoto, onRefresh }: {
-  currencies: Currency[]; summaries: Record<string, CurrencySummary>; month: string; currency: CurrencyFilter;
-  onMonth: (m: string) => void; onCurrency: (c: CurrencyFilter) => void; onGoto: (tab: "add" | "budget" | "export") => void; onRefresh: () => void;
+// Expenses & Spending › Overview: Grafana-style panels drawn as the app's own cards (gs.app). Currency and month come
+// from the module header like every other tab; with "Both" the panels repeat once per currency (never converted).
+export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
+  currencies: Currency[]; summaries: Record<string, CurrencySummary>; month: string; onGoto: (tab: "budget") => void;
 }) {
-  const bar = (
-    <>
-      <Variable label="currency">
-        <select aria-label="Currency" value={currency} onChange={(e) => onCurrency(e.target.value as CurrencyFilter)}>
-          <option value="USD">USD</option><option value="INR">INR</option><option value="ALL">Both</option>
-        </select>
-      </Variable>
-      <Variable label="month">
-        <button type="button" aria-label="Previous month" onClick={() => onMonth(shiftMonth(month, -1))}><ChevronLeft size={14} /></button>
-        <button type="button" style={{ cursor: "default" }} tabIndex={-1}>{monthLabel(month)}</button>
-        <button type="button" aria-label="Next month" onClick={() => onMonth(shiftMonth(month, 1))}><ChevronRight size={14} /></button>
-      </Variable>
-      <span className={gs.tools}>
-        <button type="button" className={`${gs.tbtn} ${gs.primary}`} onClick={() => onGoto("add")}><Plus size={14} />Add expense</button>
-        <button type="button" className={gs.tbtn} onClick={() => onGoto("budget")}><Wallet size={14} />Budget</button>
-        <button type="button" className={gs.tbtn} onClick={() => onGoto("export")}><Download size={14} />Export</button>
-        <button type="button" className={gs.tbtn} onClick={onRefresh} aria-label="Refresh"><RefreshCw size={14} /></button>
-      </span>
-    </>
-  );
-
   return (
-    <Dashboard folder="Finance" title="Expenses & Spending" bar={bar}>
+    <div className={`${gs.dash} ${gs.app}`}>
       {currencies.length === 0 && <p className={gs.empty}>No data yet for {monthLabel(month)}.</p>}
       {currencies.map((cu) => {
         const sm = summaries[cu];
@@ -48,14 +27,14 @@ export function ExpensesGrafana({ currencies, summaries, month, currency, onMont
         const catTotal = byCategory.reduce((t, c) => t + c.total, 0);
         const top = byCategory.slice(0, 5);
         const rest = byCategory.slice(5).reduce((t, c) => t + c.total, 0);
-        const slices = [...top.map((c, i) => ({ name: c.name, value: c.total, color: PALETTE[i % PALETTE.length] })), ...(rest > 0 ? [{ name: "Other", value: rest, color: "#8e8e9a" }] : [])];
+        const slices = [...top.map((c, i) => ({ name: c.name, value: c.total, color: PALETTE[i % PALETTE.length] })), ...(rest > 0 ? [{ name: "Other", value: rest, color: "#94A3B8" }] : [])];
         return (
           <div key={cu} className={gs.grid}>
-            {currencies.length > 1 && <div className={gs.rowTitle}>▾ currency: {CURRENCY_SYMBOL[cu]} {cu}</div>}
-            <Stat title={`Spent · ${short(month)}`} value={m(totals.expense)} bg={totals.expense === 0 ? GBG.grey : vsAvg !== null && vsAvg > 0 ? GBG.orange : GBG.green}
+            {currencies.length > 1 && <div className={gs.rowTitle}>{CURRENCY_SYMBOL[cu]} {cu}</div>}
+            <Stat title={`Spent · ${short(month)}`} value={m(totals.expense)} bg={totals.expense === 0 ? "var(--surface)" : vsAvg !== null && vsAvg > 0 ? "var(--tint-peach)" : "var(--tint-mint)"}
               sub={vsAvg === null ? "no average yet" : `${vsAvg > 0 ? "▲" : "▼"} ${Math.abs(Math.round(vsAvg * 100))}% vs your ${m(average.average)} average`} />
-            <Stat title="Income" value={m(totals.income)} bg={GBG.blue} sub={`${totals.transactionCount} transactions · ${totals.recurringCount} recurring`} />
-            <Stat title="Net saved" value={`${totals.net < 0 ? "−" : ""}${m(Math.abs(totals.net))}`} bg={totals.net < 0 ? GBG.red : GBG.green} sub={totals.net < 0 ? "spent more than came in" : "income minus spending"} />
+            <Stat title="Income" value={m(totals.income)} bg="var(--tint-lilac)" sub={`${totals.transactionCount} transactions · ${totals.recurringCount} recurring`} />
+            <Stat title="Net saved" value={`${totals.net < 0 ? "−" : ""}${m(Math.abs(totals.net))}`} bg={totals.net < 0 ? "var(--tint-pink)" : "var(--tint-mint)"} sub={totals.net < 0 ? "spent more than came in" : "income minus spending"} />
             <Panel title="Savings rate" w={3}>
               {rate === null ? <p className={gs.empty}>No income this month</p> : <Gauge pct={Math.max(0, rate)} label={`${Math.round(rate * 100)}%`} color={rate < 0 ? G.red : rate < 0.2 ? G.yellow : G.green} />}
             </Panel>
@@ -89,6 +68,6 @@ export function ExpensesGrafana({ currencies, summaries, month, currency, onMont
           </div>
         );
       })}
-    </Dashboard>
+    </div>
   );
 }

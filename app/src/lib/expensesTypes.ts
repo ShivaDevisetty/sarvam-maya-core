@@ -50,7 +50,7 @@ export const transactionSchema = z.object({
   categoryId: z.string().trim().min(1).nullable().optional(),
   currency: z.enum(CURRENCIES),
   amount: z.number().finite().positive("Amount must be greater than 0").max(1e12)
-    .refine((value) => Math.round(value * 100) === value * 100, "Amount can have at most 2 decimal places"),
+    .refine((value) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6, "Amount can have at most 2 decimal places"),
   date: dateOnly.refine((value) => new Date(value) <= oneYearOut, "Date cannot be more than a year in the future"),
   accountId: z.string().trim().min(1, "Account is required"),
   toAccountId: z.string().trim().min(1).nullable().optional(),

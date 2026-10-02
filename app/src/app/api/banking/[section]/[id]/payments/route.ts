@@ -16,7 +16,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sec
 
   const body = await req.json().catch(() => null);
   const amount = typeof body?.amount === "string" && body.amount.trim() ? Number(body.amount) : body?.amount;
-  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) return bad("Payment must be greater than 0, with at most 2 decimals");
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6) return bad("Payment must be greater than 0, with at most 2 decimals");
 
   const paidOn = typeof body?.paidOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.paidOn) ? body.paidOn : null;
   if (!paidOn || Number.isNaN(Date.parse(paidOn))) return bad("Paid on must be a valid date");

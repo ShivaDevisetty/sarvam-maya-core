@@ -3,8 +3,9 @@
 import { useRef, useState } from "react";
 import s from "./grafana.module.css";
 
-// A small Grafana look-alike kit (dark panels, stat/time series/gauge/bar gauge/donut/table) for the money
-// overviews. Pure SVG + CSS: no chart library, light enough for the Pi.
+// A small Grafana look-alike kit (panels, stat/time series/gauge/bar gauge/donut/table) for the money overviews.
+// Dark Grafana theme by default (Banking); add gs.app next to gs.dash for the app's own light cards (Expenses).
+// Pure SVG + CSS: no chart library, light enough for the Pi.
 
 export const G = { green: "#73bf69", yellow: "#fade2a", orange: "#ff9830", red: "#f2495c", blue: "#5794f2", purple: "#b877d9", teal: "#5ac4be" };
 export const GBG = { green: "#37872d", red: "#c4162a", blue: "#1f60c4", orange: "#fa6400", purple: "#8f3bb8", yellow: "#c99b00", grey: "#2c3235" };
@@ -73,7 +74,7 @@ export function TimeSeries({ labels, series, format, height = 180 }: { labels: s
   return (
     <div ref={box} className="relative" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={series.map((x) => x.name).join(", ")}>
-        {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="rgba(204,204,220,.08)" /><text x={L - 6} y={y(t) + 3} textAnchor="end" className={s.axis}>{compact(t)}</text></g>)}
+        {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} style={{ stroke: "var(--g-grid)" }} /><text x={L - 6} y={y(t) + 3} textAnchor="end" className={s.axis}>{compact(t)}</text></g>)}
         {labels.map((l, i) => <text key={l + i} x={x(i)} y={H - 6} textAnchor="middle" className={s.axis}>{l}</text>)}
         {series.map((ser) => {
           const pts = ser.values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
@@ -83,7 +84,7 @@ export function TimeSeries({ labels, series, format, height = 180 }: { labels: s
             {ser.values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r={hover === i ? 4 : 0} fill={ser.color} />)}
           </g>;
         })}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="rgba(204,204,220,.35)" strokeDasharray="3 3" />}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} style={{ stroke: "var(--g-cross)" }} strokeDasharray="3 3" />}
       </svg>
       {hover !== null && (
         <div className={s.tip} style={{ left: `min(calc(${(x(hover) / W) * 100}% + 10px), calc(100% - 170px))`, top: 8 }}>
@@ -102,7 +103,7 @@ export function Gauge({ pct, label, color }: { pct: number; label: string; color
   const a = Math.PI * (1 - p), cx = 60, cy = 62, r = 48;
   return (
     <svg viewBox="0 0 120 74" width="100%" height="110" role="img" aria-label={label}>
-      <path d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="#2c3235" strokeWidth="11" />
+      <path d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" style={{ stroke: "var(--g-track)" }} strokeWidth="11" />
       {p > 0 && <path d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r * Math.cos(a)} ${cy - r * Math.sin(a)}`} fill="none" stroke={color} strokeWidth="11" />}
       <text x={cx} y={cy - 4} textAnchor="middle" fill={color} fontSize="20" fontWeight="500">{label}</text>
     </svg>
@@ -128,7 +129,7 @@ export function Donut({ slices, format }: { slices: { name: string; value: numbe
   return (
     <div className="flex flex-wrap items-center gap-4">
       <svg viewBox="0 0 100 100" width="120" height="120" style={{ flexShrink: 0 }} role="img" aria-label="Share by category">
-        <circle cx="50" cy="50" r="40" fill="none" stroke="#2c3235" strokeWidth="16" />
+        <circle cx="50" cy="50" r="40" fill="none" style={{ stroke: "var(--g-track)" }} strokeWidth="16" />
         {total > 0 && slices.map((x) => { const len = (Math.max(0, x.value) / total) * C; const el = <circle key={x.name} cx="50" cy="50" r="40" fill="none" stroke={x.color} strokeWidth="16" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset} transform="rotate(-90 50 50)" />; offset += len; return el; })}
       </svg>
       <div className="min-w-0 flex-1 text-[12px]">

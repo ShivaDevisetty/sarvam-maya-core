@@ -82,7 +82,6 @@ export function ExpensesShell() {
             <p className="text-sm text-gray-500">{transactionCountMonth} transaction{transactionCountMonth === 1 ? "" : "s"} logged by hand for {monthLabel(month)}.</p>
           </div>
         </div>
-        {tab !== "overview" && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-xl border border-surface-muted bg-surface p-1">
             {(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => (
@@ -95,7 +94,6 @@ export function ExpensesShell() {
             <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted"><ChevronRight size={16} /></button>
           </div>
         </div>
-        )}
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-surface-muted">
@@ -122,7 +120,7 @@ export function ExpensesShell() {
 
       {/* Overview: a Grafana-style dashboard; currency and month are its variables. */}
       {!loading && tab === "overview" && (
-        <ExpensesGrafana currencies={shownCurrencies} summaries={summaries} month={month} currency={currency} onMonth={setMonth} onCurrency={setCurrency} onGoto={setTab} onRefresh={refreshAll} />
+        <ExpensesGrafana currencies={shownCurrencies} summaries={summaries} month={month} onGoto={setTab} />
       )}
 
       {!loading && tab === "transactions" && (
