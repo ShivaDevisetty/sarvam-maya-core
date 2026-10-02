@@ -85,7 +85,7 @@ export function DocumentBlade({ doc, today, startEditing, prefill, nameTaken, on
         <div className="px-5 pt-3">
           <div className={s.crumb}><span>Home</span> › <button type="button" className={s.link} onClick={close}>Identity &amp; Legal</button> › {name}</div>
           <div className="mt-2 flex items-start gap-3">
-            <DocTypeIcon type={doc.identityType} size={40} />
+            <DocTypeIcon type={doc.identityType} size={40} active />
             <div className="min-w-0 flex-1">
               <h2 id="blade-title" className="truncate text-xl font-semibold">{name}</h2>
               <p className={`text-[13px] ${s.muted}`}>{doc.id ? <>{sevBadge} <span className="ml-1">{f.finding}</span></> : "New document"}</p>

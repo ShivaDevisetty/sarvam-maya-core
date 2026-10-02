@@ -92,5 +92,43 @@ textarea.input { height: auto; padding: 6px 8px; resize: vertical; }
 .thumbAdd:disabled { color: var(--az-tx3); cursor: not-allowed; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 70; padding: 10px 16px; border-radius: 2px; font-size: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); max-width: min(560px, 92vw); }
 
-.appIcon { display: inline-block; flex-shrink: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); transition: transform .2s ease; }
-.appIcon:hover { transform: translateY(-1px) scale(1.04); }
+/* Document-type icons: the Files shelf icons' motion (lift, tilt, coloured glow, moving parts). A row is a hover host. */
+.appIcon { display: inline-flex; flex-shrink: 0; perspective: 280px; --ease: cubic-bezier(.22, .61, .36, 1); }
+.iconTile { display: block; transform-origin: 50% 100%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); transition: transform .45s var(--ease), filter .45s var(--ease); }
+.part { transform-box: fill-box; transform-origin: center; transition: transform .5s var(--ease); }
+.shine { transition: transform .6s var(--ease), opacity .6s var(--ease); }
+.wheel { transform-origin: center; }
+.trace { stroke-dasharray: 100; stroke-dashoffset: 0; }
+.rise { transform-origin: 50% 100%; }
+.sway { transform-origin: 50% 0%; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.appIcon:hover, .hoverHost:hover) .iconTile { transform: translateY(-3px) rotateX(10deg) scale(1.07); filter: drop-shadow(0 7px 9px var(--glow)); }
+  :is(.appIcon:hover, .hoverHost:hover) .shine { opacity: .35; transform: translateX(70px); }
+  :is(.appIcon:hover, .hoverHost:hover) .lift { transform: translateY(-2.5px); }
+  :is(.appIcon:hover, .hoverHost:hover) .spin { transform: rotate(-25deg) scale(1.08); }
+  :is(.appIcon:hover, .hoverHost:hover) .fly { transform: translate(4px, -5px) rotate(-8deg); }
+  :is(.appIcon:hover, .hoverHost:hover) .drive { transform: translateX(3.5px); }
+  :is(.appIcon:hover, .hoverHost:hover) .wheel { animation: idWheel .6s linear infinite; }
+  :is(.appIcon:hover, .hoverHost:hover) .pulse { animation: idPulse 1.1s var(--ease) infinite; }
+  :is(.appIcon:hover, .hoverHost:hover) .roof { transform: translateY(-2.5px); }
+  :is(.appIcon:hover, .hoverHost:hover) .rise { transform: scaleY(1.12); }
+  :is(.appIcon:hover, .hoverHost:hover) .beat { animation: idBeat .9s ease-in-out infinite; }
+  :is(.appIcon:hover, .hoverHost:hover) .trace { animation: idTrace .8s var(--ease) both; }
+  :is(.appIcon:hover, .hoverHost:hover) .sway { animation: idSway 1.2s ease-in-out infinite; }
+  :is(.appIcon:hover, .hoverHost:hover) .pop { transform: scale(1.12); }
+  .appIcon:active .iconTile { transform: translateY(-1px) scale(.96); }
+}
+/* Opened document: the lifted pose, held. */
+@media (prefers-reduced-motion: no-preference) {
+  .active .iconTile { transform: translateY(-3px) rotateX(10deg) scale(1.05); filter: drop-shadow(0 7px 9px var(--glow)); }
+  .active .lift, .active .roof { transform: translateY(-2px); }
+  .active .fly { transform: translate(3px, -4px) rotate(-6deg); }
+  .active .drive { transform: translateX(2.5px); }
+  .active .spin { transform: rotate(-20deg); }
+}
+@keyframes idWheel { to { transform: rotate(360deg); } }
+@keyframes idPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); opacity: .85; } }
+@keyframes idBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+@keyframes idTrace { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes idSway { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-9deg); } 70% { transform: rotate(7deg); } }

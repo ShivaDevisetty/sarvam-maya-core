@@ -195,7 +195,7 @@ export default function IdentityPage() {
                 </thead>
                 <tbody>
                   {shown.map(({ doc, f, state }) => (
-                    <tr key={doc.key} className={selected.has(doc.key) || open?.key === doc.key ? s.sel : ""}>
+                    <tr key={doc.key} className={`${s.hoverHost} ${selected.has(doc.key) || open?.key === doc.key ? s.sel : ""}`}>
                       <td><input type="checkbox" aria-label={`Select ${doc.identityType}`} checked={selected.has(doc.key)} onChange={(e) => setSelected((cur) => { const n = new Set(cur); if (e.target.checked) n.add(doc.key); else n.delete(doc.key); return n; })} /></td>
                       <td><span className={s.badge} style={{ background: SEV_VAR[f.severity] }}>{f.severity.toUpperCase()}</span></td>
                       <td><button type="button" className={`${s.link} flex items-center gap-2.5 text-left`} onClick={() => setOpen({ key: doc.key, editing: false })}><DocTypeIcon type={doc.identityType} size={28} /><span className="font-semibold">{doc.identityType}</span></button></td>
