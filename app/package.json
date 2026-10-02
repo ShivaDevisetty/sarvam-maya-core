@@ -20,6 +20,7 @@
     "check:buddy": "ts-node -P scripts/tsconfig.node.json src/lib/buddyOutfits.check.ts",
     "check:vault": "ts-node -P scripts/tsconfig.node.json src/lib/vault/risk.check.ts",
     "check:vault-api": "node scripts/vault-smoke.mjs",
+    "check:identity": "ts-node -P scripts/tsconfig.node.json src/lib/identityFindings.check.ts",
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",

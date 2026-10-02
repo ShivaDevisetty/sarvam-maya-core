@@ -573,6 +573,7 @@ model IdentityRecord {
   expiryDate   DateTime?
   expiryKind   String       @default("date") // "date" | "never" | "na"; anything but "date" means expiryDate is null
   status       String? // "Active" | "Never expires" | "Expired"
+  reviewState  String? // Identity page "State": To verify | Renewal in progress | OK | Not applicable; null = automatic
   notes        String?
   sortOrder    Int          @default(0)
   proofs       FileRecord[] // photos/PDFs of the document, stored in Files > Photos (or Documents) > Identity & Legal

@@ -40,3 +40,6 @@ drives/
 
 # Caddy local CA root (public cert, per machine), copied for the bw CLI containers; see VAULT.md
 docker/bw-cli/caddy-root.crt
+
+# Brainstorming mockups (local only)
+.superpowers/

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { EXPIRY_KINDS, IDENTITY_STATUSES } from "@/lib/identityTypes";
+import { REVIEW_STATES } from "@/lib/identityFindings";
 import { kindOf } from "@/lib/fileKinds";
 
 // Proofs as the page needs them (newest first); category follows the Files shelf rules.
@@ -90,6 +91,7 @@ export async function POST(req: NextRequest) {
     rows.push({ identityType, isCustomType: true, idNumber, issueDate, expiryDate, expiryKind, status, notes: trimOrNull(row.notes), sortOrder: Number.isInteger(row.sortOrder) ? row.sortOrder : i });
   }
 
+  const before = new Set((await prisma.identityRecord.findMany({ where: { userId }, select: { identityType: true } })).map((r) => r.identityType.toLowerCase()));
   await prisma.$transaction(async (tx) => {
     for (const row of rows) {
       const blank = !row.idNumber && !row.issueDate && !row.expiryDate && row.expiryKind === "date" && !row.status;
@@ -104,6 +106,10 @@ export async function POST(req: NextRequest) {
       });
     }
   });
+  const added = await prisma.identityRecord.findMany({ where: { userId, identityType: { in: rows.map((r) => r.identityType) } }, select: { id: true, identityType: true } });
+  for (const r of added.filter((r) => !before.has(r.identityType.toLowerCase()))) {
+    await prisma.activityLog.create({ data: { userId, module: "IDENTITY", action: "created", entityId: r.id, summary: `Added ${r.identityType}` } });
+  }
 
   const records = await prisma.identityRecord.findMany({
     where: { userId },
@@ -147,18 +153,30 @@ export async function PATCH(req: NextRequest) {
     if (clash) return bad(`You already have a "${clash.identityType}"`);
   }
 
+  // State (Identity page): a listed value or null (= automatic). When the expiry changes it goes back to automatic,
+  // unless this same save sets it.
+  const expiryChanged = expiryKind !== existing.expiryKind || (expiryDate?.getTime() ?? null) !== (existing.expiryDate?.getTime() ?? null);
+  let reviewState = expiryChanged ? null : existing.reviewState;
+  if ("reviewState" in body) {
+    reviewState = trimOrNull(body.reviewState);
+    if (reviewState && !(REVIEW_STATES as readonly string[]).includes(reviewState)) return bad(`State must be one of ${REVIEW_STATES.join(", ")}`);
+  }
+  const notes = "notes" in body ? trimOrNull(body.notes) : existing.notes;
+
   const record = await prisma.identityRecord.update({
     where: { id: existing.id },
-    data: {
-      identityType,
-      issueDate,
-      expiryDate,
-      expiryKind,
-      status,
-      idNumber,
-      ...("notes" in body ? { notes: trimOrNull(body.notes) } : {}),
-    },
+    data: { identityType, issueDate, expiryDate, expiryKind, status, idNumber, notes, reviewState },
   });
+  // Activity log: which fields changed (never the number itself).
+  const changed = [
+    identityType !== existing.identityType && "name",
+    idNumber !== existing.idNumber && "number",
+    (issueDate?.getTime() ?? null) !== (existing.issueDate?.getTime() ?? null) && "issue date",
+    expiryChanged && "expiry",
+    notes !== existing.notes && "notes",
+  ].filter(Boolean) as string[];
+  if (reviewState !== existing.reviewState && "reviewState" in body) changed.push(`state → ${reviewState ?? "automatic"}`);
+  if (changed.length) await prisma.activityLog.create({ data: { userId, module: "IDENTITY", action: "updated", entityId: existing.id, summary: `Changed ${changed.join(", ")}` } });
   return NextResponse.json(shapeProofs(await prisma.identityRecord.findUniqueOrThrow({ where: { id: record.id }, include: withProofs })));
 }
 
