@@ -1,6 +1,7 @@
 "use client";
 
 import { Backends } from "./Backends";
+import { Backups } from "./Backups";
 import { Overview } from "./Overview";
 import { Uploads } from "./Uploads";
 
@@ -11,6 +12,7 @@ export function DataStorage() {
       <Overview />
       <Backends />
       <Uploads />
+      <Backups />
     </div>
   );
 }

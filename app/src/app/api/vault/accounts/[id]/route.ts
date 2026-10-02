@@ -59,7 +59,7 @@ export async function PUT(request: Request, { params }: Params) {
     });
     if (item.collectionIds?.[0] !== v.collectionId) await auth.bw.setCollections(id, [v.collectionId]);
     await logVault(auth.userId, id, "edit");
-    computeRisk(auth.userId, await auth.bw.items());
+    computeRisk(await auth.bw.items());
     return json({ ok: true });
   } catch (e) {
     return vaultError(e);

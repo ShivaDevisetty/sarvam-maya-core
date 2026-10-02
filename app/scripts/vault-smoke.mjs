@@ -1,6 +1,7 @@
 // End-to-end check of the Password Vault API against the running stack (npm run check:vault-api).
 // Needs: the app on AUDIT_URL (default http://localhost:3000), AUDIT_EMAIL / AUDIT_PASSWORD (app/.env), and the
-// signed-in admin's VAULT_MASTER (Vaultwarden master password) and VAULT_VIEW (view password; set if missing).
+// Vaultwarden master password as VAULT_MASTER (Administrator's: the one vault both admins open) and the signed-in
+// admin's view password as VAULT_VIEW (set if missing).
 // It changes the Gmail sample's password and checks it out/in, so run it on sample data only.
 import { readFileSync } from "fs";
 

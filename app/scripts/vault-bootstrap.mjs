@@ -15,7 +15,7 @@ import crypto from "node:crypto";
 
 const VW = process.env.VW_INTERNAL_URL || "http://vaultwarden:80";
 const ADMIN = { email: process.env.ADMIN_EMAIL || "admin@dashboard.local", name: "Administrator", mp: process.env.ADMIN_MP, serve: process.env.BW_SERVE_ADMIN || "http://127.0.0.1:8087" };
-const BACKUP = { email: process.env.BACKUP_EMAIL || "backup_admin@dashboard.local", name: "Admin_Backup", mp: process.env.BACKUP_MP, serve: process.env.BW_SERVE_BACKUP || "http://127.0.0.1:8088" };
+const BACKUP = { email: process.env.BACKUP_EMAIL || "backup_admin@dashboard.local", name: "Admin_Backup", mp: process.env.BACKUP_MP };
 const ITERATIONS = 600000;
 const COLLECTIONS = ["Personal", "Finance", "Brand", "Dev", "Home"];
 const ORG_NAME = "Pi-Dashboard";

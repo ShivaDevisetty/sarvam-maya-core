@@ -26,7 +26,7 @@ export async function rows(userId: string, items: BwItem[], names: Map<string, s
     const acc = toAccount(item, names);
     const c = checkouts.find((x) => x.itemId === item.id);
     const policy = /^\d+$/.test(acc.policy) ? Number(acc.policy) : null;
-    return { ...acc, risk: riskFor(userId, item.id), checkout: c ? { by: c.user.name, byMe: c.userId === userId, at: c.checkedOutAt.toISOString() } : null, due: policy !== null && Date.now() - Date.parse(acc.lastChanged) > policy * DAY };
+    return { ...acc, risk: riskFor(item.id), checkout: c ? { by: c.user.name, byMe: c.userId === userId, at: c.checkedOutAt.toISOString() } : null, due: policy !== null && Date.now() - Date.parse(acc.lastChanged) > policy * DAY };
   });
 }
 

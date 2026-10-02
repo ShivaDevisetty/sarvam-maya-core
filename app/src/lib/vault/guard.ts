@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { authOptions, isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Bw, VaultLocked, VaultOffline } from "./bw";
-import { activeUsers, isIdle, lockVault, touch } from "./session";
+import { anyoneUnlocked, isIdle, isOpenFor, lockVault, touch } from "./session";
 import { OTHER_REASON, REASONS } from "./model";
 import { checkViewPassword } from "./secrets";
 
@@ -12,22 +12,23 @@ type Err = { error: NextResponse; userId?: undefined; bw?: undefined };
 
 export const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-// Every vault route: a signed-in admin (Administrator or Admin_Backup), and unless `unlocked` is false, an unlocked
-// vault that hasn't sat idle for 10 minutes. A vault found unlocked with no record here (the dashboard restarted)
-// is locked rather than trusted.
+// Every vault route: a signed-in admin (Administrator or Admin_Backup), and unless `unlocked` is false, a vault
+// this admin unlocked with the master password that hasn't sat idle for 10 minutes. A vault found unlocked with no
+// record here (the dashboard restarted) or idle is locked rather than trusted.
 export async function vaultUser({ unlocked = true } = {}): Promise<Ok | Err> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
   if (!user || !isAdmin(user.role)) return { error: json({ error: "Unauthorized" }, 401) };
-  const bw = await Bw.forUser(user.id);
+  const bw = Bw.shared();
   if (!unlocked) return { userId: user.id, bw };
   let status;
   try { status = (await bw.status()).status; } catch (e) { return { error: json({ error: e instanceof VaultOffline ? "Vaultwarden offline" : "Vault error", offline: true }, 503) }; }
   if (status !== "unlocked") return { error: json({ error: "Vault is locked", locked: true }, 423) };
-  if (!activeUsers().includes(user.id) || isIdle(user.id)) {
+  if (isIdle() || !anyoneUnlocked()) {
     await lockVault(user.id, "idle");
     return { error: json({ error: "Vault locked after 10 minutes without use", locked: true }, 423) };
   }
+  if (!isOpenFor(user.id)) return { error: json({ error: "Vault is locked", locked: true }, 423) }; // the other admin unlocked it
   touch(user.id);
   return { userId: user.id, bw };
 }

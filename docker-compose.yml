@@ -50,9 +50,13 @@ services:
       DRIVE_B_PATH: /drives/b
       HOST_STATS_PATH: /host-stats
       VW_DATA_PATH: /vw-data
+      # Which drive each kind of data lives on; backups go to the other one (A -> B, B -> A, boot -> B).
+      DB_DRIVE: ${DB_DRIVE:-boot}
+      FILES_DRIVE: ${FILES_DRIVE:-boot}
+      VW_DATA_DRIVE: ${VW_DATA_DRIVE:-a}
+      DASHBOARD_TZ: ${DASHBOARD_TZ:-America/Chicago}  # backup schedule times and day boundaries
       VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}  # the web vault address, for the Vault page's links
-      BW_SERVE_ADMIN: http://127.0.0.1:8087    # Administrator's bw serve (same network namespace)
-      BW_SERVE_BACKUP: http://127.0.0.1:8088   # Admin_Backup's bw serve
+      BW_SERVE_ADMIN: http://127.0.0.1:8087    # bw serve (bw-admin, same network namespace), shared by both admins
     volumes:
       - ./app:/app
       - app_node_modules:/app/node_modules
@@ -61,7 +65,7 @@ services:
       - ${DRIVE_A_HOST:-./drives/a}:/drives/a
       - ${DRIVE_B_HOST:-./drives/b}:/drives/b
       - ${HOST_STATS:-./drives/host-stats}:/host-stats:ro      # SMART, temperatures, boot device: written by a timer on the Pi
-      - ${VW_DATA_HOST:-./drives/a/vw-data}:/vw-data:ro        # Vaultwarden's data, read-only, for the safe SQLite backup
+      - ${VW_DATA_HOST:-./drives/a/vw-data}:/vw-data           # Vaultwarden's data: online SQLite backup, and restores staged next to it
     command: ["sh", "-c", "if [ \"$$APP_MODE\" = \"production\" ]; then npm run build && npm run start; else npm run dev; fi"]
     ports:
       - "${APP_HOST_PORT:-3000}:3000"
@@ -107,22 +111,6 @@ services:
       - bw_admin:/bw
       - ./docker/bw-cli/caddy-root.crt:/caddy-root.crt:ro
 
-  bw-backup:
-    build: ./docker/bw-cli
-    container_name: dashboard-bw-backup
-    restart: unless-stopped
-    network_mode: "service:app"
-    depends_on: [app, vaultwarden]
-    environment:
-      BW_PORT: "8088"
-      BW_SERVER: https://vault.internal
-      VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}
-      BITWARDENCLI_APPDATA_DIR: /bw
-      NODE_EXTRA_CA_CERTS: /caddy-root.crt
-    volumes:
-      - bw_backup:/bw
-      - ./docker/bw-cli/caddy-root.crt:/caddy-root.crt:ro
-
   # ---------------------------------------------------------------
   # Reverse proxy - single entry point, handles HTTPS later
   # ---------------------------------------------------------------
@@ -162,7 +150,6 @@ volumes:
   postgres_data:
   vaultwarden_data: # old location (before Drive A); kept until removed by hand
   bw_admin:
-  bw_backup:
   caddy_data:
   caddy_config:
   ntfy_data:

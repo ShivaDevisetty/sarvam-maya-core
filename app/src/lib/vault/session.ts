@@ -3,34 +3,39 @@ import { Bw, type BwItem } from "./bw";
 import { accountRisk, policyDays, scorePassword, type RiskLevel } from "./risk";
 import { toAccount } from "./model";
 
-// Per-admin vault state kept in this server's memory only: when the vault was last used (10-minute idle lock)
-// and the risk results computed while it was unlocked. Passwords pass through computeRisk() and are dropped;
-// only the levels and reasons are kept.
+// The vault's state, kept in this server's memory only. There is one bw serve (Administrator's Vaultwarden
+// account), shared by both dashboard admins; each of them must enter the master password before the vault opens
+// for them (`users`). It locks for everyone after 10 minutes without use. Risk results are computed while it is
+// unlocked; passwords pass through computeRisk() and are dropped, only levels and reasons are kept.
 export const IDLE_LOCK_MS = 10 * 60 * 1000;
-type State = { lastActivity: number; risk: Map<string, { level: RiskLevel; reasons: string[]; strength: string }>; computedAt: number };
-const g = globalThis as { __vaultState?: Map<string, State> };
-const states = (g.__vaultState ??= new Map());
+type Risk = { level: RiskLevel; reasons: string[]; strength: string };
+type State = { users: Set<string>; lastActivity: number; risk: Map<string, Risk> };
+const g = globalThis as { __vaultShared?: State | null };
 
+const state = () => g.__vaultShared ?? null;
 export function touch(userId: string) {
-  const s = states.get(userId);
-  if (s) s.lastActivity = Date.now();
-  else states.set(userId, { lastActivity: Date.now(), risk: new Map(), computedAt: 0 });
+  const s = (g.__vaultShared ??= { users: new Set(), lastActivity: Date.now(), risk: new Map() });
+  s.users.add(userId);
+  s.lastActivity = Date.now();
 }
-export function forget(userId: string) { states.delete(userId); }
-export const riskFor = (userId: string, itemId: string) => states.get(userId)?.risk.get(itemId) ?? null;
-export const isIdle = (userId: string) => { const s = states.get(userId); return !s || Date.now() - s.lastActivity > IDLE_LOCK_MS; };
-export const activeUsers = () => [...states.keys()];
+export const isIdle = () => { const s = state(); return !s || Date.now() - s.lastActivity > IDLE_LOCK_MS; };
+// Unlocked for this admin: they entered the master password, and the vault hasn't sat idle.
+export const isOpenFor = (userId: string) => !isIdle() && !!state()?.users.has(userId);
+export const anyoneUnlocked = () => !!state()?.users.size;
+export const riskFor = (itemId: string) => state()?.risk.get(itemId) ?? null;
 
 // Scores every item (current password + history count against every other item's passwords) and keeps the
-// results. Called after unlock, sync and any password change.
-export function computeRisk(userId: string, items: BwItem[]) {
+// results. Called after unlock, sync and any change.
+export function computeRisk(items: BwItem[]) {
+  const s = state();
+  if (!s) return;
   const owners = new Map<string, Set<string>>(); // password -> item ids using it (now or in history)
   for (const it of items) for (const pw of [it.login?.password, ...(it.passwordHistory ?? []).map((h) => h.password)]) {
     if (!pw) continue;
     if (!owners.has(pw)) owners.set(pw, new Set());
     owners.get(pw)!.add(it.id);
   }
-  const risk = new Map<string, { level: RiskLevel; reasons: string[]; strength: string }>();
+  const risk = new Map<string, Risk>();
   for (const it of items) {
     const pw = it.login?.password ?? "";
     const reused = !!pw && (owners.get(pw)?.size ?? 0) > 1;
@@ -40,14 +45,18 @@ export function computeRisk(userId: string, items: BwItem[]) {
     const r = accountRisk({ strength, reused, twofaEnabled: acc.twofaEnabled, ageDays, policyDays: policyDays(acc.policy) });
     risk.set(it.id, { ...r, strength: strength.label });
   }
-  const s = states.get(userId) ?? { lastActivity: Date.now(), risk: new Map(), computedAt: 0 };
-  states.set(userId, { ...s, risk, computedAt: Date.now() });
+  s.risk = risk;
   owners.clear();
 }
 
-// Lock one admin's vault in bw serve and here (idle timer, Lock button, sign-out).
-export async function lockVault(userId: string, why: "button" | "idle" | "signout") {
-  forget(userId);
-  try { await (await Bw.forUser(userId)).lock(); } catch { /* offline: nothing is unlocked anyway */ }
-  await prisma.vaultActivity.create({ data: { userId, action: "lock", note: why } }).catch(() => undefined);
+// Lock button / idle: bw lock for everyone. Sign-out: only that admin; the vault locks when nobody has it open.
+export async function lockVault(userId: string | null, why: "button" | "idle" | "signout") {
+  const s = state();
+  if (why === "signout" && s) {
+    s.users.delete(userId ?? "");
+    if (s.users.size) return;
+  }
+  g.__vaultShared = null;
+  try { await Bw.shared().lock(); } catch { /* offline: nothing is unlocked anyway */ }
+  if (userId) await prisma.vaultActivity.create({ data: { userId, action: "lock", note: why } }).catch(() => undefined);
 }

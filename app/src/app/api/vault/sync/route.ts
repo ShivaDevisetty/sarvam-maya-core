@@ -7,7 +7,7 @@ export async function POST() {
   if (auth.error) return auth.error;
   try {
     await auth.bw.sync();
-    computeRisk(auth.userId, await auth.bw.items());
+    computeRisk(await auth.bw.items());
     await logVault(auth.userId, null, "sync");
     return json({ ok: true, lastSync: (await auth.bw.status()).lastSync });
   } catch (e) {

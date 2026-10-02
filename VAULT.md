@@ -5,8 +5,8 @@ password, password history and attachment. The dashboard keeps only what Vaultwa
 activity log, check-outs, "last verified" and who changed a password.
 
 ```
-Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serve (bw-admin :8087 / bw-backup :8088)
-                       │  admin? unlocked? reason?            │  Bitwarden CLI, one per admin
+Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serve (bw-admin :8087)
+                       │  admin? unlocked? reason?            │  Bitwarden CLI, Administrator's account
                        │  view password? not checked out?     └──HTTPS (Caddy, vault.internal)──> Vaultwarden (Drive A)
                        └── Postgres: vault_activity, vault_checkout, vault_meta, vault_view_secrets, vault_files
 ```
@@ -27,16 +27,26 @@ Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serv
 Nothing secret is written to Postgres, to the dashboard logs or to disk. Risk scores are worked out in memory while
 the vault is unlocked and only the levels are kept (until it locks).
 
+## One vault, two admins
+
+The dashboard opens one Vaultwarden account: Administrator's (`admin@dashboard.local`), through one `bw serve`
+container (`bw-admin`). Both dashboard admins use it, and each must type that master password before the vault opens
+for them (signing in to the dashboard alone isn't enough). Everything they do is logged under their own dashboard
+account, with their own view password and check-outs. Admin_Backup's own Vaultwarden account still exists and is a
+member of the Pi-Dashboard organization: it is the way in through the web vault (`VW_DOMAIN`) and for Emergency
+Access if Administrator's master password is ever lost.
+
 ## Two passwords
 
-- **Master password**: the Vaultwarden one. Typed on the Vault lock screen, passed straight to `bw unlock`, never
+- **Master password**: Administrator's Vaultwarden one. Typed on the Vault lock screen, passed straight to `bw unlock`, never
   stored. 5 wrong tries block it for 5 minutes.
 - **View password**: set in **Settings › Profile & Security › Password Vault**. Asked before every Show, Copy, Change,
   old-version view and file open, after a reason is picked. 5 wrong tries block it for 5 minutes. Every failure is
   logged.
 
-The vault locks after **10 minutes** without use (a scheduler task checks every minute), with the **Lock vault**
-button, and when you sign out of the dashboard. After a dashboard restart any vault left unlocked is locked.
+The vault locks for both admins after **10 minutes** without use (a scheduler task checks every minute) and with the
+**Lock vault** button. Signing out of the dashboard closes it for you, and locks it when the other admin doesn't have
+it open. After a dashboard restart any vault left unlocked is locked.
 
 ## Using it
 
@@ -68,22 +78,22 @@ button, and when you sign out of the dashboard. After a dashboard restart any va
 3. **Caddy's local CA.** The Bitwarden CLI only talks HTTPS, so the bw containers reach Vaultwarden as
    `https://vault.internal` through Caddy and must trust Caddy's local root certificate (public part only):
    `docker cp dashboard-caddy:/data/caddy/pki/authorities/local/root.crt docker/bw-cli/caddy-root.crt`
-   then `docker compose up -d --force-recreate bw-admin bw-backup`. The file is git-ignored.
+   then `docker compose up -d --force-recreate bw-admin`. The file is git-ignored.
 4. **Accounts and organization.** In the app container, with the passwords in the environment for this run only:
    `docker exec -it -e VW_ADMIN_TOKEN_PLAIN=... -e ADMIN_MP=... -e BACKUP_MP=... dashboard-app node scripts/vault-bootstrap.mjs accounts`
-5. **One-time CLI login**, one per admin (`bw serve` waits until this is done):
-   `docker exec -it dashboard-bw-admin bw login admin@dashboard.local`
-   `docker exec -it dashboard-bw-backup bw login backup_admin@dashboard.local`
-   then `docker restart dashboard-bw-admin dashboard-bw-backup`.
+5. **One-time CLI login** (`bw serve` waits until this is done):
+   `docker exec -it dashboard-bw-admin bw login admin@dashboard.local`, then `docker restart dashboard-bw-admin`.
 6. **Collections and Admin_Backup's membership:** run step `org` the same way as step 4. Step `samples` adds 6 sample
    accounts (dev only).
 7. Each admin sets a **view password** in Settings › Profile & Security.
 
 ## Operations
 
-- **The bw containers share the app container's network** (`network_mode: service:app`), so `bw serve` is reachable
-  only on the app's 127.0.0.1. When the app container is **recreated** (`docker compose up` after a change), restart
-  them too: `docker restart dashboard-bw-admin dashboard-bw-backup`. Until then the Vault shows "Vaultwarden offline".
+- **The bw container shares the app container's network** (`network_mode: service:app`), so `bw serve` is reachable
+  only on the app's 127.0.0.1. After `docker restart dashboard-app`, restart it too (`docker restart dashboard-bw-admin`);
+  when the app container is **recreated** (`docker compose up` after a compose or .env change) it must be recreated:
+  `docker compose up -d --force-recreate --no-deps bw-admin` (the login is kept in its volume). Until then the Vault
+  shows "Vaultwarden offline".
 - **Attachments**: Vaultwarden links attachments on its public `DOMAIN` (`VW_DOMAIN`). For a `localhost` domain the bw
   image forwards that port to Caddy inside the app's namespace (`docker/bw-cli/forward.mjs`). With a real host name
   (on the Pi) it must resolve from inside Docker and use a certificate the bw containers trust.

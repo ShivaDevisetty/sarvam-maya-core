@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     if (!ok) return json({ error: "Wrong master password." }, 403);
     touch(auth.userId);
     await auth.bw.sync().catch(() => undefined);
-    computeRisk(auth.userId, await auth.bw.items());
+    computeRisk(await auth.bw.items());
     await logVault(auth.userId, null, "unlock");
     return json({ ok: true });
   } catch (e) {

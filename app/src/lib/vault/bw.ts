@@ -1,7 +1,5 @@
-import { prisma } from "@/lib/prisma";
-
-// Client for the Bitwarden CLI local API ("bw serve"), one instance per admin (docker-compose: bw-admin on 8087,
-// bw-backup on 8088), both on 127.0.0.1 in the app's network namespace. Once unlocked, bw serve hands out secrets
+// Client for the Bitwarden CLI local API ("bw serve"): one container (bw-admin, Administrator's Vaultwarden account)
+// on 127.0.0.1:8087 in the app's network namespace, shared by both dashboard admins. Once unlocked, bw serve hands out secrets
 // without authentication, so it must never be reachable from anywhere else, and callers must check the signed-in
 // admin, the reason and the view password BEFORE asking it for a secret.
 // API: https://bitwarden.com/help/vault-management-api/ (unlock, lock, sync, list, object/item, generate, attachment).
@@ -11,17 +9,12 @@ export class VaultLocked extends Error { constructor() { super("Vault is locked"
 
 const TIMEOUT_MS = 20_000;
 
-// The primary account (no dataOwnerId) uses bw-admin; Admin_Backup (shares the primary's data) uses bw-backup.
-export async function serveUrlFor(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { dataOwnerId: true } });
-  return user?.dataOwnerId ? process.env.BW_SERVE_BACKUP || "http://127.0.0.1:8088" : process.env.BW_SERVE_ADMIN || "http://127.0.0.1:8087";
-}
 
 export type BwStatus = { status: "unauthenticated" | "locked" | "unlocked"; lastSync: string | null; userEmail: string | null; serverUrl: string | null };
 
 export class Bw {
   constructor(private base: string) {}
-  static async forUser(userId: string) { return new Bw(await serveUrlFor(userId)); }
+  static shared() { return new Bw(process.env.BW_SERVE_ADMIN || "http://127.0.0.1:8087"); }
 
   private async raw(method: string, path: string, body?: unknown, init: RequestInit = {}): Promise<Response> {
     try {

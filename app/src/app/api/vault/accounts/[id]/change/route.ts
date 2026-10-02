@@ -27,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const now = new Date();
     await prisma.vaultMeta.upsert({ where: { itemId: id }, create: { itemId: id, lastChangedBy: auth.userId, lastChangedAt: now }, update: { lastChangedBy: auth.userId, lastChangedAt: now } });
     await logVault(auth.userId, id, "change", gate.reason, gate.note);
-    computeRisk(auth.userId, await auth.bw.items());
+    computeRisk(await auth.bw.items());
     return json({ ok: true, strength: s.label });
   } catch (e) {
     return vaultError(e);

@@ -1,20 +1,19 @@
 // Registers background job types and scheduled tasks. Imported once from instrumentation.ts.
 // Each Data & Storage / Vault section adds its own lines here.
 import { prisma } from "@/lib/prisma";
-import { registerJob } from "@/lib/jobs";
+import { registerJob, startJob } from "@/lib/jobs";
 import { registerTask } from "@/lib/scheduler";
 import { thumbFor, THUMBABLE } from "@/lib/storage/thumbs";
+import { lastDue, runBackup, runRestore, TZ, type Part } from "@/lib/storage/backup";
+import { getSettings } from "@/lib/storage/settings";
 import { Bw } from "@/lib/vault/bw";
-import { activeUsers, isIdle, lockVault } from "@/lib/vault/session";
+import { isIdle, lockVault } from "@/lib/vault/session";
 
 // Vault: lock after 10 minutes without use, and lock any bw serve left unlocked with no record here (after a
 // dashboard restart nobody is tracking its idle time).
 registerTask("vault-idle-lock", async () => {
-  for (const { id } of await prisma.user.findMany({ select: { id: true } })) {
-    if (activeUsers().includes(id) && !isIdle(id)) continue;
-    const status = await (await Bw.forUser(id)).status().then((s) => s.status, () => null);
-    if (status === "unlocked") await lockVault(id, "idle");
-  }
+  if (!isIdle()) return;
+  if ((await Bw.shared().status().then((s) => s.status, () => null)) === "unlocked") await lockVault(null, "idle");
 });
 
 // Uploads: make the thumbnails that are missing (photos from before thumbnails were on, or after a cache clear).
@@ -28,3 +27,17 @@ registerJob("thumbnails", async ({ progress }) => {
   }
   return { made, total: photos.length };
 }, "cpu");
+
+// Backup & restore (lane "disk": never two at once). See lib/storage/backup.ts.
+registerJob("backup", (ctx) => runBackup(ctx, (ctx.params.trigger as "scheduled" | "manual") ?? "manual", (ctx.params.startedBy as string) ?? null));
+registerJob("restore", (ctx) => runRestore(ctx, String(ctx.params.runId), ctx.params.parts as Part[], String(ctx.params.userId)));
+
+// Scheduled backups: once per due time (daily or weekly at backupTime, DASHBOARD_TZ). If the Pi was off at that
+// moment, the backup runs as soon as it is back on.
+registerTask("backup-schedule", async () => {
+  const due = lastDue(await getSettings(), new Date(), TZ);
+  if (!due) return;
+  if (await prisma.backupRun.findFirst({ where: { startedAt: { gte: due }, trigger: { in: ["scheduled", "manual"] } } })) return;
+  if (await prisma.job.findFirst({ where: { type: { in: ["backup", "restore"] }, status: { in: ["queued", "running"] } } })) return;
+  await startJob("backup", { trigger: "scheduled", startedBy: null }, null);
+});
