@@ -21,3 +21,10 @@ localhost:8443 {
 	tls internal
 	reverse_proxy vaultwarden:80
 }
+# Vaultwarden for the Bitwarden CLI containers inside Docker (the CLI insists on HTTPS). Reached only on the
+# Docker network as https://vault.internal; Caddy's local CA signs it and the bw containers trust that CA's
+# public root (docker/bw-cli/caddy-root.crt, see VAULT.md).
+vault.internal {
+	tls internal
+	reverse_proxy vaultwarden:80
+}

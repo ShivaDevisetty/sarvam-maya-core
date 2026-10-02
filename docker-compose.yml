@@ -50,6 +50,8 @@ services:
       DRIVE_B_PATH: /drives/b
       HOST_STATS_PATH: /host-stats
       VW_DATA_PATH: /vw-data
+      BW_SERVE_ADMIN: http://127.0.0.1:8087    # Administrator's bw serve (same network namespace)
+      BW_SERVE_BACKUP: http://127.0.0.1:8088   # Admin_Backup's bw serve
     volumes:
       - ./app:/app
       - app_node_modules:/app/node_modules
@@ -67,17 +69,56 @@ services:
   # Password vault (self-hosted, Bitwarden-compatible)
   # ---------------------------------------------------------------
   vaultwarden:
-    image: vaultwarden/server:latest
+    image: vaultwarden/server:1.37.3 # pinned: the dashboard's vault code is tested against this version
     container_name: dashboard-vaultwarden
     restart: unless-stopped
     environment:
       WEBSOCKET_ENABLED: "true"
-      SIGNUPS_ALLOWED: "true"
-      DOMAIN: "https://localhost:8443"
+      SIGNUPS_ALLOWED: "false"          # the two admins join by invitation only
+      INVITATIONS_ALLOWED: "true"
+      ADMIN_TOKEN: ${VW_ADMIN_TOKEN:-}  # Argon2 hash of the /admin token (VAULT.md); empty disables /admin
+      ORG_EVENTS_ENABLED: "true"
+      EMERGENCY_ACCESS_ALLOWED: "true"
+      ORG_ATTACHMENT_LIMIT: "512000"    # KB for the Pi-Dashboard organization; one file is capped at 10 MB by the dashboard
+      USER_ATTACHMENT_LIMIT: "102400"   # KB per user
+      DOMAIN: ${VW_DOMAIN:-https://localhost:8443}
     volumes:
-      - vaultwarden_data:/data
-    ports:
-      - "${VAULTWARDEN_HOST_PORT:-8080}:80"
+      - ${VW_DATA_HOST:-./drives/a/vw-data}:/data   # Drive A on the Pi; backed up to Drive B (Settings > Data & Storage)
+    # No published port: browsers reach the web vault through Caddy over HTTPS, the dashboard through bw serve.
+
+  # ---------------------------------------------------------------
+  # Bitwarden CLI local API, one per admin (Password Vault). They share the app's network namespace and listen on
+  # 127.0.0.1, so only the dashboard can reach them; nothing is published. See VAULT.md.
+  # ---------------------------------------------------------------
+  bw-admin:
+    build: ./docker/bw-cli
+    container_name: dashboard-bw-admin
+    restart: unless-stopped
+    network_mode: "service:app"
+    depends_on: [app, vaultwarden]
+    environment:
+      BW_PORT: "8087"
+      BW_SERVER: https://vault.internal
+      BITWARDENCLI_APPDATA_DIR: /bw
+      NODE_EXTRA_CA_CERTS: /caddy-root.crt
+    volumes:
+      - bw_admin:/bw
+      - ./docker/bw-cli/caddy-root.crt:/caddy-root.crt:ro
+
+  bw-backup:
+    build: ./docker/bw-cli
+    container_name: dashboard-bw-backup
+    restart: unless-stopped
+    network_mode: "service:app"
+    depends_on: [app, vaultwarden]
+    environment:
+      BW_PORT: "8088"
+      BW_SERVER: https://vault.internal
+      BITWARDENCLI_APPDATA_DIR: /bw
+      NODE_EXTRA_CA_CERTS: /caddy-root.crt
+    volumes:
+      - bw_backup:/bw
+      - ./docker/bw-cli/caddy-root.crt:/caddy-root.crt:ro
 
   # ---------------------------------------------------------------
   # Reverse proxy - single entry point, handles HTTPS later
@@ -89,6 +130,9 @@ services:
     depends_on:
       - app
       - vaultwarden
+    networks:
+      default:
+        aliases: [vault.internal] # internal HTTPS name for the bw CLI containers
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
@@ -113,7 +157,9 @@ services:
 
 volumes:
   postgres_data:
-  vaultwarden_data:
+  vaultwarden_data: # old location (before Drive A); kept until removed by hand
+  bw_admin:
+  bw_backup:
   caddy_data:
   caddy_config:
   ntfy_data:

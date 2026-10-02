@@ -37,3 +37,6 @@ __pycache__/
 
 # Dev stand-ins for Drive A / Drive B and host readings (real drives are mounted on the Pi)
 drives/
+
+# Caddy local CA root (public cert, per machine), copied for the bw CLI containers; see VAULT.md
+docker/bw-cli/caddy-root.crt
