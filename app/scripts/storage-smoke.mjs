@@ -20,7 +20,7 @@ const call = async (path, { method, json, cookie } = {}) => {
 };
 
 // 1. Admins only.
-for (const [m, p] of [["GET", "/overview"], ["GET", "/backends"], ["GET", "/settings"], ["PATCH", "/settings"], ["GET", "/backups"], ["POST", "/backups"], ["POST", "/backups/x/restore"], ["GET", "/jobs"], ["GET", "/alerts"], ["POST", "/thumbnails"]]) {
+for (const [m, p] of [["GET", "/overview"], ["GET", "/backends"], ["GET", "/settings"], ["PATCH", "/settings"], ["GET", "/backups"], ["POST", "/backups"], ["POST", "/backups/x/restore"], ["GET", "/jobs"], ["GET", "/alerts"], ["POST", "/thumbnails"], ["GET", "/system"], ["GET", "/audit"], ["GET", "/cleanup"], ["POST", "/cleanup"], ["GET", "/trash"], ["POST", "/trash"], ["POST", "/export"], ["POST", "/import"]]) {
   check(`${m} /api/storage${p} refuses without sign-in`, (await call(`/api/storage${p}`, { method: m, json: m === "GET" ? undefined : {} })).status === 401);
 }
 
@@ -32,6 +32,19 @@ const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).find((c)
 if (!cookie) throw new Error("sign-in failed");
 const api = (path, opts = {}) => call(`/api/storage${path}`, { ...opts, cookie });
 const waitJob = async (id) => { for (let i = 0; i < 300; i++) { await sleep(1000); const j = (await api(`/jobs?id=${id}`)).body.job; if (["done", "failed", "paused"].includes(j.status)) return j; } return null; };
+
+// Resetting the other admin needs your password and their name typed exactly (refusals only: a real reset would
+// change that account's password).
+const { admins } = (await api("/audit")).body;
+const me = admins.find((x) => x.name === "Admin_Backup") ?? admins[1], other = admins.find((x) => x.id !== me.id);
+const reset = (body) => call("/api/admins/reset", { json: { targetId: other.id, ...body }, cookie });
+check("reset other admin: refuses without sign-in", (await call("/api/admins/reset", { json: { targetId: other.id } })).status === 401);
+check("reset other admin: wrong password", (await reset({ password: "wrong", newPassword: "long-enough-1", confirm: other.name })).status === 403);
+check("reset other admin: name must be typed", (await reset({ password, newPassword: "long-enough-1", confirm: "nope" })).status === 400);
+check("reset other admin: too short", (await reset({ password, newPassword: "short", confirm: other.name })).status === 400);
+check("reset: not your own account", (await call("/api/admins/reset", { json: { targetId: me.id, password, newPassword: "long-enough-1", confirm: me.name }, cookie })).status === 400);
+check("system readouts", (await api("/system")).body.memory?.total > 0);
+check("audit log filters", (await api(`/audit?action=${encodeURIComponent("admin.reset-denied")}`)).body.entries.every((e) => e.action === "admin.reset-denied"));
 
 // 2. Back up now.
 const started = await api("/backups", { json: {} });
