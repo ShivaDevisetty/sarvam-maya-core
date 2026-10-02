@@ -338,7 +338,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
       <DropZone busy={busy} onBrowse={() => input.current?.click()} onFiles={(list) => onUpload(Array.from(list), kind)}
         title={folder ? `Upload ${label.toLowerCase()} to ${folder}: drag and drop, or browse` : `Upload ${label.toLowerCase()}: drag and drop, or browse`} hint={`${label} only · several at once ${maxMb ? ` · up to ${maxMb} MB each` : ""}`} />
 
-      {/* Folders in this shelf (e.g. Identity & Legal, filled from that module) */}
+      {/* Folders in this shelf (e.g. My IDs, filled from that module) */}
       {!folder && folders.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {folders.map((f) => (

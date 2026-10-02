@@ -6,7 +6,7 @@ import { rateNote, total, useFx } from "@/lib/useFx";
 import { BarGauge, Donut, G, gs, Panel, Stat, TimeSeries, TINT } from "@/components/grafana/Grafana";
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
 
-// Banking & Accounts › Overview: the three animated wallets (credit, debit, everything else) on top, then Grafana-style
+// Net Worth › Overview: the three animated wallets (credit, debit, everything else) on top, then Grafana-style
 // panels drawn as the app's own cards. Currency comes from the page header; with "Both" the panels repeat per currency
 // (never converted), plus one converted "all currencies" row at the latest Frankfurter rate.
 export type CurrencyView = "USD" | "INR" | "ALL";
@@ -139,7 +139,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             <Panel title="Loans paid off" w={4}>
               {of(data.loans).length ? <BarGauge rows={of(data.loans).map((r) => { const p = r.originalAmount ? Math.max(0, 1 - r.currentBalance / r.originalAmount) : 0; return { name: r.lender, pct: p, value: r.originalAmount ? `${Math.round(p * 100)}%` : "—", color: G.blue }; })} /> : <p className={gs.empty}>No loans</p>}
             </Panel>
-            <Panel title="Cashflow with people" w={4} hint={<button type="button" className={gs.link} onClick={() => onGoto("cashflow")}>Open</button>}>
+            <Panel title="Owed & Lent" w={4} hint={<button type="button" className={gs.link} onClick={() => onGoto("cashflow")}>Open</button>}>
               <table className={gs.table}><tbody>
                 <tr><td>Owed to me</td><td className={gs.num} style={{ color: G.green }}>{m(rec.outstanding)}</td><td className={`${gs.num} ${gs.muted}`}>{rec.open} open</td></tr>
                 <tr><td>I owe</td><td className={gs.num} style={{ color: G.red }}>{m(pay.outstanding)}</td><td className={`${gs.num} ${gs.muted}`}>{pay.open} open</td></tr>

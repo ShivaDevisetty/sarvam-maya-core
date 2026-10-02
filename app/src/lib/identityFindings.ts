@@ -1,4 +1,4 @@
-// Identity & Legal "document check": each document becomes a finding with a severity, like a SAST scan result.
+// My IDs "document check": each document becomes a finding with a severity, like a SAST scan result.
 // Pure functions (no imports from the app) so `npm run check:identity` can run them directly.
 //   High    expired                     Medium  expires within EXPIRING_SOON_DAYS
 //   Low     dated but no expiry entered Info    never expires / not applicable

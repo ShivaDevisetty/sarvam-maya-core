@@ -19,7 +19,7 @@ const SHELVES: { key: FileKind; label: string; description: string; color: strin
   { key: "PHOTO", label: "Photos", description: "Images and memories", color: "from-rose-500 to-orange-400" },
   { key: "VIDEO", label: "Videos", description: "Clips and recordings", color: "from-rose-500 to-pink-600" },
   { key: "DOCUMENT", label: "Documents", description: "Every document type", color: "from-blue-500 to-sky-600" },
-  { key: "ZIP", label: "ZIP", description: "Compressed archives", color: "from-emerald-400 to-teal-500" },
+  { key: "ZIP", label: "Archives", description: "ZIP and other compressed files", color: "from-emerald-400 to-teal-500" },
 ];
 const toKind = (value: string | null) => (value && FILE_KINDS.includes(value as FileKind) ? (value as FileKind) : null);
 
@@ -132,13 +132,13 @@ export default function FilesPage() {
               </div>
               <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-muted">
                 {totalBytes > 0 ? (
-                  ([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "ZIP Archives"]] as [FileKind, string, string][])
+                  ([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Archives"]] as [FileKind, string, string][])
                     .filter(([k]) => bytes(k) > 0)
                     .map(([k, color, name]) => <div key={k} style={{ width: `${(bytes(k) / totalBytes) * 100}%` }} className={`${color} transition-all`} title={`${name}: ${formatBytes(bytes(k))}`} />)
                 ) : <div className="w-full bg-surface-muted" />}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                {([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "ZIP Archives"]] as [FileKind, string, string][]).map(([k, color, name]) => (
+                {([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Archives"]] as [FileKind, string, string][]).map(([k, color, name]) => (
                   <span key={k} className="flex items-center gap-1.5 font-medium text-gray-600"><span className={`h-2 w-2 rounded-full ${color}`} />{name} ({formatBytes(bytes(k))})</span>
                 ))}
               </div>

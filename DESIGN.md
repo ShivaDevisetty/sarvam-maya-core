@@ -52,7 +52,7 @@ Neumorphism 2.0, three steps plus inset, all from the palette background (`--neu
 - Don't raise things that aren't interactive or grouped content; keep the page calm.
 
 ## 8. Responsive Behavior
-Tailwind breakpoints; the main breakpoint is `md`. At `md` and up the sidebar is sticky on the left, with hover flyouts for nested items. Below `md` it is hidden and replaced by a 44px floating round button (bottom-right, `sb-glass`) that opens a drawer. Cards stack single-column on small screens and keep the 24px radius; touch targets are at least 44px.
+Tailwind breakpoints; the main breakpoint is `md`. At `md` and up the sidebar is sticky on the left: one flat list of modules under small section headings; folded to icons, hovering one shows its name. Below `md` it is hidden and replaced by a 44px floating round button (bottom-right, `sb-glass`) that opens a drawer. Cards stack single-column on small screens and keep the 24px radius; touch targets are at least 44px.
 
 ## 9. Module Design Craft (via VoltAgent/awesome-design-md)
 The repository integrates curated brand DESIGN.md files in `docs/design-systems/` to govern component aesthetics and micro-interactions across modules:

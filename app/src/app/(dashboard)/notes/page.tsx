@@ -101,7 +101,7 @@ export default function NotesPage() {
           <IconChip icon="notes" tint="yellow" />
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Notes & Ideas</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Notes</h1>
               <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-xs font-mono font-medium text-accent dark:text-accent">
                 Notion Canvas
               </span>
@@ -190,8 +190,7 @@ export default function NotesPage() {
             className="overflow-hidden rounded-2xl border border-accent/30 bg-surface p-6 shadow-sm"
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">New Knowledge Memo</h3>
-              <span className="text-[11px] font-mono text-gray-400">Notion Workspace</span>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">New note</h3>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Title" name="title" required placeholder="Design principles, Server architecture..." />
@@ -229,7 +228,7 @@ export default function NotesPage() {
       {/* Notes Grid */}
       {loading ? (
         <Card tint="yellow">
-          <div className="py-8 text-center font-mono text-xs text-gray-400">Loading knowledge canvas...</div>
+          <div className="py-8 text-center font-mono text-xs text-gray-400">Loading notes…</div>
         </Card>
       ) : filteredNotes.length === 0 ? (
         <EmptyNotes onAdd={() => setShowForm(true)} />
@@ -330,7 +329,7 @@ function EmptyNotes({ onAdd }: { onAdd: () => void }) {
     <div className="rounded-2xl border border-dashed border-border bg-surface p-12 text-center">
       <BookOpen className="mx-auto mb-3 text-accent opacity-70" size={32} />
       <p className="text-base font-semibold text-gray-800 dark:text-fg">No notes found</p>
-      <p className="mt-1 text-xs text-gray-400">Capture your first memo or adjust your tag filter.</p>
+      <p className="mt-1 text-xs text-gray-400">Write your first note, or change the tag filter.</p>
       <button 
         onClick={onAdd} 
         className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors shadow-sm"

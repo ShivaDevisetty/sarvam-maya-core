@@ -26,7 +26,7 @@
 .crumb a { color: var(--az-blue); }
 .cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; border-bottom: 1px solid var(--az-ln); padding: 4px 0; }
 .cmdBtn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border: 0; border-radius: 2px; background: transparent; color: var(--az-tx); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
-.root .cmdBtn { color: var(--az-tx); text-decoration: none; }
+.root .cmdBtn { color: var(--az-tx); text-decoration: none; padding: 0 10px; } /* links styled as buttons: beat ".root a" */
 .cmdBtn svg { color: var(--az-blue); }
 .cmdBtn:hover:not(:disabled) { background: var(--az-hover); }
 .cmdBtn:disabled { color: var(--az-tx3); cursor: not-allowed; }
@@ -59,6 +59,13 @@ textarea.input { height: auto; padding: 6px 8px; resize: vertical; }
 .table td { padding: 8px; border-bottom: 1px solid var(--az-ln); vertical-align: middle; }
 .table tbody tr:hover td { background: var(--az-hover); }
 .table tr.sel td { background: var(--az-sel); }
+/* Column filter (funnel in a header) and its panel. */
+.colBtn { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; vertical-align: middle; border: 0; border-radius: 2px; background: transparent; color: var(--az-tx3); cursor: pointer; }
+.colBtn:hover { background: var(--az-hover); color: var(--az-tx); }
+.colBtn:focus-visible { outline: 2px solid var(--az-blue); }
+.colOn, .colOn:hover { color: var(--az-blue); }
+.colPop { position: fixed; z-index: 55; width: 260px; padding: 12px; background: var(--az-bg); color: var(--az-tx); border: 1px solid var(--az-ln2); border-radius: 2px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); text-align: left; white-space: normal; }
+.colPop label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 
 .badge { display: inline-block; min-width: 62px; text-align: center; padding: 2px 6px; border-radius: 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #fff; }
 :global([data-mode="dark"]) .badge { color: #1b1a19; }

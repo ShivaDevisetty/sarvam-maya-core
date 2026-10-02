@@ -7,7 +7,7 @@ import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Search, X } from "lucide-react";
+import { ChevronLeft, LogOut, Menu, Search, X } from "lucide-react";
 import clsx from "clsx";
 import { BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { SidebarIcon } from "./icons/SidebarIcon";
@@ -27,45 +27,23 @@ const COLLAPSED_WIDTH = 76;
 const ACCENT = "var(--sb-active-bg)"; // sidebar colours come only from the --sb-* palette tokens
 const PILL_SPRING = { type: "spring", stiffness: 420, damping: 34, mass: 0.9 } as const;
 
-interface Flyout { node: NavNode; top: number; left: number; focusFirst: boolean }
+type NavLink = Extract<NavNode, { route: string }>;
+interface Flyout { label: string; top: number; left: number }
 
-// A route may carry a query (e.g. "/settings?section=data"). Every query param in the route must
-// match the current URL; a missing param still matches when the node is the default one.
-function isRouteActive(route: string, pathname: string, search: URLSearchParams, defaultActive = false) {
-  const [path, query = ""] = route.split("?");
-  if (pathname !== path && !pathname.startsWith(`${path}/`)) return false;
-  return Array.from(new URLSearchParams(query).entries()).every(([key, value]) => {
-    const current = search.get(key);
-    return current === value || (current === null && defaultActive);
-  });
+// A link is active on its page and any page below it (e.g. /settings?section=data highlights Settings).
+function isRouteActive(route: string, pathname: string) {
+  return pathname === route || pathname.startsWith(`${route}/`);
 }
 
-function isNodeActive(node: NavNode, pathname: string, search: URLSearchParams): boolean {
-  if (node.soon) return false;
-  if (node.route) return isRouteActive(node.route, pathname, search, node.defaultActive);
-  return !!node.children?.some((child) => isNodeActive(child, pathname, search));
-}
-
-function SoonBadge() {
-  return <span className="shrink-0 rounded-full border border-sb-line bg-sb-hover px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sb-muted">Soon</span>;
-}
-
-// Keeps only visible items that match the search. A group is kept only if it has at least one
-// remaining child; a group-name match keeps all of that group's visible children.
-function filterNav(nodes: NavNode[], canSee: (node: NavNode) => boolean, query: string): NavNode[] {
+// While searching, only the matching links show (headings would just be noise); a heading match keeps its links.
+function filterNav(nodes: NavNode[], query: string): NavNode[] {
   const q = query.trim().toLowerCase();
-  const matches = (label: string) => !q || label.toLowerCase().includes(q);
-  const result: NavNode[] = [];
-  for (const node of nodes) {
-    if (node.children) {
-      const groupMatches = matches(node.label);
-      const children = node.children.filter((child) => canSee(child) && (groupMatches || matches(child.label)));
-      if (children.length) result.push({ ...node, children });
-    } else if (canSee(node) && matches(node.label)) {
-      result.push(node);
-    }
-  }
-  return result;
+  if (!q) return nodes;
+  let headingMatches = false;
+  return nodes.filter((node) => {
+    if (node.heading) { headingMatches = node.label.toLowerCase().includes(q); return false; }
+    return headingMatches || node.label.toLowerCase().includes(q);
+  });
 }
 
 // Arrow/Home/End move focus between nav items inside the same container.
@@ -98,7 +76,6 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
   const [animate, setAnimate] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [flyout, setFlyout] = useState<Flyout | null>(null);
   const asideRef = useRef<HTMLElement>(null);
   const flyoutRef = useRef<HTMLDivElement>(null);
@@ -107,9 +84,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
   // Both accounts are full admins, so every item shows; the filter only applies the search box.
-  const canSee = () => true;
-  const nav = useMemo(() => filterNav(NAV, canSee, query), [query]);
-  const bottomNav = useMemo(() => filterNav(BOTTOM_NAV, canSee, ""), []);
+  const nav = useMemo(() => filterNav(NAV, query), [query]);
 
   const displayName = userName?.trim() || "Admin";
   const roleLabel = role === "ADMIN" ? "Administrator" : "User";
@@ -129,13 +104,6 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Auto-expand the group containing the current page.
-  useEffect(() => {
-    const params = new URLSearchParams(searchKey);
-    const group = [...NAV, ...BOTTOM_NAV].find((node) => node.children && isNodeActive(node, pathname, params));
-    if (group) setOpenGroups((prev) => (prev.has(group.id) ? prev : new Set(prev).add(group.id)));
-  }, [pathname, searchKey]);
-
   // Close the drawer and any flyout after navigating.
   useEffect(() => {
     setDrawerOpen(false);
@@ -150,10 +118,6 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
-  useEffect(() => {
-    if (flyout?.focusFirst) flyoutRef.current?.querySelector<HTMLElement>("a")?.focus();
-  }, [flyout]);
-
   const toggleCollapsed = () => {
     const next = !collapsed;
     setCollapsed(next);
@@ -161,61 +125,44 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
     try { localStorage.setItem(STORAGE_KEY, next ? "1" : "0"); } catch { /* storage unavailable */ }
   };
 
-  const toggleGroup = (id: string) =>
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-
   const cancelClose = () => window.clearTimeout(closeTimer.current);
   const scheduleClose = () => {
     cancelClose();
     closeTimer.current = window.setTimeout(() => setFlyout(null), 120);
   };
-  const openFlyout = (node: NavNode, element: HTMLElement, focusFirst = false) => {
+  // Folded sidebar: hovering or focusing an icon shows its name beside it.
+  const openFlyout = (label: string, element: HTMLElement) => {
     cancelClose();
     flyoutTrigger.current = element;
     const rowTop = element.getBoundingClientRect().top;
     const panelRight = asideRef.current?.getBoundingClientRect().right ?? 0;
-    const estimatedHeight = 34 + (node.children ? 20 + node.children.length * 42 : 0);
-    const top = Math.max(8, Math.min(rowTop + 9, window.innerHeight - estimatedHeight - 8));
-    setFlyout({ node, top, left: panelRight + 10, focusFirst });
+    setFlyout({ label, top: Math.max(8, Math.min(rowTop + 9, window.innerHeight - 42)), left: panelRight + 10 });
   };
 
   const renderPanel = (isCollapsed: boolean, isDrawer: boolean) => {
     const idPrefix = isDrawer ? "drawer" : "rail";
     const pillId = `sb-pill-${idPrefix}`;
-    const hoverProps = (node: NavNode) =>
+    const hoverProps = (label: string) =>
       isCollapsed
         ? {
-            onMouseEnter: (event: React.MouseEvent<HTMLElement>) => openFlyout(node, event.currentTarget),
-            onFocus: (event: React.FocusEvent<HTMLElement>) => openFlyout(node, event.currentTarget),
+            onMouseEnter: (event: React.MouseEvent<HTMLElement>) => openFlyout(label, event.currentTarget),
+            onFocus: (event: React.FocusEvent<HTMLElement>) => openFlyout(label, event.currentTarget),
             onMouseLeave: scheduleClose,
             onBlur: scheduleClose,
           }
         : {};
 
-    const renderNode = (node: NavNode) => (
-      <li key={node.id}>
-        {node.children ? (
-          <NavGroup
-            node={node}
-            idPrefix={idPrefix}
-            pillId={pillId}
-            pathname={pathname}
-            search={search}
-            collapsed={isCollapsed}
-            open={query.trim() !== "" || openGroups.has(node.id)}
-            onToggle={() => toggleGroup(node.id)}
-            onOpenFlyout={(element) => openFlyout(node, element, true)}
-            hoverProps={hoverProps(node)}
-          />
-        ) : (
-          <NavLeaf node={node} pillId={pillId} active={isRouteActive(node.route!, pathname, search, node.defaultActive)} collapsed={isCollapsed} hoverProps={hoverProps(node)} />
-        )}
-      </li>
-    );
+    const renderNode = (node: NavNode) =>
+      node.heading ? (
+        // A section heading; folded, it becomes a thin divider.
+        isCollapsed
+          ? <li key={node.id} aria-hidden className="mx-4 my-1.5 border-t border-sb-line" />
+          : <li key={node.id} className="px-[17px] pb-0.5 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sb-dim">{node.label}</li>
+      ) : (
+        <li key={node.id}>
+          <NavLeaf node={node} pillId={pillId} active={isRouteActive(node.route, pathname)} collapsed={isCollapsed} hoverProps={hoverProps(node.label)} />
+        </li>
+      );
 
     return (
       <div className="sb-glass flex h-full flex-col overflow-hidden rounded-[32px] text-sb">
@@ -269,21 +216,21 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
             </div>
           )}
 
-          <ul className="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-width:thin]">
+          <ul className="mt-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-width:thin]">
             {nav.map(renderNode)}
             {nav.length === 0 && !isCollapsed && <li className="px-3 py-2 text-sm text-sb-muted">No matching modules</li>}
           </ul>
 
           <div className="mx-4 border-t border-sb-line" />
           <ul className="flex flex-col gap-1 px-3 py-3">
-            {bottomNav.map(renderNode)}
+            {BOTTOM_NAV.map(renderNode)}
             <li>
               <button
                 type="button"
                 data-nav-item
                 onClick={() => signOut({ callbackUrl: "/login" })}
                 className="relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium text-sb hover:bg-sb-hover"
-                {...hoverProps({ id: "signout", label: "Sign out" })}
+                {...hoverProps("Sign out")}
               >
                 <LogOut size={18} className="shrink-0" />
                 <span className={clsx("truncate whitespace-nowrap transition-opacity", isCollapsed && "opacity-0")}>Sign out</span>
@@ -341,38 +288,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
             handleNavKeys(event);
           }}
         >
-          <span className="rounded-full px-3 py-1 text-xs font-semibold text-sb-active-fg shadow-lg" style={{ background: ACCENT }}>{flyout.node.label}</span>
-          {flyout.node.children && (
-            <ul aria-label={flyout.node.label} className="liquid-glass-sb min-w-[190px] rounded-3xl p-1.5">
-              {flyout.node.children.map((child) => {
-                if (child.soon) {
-                  return (
-                    <li key={child.id}>
-                      <span aria-disabled="true" className="flex cursor-default select-none items-center justify-between gap-3 rounded-2xl px-3 py-2 text-[13px] text-sb-dim">
-                        {child.label}
-                        <SoonBadge />
-                      </span>
-                    </li>
-                  );
-                }
-                const active = isRouteActive(child.route!, pathname, search, child.defaultActive);
-                return (
-                  <li key={child.id}>
-                    <Link
-                      href={child.route!}
-                      data-nav-item
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setFlyout(null)}
-                      className={clsx("flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-[13px]", active ? "sb-pill font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb")}
-                    >
-                      {child.label}
-                      {active && <ChevronRight size={14} />}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <span className="rounded-full px-3 py-1 text-xs font-semibold text-sb-active-fg shadow-lg" style={{ background: ACCENT }}>{flyout.label}</span>
         </div>
       )}
 
@@ -424,131 +340,24 @@ interface HoverProps {
   onBlur?: () => void;
 }
 
-function NavLeaf({ node, pillId, active, collapsed, hoverProps }: { node: NavNode; pillId: string; active: boolean; collapsed: boolean; hoverProps: HoverProps }) {
+function NavLeaf({ node, pillId, active, collapsed, hoverProps }: { node: NavLink; pillId: string; active: boolean; collapsed: boolean; hoverProps: HoverProps }) {
   return (
     <Link
-      href={node.route!}
+      href={node.route}
       data-nav-item
       aria-current={active ? "page" : undefined}
       // The Dashboard replays its intro when clicked while already open (the route doesn't remount).
       onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
       className={clsx(
-        "mi-host relative flex items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
+        "mi-host relative flex items-center gap-3 rounded-2xl px-[17px] py-2 text-sm font-medium",
         active ? "font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
       )}
       {...hoverProps}
     >
       {active && <Pill id={pillId} />}
       {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full" style={{ background: ACCENT }} />}
-      {node.icon && <SidebarIcon name={node.icon} className="relative" />}
+      <SidebarIcon name={node.icon} className="relative" />
       <span className={clsx("relative truncate whitespace-nowrap transition-opacity", collapsed && "opacity-0")}>{node.label}</span>
     </Link>
-  );
-}
-
-function NavGroup({
-  node, idPrefix, pillId, pathname, search, collapsed, open, onToggle, onOpenFlyout, hoverProps,
-}: {
-  node: NavNode;
-  idPrefix: string;
-  pillId: string;
-  pathname: string;
-  search: URLSearchParams;
-  collapsed: boolean;
-  open: boolean;
-  onToggle: () => void;
-  onOpenFlyout: (element: HTMLElement) => void;
-  hoverProps: HoverProps;
-}) {
-  const active = isNodeActive(node, pathname, search);
-  const listId = `${idPrefix}-group-${node.id}`;
-  const expanded = !collapsed && open;
-  const children = node.children ?? [];
-
-  return (
-    <div>
-      <button
-        type="button"
-        data-nav-item
-        aria-expanded={expanded}
-        aria-controls={collapsed ? undefined : listId}
-        aria-haspopup={collapsed ? "true" : undefined}
-        onClick={(event) => (collapsed ? onOpenFlyout(event.currentTarget) : onToggle())}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowRight") {
-            if (collapsed) { event.preventDefault(); onOpenFlyout(event.currentTarget); }
-            else if (!open) { event.preventDefault(); onToggle(); }
-          } else if (event.key === "ArrowLeft" && !collapsed && open) {
-            event.preventDefault();
-            onToggle();
-          }
-        }}
-        className={clsx(
-          "mi-host relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
-          active ? "text-sb" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
-        )}
-        {...hoverProps}
-      >
-        {active && collapsed && <Pill id={pillId} />}
-        {active && collapsed && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full" style={{ background: ACCENT }} />}
-        {node.icon && <SidebarIcon name={node.icon} className="relative" />}
-        <span className={clsx("relative flex-1 truncate whitespace-nowrap text-left transition-opacity", collapsed && "opacity-0")}>{node.label}</span>
-        {!collapsed && (
-          <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="relative shrink-0 text-sb-muted">
-            <ChevronDown size={16} />
-          </motion.span>
-        )}
-      </button>
-
-      <AnimatePresence initial={false}>
-        {expanded && (
-          <motion.ul
-            id={listId}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="ml-[26px] overflow-hidden pl-5"
-          >
-            {children.map((child, index) => {
-              const last = index === children.length - 1;
-              const childActive = !child.soon && isRouteActive(child.route!, pathname, search, child.defaultActive);
-              return (
-                <li key={child.id} className="relative py-0.5">
-                  {last ? (
-                    <span aria-hidden className="absolute -left-5 top-0 h-[calc(50%+1px)] w-4 rounded-bl-xl border-b border-l border-sb-line" />
-                  ) : (
-                    <>
-                      <span aria-hidden className="absolute -left-5 top-0 h-full w-px bg-sb-line" />
-                      <span aria-hidden className="absolute -left-5 top-1/2 h-px w-4 bg-sb-line" />
-                    </>
-                  )}
-                  {child.soon ? (
-                    <span aria-disabled="true" className="flex cursor-default select-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] text-sb-dim">
-                      <span className="truncate">{child.label}</span>
-                      <SoonBadge />
-                    </span>
-                  ) : (
-                    <Link
-                      href={child.route!}
-                      data-nav-item
-                      aria-current={childActive ? "page" : undefined}
-                      className={clsx(
-                        "relative flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px]",
-                        childActive ? "font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
-                      )}
-                    >
-                      {childActive && <Pill id={pillId} />}
-                      <span className="relative truncate">{child.label}</span>
-                      {childActive && <ChevronRight size={14} className="relative shrink-0" />}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </motion.ul>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }

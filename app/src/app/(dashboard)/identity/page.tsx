@@ -5,18 +5,17 @@ import Link from "next/link";
 import { Download, FolderOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { IDENTITY_FOLDER, type ExpiryKind } from "@/lib/identityTypes";
 import { findingFor, REVIEW_STATES, SEVERITIES, severityRank, stateOf, type Severity } from "@/lib/identityFindings";
-import { dayFirstLocale, parseIdDocument } from "@/lib/scan";
-import { ScanButton } from "@/components/ui/ScanButton";
 import { FileViewer } from "@/components/files/FilePreview";
 import { DocTypeIcon } from "@/components/identity/DocTypeIcon";
 import { ModuleIcon } from "@/components/icons/ModuleIcon";
 import { DocumentBlade } from "@/components/identity/DocumentBlade";
+import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
 import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "@/components/identity/types";
 import s from "@/components/identity/identity.module.css";
 
-// Identity & Legal: an Azure-portal style list of documents, each checked like a scan finding (High = expired,
+// My IDs: an Azure-portal style list of documents, each checked like a scan finding (High = expired,
 // Medium = expiring within 90 days, Low = no expiry date, Info = never expires, Passed = valid). Opening one shows its
-// blade (DocumentBlade). Proofs (photos/PDFs) live in Files › Photos (or Documents) › Identity & Legal.
+// blade (DocumentBlade). Proofs (photos/PDFs) live in Files › Photos (or Documents) › My IDs.
 
 type SavedRecord = { id: string; identityType: string; idNumber: string | null; issueDate: string | null; expiryDate: string | null; expiryKind: ExpiryKind; notes: string | null; reviewState: string | null; proofs: Proof[]; createdAt: string; updatedAt: string };
 const COMMON_TYPES = ["Passport", "Visa", "Driver's License", "PAN Card", "Aadhar", "Green Card", "Social Security", "Health Insurance", "Birth Certificate", "Voter ID"];
@@ -25,6 +24,13 @@ const day = (v: string | null) => (v ? v.slice(0, 10) : "");
 const toDoc = (r: SavedRecord): Doc => ({ key: r.id, id: r.id, identityType: r.identityType, idNumber: r.idNumber ?? "", issueDate: day(r.issueDate), expiryDate: day(r.expiryDate), expiryKind: r.expiryKind, notes: r.notes ?? "", reviewState: r.reviewState, proofs: r.proofs ?? [], createdAt: r.createdAt, updatedAt: r.updatedAt });
 const blankDoc = (): Doc => ({ key: "new", id: null, identityType: "", idNumber: "", issueDate: "", expiryDate: "", expiryKind: "date", notes: "", reviewState: null, proofs: [], createdAt: null, updatedAt: null });
 // The old status column is still kept up to date (other code may read it); the page itself uses findingFor.
+// Column filters (the funnel in each header). Severity and State are shared with the tiles and the pills.
+type ColFilters = { sevs: Severity[]; name: string; finding: string; states: string[]; number: "" | "has" | "none"; last4: string; expires: "" | "expired" | "30" | "90" | "later" | "nodate" | "never"; proofs: "" | "has" | "none" };
+const NO_FILTERS: ColFilters = { sevs: [], name: "", finding: "", states: [], number: "", last4: "", expires: "", proofs: "" };
+const has = (text: string, part: string) => !part.trim() || text.toLowerCase().includes(part.trim().toLowerCase());
+const expiresOk = (doc: Doc, daysLeft: number | null, opt: ColFilters["expires"]) =>
+  !opt || (opt === "never" ? doc.expiryKind !== "date" : opt === "nodate" ? doc.expiryKind === "date" && !doc.expiryDate
+    : daysLeft !== null && (opt === "expired" ? daysLeft < 0 : opt === "later" ? daysLeft > 90 : daysLeft >= 0 && daysLeft <= Number(opt)));
 const storedStatus = (f: DocFields, today: string) => { const sev = findingFor(f, today).severity; return sev === "Info" ? "Never expires" : sev === "High" ? "Expired" : sev === "Low" ? null : "Active"; };
 
 export default function IdentityPage() {
@@ -34,10 +40,10 @@ export default function IdentityPage() {
   const [today, setToday] = useState("");
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const [q, setQ] = useState("");
-  const [sevFilter, setSevFilter] = useState<Severity | "">("");
-  const [stateFilter, setStateFilter] = useState("");
+  const [cf, setCf] = useState<ColFilters>(NO_FILTERS);
+  const setF = (patch: Partial<ColFilters>) => setCf((cur) => ({ ...cur, ...patch }));
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<{ key: string; editing: boolean; prefill?: Partial<DocFields> } | null>(null);
+  const [open, setOpen] = useState<{ key: string; editing: boolean } | null>(null);
   const [draft, setDraft] = useState<Doc | null>(null); // a new document being added
   const [viewer, setViewer] = useState<{ key: string; index: number } | null>(null);
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
@@ -58,8 +64,13 @@ export default function IdentityPage() {
     .sort((a, b) => severityRank(a.f.severity) - severityRank(b.f.severity) || (a.f.daysLeft ?? 1e9) - (b.f.daysLeft ?? 1e9) || a.doc.identityType.localeCompare(b.doc.identityType)), [docs, today]);
   const counts = useMemo(() => Object.fromEntries(SEVERITIES.map((sev) => [sev, rows.filter((r) => r.f.severity === sev).length])) as Record<Severity, number>, [rows]);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = rows.filter((r) => (!sevFilter || r.f.severity === sevFilter) && (!stateFilter || r.state === stateFilter)
-    && words.every((w) => [r.doc.identityType, r.f.finding, r.state, r.doc.notes, r.doc.idNumber.slice(-4)].join(" ").toLowerCase().includes(w)));
+  const filtered = JSON.stringify(cf) !== JSON.stringify(NO_FILTERS);
+  const stateCounts = Object.fromEntries(REVIEW_STATES.map((st) => [st, rows.filter((r) => r.state === st).length]));
+  const shown = rows.filter((r) => (!cf.sevs.length || cf.sevs.includes(r.f.severity)) && (!cf.states.length || cf.states.includes(r.state))
+    && words.every((w) => [r.doc.identityType, r.f.finding, r.state, r.doc.notes, r.doc.idNumber.slice(-4)].join(" ").toLowerCase().includes(w))
+    && has(r.doc.identityType, cf.name) && has(r.f.finding, cf.finding)
+    && (!cf.number || (cf.number === "has" ? !!r.doc.idNumber : !r.doc.idNumber)) && has(r.doc.idNumber.slice(-4), cf.last4) // only the last 4 are shown, so only they are searchable
+    && expiresOk(r.doc, r.f.daysLeft, cf.expires) && (!cf.proofs || (cf.proofs === "has" ? r.doc.proofs.length > 0 : !r.doc.proofs.length)));
 
   const nameTaken = (name: string, id: string | null) => docs.some((d) => d.id !== id && d.identityType.trim().toLowerCase() === name.trim().toLowerCase());
   const replaceDoc = (saved: SavedRecord) => { const next = toDoc(saved); setDocs((cur) => (cur.some((d) => d.id === next.id) ? cur.map((d) => (d.id === next.id ? next : d)) : [...cur, next])); return next; };
@@ -115,17 +126,6 @@ export default function IdentityPage() {
     setToast({ ok: true, text: `Removed from ${doc.identityType}. The file is still in Files › ${IDENTITY_FOLDER}.` });
   }
 
-  // Scan a document photo: open the matching document (or a new one) in edit mode with what was read. Not saved yet.
-  function applyScan(text: string) {
-    const scan = parseIdDocument(text, dayFirstLocale());
-    if (!scan.number && !scan.expiryDate && !scan.issueDate) return "Couldn't find a number or dates on it. Try a closer photo.";
-    const prefill: Partial<DocFields> = { ...(scan.number ? { idNumber: scan.number } : {}), ...(scan.issueDate ? { issueDate: scan.issueDate } : {}), ...(scan.expiryDate ? { expiryDate: scan.expiryDate, expiryKind: "date" as ExpiryKind } : {}) };
-    const target = scan.type ? docs.find((d) => d.identityType.trim().toLowerCase().slice(0, 5) === scan.type!.toLowerCase().slice(0, 5)) : undefined;
-    if (target) setOpen({ key: target.key, editing: true, prefill });
-    else { setDraft(blankDoc()); setOpen({ key: "new", editing: true, prefill: { identityType: scan.type ?? "", ...prefill } }); }
-    return `Read ${scan.type ?? "a document"}${scan.fromMrz ? " from the passport code" : ""}. Check the values, then Save.`;
-  }
-
   function exportCsv() {
     const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
     const lines = [["Document", "Number", "Severity", "Finding", "State", "Issued", "Expires", "Notes"], ...rows.map(({ doc, f, state }) => [doc.identityType, doc.idNumber, f.severity, f.finding, state, doc.issueDate, doc.expiryKind === "date" ? doc.expiryDate : "Never", doc.notes])];
@@ -141,18 +141,17 @@ export default function IdentityPage() {
 
   return (
     <div className={`${s.root} px-5 pb-10 pt-4 sm:px-8`}>
-      <div className={s.crumb}><Link href="/dashboard" className="hit">Home</Link> › Identity &amp; Legal</div>
+      <div className={s.crumb}><Link href="/dashboard" className="hit">Home</Link> › My IDs</div>
       <div className="mt-2 flex items-center gap-3">
         <ModuleIcon name="identity" size={40} />
         <div>
-          <h1 className="text-2xl font-semibold">Identity &amp; Legal</h1>
+          <h1 className="text-2xl font-semibold">My IDs</h1>
           <p className={`text-[13px] ${s.muted}`} suppressHydrationWarning>Document check{checkedAt ? ` · checked ${checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}</p>
         </div>
       </div>
 
       <div className={`${s.cmd} mt-3`}>
         <button type="button" className={s.cmdBtn} onClick={() => { setDraft(blankDoc()); setOpen({ key: "new", editing: true }); }}><Plus size={16} />Add document</button>
-        <ScanButton label="Scan a document" onText={applyScan} className="!h-8 !rounded-sm !border-0 !bg-transparent !px-2.5 !py-0 !text-sm !font-normal !shadow-none hover:!bg-[var(--az-hover)]" />
         <button type="button" className={s.cmdBtn} onClick={() => { setLoading(true); load(); }}><RefreshCw size={16} />Refresh</button>
         <button type="button" className={s.cmdBtn} onClick={exportCsv} disabled={!docs.length}><Download size={16} />Export to CSV</button>
         <Link href={`/files?cat=PHOTO&folder=${encodeURIComponent(IDENTITY_FOLDER)}`} className={s.cmdBtn}><FolderOpen size={16} />Open in Files</Link>
@@ -163,7 +162,7 @@ export default function IdentityPage() {
         <>
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
             {SEVERITIES.map((sev) => (
-              <button key={sev} type="button" aria-pressed={sevFilter === sev} onClick={() => setSevFilter(sevFilter === sev ? "" : sev)} className={`${s.tile} ${sevFilter === sev ? s.tileOn : ""}`} style={{ borderLeftColor: SEV_VAR[sev] }}>
+              <button key={sev} type="button" aria-pressed={cf.sevs.includes(sev)} onClick={() => setF({ sevs: cf.sevs.length === 1 && cf.sevs[0] === sev ? [] : [sev] })} className={`${s.tile} ${cf.sevs.includes(sev) ? s.tileOn : ""}`} style={{ borderLeftColor: SEV_VAR[sev] }}>
                 <b style={{ color: SEV_VAR[sev] }}>{counts[sev]}</b><span>{SEV_LABEL[sev]}</span>
               </button>
             ))}
@@ -174,15 +173,15 @@ export default function IdentityPage() {
               <Search size={14} className={`absolute left-2 ${s.muted}`} aria-hidden />
               <input className={`${s.input} w-[240px]`} style={{ paddingLeft: 28 }} type="search" placeholder="Filter for any field…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter documents" />
             </label>
-            <span className={s.pill}>Severity ==<select aria-label="Severity" value={sevFilter} onChange={(e) => setSevFilter(e.target.value as Severity | "")}><option value="">All</option>{SEVERITIES.map((v) => <option key={v}>{v}</option>)}</select></span>
-            <span className={s.pill}>State ==<select aria-label="State" value={stateFilter} onChange={(e) => setStateFilter(e.target.value)}><option value="">All</option>{REVIEW_STATES.map((v) => <option key={v}>{v}</option>)}</select></span>
-            {(q || sevFilter || stateFilter) && <button type="button" className={s.link} onClick={() => { setQ(""); setSevFilter(""); setStateFilter(""); }}>Clear filters</button>}
+            <span className={s.pill}>Severity ==<select aria-label="Severity" value={cf.sevs.length > 1 ? "multi" : cf.sevs[0] ?? ""} onChange={(e) => setF({ sevs: e.target.value ? [e.target.value as Severity] : [] })}><option value="">All</option>{SEVERITIES.map((v) => <option key={v}>{v}</option>)}{cf.sevs.length > 1 && <option value="multi" disabled>{cf.sevs.length} selected</option>}</select></span>
+            <span className={s.pill}>State ==<select aria-label="State" value={cf.states.length > 1 ? "multi" : cf.states[0] ?? ""} onChange={(e) => setF({ states: e.target.value ? [e.target.value] : [] })}><option value="">All</option>{REVIEW_STATES.map((v) => <option key={v}>{v}</option>)}{cf.states.length > 1 && <option value="multi" disabled>{cf.states.length} selected</option>}</select></span>
+            {(q || filtered) && <button type="button" className={s.link} onClick={() => { setQ(""); setCf(NO_FILTERS); }}>Clear filters</button>}
           </div>
           <p className={`mt-2 text-[13px] ${s.muted}`}>Showing {shown.length} of {rows.length} {rows.length === 1 ? "document" : "documents"} · most urgent first</p>
 
           {!docs.length ? (
             <div className="mt-6 flex flex-col items-start gap-3">
-              <p>No documents yet. Add your passport, visa, licence or any ID, or scan one with your camera.</p>
+              <p>No documents yet. Add your passport, visa, licence or any ID.</p>
               <button type="button" className={s.btn} onClick={() => { setDraft(blankDoc()); setOpen({ key: "new", editing: true }); }}><Plus size={15} />Add your first document</button>
             </div>
           ) : (
@@ -191,7 +190,43 @@ export default function IdentityPage() {
                 <thead>
                   <tr>
                     <th className="w-8"><input type="checkbox" aria-label="Select all" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? new Set(shown.map((r) => r.doc.key)) : new Set())} /></th>
-                    <th>Severity</th><th>Name</th><th>Finding</th><th className="max-md:hidden">State</th><th className="max-lg:hidden">Number</th><th className="max-sm:hidden">Expires</th><th className="max-lg:hidden">Proofs</th><th><span className="sr-only">Actions</span></th>
+                    <th className="whitespace-nowrap">Severity
+                      <ColumnFilter label="Severity" active={cf.sevs.length > 0} onClear={() => setF({ sevs: [] })}>
+                        <Checks values={cf.sevs} onChange={(sevs) => setF({ sevs })} options={SEVERITIES.map((v) => [v, SEV_LABEL[v]])} counts={counts} />
+                      </ColumnFilter>
+                    </th>
+                    <th className="whitespace-nowrap">Name
+                      <ColumnFilter label="Name" active={!!cf.name.trim()} onClear={() => setF({ name: "" })}>
+                        <input className={s.input} type="search" placeholder="Contains, e.g. passport" value={cf.name} onChange={(e) => setF({ name: e.target.value })} aria-label="Name contains" />
+                      </ColumnFilter>
+                    </th>
+                    <th className="whitespace-nowrap">Finding
+                      <ColumnFilter label="Finding" active={!!cf.finding.trim()} onClear={() => setF({ finding: "" })}>
+                        <input className={s.input} type="search" placeholder="Contains, e.g. expires in" value={cf.finding} onChange={(e) => setF({ finding: e.target.value })} aria-label="Finding contains" />
+                      </ColumnFilter>
+                    </th>
+                    <th className="max-md:hidden whitespace-nowrap">State
+                      <ColumnFilter label="State" active={cf.states.length > 0} onClear={() => setF({ states: [] })}>
+                        <Checks values={cf.states} onChange={(states) => setF({ states })} options={REVIEW_STATES.map((v) => [v, v])} counts={stateCounts} />
+                      </ColumnFilter>
+                    </th>
+                    <th className="max-lg:hidden whitespace-nowrap">Number
+                      <ColumnFilter label="Number" active={!!cf.number || !!cf.last4.trim()} onClear={() => setF({ number: "", last4: "" })}>
+                        <Radios name="f-number" value={cf.number} onChange={(number) => setF({ number })} options={[["", "Any"], ["has", "Has a number"], ["none", "No number"]]} />
+                        <input className={`${s.input} ${s.mono}`} type="search" maxLength={4} placeholder="Last 4 characters" value={cf.last4} onChange={(e) => setF({ last4: e.target.value })} aria-label="Number ends with" />
+                      </ColumnFilter>
+                    </th>
+                    <th className="max-sm:hidden whitespace-nowrap">Expires
+                      <ColumnFilter label="Expires" active={!!cf.expires} onClear={() => setF({ expires: "" })}>
+                        <Radios name="f-expires" value={cf.expires} onChange={(expires) => setF({ expires })} options={[["", "Any"], ["expired", "Already expired"], ["30", "Within 30 days"], ["90", "Within 90 days"], ["later", "More than 90 days away"], ["nodate", "No expiry date recorded"], ["never", "Never expires"]]} />
+                      </ColumnFilter>
+                    </th>
+                    <th className="max-lg:hidden whitespace-nowrap">Proofs
+                      <ColumnFilter label="Proofs" active={!!cf.proofs} onClear={() => setF({ proofs: "" })}>
+                        <Radios name="f-proofs" value={cf.proofs} onChange={(proofs) => setF({ proofs })} options={[["", "Any"], ["has", "Has proofs"], ["none", "No proofs yet"]]} />
+                      </ColumnFilter>
+                    </th>
+                    <th><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -219,7 +254,7 @@ export default function IdentityPage() {
       <datalist id="identity-suggestions">{COMMON_TYPES.filter((t) => !presentTypes.has(t.toLowerCase())).map((t) => <option key={t} value={t} />)}</datalist>
 
       {openDoc && (
-        <DocumentBlade key={`${openDoc.key}-${open?.prefill ? "scan" : ""}`} doc={openDoc} today={today} startEditing={!!open?.editing} prefill={open?.prefill} nameTaken={nameTaken}
+        <DocumentBlade key={openDoc.key} doc={openDoc} today={today} startEditing={!!open?.editing} nameTaken={nameTaken}
           onSave={(fields) => saveDoc(openDoc, fields)} onSetState={(st) => setState(openDoc, st)}
           onDelete={() => (openDoc.id ? deleteDocs([openDoc]) : (setDraft(null), setOpen(null)))}
           onAddProofs={(files) => addProofs(openDoc, files)} onRemoveProof={(p) => removeProof(openDoc, p)} onOpenProof={(index) => setViewer({ key: openDoc.key, index })}

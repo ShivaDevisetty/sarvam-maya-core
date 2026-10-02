@@ -22,7 +22,7 @@ const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: "transactions", label: "Transactions", icon: <FileText size={14} /> },
   { key: "budget", label: "Budget", icon: <Wallet size={14} /> },
   { key: "reports", label: "Reports", icon: <TrendingUp size={14} /> },
-  { key: "accounts", label: "Accounts", icon: <CreditCard size={14} /> },
+  { key: "accounts", label: "Paid from", icon: <CreditCard size={14} /> },
   { key: "categories", label: "Categories", icon: <ShoppingBag size={14} /> },
   { key: "export", label: "Export", icon: <Download size={14} /> },
   { key: "add", label: "Add expense", icon: <Plus size={14} /> },
@@ -78,7 +78,7 @@ export function ExpensesShell() {
         <div className="flex items-center gap-3">
           <IconChip icon="expenses" tint="lilac" />
           <div>
-            <h1 className="text-3xl font-bold">Expenses & Spending</h1>
+            <h1 className="text-3xl font-bold">Spending</h1>
             <p className="text-sm text-gray-500">{transactionCountMonth} transaction{transactionCountMonth === 1 ? "" : "s"} logged by hand for {monthLabel(month)}.</p>
           </div>
         </div>
@@ -138,7 +138,7 @@ export function ExpensesShell() {
       {!loading && tab === "add" && !readOnly && (
         <AddTransactionTab accounts={accounts} categories={categories} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
       )}
-      {readOnly && tab === "add" && <p className="rounded-card border border-surface-muted bg-surface p-6 text-sm text-gray-500">You have read-only access to Expenses & Spending.</p>}
+      {readOnly && tab === "add" && <p className="rounded-card border border-surface-muted bg-surface p-6 text-sm text-gray-500">You have read-only access to Spending.</p>}
     </motion.div>
   );
 }

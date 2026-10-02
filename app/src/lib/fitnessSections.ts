@@ -142,7 +142,7 @@ export const FITNESS_SECTIONS: { [K in FitnessKey]: SectionConfig<K> } = {
   },
 
   dexa: {
-    key: "dexa", label: "DEXA scans", singular: "DEXA scan",
+    key: "dexa", label: "Body scans", singular: "body scan",
     title: (r) => `Scan · ${day(r, "scanDate")}`, subtitle: (r) => [r.facility, r.scannerModel].filter(Boolean).join(" · "),
     amountKey: "bodyFatPct", amountLabel: "Body fat", formatAmount: (r) => (r.bodyFatPct != null ? `${r.bodyFatPct}%` : "—"),
     defaultDocType: "dexa_report", layout: "cards", orderBy: { scanDate: "desc" },

@@ -6,7 +6,7 @@ import { api, Badge, Card, danger, input, primary, secondary, when } from "./ui"
 type Backend = { id: string; name: string; kind: string; drive: string | null; status: string; statusNote: string | null; testedAt: string | null; credentials: string | null; fileCount: number };
 type Drive = { id: string; label: string };
 const KIND_LABEL: Record<string, string> = { local: "Local drive", gdrive: "Google Drive", mega: "Mega", rclone: "Other (rclone remote)" };
-const SHELVES = [["PHOTO", "Photos"], ["VIDEO", "Videos"], ["DOCUMENT", "Documents"], ["ZIP", "ZIP / archives"]] as const;
+const SHELVES = [["PHOTO", "Photos"], ["VIDEO", "Videos"], ["DOCUMENT", "Documents"], ["ZIP", "Archives"]] as const;
 
 export function Backends() {
   const [backends, setBackends] = useState<Backend[]>([]);

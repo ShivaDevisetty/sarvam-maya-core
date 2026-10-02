@@ -160,7 +160,7 @@ export default function DeadlinesPage() {
               : "border-border/60 bg-surface/60 hover:bg-surface"
           }`}
         >
-          <span className="text-[11px] font-mono uppercase tracking-wider text-gray-400">Total Tracked</span>
+          <span className="text-[11px] font-mono uppercase tracking-wider text-gray-400">All</span>
           <span className="mt-1 font-mono text-2xl font-bold text-gray-900 dark:text-white">{stats.total}</span>
         </button>
 
@@ -216,15 +216,14 @@ export default function DeadlinesPage() {
             className="overflow-hidden rounded-xl border border-accent/30 bg-surface p-6 shadow-sm"
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">New Milestone Deadline</h3>
-              <span className="text-[11px] font-mono text-gray-400">ISO 8601 UTC</span>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">New deadline</h3>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Title" name="title" required placeholder="Renew passport, Tax filing..." />
               <Field label="Due date" name="dueDate" type="date" required />
               <Field label="Category" name="category" placeholder="Document, Financial, Project..." />
               <label className="flex flex-col gap-1 text-xs md:col-span-2">
-                <span className="font-medium text-gray-500 dark:text-gray-600">Context Notes</span>
+                <span className="font-medium text-gray-500 dark:text-gray-600">Notes</span>
                 <textarea 
                   name="notes" 
                   rows={2} 
@@ -255,7 +254,7 @@ export default function DeadlinesPage() {
       {/* Deadlines List */}
       {loading ? (
         <Card tint="peach">
-          <div className="py-8 text-center font-mono text-xs text-gray-400">Loading countdown engine...</div>
+          <div className="py-8 text-center font-mono text-xs text-gray-400">Loading…</div>
         </Card>
       ) : filteredDeadlines.length === 0 ? (
         <Card tint="peach">
@@ -392,7 +391,7 @@ function getUrgency(value: string, completed: boolean): UrgencyStatus {
   }
   if (days === 0) {
     return { 
-      label: "DUE TODAY", 
+      label: "Due today", 
       code: "TODAY", 
       badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-bold", 
       borderClass: "border-amber-500/40 bg-amber-500/[0.02]",

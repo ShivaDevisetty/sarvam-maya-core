@@ -9,4 +9,4 @@ export type IdentityStatus = (typeof IDENTITY_STATUSES)[number];
 export { EXPIRING_SOON_DAYS } from "./identityFindings";
 
 // Proof photos and PDFs attached to a record live in Files under this folder (Photos for images, Documents for PDFs).
-export const IDENTITY_FOLDER = "Identity & Legal";
+export const IDENTITY_FOLDER = "My IDs";

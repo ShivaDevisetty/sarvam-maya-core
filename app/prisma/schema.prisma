@@ -525,7 +525,7 @@ model FileRecord {
   sizeBytes        Int
   mimeType         String
   hidden           Boolean         @default(false) // Files > View > Show > Hidden items
-  folder           String? // a folder inside the shelf, e.g. "Identity & Legal" (null = shelf root)
+  folder           String? // a folder inside the shelf, e.g. "My IDs" (null = shelf root)
   identityRecordId String? // set when the file is a proof attached to an Identity & Legal record
   identityRecord   IdentityRecord? @relation(fields: [identityRecordId], references: [id], onDelete: SetNull) // deleting the record keeps the file
   deletedAt        DateTime? // in the Trash (Settings > Data & Storage > Cleanup); emptied after trashDays

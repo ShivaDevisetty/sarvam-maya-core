@@ -16,16 +16,16 @@ const fieldsOf = (d: Doc): DocFields => ({ identityType: d.identityType, idNumbe
 
 // One document as an Azure-style blade: command bar, left menu, Overview with Essentials, the validity "path" and what to
 // do about it. Edit turns Essentials into a form; nothing is saved until Save.
-export function DocumentBlade({ doc, today, startEditing, prefill, nameTaken, onSave, onSetState, onDelete, onAddProofs, onRemoveProof, onOpenProof, onClose }: {
-  doc: Doc; today: string; startEditing: boolean; prefill?: Partial<DocFields>; // prefill: values read by "Scan a document"
+export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onSetState, onDelete, onAddProofs, onRemoveProof, onOpenProof, onClose }: {
+  doc: Doc; today: string; startEditing: boolean;
   nameTaken: (name: string, id: string | null) => boolean;
   onSave: (fields: DocFields) => Promise<string | null>; // error message, or null when saved
   onSetState: (state: string | null) => Promise<void>;
   onDelete: () => void; onAddProofs: (files: File[]) => Promise<void>; onRemoveProof: (proof: Proof) => void; onOpenProof: (index: number) => void; onClose: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("Overview");
-  const [editing, setEditing] = useState(startEditing || !doc.id || !!prefill);
-  const [form, setForm] = useState<DocFields>(() => ({ ...fieldsOf(doc), ...prefill }));
+  const [editing, setEditing] = useState(startEditing || !doc.id);
+  const [form, setForm] = useState<DocFields>(() => fieldsOf(doc));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -83,7 +83,7 @@ export function DocumentBlade({ doc, today, startEditing, prefill, nameTaken, on
     <div className={s.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <section className={s.blade} role="dialog" aria-modal="true" aria-labelledby="blade-title">
         <div className="px-5 pt-3">
-          <div className={s.crumb}><span>Home</span> › <button type="button" className={s.link} onClick={close}>Identity &amp; Legal</button> › {name}</div>
+          <div className={s.crumb}><span>Home</span> › <button type="button" className={s.link} onClick={close}>My IDs</button> › {name}</div>
           <div className="mt-2 flex items-start gap-3">
             <DocTypeIcon type={doc.identityType} size={40} active />
             <div className="min-w-0 flex-1">

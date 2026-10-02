@@ -22,7 +22,7 @@ export const KIND_LABEL: Record<FileKind, { one: string; many: string }> = {
   PHOTO: { one: "photo", many: "Photos" },
   VIDEO: { one: "video", many: "Videos" },
   DOCUMENT: { one: "document", many: "Documents" },
-  ZIP: { one: "archive", many: "ZIP" },
+  ZIP: { one: "archive", many: "Archives" },
 };
 
 // For <input accept>. Documents take anything that isn't a photo, video or archive, so no filter there.

@@ -127,8 +127,8 @@ export default function TripsPage() {
         <div className="flex items-center gap-3">
           <IconChip icon="trips" tint="peach" />
           <div>
-            <h1 className="text-3xl font-bold">Bucket List</h1>
-            <p className="text-sm text-gray-500">Places to see in this lifetime. Click the map to drop a pin, or add one by name.</p>
+            <h1 className="text-3xl font-bold">Travel</h1>
+            <p className="text-sm text-gray-500">Your bucket list: places to see in this lifetime. Click the map to drop a pin, or add one by name.</p>
           </div>
         </div>
         {!readOnly && <button onClick={() => openAdd()} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"><Plus size={16} /> Add a place</button>}

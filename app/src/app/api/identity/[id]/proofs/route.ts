@@ -18,7 +18,7 @@ async function getOwner() {
 const MAX_PROOFS = 20;
 
 // POST /api/identity/<id>/proofs (multipart files[]): attach photos or PDFs of the document. They are saved in Files,
-// in the "Identity & Legal" folder (Photos for images, Documents for PDFs), linked to this record.
+// in the "My IDs" folder (Photos for images, Documents for PDFs), linked to this record.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const userId = await getOwner();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 // DELETE /api/identity/<id>/proofs?fileId=... : detach a proof from this document. The file itself stays in
-// Files > Identity & Legal (delete it there if it should go for good).
+// Files > My IDs (delete it there if it should go for good).
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const userId = await getOwner();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -108,21 +108,22 @@ export function CommandPalette() {
 
     const items: CommandItem[] = [
       // Navigation
-      navItem("Dashboard (Mood Worlds)", "/dashboard", <LayoutDashboard size={16} />, ["home", "art", "canvas", "visual"]),
-      navItem("Fitness & Workouts", "/fitness", <Activity size={16} />, ["gym", "weight", "dexa", "health", "exercise"]),
-      navItem("Banking & Accounts", "/banking", <CreditCard size={16} />, ["money", "cards", "loans", "checking", "savings", "net worth"]),
-      navItem("Expenses & Spending", "/expenses", <DollarSign size={16} />, ["finance", "budget", "transactions"]),
-      navItem("Calendar & Events", "/calendar", <Calendar size={16} />, ["schedule", "agenda"]),
-      navItem("Contacts & Network", "/contacts", <Users size={16} />, ["family", "friends", "birthdays", "anniversaries"]),
-      navItem("Dates & Deadlines", "/deadlines", <Clock size={16} />, ["due", "reminders"]),
-      navItem("Habits & Routines", "/habits", <CheckSquare size={16} />, ["streak", "tracking"]),
-      navItem("Notes & Ideas", "/notes", <FileText size={16} />, ["memos", "scratchpad"]),
-      navItem("Tasks & To-Do", "/tasks", <CheckSquare size={16} />, ["todo", "list"]),
-      navItem("Files & Documents", "/files", <Folder size={16} />, ["drive", "uploads", "photos"]),
-      navItem("Identity & Legal", "/identity", <Shield size={16} />, ["passport", "visa", "ids"]),
-      navItem("Trips & Travel", "/trips", <Plane size={16} />, ["map", "vacation", "flights"]),
+      navItem("Home", "/dashboard", <LayoutDashboard size={16} />, ["dashboard", "mood worlds", "art", "canvas", "visual"]),
+      navItem("Calendar", "/calendar", <Calendar size={16} />, ["schedule", "agenda", "events"]),
+      navItem("To-Do", "/tasks", <CheckSquare size={16} />, ["tasks", "todo", "list", "my day"]),
+      navItem("Deadlines", "/deadlines", <Clock size={16} />, ["dates & deadlines", "due", "reminders", "tracker"]),
+      navItem("Notes", "/notes", <FileText size={16} />, ["notes & ideas", "memos", "scratchpad"]),
+      navItem("Fitness", "/fitness", <Activity size={16} />, ["workouts", "gym", "weight", "dexa", "body scans", "health", "exercise"]),
+      navItem("Habits", "/habits", <CheckSquare size={16} />, ["routines", "streak", "tracking"]),
+      navItem("Spending", "/expenses", <DollarSign size={16} />, ["expenses & spending", "expenses", "finance", "budget", "transactions"]),
+      navItem("Net Worth", "/banking", <CreditCard size={16} />, ["banking & accounts", "banking", "money", "cards", "loans", "checking", "savings"]),
+      navItem("Contacts", "/contacts", <Users size={16} />, ["contacts & network", "people", "family", "friends", "birthdays", "anniversaries"]),
+      navItem("Travel", "/trips", <Plane size={16} />, ["trips", "bucket list", "map", "vacation", "flights"]),
+      navItem("Files", "/files", <Folder size={16} />, ["drive", "uploads", "photos", "documents"]),
+      navItem("My IDs", "/identity", <Shield size={16} />, ["identity & legal", "identity", "passport", "visa", "ids"]),
       navItem("Password Vault", "/vault", <Key size={16} />, ["vaultwarden", "passwords", "credentials"]),
-      navItem("Settings & Preferences", "/settings", <Settings size={16} />, ["theme", "profile", "admin", "icons", "export"]),
+      navItem("Settings", "/settings", <Settings size={16} />, ["preferences", "theme", "profile", "users", "access", "icons", "export"]),
+      navItem("Credits", "/settings?section=credits", <Folder size={16} />, ["used repos", "open source", "attribution"]),
 
       // Quick Actions
       {

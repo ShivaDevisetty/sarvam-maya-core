@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const BASE = process.env.AUDIT_URL || "http://localhost:3000";
-const PAGES = ["/dashboard", "/calendar", "/tasks", "/notes", "/files", "/files?cat=PHOTO", "/identity", "/fitness", "/habits", "/trips", "/expenses", "/banking", "/contacts", "/deadlines", "/used-repos", "/settings?section=account", "/settings?section=preferences", "/settings?section=security", "/settings?section=data"];
+const PAGES = ["/dashboard", "/calendar", "/tasks", "/notes", "/files", "/files?cat=PHOTO", "/identity", "/fitness", "/habits", "/trips", "/expenses", "/banking", "/contacts", "/deadlines", "/settings?section=credits", "/settings?section=account", "/settings?section=preferences", "/settings?section=security", "/settings?section=data"];
 const PERF_WARN = 2500, PERF_FAIL = 6000; // ms, largest contentful paint or load event, on this machine
 const JS_WARN = 1.5 * 1024 * 1024; // bytes of JavaScript per page (compressed transfer)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

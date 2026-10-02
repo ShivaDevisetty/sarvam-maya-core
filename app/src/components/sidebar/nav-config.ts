@@ -1,69 +1,36 @@
 import type { IconName } from "@/components/icons/iconRegistry";
 
-export interface NavNode {
-  id: string;
-  label: string;
-  icon?: IconName; // groups and top-level items only; sub-items show no icon
-  route?: string; // leaf nodes only; may carry a query, e.g. "/settings?section=data"
-  defaultActive?: boolean; // active when the route's query param is absent (e.g. the default settings section)
-  children?: NavNode[];
-  soon?: boolean; // page not built yet: shown with a "Soon" badge, not clickable. Remove the flag once the page exists.
-}
+// A page link, or a small non-clickable section heading ("Plan", "Money", ...) that groups the links under it.
+export type NavNode =
+  | { id: string; label: string; icon: IconName; route: string; heading?: false }
+  | { id: string; label: string; heading: true };
 
-// Both accounts are full admins and see every item.
-// To add or rename a module, edit these arrays. Groups have `children`, leaves have `route`.
+// One flat list: every module is one click away and has its own icon (also in the folded sidebar).
+// To add or rename a module, edit these arrays; route ids stay the same when labels change.
 export const NAV: NavNode[] = [
-  { id: "dashboard", label: "Dashboard", icon: "dashboard", route: "/dashboard" },
-  {
-    id: "home", label: "Home", icon: "home",
-    children: [
-      { id: "calendar", label: "Calendar", route: "/calendar" },
-      { id: "tasks", label: "To-Do", route: "/tasks" },
-      { id: "notes", label: "Notes", route: "/notes" },
-      { id: "files", label: "Files", route: "/files" },
-      { id: "identity", label: "Identity & Legal", route: "/identity" },
-    ],
-  },
-  {
-    id: "health", label: "Health", icon: "health",
-    children: [
-      { id: "fitness", label: "Fitness", route: "/fitness" },
-      { id: "habits", label: "Habits", route: "/habits" },
-    ],
-  },
-  {
-    id: "tracker", label: "Tracker", icon: "tracker",
-    children: [
-      { id: "deadlines", label: "Dates & Deadlines", route: "/deadlines" },
-    ],
-  },
-  {
-    id: "money", label: "Money", icon: "money",
-    children: [
-      { id: "expenses", label: "Expenses & Spending", route: "/expenses" },
-      { id: "banking", label: "Banking & Accounts", route: "/banking" },
-    ],
-  },
-  {
-    id: "family", label: "Family & Contacts", icon: "family",
-    children: [
-      { id: "contacts", label: "Contacts & Network", route: "/contacts" },
-      { id: "trips", label: "Trips", route: "/trips" },
-    ],
-  },
+  { id: "dashboard", label: "Home", icon: "home", route: "/dashboard" },
+  { id: "h-plan", label: "Plan", heading: true },
+  { id: "calendar", label: "Calendar", icon: "calendar", route: "/calendar" },
+  { id: "tasks", label: "To-Do", icon: "tasks", route: "/tasks" },
+  { id: "deadlines", label: "Deadlines", icon: "clock", route: "/deadlines" },
+  { id: "notes", label: "Notes", icon: "notes", route: "/notes" },
+  { id: "h-health", label: "Health", heading: true },
+  { id: "fitness", label: "Fitness", icon: "fitness", route: "/fitness" },
+  { id: "habits", label: "Habits", icon: "habits", route: "/habits" },
+  { id: "h-money", label: "Money", heading: true },
+  { id: "expenses", label: "Spending", icon: "expenses", route: "/expenses" },
+  { id: "banking", label: "Net Worth", icon: "bank", route: "/banking" },
+  { id: "h-people", label: "People & Places", heading: true },
+  { id: "contacts", label: "Contacts", icon: "family", route: "/contacts" },
+  { id: "trips", label: "Travel", icon: "trips", route: "/trips" },
+  { id: "h-documents", label: "Documents", heading: true },
+  { id: "files", label: "Files", icon: "files", route: "/files" },
+  { id: "identity", label: "My IDs", icon: "identity", route: "/identity" },
 ];
 
 // Pinned to the bottom, under a divider. Sign out and the profile row are added by the Sidebar.
+// Settings is one link: its sections (and Credits, the old Used Repos page) live on the Settings page.
 export const BOTTOM_NAV: NavNode[] = [
-  { id: "used-repos", label: "Used Repos", icon: "used-repos", route: "/used-repos" },
   { id: "vault", label: "Vault", icon: "vault", route: "/vault" },
-  {
-    id: "settings", label: "Settings", icon: "settings",
-    children: [
-      { id: "profile", label: "Profile & Security", route: "/settings?section=account", defaultActive: true },
-      { id: "preferences", label: "App Preferences", route: "/settings?section=preferences" },
-      { id: "accounts", label: "Accounts", route: "/settings?section=admin" },
-      { id: "storage", label: "Data & Storage", route: "/settings?section=data" },
-    ],
-  },
+  { id: "settings", label: "Settings", icon: "settings", route: "/settings" },
 ];

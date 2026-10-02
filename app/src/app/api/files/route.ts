@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 
 // POST /api/files (multipart: files[], category?, folder?). With a category, every file must belong to that shelf; the
 // whole batch is checked before anything is written. Without one (e.g. Expenses account logos), the shelf is inferred.
-// `folder` puts the files in a folder of that shelf (e.g. uploading while "Photos > Identity & Legal" is open).
+// `folder` puts the files in a folder of that shelf (e.g. uploading while "Photos > My IDs" is open).
 export async function POST(request: Request) {
   const user = await getUser(true);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

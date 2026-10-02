@@ -20,10 +20,10 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "cards", label: "Credit Cards", icon: <AppIcon name="credit-card" size={14} /> },
   { value: "loans", label: "Loans", icon: <AppIcon name="loan" size={14} /> },
   { value: "investments", label: "Investments", icon: <AppIcon name="investment" size={14} /> },
-  { value: "cash", label: "Cash & Wallet", icon: <AppIcon name="cash" size={14} /> },
+  { value: "cash", label: "Cash", icon: <AppIcon name="cash" size={14} /> },
   { value: "transactions", label: "Transactions", icon: <AppIcon name="transaction" size={14} /> },
-  { value: "cashflow", label: "Cashflow", icon: <AppIcon name="family" size={14} /> },
-  { value: "documents", label: "Financial Documents", icon: <AppIcon name="document" size={14} /> },
+  { value: "cashflow", label: "Owed & Lent", icon: <AppIcon name="family" size={14} /> },
+  { value: "documents", label: "Statements", icon: <AppIcon name="document" size={14} /> },
 ];
 
 const CURRENCIES: { value: CurrencyView; label: string }[] = [
@@ -58,7 +58,7 @@ export default function BankingPage() {
           <div className="flex items-center gap-3">
             <IconChip icon="bank" tint="mint" />
             <div>
-              <h1 className="text-3xl font-bold">Banking & Accounts</h1>
+              <h1 className="text-3xl font-bold">Net Worth</h1>
               <p className="max-w-xl text-sm text-gray-500">Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password.</p>
             </div>
           </div>

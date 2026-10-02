@@ -20,10 +20,10 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "workouts", label: "Workouts", icon: <AppIcon name="fitness" size={14} /> },
   { value: "body", label: "Body", icon: <AppIcon name="weight" size={14} /> },
   { value: "daily", label: "Daily log", icon: <AppIcon name="calendar" size={14} /> },
-  { value: "dexa", label: "DEXA scans", icon: <AppIcon name="scan" size={14} /> },
+  { value: "dexa", label: "Body scans", icon: <AppIcon name="scan" size={14} /> },
   { value: "goals", label: "Goals", icon: <AppIcon name="target" size={14} /> },
   { value: "diet", label: "Diet plan", icon: <AppIcon name="health" size={14} /> },
-  { value: "documents", label: "Health documents", icon: <AppIcon name="document" size={14} /> },
+  { value: "documents", label: "Documents", icon: <AppIcon name="document" size={14} /> },
 ];
 
 const DOCS = { api: "/api/fitness/documents", types: HEALTH_DOC_TYPES };

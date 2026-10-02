@@ -55,7 +55,7 @@ export function CashflowView({ currency }: { currency: CurrencyView }) {
     if (response.ok) { const fresh = await response.json(); setRows((current) => current.map((r) => (r.id === row.id ? fresh : r))); }
   }
 
-  if (loading) return <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading cashflow...</p>;
+  if (loading) return <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading…</p>;
 
   return (
     <div className="flex flex-col gap-4">

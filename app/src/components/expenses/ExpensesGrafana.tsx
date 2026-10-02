@@ -7,7 +7,7 @@ import { BarGauge, Donut, G, Gauge, gs, Panel, Stat, TimeSeries, TINT } from "@/
 const PALETTE = [G.blue, G.green, G.yellow, G.orange, G.purple, G.teal, G.red];
 const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
 
-// Expenses & Spending › Overview: Grafana-style panels drawn as the app's own cards. Currency and month come
+// Spending › Overview: Grafana-style panels drawn as the app's own cards. Currency and month come
 // from the module header like every other tab; with "Both" the panels repeat once per currency (never converted).
 export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
   currencies: Currency[]; summaries: Record<string, CurrencySummary>; month: string; onGoto: (tab: "budget") => void;
@@ -56,12 +56,12 @@ export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
               ) : <p className={gs.empty}>No spending yet</p>}
             </Panel>
 
-            <Panel title="Accounts" w={12}>
+            <Panel title="Paid from" w={12}>
               {accounts.length ? (
                 <table className={gs.table}><thead><tr><th>Account</th><th>Type</th><th className={gs.num}>Balance</th><th className={gs.num}>In · {short(month)}</th><th className={gs.num}>Out · {short(month)}</th></tr></thead>
                   <tbody>{accounts.map((a) => <tr key={a.id}><td><i style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: a.color, marginRight: 8 }} />{a.name}</td><td className={gs.muted}>{ACCOUNT_KIND_LABEL[a.kind as keyof typeof ACCOUNT_KIND_LABEL] ?? a.kind}</td>
                     <td className={gs.num} style={{ color: a.balance < 0 ? G.red : undefined }}>{a.balance < 0 ? "−" : ""}{m(Math.abs(a.balance))}</td><td className={gs.num} style={{ color: G.green }}>{m(a.inThisMonth)}</td><td className={gs.num} style={{ color: G.orange }}>{m(a.outThisMonth)}</td></tr>)}</tbody></table>
-              ) : <p className={gs.empty}>No accounts yet. Add one from the Accounts tab.</p>}
+              ) : <p className={gs.empty}>Nothing to pay from yet. Add a card, bank account or cash from the Paid from tab.</p>}
             </Panel>
           </div>
         );

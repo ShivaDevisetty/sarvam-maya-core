@@ -196,7 +196,7 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
   },
 
   cash: {
-    key: "cash", label: "Cash & Wallet", singular: "cash entry",
+    key: "cash", label: "Cash", singular: "cash entry",
     title: (r) => r.name, subtitle: (r) => r.location ?? "",
     amountKey: "amount", amountLabel: "Amount", filterKey: "holdingType", defaultDocType: "other", layout: "cards",
     orderBy: { name: "asc" },
@@ -236,7 +236,7 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
   // Money owed between the user and other people. Rendered by CashflowView, not SectionView; the config still
   // drives validation in the generic route. Payments live in their own table (see the payments routes).
   cashflow: {
-    key: "cashflow", label: "Cashflow", singular: "entry",
+    key: "cashflow", label: "Owed & Lent", singular: "entry",
     title: (r) => r.person, subtitle: (r) => r.description ?? "",
     amountKey: "amount", amountLabel: "Amount", filterKey: "direction", defaultDocType: "other", layout: "cards",
     orderBy: { createdAt: "desc" },

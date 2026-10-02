@@ -19,7 +19,7 @@ export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; o
     <div className="flex flex-col gap-5">
       <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Accounts</h2>
+          <h2 className="text-sm font-semibold">Paid from</h2>
           <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><Plus size={13} /> Add account</button>
         </div>
         <p className="mb-3 text-xs text-gray-500">Balances are computed entirely from your manual entries — nothing syncs with a bank.</p>

@@ -1,32 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getContactsUser as getUser, logContacts as log } from "@/lib/contactsServer";
 import { bad, cleanBody, toDto } from "@/lib/bankingServer";
 import { CONTACTS as cfg } from "@/lib/contactSections";
 
-// Contacts & Network, under the FAMILY module permission. Same shape as the Banking/Fitness section routes.
-async function getUser(needsWrite = false) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  const userId = (session.user as any).id as string;
-  if (!(isAdmin((session.user as any).role))) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { userId: await dataOwnerOf(userId) };
-}
-
-const log = (userId: string, action: string, entityId: string, summary: string) => prisma.activityLog.create({ data: { userId, module: "FAMILY", action, entityId, summary } });
-
+// Contacts. Same shape as the Banking/Fitness section routes; .vcf import/export is in ./vcf.
 // GET /api/contacts
 export async function GET() {
   const auth = await getUser();
   if (auth.error) return auth.error;
-  const rows = await prisma.contact.findMany({ where: { userId: auth.userId }, orderBy: cfg.orderBy, take: 1000 });
+  const rows = await prisma.contact.findMany({ where: { userId: auth.userId }, orderBy: cfg.orderBy, take: 5000 });
   return NextResponse.json(rows.map((row) => toDto(cfg, row)));
 }
 
 // POST /api/contacts
 export async function POST(req: NextRequest) {
-  const auth = await getUser(true);
+  const auth = await getUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const body = await req.json().catch(() => null);
@@ -40,7 +29,7 @@ export async function POST(req: NextRequest) {
 
 // PATCH /api/contacts { id, ...fields }
 export async function PATCH(req: NextRequest) {
-  const auth = await getUser(true);
+  const auth = await getUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const body = await req.json().catch(() => null);
@@ -57,7 +46,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE /api/contacts?id=...
 export async function DELETE(req: NextRequest) {
-  const auth = await getUser(true);
+  const auth = await getUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const id = req.nextUrl.searchParams.get("id");

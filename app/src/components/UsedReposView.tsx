@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { listContainer, listItem, pageEnter } from "@/lib/motion";
+import { listContainer, listItem } from "@/lib/motion";
 import { AppIcon } from "@/components/icons/AppIcon";
 import type { IconName } from "@/components/icons/iconRegistry";
-import { IconChip } from "@/components/ui/IconChip";
 
 type Status = "implemented" | "reference";
 type Repo = { name: string; url?: string; status: Status; what: string; how: string };
@@ -76,13 +75,10 @@ export function UsedReposView() {
   ];
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
-      <div className="flex items-center gap-3">
-        <IconChip icon="used-repos" tint="lilac" />
-        <div>
-          <h1 className="text-3xl font-bold">Used Repos</h1>
-          <p className="text-sm text-gray-500">Open-source tools and references behind this project, and how each one is used.</p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-xl font-semibold">Credits</h2>
+        <p className="text-sm text-gray-500">Open-source tools and references behind this project, and how each one is used.</p>
       </div>
 
       <GlowFilters />
@@ -131,6 +127,6 @@ export function UsedReposView() {
           </motion.ul>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
