@@ -2,7 +2,7 @@
 // Needs: the app on AUDIT_URL (default http://localhost:3000), AUDIT_EMAIL / AUDIT_PASSWORD (app/.env), and the
 // Vaultwarden master password as VAULT_MASTER (Administrator's: the one vault both admins open) and the signed-in
 // admin's view password as VAULT_VIEW (set if missing).
-// It changes the Gmail sample's password and checks it out/in, so run it on sample data only.
+// It changes the Gmail sample's password, so run it on sample data only.
 import { readFileSync } from "fs";
 
 const env = Object.fromEntries(readFileSync(new URL("../.env", import.meta.url), "utf8").split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^["']|["']$/g, "")]));
@@ -73,16 +73,13 @@ const after = await api("GET", `/accounts/${gmail.id}`);
 check("old password moved to history", after.body.account.historyCount >= details.body.account.historyCount, `${details.body.account.historyCount} -> ${after.body.account.historyCount}`);
 check("changed-by recorded", !!after.body.changedBy, after.body.changedBy);
 
-check("check-out", (await api("POST", `/accounts/${gmail.id}/checkout`, { reason: "To update account details" })).status === 200);
-check("double check-out refused", (await api("POST", `/accounts/${gmail.id}/checkout`, { reason: "To update account details" })).status === 409);
-check("check-in", (await api("POST", `/accounts/${gmail.id}/checkin`)).status === 200);
 
 const insta = list.body.accounts.find((a) => a.attachments.length);
 const file = await api("POST", `/accounts/${insta.id}/attachment/open`, { attachmentId: insta.attachments[0].id, reason: "To recover the account", viewPassword: VIEW });
 check("open backup-codes file", file.status === 200 && typeof file.body === "string" && file.body.length > 0, file.status === 200 ? `${file.body.length} bytes` : JSON.stringify(file.body));
 
 const activities = (await api("GET", `/accounts/${gmail.id}`)).body.activities.map((a) => a.action);
-check("activities logged", ["show", "copy-version", "change", "checkout", "checkin"].every((a) => activities.includes(a)), activities.slice(0, 8).join(", "));
+check("activities logged", ["show", "copy-version", "change"].every((a) => activities.includes(a)), activities.slice(0, 8).join(", "));
 check("lock", (await api("POST", "/lock")).status === 200 && (await api("GET", "/status")).body.status === "locked");
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall vault API checks passed");

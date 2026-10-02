@@ -99,10 +99,6 @@ export function VaultApp() {
   }
   const sync = () => run(async () => { await vaultApi("/sync", { body: {} }); await loadStatus(); }, "Synced with Vaultwarden");
   const lock = () => run(async () => { await vaultApi("/lock", { body: {} }); locked(); });
-  const checkin = (row: Row, force: boolean) => {
-    if (force && !window.confirm(`Force check-in of ${row.name}? ${row.checkout?.by} has it checked out. This is logged and shown on the Dashboard.`)) return;
-    run(() => vaultApi(`/accounts/${encodeURIComponent(row.id)}/checkin`, { body: { force } }), force ? "Checked in (forced)" : "Checked in");
-  };
 
   const header = (
     <div className={`${s.topbar} flex flex-wrap items-center justify-between gap-3 px-6 py-3`}>
@@ -153,12 +149,11 @@ export function VaultApp() {
 
             {view.name === "list" ? (
               <div className={`${s.box} overflow-visible`}>
-                <div className={`${s.thead} grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_90px_128px] gap-3 px-3.5 py-2.5 lg:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.5fr)_minmax(0,0.6fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_150px]`}>
-                  <span>Status</span><span>Username</span><span>Address</span><span className="max-lg:hidden">Type</span><span className="max-lg:hidden">Collection</span><span className="max-lg:hidden">2-step</span><span>Risk</span><span className="max-lg:hidden">Last changed</span><span />
+                <div className={`${s.thead} grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_90px_120px] gap-3 px-3.5 py-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.5fr)_minmax(0,0.6fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_120px]`}>
+                  <span>Username</span><span>Address</span><span className="max-lg:hidden">Type</span><span className="max-lg:hidden">Collection</span><span className="max-lg:hidden">2-step</span><span>Risk</span><span className="max-lg:hidden">Last changed</span><span />
                 </div>
                 {rows.map((r) => (
-                  <div key={r.id} className={`${s.row} grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_90px_128px] items-center gap-3 px-3.5 py-2 lg:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.5fr)_minmax(0,0.6fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_150px]`}>
-                    <span title={r.checkout ? `Checked out by ${r.checkout.byMe ? "you" : r.checkout.by}` : "Available"}>{r.checkout ? <LockIcon label={`Checked out by ${r.checkout.by}`} /> : <span style={{ color: "var(--pv-faint)" }}>-</span>}</span>
+                  <div key={r.id} className={`${s.row} grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_90px_120px] items-center gap-3 px-3.5 py-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.5fr)_minmax(0,0.6fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_120px]`}>
                     <button type="button" className={s.nameLink} onClick={() => setView({ name: "details", id: r.id })} title={r.name}>{r.username || r.name}</button>
                     {r.uri ? <a href={r.uri} target="_blank" rel="noopener noreferrer" className="truncate">{r.host}</a> : <span className={`truncate ${s.muted}`}>{r.name}</span>}
                     <span className="max-lg:hidden">{r.type}</span>
@@ -170,7 +165,7 @@ export function VaultApp() {
                       <button type="button" className={s.btnOutline} style={{ height: 32, fontSize: 13 }} aria-haspopup="menu" aria-label={`Actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? null : r.id)}>Actions ▾</button>
                       {menu === r.id && (
                         <div className={s.menu} role="menu">
-                          <RowMenu row={r} close={() => setMenu(null)} open={() => setView({ name: "details", id: r.id })} act={setAction} checkin={(f) => checkin(r, f)} />
+                          <RowMenu row={r} close={() => setMenu(null)} open={() => setView({ name: "details", id: r.id })} act={setAction} />
                         </div>
                       )}
                     </span>
@@ -181,17 +176,16 @@ export function VaultApp() {
             ) : (
               <div className={`${s.box} grid min-h-[560px] lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]`}>
                 <div className="max-lg:hidden" style={{ borderRight: "1px solid var(--pv-line)" }}>
-                  <div className={`${s.thead} grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)] gap-2.5 px-3.5 py-2.5`}><span>Status</span><span>Username</span><span>Address</span></div>
+                  <div className={`${s.thead} grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 px-3.5 py-2.5`}><span>Username</span><span>Address</span></div>
                   {rows.map((r) => (
-                    <button key={r.id} type="button" onClick={() => setView({ name: "details", id: r.id })} className={`${s.rowButton} ${r.id === view.id ? s.selected : ""} grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)] gap-2.5 px-3.5 py-2.5`}>
-                      <span>{r.checkout ? <LockIcon size={16} label={`Checked out by ${r.checkout.by}`} /> : <span style={{ color: "var(--pv-faint)" }}>-</span>}</span>
+                    <button key={r.id} type="button" onClick={() => setView({ name: "details", id: r.id })} className={`${s.rowButton} ${r.id === view.id ? s.selected : ""} grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 px-3.5 py-2.5`}>
                       <span className="truncate font-medium">{r.username || r.name}</span>
                       <span className={`truncate ${s.body}`}>{r.host ?? r.name}</span>
                     </button>
                   ))}
                 </div>
                 {details?.account.id === view.id
-                  ? <AccountDetails d={details} webVault={status.webVault} onClose={() => setView({ name: "list" })} onAction={setAction} onCheckin={(f) => checkin(details.account, f)} onEdit={() => setView({ name: "edit", id: view.id })} />
+                  ? <AccountDetails d={details} webVault={status.webVault} onClose={() => setView({ name: "list" })} onAction={setAction} onEdit={() => setView({ name: "edit", id: view.id })} />
                   : <div className={`p-10 text-center ${s.muted}`}>Loading…</div>}
               </div>
             )}
@@ -204,18 +198,14 @@ export function VaultApp() {
   );
 }
 
-function RowMenu({ row, close, open, act, checkin }: { row: Row; close: () => void; open: () => void; act: (a: Action) => void; checkin: (force: boolean) => void }) {
-  const blocked = !!row.checkout && !row.checkout.byMe;
-  const item = (label: string, fn: () => void, disabled = false) => <button key={label} type="button" role="menuitem" disabled={disabled} onClick={() => { close(); fn(); }}>{label}</button>;
+function RowMenu({ row, close, open, act }: { row: Row; close: () => void; open: () => void; act: (a: Action) => void }) {
+  const item = (label: string, fn: () => void) => <button key={label} type="button" role="menuitem" onClick={() => { close(); fn(); }}>{label}</button>;
   return (
     <>
       {item("Details", open)}
-      {item("Show", () => act({ kind: "show", account: row }), blocked)}
-      {item("Copy", () => act({ kind: "copy", account: row }), blocked)}
-      {item("Change password", () => act({ kind: "change", account: row }), blocked)}
-      {!row.checkout && item("Check-out", () => act({ kind: "checkout", account: row }))}
-      {row.checkout?.byMe && item("Check-in", () => checkin(false))}
-      {blocked && item("Force check-in", () => checkin(true))}
+      {item("Show", () => act({ kind: "show", account: row }))}
+      {item("Copy", () => act({ kind: "copy", account: row }))}
+      {item("Change password", () => act({ kind: "change", account: row }))}
     </>
   );
 }

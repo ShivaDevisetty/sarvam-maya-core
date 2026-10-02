@@ -6,18 +6,16 @@ import { ACTION_LABELS, ago, daysSince, POLICY_LABEL, shortDate, shortTime, type
 import s from "./vault.module.css";
 
 const TABS = ["Overview", "Details", "Activities", "Versions"] as const;
-const Lock = ({ size = 16 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--pv-muted)" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 
 function Ring({ value, tone }: { value: string; tone: string }) {
   return <div className={s.ring} style={{ borderColor: tone }}><span className="text-[28px] font-semibold leading-none">{value}</span><span className={`text-xs ${s.muted}`}>Days ago</span></div>;
 }
 
-export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onEdit }: {
-  d: Details; webVault: string; onClose: () => void; onAction: (a: Action) => void; onCheckin: (force: boolean) => void; onEdit: () => void;
+export function AccountDetails({ d, webVault, onClose, onAction, onEdit }: {
+  d: Details; webVault: string; onClose: () => void; onAction: (a: Action) => void; onEdit: () => void;
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const a = d.account;
-  const blocked = !!a.checkout && !a.checkout.byMe;
   const age = daysSince(a.lastChanged);
   const risk = a.risk?.level;
   const vwLink = `${webVault.replace(/\/$/, "")}/#/vault?itemId=${encodeURIComponent(a.id)}`;
@@ -35,16 +33,12 @@ export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onEd
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className={`flex items-center gap-2 ${s.muted}`}>
-          {a.checkout && <Lock />}
           Type: <b className="font-semibold" style={{ color: "var(--pv-text)" }}>{a.type}</b> · Collection: <b className="font-semibold" style={{ color: "var(--pv-text)" }}>{a.collection ?? "—"}</b>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={s.btn} disabled={blocked} onClick={() => onAction({ kind: "show", account: a })}>Show</button>
-          <button type="button" className={s.btn} disabled={blocked} onClick={() => onAction({ kind: "copy", account: a })}>Copy</button>
-          {!a.checkout && <button type="button" className={s.btnOutline} onClick={() => onAction({ kind: "checkout", account: a })}>Check-out</button>}
-          {a.checkout?.byMe && <button type="button" className={s.btnOutline} onClick={() => onCheckin(false)}>Check-in</button>}
-          {blocked && <button type="button" className={s.btnOutline} onClick={() => onCheckin(true)}>Force check-in</button>}
-          <button type="button" className={s.btnGhost} disabled={blocked} onClick={onEdit}>Edit</button>
+          <button type="button" className={s.btn} onClick={() => onAction({ kind: "show", account: a })}>Show</button>
+          <button type="button" className={s.btn} onClick={() => onAction({ kind: "copy", account: a })}>Copy</button>
+          <button type="button" className={s.btnGhost} onClick={onEdit}>Edit</button>
           <a className={s.btnGhost} href={vwLink} target="_blank" rel="noopener noreferrer">Open in Vaultwarden</a>
         </div>
       </div>
@@ -53,12 +47,6 @@ export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onEd
         {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`${s.tab} ${tab === t ? s.tabOn : ""}`} onClick={() => setTab(t)}>{t}</button>)}
       </div>
 
-      {a.checkout && (
-        <div className={`${s.box} flex items-center gap-2.5 px-3.5 py-2.5`}>
-          <Lock />This account is checked-out by {a.checkout.byMe ? "you" : a.checkout.by} since {ago(a.checkout.at)}
-          {blocked && <span className={s.muted}>· Show, Copy, Change and Edit are blocked until it is checked in.</span>}
-        </div>
-      )}
 
       {tab === "Overview" && (
         <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)]">
@@ -71,7 +59,7 @@ export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onEd
                   <span>Changed by {d.changedBy ?? "Vaultwarden"}</span>
                   <span>{shortDate(a.lastChanged)} {shortTime(a.lastChanged)}</span>
                   <span className={s.muted}>Policy: {a.policy === "never" ? "never change" : `every ${a.policy} days`}</span>
-                  <button type="button" className={s.btnOutline} style={{ height: 30, fontSize: 13, alignSelf: "flex-start" }} disabled={blocked} onClick={() => onAction({ kind: "change", account: a })}>Change</button>
+                  <button type="button" className={s.btnOutline} style={{ height: 30, fontSize: 13, alignSelf: "flex-start" }} onClick={() => onAction({ kind: "change", account: a })}>Change</button>
                 </div>
               </div>
             </div>
@@ -125,7 +113,7 @@ export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onEd
                   <span className={`text-xs ${s.muted}`}>{f.sizeName}</span>
                   <span className={`text-xs font-medium ${s.orange}`}>Vaultwarden attachment · needs view password</span>
                 </div>
-                <button type="button" className={s.btnOutline} style={{ height: 32, fontSize: 13 }} disabled={blocked} onClick={() => onAction({ kind: "file", account: a, attachment: f })}>Open</button>
+                <button type="button" className={s.btnOutline} style={{ height: 32, fontSize: 13 }} onClick={() => onAction({ kind: "file", account: a, attachment: f })}>Open</button>
               </div>
             ))}
             {!a.attachments.length && <div className={s.muted}>No backup codes file attached.</div>}
@@ -160,8 +148,8 @@ export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onEd
                 <span>{shortDate(v.setAt)} {v.version === "current" && <span className={`text-xs font-semibold ${s.green}`}>Current</span>}</span>
                 <span>{shortTime(v.setAt)}</span><span>{v.by ?? "—"}</span>
                 <span className="flex justify-end gap-3.5">
-                  <button type="button" className={s.link} disabled={blocked} onClick={() => onAction({ kind: "show", account: a, version: v.version, versionLabel: v.version === "current" ? undefined : `${v.label} · set ${shortDate(v.setAt)}` })}>Show</button>
-                  <button type="button" className={s.link} disabled={blocked} onClick={() => onAction({ kind: "copy", account: a, version: v.version })}>Copy</button>
+                  <button type="button" className={s.link} onClick={() => onAction({ kind: "show", account: a, version: v.version, versionLabel: v.version === "current" ? undefined : `${v.label} · set ${shortDate(v.setAt)}` })}>Show</button>
+                  <button type="button" className={s.link} onClick={() => onAction({ kind: "copy", account: a, version: v.version })}>Copy</button>
                 </span>
               </div>
             ))}

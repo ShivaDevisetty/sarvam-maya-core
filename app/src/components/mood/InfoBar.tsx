@@ -25,7 +25,6 @@ export function InfoBar() {
   const [reminders, setReminders] = useState<RemindersInfo | null | undefined>(undefined);
   const [savings, setSavings] = useState<SavingsInfo | null | undefined>(undefined);
   const [netIn, setNetIn] = useState<"INR" | "USD">("INR");
-  const [vaultNotices, setVaultNotices] = useState<{ id: string; by: string; byMe: boolean; note: string | null }[]>([]);
   const [vaultExportDue, setVaultExportDue] = useState(false);
   const [storageAlerts, setStorageAlerts] = useState<{ kind: string; at: string; text: string }[]>([]);
   const fx = useFx();
@@ -36,10 +35,10 @@ export function InfoBar() {
     const id = window.setInterval(() => setNow(new Date()), 10_000);
     loadReminders().then(setReminders);
     loadSavings().then(setSavings);
-    // Password Vault: forced check-ins in the last 24 hours (the other admin took over an account you had checked out).
+    // Password Vault: this month's locked export is still to do.
     // Data & Storage: a failed scheduled backup stays here until a backup succeeds.
     fetch("/api/storage/alerts").then((r) => (r.ok ? r.json() : null)).then((d) => setStorageAlerts(d?.alerts ?? [])).catch(() => undefined);
-    fetch("/api/vault/notices").then((r) => (r.ok ? r.json() : null)).then((d) => { setVaultNotices(d?.notices ?? []); setVaultExportDue(!!d?.exportDue); }).catch(() => undefined);
+    fetch("/api/vault/notices").then((r) => (r.ok ? r.json() : null)).then((d) => setVaultExportDue(!!d?.exportDue)).catch(() => undefined);
     return () => window.clearInterval(id);
   }, []);
 
@@ -85,11 +84,6 @@ export function InfoBar() {
           Password Vault: this month's locked export is due. Open the Vault to create it.
         </a>
       )}
-      {vaultNotices.map((n) => (
-        <a key={n.id} href="/vault" className="block border-t border-line px-3 py-2 text-xs text-danger sm:px-[18px]">
-          Password Vault: {n.byMe ? "you" : n.by} forced a check-in{n.note ? ` of ${n.note}` : ""}.
-        </a>
-      ))}
     </div>
   );
 }

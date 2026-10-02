@@ -2,13 +2,13 @@
 
 The dashboard's Password Vault is a CyberArk-style front end on **Vaultwarden**. Vaultwarden stores and encrypts every
 password, password history and attachment. The dashboard keeps only what Vaultwarden doesn't have: reasons, the
-activity log, check-outs and who changed a password.
+activity log and who changed a password.
 
 ```
 Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serve (bw-admin :8087)
                        │  admin? unlocked? reason?            │  Bitwarden CLI, Administrator's account
-                       │  view password? not checked out?     └──HTTPS (Caddy, vault.internal)──> Vaultwarden (Drive A)
-                       └── Postgres: vault_activity, vault_checkout, vault_meta, vault_view_secrets, vault_files
+                       │  view password?                      └──HTTPS (Caddy, vault.internal)──> Vaultwarden (Drive A)
+                       └── Postgres: vault_activity, vault_meta, vault_view_secrets, vault_files
 ```
 
 ## What lives where
@@ -20,7 +20,6 @@ Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serv
 | Collection | Organization **Pi-Dashboard**, collections Personal, Finance, Brand, Dev, Home |
 | View password | `vault_view_secrets`: Argon2id hash only |
 | Reasons and every action | `vault_activity` (never a password) |
-| Check-outs | `vault_checkout` |
 | Who changed a password, when | `vault_meta` |
 | Files › Documents › Vault shortcuts | `files` row with `providerPath = vault:<itemId>/<attachmentId>` + `vault_files`; no bytes on disk |
 
@@ -32,7 +31,7 @@ the vault is unlocked and only the levels are kept (until it locks).
 The dashboard opens one Vaultwarden account: Administrator's (`admin@dashboard.local`), through one `bw serve`
 container (`bw-admin`). Both dashboard admins use it, and each must type that master password before the vault opens
 for them (signing in to the dashboard alone isn't enough). Everything they do is logged under their own dashboard
-account, with their own view password and check-outs. Admin_Backup's own Vaultwarden account still exists and is a
+account, with their own view password. Admin_Backup's own Vaultwarden account still exists and is a
 member of the Pi-Dashboard organization: it is the way in through the web vault (`VW_DOMAIN`) and for Emergency
 Access if Administrator's master password is ever lost.
 
@@ -50,10 +49,8 @@ it open. After a dashboard restart any vault left unlocked is locked.
 
 ## Using it
 
-- **Accounts View**: search (every word must match), filter by collection, Add account. Columns: Status (lock =
-  checked out), Username, Address, Type, Collection, 2-step, Risk, Last changed (Vaultwarden's revision date, "· due"
-  when older than the policy). The address opens the site; **Actions ▾** has Details, Show, Copy, Change password, Check-out /
-  Check-in.
+- **Accounts View**: search (every word must match), filter by collection, Add account. Columns: Username, Address, Type, Collection, 2-step, Risk, Last changed (Vaultwarden's revision date, "· due"
+  when older than the policy). The address opens the site; **Actions ▾** has Details, Show, Copy and Change password.
 - **Details**: Overview (compliance ring, risk and reasons, last 5 activities, last access),
   Details (all properties, the Vaultwarden item ID, backup codes), Activities (everything, with reasons), Versions
   (current + Vaultwarden's last 5, each with Show / Copy).
@@ -65,9 +62,6 @@ it open. After a dashboard restart any vault left unlocked is locked.
 - **Risk**: password score +1 at 8, 12 and 16 characters, +1 for 3+ character types, −2 common word, −1 repeats or
   sequences, −2 reused; 0–1 High, 2 Medium, 3–4 Low. Account: High = weak or reused; Medium = 2-step off, fair
   password or change overdue; otherwise Low. (`app/src/lib/vault/risk.ts`, checked by `npm run check:vault`.)
-- **Check-out** (dashboard only): while one admin has an account checked out, the other can't Show, Copy, Change, Edit
-  or open its file from the dashboard. They can **Force check-in**; that is logged and shown on the Dashboard info
-  bar for 24 hours. Vaultwarden's own apps and the web vault don't know about check-outs.
 
 ## Monthly export
 
@@ -135,7 +129,7 @@ password works.
 
 ## Limits
 
-- Check-outs, reasons and the view password apply only in the dashboard. Anyone with a master password can use the
+- Reasons and the view password apply only in the dashboard. Anyone with a master password can use the
   Vaultwarden web vault or apps directly; those show up in Vaultwarden's own event log, not here.
 - Vaultwarden keeps 5 old passwords per item; older ones are dropped by Vaultwarden.
 - The backup-codes file can be added when an account is created. To add or replace one later, use the web vault.

@@ -5,7 +5,7 @@ import { withFields } from "@/lib/vault/model";
 import { computeRisk } from "@/lib/vault/session";
 import { addVaultShortcut } from "@/lib/vault/files";
 
-// GET /api/vault/accounts?q=&collection= -> accounts with risk and check-out, never secrets.
+// GET /api/vault/accounts?q=&collection= -> accounts with risk, never secrets.
 export async function GET(request: Request) {
   const auth = await vaultUser();
   if (auth.error) return auth.error;
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const q = url.searchParams.get("q") ?? "";
     const collection = url.searchParams.get("collection") ?? "";
     const ctx = await orgContext(auth.bw);
-    const all = await rows(auth.userId, await auth.bw.items(), ctx.names);
+    const all = rows(await auth.bw.items(), ctx.names);
     const shown = all.filter((r) => (!collection || r.collectionId === collection) && (!q.trim() || matches(r, q))).sort((a, b) => a.name.localeCompare(b.name));
     return json({ accounts: shown, total: all.length, collections: ctx.collections });
   } catch (e) {

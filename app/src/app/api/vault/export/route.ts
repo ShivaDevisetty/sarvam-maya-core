@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   try {
     const items = await auth.bw.items();
     const ctx = await orgContext(auth.bw);
-    const list = (await rows(auth.userId, items, ctx.names)).sort((a, b) => a.name.localeCompare(b.name));
+    const list = rows(items, ctx.names).sort((a, b) => a.name.localeCompare(b.name));
     const me = await prisma.user.findUnique({ where: { id: auth.userId }, select: { name: true } });
     const file = await buildExport(list, items, body.viewPassword, me?.name ?? "an admin");
     const name = exportName();

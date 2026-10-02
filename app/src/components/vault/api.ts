@@ -2,7 +2,6 @@ import type { Account } from "@/lib/vault/model";
 
 export type Row = Account & {
   risk: { level: "High" | "Medium" | "Low"; reasons: string[]; strength: string } | null;
-  checkout: { by: string; byMe: boolean; at: string } | null;
   due: boolean;
 };
 export type Collection = { id: string; name: string };

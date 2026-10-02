@@ -8,10 +8,10 @@ import s from "./vault.module.css";
 
 export type Action =
   | { kind: "show" | "copy"; account: Row; version?: string; versionLabel?: string }
-  | { kind: "change" | "checkout"; account: Row }
+  | { kind: "change"; account: Row }
   | { kind: "file"; account: Row; attachment: { id: string; fileName: string } };
 
-const TITLES = { show: "Show password", copy: "Copy password", change: "Change password", checkout: "Check out", file: "Open backup codes" };
+const TITLES = { show: "Show password", copy: "Copy password", change: "Change password", file: "Open backup codes" };
 const SECONDS = 30;
 
 let clipboardTimer: number | undefined;
@@ -52,9 +52,8 @@ export function ActionDialog({ action, onClose, onDone, onLocked, toast }: { act
   useEffect(() => { if (left === 0) onClose(); }, [left, onClose]);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
 
-  const needsView = action.kind !== "checkout";
   const other = reason === OTHER_REASON;
-  const ready = reason && (!other || note.trim()) && (!needsView || viewPassword) && (action.kind !== "change" || (newPassword && !isHighRisk(newPassword)));
+  const ready = reason && (!other || note.trim()) && viewPassword && (action.kind !== "change" || (newPassword && !isHighRisk(newPassword)));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,14 +71,13 @@ export function ActionDialog({ action, onClose, onDone, onLocked, toast }: { act
         setFile({ url: URL.createObjectURL(blob), type, text: type.startsWith("text/") ? await blob.text() : undefined });
         return;
       }
-      const path = action.kind === "change" ? "change" : action.kind === "checkout" ? "checkout" : "reveal";
-      const payload = action.kind === "change" ? { ...body, password: newPassword } : action.kind === "checkout" ? { reason, note: body.note } : { ...body, mode: action.kind, version: ("version" in action && action.version) || "current" };
+      const path = action.kind === "change" ? "change" : "reveal";
+      const payload = action.kind === "change" ? { ...body, password: newPassword } : { ...body, mode: action.kind, version: ("version" in action && action.version) || "current" };
       const res = await fetch(`${base}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => ({}));
       if (res.status === 423) throw new Locked();
       if (!res.ok) throw new Error(data.error || "Something went wrong");
       if (action.kind === "change") { setChanged(true); onDone(); return; }
-      if (action.kind === "checkout") { toast("Checked out. Check it in when you're done."); onDone(); onClose(); return; }
       if (action.kind === "copy") {
         try { await copySecret(data.password); toast("Copied. The clipboard clears in 30 seconds."); onDone(); onClose(); return; }
         catch { /* no clipboard permission: show it instead, with a Copy button */ }
@@ -120,15 +118,13 @@ export function ActionDialog({ action, onClose, onDone, onLocked, toast }: { act
             <label className={s.field}>{other ? "Note (required)" : "Note (optional)"}
               <input className={s.input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} required={other} />
             </label>
-            {needsView && (
-              <label className={s.field}>View password
-                <input className={`${s.input} ${error ? s.inputError : ""}`} type="password" value={viewPassword} onChange={(e) => setViewPassword(e.target.value)} autoComplete="off" />
-              </label>
-            )}
+            <label className={s.field}>View password
+              <input className={`${s.input} ${error ? s.inputError : ""}`} type="password" value={viewPassword} onChange={(e) => setViewPassword(e.target.value)} autoComplete="off" />
+            </label>
             {error && <div className={s.error} role="alert">{error}</div>}
             <div className="flex justify-end">
               <button type="submit" className={s.btn} disabled={!ready || busy} style={{ height: 38, padding: "0 24px" }}>
-                {busy ? "Checking…" : action.kind === "change" ? "Change password" : action.kind === "checkout" ? "Check out" : action.kind === "file" ? "Open" : action.kind === "copy" ? "Copy" : "Show"}
+                {busy ? "Checking…" : action.kind === "change" ? "Change password" : action.kind === "file" ? "Open" : action.kind === "copy" ? "Copy" : "Show"}
               </button>
             </div>
           </form>

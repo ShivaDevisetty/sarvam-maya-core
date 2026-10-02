@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { checkedOutByOther, json, logVault, vaultError, vaultUser } from "@/lib/vault/guard";
+import { json, logVault, vaultError, vaultUser } from "@/lib/vault/guard";
 import { orgContext, readAccount, rows, versions } from "@/lib/vault/data";
 import { withFields } from "@/lib/vault/model";
 import { computeRisk } from "@/lib/vault/session";
@@ -7,7 +7,7 @@ import { computeRisk } from "@/lib/vault/session";
 type Params = { params: Promise<{ id: string }> };
 const ACCESS = ["show", "copy", "open-file", "show-version", "copy-version"];
 
-// GET /api/vault/accounts/:id -> the details panel: account, risk, check-out, who changed it, activities and
+// GET /api/vault/accounts/:id -> the details panel: account, risk, who changed it, activities and
 // version dates. No password and no history value leaves here.
 export async function GET(_request: Request, { params }: Params) {
   const auth = await vaultUser();
@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: Params) {
   try {
     const item = await auth.bw.item(id);
     const ctx = await orgContext(auth.bw);
-    const [row] = await rows(auth.userId, [item], ctx.names);
+    const [row] = rows([item], ctx.names);
     if (!row) return json({ error: "Not a login item" }, 404);
     const [meta, activities, vers, users] = await Promise.all([
       prisma.vaultMeta.findUnique({ where: { itemId: id } }),
@@ -45,8 +45,6 @@ export async function PUT(request: Request, { params }: Params) {
   if (auth.error) return auth.error;
   const { id } = await params;
   try {
-    const other = await checkedOutByOther(id, auth.userId);
-    if (other) return json({ error: `Checked out by ${other}. Ask them to check it in.` }, 409);
     const body = await request.json().catch(() => ({}));
     const ctx = await orgContext(auth.bw);
     const item = await auth.bw.item(id);

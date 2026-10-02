@@ -14,19 +14,16 @@ export async function orgContext(bw: Bw) {
 
 export type Row = Account & {
   risk: { level: string; reasons: string[]; strength: string } | null;
-  checkout: { by: string; byMe: boolean; at: string } | null;
   due: boolean;
 };
 
 const DAY = 86_400_000;
 
-export async function rows(userId: string, items: BwItem[], names: Map<string, string>): Promise<Row[]> {
-  const checkouts = await prisma.vaultCheckout.findMany({ where: { itemId: { in: items.map((i) => i.id) } }, include: { user: { select: { name: true } } } });
+export function rows(items: BwItem[], names: Map<string, string>): Row[] {
   return items.filter((i) => i.type === 1 && !i.deletedDate).map((item) => {
     const acc = toAccount(item, names);
-    const c = checkouts.find((x) => x.itemId === item.id);
     const policy = /^\d+$/.test(acc.policy) ? Number(acc.policy) : null;
-    return { ...acc, risk: riskFor(item.id), checkout: c ? { by: c.user.name, byMe: c.userId === userId, at: c.checkedOutAt.toISOString() } : null, due: policy !== null && Date.now() - Date.parse(acc.lastChanged) > policy * DAY };
+    return { ...acc, risk: riskFor(item.id), due: policy !== null && Date.now() - Date.parse(acc.lastChanged) > policy * DAY };
   });
 }
 

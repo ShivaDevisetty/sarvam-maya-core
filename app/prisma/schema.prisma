@@ -88,7 +88,6 @@ model User {
   auditLogs         AuditLog[]               @relation("AuditActor")
   vaultViewSecret   VaultViewSecret?         @relation("VaultViewSecret")
   vaultActivity     VaultActivity[]          @relation("VaultActivity")
-  vaultCheckouts    VaultCheckout[]          @relation("VaultCheckout")
 
   fitnessEntries     FitnessEntry[]
   calendarEvents     CalendarEvent[]
@@ -1091,7 +1090,7 @@ model VaultActivity {
   itemId    String? // Vaultwarden item id; null for vault-wide actions (unlock, lock, sync, failed attempts)
   userId    String
   user      User     @relation("VaultActivity", fields: [userId], references: [id], onDelete: Cascade)
-  action    String // unlock | lock | sync | show | copy | change | create | edit | checkout | checkin | force-checkin | open-file | show-version | copy-version | failed-view-password | failed-master-password
+  action    String // unlock | lock | sync | show | copy | change | create | edit | open-file | show-version | copy-version | failed-view-password | failed-master-password
   reason    String?
   note      String?
   createdAt DateTime @default(now())
@@ -1099,16 +1098,6 @@ model VaultActivity {
   @@index([itemId, createdAt])
   @@index([createdAt])
   @@map("vault_activity")
-}
-
-// Check-out: one admin's exclusive use of an item, enforced by the dashboard only (not in the Bitwarden apps).
-model VaultCheckout {
-  itemId       String   @id
-  userId       String
-  user         User     @relation("VaultCheckout", fields: [userId], references: [id], onDelete: Cascade)
-  checkedOutAt DateTime @default(now())
-
-  @@map("vault_checkout")
 }
 
 // What Vaultwarden doesn't record: who changed an item's password, and when.

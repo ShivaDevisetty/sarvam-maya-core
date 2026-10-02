@@ -53,19 +53,11 @@ export async function logVault(userId: string, itemId: string | null, action: st
   await prisma.vaultActivity.create({ data: { userId, itemId, action, reason: reason ?? null, note: note ?? null } });
 }
 
-// Is the item checked out by the other admin? (Show, Copy, Change and file open are blocked for them.)
-export async function checkedOutByOther(itemId: string, userId: string) {
-  const c = await prisma.vaultCheckout.findUnique({ where: { itemId }, include: { user: { select: { name: true } } } });
-  return c && c.userId !== userId ? c.user.name : null;
-}
-
-// Before any secret leaves bw serve (Show, Copy, Change, old version, file open): a reason, the item not checked out
-// by the other admin, then the view password. In that order, so a bad reason never costs a view-password try.
+// Before any secret leaves bw serve (Show, Copy, Change, old version, file open): a reason, then the view password.
+// In that order, so a bad reason never costs a view-password try.
 export async function secretGate(userId: string, itemId: string, body: Record<string, unknown>): Promise<{ reason: string; note: string | null } | NextResponse> {
   const r = readReason(body);
   if (typeof r === "string") return json({ error: r }, 400);
-  const other = await checkedOutByOther(itemId, userId);
-  if (other) return json({ error: `Checked out by ${other}. Ask them to check it in.` }, 409);
   const check = await checkViewPassword(userId, body.viewPassword, itemId);
   if (!check.ok) return json({ error: check.error }, check.status);
   return r;
