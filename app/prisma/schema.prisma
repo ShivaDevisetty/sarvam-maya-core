@@ -529,6 +529,11 @@ model FileRecord {
   folder           String? // a folder inside the shelf, e.g. "Identity & Legal" (null = shelf root)
   identityRecordId String? // set when the file is a proof attached to an Identity & Legal record
   identityRecord   IdentityRecord? @relation(fields: [identityRecordId], references: [id], onDelete: SetNull) // deleting the record keeps the file
+  deletedAt        DateTime? // in the Trash (Settings > Data & Storage > Cleanup); emptied after trashDays
+  sha256           String? // filled by the duplicate finder
+  thumbPath        String? // small JPEG for the Photos grid, under the thumbnail cache
+  backendId        String? // null = the default local storage folder
+  backend          StorageBackend? @relation(fields: [backendId], references: [id], onDelete: Restrict)
   createdAt        DateTime        @default(now())
 
   expenseAccountLogos ExpenseAccount[]
@@ -1125,4 +1130,65 @@ model VaultFile {
 
   @@index([itemId])
   @@map("vault_files")
+}
+
+// =========================================================
+// Data & Storage (DATA_STORAGE.md)
+// =========================================================
+
+// Where files can live: a folder on one of the Pi's drives, or a free cloud remote through rclone (Google Drive,
+// Mega, or any rclone remote). Remote credentials are encrypted with FIELD_ENCRYPTION_KEY and never sent back.
+model StorageBackend {
+  id         String       @id @default(cuid())
+  name       String
+  kind       String // local | gdrive | mega | rclone
+  drive      String? // local: boot | a | b
+  configEnc  String? // remote: credentials (AES-256-GCM)
+  status     String       @default("untested") // untested | ok | error
+  statusNote String?
+  testedAt   DateTime?
+  createdBy  String?
+  createdAt  DateTime     @default(now())
+  files      FileRecord[]
+
+  @@map("storage_backends")
+}
+
+// One row (id 1): uploads, default backends, backup schedule, trash.
+model StorageSettings {
+  id              Int      @id @default(1)
+  maxUploadMb     Int      @default(100)
+  allowedTypes    String   @default("") // comma-separated extensions; empty = any type
+  compressImages  Boolean  @default(false) // false = keep the original photo
+  thumbnails      Boolean  @default(true)
+  defaultBackends Json     @default("{}") // { PHOTO: backendId, VIDEO: ..., DOCUMENT: ..., ZIP: ... }
+  backupSchedule  String   @default("daily") // off | daily | weekly
+  backupTime      String   @default("03:00") // HH:MM, server time zone (DASHBOARD_TZ)
+  backupWeekday   Int      @default(0) // 0 = Sunday, for weekly
+  backupRetention Int      @default(7) // keep the last N backups
+  cloudBackendId  String? // encrypted copy of the database, Vault and Notes to this remote
+  trashDays       Int      @default(30)
+  updatedAt       DateTime @updatedAt
+
+  @@map("storage_settings")
+}
+
+// Each backup: restic snapshots on the drive opposite the data (A -> B, B -> A, boot -> B).
+model BackupRun {
+  id         String    @id @default(cuid())
+  trigger    String // scheduled | manual | pre-restore
+  startedBy  String? // user id; null = scheduled
+  status     String    @default("running") // running | done | failed | paused
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  sizeBytes  BigInt? // new data written
+  totalBytes BigInt? // size of everything backed up
+  snapshots  Json? // [{ target: "b", snapshotId, parts: ["database", "vault", "files"] }]
+  cloud      String? // null (off) | "done" | "failed: ..."
+  error      String?
+  pruned     Boolean   @default(false) // dropped by retention; can't be restored
+  jobId      String?
+
+  @@index([startedAt])
+  @@map("backup_runs")
 }
