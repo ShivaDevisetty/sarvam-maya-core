@@ -12,6 +12,7 @@ import { VideoIcon } from "@/components/files/VideoIcon";
 import { ZipIcon } from "@/components/files/ZipIcon";
 import { AddButton } from "@/components/files/FxButtons";
 import { CategoryView } from "@/components/files/CategoryView";
+import { IconChip } from "@/components/ui/IconChip";
 import { formatBytes, type StoredFile } from "@/components/files/FilePreview";
 
 const SHELVES: { key: FileKind; label: string; description: string; color: string }[] = [
@@ -116,7 +117,8 @@ export default function FilesPage() {
             <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-medium text-gray-500">
               <Link href="/" className="transition hover:text-accent">Home</Link><span className="text-gray-400">/</span><span className="font-semibold text-accent">Files</span>
             </nav>
-            <header className="mb-6">
+            <header className="mb-6 flex items-center gap-3">
+              <IconChip icon="files" />
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Files</h1>
             </header>
 

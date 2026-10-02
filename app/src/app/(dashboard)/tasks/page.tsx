@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, Reorder, useDragControls } from "framer-motion";
 import { CalendarDays, Check, ChevronDown, Flag, GripVertical, ListTodo, Plus, Sparkles, Star, Trash2 } from "lucide-react";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
+import { IconChip } from "@/components/ui/IconChip";
 import { LinearCycleProgress } from "@/components/tasks/LinearCycleProgress";
 
 type Task = {
@@ -121,10 +122,13 @@ export default function TasksPage() {
 
       <main className="w-full max-w-4xl flex-1 p-5 sm:p-8">
         <div className="mb-7 flex items-start justify-between gap-4">
-          <div>
+          <div className="flex items-start gap-3">
+            <IconChip icon="tasks" />
+            <div>
             <p className="mb-1 text-sm font-medium text-accent" suppressHydrationWarning>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
             <h1 className="text-3xl font-bold tracking-tight">{viewTitle}</h1>
             <p className="mt-1 text-sm text-gray-500">{viewDescription}</p>
+            </div>
           </div>
           <button onClick={() => setShowCompleted((current) => !current)} className="hidden items-center gap-2 rounded-card border border-surface-muted bg-surface px-3 py-2 text-sm text-gray-500 hover:bg-surface-muted sm:flex">
             <Check size={16} /> {showCompleted ? "Hide completed" : "Show completed"}

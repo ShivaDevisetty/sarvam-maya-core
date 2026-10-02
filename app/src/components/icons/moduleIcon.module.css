@@ -1,0 +1,87 @@
+/* Illustrated module icons, in the style of the Files shelf icons (Photos / Videos / Documents / ZIP): a glossy tile
+   with a small scene. Hover (the icon, or any element with the global class "mi-host" around it) lifts and tilts the
+   tile with a glow in its colour, sweeps a shine across it and moves the scene's parts. No motion for reduced motion. */
+.icon { display: inline-flex; flex-shrink: 0; perspective: 300px; --ease: cubic-bezier(.22, .61, .36, 1); }
+.svg { display: block; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .2)); transition: transform .45s var(--ease), filter .45s var(--ease); }
+.p { transform-box: fill-box; transform-origin: center; transition: transform .5s var(--ease), opacity .5s var(--ease); }
+.shine { opacity: 0; transition: transform .7s var(--ease), opacity .7s var(--ease); }
+.draw { stroke-dasharray: 100; stroke-dashoffset: 0; }
+.bottom { transform-origin: 50% 100%; }
+.top { transform-origin: 50% 0%; }
+.left { transform-origin: 0% 50%; }
+.smoke { opacity: 0; }
+.ink { stroke-dasharray: 40; stroke-dashoffset: 40; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.icon:hover, :global(.mi-host):hover) .svg { transform: translateY(-6%) rotateX(10deg) scale(1.07); filter: drop-shadow(0 7px 10px var(--glow)); }
+  :is(.icon:hover, :global(.mi-host):hover) .shine { opacity: .35; transform: translateX(80px); }
+  :is(.icon:hover, :global(.mi-host):hover) .redraw { animation: miDraw .8s var(--ease) both; }
+
+  /* dashboard */
+  :is(.icon:hover, :global(.mi-host):hover) .grow { animation: miGrow .6s var(--ease) both; }
+  :is(.icon:hover, :global(.mi-host):hover) .d2 { animation-delay: .08s; }
+  :is(.icon:hover, :global(.mi-host):hover) .d3 { animation-delay: .16s; }
+  :is(.icon:hover, :global(.mi-host):hover) .d4 { animation-delay: .24s; }
+  /* home */
+  :is(.icon:hover, :global(.mi-host):hover) .door { transform: scaleX(.35); }
+  :is(.icon:hover, :global(.mi-host):hover) .window { filter: brightness(1.15) drop-shadow(0 0 3px #fde68a); }
+  :is(.icon:hover, :global(.mi-host):hover) .smoke { animation: miSmoke 1.4s ease-out infinite; }
+  :is(.icon:hover, :global(.mi-host):hover) .smoke2 { animation-delay: .45s; }
+  /* calendar */
+  :is(.icon:hover, :global(.mi-host):hover) .flip { transform: translateY(-9px) rotate(-6deg); opacity: 0; }
+  :is(.icon:hover, :global(.mi-host):hover) .rings { transform: translateY(-1px); }
+  /* notes */
+  :is(.icon:hover, :global(.mi-host):hover) .ink { animation: miInk 1s var(--ease) forwards; }
+  :is(.icon:hover, :global(.mi-host):hover) .pencil { animation: miWrite 1s var(--ease); }
+  /* files */
+  :is(.icon:hover, :global(.mi-host):hover) .paper1 { transform: translate(-2px, -7px) rotate(-7deg); }
+  :is(.icon:hover, :global(.mi-host):hover) .paper2 { transform: translate(3px, -5px) rotate(6deg); }
+  /* identity, habits arrow, family heart, repos nodes */
+  :is(.icon:hover, :global(.mi-host):hover) .pop { transform: scale(1.18); }
+  :is(.icon:hover, :global(.mi-host):hover) .lift { transform: translateY(-2.5px); }
+  /* health */
+  :is(.icon:hover, :global(.mi-host):hover) .beat { animation: miBeat .9s ease-in-out infinite; }
+  /* fitness */
+  :is(.icon:hover, :global(.mi-host):hover) .pump { animation: miPump .9s ease-in-out infinite; }
+  /* habits */
+  :is(.icon:hover, :global(.mi-host):hover) .arrow { animation: miArrow .6s var(--ease) both; }
+  /* tracker */
+  :is(.icon:hover, :global(.mi-host):hover) .ring { animation: miRing .5s ease-in-out infinite; }
+  :is(.icon:hover, :global(.mi-host):hover) .hand { transform: rotate(300deg); transition-duration: 1.2s; }
+  /* money */
+  :is(.icon:hover, :global(.mi-host):hover) .drop { animation: miDrop .6s var(--ease); }
+  :is(.icon:hover, :global(.mi-host):hover) .bill { transform: translate(3px, -3px) rotate(-6deg); }
+  /* expenses */
+  :is(.icon:hover, :global(.mi-host):hover) .card { transform: translateY(-7px) rotate(-4deg); }
+  /* bank */
+  :is(.icon:hover, :global(.mi-host):hover) .rise { transform: scaleY(1.12); }
+  :is(.icon:hover, :global(.mi-host):hover) .sparkle { animation: miTwinkle .9s ease-in-out infinite; }
+  /* family */
+  :is(.icon:hover, :global(.mi-host):hover) .leanL { transform: rotate(-8deg); }
+  :is(.icon:hover, :global(.mi-host):hover) .leanR { transform: rotate(8deg); }
+  /* trips */
+  :is(.icon:hover, :global(.mi-host):hover) .fly { transform: translate(8px, -7px) rotate(-10deg); }
+  :is(.icon:hover, :global(.mi-host):hover) .globe { transform: rotate(-20deg); }
+  :is(.icon:hover, :global(.mi-host):hover) .trail { animation: miDash 1s linear forwards; }
+  /* vault */
+  :is(.icon:hover, :global(.mi-host):hover) .dial { transform: rotate(200deg); transition-duration: .8s; }
+  :is(.icon:hover, :global(.mi-host):hover) .handle { transform: rotate(-35deg); transition-duration: .8s; }
+  /* settings */
+  :is(.icon:hover, :global(.mi-host):hover) .spin { animation: miSpin 2.2s linear infinite; }
+  :is(.icon:hover, :global(.mi-host):hover) .spinBack { animation: miSpin 1.6s linear infinite reverse; }
+}
+.trail { stroke-dasharray: 3 3; stroke-dashoffset: 30; }
+
+@keyframes miDraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes miGrow { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+@keyframes miSmoke { 0% { opacity: 0; transform: translate(0, 2px) scale(.6); } 40% { opacity: .9; } 100% { opacity: 0; transform: translate(-3px, -9px) scale(1.3); } }
+@keyframes miInk { to { stroke-dashoffset: 0; } }
+@keyframes miWrite { from { transform: translateX(-12px); } to { transform: none; } }
+@keyframes miBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } 30% { transform: scale(1); } 45% { transform: scale(1.07); } }
+@keyframes miPump { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-6deg); } }
+@keyframes miArrow { from { transform: translate(10px, -10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes miRing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes miDrop { 0% { transform: translateY(-14px); opacity: 0; } 70% { transform: translateY(1px); opacity: 1; } 100% { transform: none; } }
+@keyframes miTwinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes miDash { to { stroke-dashoffset: 0; } }
+@keyframes miSpin { to { transform: rotate(360deg); } }

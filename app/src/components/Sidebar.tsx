@@ -11,6 +11,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Search, X } from 
 import clsx from "clsx";
 import { BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { AppIcon } from "./icons/AppIcon";
+import { hasModuleIcon, ModuleIcon } from "./icons/ModuleIcon";
 import { Buddy } from "@/components/buddy/Buddy";
 
 interface SidebarProps {
@@ -433,14 +434,14 @@ function NavLeaf({ node, pillId, active, collapsed, hoverProps }: { node: NavNod
       // The Dashboard replays its intro when clicked while already open (the route doesn't remount).
       onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
       className={clsx(
-        "relative flex items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
+        "mi-host relative flex items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
         active ? "font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
       )}
       {...hoverProps}
     >
       {active && <Pill id={pillId} />}
       {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full" style={{ background: ACCENT }} />}
-      {node.icon && <AppIcon name={node.icon} size={18} className="relative" />}
+      {node.icon && (hasModuleIcon(node.icon) ? <ModuleIcon name={node.icon} size={24} className="relative -my-1 -ml-[3px]" /> : <AppIcon name={node.icon} size={18} className="relative" />)}
       <span className={clsx("relative truncate whitespace-nowrap transition-opacity", collapsed && "opacity-0")}>{node.label}</span>
     </Link>
   );
@@ -484,14 +485,14 @@ function NavGroup({
           }
         }}
         className={clsx(
-          "relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
+          "mi-host relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium",
           active ? "text-sb" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
         )}
         {...hoverProps}
       >
         {active && collapsed && <Pill id={pillId} />}
         {active && collapsed && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full" style={{ background: ACCENT }} />}
-        {node.icon && <AppIcon name={node.icon} size={18} className="relative" />}
+        {node.icon && (hasModuleIcon(node.icon) ? <ModuleIcon name={node.icon} size={24} className="relative -my-1 -ml-[3px]" /> : <AppIcon name={node.icon} size={18} className="relative" />)}
         <span className={clsx("relative flex-1 truncate whitespace-nowrap text-left transition-opacity", collapsed && "opacity-0")}>{node.label}</span>
         {!collapsed && (
           <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="relative shrink-0 text-sb-muted">

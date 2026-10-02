@@ -82,6 +82,8 @@ The user interface follows modern design specifications curated from [VoltAgent/
 
 ---
 
+* **Module icons (2026-10-02):** `components/icons/ModuleIcon.tsx` + `moduleIcon.module.css` draw illustrated, animated tiles in the style of the Files shelf icons (glossy gradient tile, small scene; hover lifts/tilts with a coloured glow, shine sweep and moving parts: calendar page flips, pencil writes, heart beats, coin drops, plane flies, safe dial spins, gears turn…). Used for every module icon: sidebar groups (rows carry the global class `mi-host`, so hovering the row animates its icon), and page headers through `IconChip` (any icon with `hasModuleIcon(name)` renders the tile; others keep the tinted chip). Small action icons still go through `AppIcon` and the Settings › Appearance › Icons style. To add a module icon: a `Kind` + scene in `ModuleIcon.tsx`, map its IconName in `BY_NAME`, colours in `TILE`, motion classes in the CSS (always inside the hover + no-reduced-motion media query).
+
 ## 3. Directory Layout & Architecture
 
 ```
