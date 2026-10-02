@@ -1,82 +1,42 @@
-/* Grafana-style dashboards (Expenses and Banking overviews). Always Grafana's dark theme, like Grafana itself:
-   #111217 page, #181b1f panels, thin borders, Inter, and Grafana's classic palette. Scoped to the dashboard. */
+/* Grafana-style panels (Expenses and Banking overviews) drawn as the app's own cards: palette tokens, 24px radius,
+   --shadow and the app font, so they follow the palette and light/dark mode like every other module. */
 .dash {
-  --g-bg: #111217; --g-panel: #181b1f; --g-ln: rgba(204, 204, 220, .12); --g-ln2: rgba(204, 204, 220, .2); --g-tx: #ccccdc; --g-tx2: #8e8e9a; --g-input: #0b0c0e;
-  --g-green: #73bf69; --g-yellow: #fade2a; --g-orange: #ff9830; --g-red: #f2495c; --g-blue: #5794f2; --g-purple: #b877d9; --g-teal: #5ac4be;
-  --g-bg-green: #37872d; --g-bg-red: #c4162a; --g-bg-blue: #1f60c4; --g-bg-orange: #fa6400; --g-bg-purple: #8f3bb8; --g-bg-yellow: #c99b00;
-  --g-track: #2c3235; --g-grid: rgba(204, 204, 220, .08); --g-cross: rgba(204, 204, 220, .35); --g-well: #22252b;
-  background: var(--g-bg); color: var(--g-tx); font-family: Inter, "Segoe UI", system-ui, sans-serif; font-size: 13px; border-radius: 6px; border: 1px solid var(--g-ln); overflow: hidden;
+  --g-panel: var(--surface); --g-ln: var(--border); --g-tx: var(--text); --g-tx2: var(--text-muted); --g-blue: var(--accent-text);
+  --g-track: var(--surface-2); --g-grid: var(--border); --g-cross: var(--text-muted); --g-well: var(--surface-2);
+  display: flex; flex-direction: column; gap: 16px; color: var(--g-tx); font-size: 14px;
 }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--g-ln); }
-.logo { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, var(--g-bg) 32%, transparent 33%), conic-gradient(#f05a28, #fbca0a, #f05a28); flex-shrink: 0; }
-.crumb { color: var(--g-tx2); } .crumb b { color: var(--g-tx); font-weight: 500; }
-.var { display: inline-flex; align-items: stretch; height: 28px; border: 1px solid var(--g-ln2); border-radius: 2px; overflow: hidden; }
-.var > span { display: flex; align-items: center; padding: 0 8px; background: var(--g-well); color: var(--g-tx2); font-size: 12px; border-right: 1px solid var(--g-ln2); }
-.var select, .var button { background: var(--g-input); color: var(--g-tx); border: 0; padding: 0 8px; font: inherit; font-size: 12px; cursor: pointer; }
-.var button:hover, .tbtn:hover { background: var(--g-well); }
-.tools { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
-.tbtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--g-ln2); border-radius: 2px; background: var(--g-input); color: var(--g-tx); font: inherit; font-size: 12px; cursor: pointer; text-decoration: none; }
-.tbtn.primary { background: #3d71d9; border-color: #3d71d9; color: #fff; }
-.tbtn.primary:hover { background: #5a8be6; }
-.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; padding: 8px; }
-.rowTitle { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 6px 2px 0; font-size: 14px; font-weight: 500; color: var(--g-tx); }
-.panel { grid-column: span 12; background: var(--g-panel); border: 1px solid var(--g-ln); border-radius: 2px; display: flex; flex-direction: column; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.rowTitle { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 2px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--g-tx2); }
+.panel { grid-column: span 12; background: var(--g-panel); border: 1px solid var(--g-ln); border-radius: 24px; box-shadow: var(--shadow); padding: 8px 6px; display: flex; flex-direction: column; min-width: 0; }
 @media (min-width: 900px) {
   .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; }
 }
 @media (min-width: 560px) and (max-width: 899px) { .s2, .s3, .s4 { grid-column: span 6; } }
-.ph { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; font-size: 13px; font-weight: 500; color: var(--g-tx); }
-.ph small { margin-left: auto; color: var(--g-tx2); font-weight: 400; font-size: 11px; }
-.pb { padding: 2px 8px 8px; flex: 1; min-height: 0; }
-.stat { justify-content: space-between; color: #fff; border: 0; min-height: 104px; }
-.stat .ph { color: rgba(255, 255, 255, .85); }
-.statValue { font-size: clamp(22px, 2.6vw, 32px); font-weight: 500; line-height: 1.1; padding: 0 10px; font-variant-numeric: tabular-nums; }
-.statSub { padding: 2px 10px 8px; font-size: 12px; opacity: .85; }
+.ph { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--g-tx); }
+.ph small { margin-left: auto; color: var(--g-tx2); font-weight: 400; font-size: 12px; }
+.pb { padding: 4px 12px 10px; flex: 1; min-height: 0; }
+.stat { justify-content: space-between; min-height: 118px; }
+.stat .ph { color: var(--g-tx2); }
+.statValue { font-size: clamp(22px, 2.6vw, 32px); font-weight: 700; line-height: 1.1; padding: 0 12px; font-variant-numeric: tabular-nums; }
+.statSub { padding: 4px 12px 8px; font-size: 12px; color: var(--g-tx2); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 2px 0; font-size: 12px; color: var(--g-tx); }
 .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .axis { fill: var(--g-tx2); font-size: 10px; }
-.tip { position: absolute; pointer-events: none; background: var(--g-well); border: 1px solid var(--g-ln2); border-radius: 2px; padding: 6px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); z-index: 2; }
+.tip { position: absolute; pointer-events: none; background: var(--g-well); border: 1px solid var(--g-ln); border-radius: 12px; padding: 8px 10px; font-size: 12px; white-space: nowrap; box-shadow: var(--shadow); z-index: 2; }
 .tip b { display: block; color: var(--g-tx2); font-weight: 400; margin-bottom: 3px; }
-.bgRow { display: grid; grid-template-columns: minmax(70px, 30%) 1fr 72px; gap: 8px; align-items: center; padding: 4px 0; font-size: 12px; }
-.lcd { height: 16px; background: var(--g-well); border-radius: 1px; overflow: hidden; }
-.lcd i { display: block; height: 100%; background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 7px); }
+.bgRow { display: grid; grid-template-columns: minmax(70px, 30%) 1fr 72px; gap: 8px; align-items: center; padding: 6px 0; font-size: 13px; }
+.lcd { height: 10px; background: var(--g-well); border-radius: 999px; overflow: hidden; }
+.lcd i { display: block; height: 100%; border-radius: 999px; background: currentColor; }
 .bgVal { text-align: right; font-variant-numeric: tabular-nums; }
-.table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.table th { text-align: left; color: var(--g-blue); font-weight: 500; padding: 6px 6px; border-bottom: 1px solid var(--g-ln2); white-space: nowrap; }
-.table td { padding: 6px 6px; border-bottom: 1px solid var(--g-ln); }
-.table tbody tr:hover td { background: rgba(204, 204, 220, .05); }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th { text-align: left; color: var(--g-tx2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 6px; border-bottom: 1px solid var(--g-ln); white-space: nowrap; }
+.table td { padding: 6px; border-bottom: 1px solid var(--g-ln); }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: var(--g-well); }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .muted { color: var(--g-tx2); }
 .link { color: var(--g-blue); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: none; }
 .link:hover { text-decoration: underline; }
-.empty { color: var(--g-tx2); font-size: 12px; padding: 14px 4px; text-align: center; }
-.text { font-size: 12.5px; line-height: 1.55; color: var(--g-tx); }
-.pill { display: inline-block; padding: 0 6px; border-radius: 2px; font-size: 11px; font-weight: 600; }
-
-/* App variant (gs.dash + gs.app): the same panels drawn as the app's own cards, so the dashboard follows the
-   palette, light/dark mode and fonts like every other module (Expenses overview). */
-.app {
-  --g-panel: var(--surface); --g-ln: var(--border); --g-ln2: var(--border); --g-tx: var(--text); --g-tx2: var(--text-muted);
-  --g-track: var(--surface-2); --g-grid: var(--border); --g-cross: var(--text-muted); --g-well: var(--surface-2); --g-blue: var(--accent-text);
-  background: none; border: 0; border-radius: 0; overflow: visible; font-family: inherit; font-size: 14px;
-}
-.app .grid { gap: 16px; padding: 0; }
-.app .panel { border-radius: 24px; box-shadow: var(--shadow); padding: 8px 6px; }
-.app .ph { height: 34px; padding: 0 12px; font-size: 14px; font-weight: 600; }
-.app .ph small { font-size: 12px; }
-.app .pb { padding: 4px 12px 10px; }
-.app .stat { color: var(--text); min-height: 118px; }
-.app .stat .ph { color: var(--text-muted); font-weight: 600; }
-.app .statValue { font-weight: 700; padding: 0 12px; }
-.app .statSub { padding: 4px 12px 8px; color: var(--text-muted); opacity: 1; }
-.app .rowTitle { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); padding: 8px 2px 0; }
-.app .table { font-size: 14px; }
-.app .table th { color: var(--text-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-.app .table td { border-bottom-color: var(--border); }
-.app .table tbody tr:last-child td { border-bottom: 0; }
-.app .table tbody tr:hover td { background: var(--surface-2); }
-.app .tip { border-radius: 12px; box-shadow: var(--shadow); padding: 8px 10px; }
-.app .lcd { height: 10px; border-radius: 999px; }
-.app .lcd i { border-radius: 999px; background: currentColor; }
-.app .bgRow { font-size: 13px; padding: 6px 0; }
-.app .empty { font-size: 13px; }
+.empty { color: var(--g-tx2); font-size: 13px; padding: 14px 4px; text-align: center; }
+.text { font-size: 13px; line-height: 1.55; color: var(--g-tx); }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; }

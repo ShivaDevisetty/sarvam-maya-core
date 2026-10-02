@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, Plus, RefreshCw, Repeat, Users } from "lucide-react";
 import { DOC_TYPES, formatMoney, type DocumentDto, type Row, type SectionKey } from "@/lib/bankingSections";
 import { rateNote, total, useFx } from "@/lib/useFx";
-import { BarGauge, Dashboard, Donut, G, GBG, gs, Panel, Stat, TimeSeries, Variable } from "@/components/grafana/Grafana";
+import { BarGauge, Donut, G, gs, Panel, Stat, TimeSeries, TINT } from "@/components/grafana/Grafana";
+import { TripleWalletShowcase } from "./TripleWalletShowcase";
 
-// Banking & Accounts › Overview as a Grafana dashboard. Currency is a dashboard variable; with "Both" the panels
-// repeat per currency (never converted), plus one converted "all currencies" row at the latest Frankfurter rate.
+// Banking & Accounts › Overview: the three animated wallets (credit, debit, everything else) on top, then Grafana-style
+// panels drawn as the app's own cards. Currency comes from the page header; with "Both" the panels repeat per currency
+// (never converted), plus one converted "all currencies" row at the latest Frankfurter rate.
 export type CurrencyView = "USD" | "INR" | "ALL";
 type Tab = SectionKey | "overview" | "documents";
 type Snapshot = { month: string; assets: number; liabilities: number; net: number };
@@ -41,40 +42,17 @@ function cashflowTotals(data: Data, direction: "RECEIVABLE" | "PAYABLE", cu: str
   return { rows, outstanding: sum(rows, "outstanding"), open: rows.filter((r) => r.outstanding > 0).length, overdue: rows.filter((r) => r.status === "OVERDUE").length };
 }
 
-export function BankingOverview({ currency, onCurrency, onGoto }: { currency: CurrencyView; onCurrency: (c: CurrencyView) => void; onGoto: (tab: Tab) => void }) {
+export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; onGoto: (tab: Tab) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [showIn, setShowIn] = useState<"INR" | "USD">("INR");
   const fx = useFx();
-  const refresh = () => load().then(setData);
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => { load().then(setData); }, []);
 
   const present = new Set(data ? [...data.accounts, ...data.cards, ...data.loans, ...data.investments, ...data.cash, ...data.cashflow].map((r) => r.currency as string) : []);
   const currencies = currency === "ALL" ? ["USD", "INR", ...[...present].filter((c) => c !== "USD" && c !== "INR").sort()].filter((c) => present.has(c)) : [currency];
   const today = new Date().toISOString().slice(0, 10);
 
-  const bar = (
-    <>
-      <Variable label="currency">
-        <select aria-label="Currency" value={currency} onChange={(e) => onCurrency(e.target.value as CurrencyView)}>
-          <option value="USD">USD</option><option value="INR">INR</option><option value="ALL">Both</option>
-        </select>
-      </Variable>
-      {currency === "ALL" && (
-        <Variable label="total in">
-          <select aria-label="Show the combined total in" value={showIn} onChange={(e) => setShowIn(e.target.value as "INR" | "USD")}><option value="INR">INR</option><option value="USD">USD</option></select>
-        </Variable>
-      )}
-      <span className={gs.tools}>
-        <button type="button" className={`${gs.tbtn} ${gs.primary}`} onClick={() => onGoto("accounts")}><Plus size={14} />Add account</button>
-        <button type="button" className={gs.tbtn} onClick={() => onGoto("transactions")}><Repeat size={14} />Transactions</button>
-        <button type="button" className={gs.tbtn} onClick={() => onGoto("cashflow")}><Users size={14} />Cashflow</button>
-        <button type="button" className={gs.tbtn} onClick={() => onGoto("documents")}><FileText size={14} />Documents</button>
-        <button type="button" className={gs.tbtn} onClick={refresh} aria-label="Refresh"><RefreshCw size={14} /></button>
-      </span>
-    </>
-  );
-
-  if (!data) return <Dashboard folder="Finance" title="Banking & Accounts" bar={bar}><p className={gs.empty}>Loading…</p></Dashboard>;
+  if (!data) return <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading...</p>;
 
   const inView = (r: Row) => currencies.includes(r.currency ?? "");
   const lockedCount = data.accounts.reduce((n, r) => n + (r.hasAccountNumber ? 1 : 0) + (r.hasRoutingNumber ? 1 : 0), 0) + data.cards.filter((r) => r.hasAccountNumber).length + data.loans.filter((r) => r.hasLoanNumber).length;
@@ -90,15 +68,32 @@ export function BankingOverview({ currency, onCurrency, onGoto }: { currency: Cu
   const combined = currency === "ALL" && fx && currencies.length > 1 ? (["net", "assets", "liabilities"] as const).map((k) => total(currencies.map((cu) => ({ amount: worth(data, cu)[k], currency: cu })), showIn, fx)) : null;
 
   return (
-    <Dashboard folder="Finance" title="Banking & Accounts" bar={bar}>
+    <div className={gs.dash}>
+      <TripleWalletShowcase
+        creditCards={data.cards}
+        debitCards={data.accounts}
+        otherCards={[
+          ...data.investments.map((i) => ({ id: i.id, cardName: i.institution || "Investment", issuer: i.accountType || "Brokerage", currentBalance: i.currentValue ?? 0, currency: i.currency ?? "USD", last4: "INV", cardholder: "PORTFOLIO" })),
+          ...data.cash.map((c) => ({ id: c.id, cardName: `Cash (${c.location || "Holding"})`, issuer: "Liquid Reserve", currentBalance: c.amount ?? 0, currency: c.currency ?? "USD", last4: "CASH", cardholder: "CASH ON HAND" })),
+          ...data.loans.map((l) => ({ id: l.id, cardName: l.lender || "Loan", issuer: String(l.loanType || "Loan").replace(/_/g, " "), currentBalance: l.currentBalance ?? 0, currency: l.currency ?? "USD", last4: "LOAN", cardholder: "LIABILITY" })),
+        ]}
+        activeTab="overview"
+        currency={currencies[0] ?? "USD"}
+        onSelectTab={onGoto}
+      />
+
       {currencies.length === 0 && <p className={gs.empty}>Nothing recorded yet. <button type="button" className={gs.link} onClick={() => onGoto("accounts")}>Add an account</button></p>}
 
       {combined && combined.every((v) => v !== null) && (
         <div className={gs.grid}>
-          <div className={gs.rowTitle}>▾ all currencies (converted to {showIn})</div>
-          <Stat title="Total net worth" w={4} value={`${combined[0]! < 0 ? "−" : ""}${formatMoney(Math.abs(combined[0]!), showIn)}`} bg={combined[0]! < 0 ? GBG.red : GBG.green} sub={rateNote(fx!)} />
-          <Stat title="Total assets" w={4} value={formatMoney(combined[1]!, showIn)} bg={GBG.blue} sub="accounts · investments · cash" />
-          <Stat title="Total liabilities" w={4} value={formatMoney(combined[2]!, showIn)} bg={combined[2]! > 0 ? GBG.red : GBG.grey} sub="cards · loans" />
+          <div className={gs.rowTitle}>All currencies, converted to
+            <span className="flex rounded-xl border border-surface-muted bg-surface p-1 normal-case tracking-normal" role="group" aria-label="Show the combined total in">
+              {(["INR", "USD"] as const).map((c) => <button key={c} type="button" onClick={() => setShowIn(c)} aria-pressed={showIn === c} className={`rounded-lg px-3 py-1 text-xs font-semibold ${showIn === c ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c}</button>)}
+            </span>
+          </div>
+          <Stat title="Total net worth" w={4} value={`${combined[0]! < 0 ? "−" : ""}${formatMoney(Math.abs(combined[0]!), showIn)}`} bg={combined[0]! < 0 ? TINT.red : TINT.green} sub={rateNote(fx!)} />
+          <Stat title="Total assets" w={4} value={formatMoney(combined[1]!, showIn)} bg={TINT.blue} sub="accounts · investments · cash" />
+          <Stat title="Total liabilities" w={4} value={formatMoney(combined[2]!, showIn)} bg={combined[2]! > 0 ? TINT.red : TINT.grey} sub="cards · loans" />
         </div>
       )}
 
@@ -118,12 +113,12 @@ export function BankingOverview({ currency, onCurrency, onGoto }: { currency: Cu
           : kind === "accounts" && r.apy != null ? `${r.apy}% APY` : "";
         return (
           <div key={cu} className={gs.grid}>
-            {currencies.length > 1 && <div className={gs.rowTitle}>▾ currency: {cu}</div>}
-            <Stat title="Net worth" w={3} value={`${w.net < 0 ? "−" : ""}${m(Math.abs(w.net))}`} bg={w.net < 0 ? GBG.red : GBG.green} sub={change === null ? "assets minus what you owe" : `${change >= 0 ? "▲" : "▼"} ${m(Math.abs(change))} in ${history.length - 1} months`} />
-            <Stat title="Assets" w={3} value={m(w.assets)} bg={GBG.blue} sub={`${w.assets > 0 ? Math.round((Math.max(0, w.net) / w.assets) * 100) : 0}% is yours after debts`} />
-            <Stat title="Liabilities" w={2} value={m(w.liabilities)} bg={w.liabilities > 0 ? GBG.red : GBG.grey} sub="cards · loans" />
-            <Stat title="Investments" w={2} value={m(w.investments)} bg={GBG.purple} sub={`${of(data.investments).length} accounts`} />
-            <Stat title="Cash on hand" w={2} value={m(w.liquid)} bg={GBG.yellow} sub="bank + cash" />
+            {currencies.length > 1 && <div className={gs.rowTitle}>{cu}</div>}
+            <Stat title="Net worth" w={3} value={`${w.net < 0 ? "−" : ""}${m(Math.abs(w.net))}`} bg={w.net < 0 ? TINT.red : TINT.green} sub={change === null ? "assets minus what you owe" : `${change >= 0 ? "▲" : "▼"} ${m(Math.abs(change))} in ${history.length - 1} months`} />
+            <Stat title="Assets" w={3} value={m(w.assets)} bg={TINT.blue} sub={`${w.assets > 0 ? Math.round((Math.max(0, w.net) / w.assets) * 100) : 0}% is yours after debts`} />
+            <Stat title="Liabilities" w={2} value={m(w.liabilities)} bg={w.liabilities > 0 ? TINT.red : TINT.grey} sub="cards · loans" />
+            <Stat title="Investments" w={2} value={m(w.investments)} bg={TINT.purple} sub={`${of(data.investments).length} accounts`} />
+            <Stat title="Cash on hand" w={2} value={m(w.liquid)} bg={TINT.yellow} sub="bank + cash" />
 
             <Panel title="Net worth, assets and liabilities" w={8} hint={history.length ? `last ${history.length} months` : undefined}>
               {history.length >= 2 ? (
@@ -148,7 +143,7 @@ export function BankingOverview({ currency, onCurrency, onGoto }: { currency: Cu
               <table className={gs.table}><tbody>
                 <tr><td>Owed to me</td><td className={gs.num} style={{ color: G.green }}>{m(rec.outstanding)}</td><td className={`${gs.num} ${gs.muted}`}>{rec.open} open</td></tr>
                 <tr><td>I owe</td><td className={gs.num} style={{ color: G.red }}>{m(pay.outstanding)}</td><td className={`${gs.num} ${gs.muted}`}>{pay.open} open</td></tr>
-                <tr><td>Net</td><td className={gs.num} style={{ color: rec.outstanding - pay.outstanding < 0 ? G.red : G.green }}>{rec.outstanding - pay.outstanding < 0 ? "−" : "+"}{m(Math.abs(rec.outstanding - pay.outstanding))}</td><td className={gs.num}>{rec.overdue + pay.overdue ? <span className={gs.pill} style={{ background: GBG.red, color: "#fff" }}>{rec.overdue + pay.overdue} overdue</span> : ""}</td></tr>
+                <tr><td>Net</td><td className={gs.num} style={{ color: rec.outstanding - pay.outstanding < 0 ? G.red : G.green }}>{rec.outstanding - pay.outstanding < 0 ? "−" : "+"}{m(Math.abs(rec.outstanding - pay.outstanding))}</td><td className={gs.num}>{rec.overdue + pay.overdue ? <span className={gs.pill} style={{ background: G.red }}>{rec.overdue + pay.overdue} overdue</span> : ""}</td></tr>
               </tbody></table>
             </Panel>
 
@@ -178,7 +173,7 @@ export function BankingOverview({ currency, onCurrency, onGoto }: { currency: Cu
           <Panel title="Coming up" w={5} hint={`${coming.length} obligations`}>
             {coming.length ? (
               <table className={gs.table}><thead><tr><th>Day</th><th>What</th><th className={gs.num}>Amount</th></tr></thead>
-                <tbody>{coming.map((x) => <tr key={x.key}><td>{x.overdue ? <span className={gs.pill} style={{ background: GBG.red, color: "#fff" }}>overdue</span> : x.day === 99 ? "—" : x.day}</td><td>{x.name}<div className={gs.muted} style={{ fontSize: 11, textTransform: "capitalize" }}>{x.what}</div></td><td className={gs.num}>{x.amount ? formatMoney(x.amount, x.cu) : "—"}</td></tr>)}</tbody></table>
+                <tbody>{coming.map((x) => <tr key={x.key}><td>{x.overdue ? <span className={gs.pill} style={{ background: G.red }}>overdue</span> : x.day === 99 ? "—" : x.day}</td><td>{x.name}<div className={gs.muted} style={{ fontSize: 11, textTransform: "capitalize" }}>{x.what}</div></td><td className={gs.num}>{x.amount ? formatMoney(x.amount, x.cu) : "—"}</td></tr>)}</tbody></table>
             ) : <p className={gs.empty}>Nothing due</p>}
             <p className={gs.muted} style={{ fontSize: 11, marginTop: 6 }}>Built from what you entered. Nothing is ever paid automatically.</p>
           </Panel>
@@ -191,11 +186,11 @@ export function BankingOverview({ currency, onCurrency, onGoto }: { currency: Cu
             <p className={gs.text}>Account, routing and loan numbers are encrypted (AES-256-GCM). Revealing one needs your password and is logged without the value.</p>
             <table className={gs.table} style={{ marginTop: 8 }}><tbody>
               <tr><td>Encrypted fields</td><td className={gs.num}>{lockedCount}</td></tr>
-              <tr><td>Bank connections</td><td className={gs.num}><span className={gs.pill} style={{ background: GBG.green, color: "#fff" }}>None</span></td></tr>
+              <tr><td>Bank connections</td><td className={gs.num}><span className={gs.pill} style={{ background: G.green }}>None</span></td></tr>
             </tbody></table>
           </Panel>
         </div>
       )}
-    </Dashboard>
+    </div>
   );
 }

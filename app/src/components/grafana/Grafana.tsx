@@ -3,30 +3,15 @@
 import { useRef, useState } from "react";
 import s from "./grafana.module.css";
 
-// A small Grafana look-alike kit (panels, stat/time series/gauge/bar gauge/donut/table) for the money overviews.
-// Dark Grafana theme by default (Banking); add gs.app next to gs.dash for the app's own light cards (Expenses).
+// A small Grafana look-alike kit (panels, stat/time series/gauge/bar gauge/donut/table) for the money overviews,
+// drawn as the app's own cards: wrap panels in <div className={gs.dash}><div className={gs.grid}>…</div></div>.
 // Pure SVG + CSS: no chart library, light enough for the Pi.
 
-export const G = { green: "#73bf69", yellow: "#fade2a", orange: "#ff9830", red: "#f2495c", blue: "#5794f2", purple: "#b877d9", teal: "#5ac4be" };
-export const GBG = { green: "#37872d", red: "#c4162a", blue: "#1f60c4", orange: "#fa6400", purple: "#8f3bb8", yellow: "#c99b00", grey: "#2c3235" };
+// Chart colours that read on light and dark backgrounds (status colours match --success/--warning/--danger).
+export const G = { green: "#30A46C", yellow: "#F5A524", orange: "#F97316", red: "#E5484D", blue: "#3B82F6", purple: "#8B5CF6", teal: "#14B8A6" };
+// Stat backgrounds: the app's pastel tints (follow the palette).
+export const TINT = { green: "var(--tint-mint)", red: "var(--tint-pink)", blue: "var(--tint-lilac)", orange: "var(--tint-peach)", yellow: "var(--tint-yellow)", purple: "color-mix(in oklab, #8B5CF6 14%, var(--surface))", grey: "var(--surface)" };
 export const gs = s;
-
-export function Dashboard({ folder, title, children, bar }: { folder: string; title: string; children: React.ReactNode; bar?: React.ReactNode }) {
-  return (
-    <div className={s.dash}>
-      <div className={s.bar}>
-        <span className={s.logo} aria-hidden />
-        <span className={s.crumb}>{folder} / <b>{title}</b></span>
-        {bar}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-export function Variable({ label, children }: { label: string; children: React.ReactNode }) {
-  return <span className={s.var}><span>{label}</span>{children}</span>;
-}
 
 const span = (n: number) => s[`s${n}` as keyof typeof s] ?? "";
 
@@ -39,7 +24,7 @@ export function Panel({ title, w = 12, hint, children, className = "", style }: 
   );
 }
 
-// Stat panel with a coloured background (Grafana "background" colour mode).
+// Stat panel with a tinted background (Grafana "background" colour mode, in the app's pastels).
 export function Stat({ title, value, sub, bg, w = 3 }: { title: string; value: React.ReactNode; sub?: React.ReactNode; bg: string; w?: number }) {
   return (
     <section className={`${s.panel} ${s.stat} ${span(w)}`} style={{ background: bg }} aria-label={title}>

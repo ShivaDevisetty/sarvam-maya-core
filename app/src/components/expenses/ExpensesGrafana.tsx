@@ -2,20 +2,18 @@
 
 import { formatMoney, monthLabel, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import { ACCOUNT_KIND_LABEL, CURRENCY_SYMBOL } from "@/lib/expensesTypes";
-import { BarGauge, Donut, Gauge, gs, Panel, Stat, TimeSeries } from "@/components/grafana/Grafana";
+import { BarGauge, Donut, G, Gauge, gs, Panel, Stat, TimeSeries, TINT } from "@/components/grafana/Grafana";
 
-// Chart colours that read on the app's light and dark backgrounds (status colours match --success/--warning/--danger).
-const G = { green: "#30A46C", yellow: "#F5A524", orange: "#F97316", red: "#E5484D", blue: "#3B82F6", purple: "#8B5CF6", teal: "#14B8A6" };
 const PALETTE = [G.blue, G.green, G.yellow, G.orange, G.purple, G.teal, G.red];
 const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
 
-// Expenses & Spending › Overview: Grafana-style panels drawn as the app's own cards (gs.app). Currency and month come
+// Expenses & Spending › Overview: Grafana-style panels drawn as the app's own cards. Currency and month come
 // from the module header like every other tab; with "Both" the panels repeat once per currency (never converted).
 export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
   currencies: Currency[]; summaries: Record<string, CurrencySummary>; month: string; onGoto: (tab: "budget") => void;
 }) {
   return (
-    <div className={`${gs.dash} ${gs.app}`}>
+    <div className={gs.dash}>
       {currencies.length === 0 && <p className={gs.empty}>No data yet for {monthLabel(month)}.</p>}
       {currencies.map((cu) => {
         const sm = summaries[cu];
@@ -31,10 +29,10 @@ export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
         return (
           <div key={cu} className={gs.grid}>
             {currencies.length > 1 && <div className={gs.rowTitle}>{CURRENCY_SYMBOL[cu]} {cu}</div>}
-            <Stat title={`Spent · ${short(month)}`} value={m(totals.expense)} bg={totals.expense === 0 ? "var(--surface)" : vsAvg !== null && vsAvg > 0 ? "var(--tint-peach)" : "var(--tint-mint)"}
+            <Stat title={`Spent · ${short(month)}`} value={m(totals.expense)} bg={totals.expense === 0 ? TINT.grey : vsAvg !== null && vsAvg > 0 ? TINT.orange : TINT.green}
               sub={vsAvg === null ? "no average yet" : `${vsAvg > 0 ? "▲" : "▼"} ${Math.abs(Math.round(vsAvg * 100))}% vs your ${m(average.average)} average`} />
-            <Stat title="Income" value={m(totals.income)} bg="var(--tint-lilac)" sub={`${totals.transactionCount} transactions · ${totals.recurringCount} recurring`} />
-            <Stat title="Net saved" value={`${totals.net < 0 ? "−" : ""}${m(Math.abs(totals.net))}`} bg={totals.net < 0 ? "var(--tint-pink)" : "var(--tint-mint)"} sub={totals.net < 0 ? "spent more than came in" : "income minus spending"} />
+            <Stat title="Income" value={m(totals.income)} bg={TINT.blue} sub={`${totals.transactionCount} transactions · ${totals.recurringCount} recurring`} />
+            <Stat title="Net saved" value={`${totals.net < 0 ? "−" : ""}${m(Math.abs(totals.net))}`} bg={totals.net < 0 ? TINT.red : TINT.green} sub={totals.net < 0 ? "spent more than came in" : "income minus spending"} />
             <Panel title="Savings rate" w={3}>
               {rate === null ? <p className={gs.empty}>No income this month</p> : <Gauge pct={Math.max(0, rate)} label={`${Math.round(rate * 100)}%`} color={rate < 0 ? G.red : rate < 0.2 ? G.yellow : G.green} />}
             </Panel>
