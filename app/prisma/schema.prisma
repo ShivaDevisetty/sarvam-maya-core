@@ -1156,19 +1156,21 @@ model StorageBackend {
 
 // One row (id 1): uploads, default backends, backup schedule, trash.
 model StorageSettings {
-  id              Int      @id @default(1)
-  maxUploadMb     Int      @default(100)
-  allowedTypes    String   @default("") // comma-separated extensions; empty = any type
-  compressImages  Boolean  @default(false) // false = keep the original photo
-  thumbnails      Boolean  @default(true)
-  defaultBackends Json     @default("{}") // { PHOTO: backendId, VIDEO: ..., DOCUMENT: ..., ZIP: ... }
-  backupSchedule  String   @default("daily") // off | daily | weekly
-  backupTime      String   @default("03:00") // HH:MM, server time zone (DASHBOARD_TZ)
-  backupWeekday   Int      @default(0) // 0 = Sunday, for weekly
-  backupRetention Int      @default(7) // keep the last N backups
-  cloudBackendId  String? // encrypted copy of the database, Vault and Notes to this remote
-  trashDays       Int      @default(30)
-  updatedAt       DateTime @updatedAt
+  id                   Int      @id @default(1)
+  maxUploadMb          Int      @default(100)
+  allowedTypes         String   @default("") // comma-separated extensions; empty = any type
+  compressImages       Boolean  @default(false) // false = keep the original photo
+  thumbnails           Boolean  @default(true)
+  defaultBackends      Json     @default("{}") // { PHOTO: backendId, VIDEO: ..., DOCUMENT: ..., ZIP: ... }
+  backupSchedule       String   @default("daily") // off | daily | weekly
+  backupTime           String   @default("03:00") // HH:MM, server time zone (DASHBOARD_TZ)
+  backupWeekday        Int      @default(0) // 0 = Sunday, for weekly
+  backupRetention      Int      @default(7) // keep the last N backups
+  cloudBackendId       String? // encrypted copy of the database, Vault and Notes to this remote
+  trashDays            Int      @default(30)
+  vaultExportEmail     String? // monthly Vault export: email it here (SMTP_* in .env)
+  vaultExportBackendId String? // ...and/or upload it to this backend
+  updatedAt            DateTime @updatedAt
 
   @@map("storage_settings")
 }

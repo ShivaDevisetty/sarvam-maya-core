@@ -55,6 +55,12 @@ services:
       FILES_DRIVE: ${FILES_DRIVE:-boot}
       VW_DATA_DRIVE: ${VW_DATA_DRIVE:-a}
       DASHBOARD_TZ: ${DASHBOARD_TZ:-America/Chicago}  # backup schedule times and day boundaries
+      # Outgoing email (monthly Vault export). Empty = email off.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}  # the web vault address, for the Vault page's links
       BW_SERVE_ADMIN: http://127.0.0.1:8087    # bw serve (bw-admin, same network namespace), shared by both admins
     volumes:

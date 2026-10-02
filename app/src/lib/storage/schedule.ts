@@ -17,7 +17,7 @@ export function lastDue(s: Schedule, now: Date, tz: string): Date | null {
 }
 
 // Wall-clock time in a time zone -> the actual instant.
-function zonedTime(y: number, mo: number, d: number, h: number, mi: number, tz: string) {
+export function zonedTime(y: number, mo: number, d: number, h: number, mi: number, tz: string) {
   const guess = Date.UTC(y, mo - 1, d, h, mi);
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
   const asLocal = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute));

@@ -69,6 +69,26 @@ it open. After a dashboard restart any vault left unlocked is locked.
   or open its file from the dashboard. They can **Force check-in**; that is logged and shown on the Dashboard info
   bar for 24 hours. Vaultwarden's own apps and the web vault don't know about check-outs.
 
+## Monthly export
+
+From the 1st of each month the Vault page and the Dashboard info bar remind you that the monthly export is due.
+**Monthly export** (Vault page header) makes one Excel file:
+
+- **Accounts**: every account with its password, address, 2-step, change policy, last changed and risk;
+- **Old passwords**: Vaultwarden's history for each account;
+- **Report**: counts by risk, accounts with 2-step off, changes due, and this month's activity per admin;
+- **Backup codes**: which accounts have a backup-codes file (the files stay in Vaultwarden).
+
+The file is **locked with your view password** (Excel's own file encryption, AES-256): Excel, Numbers and
+LibreOffice ask for it before opening. The password is never stored or sent with the file. It is downloaded, and can
+also be emailed (SMTP_* in .env, e.g. Gmail with an app password) and/or saved to a storage backend (a drive folder,
+Google Drive, Mega), under `vault-exports/`. It needs the vault unlocked, so it can't run by itself: that would mean
+storing the master password.
+
+**If everything is lost**, the export is a readable copy: you can look passwords up in it, or rebuild a vault from it.
+It is not an exact restore (attachments, IDs and the dashboard's activity don't come back); the exact copy is the
+daily backup of Vaultwarden's data to Drive B (DATA_STORAGE.md), and its optional encrypted cloud copy.
+
 ## Setup (once per machine)
 
 1. **Admin token.** Make a hash and put it in the root `.env` in single quotes:

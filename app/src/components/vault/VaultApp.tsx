@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AccountDetails } from "./AccountDetails";
 import { AccountForm } from "./AccountForm";
 import { ActionDialog, type Action } from "./ActionDialog";
+import { ExportDialog } from "./ExportDialog";
 import { ago, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
 import s from "./vault.module.css";
 
@@ -30,6 +31,9 @@ export function VaultApp() {
   const [menu, setMenu] = useState<string | null>(null);
   const [toastText, setToastText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportDue, setExportDue] = useState(false);
+  const openExport = useRef(false); // /vault?export=1 (from the Dashboard info bar)
   const toastTimer = useRef<number>(undefined);
   // Files > Documents > Vault links here as /vault?item=<id>&file=<attachmentId>: open that account and its file.
   const pending = useRef<{ item: string; file: string | null } | null>(null);
@@ -57,6 +61,7 @@ export function VaultApp() {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    if (p.get("export")) { openExport.current = true; window.history.replaceState(null, "", "/vault"); }
     if (p.get("item")) { pending.current = { item: p.get("item")!, file: p.get("file") }; window.history.replaceState(null, "", "/vault"); }
     loadStatus();
   }, [loadStatus]);
@@ -66,6 +71,11 @@ export function VaultApp() {
   useEffect(() => { if (!unlocked) return; const id = window.setInterval(loadStatus, 60_000); return () => window.clearInterval(id); }, [unlocked, loadStatus]);
   useEffect(() => { if (view.name === "details" || view.name === "edit") loadDetails(view.id); else setDetails(null); }, [view, loadDetails]);
   useEffect(() => { if (unlocked && pending.current) setView({ name: "details", id: pending.current.item }); }, [unlocked]);
+  useEffect(() => {
+    if (!unlocked) return;
+    vaultApi<{ due: boolean }>("/export").then((d) => setExportDue(d.due)).catch(() => undefined);
+    if (openExport.current) { openExport.current = false; setExporting(true); }
+  }, [unlocked, exporting]);
   useEffect(() => {
     const p = pending.current;
     if (!p || details?.account.id !== p.item) return;
@@ -103,6 +113,7 @@ export function VaultApp() {
           ? <span className={`${s.pill} ${s.ok}`}><span className={s.dot} />Vaultwarden connected</span>
           : <span className={`${s.pill} ${s.bad}`}><span className={s.dot} />Vaultwarden offline</span>)}
         {status?.lastSync && <span className={`text-[13px] ${s.muted}`} suppressHydrationWarning>Last sync {ago(status.lastSync)}</span>}
+        {unlocked && <button type="button" className={s.btnGhost} onClick={() => setExporting(true)}>Monthly export</button>}
         {unlocked && <button type="button" className={s.btnGhost} onClick={sync} disabled={busy}>Sync</button>}
         {unlocked && <button type="button" className={s.btnGhost} onClick={lock} disabled={busy}>Lock vault</button>}
       </div>
@@ -122,6 +133,9 @@ export function VaultApp() {
           <div className="flex flex-col gap-4 px-6 pb-10 pt-5">
             {!status.viewPasswordSet && (
               <div className={s.warn}>Set your view password before you can show, copy or change passwords: <Link href="/settings?section=security">Settings › Profile &amp; Security</Link>.</div>
+            )}
+            {exportDue && status.viewPasswordSet && (
+              <div className={`${s.note} flex flex-wrap items-center justify-between gap-2`}>This month's locked export is due.<button type="button" className={s.btnOutline} onClick={() => setExporting(true)}>Create it now</button></div>
             )}
             <form className="flex flex-wrap items-center gap-3" onSubmit={(e) => { e.preventDefault(); loadRows(); }}>
               <h1 className="m-0 mr-3 text-2xl font-semibold">Accounts View</h1>
@@ -187,6 +201,7 @@ export function VaultApp() {
             )}
           </div>
         )}
+      {exporting && <ExportDialog onClose={() => setExporting(false)} onLocked={locked} toast={toast} />}
       {action && <ActionDialog action={action} onClose={() => setAction(null)} onDone={refresh} onLocked={locked} toast={toast} />}
       {toastText && <div className={s.toast} role="status">{toastText}</div>}
     </div>

@@ -40,7 +40,8 @@ export async function PATCH(request: Request, { params }: Params) {
   return json({ ok: true });
 }
 
-// DELETE /api/storage/backends/:id -> only when no file lives there and it isn't a default or the cloud copy.
+// DELETE /api/storage/backends/:id -> only when no file lives there and nothing else (a default, the cloud copy, the
+// monthly Vault export) uses it.
 export async function DELETE(_request: Request, { params }: Params) {
   const auth = await storageUser();
   if (auth.error) return auth.error;
@@ -51,6 +52,7 @@ export async function DELETE(_request: Request, { params }: Params) {
   const s = await getSettings();
   if (Object.values(defaultsOf(s)).includes(id)) return json({ error: "It is a default for a file type. Change the defaults first." }, 409);
   if (s.cloudBackendId === id) return json({ error: "It receives the cloud backup copy. Turn that off first." }, 409);
+  if (s.vaultExportBackendId === id) return json({ error: "The monthly Vault export is saved there. Pick another place in the Vault's Monthly export first." }, 409);
   await prisma.storageBackend.delete({ where: { id } });
   await audit(auth.userId, "data-storage", "backend.remove", b.name, { kind: b.kind });
   return json({ ok: true });
