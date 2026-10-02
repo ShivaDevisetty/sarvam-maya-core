@@ -151,12 +151,12 @@ export function CommandPalette() {
       },
       {
         id: "act-export",
-        title: "Export All Dashboard Data (JSON)",
+        title: "Export everything (Data & Storage)",
         category: "Quick Actions",
         icon: <Download size={16} />,
         keywords: ["backup", "download", "export"],
         perform: () => {
-          window.location.href = "/api/settings/export";
+          window.location.href = "/settings?section=data#export";
           setOpen(false);
         },
       },

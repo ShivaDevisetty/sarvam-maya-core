@@ -7,6 +7,7 @@ import { thumbFor, THUMBABLE } from "@/lib/storage/thumbs";
 import { lastDue, runBackup, runRestore, TZ, type Part } from "@/lib/storage/backup";
 import { getSettings } from "@/lib/storage/settings";
 import { emptyTrash } from "@/lib/storage/trash";
+import { applyImport, runExport, sweepTransfers } from "@/lib/storage/exportImport";
 import { hashFile } from "@/lib/storage/backends";
 import { audit } from "@/lib/audit";
 import { Bw } from "@/lib/vault/bw";
@@ -70,3 +71,8 @@ registerTask("trash-auto-empty", async () => {
   const n = await emptyTrash({ olderThan: new Date(Date.now() - days * 86_400_000) });
   if (n) await audit(null, "data-storage", "trash.auto-empty", null, { count: n, days });
 });
+
+// Export & import (zip files under the cache, removed after a day).
+registerJob("export", (ctx) => runExport(ctx, ctx.params.includeFiles === true));
+registerJob("import", (ctx) => applyImport(ctx, String(ctx.params.zip), String(ctx.params.ownerId)));
+registerTask("transfer-sweep", () => sweepTransfers());

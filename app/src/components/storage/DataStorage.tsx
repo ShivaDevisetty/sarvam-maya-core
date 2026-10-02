@@ -3,6 +3,7 @@
 import { Backends } from "./Backends";
 import { Backups } from "./Backups";
 import { Cleanup } from "./Cleanup";
+import { ExportImport } from "./ExportImport";
 import { Overview } from "./Overview";
 import { Uploads } from "./Uploads";
 
@@ -15,6 +16,7 @@ export function DataStorage() {
       <Uploads />
       <Backups />
       <Cleanup />
+      <ExportImport />
     </div>
   );
 }

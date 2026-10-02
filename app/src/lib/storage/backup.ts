@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { backupTargetFor, DRIVES, isConnected, type DriveId } from "@/lib/drives";
 import type { JobContext } from "@/lib/jobs";
 import { rcloneEnvFor, rcloneRepo } from "./backends";
+import { noteFileName, noteMarkdown } from "./exportImport";
 import { getSettings } from "./settings";
 
 // Backups (DATA_STORAGE.md). Each part is backed up to the drive opposite the one it lives on (A -> B, B -> A,
@@ -90,10 +91,7 @@ async function stageDatabase(dir: string) {
   await must("pg_dump", ["-Fc", "--no-owner", "--no-privileges", "-f", path.join(dir, "database.dump"), "-d", pgUrl()], {}, "pg_dump");
   // Notes also as plain Markdown, readable without restoring anything.
   const notes = await prisma.note.findMany({ select: { id: true, title: true, content: true, tags: true, updatedAt: true } });
-  for (const n of notes) {
-    const name = `${(n.title || "untitled").replace(/[^\w .-]+/g, "_").slice(0, 80)}-${n.id.slice(-6)}.md`;
-    await writeFile(path.join(dir, "notes", name), `# ${n.title}\n\n${n.tags.length ? `Tags: ${n.tags.join(", ")}\n\n` : ""}${n.content}\n\n_Updated ${n.updatedAt.toISOString()}_\n`);
-  }
+  for (const n of notes) await writeFile(path.join(dir, "notes", noteFileName(n)), noteMarkdown(n));
 }
 
 async function stageVault(dir: string) {
