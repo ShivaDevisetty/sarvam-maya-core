@@ -9,11 +9,11 @@ const TABS = ["Overview", "Details", "Activities", "Versions"] as const;
 const Lock = ({ size = 16 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--pv-muted)" strokeWidth="2" strokeLinecap="round" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 
 function Ring({ value, tone }: { value: string; tone: string }) {
-  return <div className={s.ring} style={{ borderColor: tone }}><span className="text-[28px] font-semibold leading-none">{value}</span><span className={`text-xs ${s.muted}`}>{value === "–" ? "Never" : "Days ago"}</span></div>;
+  return <div className={s.ring} style={{ borderColor: tone }}><span className="text-[28px] font-semibold leading-none">{value}</span><span className={`text-xs ${s.muted}`}>Days ago</span></div>;
 }
 
-export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onVerify, onEdit }: {
-  d: Details; webVault: string; onClose: () => void; onAction: (a: Action) => void; onCheckin: (force: boolean) => void; onVerify: () => void; onEdit: () => void;
+export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onEdit }: {
+  d: Details; webVault: string; onClose: () => void; onAction: (a: Action) => void; onCheckin: (force: boolean) => void; onEdit: () => void;
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const a = d.account;
@@ -44,7 +44,6 @@ export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onVe
           {!a.checkout && <button type="button" className={s.btnOutline} onClick={() => onAction({ kind: "checkout", account: a })}>Check-out</button>}
           {a.checkout?.byMe && <button type="button" className={s.btnOutline} onClick={() => onCheckin(false)}>Check-in</button>}
           {blocked && <button type="button" className={s.btnOutline} onClick={() => onCheckin(true)}>Force check-in</button>}
-          {a.uri && <a className={s.btnOutline} href={a.uri} target="_blank" rel="noopener noreferrer">Connect</a>}
           <button type="button" className={s.btnGhost} disabled={blocked} onClick={onEdit}>Edit</button>
           <a className={s.btnGhost} href={vwLink} target="_blank" rel="noopener noreferrer">Open in Vaultwarden</a>
         </div>
@@ -73,16 +72,6 @@ export function AccountDetails({ d, webVault, onClose, onAction, onCheckin, onVe
                   <span>{shortDate(a.lastChanged)} {shortTime(a.lastChanged)}</span>
                   <span className={s.muted}>Policy: {a.policy === "never" ? "never change" : `every ${a.policy} days`}</span>
                   <button type="button" className={s.btnOutline} style={{ height: 30, fontSize: 13, alignSelf: "flex-start" }} disabled={blocked} onClick={() => onAction({ kind: "change", account: a })}>Change</button>
-                </div>
-              </div>
-            </div>
-            <div className={s.card}>
-              <div className="text-base font-semibold">Last Verified</div>
-              <div className="flex items-center gap-4">
-                <Ring value={d.verified ? String(daysSince(d.verified.at)) : "–"} tone={d.verified ? "var(--pv-green)" : "var(--pv-field)"} />
-                <div className={`flex flex-col gap-1.5 text-[13px] ${s.body}`}>
-                  <span>{d.verified ? `Verified by ${d.verified.by ?? "—"} on ${shortDate(d.verified.at)}` : "Not verified yet. Log in once with the stored password, then press Verify."}</span>
-                  <button type="button" className={s.btnOutline} style={{ height: 30, fontSize: 13, alignSelf: "flex-start" }} onClick={onVerify}>Verify</button>
                 </div>
               </div>
             </div>

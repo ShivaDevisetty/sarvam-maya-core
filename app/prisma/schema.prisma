@@ -1091,7 +1091,7 @@ model VaultActivity {
   itemId    String? // Vaultwarden item id; null for vault-wide actions (unlock, lock, sync, failed attempts)
   userId    String
   user      User     @relation("VaultActivity", fields: [userId], references: [id], onDelete: Cascade)
-  action    String // unlock | lock | sync | show | copy | change | create | edit | verify | checkout | checkin | force-checkin | open-file | show-version | copy-version | failed-view-password | failed-master-password
+  action    String // unlock | lock | sync | show | copy | change | create | edit | checkout | checkin | force-checkin | open-file | show-version | copy-version | failed-view-password | failed-master-password
   reason    String?
   note      String?
   createdAt DateTime @default(now())
@@ -1111,11 +1111,9 @@ model VaultCheckout {
   @@map("vault_checkout")
 }
 
-// What Vaultwarden doesn't record: when an item was last verified, and who changed its password.
+// What Vaultwarden doesn't record: who changed an item's password, and when.
 model VaultMeta {
   itemId        String    @id
-  verifiedAt    DateTime?
-  verifiedBy    String?
   lastChangedBy String?
   lastChangedAt DateTime?
 

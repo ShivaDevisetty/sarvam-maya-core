@@ -137,7 +137,7 @@ pi-dashboard/
    * Every API route handler in `app/src/app/api/` must call `getServerSession(authOptions)` and check `isAdmin(role)`.
    * Scope queries with `dataOwnerOf(session.user.id)`. Two ADMIN accounts share one set of data: Administrator (`admin@dashboard.local`) and Admin_Backup (`backup_admin@dashboard.local`, whose `dataOwnerId` points at Administrator). Per-account things (profile, password, preferences, palette, reveal-password checks) use the signed-in account's own id.
    * Locked banking fields are AES-256-GCM encrypted with `FIELD_ENCRYPTION_KEY` (in `.env`); never print or regenerate that key.
-   * Password vault credentials live **strictly** in Vaultwarden; **never** create Prisma models for vault secrets (passwords, history, attachment contents). The vault_* tables hold only reasons, activity, check-outs, verified/changed-by and the view-password hash.
+   * Password vault credentials live **strictly** in Vaultwarden; **never** create Prisma models for vault secrets (passwords, history, attachment contents). The vault_* tables hold only reasons, activity, check-outs, changed-by and the view-password hash.
 
 3. **Shell & PowerShell Quirks on Windows**:
    * Wrap paths with parentheses in double quotes when running commands (e.g. `git add "app/src/app/(dashboard)/tasks/page.tsx"`).

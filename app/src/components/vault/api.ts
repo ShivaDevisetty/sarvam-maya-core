@@ -9,7 +9,6 @@ export type Collection = { id: string; name: string };
 export type Activity = { id: string; at: string; by: string; action: string; reason: string | null; note: string | null };
 export type Details = {
   account: Row;
-  verified: { at: string; by: string | null } | null;
   changedBy: string | null;
   lastAccess: { at: string; by: string; action: string } | null;
   activities: Activity[];

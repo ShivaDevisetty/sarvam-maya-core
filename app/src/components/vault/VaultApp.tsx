@@ -103,7 +103,6 @@ export function VaultApp() {
     if (force && !window.confirm(`Force check-in of ${row.name}? ${row.checkout?.by} has it checked out. This is logged and shown on the Dashboard.`)) return;
     run(() => vaultApi(`/accounts/${encodeURIComponent(row.id)}/checkin`, { body: { force } }), force ? "Checked in (forced)" : "Checked in");
   };
-  const verify = (id: string) => run(() => vaultApi(`/accounts/${encodeURIComponent(id)}/verify`, { body: {} }), "Marked as verified");
 
   const header = (
     <div className={`${s.topbar} flex flex-wrap items-center justify-between gap-3 px-6 py-3`}>
@@ -168,10 +167,7 @@ export function VaultApp() {
                     <span><span className={`${s.badge} ${r.risk ? s[r.risk.level] : s.unknown}`} title={r.risk?.reasons.join("\n")}>{r.risk?.level ?? "—"}</span></span>
                     <span className={`max-lg:hidden ${r.due ? `${s.orange} font-medium` : ""}`}>{shortDate(r.lastChanged)}{r.due ? " · due" : ""}</span>
                     <span className="relative flex justify-end" data-pv-menu>
-                      <span className={s.split}>
-                        {r.uri ? <a href={r.uri} target="_blank" rel="noopener noreferrer">Connect</a> : <a aria-disabled className="opacity-50">Connect</a>}
-                        <button type="button" aria-label={`More actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? null : r.id)}>▾</button>
-                      </span>
+                      <button type="button" className={s.btnOutline} style={{ height: 32, fontSize: 13 }} aria-haspopup="menu" aria-label={`Actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? null : r.id)}>Actions ▾</button>
                       {menu === r.id && (
                         <div className={s.menu} role="menu">
                           <RowMenu row={r} close={() => setMenu(null)} open={() => setView({ name: "details", id: r.id })} act={setAction} checkin={(f) => checkin(r, f)} />
@@ -195,7 +191,7 @@ export function VaultApp() {
                   ))}
                 </div>
                 {details?.account.id === view.id
-                  ? <AccountDetails d={details} webVault={status.webVault} onClose={() => setView({ name: "list" })} onAction={setAction} onCheckin={(f) => checkin(details.account, f)} onVerify={() => verify(view.id)} onEdit={() => setView({ name: "edit", id: view.id })} />
+                  ? <AccountDetails d={details} webVault={status.webVault} onClose={() => setView({ name: "list" })} onAction={setAction} onCheckin={(f) => checkin(details.account, f)} onEdit={() => setView({ name: "edit", id: view.id })} />
                   : <div className={`p-10 text-center ${s.muted}`}>Loading…</div>}
               </div>
             )}

@@ -2,7 +2,7 @@
 
 The dashboard's Password Vault is a CyberArk-style front end on **Vaultwarden**. Vaultwarden stores and encrypts every
 password, password history and attachment. The dashboard keeps only what Vaultwarden doesn't have: reasons, the
-activity log, check-outs, "last verified" and who changed a password.
+activity log, check-outs and who changed a password.
 
 ```
 Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serve (bw-admin :8087)
@@ -21,7 +21,7 @@ Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serv
 | View password | `vault_view_secrets`: Argon2id hash only |
 | Reasons and every action | `vault_activity` (never a password) |
 | Check-outs | `vault_checkout` |
-| Last verified, changed by | `vault_meta` |
+| Who changed a password, when | `vault_meta` |
 | Files › Documents › Vault shortcuts | `files` row with `providerPath = vault:<itemId>/<attachmentId>` + `vault_files`; no bytes on disk |
 
 Nothing secret is written to Postgres, to the dashboard logs or to disk. Risk scores are worked out in memory while
@@ -52,9 +52,9 @@ it open. After a dashboard restart any vault left unlocked is locked.
 
 - **Accounts View**: search (every word must match), filter by collection, Add account. Columns: Status (lock =
   checked out), Username, Address, Type, Collection, 2-step, Risk, Last changed (Vaultwarden's revision date, "· due"
-  when older than the policy). **Connect** opens the site; **▾** has Details, Show, Copy, Change password, Check-out /
+  when older than the policy). The address opens the site; **Actions ▾** has Details, Show, Copy, Change password, Check-out /
   Check-in.
-- **Details**: Overview (compliance ring, Last Verified with Verify, risk and reasons, last 5 activities, last access),
+- **Details**: Overview (compliance ring, risk and reasons, last 5 activities, last access),
   Details (all properties, the Vaultwarden item ID, backup codes), Activities (everything, with reasons), Versions
   (current + Vaultwarden's last 5, each with Show / Copy).
 - **Show** closes after 30 s. **Copy** clears the clipboard after 30 s (browsers allow this only while the page has

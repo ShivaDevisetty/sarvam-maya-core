@@ -7,7 +7,7 @@ import { computeRisk } from "@/lib/vault/session";
 type Params = { params: Promise<{ id: string }> };
 const ACCESS = ["show", "copy", "open-file", "show-version", "copy-version"];
 
-// GET /api/vault/accounts/:id -> the details panel: account, risk, check-out, verified/changed, activities and
+// GET /api/vault/accounts/:id -> the details panel: account, risk, check-out, who changed it, activities and
 // version dates. No password and no history value leaves here.
 export async function GET(_request: Request, { params }: Params) {
   const auth = await vaultUser();
@@ -28,7 +28,6 @@ export async function GET(_request: Request, { params }: Params) {
     const access = activities.find((a) => ACCESS.includes(a.action));
     return json({
       account: row,
-      verified: meta?.verifiedAt ? { at: meta.verifiedAt.toISOString(), by: names.get(meta.verifiedBy ?? "") ?? null } : null,
       changedBy: meta?.lastChangedBy ? names.get(meta.lastChangedBy) ?? null : null,
       lastAccess: access ? { at: access.createdAt.toISOString(), by: access.user.name, action: access.action } : null,
       activities: activities.map((a) => ({ id: a.id, at: a.createdAt.toISOString(), by: a.user.name, action: a.action, reason: a.reason, note: a.note })),
