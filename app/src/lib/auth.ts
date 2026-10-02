@@ -54,6 +54,13 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
+  events: {
+    // Signing out locks that admin's Password Vault (bw serve) too.
+    async signOut({ token }) {
+      const id = (token as { id?: string } | null)?.id;
+      if (id) await (await import("@/lib/vault/session")).lockVault(id, "signout");
+    },
+  },
 };
 
 // The app has exactly two accounts, both full admins (Administrator and Admin_Backup); there are no

@@ -1,0 +1,111 @@
+# Password Vault
+
+The dashboard's Password Vault is a CyberArk-style front end on **Vaultwarden**. Vaultwarden stores and encrypts every
+password, password history and attachment. The dashboard keeps only what Vaultwarden doesn't have: reasons, the
+activity log, check-outs, "last verified" and who changed a password.
+
+```
+Browser ──HTTPS──> Next.js /api/vault/*  ──127.0.0.1──>  bw serve (bw-admin :8087 / bw-backup :8088)
+                       │  admin? unlocked? reason?            │  Bitwarden CLI, one per admin
+                       │  view password? not checked out?     └──HTTPS (Caddy, vault.internal)──> Vaultwarden (Drive A)
+                       └── Postgres: vault_activity, vault_checkout, vault_meta, vault_view_secrets, vault_files
+```
+
+## What lives where
+
+| Data | Where |
+|---|---|
+| Passwords, last 5 old passwords, backup-code files | Vaultwarden only (encrypted with the master password) |
+| Type, 2-step on/off and types, change policy | Custom fields on the Vaultwarden item: `pd_type`, `pd_twofa_enabled`, `pd_twofa_types`, `pd_change_policy_days` |
+| Collection | Organization **Pi-Dashboard**, collections Personal, Finance, Brand, Dev, Home |
+| View password | `vault_view_secrets`: Argon2id hash only |
+| Reasons and every action | `vault_activity` (never a password) |
+| Check-outs | `vault_checkout` |
+| Last verified, changed by | `vault_meta` |
+| Files › Documents › Vault shortcuts | `files` row with `providerPath = vault:<itemId>/<attachmentId>` + `vault_files`; no bytes on disk |
+
+Nothing secret is written to Postgres, to the dashboard logs or to disk. Risk scores are worked out in memory while
+the vault is unlocked and only the levels are kept (until it locks).
+
+## Two passwords
+
+- **Master password**: the Vaultwarden one. Typed on the Vault lock screen, passed straight to `bw unlock`, never
+  stored. 5 wrong tries block it for 5 minutes.
+- **View password**: set in **Settings › Profile & Security › Password Vault**. Asked before every Show, Copy, Change,
+  old-version view and file open, after a reason is picked. 5 wrong tries block it for 5 minutes. Every failure is
+  logged.
+
+The vault locks after **10 minutes** without use (a scheduler task checks every minute), with the **Lock vault**
+button, and when you sign out of the dashboard. After a dashboard restart any vault left unlocked is locked.
+
+## Using it
+
+- **Accounts View**: search (every word must match), filter by collection, Add account. Columns: Status (lock =
+  checked out), Username, Address, Type, Collection, 2-step, Risk, Last changed (Vaultwarden's revision date, "· due"
+  when older than the policy). **Connect** opens the site; **▾** has Details, Show, Copy, Change password, Check-out /
+  Check-in.
+- **Details**: Overview (compliance ring, Last Verified with Verify, risk and reasons, last 5 activities, last access),
+  Details (all properties, the Vaultwarden item ID, backup codes), Activities (everything, with reasons), Versions
+  (current + Vaultwarden's last 5, each with Show / Copy).
+- **Show** closes after 30 s. **Copy** clears the clipboard after 30 s (browsers allow this only while the page has
+  focus). **Open** streams the file once from Vaultwarden into the page; it is never saved.
+- **Change password**: 3 suggestions from `bw generate` (2 random, 16 characters; 1 passphrase, 3 words), a 4-bar
+  meter, and High-risk passwords (weak, or used on any account or in any history) are refused. The old password goes
+  into Vaultwarden's history. Remember to change it on the site too.
+- **Risk**: password score +1 at 8, 12 and 16 characters, +1 for 3+ character types, −2 common word, −1 repeats or
+  sequences, −2 reused; 0–1 High, 2 Medium, 3–4 Low. Account: High = weak or reused; Medium = 2-step off, fair
+  password or change overdue; otherwise Low. (`app/src/lib/vault/risk.ts`, checked by `npm run check:vault`.)
+- **Check-out** (dashboard only): while one admin has an account checked out, the other can't Show, Copy, Change, Edit
+  or open its file from the dashboard. They can **Force check-in**; that is logged and shown on the Dashboard info
+  bar for 24 hours. Vaultwarden's own apps and the web vault don't know about check-outs.
+
+## Setup (once per machine)
+
+1. **Admin token.** Make a hash and put it in the root `.env` in single quotes:
+   `docker run --rm -it vaultwarden/server:1.37.3 /vaultwarden hash` → `VW_ADMIN_TOKEN='$argon2id$...'`.
+   Keep the plain token in your password manager. It is needed only for the bootstrap.
+2. **Data folder.** `VW_DATA_HOST` (Drive A on the Pi). Start the stack: `docker compose up -d --build`.
+3. **Caddy's local CA.** The Bitwarden CLI only talks HTTPS, so the bw containers reach Vaultwarden as
+   `https://vault.internal` through Caddy and must trust Caddy's local root certificate (public part only):
+   `docker cp dashboard-caddy:/data/caddy/pki/authorities/local/root.crt docker/bw-cli/caddy-root.crt`
+   then `docker compose up -d --force-recreate bw-admin bw-backup`. The file is git-ignored.
+4. **Accounts and organization.** In the app container, with the passwords in the environment for this run only:
+   `docker exec -it -e VW_ADMIN_TOKEN_PLAIN=... -e ADMIN_MP=... -e BACKUP_MP=... dashboard-app node scripts/vault-bootstrap.mjs accounts`
+5. **One-time CLI login**, one per admin (`bw serve` waits until this is done):
+   `docker exec -it dashboard-bw-admin bw login admin@dashboard.local`
+   `docker exec -it dashboard-bw-backup bw login backup_admin@dashboard.local`
+   then `docker restart dashboard-bw-admin dashboard-bw-backup`.
+6. **Collections and Admin_Backup's membership:** run step `org` the same way as step 4. Step `samples` adds 6 sample
+   accounts (dev only).
+7. Each admin sets a **view password** in Settings › Profile & Security.
+
+## Operations
+
+- **The bw containers share the app container's network** (`network_mode: service:app`), so `bw serve` is reachable
+  only on the app's 127.0.0.1. When the app container is **recreated** (`docker compose up` after a change), restart
+  them too: `docker restart dashboard-bw-admin dashboard-bw-backup`. Until then the Vault shows "Vaultwarden offline".
+- **Attachments**: Vaultwarden links attachments on its public `DOMAIN` (`VW_DOMAIN`). For a `localhost` domain the bw
+  image forwards that port to Caddy inside the app's namespace (`docker/bw-cli/forward.mjs`). With a real host name
+  (on the Pi) it must resolve from inside Docker and use a certificate the bw containers trust.
+- **Harmless log noise**: with Vaultwarden 1.37.3 the CLI logs a 404 "key id backfill" error on login, and
+  "decryption operation failed" lines while locked. Neither affects the vault.
+- **Check the API end to end** (sample data only; it changes the Gmail sample's password):
+  `VAULT_MASTER=... VAULT_VIEW=... npm run check:vault-api` in `app/` (signs in with `AUDIT_EMAIL` / `AUDIT_PASSWORD`).
+- **Backups**: Vaultwarden's SQLite database, attachments, `rsa_key*` and `config.json` go to Drive B with the Data &
+  Storage backup (see DATA_STORAGE.md), together with the vault tables above.
+
+## Emergency Access
+
+If the master password is lost, the vault can't be decrypted: nobody, including the dashboard, can recover it. Set up
+Vaultwarden's **Emergency Access** between the two admins in the web vault (Settings › Emergency access: invite the
+other admin as a trusted contact with **Takeover** or **View** access and a wait time, e.g. 2 days). The other admin
+can request access, and it is granted automatically after the wait unless you reject it. Both accounts are also owners
+or members of the Pi-Dashboard organization, so either admin can see every shared account while their own master
+password works.
+
+## Limits
+
+- Check-outs, reasons and the view password apply only in the dashboard. Anyone with a master password can use the
+  Vaultwarden web vault or apps directly; those show up in Vaultwarden's own event log, not here.
+- Vaultwarden keeps 5 old passwords per item; older ones are dropped by Vaultwarden.
+- The backup-codes file can be added when an account is created. To add or replace one later, use the web vault.

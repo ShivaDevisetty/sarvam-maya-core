@@ -32,6 +32,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const file = await prisma.fileRecord.findFirst({ where: { id, userId } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
+  if (file.providerPath.startsWith("vault:")) return NextResponse.json({ error: "Vault files can't be copied" }, { status: 409 });
 
   const root = path.resolve(storageRoot);
   const source = path.resolve(root, file.providerPath);

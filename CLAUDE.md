@@ -11,7 +11,7 @@ The Pi is the final home for this app. It isn't ready yet, so development happen
 - **Memory budget:** about 1.7 GB on the Pi (OS ~0.7, app in production ~1; estimate) out of 8 GB, so there is real headroom. Still say what a new always-on service or model would cost in RAM.
 - **Shared Pi:** other projects will run on the same Pi, so keep this project's footprint small and never rely on a fixed host port. Publish ports through `.env` variables with defaults, keep unique container/volume names, and never bind a database to all interfaces.
 - **ARM64:** new Docker images and npm packages with native code must have linux/arm64 builds. Check (`docker manifest inspect`) before adding.
-- **No laptop assumptions:** no hard-coded `localhost` URLs, Windows paths, or ports published to the whole network. Config goes through `.env`. Known exception: the Vault page's URL is a placeholder until the user points it at the other machine that will hold the vault.
+- **No laptop assumptions:** no hard-coded `localhost` URLs, Windows paths, or ports published to the whole network. Config goes through `.env`. The Vaultwarden address is `VW_DOMAIN` in `.env`.
 - **Keep it in sync:** any change to services, env vars, ports, volumes, or data locations must also be reflected in `docs/raspberry-pi.md` (the migration checklist) in the same task.
 - **State outside git** (Postgres data, `storage/` files, the Vaultwarden vault, `.env`) does not move with `git clone`; the checklist tracks how each one migrates.
 - Don't build Pi deployment config early unless asked. The checklist records it as pending.
@@ -71,9 +71,9 @@ Adapted from gstack: Think → Plan → Build → Review → Test → Ship. Scal
 ## Project Rules
 
 **Security (non-negotiable)**
-- API routes must call `getServerSession(authOptions)` and enforce `canAccessModule` (from `app/src/lib/auth.ts`) before any DB access.
-- Scope user-owned records to the data owner: `dataOwnerOf(session user id)` from `lib/auth.ts` (Admin_Backup shares Administrator's data). Access checks (`canAccessModule`) and per-account things (profile, password, preferences, reveal password checks) use the signed-in account's own ID.
-- Vault data lives only in Vaultwarden. Never add it to Prisma models.
+- API routes must call `getServerSession(authOptions)` and check `isAdmin(role)` (from `app/src/lib/auth.ts`) before any DB access.
+- Scope user-owned records to the data owner: `dataOwnerOf(session user id)` from `lib/auth.ts` (Admin_Backup shares Administrator's data). Access checks (`isAdmin`) and per-account things (profile, password, preferences, reveal password checks) use the signed-in account's own ID.
+- Vault data lives only in Vaultwarden. Never add it to Prisma models. The dashboard reaches it only through `bw serve` on loopback (`lib/vault/bw.ts`), and every secret route goes through `secretGate` in `lib/vault/guard.ts` (see VAULT.md).
 - Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, or `storage/` data.
 
 **Structure**

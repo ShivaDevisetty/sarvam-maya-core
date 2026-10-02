@@ -86,6 +86,9 @@ model User {
   notificationPrefs NotificationPreference[]
   activityLogs      ActivityLog[]
   auditLogs         AuditLog[]               @relation("AuditActor")
+  vaultViewSecret   VaultViewSecret?         @relation("VaultViewSecret")
+  vaultActivity     VaultActivity[]          @relation("VaultActivity")
+  vaultCheckouts    VaultCheckout[]          @relation("VaultCheckout")
 
   fitnessEntries     FitnessEntry[]
   calendarEvents     CalendarEvent[]
@@ -1056,3 +1059,70 @@ model FxRate {
 // Note: Vault itself is NOT modeled here - Vaultwarden (its own service +
 // database) owns password data entirely. Nothing password-related touches
 // this schema or this Postgres database.
+
+// =========================================================
+// Password Vault (Vaultwarden is the password store; these tables hold only what Vaultwarden has no place for).
+// Never store passwords, password history or attachment contents here. Items are referenced by Vaultwarden id.
+// =========================================================
+
+// The per-admin "view password" (Argon2id hash) asked before any Show / Copy / Change / file open, plus the
+// failed-attempt counters for it and for the Vaultwarden master password (5 tries, then 5 minutes blocked).
+model VaultViewSecret {
+  userId               String    @id
+  user                 User      @relation("VaultViewSecret", fields: [userId], references: [id], onDelete: Cascade)
+  viewPwHash           String?
+  failedAttempts       Int       @default(0)
+  lockedUntil          DateTime?
+  masterFailedAttempts Int       @default(0)
+  masterLockedUntil    DateTime?
+  updatedAt            DateTime  @updatedAt
+
+  @@map("vault_view_secrets")
+}
+
+// Every vault action with its reason (Vaultwarden's own log only says an item was opened).
+model VaultActivity {
+  id        String   @id @default(cuid())
+  itemId    String? // Vaultwarden item id; null for vault-wide actions (unlock, lock, sync, failed attempts)
+  userId    String
+  user      User     @relation("VaultActivity", fields: [userId], references: [id], onDelete: Cascade)
+  action    String // unlock | lock | sync | show | copy | change | create | edit | verify | checkout | checkin | force-checkin | open-file | show-version | copy-version | failed-view-password | failed-master-password
+  reason    String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([itemId, createdAt])
+  @@index([createdAt])
+  @@map("vault_activity")
+}
+
+// Check-out: one admin's exclusive use of an item, enforced by the dashboard only (not in the Bitwarden apps).
+model VaultCheckout {
+  itemId       String   @id
+  userId       String
+  user         User     @relation("VaultCheckout", fields: [userId], references: [id], onDelete: Cascade)
+  checkedOutAt DateTime @default(now())
+
+  @@map("vault_checkout")
+}
+
+// What Vaultwarden doesn't record: when an item was last verified, and who changed its password.
+model VaultMeta {
+  itemId        String    @id
+  verifiedAt    DateTime?
+  verifiedBy    String?
+  lastChangedBy String?
+  lastChangedAt DateTime?
+
+  @@map("vault_meta")
+}
+
+// Locked shortcuts in Files > Documents > Vault for backup-code attachments.
+model VaultFile {
+  shortcutFileId String @id // FileRecord id of the shortcut
+  itemId         String
+  attachmentId   String
+
+  @@index([itemId])
+  @@map("vault_files")
+}

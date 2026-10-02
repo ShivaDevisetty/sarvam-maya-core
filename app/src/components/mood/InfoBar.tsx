@@ -25,6 +25,7 @@ export function InfoBar() {
   const [reminders, setReminders] = useState<RemindersInfo | null | undefined>(undefined);
   const [savings, setSavings] = useState<SavingsInfo | null | undefined>(undefined);
   const [netIn, setNetIn] = useState<"INR" | "USD">("INR");
+  const [vaultNotices, setVaultNotices] = useState<{ id: string; by: string; byMe: boolean; note: string | null }[]>([]);
   const fx = useFx();
   useEffect(() => { try { if (localStorage.getItem(NET_IN_KEY) === "USD") setNetIn("USD"); } catch { /* default INR */ } }, []);
   const flipNetIn = () => setNetIn((current) => { const next = current === "INR" ? "USD" : "INR"; try { localStorage.setItem(NET_IN_KEY, next); } catch { /* not saved */ } return next; });
@@ -33,6 +34,8 @@ export function InfoBar() {
     const id = window.setInterval(() => setNow(new Date()), 10_000);
     loadReminders().then(setReminders);
     loadSavings().then(setSavings);
+    // Password Vault: forced check-ins in the last 24 hours (the other admin took over an account you had checked out).
+    fetch("/api/vault/notices").then((r) => (r.ok ? r.json() : null)).then((d) => setVaultNotices(d?.notices ?? [])).catch(() => undefined);
     return () => window.clearInterval(id);
   }, []);
 
@@ -64,10 +67,15 @@ export function InfoBar() {
   }
 
   return (
-    <div role="region" aria-label="Today at a glance"
-      className="pointer-events-auto grid overflow-hidden rounded-2xl liquid-glass max-sm:!grid-cols-2"
-      style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
-      {sections}
+    <div role="region" aria-label="Today at a glance" className="pointer-events-auto overflow-hidden rounded-2xl liquid-glass">
+      <div className="grid max-sm:!grid-cols-2" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+        {sections}
+      </div>
+      {vaultNotices.map((n) => (
+        <a key={n.id} href="/vault" className="block border-t border-line px-3 py-2 text-xs text-danger sm:px-[18px]">
+          Password Vault: {n.byMe ? "you" : n.by} forced a check-in{n.note ? ` of ${n.note}` : ""}.
+        </a>
+      ))}
     </div>
   );
 }

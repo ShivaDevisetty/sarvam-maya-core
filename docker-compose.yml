@@ -50,6 +50,7 @@ services:
       DRIVE_B_PATH: /drives/b
       HOST_STATS_PATH: /host-stats
       VW_DATA_PATH: /vw-data
+      VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}  # the web vault address, for the Vault page's links
       BW_SERVE_ADMIN: http://127.0.0.1:8087    # Administrator's bw serve (same network namespace)
       BW_SERVE_BACKUP: http://127.0.0.1:8088   # Admin_Backup's bw serve
     volumes:
@@ -99,6 +100,7 @@ services:
     environment:
       BW_PORT: "8087"
       BW_SERVER: https://vault.internal
+      VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}
       BITWARDENCLI_APPDATA_DIR: /bw
       NODE_EXTRA_CA_CERTS: /caddy-root.crt
     volumes:
@@ -114,6 +116,7 @@ services:
     environment:
       BW_PORT: "8088"
       BW_SERVER: https://vault.internal
+      VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}
       BITWARDENCLI_APPDATA_DIR: /bw
       NODE_EXTRA_CA_CERTS: /caddy-root.crt
     volumes:

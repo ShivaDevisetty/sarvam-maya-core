@@ -124,16 +124,18 @@ pi-dashboard/
 
 **Two admins, no other roles (2026-10-02).** `Role` has only ADMIN; the per-module permission model (`module_permissions`, `ModuleAccess`, nav `permissionKey`/`adminOnly`) is gone. Every route checks `isAdmin(role)` (`lib/auth.ts`); Admin_Backup still works on Administrator's data via `dataOwnerOf`. `lib/audit.ts`: `audit(actorId, area, action, target, details)` writes `audit_logs` (who did it; null = scheduler) and `leavesAnAdmin()` guards anything that could remove the last admin. `lib/jobs.ts`: background jobs (`jobs` table, one lane at a time, progress, pause when a drive is unplugged); `lib/scheduler.ts` + `src/instrumentation.ts` start timed tasks; handlers register in `lib/storage/register.ts`. `lib/drives.ts`: boot / Drive A / Drive B, connected only when `.pi-dashboard-drive` exists, warning 85 %, critical 95 %, SMART from `/host-stats/smart-<id>.json` written by a host timer. Dev stand-ins: `./drives/a`, `./drives/b` (git-ignored). The app image has restic, rclone, sqlite and pg_dump.
 
+**Password Vault (2026-10-02, VAULT.md).** CyberArk-style UI (`/vault`, `components/vault/*`, own `vault.module.css` palette: white, blue #1C4F9C, IBM Plex) on Vaultwarden 1.37.3 (data on Drive A). The app never touches Vaultwarden's database: `lib/vault/bw.ts` calls `bw serve` (Bitwarden CLI), one container per admin (`bw-admin` :8087 for Administrator, `bw-backup` :8088 for Admin_Backup) sharing the app's network namespace, so loopback only. Routes `api/vault/*` go through `lib/vault/guard.ts`: `vaultUser()` (admin + unlocked + not idle 10 min) and `secretGate()` (reason, not checked out by the other admin, then the Argon2id view password) before any secret. Postgres holds only `vault_activity`, `vault_checkout`, `vault_meta`, `vault_view_secrets`, `vault_files` (Files › Documents › Vault shortcuts, `providerPath` `vault:<item>/<attachment>`, 409 from `/api/files/<id>`). Type / 2-step / policy are item custom fields `pd_*` (`lib/vault/model.ts`). Risk (`lib/vault/risk.ts`, `npm run check:vault`) is computed in memory on unlock/sync/change (`lib/vault/session.ts`) and kept as levels only. Idle lock = scheduler task in `lib/storage/register.ts`; sign-out locks via NextAuth `events.signOut`. End-to-end API check: `npm run check:vault-api`. After the app container is recreated, restart `dashboard-bw-admin` and `dashboard-bw-backup`.
+
 1. **Hardware & Resource Limits**:
    * Total RAM allocated on Pi 5 is 8 GB; budget ~1.7 GB total for OS + app stack.
    * Prefer lightweight CSS/SVG animations over heavy canvas or WebGL libraries.
    * Blur and glass effects must run smoothly on low-power client devices.
 
 2. **Security & Data Ownership**:
-   * Every API route handler in `app/src/app/api/` must call `getServerSession(authOptions)` and `canAccessModule(...)`.
+   * Every API route handler in `app/src/app/api/` must call `getServerSession(authOptions)` and check `isAdmin(role)`.
    * Scope queries with `dataOwnerOf(session.user.id)`. Two ADMIN accounts share one set of data: Administrator (`admin@dashboard.local`) and Admin_Backup (`backup_admin@dashboard.local`, whose `dataOwnerId` points at Administrator). Per-account things (profile, password, preferences, palette, reveal-password checks) use the signed-in account's own id.
    * Locked banking fields are AES-256-GCM encrypted with `FIELD_ENCRYPTION_KEY` (in `.env`); never print or regenerate that key.
-   * Password vault credentials live **strictly** in Vaultwarden; **never** create Prisma models for vault secrets.
+   * Password vault credentials live **strictly** in Vaultwarden; **never** create Prisma models for vault secrets (passwords, history, attachment contents). The vault_* tables hold only reasons, activity, check-outs, verified/changed-by and the view-password hash.
 
 3. **Shell & PowerShell Quirks on Windows**:
    * Wrap paths with parentheses in double quotes when running commands (e.g. `git add "app/src/app/(dashboard)/tasks/page.tsx"`).

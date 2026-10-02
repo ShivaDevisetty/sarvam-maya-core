@@ -23,7 +23,8 @@ export async function GET(request: Request) {
 
   const category = new URL(request.url).searchParams.get("category");
   const files = await prisma.fileRecord.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
-  const shaped = files.map((file) => ({ ...file, category: kindOf(file.fileName, file.mimeType) }));
+  // Vault shortcuts always sit on the Documents shelf, whatever the attachment type.
+  const shaped = files.map((file) => ({ ...file, category: file.providerPath.startsWith("vault:") ? ("DOCUMENT" as const) : kindOf(file.fileName, file.mimeType) }));
   return NextResponse.json(category ? shaped.filter((file) => file.category === category) : shaped);
 }
 

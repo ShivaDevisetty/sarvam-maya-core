@@ -18,6 +18,8 @@
     "check:scan": "ts-node -P scripts/tsconfig.node.json src/lib/scan.check.ts",
     "check:photoframe": "ts-node -P scripts/tsconfig.node.json src/lib/photoFrame.check.ts",
     "check:buddy": "ts-node -P scripts/tsconfig.node.json src/lib/buddyOutfits.check.ts",
+    "check:vault": "ts-node -P scripts/tsconfig.node.json src/lib/vault/risk.check.ts",
+    "check:vault-api": "node scripts/vault-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
     "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../.git/hooks/pre-push')\"",
     "demo": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"esModuleInterop\":true}' prisma/demoData.ts"

@@ -3,6 +3,6 @@
 # the dashboard can reach it: once unlocked, bw serve hands out secrets without authentication.
 FROM node:20-alpine
 RUN npm install -g @bitwarden/cli@2026.9.1 && npm cache clean --force
-COPY entrypoint.sh /entrypoint.sh
+COPY entrypoint.sh forward.mjs /
 RUN chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]

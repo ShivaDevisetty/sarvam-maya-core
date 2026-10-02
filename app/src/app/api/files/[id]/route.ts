@@ -7,6 +7,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
+import { isVaultShortcut } from "@/lib/vault/files";
 
 export const runtime = "nodejs";
 
@@ -80,6 +81,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
+  // A Vault shortcut has no bytes here: the file is opened from the vault, with a reason and the view password.
+  if (isVaultShortcut(file.providerPath)) return NextResponse.json({ error: "This file is locked in the Password Vault", vault: true }, { status: 409 });
   const absolute = resolvePath(file.providerPath);
   if (!absolute) return NextResponse.json({ error: "Invalid file path" }, { status: 400 });
   const info = await stat(absolute).catch(() => null);
@@ -135,8 +138,12 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
 
-  const absolute = resolvePath(file.providerPath);
-  if (absolute) await unlink(absolute).catch(() => undefined);
+  // Deleting a Vault shortcut removes only the shortcut; the attachment stays in Vaultwarden.
+  if (isVaultShortcut(file.providerPath)) await prisma.vaultFile.deleteMany({ where: { shortcutFileId: id } });
+  else {
+    const absolute = resolvePath(file.providerPath);
+    if (absolute) await unlink(absolute).catch(() => undefined);
+  }
   await prisma.fileRecord.delete({ where: { id } });
   return new NextResponse(null, { status: 204 });
 }
