@@ -1,6 +1,5 @@
 import { createReadStream } from "fs";
-import { open, stat, unlink } from "fs/promises";
-import path from "path";
+import { open, stat } from "fs/promises";
 import { Readable } from "stream";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -8,10 +7,10 @@ import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { isVaultShortcut } from "@/lib/vault/files";
+import { DriveOffline, localPathOf, remoteStream, removeBytes } from "@/lib/storage/backends";
 
 export const runtime = "nodejs";
 
-const storageRoot = process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_PATH || "/data/files";
 
 async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
@@ -21,11 +20,6 @@ async function getUser(needsWrite = false) {
   return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
-function resolvePath(providerPath: string) {
-  const root = path.resolve(storageRoot);
-  const absolute = path.resolve(root, providerPath);
-  return absolute.startsWith(root + path.sep) ? absolute : null;
-}
 
 // What may be shown inside the browser (?inline=1). Everything else is always a download. Text documents are sent as
 // text/plain, never as HTML, and every inline response except PDF is sandboxed, so an uploaded file can't run script.
@@ -83,12 +77,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
   // A Vault shortcut has no bytes here: the file is opened from the vault, with a reason and the view password.
   if (isVaultShortcut(file.providerPath)) return NextResponse.json({ error: "This file is locked in the Password Vault", vault: true }, { status: 409 });
-  const absolute = resolvePath(file.providerPath);
+  const search = new URL(request.url).searchParams;
+  // Files on a cloud backend stream through rclone (whole file; no seeking or ZIP listing).
+  const backend = file.backendId ? await prisma.storageBackend.findUnique({ where: { id: file.backendId } }) : null;
+  if (backend && backend.kind !== "local") {
+    if (search.get("list") === "1") return NextResponse.json({ entries: null, reason: "This archive is stored in the cloud. Save it to open it." });
+    const inlineRemote = search.get("inline") === "1" ? inlineType(file.fileName, file.mimeType) : null;
+    return new Response(await remoteStream(backend, file.providerPath), { headers: {
+      "Content-Type": inlineRemote ?? file.mimeType, "Content-Disposition": `${inlineRemote ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+      "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300",
+      ...(inlineRemote && inlineRemote !== "application/pdf" ? { "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'" } : {}),
+    } });
+  }
+  let absolute: string | null;
+  try { absolute = localPathOf(file.providerPath, backend); }
+  catch (e) { if (e instanceof DriveOffline) return NextResponse.json({ error: e.message }, { status: 503 }); throw e; }
   if (!absolute) return NextResponse.json({ error: "Invalid file path" }, { status: 400 });
   const info = await stat(absolute).catch(() => null);
   if (!info) return NextResponse.json({ error: "The file is missing from storage" }, { status: 404 });
 
-  const search = new URL(request.url).searchParams;
   if (search.get("list") === "1") {
     if (!/\.zip$/i.test(file.fileName)) return NextResponse.json({ entries: null, reason: "Only .zip archives can be listed. Save the file to open it." });
     const entries = await zipEntries(absolute, info.size).catch(() => null);
@@ -140,10 +147,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
   // Deleting a Vault shortcut removes only the shortcut; the attachment stays in Vaultwarden.
   if (isVaultShortcut(file.providerPath)) await prisma.vaultFile.deleteMany({ where: { shortcutFileId: id } });
-  else {
-    const absolute = resolvePath(file.providerPath);
-    if (absolute) await unlink(absolute).catch(() => undefined);
-  }
+  else await removeBytes(file.backendId ? await prisma.storageBackend.findUnique({ where: { id: file.backendId } }) : null, file.providerPath);
   await prisma.fileRecord.delete({ where: { id } });
   return new NextResponse(null, { status: 204 });
 }

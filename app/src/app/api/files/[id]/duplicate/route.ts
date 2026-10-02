@@ -1,15 +1,13 @@
 import { randomUUID } from "crypto";
-import { copyFile } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { kindOf } from "@/lib/fileKinds";
+import { putBytes, readBytes } from "@/lib/storage/backends";
 
 export const runtime = "nodejs";
-
-const storageRoot = process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_PATH || "/data/files";
 
 // "report.pdf" -> "report - Copy.pdf", then "report - Copy (2).pdf" ... like Windows Explorer.
 function copyName(fileName: string, taken: Set<string>) {
@@ -34,15 +32,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
   if (file.providerPath.startsWith("vault:")) return NextResponse.json({ error: "Vault files can't be copied" }, { status: 409 });
 
-  const root = path.resolve(storageRoot);
-  const source = path.resolve(root, file.providerPath);
-  if (!source.startsWith(root + path.sep)) return NextResponse.json({ error: "Invalid file path" }, { status: 400 });
-
   const taken = new Set((await prisma.fileRecord.findMany({ where: { userId }, select: { fileName: true } })).map((f) => f.fileName.toLowerCase()));
   const fileName = copyName(file.fileName, taken);
   const relativePath = path.join(userId, `${randomUUID()}-${fileName.replace(/[^a-zA-Z0-9._ -]/g, "_")}`);
-  try { await copyFile(source, path.join(root, relativePath)); } catch { return NextResponse.json({ error: "The original file is missing from storage" }, { status: 404 }); }
+  // The copy goes on the same backend as the original.
+  const backend = file.backendId ? await prisma.storageBackend.findUnique({ where: { id: file.backendId } }) : null;
+  try { await putBytes(backend, relativePath, await readBytes(backend, file.providerPath)); }
+  catch (e) { return NextResponse.json({ error: e instanceof Error && /disconnected/.test(e.message) ? e.message : "The original file is missing from storage" }, { status: 404 }); }
 
-  const record = await prisma.fileRecord.create({ data: { userId, fileName, category: file.category, providerPath: relativePath, sizeBytes: file.sizeBytes, mimeType: file.mimeType, hidden: file.hidden, folder: file.folder } });
+  const record = await prisma.fileRecord.create({ data: { userId, fileName, category: file.category, providerPath: relativePath, backendId: file.backendId, sizeBytes: file.sizeBytes, mimeType: file.mimeType, hidden: file.hidden, folder: file.folder } });
   return NextResponse.json({ ...record, category: kindOf(record.fileName, record.mimeType) }, { status: 201 });
 }
