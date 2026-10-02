@@ -12,7 +12,9 @@ assert.equal(leavesAnAdmin(2, 2), false, "both admins can't be removed at once")
 // Backups always go to the other drive.
 assert.equal(backupTargetFor("a"), "b");
 assert.equal(backupTargetFor("b"), "a");
-assert.equal(backupTargetFor("boot"), "b");
+assert.equal(backupTargetFor("boot", true), "b", "boot data to the 2 TB drive when it's there");
+assert.equal(backupTargetFor("boot", false), "a", "...else to Drive A, never the boot disk itself");
+assert.equal(backupTargetFor("a", false), "b", "Drive A data only ever goes to B (paused while B is unplugged)");
 
 // Usage badges at 85 % and 95 %.
 assert.equal(levelFor(84.9), "ok");

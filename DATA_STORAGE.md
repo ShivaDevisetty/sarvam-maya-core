@@ -5,6 +5,26 @@ everything here, and every change is written to the audit log (who, what, when),
 
 ## The disks
 
+**This Pi (shiva-raspberrypi5), today:** NVMe SSD as the boot disk (234 GB), and one Seagate HDD (916 GB) at
+`/mnt/storage`, which is **Drive A**. Drive B (2 TB) isn't connected yet. With one HDD, keep the live data on the
+NVMe and use the HDD for backups:
+
+```sh
+# .env on the Pi
+DRIVE_A_HOST=/mnt/storage
+VW_DATA_HOST=/home/shiva/pi-dashboard/data/vw-data      # Vaultwarden on the NVMe
+LOCAL_STORAGE_PATH=/home/shiva/pi-dashboard/data/files  # Files on the NVMe
+VW_DATA_DRIVE=boot
+DB_DRIVE=boot
+FILES_DRIVE=boot
+# DRIVE_B_HOST: leave unset until the 2 TB drive is plugged in and marked
+```
+
+`sudo touch /mnt/storage/.pi-dashboard-drive` marks the HDD as Drive A. Everything is then backed up NVMe → Drive A.
+When Drive B is added (marked, `DRIVE_B_HOST` set), boot-disk backups move to Drive B automatically; the old
+backups on Drive A stay restorable from the history. In the host timer's service file set `DRIVE_A=/mnt/storage`.
+
+
 | Disk | What it is | Notes |
 |---|---|---|
 | Boot disk | The Pi's SD card or NVMe | Postgres and the files folder live here by default |
@@ -75,7 +95,7 @@ tile. **Generate missing thumbnails** does them all in the background.
 | Files | The local files folder (thumbnail cache excluded) | Boot (`FILES_DRIVE`) | Drive B |
 | Files on a drive backend | `pi-dashboard/files` on that drive | A or B | the other one |
 
-The rule is always **the other drive**: A → B, B → A, boot → B. Files on Google Drive or Mega are already off the Pi
+The rule is always **another drive**: A → B, B → A, boot → B (or → A while Drive B isn't plugged in). Files on Google Drive or Mega are already off the Pi
 and are not copied again.
 
 Each target holds a **restic** repository in `pi-dashboard-backups/restic`: encrypted, and deduplicated (each

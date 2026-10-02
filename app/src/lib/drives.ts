@@ -51,5 +51,7 @@ export async function driveStatus(id: DriveId): Promise<DriveStatus> {
 
 export const allDrives = () => Promise.all(DRIVES.map((d) => driveStatus(d.id)));
 
-// Backups always go to the other drive: A -> B, B -> A (boot data goes to B, the larger one).
-export const backupTargetFor = (source: DriveId): DriveId => (source === "b" ? "a" : "b");
+// Backups always go to another drive: A -> B, B -> A. Boot-disk data goes to B (the larger one), or to A while B
+// isn't plugged in (e.g. a Pi with one HDD: live data on the NVMe, backups on the HDD).
+export const backupTargetFor = (source: DriveId, bConnected = isConnected("b")): DriveId =>
+  source === "b" ? "a" : source === "a" ? "b" : bConnected ? "b" : "a";
