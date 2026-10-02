@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { kindOf } from "@/lib/fileKinds";
 import { MAX_UPLOAD_BYTES, saveUpload } from "@/lib/fileStore";
@@ -10,8 +10,8 @@ export const runtime = "nodejs";
 
 async function getOwner() {
   const session = await getServerSession(authOptions);
-  const user = session?.user as { id: string; role: "ADMIN" | "USER" } | undefined;
-  if (!user || !(await canAccessModule(user.id, user.role, "IDENTITY", true))) return null;
+  const user = session?.user as { id: string; role: "ADMIN" } | undefined;
+  if (!user || !(isAdmin(user.role))) return null;
   return dataOwnerOf(user.id);
 }
 

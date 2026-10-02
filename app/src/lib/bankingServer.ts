@@ -2,7 +2,7 @@ import { unlink } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
 import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
@@ -16,7 +16,7 @@ export async function getBankingUser(needsWrite = false) {
   const userId = (session.user as any).id as string;
   const role = (session.user as any).role;
 
-  const allowed = await canAccessModule(userId, role, "BANKING", needsWrite);
+  const allowed = isAdmin(role);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { userId: await dataOwnerOf(userId), actorId: userId }; // actorId: the signed-in account (password checks)
 }

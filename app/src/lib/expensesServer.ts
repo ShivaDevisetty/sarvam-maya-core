@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { autoColor, autoIcon } from "@/lib/expenseIcons";
 import { money, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 
-// Expenses & Spending uses the existing FINANCE module key (the Money > Expenses & Spending nav item's
-// permissionKey), rather than adding a new ModuleName enum value.
+// Expenses & Spending: any signed-in admin (both accounts). Activity is logged under the FINANCE module name.
 export async function getExpensesUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const userId = (session.user as any).id as string;
-  const role = (session.user as any).role as "ADMIN" | "USER";
-  const allowed = await canAccessModule(userId, role, "FINANCE", needsWrite);
+  const role = (session.user as any).role as "ADMIN";
+  const allowed = isAdmin(role);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { userId: await dataOwnerOf(userId) };
 }

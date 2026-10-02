@@ -45,11 +45,20 @@ services:
       NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-pi-dashboard-personal}
       VAULTWARDEN_URL: http://vaultwarden:80
       STORAGE_LOCAL_PATH: /data/files
+      # Disks (see app/src/lib/drives.ts). On the Pi, DRIVE_A_HOST / DRIVE_B_HOST are the drives' mount points.
+      DRIVE_A_PATH: /drives/a
+      DRIVE_B_PATH: /drives/b
+      HOST_STATS_PATH: /host-stats
+      VW_DATA_PATH: /vw-data
     volumes:
       - ./app:/app
       - app_node_modules:/app/node_modules
       - app_next:/app/.next
       - ${LOCAL_STORAGE_PATH:-./storage}:/data/files
+      - ${DRIVE_A_HOST:-./drives/a}:/drives/a
+      - ${DRIVE_B_HOST:-./drives/b}:/drives/b
+      - ${HOST_STATS:-./drives/host-stats}:/host-stats:ro      # SMART, temperatures, boot device: written by a timer on the Pi
+      - ${VW_DATA_HOST:-./drives/a/vw-data}:/vw-data:ro        # Vaultwarden's data, read-only, for the safe SQLite backup
     command: ["sh", "-c", "if [ \"$$APP_MODE\" = \"production\" ]; then npm run build && npm run start; else npm run dev; fi"]
     ports:
       - "${APP_HOST_PORT:-3000}:3000"

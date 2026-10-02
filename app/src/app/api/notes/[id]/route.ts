@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -9,7 +9,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const actorId = (session.user as any).id;
   const role = (session.user as any).role;
-  const allowed = await canAccessModule(actorId, role, "NOTES", true);
+  const allowed = isAdmin(role);
   if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
 

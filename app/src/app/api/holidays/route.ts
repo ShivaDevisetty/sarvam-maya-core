@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions, canAccessModule } from "@/lib/auth";
+import { authOptions, isAdmin } from "@/lib/auth";
 import { parseIcsHolidays, type Holiday } from "@/lib/calendar";
 
 // Holidays for one year, both from free no-key sources in the public-apis list:
@@ -15,8 +15,8 @@ type NagerHoliday = { date: string; localName: string; name: string; global: boo
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
-  const user = session?.user as { id: string; role: "ADMIN" | "USER" } | undefined;
-  if (!user || !(await canAccessModule(user.id, user.role, "CALENDAR", false))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const user = session?.user as { id: string; role: "ADMIN" } | undefined;
+  if (!user || !(isAdmin(user.role))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const year = Number(new URL(request.url).searchParams.get("year"));
   if (!Number.isInteger(year) || year < 1975 || year > 2100) return NextResponse.json({ error: "Give a year between 1975 and 2100" }, { status: 400 });
 

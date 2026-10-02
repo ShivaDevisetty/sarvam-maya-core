@@ -4,7 +4,7 @@ import path from "path";
 import { Readable } from "stream";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 
@@ -15,8 +15,8 @@ const storageRoot = process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_
 async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
-  const user = session.user as typeof session.user & { id: string; role: "ADMIN" | "USER" };
-  const allowed = await canAccessModule(user.id, user.role, "FILES", needsWrite);
+  const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
+  const allowed = isAdmin(user.role);
   return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 

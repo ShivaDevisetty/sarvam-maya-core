@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { bad, cleanBody, toDto } from "@/lib/bankingServer";
 import { CONTACTS as cfg } from "@/lib/contactSections";
@@ -10,7 +10,7 @@ async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const userId = (session.user as any).id as string;
-  if (!(await canAccessModule(userId, (session.user as any).role, "FAMILY", needsWrite))) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  if (!(isAdmin((session.user as any).role))) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { userId: await dataOwnerOf(userId) };
 }
 

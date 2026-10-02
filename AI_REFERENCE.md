@@ -122,6 +122,8 @@ pi-dashboard/
 
 ## 4. Key Architectural Constraints & Rules
 
+**Two admins, no other roles (2026-10-02).** `Role` has only ADMIN; the per-module permission model (`module_permissions`, `ModuleAccess`, nav `permissionKey`/`adminOnly`) is gone. Every route checks `isAdmin(role)` (`lib/auth.ts`); Admin_Backup still works on Administrator's data via `dataOwnerOf`. `lib/audit.ts`: `audit(actorId, area, action, target, details)` writes `audit_logs` (who did it; null = scheduler) and `leavesAnAdmin()` guards anything that could remove the last admin. `lib/jobs.ts`: background jobs (`jobs` table, one lane at a time, progress, pause when a drive is unplugged); `lib/scheduler.ts` + `src/instrumentation.ts` start timed tasks; handlers register in `lib/storage/register.ts`. `lib/drives.ts`: boot / Drive A / Drive B, connected only when `.pi-dashboard-drive` exists, warning 85 %, critical 95 %, SMART from `/host-stats/smart-<id>.json` written by a host timer. Dev stand-ins: `./drives/a`, `./drives/b` (git-ignored). The app image has restic, rclone, sqlite and pg_dump.
+
 1. **Hardware & Resource Limits**:
    * Total RAM allocated on Pi 5 is 8 GB; budget ~1.7 GB total for OS + app stack.
    * Prefer lightweight CSS/SVG animations over heavy canvas or WebGL libraries.

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function startOfDay(date: Date) {
@@ -13,7 +13,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
   const actorId = (session.user as any).id;
   const role = (session.user as any).role;
-  const allowed = await canAccessModule(actorId, role, "HABITS", true);
+  const allowed = isAdmin(role);
   if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
 

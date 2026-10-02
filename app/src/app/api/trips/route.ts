@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { countryFacts, findCountryCode } from "@/lib/countries";
 import { geocode } from "@/lib/geocode";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +13,7 @@ async function getTripUser(needsWrite = false) {
   const userId = (session.user as any).id as string;
   const role = (session.user as any).role;
 
-  const allowed = await canAccessModule(userId, role, "TRAVEL", needsWrite);
+  const allowed = isAdmin(role);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { userId: await dataOwnerOf(userId), actorId: userId, role };
 }
@@ -79,7 +79,7 @@ export async function GET() {
 
   const trips = await prisma.trip.findMany({ where: { userId: auth.userId }, orderBy: [{ favorite: "desc" }, { destination: "asc" }], take: 1000 });
   // Lets the page hide Add/Edit/Delete for a read-only user instead of failing on save.
-  const canWrite = await canAccessModule(auth.actorId!, auth.role, "TRAVEL", true);
+  const canWrite = isAdmin(auth.role);
   // Older rows typed by hand ("portugal") have no code yet: derive it from the country name for the flag and facts.
   const withFacts = trips.map((trip) => { const facts = countryFacts(trip.countryCode ?? findCountryCode(trip.country)); return { ...trip, countryCode: trip.countryCode ?? facts?.code ?? null, facts }; });
   return NextResponse.json(withFacts, { headers: { "X-Can-Write": canWrite ? "1" : "0" } });

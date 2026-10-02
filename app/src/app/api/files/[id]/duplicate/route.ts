@@ -3,7 +3,7 @@ import { copyFile } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { kindOf } from "@/lib/fileKinds";
 
@@ -25,8 +25,8 @@ function copyName(fileName: string, taken: Set<string>) {
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const signedIn = session.user as typeof session.user & { id: string; role: "ADMIN" | "USER" };
-  if (!(await canAccessModule(signedIn.id, signedIn.role, "FILES", true))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const signedIn = session.user as typeof session.user & { id: string; role: "ADMIN" };
+  if (!(isAdmin(signedIn.role))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const userId = await dataOwnerOf(signedIn.id);
 
   const { id } = await params;

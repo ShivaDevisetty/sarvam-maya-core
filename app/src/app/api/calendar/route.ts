@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const repeatRules = ["none", "daily", "weekly", "monthly", "yearly"] as const;
@@ -9,8 +9,8 @@ const colors = ["lavender", "mint", "peach", "periwinkle"] as const;
 async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
-  const user = session.user as typeof session.user & { id: string; role: "ADMIN" | "USER" };
-  return await canAccessModule(user.id, user.role, "CALENDAR", needsWrite) ? { ...user, id: await dataOwnerOf(user.id) } : null;
+  const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
+  return isAdmin(user.role) ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
 function addRepeat(date: Date, rule: string, count: number) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 // Locked fields (account, routing, loan numbers) are left out: the ciphertext is useless without the server key.
@@ -11,7 +11,7 @@ export async function GET() {
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userId = (session.user as any).id;
   const role = (session.user as any).role;
-  if (!(await canAccessModule(userId, role, "SETTINGS"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!(isAdmin(role))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const dataId = await dataOwnerOf(userId); // the shared records; the profile below stays this account's own
 
   const [profile, tasks, notes, deadlines, habits, fitness, events, files, bankAccounts, creditCards, loans, investments, cash, transactions, documents, trips, cashflow, snapshots] = await Promise.all([

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { EXPIRY_KINDS, IDENTITY_STATUSES } from "@/lib/identityTypes";
 import { kindOf } from "@/lib/fileKinds";
@@ -16,7 +16,7 @@ async function getUser(needsWrite = false) {
   const userId = (session.user as any).id as string;
   const role = (session.user as any).role;
 
-  const allowed = await canAccessModule(userId, role, "IDENTITY", needsWrite);
+  const allowed = isAdmin(role);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { userId: await dataOwnerOf(userId) };
 }

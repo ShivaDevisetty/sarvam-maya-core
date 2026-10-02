@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { kindOf } from "@/lib/fileKinds";
 import { FRAME_FRAGMENT } from "@/lib/photoFrame";
 import { OUTFIT_IDS } from "@/lib/buddyOutfits";
@@ -13,8 +13,8 @@ const notificationModules = ["DEADLINES", "BILLS", "HABITS", "FAMILY", "TRAVEL"]
 async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
-  const user = session.user as typeof session.user & { id: string; role: "ADMIN" | "USER" };
-  const allowed = await canAccessModule(user.id, user.role, "SETTINGS", needsWrite);
+  const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
+  const allowed = isAdmin(user.role);
   return allowed ? user : null;
 }
 

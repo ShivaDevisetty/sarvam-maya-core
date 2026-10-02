@@ -9,15 +9,12 @@ import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Search, X } from "lucide-react";
 import clsx from "clsx";
-import { BOTTOM_NAV, NAV, type ModuleKey, type NavNode } from "./sidebar/nav-config";
+import { BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { AppIcon } from "./icons/AppIcon";
 import { Buddy } from "@/components/buddy/Buddy";
 
 interface SidebarProps {
-  role: "ADMIN" | "USER";
-  // For USER role: which modules they're allowed to even see in the nav.
-  // Admin ignores this entirely and sees everything.
-  allowedModules?: ModuleKey[];
+  role: "ADMIN";
   userName?: string | null;
   avatarUrl?: string | null; // User.profilePhotoUrl; the initial shows when there is none
   brandUrl?: string | null; // User.brandPhotoUrl: the top badge; the letter P shows when there is none
@@ -94,7 +91,7 @@ function Pill({ id }: { id: string }) {
   return <motion.span layoutId={id} aria-hidden transition={PILL_SPRING} className="sb-pill pointer-events-none absolute inset-0 rounded-2xl" />;
 }
 
-export function Sidebar({ role, allowedModules = [], userName, avatarUrl, brandUrl, buddyOutfit = null }: SidebarProps) {
+export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = null }: SidebarProps) {
   const pathname = usePathname();
   const search = useSearchParams();
   const [collapsed, setCollapsed] = useState(false);
@@ -109,19 +106,12 @@ export function Sidebar({ role, allowedModules = [], userName, avatarUrl, brandU
   const closeTimer = useRef<number | undefined>(undefined);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Admins (both current accounts) see everything. A non-admin would see an item only if one of its modules is
-  // enabled (allowedModules comes from ModulePermission rows); admin-only items never show for them.
-  const canSee = (node: NavNode) => {
-    if (role === "ADMIN") return true;
-    if (node.adminOnly) return false;
-    const keys = node.permissionKey === undefined ? [] : Array.isArray(node.permissionKey) ? node.permissionKey : [node.permissionKey];
-    return keys.some((key) => allowedModules.includes(key));
-  };
+  // Both accounts are full admins, so every item shows; the filter only applies the search box.
+  const canSee = () => true;
+  const nav = useMemo(() => filterNav(NAV, canSee, query), [query]);
+  const bottomNav = useMemo(() => filterNav(BOTTOM_NAV, canSee, ""), []);
 
-  const nav = useMemo(() => filterNav(NAV, canSee, query), [role, allowedModules, query]); // eslint-disable-line react-hooks/exhaustive-deps
-  const bottomNav = useMemo(() => filterNav(BOTTOM_NAV, canSee, ""), [role, allowedModules]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const displayName = userName?.trim() || (role === "ADMIN" ? "Admin" : "User");
+  const displayName = userName?.trim() || "Admin";
   const roleLabel = role === "ADMIN" ? "Administrator" : "User";
   const initial = displayName.charAt(0).toUpperCase();
   // A profile photo that was deleted from Files falls back to the initial.

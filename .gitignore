@@ -34,3 +34,6 @@ app/public/tesseract/
 
 # Python bytecode (skill scripts)
 __pycache__/
+
+# Dev stand-ins for Drive A / Drive B and host readings (real drives are mounted on the Pi)
+drives/
