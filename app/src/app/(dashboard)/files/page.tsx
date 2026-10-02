@@ -39,6 +39,8 @@ export default function FilesPage() {
   const params = useSearchParams();
   // /files?cat=PHOTO opens a category (?shelf= is the older name for the same thing).
   const openKind = toKind(params.get("cat") ?? params.get("shelf"));
+  // ...&folder=Identity%20%26%20Legal opens a folder inside the shelf (null = the shelf's own files).
+  const openFolder = params.get("folder") || null;
   const [files, setFiles] = useState<StoredFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -53,7 +55,7 @@ export default function FilesPage() {
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 5000); return () => window.clearTimeout(t); }, [toast]);
 
   // Upload into one category, shown in the data-packets popup. Files of the wrong type are left out and listed.
-  async function upload(incoming: File[], kind: FileKind) {
+  async function upload(incoming: File[], kind: FileKind, folder: string | null = null) {
     const wrong = incoming.map((file) => mismatch(file.name, file.type, kind)).filter(Boolean) as string[];
     const fits = incoming.filter((file) => !mismatch(file.name, file.type, kind));
     const preview = kind === "PHOTO" && fits[0] ? URL.createObjectURL(fits[0]) : undefined;
@@ -64,6 +66,7 @@ export default function FilesPage() {
     const body = new FormData();
     fits.forEach((file) => body.append("files", file));
     body.append("category", kind);
+    if (folder) body.append("folder", folder);
     const result = await postWithProgress(body, (progress) => setJob((current) => (current && current.id === base.id ? { ...current, progress } : current)));
     setBusy(false);
     setJob((current) => (current && current.id === base.id ? { ...current, progress: result.ok ? 1 : current.progress, state: result.ok ? "done" : "error", message: result.data?.error ?? "Upload failed" } : current));
@@ -93,6 +96,13 @@ export default function FilesPage() {
   }
 
   const byKind = useMemo(() => Object.fromEntries(FILE_KINDS.map((k) => [k, files.filter((f) => f.category === k)])) as Record<FileKind, StoredFile[]>, [files]);
+  // Folders inside the open shelf, with how many files each holds.
+  const folders = useMemo(() => {
+    if (!openKind) return [];
+    const counts = new Map<string, number>();
+    for (const f of byKind[openKind]) if (f.folder) counts.set(f.folder, (counts.get(f.folder) ?? 0) + 1);
+    return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [byKind, openKind]);
   const bytes = (k: FileKind) => byKind[k].reduce((sum, f) => sum + f.sizeBytes, 0);
   const totalBytes = files.reduce((sum, f) => sum + f.sizeBytes, 0);
 
@@ -100,7 +110,7 @@ export default function FilesPage() {
     <div className="min-h-screen p-5 sm:p-8">
       <div className="mx-auto max-w-7xl">
         {openKind ? (
-          <CategoryView kind={openKind} files={byKind[openKind]} busy={busy} onUpload={upload} onDelete={remove} onDuplicate={duplicate} onHide={hide} />
+          <CategoryView kind={openKind} folder={openFolder} folders={folders} files={byKind[openKind].filter((f) => (f.folder ?? null) === openFolder)} busy={busy} onUpload={(list, kind) => upload(list, kind, openFolder)} onDelete={remove} onDuplicate={duplicate} onHide={hide} />
         ) : (
           <>
             <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-medium text-gray-500">

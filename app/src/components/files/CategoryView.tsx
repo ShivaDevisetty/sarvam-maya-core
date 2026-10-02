@@ -55,6 +55,17 @@ function FileGlyph({ file, size }: { file: StoredFile; size: number }) {
 // HEIC photos are converted in the browser when needed; formats no browser can show get a glyph.
 // `shared`: the main grid's photo carries a layoutId, so opening it zooms the photo into the viewer (framer-motion
 // shared layout). Only one thumbnail per file may have it, so small list icons and the preview pane don't.
+// A small folder glyph in the palette's accent colour.
+function FolderOpenIcon() {
+  return (
+    <svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true">
+      <path d="M3 6a3 3 0 0 1 3-3h9l4 4h15a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--accent)" opacity=".85" />
+      <path d="M3 12h34v15a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--accent)" />
+      <path d="M3 12h34" stroke="white" strokeOpacity=".35" />
+    </svg>
+  );
+}
+
 function Thumb({ file, size, playable, shared = false }: { file: StoredFile; size: number; playable: boolean; shared?: boolean }) {
   if (NO_BROWSER_VIEW.test(file.fileName)) return <FileGlyph file={file} size={size} />;
   if (file.category === "PHOTO" && shared) return <motion.div layoutId={`photo-${file.id}`} className="h-full w-full"><SmartImage file={file} lazy className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} /></motion.div>;
@@ -139,7 +150,7 @@ function MoreMenu({ file, onDuplicate, onToggleHidden }: { file: StoredFile; onD
   );
 }
 
-export function CategoryView({ kind, files, busy, onUpload, onDelete, onDuplicate, onHide }: { kind: FileKind; files: StoredFile[]; busy: boolean; onUpload: (files: File[], kind: FileKind) => void; onDelete: (ids: string[]) => void; onDuplicate: (ids: string[]) => void; onHide: (ids: string[], hidden: boolean) => void }) {
+export function CategoryView({ kind, folder = null, folders = [], files, busy, onUpload, onDelete, onDuplicate, onHide }: { kind: FileKind; folder?: string | null; folders?: { name: string; count: number }[]; files: StoredFile[]; busy: boolean; onUpload: (files: File[], kind: FileKind) => void; onDelete: (ids: string[]) => void; onDuplicate: (ids: string[]) => void; onHide: (ids: string[], hidden: boolean) => void }) {
   const [prefs, setPrefs] = usePrefs(kind);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -277,10 +288,12 @@ export function CategoryView({ kind, files, busy, onUpload, onDelete, onDuplicat
       {/* Header: back link, category name, item count, tools */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <Link href="/files" className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft size={14} />Back to Files</Link>
+          {folder
+            ? <Link href={`/files?cat=${kind}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft size={14} />Back to {label}</Link>
+            : <Link href="/files" className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft size={14} />Back to Files</Link>}
           <div className="mt-2 flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center"><KindIcon kind={kind} /></span>
-            <div><h1 className="text-3xl font-bold tracking-tight">{label}</h1><p className="text-sm text-gray-500">{files.length} {files.length === 1 ? "item" : "items"}{hiddenCount ? ` · ${hiddenCount} hidden` : ""}</p></div>
+            <div>{folder && <p className="text-xs font-semibold text-gray-500">Files › {label}</p>}<h1 className="text-3xl font-bold tracking-tight">{folder ?? label}</h1><p className="text-sm text-gray-500">{files.length} {files.length === 1 ? "item" : "items"}{hiddenCount ? ` · ${hiddenCount} hidden` : ""}</p></div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -321,7 +334,20 @@ export function CategoryView({ kind, files, busy, onUpload, onDelete, onDuplicat
       {/* Upload: files dropped or browsed here are saved only in this category */}
       <input ref={input} type="file" multiple accept={KIND_ACCEPT[kind]} className="hidden" onChange={(event) => { if (event.target.files?.length) onUpload(Array.from(event.target.files), kind); event.target.value = ""; }} />
       <DropZone busy={busy} onBrowse={() => input.current?.click()} onFiles={(list) => onUpload(Array.from(list), kind)}
-        title={`Upload ${label.toLowerCase()}: drag and drop, or browse`} hint={`${label} only · several at once · up to 100 MB each`} />
+        title={folder ? `Upload ${label.toLowerCase()} to ${folder}: drag and drop, or browse` : `Upload ${label.toLowerCase()}: drag and drop, or browse`} hint={`${label} only · several at once · up to 100 MB each`} />
+
+      {/* Folders in this shelf (e.g. Identity & Legal, filled from that module) */}
+      {!folder && folders.length > 0 && (
+        <div className="flex flex-wrap gap-3">
+          {folders.map((f) => (
+            <Link key={f.name} href={`/files?cat=${kind}&folder=${encodeURIComponent(f.name)}`}
+              className="flex items-center gap-3 rounded-2xl bg-surface py-2.5 pl-3 pr-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <FolderOpenIcon />
+              <span><span className="block text-sm font-semibold">{f.name}</span><span className="text-xs text-gray-500">{f.count} {f.count === 1 ? "item" : "items"}</span></span>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {/* Bulk actions when item check boxes are on */}
       {prefs.checkboxes && checkedFiles.length > 0 && (
@@ -341,7 +367,7 @@ export function CategoryView({ kind, files, busy, onUpload, onDelete, onDuplicat
           {files.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
               <KindIcon kind={kind} />
-              <p className="text-sm font-medium">{EMPTY[kind]}</p>
+              <p className="text-sm font-medium">{folder ? `${folder} is empty.` : folders.length ? `No loose ${label.toLowerCase()} here. Open a folder above.` : EMPTY[kind]}</p>
             </div>
           ) : shown.length === 0 ? (
             <p className="py-10 text-center text-sm text-gray-500">{query ? <>Nothing matches &ldquo;{query}&rdquo;.</> : <>Everything here is hidden. Turn on View › Show › Hidden items to see it.</>}</p>

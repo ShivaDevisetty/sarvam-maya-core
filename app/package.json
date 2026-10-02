@@ -16,6 +16,8 @@
     "check:calendar": "ts-node -P scripts/tsconfig.node.json src/lib/calendar.check.ts",
     "check:quickadd": "ts-node -P scripts/tsconfig.node.json src/lib/quickAdd.check.ts",
     "check:scan": "ts-node -P scripts/tsconfig.node.json src/lib/scan.check.ts",
+    "check:photoframe": "ts-node -P scripts/tsconfig.node.json src/lib/photoFrame.check.ts",
+    "check:buddy": "ts-node -P scripts/tsconfig.node.json src/lib/buddyOutfits.check.ts",
     "audit:ui": "node scripts/ui-audit.mjs",
     "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../.git/hooks/pre-push')\"",
     "demo": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"esModuleInterop\":true}' prisma/demoData.ts"
@@ -48,6 +50,7 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.5.0",
     "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.7",
     "@types/three": "0.186.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.45",

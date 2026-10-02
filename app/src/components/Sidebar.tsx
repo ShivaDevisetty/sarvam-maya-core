@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -18,6 +19,9 @@ interface SidebarProps {
   // Admin ignores this entirely and sees everything.
   allowedModules?: ModuleKey[];
   userName?: string | null;
+  avatarUrl?: string | null; // User.profilePhotoUrl; the initial shows when there is none
+  brandUrl?: string | null; // User.brandPhotoUrl: the top badge; the letter P shows when there is none
+  buddyOutfit?: string | null; // User.buddyOutfit: the buddy's chosen outfit (null = automatic)
 }
 
 const STORAGE_KEY = "sidebar-collapsed";
@@ -90,7 +94,7 @@ function Pill({ id }: { id: string }) {
   return <motion.span layoutId={id} aria-hidden transition={PILL_SPRING} className="sb-pill pointer-events-none absolute inset-0 rounded-2xl" />;
 }
 
-export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
+export function Sidebar({ role, allowedModules = [], userName, avatarUrl, brandUrl, buddyOutfit = null }: SidebarProps) {
   const pathname = usePathname();
   const search = useSearchParams();
   const [collapsed, setCollapsed] = useState(false);
@@ -120,6 +124,11 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
   const displayName = userName?.trim() || (role === "ADMIN" ? "Admin" : "User");
   const roleLabel = role === "ADMIN" ? "Administrator" : "User";
   const initial = displayName.charAt(0).toUpperCase();
+  // A profile photo that was deleted from Files falls back to the initial.
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => setAvatarFailed(false), [avatarUrl]);
+  const [brandFailed, setBrandFailed] = useState(false);
+  useEffect(() => setBrandFailed(false), [brandUrl]);
   const searchKey = search.toString();
 
   useEffect(() => {
@@ -220,9 +229,12 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
 
     return (
       <div className="sb-glass flex h-full flex-col overflow-hidden rounded-[32px] text-sb">
-        <div className="flex items-center gap-3 px-[18px] py-5">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-sb-active-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,0,0,0.25)]" style={{ background: ACCENT }}>P</div>
-          <p className={clsx("min-w-0 flex-1 truncate whitespace-nowrap text-sm font-semibold transition-opacity", isCollapsed && "opacity-0")}>Personal Dashboard</p>
+        {/* Header: the profile photo is large when the sidebar is open and shrinks to fit when it's folded (76px). */}
+        <div className={clsx("flex items-center px-[18px] transition-[gap,padding]", isCollapsed ? "gap-3 py-5" : "gap-4 py-4")}>
+          {brandUrl && !brandFailed
+            ? <span className="shrink-0 rounded-full p-[2px] shadow-[0_6px_18px_rgba(0,0,0,0.3)]" style={{ background: ACCENT }}><FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className={clsx("transition-[width,height]", isCollapsed ? "h-9 w-9" : "h-12 w-12")} /></span>
+            : <div className={clsx("grid shrink-0 place-items-center rounded-full font-bold text-sb-active-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,0,0,0.25)] transition-[width,height]", isCollapsed ? "h-10 w-10 text-sm" : "h-[52px] w-[52px] text-base")} style={{ background: ACCENT }}>P</div>}
+          <p className={clsx("min-w-0 flex-1 truncate whitespace-nowrap text-[15px] font-semibold tracking-tight transition-opacity", isCollapsed && "opacity-0")}>Personal Dashboard</p>
           {isDrawer && (
             <button ref={drawerCloseRef} type="button" onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="grid h-8 w-8 place-items-center rounded-full text-sb-muted hover:bg-sb-hover hover:text-sb">
               <X size={18} />
@@ -292,12 +304,14 @@ export function Sidebar({ role, allowedModules = [], userName }: SidebarProps) {
 
         <div className="mx-4 border-t border-sb-line" />
         <div className="flex items-center gap-3 px-5 py-4">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sb-hover text-sm font-semibold text-sb">{initial}</div>
+          {avatarUrl && !avatarFailed
+            ? <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-9 w-9 ring-2 ring-sb-line" />
+            : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sb-hover text-sm font-semibold text-sb">{initial}</div>}
           <div className={clsx("min-w-0 flex-1 transition-opacity", isCollapsed && "opacity-0")}>
             <p className="truncate whitespace-nowrap text-sm font-semibold">{displayName}</p>
             <p className="truncate whitespace-nowrap text-xs text-sb-muted">{roleLabel}</p>
           </div>
-          {!isCollapsed && <Buddy />}
+          {!isCollapsed && <Buddy initial={buddyOutfit} />}
         </div>
       </div>
     );

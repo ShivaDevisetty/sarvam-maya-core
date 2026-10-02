@@ -42,6 +42,6 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const relativePath = path.join(userId, `${randomUUID()}-${fileName.replace(/[^a-zA-Z0-9._ -]/g, "_")}`);
   try { await copyFile(source, path.join(root, relativePath)); } catch { return NextResponse.json({ error: "The original file is missing from storage" }, { status: 404 }); }
 
-  const record = await prisma.fileRecord.create({ data: { userId, fileName, category: file.category, providerPath: relativePath, sizeBytes: file.sizeBytes, mimeType: file.mimeType, hidden: file.hidden } });
+  const record = await prisma.fileRecord.create({ data: { userId, fileName, category: file.category, providerPath: relativePath, sizeBytes: file.sizeBytes, mimeType: file.mimeType, hidden: file.hidden, folder: file.folder } });
   return NextResponse.json({ ...record, category: kindOf(record.fileName, record.mimeType) }, { status: 201 });
 }

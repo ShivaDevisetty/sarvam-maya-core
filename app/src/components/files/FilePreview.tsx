@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { HEIC_EXT, NO_BROWSER_VIEW, TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { CopyButton, DeleteButton, DuplicateButton, HideButton, SaveButton } from "./FxButtons";
 
-export type StoredFile = { id: string; fileName: string; category: "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP"; sizeBytes: number; mimeType: string; createdAt: string; hidden: boolean };
+export type StoredFile = { id: string; fileName: string; category: "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP"; sizeBytes: number; mimeType: string; createdAt: string; hidden: boolean; folder?: string | null };
 
 export const fileUrl = (file: StoredFile, inline = false) => `/api/files/${file.id}${inline ? "?inline=1" : ""}`;
 export function formatBytes(bytes: number) {

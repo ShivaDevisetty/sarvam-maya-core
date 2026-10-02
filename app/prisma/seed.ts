@@ -11,7 +11,7 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: "admin@dashboard.local" },
     update: {},
-    create: { name: "Administrator", email: "admin@dashboard.local", passwordHash: await bcrypt.hash("changeme-admin", 10), role: "ADMIN" },
+    create: { name: "Shiva Devisetty", profilePhotoUrl: "/avatars/shiva-crest.webp", email: "admin@dashboard.local", passwordHash: await bcrypt.hash("changeme-admin", 10), role: "ADMIN" },
   });
   const backup = await prisma.user.upsert({
     where: { email: "backup_admin@dashboard.local" },

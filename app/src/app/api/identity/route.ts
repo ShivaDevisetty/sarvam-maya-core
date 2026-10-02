@@ -3,6 +3,11 @@ import { getServerSession } from "next-auth";
 import { authOptions, canAccessModule, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { EXPIRY_KINDS, IDENTITY_STATUSES } from "@/lib/identityTypes";
+import { kindOf } from "@/lib/fileKinds";
+
+// Proofs as the page needs them (newest first); category follows the Files shelf rules.
+const withProofs = { proofs: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true, hidden: true, folder: true }, orderBy: { createdAt: "desc" as const } } };
+const shapeProofs = <T extends { proofs: { fileName: string; mimeType: string }[] }>(record: T) => ({ ...record, proofs: record.proofs.map((f) => ({ ...f, category: kindOf(f.fileName, f.mimeType) })) });
 
 async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
@@ -38,10 +43,11 @@ export async function GET() {
   const records = await prisma.identityRecord.findMany({
     where: { userId: auth.userId },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    include: withProofs,
   });
 
   const customTypes = [...new Set(records.map((r) => r.identityType))];
-  return NextResponse.json({ records, customTypes });
+  return NextResponse.json({ records: records.map(shapeProofs), customTypes });
 }
 
 // POST /api/identity - save the whole table: upsert filled rows, delete rows cleared to blank
@@ -102,8 +108,9 @@ export async function POST(req: NextRequest) {
   const records = await prisma.identityRecord.findMany({
     where: { userId },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    include: withProofs,
   });
-  return NextResponse.json({ records });
+  return NextResponse.json({ records: records.map(shapeProofs) });
 }
 
 // PATCH /api/identity - update one row's fields by id
@@ -131,10 +138,19 @@ export async function PATCH(req: NextRequest) {
   const status = "status" in body ? trimOrNull(body.status) : existing.status;
   if (status && !(IDENTITY_STATUSES as readonly string[]).includes(status)) return bad(`${existing.identityType}: Status must be one of ${IDENTITY_STATUSES.join(", ")}`);
   const idNumber = "idNumber" in body ? trimOrNull(body.idNumber) : existing.idNumber;
+  // Renaming the type (one card saved at a time): it must stay unique for this user.
+  let identityType = existing.identityType;
+  if ("identityType" in body) {
+    identityType = typeof body.identityType === "string" ? body.identityType.trim() : "";
+    if (!identityType || identityType.length > 60) return bad("Document type is required (60 characters max)");
+    const clash = await prisma.identityRecord.findFirst({ where: { userId, id: { not: existing.id }, identityType: { equals: identityType, mode: "insensitive" } } });
+    if (clash) return bad(`You already have a "${clash.identityType}"`);
+  }
 
   const record = await prisma.identityRecord.update({
     where: { id: existing.id },
     data: {
+      identityType,
       issueDate,
       expiryDate,
       expiryKind,
@@ -143,7 +159,7 @@ export async function PATCH(req: NextRequest) {
       ...("notes" in body ? { notes: trimOrNull(body.notes) } : {}),
     },
   });
-  return NextResponse.json(record);
+  return NextResponse.json(shapeProofs(await prisma.identityRecord.findUniqueOrThrow({ where: { id: record.id }, include: withProofs })));
 }
 
 // DELETE /api/identity?id=... - remove one row

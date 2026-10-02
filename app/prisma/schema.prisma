@@ -56,6 +56,8 @@ model User {
   passwordHash  String
   phoneNumber   String?
   profilePhotoUrl String?
+  brandPhotoUrl   String? // photo in the sidebar badge next to "Personal Dashboard" (null = the letter P)
+  buddyOutfit     String? // sidebar buddy outfit id (lib/buddyOutfits.ts); null = change every 5 minutes
   nickname      String?
   role          Role     @default(USER)
   createdById   String? // which admin created this account (null for the seeded two)
@@ -504,6 +506,9 @@ model FileRecord {
   sizeBytes    Int
   mimeType     String
   hidden       Boolean         @default(false) // Files > View > Show > Hidden items
+  folder       String?         // a folder inside the shelf, e.g. "Identity & Legal" (null = shelf root)
+  identityRecordId String?     // set when the file is a proof attached to an Identity & Legal record
+  identityRecord   IdentityRecord? @relation(fields: [identityRecordId], references: [id], onDelete: SetNull) // deleting the record keeps the file
   createdAt    DateTime        @default(now())
 
   expenseAccountLogos ExpenseAccount[]
@@ -546,6 +551,7 @@ model IdentityRecord {
   status       String?   // "Active" | "Never expires" | "Expired"
   notes        String?
   sortOrder    Int       @default(0)
+  proofs       FileRecord[] // photos/PDFs of the document, stored in Files > Photos (or Documents) > Identity & Legal
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

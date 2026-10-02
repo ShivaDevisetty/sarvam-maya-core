@@ -25,7 +25,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     allowedModules = perms.map((p) => p.module.toLowerCase());
   }
 
-  const { iconTheme, palette, theme, accentColor } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null };
+  // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
+  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, brandPhotoUrl, buddyOutfit } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, brandPhotoUrl: null, buddyOutfit: null };
 
   return (
     <IconProvider initialTheme={iconTheme}>
@@ -34,7 +35,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
         <PaletteSync palette={palette} theme={theme} accent={accentColor} />
         <div className="flex">
-          <Sidebar role={role} allowedModules={allowedModules as any} userName={session.user.name} />
+          <Sidebar role={role} allowedModules={allowedModules as any} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} />
           <main className="flex-1 overflow-y-auto">{children}</main>
           <CommandPalette />
         </div>

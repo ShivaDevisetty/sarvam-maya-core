@@ -7,3 +7,6 @@ export type IdentityStatus = (typeof IDENTITY_STATUSES)[number];
 
 // Days before expiry at which a dated row gets the "Expiring soon" hint.
 export const EXPIRING_SOON_DAYS = 90;
+
+// Proof photos and PDFs attached to a record live in Files under this folder (Photos for images, Documents for PDFs).
+export const IDENTITY_FOLDER = "Identity & Legal";
