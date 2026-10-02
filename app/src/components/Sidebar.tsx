@@ -10,8 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Search, X } from "lucide-react";
 import clsx from "clsx";
 import { BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
-import { AppIcon } from "./icons/AppIcon";
-import { hasModuleIcon, ModuleIcon } from "./icons/ModuleIcon";
+import { SidebarIcon } from "./icons/SidebarIcon";
 import { Buddy } from "@/components/buddy/Buddy";
 
 interface SidebarProps {
@@ -441,7 +440,7 @@ function NavLeaf({ node, pillId, active, collapsed, hoverProps }: { node: NavNod
     >
       {active && <Pill id={pillId} />}
       {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full" style={{ background: ACCENT }} />}
-      {node.icon && (hasModuleIcon(node.icon) ? <ModuleIcon name={node.icon} size={24} className="relative -my-1 -ml-[3px]" /> : <AppIcon name={node.icon} size={18} className="relative" />)}
+      {node.icon && <SidebarIcon name={node.icon} className="relative" />}
       <span className={clsx("relative truncate whitespace-nowrap transition-opacity", collapsed && "opacity-0")}>{node.label}</span>
     </Link>
   );
@@ -492,7 +491,7 @@ function NavGroup({
       >
         {active && collapsed && <Pill id={pillId} />}
         {active && collapsed && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full" style={{ background: ACCENT }} />}
-        {node.icon && (hasModuleIcon(node.icon) ? <ModuleIcon name={node.icon} size={24} className="relative -my-1 -ml-[3px]" /> : <AppIcon name={node.icon} size={18} className="relative" />)}
+        {node.icon && <SidebarIcon name={node.icon} className="relative" />}
         <span className={clsx("relative flex-1 truncate whitespace-nowrap text-left transition-opacity", collapsed && "opacity-0")}>{node.label}</span>
         {!collapsed && (
           <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }} className="relative shrink-0 text-sb-muted">

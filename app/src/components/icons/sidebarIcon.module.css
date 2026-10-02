@@ -1,0 +1,24 @@
+/* Sidebar icons: clean monochrome line icons (AppIcon, current colour) with a small, calm motion when the row
+   (global class "mi-host") is hovered. No motion for reduced motion. */
+.icon { display: inline-flex; flex-shrink: 0; }
+.icon svg { transition: transform .45s cubic-bezier(.22, .61, .36, 1); transform-origin: center; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global(.mi-host):hover .dashboard svg { animation: sbPulse .7s ease-in-out; }
+  :global(.mi-host):hover .home svg { transform: translateY(-2px); }
+  :global(.mi-host):hover .health svg { animation: sbBeat .9s ease-in-out infinite; }
+  :global(.mi-host):hover .tracker svg { animation: sbSpin 1.6s linear infinite; }
+  :global(.mi-host):hover .money svg { animation: sbFlip .7s ease-in-out; }
+  :global(.mi-host):hover .family svg { animation: sbSway .8s ease-in-out; }
+  :global(.mi-host):hover .repos svg { animation: sbSwing .8s ease-in-out; transform-origin: 30% 15%; }
+  :global(.mi-host):hover .vault svg { animation: sbBounce .6s ease-in-out; }
+  :global(.mi-host):hover .settings svg { transform: rotate(90deg); }
+  :global(.mi-host):hover .other svg { transform: scale(1.1); }
+}
+@keyframes sbPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+@keyframes sbBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } }
+@keyframes sbSpin { to { transform: rotate(360deg); } }
+@keyframes sbFlip { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+@keyframes sbSway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-8deg); } 70% { transform: rotate(6deg); } }
+@keyframes sbSwing { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(14deg); } 75% { transform: rotate(-6deg); } }
+@keyframes sbBounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-3px); } 70% { transform: translateY(1px); } }
