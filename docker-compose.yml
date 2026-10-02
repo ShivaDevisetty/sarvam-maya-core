@@ -154,7 +154,6 @@ services:
 
 volumes:
   postgres_data:
-  vaultwarden_data: # old location (before Drive A); kept until removed by hand
   bw_admin:
   caddy_data:
   caddy_config:
