@@ -7,8 +7,7 @@ import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { IconChip } from "@/components/ui/IconChip";
-import { OverviewTab } from "./OverviewTab";
-import { ExpensesChartCard } from "./ExpensesChartCard";
+import { ExpensesGrafana } from "./ExpensesGrafana";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
 import { ReportsTab } from "./ReportsTab";
@@ -83,6 +82,7 @@ export function ExpensesShell() {
             <p className="text-sm text-gray-500">{transactionCountMonth} transaction{transactionCountMonth === 1 ? "" : "s"} logged by hand for {monthLabel(month)}.</p>
           </div>
         </div>
+        {tab !== "overview" && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-xl border border-surface-muted bg-surface p-1">
             {(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => (
@@ -95,6 +95,7 @@ export function ExpensesShell() {
             <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted"><ChevronRight size={16} /></button>
           </div>
         </div>
+        )}
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-surface-muted">
@@ -111,7 +112,6 @@ export function ExpensesShell() {
             const summary = summaries[cur];
             if (!summary) return null;
             switch (tab) {
-              case "overview": return <OverviewTab part="hero" currency={cur} summary={summary} onGoto={setTab} />;
               case "budget": return <BudgetTab currency={cur} summary={summary} categories={categories} onChanged={refreshAll} />;
               case "reports": return <ReportsTab currency={cur} summary={summary} />;
               default: return null;
@@ -120,14 +120,9 @@ export function ExpensesShell() {
         </PerCurrency>
       )}
 
-      {/* Overview: heroes above, then one full-width chart card (one cell per currency), then the rest. */}
-      {!loading && tab === "overview" && shownCurrencies.length > 0 && (
-        <>
-          <ExpensesChartCard currencies={shownCurrencies} summaries={summaries} categories={categories} transactions={transactions} month={month} />
-          <PerCurrency currencies={shownCurrencies} tab={tab}>
-            {(cur) => summaries[cur] ? <OverviewTab part="body" currency={cur} summary={summaries[cur]} onGoto={setTab} /> : null}
-          </PerCurrency>
-        </>
+      {/* Overview: a Grafana-style dashboard; currency and month are its variables. */}
+      {!loading && tab === "overview" && (
+        <ExpensesGrafana currencies={shownCurrencies} summaries={summaries} month={month} currency={currency} onMonth={setMonth} onCurrency={setCurrency} onGoto={setTab} onRefresh={refreshAll} />
       )}
 
       {!loading && tab === "transactions" && (
@@ -150,9 +145,9 @@ export function ExpensesShell() {
   );
 }
 
-// Overview/Budget/Reports repeat "per currency" when the toggle is set to Both, each under its own heading.
+// Budget/Reports repeat "per currency" when the toggle is set to Both, each under its own heading.
 function PerCurrency({ currencies, tab, children }: { currencies: Currency[]; tab: Tab; children: (currency: Currency) => React.ReactNode }) {
-  if (!["overview", "budget", "reports"].includes(tab)) return null;
+  if (!["budget", "reports"].includes(tab)) return null;
   return (
     <div className="flex flex-col gap-8">
       {currencies.map((cur) => (

@@ -62,7 +62,7 @@ export default function BankingPage() {
               <p className="max-w-xl text-sm text-gray-500">Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password.</p>
             </div>
           </div>
-          {(tab === "overview" || tab === "cashflow") && (
+          {tab === "cashflow" && (
             <div className="flex rounded-xl border border-surface-muted bg-surface p-1" role="group" aria-label="Currency">
               {CURRENCIES.map((c) => (
                 <button key={c.value} onClick={() => setCurrency(c.value)} aria-pressed={currency === c.value} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c.value ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c.label}</button>
@@ -74,7 +74,7 @@ export default function BankingPage() {
         <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
 
         {tab === "overview" ? (
-          <BankingOverview currency={currency} onGoto={setTab} />
+          <BankingOverview currency={currency} onCurrency={setCurrency} onGoto={setTab} />
         ) : tab === "cashflow" ? (
           <CashflowView currency={currency} />
         ) : tab === "documents" ? (
