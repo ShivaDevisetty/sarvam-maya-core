@@ -7,6 +7,8 @@ import { HEIC_EXT, NO_BROWSER_VIEW, TEXT_EXT, extensionOf } from "@/lib/fileKind
 import { CopyButton, DeleteButton, DuplicateButton, HideButton, SaveButton } from "./FxButtons";
 
 export type StoredFile = { id: string; fileName: string; category: "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP"; sizeBytes: number; mimeType: string; createdAt: string; hidden: boolean; folder?: string | null; providerPath?: string };
+// Shown as a picture: anything on the Photos shelf, and images that modules keep on the Documents shelf (an ID photo).
+export const isImage = (file: Pick<StoredFile, "category" | "mimeType">) => file.category === "PHOTO" || file.mimeType.startsWith("image/");
 
 // Files > Documents > Vault holds locked shortcuts to Password Vault attachments ("vault:<itemId>/<attachmentId>").
 export const vaultLink = (file: StoredFile) => { const m = /^vault:([^/]+)\/(.+)$/.exec(file.providerPath ?? ""); return m ? `/vault?item=${encodeURIComponent(m[1])}&file=${encodeURIComponent(m[2])}` : null; };
@@ -92,7 +94,7 @@ export function FilePreview({ file, compact = false }: { file: StoredFile; compa
     </div>
   );
   if (NO_BROWSER_VIEW.test(file.fileName)) return <NoPreview file={file} note="in a browser" />;
-  if (file.category === "PHOTO") return <SmartImage file={file} alt={file.fileName} className={`mx-auto ${box} max-w-full rounded-xl object-contain`} fallback={<NoPreview file={file} note="in this browser" />} />;
+  if (isImage(file)) return <SmartImage file={file} alt={file.fileName} className={`mx-auto ${box} max-w-full rounded-xl object-contain`} fallback={<NoPreview file={file} note="in this browser" />} />;
   if (file.category === "VIDEO") {
     if (videoFailed) return <NoPreview file={file} note="in this browser (its video format isn't supported here)" />;
     return <video src={fileUrl(file, true)} controls preload="metadata" playsInline onError={() => setVideoFailed(true)} className={`mx-auto ${box} max-w-full rounded-xl bg-black`} />;
@@ -148,7 +150,7 @@ export function FileViewer({ files, index, onIndex, onClose, onDelete, onDuplica
               <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface shadow-sm"><X size={17} /></button>
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto">
-              {file.category === "PHOTO" ? <motion.div key={file.id} layoutId={`photo-${file.id}`} transition={{ type: "spring", damping: 30, stiffness: 300 }}><FilePreview file={file} /></motion.div> : <FilePreview key={file.id} file={file} />}
+              {isImage(file) ? <motion.div key={file.id} layoutId={`photo-${file.id}`} transition={{ type: "spring", damping: 30, stiffness: 300 }}><FilePreview file={file} /></motion.div> : <FilePreview key={file.id} file={file} />}
               {index! > 0 && <button type="button" onClick={() => onIndex(index! - 1)} aria-label="Previous" className="absolute left-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronLeft size={20} /></button>}
               {index! < files.length - 1 && <button type="button" onClick={() => onIndex(index! + 1)} aria-label="Next" className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronRight size={20} /></button>}
             </div>

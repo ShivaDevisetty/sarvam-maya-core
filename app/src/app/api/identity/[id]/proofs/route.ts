@@ -18,7 +18,7 @@ async function getOwner() {
 const MAX_PROOFS = 20;
 
 // POST /api/identity/<id>/proofs (multipart files[]): attach photos or PDFs of the document. They are saved in Files,
-// in the "My IDs" folder (Photos for images, Documents for PDFs), linked to this record.
+// in Files › Documents › My IDs (photos too, so they stay out of the Photos gallery), linked to this record.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const userId = await getOwner();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (problem) return NextResponse.json({ error: problem }, { status: 413 });
 
   const created = [];
-  for (const file of files) created.push(await saveUpload(userId, file, { folder: IDENTITY_FOLDER, identityRecordId: record.id }));
+  for (const file of files) created.push(await saveUpload(userId, file, { folder: IDENTITY_FOLDER, identityRecordId: record.id, shelf: "DOCUMENT" }));
   await prisma.activityLog.create({ data: { userId, module: "IDENTITY", action: "updated", entityId: record.id, summary: `Added ${files.length} proof${files.length === 1 ? "" : "s"} to ${record.identityType}` } });
   return NextResponse.json(created, { status: 201 });
 }

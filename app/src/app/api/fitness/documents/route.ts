@@ -1,28 +1,33 @@
-import { randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { HEALTH_DOC_TYPES } from "@/lib/fitnessSections";
-import { bad, storageRoot } from "@/lib/bankingServer";
-import { getFitnessUser, logFitness, ownsFitnessRef } from "@/lib/fitnessApi";
+import { bad } from "@/lib/bankingServer";
+import { uploadProblem } from "@/lib/fileStore";
+import { notTrashed, saveModuleFile } from "@/lib/moduleDocs";
+import { FITNESS_FOLDER } from "@/lib/fitnessLog";
+import { adoptLegacyHealthDocs, getFitnessUser, logFitness, ownsFitnessRef } from "@/lib/fitnessApi";
 
 export const runtime = "nodejs";
 
-// Same rules as the Banking documents route, in the health_documents table under <storage>/<user>/fitness.
+// Fitness reports, DEXA files and diet plans: the file itself is saved in Files › Fitness (like My IDs proofs) and a
+// health_documents row keeps its type, title, date and owner ("dexa:<id>", "diet:<id>").
 const MAX_BYTES = 25 * 1024 * 1024;
 // No html, svg or scripts: these are only ever served back as downloads.
 const ALLOWED = /\.(pdf|png|jpe?g|gif|webp|heic|docx?|xlsx?|csv|txt|zip)$/i;
 
-const publicFields = { id: true, docType: true, title: true, docDate: true, ownerRef: true, fileName: true, sizeBytes: true, mimeType: true, notes: true, createdAt: true } as const;
+const publicFields = { id: true, docType: true, title: true, docDate: true, ownerRef: true, fileId: true, fileName: true, sizeBytes: true, mimeType: true, notes: true, createdAt: true } as const;
 
-// GET /api/fitness/documents[?ownerRef=<section>:<id>] - newest first
+// GET /api/fitness/documents[?ownerRef=<section>:<id>] - newest first; files in the Trash are left out
 export async function GET(req: NextRequest) {
   const auth = await getFitnessUser();
   if (auth.error) return auth.error;
 
+  await adoptLegacyHealthDocs(auth.userId!);
   const ownerRef = req.nextUrl.searchParams.get("ownerRef");
-  const docs = await prisma.healthDocument.findMany({ where: { userId: auth.userId, ...(ownerRef ? { ownerRef } : {}) }, orderBy: { createdAt: "desc" }, select: publicFields });
+  const docs = await prisma.healthDocument.findMany({
+    where: { userId: auth.userId, ...(ownerRef ? { ownerRef } : {}), ...notTrashed },
+    orderBy: { createdAt: "desc" }, select: publicFields,
+  });
   return NextResponse.json(docs);
 }
 
@@ -36,6 +41,8 @@ export async function POST(req: NextRequest) {
   const file = form?.get("file");
   if (!form || !(file instanceof File) || file.size === 0) return bad("Choose a file");
   if (file.size > MAX_BYTES) return bad("File is larger than 25 MB", 413);
+  const problem = await uploadProblem([file]);
+  if (problem) return bad(problem, 413);
   if (!ALLOWED.test(file.name)) return bad("Allowed types: PDF, images, Word, Excel, CSV, text, ZIP");
 
   const text = (key: string, max: number) => { const value = form.get(key); return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null; };
@@ -49,13 +56,9 @@ export async function POST(req: NextRequest) {
   const ownerRef = text("ownerRef", 80);
   if (ownerRef && !(await ownsFitnessRef(userId, ownerRef))) return bad("That record does not exist");
 
-  const folder = path.join(storageRoot, userId, "fitness");
-  await mkdir(folder, { recursive: true });
-  const storedName = `${randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._ -]/g, "_")}`;
-  await writeFile(path.join(folder, storedName), Buffer.from(await file.arrayBuffer()));
-
+  const saved = await saveModuleFile(userId, file, FITNESS_FOLDER);
   const doc = await prisma.healthDocument.create({
-    data: { userId, docType, title, docDate, ownerRef, fileName: file.name.slice(0, 200), providerPath: path.join(userId, "fitness", storedName), sizeBytes: file.size, mimeType: file.type || "application/octet-stream", notes: text("notes", 500) },
+    data: { userId, docType, title, docDate, ownerRef, fileId: saved.id, fileName: file.name.slice(0, 200), providerPath: saved.providerPath, sizeBytes: saved.sizeBytes, mimeType: saved.mimeType, notes: text("notes", 500) },
     select: publicFields,
   });
   await logFitness(userId, "created", doc.id, `Uploaded document ${title}`);

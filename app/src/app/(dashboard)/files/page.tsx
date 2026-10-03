@@ -10,6 +10,9 @@ import { FolderIcon } from "@/components/files/FolderIcon";
 import { PhotoIcon } from "@/components/files/PhotoIcon";
 import { VideoIcon } from "@/components/files/VideoIcon";
 import { ZipIcon } from "@/components/files/ZipIcon";
+import { RecordsIcon } from "@/components/files/RecordsIcon";
+import { ModuleIcon } from "@/components/icons/ModuleIcon";
+import { RECORDS, isRecord, recordsHref } from "@/lib/moduleFolders";
 import { AddButton } from "@/components/files/FxButtons";
 import { CategoryView } from "@/components/files/CategoryView";
 import { IconChip } from "@/components/ui/IconChip";
@@ -19,7 +22,7 @@ const SHELVES: { key: FileKind; label: string; description: string; color: strin
   { key: "PHOTO", label: "Photos", description: "Images and memories", color: "from-rose-500 to-orange-400" },
   { key: "VIDEO", label: "Videos", description: "Clips and recordings", color: "from-rose-500 to-pink-600" },
   { key: "DOCUMENT", label: "Documents", description: "Every document type", color: "from-blue-500 to-sky-600" },
-  { key: "ZIP", label: "Archives", description: "ZIP and other compressed files", color: "from-emerald-400 to-teal-500" },
+  { key: "ZIP", label: "Zips", description: "ZIP and other compressed files", color: "from-emerald-400 to-teal-500" },
 ];
 const toKind = (value: string | null) => (value && FILE_KINDS.includes(value as FileKind) ? (value as FileKind) : null);
 
@@ -42,6 +45,8 @@ export default function FilesPage() {
   const openKind = toKind(params.get("cat") ?? params.get("shelf"));
   // ...&folder=Identity%20%26%20Legal opens a folder inside the shelf (null = the shelf's own files).
   const openFolder = params.get("folder") || null;
+  // /files?records=My%20IDs opens a Records folder (the files a module keeps).
+  const openRecord = RECORDS.find((r) => r.folder === params.get("records")) ?? null;
   const [files, setFiles] = useState<StoredFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -96,7 +101,8 @@ export default function FilesPage() {
     await loadFiles();
   }
 
-  const byKind = useMemo(() => Object.fromEntries(FILE_KINDS.map((k) => [k, files.filter((f) => f.category === k)])) as Record<FileKind, StoredFile[]>, [files]);
+  const records = useMemo(() => files.filter(isRecord), [files]);
+  const byKind = useMemo(() => Object.fromEntries(FILE_KINDS.map((k) => [k, files.filter((f) => f.category === k && !isRecord(f))])) as Record<FileKind, StoredFile[]>, [files]);
   // Folders inside the open shelf, with how many files each holds.
   const folders = useMemo(() => {
     if (!openKind) return [];
@@ -104,13 +110,15 @@ export default function FilesPage() {
     for (const f of byKind[openKind]) if (f.folder) counts.set(f.folder, (counts.get(f.folder) ?? 0) + 1);
     return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
   }, [byKind, openKind]);
-  const bytes = (k: FileKind) => byKind[k].reduce((sum, f) => sum + f.sizeBytes, 0);
+  const bytes = (k: FileKind | "RECORDS") => (k === "RECORDS" ? records : byKind[k]).reduce((sum, f) => sum + f.sizeBytes, 0);
   const totalBytes = files.reduce((sum, f) => sum + f.sizeBytes, 0);
 
   return (
     <div className="min-h-screen p-5 sm:p-8">
       <div className="mx-auto max-w-7xl">
-        {openKind ? (
+        {openRecord ? (
+          <CategoryView kind="DOCUMENT" record={openRecord} folder={openRecord.folder} files={records.filter((f) => f.folder === openRecord.folder)} busy={busy} onUpload={() => undefined} onDelete={remove} onDuplicate={duplicate} onHide={hide} />
+        ) : openKind ? (
           <CategoryView kind={openKind} folder={openFolder} folders={folders} files={byKind[openKind].filter((f) => (f.folder ?? null) === openFolder)} busy={busy} onUpload={(list, kind) => upload(list, kind, openFolder)} onDelete={remove} onDuplicate={duplicate} onHide={hide} />
         ) : (
           <>
@@ -132,13 +140,13 @@ export default function FilesPage() {
               </div>
               <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-muted">
                 {totalBytes > 0 ? (
-                  ([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Archives"]] as [FileKind, string, string][])
+                  ([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-violet-500", "Records"]] as [FileKind | "RECORDS", string, string][])
                     .filter(([k]) => bytes(k) > 0)
                     .map(([k, color, name]) => <div key={k} style={{ width: `${(bytes(k) / totalBytes) * 100}%` }} className={`${color} transition-all`} title={`${name}: ${formatBytes(bytes(k))}`} />)
                 ) : <div className="w-full bg-surface-muted" />}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                {([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Archives"]] as [FileKind, string, string][]).map(([k, color, name]) => (
+                {([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-violet-500", "Records"]] as [FileKind | "RECORDS", string, string][]).map(([k, color, name]) => (
                   <span key={k} className="flex items-center gap-1.5 font-medium text-gray-600"><span className={`h-2 w-2 rounded-full ${color}`} />{name} ({formatBytes(bytes(k))})</span>
                 ))}
               </div>
@@ -170,6 +178,33 @@ export default function FilesPage() {
                     onChange={(event) => { if (event.target.files?.length) upload(Array.from(event.target.files), item.key); event.target.value = ""; }} />
                 </div>
               ))}
+            </div>
+
+            {/* Records: the files modules keep (IDs, health reports, statements, logos), one folder per module */}
+            <section aria-labelledby="records-title" className="group mt-8">
+              <div className="mb-3 flex items-center gap-3">
+                <RecordsIcon size={46} />
+                <div>
+                  <h2 id="records-title" className="text-xl font-bold tracking-tight">Records</h2>
+                  <p className="text-xs text-gray-500">Files your modules keep · {records.length} {records.length === 1 ? "item" : "items"}</p>
+                </div>
+              </div>
+            </section>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {RECORDS.map((r) => {
+                const count = records.filter((f) => f.folder === r.folder).length;
+                return (
+                  <Link key={r.folder} href={recordsHref(r.folder)} className="mi-host group relative flex items-center gap-4 overflow-hidden rounded-[24px] bg-surface p-4 shadow-md transition hover:-translate-y-0.5">
+                    <div className="pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-violet-500 to-indigo-500 opacity-15 blur-xl transition group-hover:scale-125" />
+                    <ModuleIcon name={r.icon} size={46} />
+                    <div className="relative min-w-0 flex-1">
+                      <p className="font-semibold">{r.folder}</p>
+                      <p className="truncate text-xs text-gray-500">{r.description}</p>
+                    </div>
+                    <span className="relative text-2xl font-bold text-fg">{count}</span>
+                  </Link>
+                );
+              })}
             </div>
           </>
         )}

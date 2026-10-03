@@ -1,7 +1,7 @@
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
-import { kindOf } from "@/lib/fileKinds";
+import { shelfOf } from "@/lib/fileKinds";
 
 // Space used per module for Storage overview. Files come from their recorded sizes, database modules from
 // Postgres' own table sizes, the Vault from Vaultwarden's data folder.
@@ -28,7 +28,7 @@ export async function tableSizes() {
 
 export async function moduleUsage() {
   const [files, tables, [{ size: dbSize }], vault] = await Promise.all([
-    prisma.fileRecord.findMany({ select: { fileName: true, mimeType: true, sizeBytes: true, deletedAt: true, providerPath: true } }),
+    prisma.fileRecord.findMany({ select: { fileName: true, mimeType: true, category: true, sizeBytes: true, deletedAt: true, providerPath: true } }),
     tableSizes(),
     prisma.$queryRaw<{ size: bigint }[]>`SELECT pg_database_size(current_database()) AS size`,
     dirSize(process.env.VW_DATA_PATH || "/vw-data"),
@@ -37,7 +37,7 @@ export async function moduleUsage() {
   for (const f of files) {
     if (f.providerPath.startsWith("vault:")) continue; // shortcuts; the bytes are in Vaultwarden
     if (f.deletedAt) { trash.bytes += f.sizeBytes; trash.count++; continue; }
-    byKind[kindOf(f.fileName, f.mimeType)] += f.sizeBytes;
+    byKind[shelfOf(f)] += f.sizeBytes;
   }
   const finance = FINANCE_TABLES.reduce((sum, t) => sum + (tables.get(t) ?? 0), 0);
   return [

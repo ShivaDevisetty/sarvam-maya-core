@@ -8,5 +8,6 @@ export type IdentityStatus = (typeof IDENTITY_STATUSES)[number];
 // Days before expiry at which a dated document turns Medium ("Expiring soon"). Rules: lib/identityFindings.ts.
 export { EXPIRING_SOON_DAYS } from "./identityFindings";
 
-// Proof photos and PDFs attached to a record live in Files under this folder (Photos for images, Documents for PDFs).
-export const IDENTITY_FOLDER = "My IDs";
+// Proof photos and PDFs attached to a record live in Files › Documents › this folder (photos too, off the Photos shelf).
+export { MODULE_FOLDERS } from "./moduleFolders";
+export const IDENTITY_FOLDER = "My IDs"; // = MODULE_FOLDERS.identity

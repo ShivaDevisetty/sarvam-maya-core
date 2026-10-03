@@ -75,14 +75,14 @@ export async function runExport(ctx: JobContext, includeFiles: boolean) {
 
   const [tx, ex, cf, bills, subs, deadlines, notes] = await Promise.all([
     prisma.transaction.findMany({ orderBy: { date: "asc" } }), prisma.expenseTransaction.findMany({ orderBy: { date: "asc" } }), prisma.cashflowEntry.findMany({ orderBy: { createdAt: "asc" } }),
-    prisma.bill.findMany({ orderBy: { dueDate: "asc" } }), prisma.subscription.findMany({ orderBy: { nextRenewal: "asc" } }), prisma.deadline.findMany({ orderBy: { dueDate: "asc" } }), prisma.note.findMany(),
+    prisma.bill.findMany({ orderBy: { dueDate: "asc" } }), prisma.subscription.findMany({ orderBy: { nextRenewal: "asc" } }), prisma.task.findMany({ where: { dueDate: { not: null } }, orderBy: { dueDate: "asc" } }), prisma.note.findMany(),
   ]);
   text("csv/finance-transactions.csv", csv(["Date", "Type", "Category", "Merchant", "Account", "Amount", "Currency", "Note"], tx.map((t) => [t.date, t.type, t.category, t.merchant, t.accountRef, t.amount, t.currency, t.note]), { amount: 5, currency: 6, group: 1 }));
   text("csv/expenses.csv", csv(["Date", "Type", "Description", "Merchant", "Amount", "Currency", "Tags", "Notes"], ex.map((t) => [t.date, t.type, t.description, t.merchant, t.amount, t.currency, t.tags.join(" "), t.notes]), { amount: 4, currency: 5, group: 1 }));
   text("csv/cashflow.csv", csv(["Person", "Direction", "Description", "Amount", "Currency", "Due", "Notes"], cf.map((c) => [c.person, c.direction, c.description, c.amount, c.currency, c.dueDate, c.notes]), { amount: 3, currency: 4, group: 1 }));
   text("csv/bills.csv", csv(["Name", "Due", "Amount", "Currency", "Recurring", "Paid"], bills.map((b) => [b.name, b.dueDate, b.amount, b.currency, b.recurring, b.paid]), { amount: 2, currency: 3 }));
   text("csv/subscriptions.csv", csv(["Name", "Billing cycle", "Amount", "Currency", "Next renewal", "Active", "Notes"], subs.map((s) => [s.name, s.billingCycle, s.amount, s.currency, s.nextRenewal, s.active, s.notes]), { amount: 2, currency: 3 }));
-  text("csv/deadlines.csv", csv(["Title", "Due", "Category", "Completed", "Notes"], deadlines.map((d) => [d.title, d.dueDate, d.category, d.completed, d.notes])));
+  text("csv/deadlines.csv", csv(["Title", "Due", "List", "Completed", "Notes"], deadlines.map((d) => [d.title, d.dueDate, d.list, d.completed, d.notes]))); // dated To-Do tasks
   for (const n of notes) text(`notes/${noteFileName(n)}`, noteMarkdown(n));
 
   let fileCount = 0;

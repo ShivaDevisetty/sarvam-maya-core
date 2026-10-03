@@ -39,8 +39,10 @@ async function backendFor(kind: FileKind): Promise<StorageBackend | null> {
   return b;
 }
 
-export async function saveUpload(userId: string, file: File, extra: { folder?: string | null; identityRecordId?: string | null } = {}) {
-  const kind = kindOf(file.name, file.type);
+// `shelf: "DOCUMENT"` keeps a module's upload (an ID photo, a scanned report, a bank logo) on the Documents shelf even
+// when it is an image, so module files never mix into the Photos gallery.
+export async function saveUpload(userId: string, file: File, extra: { folder?: string | null; identityRecordId?: string | null; shelf?: FileKind } = {}) {
+  const kind = extra.shelf ?? kindOf(file.name, file.type);
   const safeName = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_");
   const rel = path.join(userId, `${randomUUID()}-${safeName}`);
   const settings = await getSettings();

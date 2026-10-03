@@ -1,214 +1,283 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { motion, Reorder, useDragControls } from "framer-motion";
-import { CalendarDays, Check, ChevronDown, Flag, GripVertical, ListTodo, Plus, Sparkles, Star, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Reorder, useDragControls } from "framer-motion";
+import { CalendarClock, CalendarDays, CalendarPlus, Check, CheckCheck, GripVertical, Inbox, ListPlus, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
-import { IconChip } from "@/components/ui/IconChip";
-import { LinearCycleProgress } from "@/components/tasks/LinearCycleProgress";
+import { dayLabel, daysBetween, localYmd, WHEN_GROUPS, whenGroup, type WhenGroup } from "@/lib/taskDates";
+import { PlanDate } from "@/components/tasks/PlanDate";
+import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskEditor";
 
-type Task = {
-  id: string;
-  title: string;
-  notes: string | null;
-  list: string;
-  dueDate: string | null;
-  completed: boolean;
-  important: boolean;
-};
+// To-Do, Apple Reminders × Notion: smart lists (Today, Scheduled, Important, All, Completed) and your own lists on the
+// left; on the right, Notion-style tables grouped by when each task is due. Deadlines live here too (dated tasks).
 
-type View = "my-day" | "important" | "planned" | "all";
+type Smart = "today" | "scheduled" | "important" | "all" | "completed";
+type Sel = { kind: "smart"; key: Smart } | { kind: "list"; name: string };
+const SMART: { key: Smart; label: string; color: string; icon: React.ReactNode }[] = [
+  { key: "today", label: "Today", color: "#007aff", icon: <CalendarDays size={15} /> },
+  { key: "scheduled", label: "Scheduled", color: "#ff3b30", icon: <CalendarClock size={15} /> },
+  { key: "important", label: "Important", color: "#ff9500", icon: <Star size={15} /> },
+  { key: "all", label: "All", color: "#5e5e63", icon: <Inbox size={15} /> },
+  { key: "completed", label: "Completed", color: "#8e8e93", icon: <CheckCheck size={15} /> },
+];
+const LIST_COLORS = ["#007aff", "#ff9500", "#34c759", "#af52de", "#ff2d55", "#5ac8fa", "#a2845e", "#ff3b30"];
+const listColor = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return LIST_COLORS[h % LIST_COLORS.length]; };
+const GROUP_COLOR: Record<WhenGroup, string> = { overdue: "#e03e3e", today: "#d9730d", week: "#cb912f", month: "#2383e2", later: "#6940a5", none: "#787774", done: "#448361" };
+const dayOf = (t: Task) => (t.dueDate ? t.dueDate.slice(0, 10) : null); // stored as UTC midnight of the day
+
+function statusOf(t: Task, today: string) {
+  const day = dayOf(t);
+  if (t.completed) return { label: "Done", bg: "#dbeddb", fg: "#1c3829", dot: "#448361" };
+  if (!day) return { label: "No date", bg: "#e3e2e0", fg: "#32302c", dot: "#91918e" };
+  const d = daysBetween(today, day);
+  if (d < 0) return { label: "Overdue", bg: "#ffe2dd", fg: "#5d1715", dot: "#e03e3e" };
+  if (d === 0) return { label: "Due today", bg: "#fadec9", fg: "#49290e", dot: "#d9730d" };
+  if (d <= 7) return { label: "Due soon", bg: "#fdecc8", fg: "#402c1b", dot: "#cb912f" };
+  return { label: "Scheduled", bg: "#d3e5ef", fg: "#183347", dot: "#2383e2" };
+}
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [view, setView] = useState<View>("my-day");
-  const [list, setList] = useState("Tasks");
-  const [newTitle, setNewTitle] = useState("");
-  const [showCompleted, setShowCompleted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [today, setToday] = useState(""); // local calendar day, set after mount so server and browser markup agree
+  const [sel, setSel] = useState<Sel>({ kind: "smart", key: "today" });
+  const [newTitle, setNewTitle] = useState("");
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const [editing, setEditing] = useState<Task | null>(null);
+  const [extraLists, setExtraLists] = useState<string[]>([]); // lists made here that have no tasks yet
+  const [newList, setNewList] = useState<string | null>(null);
+  const [toast, setToast] = useState("");
 
-  async function loadTasks() {
-    setLoading(true);
-    const params = new URLSearchParams({ view });
-    if (list !== "Tasks") params.set("list", list);
-    const response = await fetch(`/api/tasks?${params}`);
-    if (response.ok) setTasks(await response.json());
+  const load = useCallback(async () => {
+    const res = await fetch("/api/tasks?view=all");
+    if (res.ok) setTasks(await res.json());
     setLoading(false);
-  }
-
+  }, []);
   useEffect(() => {
-    loadTasks();
-  }, [view, list]);
+    setToday(localYmd());
+    // ?view=scheduled (old Deadlines links) or ?list=Bills opens that view.
+    const q = new URLSearchParams(window.location.search);
+    const v = q.get("view"), l = q.get("list");
+    if (l) setSel({ kind: "list", name: l });
+    else if (SMART.some((s) => s.key === v)) setSel({ kind: "smart", key: v as Smart });
+    load();
+  }, [load]);
   // Tasks added from the command palette (Ctrl+K) show up straight away.
-  useEffect(() => { const reload = () => loadTasks(); window.addEventListener("quickadd:created", reload); return () => window.removeEventListener("quickadd:created", reload); });
+  useEffect(() => { window.addEventListener("quickadd:created", load); return () => window.removeEventListener("quickadd:created", load); }, [load]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => setShowDone(sel.kind === "smart" && sel.key === "completed"), [sel]);
 
-  // Plain-English dates in the add bar: "Renew passport next Friday", "call Amma tomorrow 6pm !"
+  const open = tasks.filter((t) => !t.completed);
+  const isDueByToday = (t: Task) => { const d = dayOf(t); return !!d && d <= today; };
+  const smartFilter: Record<Smart, (t: Task) => boolean> = {
+    today: (t) => !t.completed && isDueByToday(t), scheduled: (t) => !t.completed && !!dayOf(t), important: (t) => !t.completed && t.important,
+    all: () => true, completed: (t) => t.completed,
+  };
+  const lists = useMemo(() => [...new Set(["Tasks", ...tasks.map((t) => t.list), ...extraLists])].sort((a, b) => (a === "Tasks" ? -1 : b === "Tasks" ? 1 : a.localeCompare(b))), [tasks, extraLists]);
+  const inSel = (t: Task) => (sel.kind === "smart" ? smartFilter[sel.key](t) : t.list === sel.name);
+  const shown = today ? tasks.filter(inSel) : [];
+  const groups = WHEN_GROUPS.map((g) => ({ ...g, tasks: shown.filter((t) => whenGroup(dayOf(t), today, t.completed) === g.key) }))
+    .map((g) => ({ ...g, tasks: g.key === "none" || g.key === "done" ? g.tasks : [...g.tasks].sort((a, b) => dayOf(a)!.localeCompare(dayOf(b)!) || Number(b.important) - Number(a.important)) }))
+    .filter((g) => g.tasks.length);
+  const title = sel.kind === "smart" ? SMART.find((s) => s.key === sel.key)!.label : sel.name;
+  const color = sel.kind === "smart" ? SMART.find((s) => s.key === sel.key)!.color : listColor(sel.name);
+
+  // Plain-English dates in the add bar ("pay rent by Oct 5 !"); a date picked from the menu wins.
   const parsed = useMemo(() => (newTitle.trim() ? parseQuickAdd(newTitle) : null), [newTitle]);
-
-  async function addTask(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function addTask(e: React.FormEvent) {
+    e.preventDefault();
     if (!newTitle.trim()) return;
-
-    const response = await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: parsed?.title ?? newTitle, list, ...(parsed?.date ? { dueDate: ymd(parsed.date) } : {}), important: parsed?.important ?? false }),
-    });
-    if (response.ok) {
-      setNewTitle("");
-      loadTasks();
-    }
+    const typed = parsed?.date ? ymd(parsed.date) : null;
+    // In Today and Scheduled a task without a date is due today, so it stays in view.
+    const dueDate = pickedDate ?? typed ?? (sel.kind === "smart" && (sel.key === "today" || sel.key === "scheduled") ? today : null);
+    const res = await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: parsed?.title ?? newTitle, list: sel.kind === "list" ? sel.name : "Tasks", dueDate, important: (parsed?.important ?? false) || (sel.kind === "smart" && sel.key === "important") }) });
+    if (!res.ok) return setToast("Couldn't add it.");
+    const task: Task = await res.json();
+    setTasks((cur) => [task, ...cur]);
+    setNewTitle(""); setPickedDate(null);
   }
-
-  async function updateTask(id: string, data: Partial<Task>) {
-    const response = await fetch("/api/tasks", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, ...data }),
-    });
-    if (response.ok) setTasks((current) => current.map((task) => task.id === id ? { ...task, ...data } : task));
+  async function patch(id: string, data: Partial<Task>) {
+    setTasks((cur) => cur.map((t) => (t.id === id ? { ...t, ...data } : t)));
+    const res = await fetch("/api/tasks", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...data }) });
+    if (!res.ok) { setToast("Couldn't save that change."); load(); }
   }
-
-  async function deleteTask(id: string) {
-    const response = await fetch(`/api/tasks?id=${id}`, { method: "DELETE" });
-    if (response.ok) setTasks((current) => current.filter((task) => task.id !== id));
+  const planTask = (id: string, day: string | null) => patch(id, { dueDate: day ? `${day}T00:00:00.000Z` : null });
+  async function saveEdit(t: Task, f: TaskFields): Promise<string | null> {
+    const res = await fetch("/api/tasks", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, ...f }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return data.error ?? "Couldn't save it.";
+    setTasks((cur) => cur.map((x) => (x.id === t.id ? data : x)));
+    setEditing(null);
+    return null;
   }
-
-  const visibleTasks = useMemo(
-    () => showCompleted ? tasks : tasks.filter((task) => !task.completed),
-    [showCompleted, tasks],
-  );
-  const activeTasks = useMemo(() => tasks.filter((task) => !task.completed), [tasks]);
-  const doneTasks = visibleTasks.filter((task) => task.completed);
-
-  // Drag-and-drop (framer-motion Reorder). The new order shows at once and is saved when the drag ends.
-  function reorder(next: Task[]) { setTasks((current) => [...next, ...current.filter((task) => task.completed)]); }
-  async function saveOrder(order = activeTasks) {
-    await fetch("/api/tasks", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: order.map((task) => task.id) }) });
+  async function remove(t: Task) {
+    if (!window.confirm(`Delete "${t.title}"?`)) return;
+    const res = await fetch(`/api/tasks?id=${encodeURIComponent(t.id)}`, { method: "DELETE" });
+    if (!res.ok) return setToast("Couldn't delete it.");
+    setTasks((cur) => cur.filter((x) => x.id !== t.id));
+    setEditing(null);
   }
-  // Keyboard: arrow up/down on a task's grip moves it one place.
-  function nudge(id: string, by: -1 | 1) {
-    const from = activeTasks.findIndex((task) => task.id === id), to = from + by;
-    if (from < 0 || to < 0 || to >= activeTasks.length) return;
-    const next = [...activeTasks];
-    [next[from], next[to]] = [next[to], next[from]];
-    reorder(next);
-    saveOrder(next);
-  }
-  const completedCount = tasks.filter((task) => task.completed).length;
-  const viewTitle = view === "my-day" ? "My Day" : view === "important" ? "Important" : view === "planned" ? "Planned" : list;
-  const viewDescription = view === "my-day" ? "Focus on what matters today." : "Keep your tasks moving forward.";
+  // Drag-and-drop only reorders tasks without a date; dated ones sort by date.
+  function reorderUndated(next: Task[]) { setTasks((cur) => [...next, ...cur.filter((t) => !next.some((n) => n.id === t.id))]); }
+  const saveOrder = (list: Task[]) => fetch("/api/tasks", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: list.map((t) => t.id) }) });
+
+  const counts: Record<Smart, number> = { today: open.filter(isDueByToday).length, scheduled: open.filter((t) => !!dayOf(t)).length, important: open.filter((t) => t.important).length, all: open.length, completed: tasks.length - open.length };
+  const pick = (next: Sel) => { setSel(next); setNewList(null); };
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="w-full border-b border-surface-muted bg-surface p-5 lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="mb-7 flex items-center gap-3 text-lg font-semibold">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-on-accent"><ListTodo size={19} /></span>
-          To Do
+      <aside className="w-full border-b border-surface-muted bg-surface-muted/40 p-4 lg:min-h-screen lg:w-72 lg:shrink-0 lg:border-b-0 lg:border-r">
+        <h1 className="mb-4 px-1 text-lg font-semibold">To-Do</h1>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-2">
+          {SMART.map((s) => {
+            const on = sel.kind === "smart" && sel.key === s.key;
+            return (
+              <button key={s.key} type="button" onClick={() => pick({ kind: "smart", key: s.key })} aria-pressed={on}
+                className={`grid grid-cols-[auto_1fr] items-center gap-y-1.5 rounded-xl p-2.5 text-left transition hover:-translate-y-px ${on ? "bg-surface" : "bg-surface/60"} ${s.key === "completed" ? "lg:col-span-2" : ""}`}
+                style={on ? { boxShadow: `0 0 0 2px ${s.color}, var(--shadow)` } : undefined}>
+                <span className="grid h-7 w-7 place-items-center rounded-full text-white" style={{ background: s.color }}>{s.icon}</span>
+                <b className="justify-self-end text-xl">{today ? counts[s.key] : ""}</b>
+                <span className="col-span-2 text-sm font-semibold text-gray-500">{s.label}</span>
+              </button>
+            );
+          })}
         </div>
-        <nav className="grid grid-cols-2 gap-1 lg:block lg:space-y-1">
-          <ViewButton active={view === "my-day"} icon={<CalendarDays size={17} />} label="My Day" count={view === "my-day" ? tasks.length : undefined} onClick={() => setView("my-day")} />
-          <ViewButton active={view === "important"} icon={<Star size={17} />} label="Important" onClick={() => setView("important")} />
-          <ViewButton active={view === "planned"} icon={<CalendarDays size={17} />} label="Planned" onClick={() => setView("planned")} />
-          <ViewButton active={view === "all"} icon={<ListTodo size={17} />} label="All tasks" onClick={() => setView("all")} />
+        <p className="mb-1 mt-5 px-1 text-xs font-semibold text-gray-500">My Lists</p>
+        <nav className="flex flex-col gap-0.5" aria-label="My lists">
+          {lists.map((l) => {
+            const on = sel.kind === "list" && sel.name === l;
+            return (
+              <button key={l} type="button" onClick={() => pick({ kind: "list", name: l })} aria-current={on || undefined}
+                className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm ${on ? "bg-surface font-semibold shadow-sm" : "hover:bg-surface/70"}`}>
+                <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: listColor(l) }}>{l[0]?.toUpperCase()}</span>
+                <span className="flex-1 truncate">{l}</span>
+                <span className="text-xs text-gray-500">{open.filter((t) => t.list === l).length}</span>
+              </button>
+            );
+          })}
+          {newList === null ? (
+            <button type="button" onClick={() => setNewList("")} className="mt-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-500 hover:bg-surface/70 hover:text-accent"><ListPlus size={16} />Add list</button>
+          ) : (
+            <form className="mt-1 flex gap-1" onSubmit={(e) => { e.preventDefault(); const n = newList.trim(); if (!n) return setNewList(null); setExtraLists((x) => [...x, n]); pick({ kind: "list", name: n }); }}>
+              <input autoFocus value={newList} onChange={(e) => setNewList(e.target.value)} maxLength={40} placeholder="List name" aria-label="New list name" className="min-w-0 flex-1 rounded-lg border border-surface-muted bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent" />
+              <button type="button" aria-label="Cancel" onClick={() => setNewList(null)} className="hit grid w-8 place-items-center rounded-lg text-gray-500 hover:bg-surface"><X size={15} /></button>
+            </form>
+          )}
         </nav>
-        <div className="mt-7 border-t border-surface-muted pt-5">
-          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-gray-400">Lists</p>
-          <button onClick={() => { setList("Tasks"); setView("all"); }} className={`flex w-full items-center gap-3 rounded-card px-3 py-2 text-sm ${list === "Tasks" && view === "all" ? "bg-surface-muted font-medium" : "text-gray-500 hover:bg-surface-muted"}`}>
-            <span className="h-2.5 w-2.5 rounded-full bg-accent" /> Tasks
-          </button>
-        </div>
       </aside>
 
-      <main className="w-full max-w-4xl flex-1 p-5 sm:p-8">
-        <div className="mb-7 flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <IconChip icon="tasks" />
-            <div>
-            <p className="mb-1 text-sm font-medium text-accent" suppressHydrationWarning>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-            <h1 className="text-3xl font-bold tracking-tight">{viewTitle}</h1>
-            <p className="mt-1 text-sm text-gray-500">{viewDescription}</p>
-            </div>
-          </div>
-          <button onClick={() => setShowCompleted((current) => !current)} className="hidden items-center gap-2 rounded-card border border-surface-muted bg-surface px-3 py-2 text-sm text-gray-500 hover:bg-surface-muted sm:flex">
-            <Check size={16} /> {showCompleted ? "Hide completed" : "Show completed"}
-          </button>
-        </div>
+      <main className="w-full max-w-5xl flex-1 p-5 sm:p-8">
+        <p className="text-sm font-medium text-gray-500" suppressHydrationWarning>{today ? new Date(`${today}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : ""}</p>
+        <h2 className="text-3xl font-bold tracking-tight" style={{ color }}>{title}</h2>
+        <p className="mb-5 mt-1 text-sm text-gray-500">{shown.filter((t) => !t.completed).length} open · {shown.filter((t) => t.completed).length} done{sel.kind === "smart" && sel.key === "today" ? " · overdue tasks stay here until they're done" : ""}</p>
 
-        {/* Linear Cycle & Sprint Progress */}
-        <LinearCycleProgress total={tasks.length} completed={completedCount} activeCycleName={`${viewTitle} Cycle`} />
-
-        <form onSubmit={addTask} className="mb-6 flex items-center gap-3 rounded-card border border-surface-muted bg-surface p-3 shadow-sm transition focus-within:border-accent">
-          <Plus className="shrink-0 text-accent" size={20} />
-          <input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Add a task: “Renew passport next Friday”, “pay rent by Oct 5 !”" aria-label="Add a task" className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-gray-400" />
-          {parsed?.date && <span className="hidden shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent sm:flex" title={`Understood "${parsed.matched}"`}><Sparkles size={12} />{describeWhen(parsed)}{parsed.important ? " · !" : ""}</span>}
+        <form onSubmit={addTask} className="mb-6 flex items-center gap-2 rounded-card border border-surface-muted bg-surface p-2.5 pl-4 shadow-sm focus-within:border-accent">
+          <Plus className="shrink-0 text-accent" size={19} />
+          <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder={`New in ${title}: “Renew passport next Friday”, “pay rent by Oct 5 !”`} aria-label="Add a task" className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-gray-400" />
+          {pickedDate ? (
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-accent/15 py-1 pl-2.5 pr-1 text-xs font-semibold text-accent"><CalendarDays size={12} />{dayLabel(pickedDate, today)}
+              <button type="button" aria-label="Clear the date" onClick={() => setPickedDate(null)} className="hit grid h-5 w-5 place-items-center rounded-full hover:bg-accent/20"><X size={12} /></button>
+            </span>
+          ) : parsed?.date && <span className="hidden shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent sm:flex" title={`Understood "${parsed.matched}"`}><Sparkles size={12} />{describeWhen(parsed)}{parsed.important ? " · !" : ""}</span>}
+          {today && <PlanDate value={pickedDate} today={today} onChange={setPickedDate} label="Plan a date for the new task" className="hit grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-surface-muted hover:text-accent"><CalendarPlus size={18} /></PlanDate>}
           <button type="submit" disabled={!newTitle.trim()} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40">Add</button>
         </form>
 
-        <section className="overflow-hidden rounded-card border border-surface-muted bg-surface shadow-sm">
-          <div className="flex items-center justify-between border-b border-surface-muted px-5 py-3 text-sm text-gray-500">
-            <span className="font-mono text-xs">{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"}</span>
-            {completedCount > 0 && <button onClick={() => setShowCompleted((current) => !current)} className="flex items-center gap-1 text-xs hover:text-accent font-medium">{completedCount} completed <ChevronDown size={14} /></button>}
-          </div>
-          {loading ? <div className="p-8 text-center text-sm text-gray-500">Loading tasks...</div> : visibleTasks.length === 0 ? <EmptyState view={view} /> : <div>
-            <Reorder.Group axis="y" values={activeTasks} onReorder={reorder} as="div">
-              {activeTasks.map((task) => <DraggableTask key={task.id} task={task} onUpdate={updateTask} onDelete={deleteTask} onDrop={() => saveOrder()} onNudge={nudge} />)}
-            </Reorder.Group>
-            {doneTasks.map((task) => <TaskRow key={task.id} task={task} onUpdate={updateTask} onDelete={deleteTask} />)}
-          </div>}
-        </section>
+        {loading || !today ? <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading…</p>
+          : groups.length === 0 ? (
+            <div className="rounded-card border border-dashed border-surface-muted p-12 text-center">
+              <Check className="mx-auto mb-2 text-accent" size={28} />
+              <p className="text-sm font-medium">{sel.kind === "smart" && sel.key === "today" ? "Nothing due today" : sel.kind === "smart" && sel.key === "completed" ? "Nothing completed yet" : "Nothing here"}</p>
+              <p className="mt-1 text-xs text-gray-500">Add one above. Give it a date with the calendar button or type it: “call Amma tomorrow”.</p>
+            </div>
+          ) : groups.map((g) => {
+            const collapsed = g.key === "done" && !showDone;
+            return (
+              <section key={g.key} className="mb-6" aria-label={g.label}>
+                <h3 className="mb-1 flex items-center gap-2 text-[15px] font-bold" style={{ color: GROUP_COLOR[g.key] }}>
+                  {g.key === "done" ? <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={!collapsed} className="flex items-center gap-2">{g.label}<span className="text-xs font-medium text-gray-500">{g.tasks.length} · {collapsed ? "show" : "hide"}</span></button>
+                    : <>{g.label}<span className="text-xs font-medium text-gray-500">{g.tasks.length}</span></>}
+                </h3>
+                {!collapsed && (
+                  <div className="overflow-x-auto rounded-xl border border-surface-muted bg-surface">
+                    <table className="w-full table-fixed border-collapse text-sm">
+                      <thead><tr className="text-left text-xs text-gray-500 [&>th]:border-b [&>th]:border-surface-muted [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal [&>th]:whitespace-nowrap">
+                        <th className="w-[44%]">Name</th><th className="w-[19%]">Due</th><th className="w-[14%] max-md:hidden">List</th><th className="w-[14%] max-sm:hidden">Status</th><th className="w-[9%] text-right max-sm:hidden">Days left</th><th className="w-14"><span className="sr-only">Actions</span></th>
+                      </tr></thead>
+                      {g.key === "none" ? (
+                        <Reorder.Group as="tbody" axis="y" values={g.tasks} onReorder={reorderUndated}>
+                          {g.tasks.map((t) => <DraggableRow key={t.id} t={t} today={today} onPatch={patch} onPlan={planTask} onEdit={setEditing} onDelete={remove} onDrop={() => saveOrder(g.tasks)} />)}
+                        </Reorder.Group>
+                      ) : (
+                        <tbody>{g.tasks.map((t) => <TaskRow key={t.id} t={t} today={today} onPatch={patch} onPlan={planTask} onEdit={setEditing} onDelete={remove} />)}</tbody>
+                      )}
+                    </table>
+                  </div>
+                )}
+              </section>
+            );
+          })}
       </main>
+
+      {editing && <TaskEditor key={editing.id} task={editing} lists={lists} onSave={(f) => saveEdit(editing, f)} onDelete={() => remove(editing)} onClose={() => setEditing(null)} />}
+      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-card bg-surface px-4 py-2.5 text-sm shadow-[var(--shadow)]">{toast}</div>}
     </div>
   );
 }
 
-function ViewButton({ active, icon, label, count, onClick }: { active: boolean; icon: React.ReactNode; label: string; count?: number; onClick: () => void }) {
-  return <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-card px-3 py-2 text-left text-sm ${active ? "bg-surface-muted font-semibold text-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{icon}<span className="flex-1">{label}</span>{count ? <span className="text-xs">{count}</span> : null}</button>;
-}
+type RowProps = { t: Task; today: string; onPatch: (id: string, data: Partial<Task>) => void; onPlan: (id: string, day: string | null) => void; onEdit: (t: Task) => void; onDelete: (t: Task) => void; grip?: React.ReactNode };
 
-// An active task that can be dragged by its grip (so clicking the text and buttons still works).
-function DraggableTask({ task, onUpdate, onDelete, onDrop, onNudge }: { task: Task; onUpdate: (id: string, data: Partial<Task>) => void; onDelete: (id: string) => void; onDrop: () => void; onNudge: (id: string, by: -1 | 1) => void }) {
+function DraggableRow({ onDrop, ...row }: RowProps & { onDrop: () => void }) {
   const controls = useDragControls();
   return (
-    <Reorder.Item value={task} as="div" dragListener={false} dragControls={controls} onDragEnd={onDrop} className="relative bg-surface" whileDrag={{ scale: 1.02, boxShadow: "var(--neu-lg)", zIndex: 10 }}>
-      <TaskRow task={task} onUpdate={onUpdate} onDelete={onDelete}
-        grip={<button type="button" aria-label={`Move "${task.title}" (drag, or use the arrow keys)`} onPointerDown={(event) => controls.start(event)}
-          onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); onNudge(task.id, event.key === "ArrowUp" ? -1 : 1); } }}
-          className="hit -ml-2 mt-0.5 cursor-grab touch-none text-gray-300 opacity-60 transition hover:text-gray-500 group-hover:opacity-100 active:cursor-grabbing"><GripVertical size={16} /></button>} />
+    <Reorder.Item as="tr" value={row.t} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="group border-b border-surface-muted bg-surface last:border-b-0">
+      <RowCells {...row} grip={<button type="button" aria-label={`Move "${row.t.title}"`} onPointerDown={(e) => controls.start(e)} className="hit -ml-1 cursor-grab touch-none text-gray-300 opacity-60 hover:text-gray-500 group-hover:opacity-100"><GripVertical size={15} /></button>} />
     </Reorder.Item>
   );
 }
 
-function TaskRow({ task, onUpdate, onDelete, grip }: { task: Task; onUpdate: (id: string, data: Partial<Task>) => void; onDelete: (id: string) => void; grip?: React.ReactNode }) {
-  return <motion.div layout className="group flex items-start gap-3 border-b border-surface-muted px-5 py-3.5 transition-colors hover:bg-surface-muted/30 last:border-b-0">
-    {grip}
-    <button aria-label={task.completed ? "Mark task incomplete" : "Mark task complete"} onClick={() => onUpdate(task.id, { completed: !task.completed })} className={`hit mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition ${task.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-gray-300 hover:border-accent"}`}>{task.completed && <Check size={13} strokeWidth={3} />}</button>
-    <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className={`text-sm font-medium ${task.completed ? "text-gray-400 line-through" : ""}`}>{task.title}</p>
-        {/* Linear Priority Pill */}
-        <button
-          type="button"
-          onClick={() => onUpdate(task.id, { important: !task.important })}
-          className={`hit inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono font-medium transition ${
-            task.important
-              ? "bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20"
-              : "bg-surface-muted text-gray-500 hover:bg-surface-muted/80"
-          }`}
-          title="Toggle priority (Linear issue style)"
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${task.important ? "bg-red-500 animate-pulse" : "bg-gray-400"}`} />
-          {task.important ? "Urgent" : "Normal"}
-        </button>
-      </div>
-      {task.notes && <p className="mt-1 truncate text-xs text-gray-400">{task.notes}</p>}
-      {task.dueDate && <p className="mt-1.5 flex items-center gap-1 text-[11px] font-mono text-gray-500"><CalendarDays size={12} />{new Date(task.dueDate).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}</p>}
-    </div>
-    <button aria-label={task.important ? "Remove importance" : "Mark important"} onClick={() => onUpdate(task.id, { important: !task.important })} className={`hit mt-0.5 shrink-0 transition ${task.important ? "text-amber-500" : "text-gray-300 hover:text-amber-500"}`}><Star size={17} fill={task.important ? "currentColor" : "none"} /></button>
-    <button aria-label="Delete task" onClick={() => onDelete(task.id)} className="hit mt-0.5 shrink-0 text-gray-300 opacity-0 transition-opacity hover:text-red-700 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"><Trash2 size={16} /></button>
-  </motion.div>;
+function TaskRow(row: RowProps) {
+  return <tr className="group border-b border-surface-muted last:border-b-0 hover:bg-surface-muted/30"><RowCells {...row} /></tr>;
 }
 
-function EmptyState({ view }: { view: View }) {
-  return <div className="p-12 text-center"><Flag className="mx-auto mb-3 text-accent" size={28} /><p className="text-sm font-medium">{view === "my-day" ? "Your day is clear" : "No tasks here yet"}</p><p className="mt-1 text-xs text-gray-500">Add a task above to get started.</p></div>;
+// One Notion-style row: done circle + name, due (click to change), list, status, days left, star, delete.
+function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProps) {
+  const day = dayOf(t);
+  const st = statusOf(t, today);
+  const left = day ? daysBetween(today, day) : null;
+  const lc = listColor(t.list);
+  return (
+    <>
+      <td className="px-3 py-2">
+        <div className="flex items-center gap-2.5">
+          {grip}
+          <button type="button" aria-label={t.completed ? `Mark "${t.title}" not done` : `Mark "${t.title}" done`} onClick={() => onPatch(t.id, { completed: !t.completed })}
+            className={`hit grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-2 transition ${t.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-gray-300 hover:border-accent"}`}>{t.completed && <Check size={11} strokeWidth={3} />}</button>
+          <button type="button" onClick={() => onEdit(t)} className="min-w-0 text-left">
+            <span className={`block truncate font-medium ${t.completed ? "text-gray-400 line-through" : ""}`}>{t.title}</span>
+            {t.notes && <span className="block truncate text-xs text-gray-500">{t.notes}</span>}
+          </button>
+        </div>
+      </td>
+      <td className="px-3 py-2">
+        <PlanDate value={day} today={today} onChange={(d) => onPlan(t.id, d)} label={day ? `Change the date for "${t.title}"` : `Plan a date for "${t.title}"`}
+          className={`hit -ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] hover:bg-surface-muted ${!day ? "text-gray-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100" : st.label === "Overdue" ? "font-semibold text-red-700 dark:text-red-400" : ""}`}>
+          {day ? dayLabel(day, today) : <><CalendarPlus size={13} />Add date</>}
+        </PlanDate>
+      </td>
+      <td className="px-3 py-2 max-md:hidden"><span className="inline-block max-w-full truncate rounded px-1.5 py-0.5 text-xs font-medium" style={{ background: `color-mix(in oklab, ${lc} 16%, var(--surface))`, color: `color-mix(in oklab, ${lc} 75%, var(--text))` }}>{t.list}</span></td>
+      <td className="px-3 py-2 max-sm:hidden"><span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded px-1.5 py-0.5 text-xs" style={{ background: st.bg, color: st.fg }}><i className="h-1.5 w-1.5 rounded-full" style={{ background: st.dot }} />{st.label}</span></td>
+      <td className={`px-3 py-2 text-right tabular-nums max-sm:hidden ${left !== null && left < 0 && !t.completed ? "font-semibold text-red-700 dark:text-red-400" : left !== null && left <= 7 && !t.completed ? "font-semibold text-amber-700 dark:text-amber-400" : ""}`}>
+        {t.completed || left === null ? <span className="text-gray-400">—</span> : left < 0 ? `${-left}d late` : left === 0 ? "today" : left}
+      </td>
+      <td className="px-2 py-2">
+        <div className="flex items-center justify-end gap-1">
+          <button type="button" aria-label={t.important ? `Unmark "${t.title}" important` : `Mark "${t.title}" important`} onClick={() => onPatch(t.id, { important: !t.important })} className={`hit ${t.important ? "text-amber-500" : "text-gray-300 hover:text-amber-500"}`}><Star size={15} fill={t.important ? "currentColor" : "none"} /></button>
+          <button type="button" aria-label={`Delete "${t.title}"`} onClick={() => onDelete(t)} className="hit text-gray-300 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"><Trash2 size={14} /></button>
+        </div>
+      </td>
+    </>
+  );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { MODULE_FOLDERS } from "@/lib/moduleFolders";
 import { useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
@@ -79,7 +80,8 @@ function AccountForm({ account, onDone, onCancel }: { account?: AccountDto; onDo
   const [saving, setSaving] = useState(false);
 
   async function uploadLogo(file: File) {
-    const form = new FormData(); form.append("files", file);
+    // Saved in Files › Documents › Spending, not in the Photos gallery.
+    const form = new FormData(); form.append("files", file); form.append("folder", MODULE_FOLDERS.expenses); form.append("shelf", "DOCUMENT");
     const response = await fetch("/api/files", { method: "POST", body: form });
     const data = await response.json().catch(() => null);
     if (response.ok && Array.isArray(data) && data[0]) { setLogoFileId(data[0].id); setLogoUrl(`/api/files/${data[0].id}`); }

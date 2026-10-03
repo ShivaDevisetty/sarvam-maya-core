@@ -3,7 +3,7 @@ import { nextOccurrence } from "@/lib/contactSections";
 // Data for the Dashboard's bottom info bar. Each loader returns null when the signed-in user has no
 // permission for the source module (401/403), so the bar hides that section instead of showing a zero.
 
-export type Reminder = { title: string; due: Date; source: "deadline" | "family" | "reminder" };
+export type Reminder = { title: string; due: Date; source: "task" | "family" | "reminder" };
 export type RemindersInfo = { dueToday: number; next: Reminder | null };
 export type SavingsInfo = { usd: number | null; inr: number | null };
 
@@ -18,12 +18,13 @@ async function getJson(url: string): Promise<{ ok: true; data: any } | { ok: fal
 }
 
 // ---- Reminders: the one place to add sources ----
-async function fromDeadlines(): Promise<Reminder[] | null> {
-  const res = await getJson("/api/deadlines");
+// Unfinished To-Do tasks with a date (deadlines live in To-Do now).
+async function fromTasks(): Promise<Reminder[] | null> {
+  const res = await getJson("/api/tasks?view=planned");
   if (!res.ok) return res.forbidden ? null : [];
-  return (res.data as { title: string; dueDate: string; completed: boolean }[])
-    .filter((d) => !d.completed)
-    .map((d) => ({ title: d.title, due: new Date(d.dueDate), source: "deadline" as const }));
+  return (res.data as { title: string; dueDate: string | null; completed: boolean }[])
+    .filter((t) => !t.completed && t.dueDate)
+    .map((t) => ({ title: t.title, due: new Date(t.dueDate!), source: "task" as const }));
 }
 
 // Family (birthdays, anniversaries) coming up in the next 30 days
@@ -49,7 +50,7 @@ async function fromReminders(): Promise<Reminder[]> { return []; }
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 export async function loadReminders(now = new Date()): Promise<RemindersInfo | null> {
-  const deadlines = await fromDeadlines();
+  const deadlines = await fromTasks();
   if (deadlines === null) return null; // no Deadlines permission: hide the section
   const all = [...deadlines, ...(await fromFamily()), ...(await fromReminders())];
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());

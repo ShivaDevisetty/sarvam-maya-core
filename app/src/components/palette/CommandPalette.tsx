@@ -110,8 +110,7 @@ export function CommandPalette() {
       // Navigation
       navItem("Home", "/dashboard", <LayoutDashboard size={16} />, ["dashboard", "mood worlds", "art", "canvas", "visual"]),
       navItem("Calendar", "/calendar", <Calendar size={16} />, ["schedule", "agenda", "events"]),
-      navItem("To-Do", "/tasks", <CheckSquare size={16} />, ["tasks", "todo", "list", "my day"]),
-      navItem("Deadlines", "/deadlines", <Clock size={16} />, ["dates & deadlines", "due", "reminders", "tracker"]),
+      navItem("To-Do", "/tasks", <CheckSquare size={16} />, ["tasks", "todo", "list", "today", "scheduled", "deadlines", "dates & deadlines", "due", "reminders"]),
       navItem("Notes", "/notes", <FileText size={16} />, ["notes & ideas", "memos", "scratchpad"]),
       navItem("Fitness", "/fitness", <Activity size={16} />, ["workouts", "gym", "weight", "dexa", "body scans", "health", "exercise"]),
       navItem("Habits", "/habits", <CheckSquare size={16} />, ["routines", "streak", "tracking"]),
@@ -195,7 +194,6 @@ export function CommandPalette() {
     return [
       { id: "qa-task", title: `Add task: ${parsed.title} · ${when}${parsed.important ? " · important" : ""}`, category: "Quick add", icon: <CheckSquare size={16} />, perform: () => create("task", "/api/tasks", { title: parsed.title, dueDate: ymd(start), important: parsed.important }) },
       { id: "qa-event", title: `Add event: ${parsed.title} · ${parsed.hasTime ? when : `${when}, all day`}`, category: "Quick add", icon: <Calendar size={16} />, perform: () => create("event", "/api/calendar", parsed.hasTime ? { title: parsed.title, startsAt: start.toISOString(), endsAt: end.toISOString() } : { title: parsed.title, startsAt: start.toISOString(), allDay: true }) },
-      { id: "qa-deadline", title: `Add deadline: ${parsed.title} · ${when}`, category: "Quick add", icon: <Clock size={16} />, perform: () => create("deadline", "/api/deadlines", { title: parsed.title, dueDate: ymd(start) }) },
     ];
   }, [query]);
 

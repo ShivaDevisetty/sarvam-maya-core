@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { kindOf } from "@/lib/fileKinds";
+import { shelfOf } from "@/lib/fileKinds";
 import { putBytes, readBytes } from "@/lib/storage/backends";
 
 export const runtime = "nodejs";
@@ -41,5 +41,5 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   catch (e) { return NextResponse.json({ error: e instanceof Error && /disconnected/.test(e.message) ? e.message : "The original file is missing from storage" }, { status: 404 }); }
 
   const record = await prisma.fileRecord.create({ data: { userId, fileName, category: file.category, providerPath: relativePath, backendId: file.backendId, sizeBytes: file.sizeBytes, mimeType: file.mimeType, hidden: file.hidden, folder: file.folder } });
-  return NextResponse.json({ ...record, category: kindOf(record.fileName, record.mimeType) }, { status: 201 });
+  return NextResponse.json({ ...record, category: shelfOf(record) }, { status: 201 });
 }

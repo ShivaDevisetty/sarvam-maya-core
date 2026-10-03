@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { FILE_KINDS, kindOf, mismatch, type FileKind } from "@/lib/fileKinds";
+import { FILE_KINDS, mismatch, shelfOf, type FileKind } from "@/lib/fileKinds";
 import { cleanFolder, saveUpload, uploadProblem } from "@/lib/fileStore";
 
 export const runtime = "nodejs";
@@ -15,16 +15,15 @@ async function getUser(needsWrite = false) {
   return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
-// GET /api/files[?category=PHOTO|VIDEO|DOCUMENT|ZIP]. The shelf is worked out from the name and type, so archives
-// (stored as OTHER) and older rows land on the right one. Each file carries its folder (null = shelf root).
+// GET /api/files[?category=PHOTO|VIDEO|DOCUMENT|ZIP]. The shelf comes from shelfOf (name and type, but Documents-shelf
+// rows stay on Documents). Each file carries its folder (null = shelf root).
 export async function GET(request: Request) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const category = new URL(request.url).searchParams.get("category");
   const files = await prisma.fileRecord.findMany({ where: { userId: user.id, deletedAt: null }, orderBy: { createdAt: "desc" } });
-  // Vault shortcuts always sit on the Documents shelf, whatever the attachment type.
-  const shaped = files.map((file) => ({ ...file, category: file.providerPath.startsWith("vault:") ? ("DOCUMENT" as const) : kindOf(file.fileName, file.mimeType) }));
+  const shaped = files.map((file) => ({ ...file, category: shelfOf(file) }));
   return NextResponse.json(category ? shaped.filter((file) => file.category === category) : shaped);
 }
 
@@ -49,6 +48,8 @@ export async function POST(request: Request) {
   if (problem) return NextResponse.json({ error: problem }, { status: 413 });
 
   const created = [];
-  for (const file of incoming) created.push(await saveUpload(user.id, file, { folder }));
+  // shelf=DOCUMENT keeps a module's image upload (e.g. a bank logo from Spending) off the Photos shelf.
+  const shelf = formData.get("shelf") === "DOCUMENT" ? ("DOCUMENT" as const) : undefined;
+  for (const file of incoming) created.push(await saveUpload(user.id, file, { folder, shelf }));
   return NextResponse.json(created, { status: 201 });
 }

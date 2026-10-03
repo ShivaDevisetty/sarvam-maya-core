@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-import { bad, cleanBody, removeDocuments, toDto } from "@/lib/bankingServer";
-import { fitnessDelegates, getFitnessSection, getFitnessUser, logFitness } from "@/lib/fitnessApi";
+import { bad, cleanBody, toDto } from "@/lib/bankingServer";
+import { fitnessDelegates, getFitnessSection, getFitnessUser, logFitness, removeHealthDocs } from "@/lib/fitnessApi";
 
 type Ctx = { params: Promise<{ section: string }> };
 
@@ -77,7 +77,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   const existing = await fitnessDelegates[cfg.key].findFirst({ where: { id, userId } });
   if (!existing) return bad("Not found", 404);
 
-  await removeDocuments(userId, { ownerRef: `${cfg.key}:${id}` }, "healthDocument");
+  await removeHealthDocs(userId, { ownerRef: `${cfg.key}:${id}` });
   await fitnessDelegates[cfg.key].delete({ where: { id } });
   await logFitness(userId, "deleted", id, `Deleted ${cfg.singular} ${cfg.title(toDto(cfg, existing) as any)}`);
   return NextResponse.json({ ok: true });

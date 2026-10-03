@@ -1,0 +1,15 @@
+/* Files › Records icon (RecordsIcon.tsx). Animates on its own hover and on a hovered ".group" tile around it. */
+.icon { display: inline-grid; place-items: center; perspective: 300px; --ease: cubic-bezier(.22, .61, .36, 1); }
+.svg { overflow: visible; transition: transform .45s var(--ease), filter .45s var(--ease); transform-origin: 50% 100%; filter: drop-shadow(0 2px 3px rgba(76, 29, 149, .25)); }
+.drawer { transition: transform .45s var(--ease); transform-box: fill-box; transform-origin: 50% 0; }
+.file { transition: transform .5s var(--ease); transform-box: fill-box; transform-origin: 50% 100%; }
+.shine { transition: transform .6s var(--ease), opacity .6s var(--ease); }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.icon:hover, :global(.group):hover) .svg { transform: translateY(-4%) rotateX(8deg) scale(1.06); filter: drop-shadow(0 7px 10px rgba(124, 58, 237, .35)); }
+  :is(.icon:hover, :global(.group):hover) .drawer { transform: translateY(5px) scale(1.06); }
+  :is(.icon:hover, :global(.group):hover) .f1 { transform: translate(-1px, -11px) rotate(-8deg); transition-delay: .05s; }
+  :is(.icon:hover, :global(.group):hover) .f2 { transform: translateY(-14px); transition-delay: .1s; }
+  :is(.icon:hover, :global(.group):hover) .f3 { transform: translate(1px, -10px) rotate(8deg); transition-delay: .15s; }
+  :is(.icon:hover, :global(.group):hover) .shine { opacity: .35; transform: translateX(90px) skewX(-20deg); }
+}

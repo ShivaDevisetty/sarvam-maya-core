@@ -12,7 +12,6 @@ export const NAV: NavNode[] = [
   { id: "h-plan", label: "Plan", heading: true },
   { id: "calendar", label: "Calendar", icon: "calendar", route: "/calendar" },
   { id: "tasks", label: "To-Do", icon: "tasks", route: "/tasks" },
-  { id: "deadlines", label: "Deadlines", icon: "clock", route: "/deadlines" },
   { id: "notes", label: "Notes", icon: "notes", route: "/notes" },
   { id: "h-health", label: "Health", heading: true },
   { id: "fitness", label: "Fitness", icon: "fitness", route: "/fitness" },

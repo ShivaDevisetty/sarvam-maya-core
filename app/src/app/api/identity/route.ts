@@ -4,11 +4,11 @@ import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { EXPIRY_KINDS, IDENTITY_STATUSES } from "@/lib/identityTypes";
 import { REVIEW_STATES } from "@/lib/identityFindings";
-import { kindOf } from "@/lib/fileKinds";
+import { shelfOf } from "@/lib/fileKinds";
 
 // Proofs as the page needs them (newest first); category follows the Files shelf rules.
-const withProofs = { proofs: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true, hidden: true, folder: true }, orderBy: { createdAt: "desc" as const } } };
-const shapeProofs = <T extends { proofs: { fileName: string; mimeType: string }[] }>(record: T) => ({ ...record, proofs: record.proofs.map((f) => ({ ...f, category: kindOf(f.fileName, f.mimeType) })) });
+const withProofs = { proofs: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true, category: true, sizeBytes: true, createdAt: true, hidden: true, folder: true }, orderBy: { createdAt: "desc" as const } } };
+const shapeProofs = <T extends { proofs: { fileName: string; mimeType: string; category: string }[] }>(record: T) => ({ ...record, proofs: record.proofs.map((f) => ({ ...f, category: shelfOf(f) })) });
 
 async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);

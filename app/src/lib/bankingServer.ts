@@ -1,4 +1,3 @@
-import { unlink } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -196,18 +195,6 @@ export function documentPath(providerPath: string) {
   const absolute = path.resolve(root, providerPath);
   const relative = path.relative(root, absolute);
   return relative && !relative.startsWith("..") && !path.isAbsolute(relative) ? absolute : null;
-}
-
-// Delete documents (file and row) for a user, e.g. when the record they belong to is deleted.
-// Fitness keeps its documents in their own table (healthDocument) under the same storage root.
-export async function removeDocuments(userId: string, where: { id?: string; ownerRef?: string }, table: "financialDocument" | "healthDocument" = "financialDocument") {
-  const delegate = prisma[table] as any;
-  const docs: { id: string; providerPath: string }[] = await delegate.findMany({ where: { userId, ...where } });
-  for (const doc of docs) {
-    const absolute = documentPath(doc.providerPath);
-    if (absolute) await unlink(absolute).catch(() => undefined);
-  }
-  await delegate.deleteMany({ where: { id: { in: docs.map((doc) => doc.id) } } });
 }
 
 // ponytail: in-memory attempt limit for revealing locked fields; resets on restart. Move to the DB if this ever runs multi-instance.

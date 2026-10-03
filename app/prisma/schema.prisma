@@ -116,6 +116,8 @@ model User {
   dailyLogs          DailyLog[]
   fitnessGoals       FitnessGoal[]
   healthDocuments    HealthDocument[]
+  dietPhases         DietPhase[]
+  fitnessNotes       FitnessNote[]
   contacts           Contact[]
   dietPlan           DietPlan?
 
@@ -317,19 +319,21 @@ model FitnessGoal {
 
 // DEXA reports, blood tests, prescriptions, progress photos. Its own table so the Fitness permission governs it.
 model HealthDocument {
-  id           String    @id @default(cuid())
+  id           String      @id @default(cuid())
   userId       String
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   docType      String
   title        String
   docDate      DateTime?
   ownerRef     String? // "<section>:<id>" of the record it belongs to, or null
   fileName     String
-  providerPath String // relative to STORAGE_LOCAL_PATH
+  providerPath String // relative to STORAGE_LOCAL_PATH (old uploads); for files in Files, the FileRecord path
+  fileId       String?     @unique // the file in Files › Fitness; deleting it there for good removes this record
+  file         FileRecord? @relation(fields: [fileId], references: [id], onDelete: Cascade)
   sizeBytes    Int
   mimeType     String
   notes        String?
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime    @default(now())
 
   @@index([userId, ownerRef])
   @@map("health_documents")
@@ -373,6 +377,36 @@ model DexaScan {
 
   @@index([userId, scanDate])
   @@map("dexa_scans")
+}
+
+// Fitness › Diet: a calorie target for a period. One current diet at a time; earlier ones stay as history.
+// Its attachment (the plan from a dietitian) is a HealthDocument with ownerRef "diet:<id>".
+model DietPhase {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kcalPerDay Int
+  startDate  DateTime  @db.Date
+  endDate    DateTime? @db.Date // null = open-ended
+  notes      String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, startDate])
+  @@map("diet_phases")
+}
+
+// Fitness › Notes: dated free-text notes in the timeline.
+model FitnessNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+  @@map("fitness_notes")
 }
 
 // One diet plan per user; meals are ordered rows so the plan can be edited later without a schema change.
@@ -536,6 +570,8 @@ model FileRecord {
   createdAt        DateTime        @default(now())
 
   expenseAccountLogos ExpenseAccount[]
+  healthDocument      HealthDocument? // set when the file is a Fitness report or diet plan
+  financialDocument   FinancialDocument? // set when the file is a Net Worth statement or document
 
   @@map("files")
 }
@@ -847,19 +883,21 @@ model CashHolding {
 
 // Statements, agreements, receipts. Kept apart from FileRecord so the Banking permission (not Files) governs them.
 model FinancialDocument {
-  id           String    @id @default(cuid())
+  id           String      @id @default(cuid())
   userId       String
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   docType      String // bank_statement | credit_card_statement | loan_agreement | investment_statement | tax_document | account_opening | receipt | other
   title        String
   docDate      DateTime?
   ownerRef     String? // "<section>:<id>" of the record it belongs to, or null for a general document
   fileName     String
-  providerPath String // relative to STORAGE_LOCAL_PATH
+  providerPath String // relative to STORAGE_LOCAL_PATH (old uploads); for files in Files, the FileRecord path
+  fileId       String?     @unique // the file in Files › Documents › Net Worth; deleting it there for good removes this record
+  file         FileRecord? @relation(fields: [fileId], references: [id], onDelete: Cascade)
   sizeBytes    Int
   mimeType     String
   notes        String?
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime    @default(now())
 
   @@index([userId, ownerRef])
   @@map("financial_documents")

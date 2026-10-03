@@ -1,5 +1,6 @@
 "use client";
 
+import { recordsHref } from "@/lib/moduleFolders";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, FolderOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
@@ -15,7 +16,7 @@ import s from "@/components/identity/identity.module.css";
 
 // My IDs: an Azure-portal style list of documents, each checked like a scan finding (High = expired,
 // Medium = expiring within 90 days, Low = no expiry date, Info = never expires, Passed = valid). Opening one shows its
-// blade (DocumentBlade). Proofs (photos/PDFs) live in Files › Photos (or Documents) › My IDs.
+// blade (DocumentBlade). Proofs (photos and PDFs) live in Files › Documents › My IDs.
 
 type SavedRecord = { id: string; identityType: string; idNumber: string | null; issueDate: string | null; expiryDate: string | null; expiryKind: ExpiryKind; notes: string | null; reviewState: string | null; proofs: Proof[]; createdAt: string; updatedAt: string };
 const COMMON_TYPES = ["Passport", "Visa", "Driver's License", "PAN Card", "Aadhar", "Green Card", "Social Security", "Health Insurance", "Birth Certificate", "Voter ID"];
@@ -101,7 +102,7 @@ export default function IdentityPage() {
   async function deleteDocs(list: Doc[]) {
     const saved = list.filter((d) => d.id);
     const photos = saved.reduce((n, d) => n + d.proofs.length, 0);
-    if (!window.confirm(`Delete ${saved.length === 1 ? saved[0].identityType : `${saved.length} documents`}?${photos ? ` Their proof files stay in Files › ${IDENTITY_FOLDER}.` : ""}`)) return;
+    if (!window.confirm(`Delete ${saved.length === 1 ? saved[0].identityType : `${saved.length} documents`}?${photos ? ` Their proof files stay in Files › Records › ${IDENTITY_FOLDER}.` : ""}`)) return;
     for (const d of saved) await fetch(`/api/identity?id=${encodeURIComponent(d.id!)}`, { method: "DELETE" });
     setDocs((cur) => cur.filter((d) => !saved.some((x) => x.id === d.id)));
     setSelected(new Set());
@@ -116,14 +117,14 @@ export default function IdentityPage() {
     const data = await res.json().catch(() => null);
     if (!res.ok) { setToast({ ok: false, text: data?.error ?? "Couldn't add the file." }); return; }
     setDocs((cur) => cur.map((d) => (d.id === doc.id ? { ...d, proofs: [...(data as Proof[]), ...d.proofs] } : d)));
-    setToast({ ok: true, text: `Added ${files.length === 1 ? "1 proof" : `${files.length} proofs`} to ${doc.identityType}, saved in Files › ${IDENTITY_FOLDER}.` });
+    setToast({ ok: true, text: `Added ${files.length === 1 ? "1 proof" : `${files.length} proofs`} to ${doc.identityType}, saved in Files › Records › ${IDENTITY_FOLDER}.` });
   }
 
   async function removeProof(doc: Doc, proof: Proof) {
     const res = await fetch(`/api/identity/${doc.id}/proofs?fileId=${proof.id}`, { method: "DELETE" });
     if (!res.ok) return;
     setDocs((cur) => cur.map((d) => (d.id === doc.id ? { ...d, proofs: d.proofs.filter((p) => p.id !== proof.id) } : d)));
-    setToast({ ok: true, text: `Removed from ${doc.identityType}. The file is still in Files › ${IDENTITY_FOLDER}.` });
+    setToast({ ok: true, text: `Removed from ${doc.identityType}. The file is still in Files › Records › ${IDENTITY_FOLDER}.` });
   }
 
   function exportCsv() {
@@ -154,7 +155,7 @@ export default function IdentityPage() {
         <button type="button" className={s.cmdBtn} onClick={() => { setDraft(blankDoc()); setOpen({ key: "new", editing: true }); }}><Plus size={16} />Add document</button>
         <button type="button" className={s.cmdBtn} onClick={() => { setLoading(true); load(); }}><RefreshCw size={16} />Refresh</button>
         <button type="button" className={s.cmdBtn} onClick={exportCsv} disabled={!docs.length}><Download size={16} />Export to CSV</button>
-        <Link href={`/files?cat=PHOTO&folder=${encodeURIComponent(IDENTITY_FOLDER)}`} className={s.cmdBtn}><FolderOpen size={16} />Open in Files</Link>
+        <Link href={recordsHref(IDENTITY_FOLDER)} className={s.cmdBtn}><FolderOpen size={16} />Open in Files</Link>
         <button type="button" className={`${s.cmdBtn} ${s.danger}`} disabled={!selected.size} onClick={() => deleteDocs(docs.filter((d) => selected.has(d.key)))}><Trash2 size={16} />Delete{selected.size ? ` (${selected.size})` : ""}</button>
       </div>
 
@@ -268,7 +269,7 @@ export default function IdentityPage() {
           const res = await fetch(`/api/files/${file.id}`, { method: "DELETE" });
           if (res.ok && viewerDoc) { setDocs((cur) => cur.map((d) => (d.key === viewerDoc.key ? { ...d, proofs: d.proofs.filter((p) => p.id !== file.id) } : d))); setViewer(null); setToast({ ok: true, text: `${file.fileName} moved to the Trash.` }); }
         }}
-        onDuplicate={async (file) => { const res = await fetch(`/api/files/${file.id}/duplicate`, { method: "POST" }); setToast(res.ok ? { ok: true, text: `Copy saved in Files › ${IDENTITY_FOLDER}.` } : { ok: false, text: "Couldn't duplicate it." }); }}
+        onDuplicate={async (file) => { const res = await fetch(`/api/files/${file.id}/duplicate`, { method: "POST" }); setToast(res.ok ? { ok: true, text: `Copy saved in Files › Records › ${IDENTITY_FOLDER}.` } : { ok: false, text: "Couldn't duplicate it." }); }}
         onToggleHidden={async (file) => {
           const res = await fetch(`/api/files/${file.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hidden: !file.hidden }) });
           if (res.ok && viewerDoc) setDocs((cur) => cur.map((d) => (d.key === viewerDoc.key ? { ...d, proofs: d.proofs.map((p) => (p.id === file.id ? { ...p, hidden: !p.hidden } : p)) } : d)));

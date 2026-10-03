@@ -5,12 +5,14 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDownUp, ArrowLeft, Check, ChevronDown, ChevronRight, LayoutGrid, MoreHorizontal, Search } from "lucide-react";
 import { KIND_ACCEPT, KIND_LABEL, NO_BROWSER_VIEW, extensionOf, type FileKind } from "@/lib/fileKinds";
+import { ModuleIcon } from "@/components/icons/ModuleIcon";
+import type { RECORDS } from "@/lib/moduleFolders";
 import { FolderIcon } from "./FolderIcon";
 import { PhotoIcon } from "./PhotoIcon";
 import { VideoIcon } from "./VideoIcon";
 import { ZipIcon } from "./ZipIcon";
 import { AddFilesButton, CopyButton, DeleteButton, DropZone, DuplicateButton, HideButton, SaveButton } from "./FxButtons";
-import { FilePreview, FileViewer, SmartImage, fileUrl, formatBytes, formatDate, type StoredFile } from "./FilePreview";
+import { FilePreview, FileViewer, SmartImage, fileUrl, formatBytes, formatDate, isImage, type StoredFile } from "./FilePreview";
 
 // ---- Sort & View choices, like Windows File Explorer, remembered per category in this browser ----
 type SortKey = "name" | "date" | "type" | "size";
@@ -68,8 +70,8 @@ function FolderOpenIcon() {
 
 function Thumb({ file, size, playable, shared = false }: { file: StoredFile; size: number; playable: boolean; shared?: boolean }) {
   if (NO_BROWSER_VIEW.test(file.fileName)) return <FileGlyph file={file} size={size} />;
-  if (file.category === "PHOTO" && shared) return <motion.div layoutId={`photo-${file.id}`} className="h-full w-full"><SmartImage file={file} lazy thumb={size <= 400} className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} /></motion.div>;
-  if (file.category === "PHOTO") return <SmartImage file={file} lazy thumb={size <= 400} className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} />;
+  if (isImage(file) && shared) return <motion.div layoutId={`photo-${file.id}`} className="h-full w-full"><SmartImage file={file} lazy thumb={size <= 400} className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} /></motion.div>;
+  if (isImage(file)) return <SmartImage file={file} lazy thumb={size <= 400} className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} />;
   if (file.category === "VIDEO" && playable) return <video src={fileUrl(file, true)} controls preload="metadata" className="h-full w-full rounded-xl bg-black object-contain" style={{ maxHeight: size }} onClick={(event) => event.stopPropagation()} />;
   if (file.category === "VIDEO") return <span className="grid place-items-center" style={{ width: size, height: size }}><VideoIcon iconOnly size="xs" /></span>;
   return <FileGlyph file={file} size={size} />;
@@ -150,7 +152,9 @@ function MoreMenu({ file, onDuplicate, onToggleHidden }: { file: StoredFile; onD
   );
 }
 
-export function CategoryView({ kind, folder = null, folders = [], files, busy, onUpload, onDelete, onDuplicate, onHide }: { kind: FileKind; folder?: string | null; folders?: { name: string; count: number }[]; files: StoredFile[]; busy: boolean; onUpload: (files: File[], kind: FileKind) => void; onDelete: (ids: string[]) => void; onDuplicate: (ids: string[]) => void; onHide: (ids: string[], hidden: boolean) => void }) {
+// `record` opens a Files › Records folder (a module's files): no upload here, because files added in the module stay
+// linked to their entry there.
+export function CategoryView({ kind, folder = null, folders = [], files, busy, onUpload, onDelete, onDuplicate, onHide, record }: { record?: (typeof RECORDS)[number]; kind: FileKind; folder?: string | null; folders?: { name: string; count: number }[]; files: StoredFile[]; busy: boolean; onUpload: (files: File[], kind: FileKind) => void; onDelete: (ids: string[]) => void; onDuplicate: (ids: string[]) => void; onHide: (ids: string[], hidden: boolean) => void }) {
   const [prefs, setPrefs] = usePrefs(kind);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
@@ -290,12 +294,12 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
       {/* Header: back link, category name, item count, tools */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          {folder
+          {folder && !record
             ? <Link href={`/files?cat=${kind}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft size={14} />Back to {label}</Link>
             : <Link href="/files" className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft size={14} />Back to Files</Link>}
           <div className="mt-2 flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center"><KindIcon kind={kind} /></span>
-            <div>{folder && <p className="text-xs font-semibold text-gray-500">Files › {label}</p>}<h1 className="text-3xl font-bold tracking-tight">{folder ?? label}</h1><p className="text-sm text-gray-500">{files.length} {files.length === 1 ? "item" : "items"}{hiddenCount ? ` · ${hiddenCount} hidden` : ""}</p></div>
+            <span className="grid h-11 w-11 place-items-center">{record ? <ModuleIcon name={record.icon} size={44} /> : <KindIcon kind={kind} />}</span>
+            <div>{(folder || record) && <p className="text-xs font-semibold text-gray-500">Files › {record ? "Records" : label}</p>}<h1 className="text-3xl font-bold tracking-tight">{record?.folder ?? folder ?? label}</h1><p className="text-sm text-gray-500">{files.length} {files.length === 1 ? "item" : "items"}{hiddenCount ? ` · ${hiddenCount} hidden` : ""}</p></div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -329,14 +333,20 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
               </Sub>
             </>)}
           </Menu>
-          <AddFilesButton onClick={() => input.current?.click()} />
+          {!record && <AddFilesButton onClick={() => input.current?.click()} />}
         </div>
       </div>
 
       {/* Upload: files dropped or browsed here are saved only in this category */}
       <input ref={input} type="file" multiple accept={KIND_ACCEPT[kind]} className="hidden" onChange={(event) => { if (event.target.files?.length) onUpload(Array.from(event.target.files), kind); event.target.value = ""; }} />
-      <DropZone busy={busy} onBrowse={() => input.current?.click()} onFiles={(list) => onUpload(Array.from(list), kind)}
-        title={folder ? `Upload ${label.toLowerCase()} to ${folder}: drag and drop, or browse` : `Upload ${label.toLowerCase()}: drag and drop, or browse`} hint={`${label} only · several at once ${maxMb ? ` · up to ${maxMb} MB each` : ""}`} />
+      {record ? (
+        <p className="rounded-2xl border border-dashed border-surface-muted px-4 py-3 text-sm text-gray-500">
+          {record.description}. These files come from <Link href={record.href} className="font-semibold text-accent hover:underline">{record.module}</Link>: add new ones there so they stay linked to their entry. Deleting one here moves it to the Trash.
+        </p>
+      ) : (
+        <DropZone busy={busy} onBrowse={() => input.current?.click()} onFiles={(list) => onUpload(Array.from(list), kind)}
+          title={folder ? `Upload ${label.toLowerCase()} to ${folder}: drag and drop, or browse` : `Upload ${label.toLowerCase()}: drag and drop, or browse`} hint={`${label} only · several at once ${maxMb ? ` · up to ${maxMb} MB each` : ""}`} />
+      )}
 
       {/* Folders in this shelf (e.g. My IDs, filled from that module) */}
       {!folder && folders.length > 0 && (

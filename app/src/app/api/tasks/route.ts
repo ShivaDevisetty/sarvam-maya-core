@@ -12,6 +12,14 @@ async function getUser(needsWrite = false) {
   return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
+// A due date from the client: a YYYY-MM-DD day or an ISO timestamp; "bad" when it is not a real date.
+function dueFrom(value: unknown): Date | null | "bad" {
+  if (value === null || value === "") return null;
+  if (typeof value !== "string") return "bad";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "bad" : date;
+}
+
 export async function GET(request: Request) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -42,6 +50,8 @@ export async function POST(request: Request) {
   const body = await request.json();
   const title = typeof body.title === "string" ? body.title.trim() : "";
   if (!title) return NextResponse.json({ error: "Title is required" }, { status: 400 });
+  const due = body.dueDate === undefined ? null : dueFrom(body.dueDate);
+  if (due === "bad") return NextResponse.json({ error: "That date is not valid" }, { status: 400 });
 
   // Once you've reordered, a new task goes to the top of your order.
   const first = await prisma.task.aggregate({ where: { userId: user.id, completed: false }, _min: { position: true } });
@@ -52,7 +62,7 @@ export async function POST(request: Request) {
       title,
       notes: typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null,
       list: typeof body.list === "string" && body.list.trim() ? body.list.trim() : "Tasks",
-      dueDate: body.dueDate ? new Date(body.dueDate) : null,
+      dueDate: due,
       important: body.important === true,
     },
   });
@@ -75,6 +85,9 @@ export async function PATCH(request: Request) {
 
   const existing = await prisma.task.findFirst({ where: { id: body.id, userId: user.id } });
   if (!existing) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+  if (typeof body.title === "string" && !body.title.trim()) return NextResponse.json({ error: "A task needs a title" }, { status: 400 });
+  const due = body.dueDate === undefined ? undefined : dueFrom(body.dueDate);
+  if (due === "bad") return NextResponse.json({ error: "That date is not valid" }, { status: 400 });
 
   const task = await prisma.task.update({
     where: { id: body.id },
@@ -84,7 +97,7 @@ export async function PATCH(request: Request) {
       ...(typeof body.completed === "boolean" ? { completed: body.completed } : {}),
       ...(typeof body.important === "boolean" ? { important: body.important } : {}),
       ...(typeof body.list === "string" && body.list.trim() ? { list: body.list.trim() } : {}),
-      ...(body.dueDate !== undefined ? { dueDate: body.dueDate ? new Date(body.dueDate) : null } : {}),
+      ...(due !== undefined ? { dueDate: due } : {}),
     },
   });
 

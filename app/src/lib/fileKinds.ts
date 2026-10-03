@@ -9,6 +9,14 @@ const ARCHIVE = /\.(zip|zipx|7z|rar|tar|gz|tgz|bz2|tbz2|xz|txz|zst|lz|lzma|cab|i
 const IMAGE = /\.(jpe?g|jfif|pjpeg|png|gif|webp|heic|heics|heif|hif|avif|svg|bmp|ico|tiff?|dng|raw|cr2|cr3|nef|arw|orf|rw2|raf|srw|psd)$/i;
 const VIDEO = /\.(mp4|m4v|mov|qt|hevc|avi|mkv|webm|wmv|flv|3gp|3g2|mts|m2ts|mpe?g|ogv|vob|mxf)$/i;
 
+// The shelf a stored file shows on. Usually worked out from its name and type (so archives, stored as OTHER, and older
+// rows land right), but a file stored on the Documents shelf stays there even when it is an image: modules keep their
+// uploads (ID photos, scanned reports, bank logos) there, and Vault shortcuts live there too.
+export function shelfOf(file: { fileName: string; mimeType: string; category: string; providerPath?: string }): FileKind {
+  if (file.category === "DOCUMENT" || file.providerPath?.startsWith("vault:")) return "DOCUMENT";
+  return kindOf(file.fileName, file.mimeType);
+}
+
 export function kindOf(fileName: string, mimeType = ""): FileKind {
   if (ARCHIVE.test(fileName)) return "ZIP";
   if (mimeType.startsWith("image/") || IMAGE.test(fileName)) return "PHOTO";
@@ -22,7 +30,7 @@ export const KIND_LABEL: Record<FileKind, { one: string; many: string }> = {
   PHOTO: { one: "photo", many: "Photos" },
   VIDEO: { one: "video", many: "Videos" },
   DOCUMENT: { one: "document", many: "Documents" },
-  ZIP: { one: "archive", many: "Archives" },
+  ZIP: { one: "archive", many: "Zips" },
 };
 
 // For <input accept>. Documents take anything that isn't a photo, video or archive, so no filter there.

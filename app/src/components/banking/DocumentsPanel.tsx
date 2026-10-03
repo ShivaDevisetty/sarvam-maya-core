@@ -53,7 +53,7 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions, api = "/
   }
 
   async function remove(doc: DocumentDto) {
-    if (!window.confirm(`Delete "${doc.title}"? The file is removed too.`)) return;
+    if (!window.confirm(`Delete "${doc.title}"? Its file moves to Files › Trash, where you can restore it.`)) return;
     const response = await fetch(`${api}/${doc.id}`, { method: "DELETE" });
     if (response.ok) setDocs((current) => current.filter((item) => item.id !== doc.id));
   }

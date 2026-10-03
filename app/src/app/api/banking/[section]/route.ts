@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { BALANCE_KEY } from "@/lib/bankingSections";
-import { SECTION_INCLUDE, bad, cleanBody, delegates, dropCurrentSnapshot, getBankingUser, getSection, isSnapshotSection, removeDocuments, snapshotRecord, toDto } from "@/lib/bankingServer";
+import { SECTION_INCLUDE, bad, cleanBody, delegates, dropCurrentSnapshot, getBankingUser, getSection, isSnapshotSection, snapshotRecord, toDto } from "@/lib/bankingServer";
+import { removeModuleDocs } from "@/lib/moduleDocs";
 
 type Ctx = { params: Promise<{ section: string }> };
 
@@ -91,7 +92,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   if (!existing) return bad("Not found", 404);
 
   const ref = `${cfg.key}:${id}`;
-  await removeDocuments(userId, { ownerRef: ref });
+  await removeModuleDocs("financialDocument", userId, { ownerRef: ref }); // its files move to Files › Trash
   if (cfg.key !== "transactions") await prisma.transaction.updateMany({ where: { userId, accountRef: ref }, data: { accountRef: null } });
   await delegates[cfg.key].delete({ where: { id } });
   if (isSnapshotSection(cfg.key)) await dropCurrentSnapshot(userId, cfg.key, id);

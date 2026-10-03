@@ -1,9 +1,10 @@
 "use client";
 
+import { recordsHref } from "@/lib/moduleFolders";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Eye, EyeOff, Info, Loader2, Pencil, Save, Trash2, Undo2, X, XCircle } from "lucide-react";
-import { SmartImage } from "@/components/files/FilePreview";
+import { SmartImage, isImage } from "@/components/files/FilePreview";
 import { findingFor, remediation, REVIEW_STATES, stateOf } from "@/lib/identityFindings";
 import { IDENTITY_FOLDER } from "@/lib/identityTypes";
 import { DocTypeIcon } from "./DocTypeIcon";
@@ -102,7 +103,7 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
           ) : (
             <>
               <button type="button" className={s.cmdBtn} onClick={() => { setEditing(true); setTab("Overview"); }}><Pencil size={16} />Edit</button>
-              <button type="button" className={s.cmdBtn} disabled={uploading} title={`Saved to Files › ${IDENTITY_FOLDER}`} onClick={() => picker.current?.click()}>{uploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}Add proof</button>
+              <button type="button" className={s.cmdBtn} disabled={uploading} title={`Saved to Files › Records › ${IDENTITY_FOLDER}`} onClick={() => picker.current?.click()}>{uploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}Add proof</button>
               <button type="button" className={s.cmdBtn} disabled={!doc.idNumber} onClick={() => setRevealed((v) => !v)}>{revealed ? <EyeOff size={16} /> : <Eye size={16} />}{revealed ? "Hide number" : "Show number"}</button>
               <button type="button" className={s.cmdBtn} disabled={!doc.idNumber} onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Copied" : "Copy number"}</button>
             </>
@@ -187,7 +188,7 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
 
             {tab === "Proofs" && (
               <div className="flex flex-col gap-3">
-                <p className={s.muted}>Photos and PDFs of this document. They are kept in <Link href={`/files?cat=PHOTO&folder=${encodeURIComponent(IDENTITY_FOLDER)}`}>Files › {IDENTITY_FOLDER}</Link>; removing one here only unlinks it.</p>
+                <p className={s.muted}>Photos and PDFs of this document. They are kept in <Link href={recordsHref(IDENTITY_FOLDER)}>Files › Records › {IDENTITY_FOLDER}</Link>; removing one here only unlinks it.</p>
                 <Thumbs doc={doc} uploading={uploading} onAdd={() => picker.current?.click()} onOpen={onOpenProof} onRemove={onRemoveProof} big />
               </div>
             )}
@@ -210,7 +211,7 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
                 <div><span>Expiry option</span><span>{doc.expiryKind === "date" ? "Has an expiry date" : "Never expires"}</span></div>
                 <div><span>Created</span><span>{doc.createdAt ? new Date(doc.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—"}</span></div>
                 <div><span>Last updated</span><span>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—"}</span></div>
-                <div><span>Proof folder</span><span><Link href={`/files?cat=PHOTO&folder=${encodeURIComponent(IDENTITY_FOLDER)}`}>Files › {IDENTITY_FOLDER}</Link></span></div>
+                <div><span>Proof folder</span><span><Link href={recordsHref(IDENTITY_FOLDER)}>Files › Records › {IDENTITY_FOLDER}</Link></span></div>
                 <div><span>State</span><span>{doc.reviewState ? `${doc.reviewState} (set by you)` : `${state} (automatic)`}</span></div>
               </div>
             )}
@@ -235,7 +236,7 @@ function Thumbs({ doc, uploading, onAdd, onOpen, onRemove, big = false }: { doc:
       {doc.proofs.map((p, i) => (
         <div key={p.id} className={`${s.thumb} group`} style={size}>
           <button type="button" className="h-full w-full" onClick={() => onOpen(i)} aria-label={`Open ${p.fileName}`}>
-            {p.category === "PHOTO" ? <SmartImage file={p} lazy thumb className="h-full w-full object-cover" fallback={<span className="grid h-full place-items-center text-xs">IMG</span>} /> : <span className="grid h-full place-items-center text-xs font-semibold">PDF</span>}
+            {isImage(p) ? <SmartImage file={p} lazy thumb className="h-full w-full object-cover" fallback={<span className="grid h-full place-items-center text-xs">IMG</span>} /> : <span className="grid h-full place-items-center text-xs font-semibold">PDF</span>}
           </button>
           <button type="button" onClick={() => onRemove(p)} aria-label={`Unlink ${p.fileName}`} title="Remove from this document (stays in Files)"
             className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/60 text-white opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"><X size={12} /></button>
