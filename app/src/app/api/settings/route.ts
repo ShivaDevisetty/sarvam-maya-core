@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { ICON_THEME_IDS } from "@/components/icons/iconThemes";
 import { PALETTE_IDS, THEME_PREFS, isHexColor } from "@/theme/palettes";
 
-const notificationModules = ["DEADLINES", "BILLS", "HABITS", "FAMILY", "TRAVEL"] as const;
+const notificationModules = ["DEADLINES", "BILLS", "FAMILY", "TRAVEL"] as const;
 
 async function getUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
