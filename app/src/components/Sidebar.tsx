@@ -22,10 +22,9 @@ interface SidebarProps {
 }
 
 const STORAGE_KEY = "sidebar-collapsed";
-const EXPANDED_WIDTH = 288;
-const COLLAPSED_WIDTH = 76;
-const ACCENT = "var(--sb-active-bg)"; // sidebar colours come only from the --sb-* palette tokens
-const PILL_SPRING = { type: "spring", stiffness: 420, damping: 34, mass: 0.9 } as const;
+const EXPANDED_WIDTH = 276;
+const COLLAPSED_WIDTH = 72; // Sleek macOS Sequoia vertical outline-icon rail
+const PILL_SPRING = { type: "spring", stiffness: 440, damping: 32, mass: 0.85 } as const;
 
 type NavLink = Extract<NavNode, { route: string }>;
 interface Flyout { label: string; top: number; left: number }
@@ -63,10 +62,16 @@ function handleNavKeys(event: ReactKeyboardEvent<HTMLElement>) {
   items[next]?.focus();
 }
 
-// The selected-item highlight: a soft raised pill (.sb-pill). All panels share one layoutId per panel, so the pill
-// slides from the previous active item to the new one.
+// Selected-item highlight: macOS Sequoia Orange active state pill with soft glow
 function Pill({ id }: { id: string }) {
-  return <motion.span layoutId={id} aria-hidden transition={PILL_SPRING} className="sb-pill pointer-events-none absolute inset-0 rounded-2xl" />;
+  return (
+    <motion.span
+      layoutId={id}
+      aria-hidden
+      transition={PILL_SPRING}
+      className="sb-pill pointer-events-none absolute inset-0 rounded-2xl"
+    />
+  );
 }
 
 export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = null }: SidebarProps) {
@@ -89,7 +94,6 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
   const displayName = userName?.trim() || "Admin";
   const roleLabel = role === "ADMIN" ? "Administrator" : "User";
   const initial = displayName.charAt(0).toUpperCase();
-  // A profile photo that was deleted from Files falls back to the initial.
   const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => setAvatarFailed(false), [avatarUrl]);
   const [brandFailed, setBrandFailed] = useState(false);
@@ -98,8 +102,6 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
 
   useEffect(() => {
     try { setCollapsed(localStorage.getItem(STORAGE_KEY) === "1"); } catch { /* storage unavailable */ }
-    // Turn width animation on only after the stored state has been applied, so a saved
-    // collapsed state doesn't visibly animate on load.
     const frame = requestAnimationFrame(() => setAnimate(true));
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -130,13 +132,14 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
     cancelClose();
     closeTimer.current = window.setTimeout(() => setFlyout(null), 120);
   };
-  // Folded sidebar: hovering or focusing an icon shows its name beside it.
+
+  // Folded vertical outline-icon rail: hovering or focusing an icon shows its name beside it via Liquid Glass
   const openFlyout = (label: string, element: HTMLElement) => {
     cancelClose();
     flyoutTrigger.current = element;
     const rowTop = element.getBoundingClientRect().top;
     const panelRight = asideRef.current?.getBoundingClientRect().right ?? 0;
-    setFlyout({ label, top: Math.max(8, Math.min(rowTop + 9, window.innerHeight - 42)), left: panelRight + 10 });
+    setFlyout({ label, top: Math.max(8, Math.min(rowTop + 7, window.innerHeight - 42)), left: panelRight + 12 });
   };
 
   const renderPanel = (isCollapsed: boolean, isDrawer: boolean) => {
@@ -154,42 +157,91 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
 
     const renderNode = (node: NavNode) =>
       node.heading ? (
-        // A section heading; folded, it becomes a thin divider.
-        isCollapsed
-          ? <li key={node.id} aria-hidden className="mx-4 my-1.5 border-t border-sb-line" />
-          : <li key={node.id} className="px-[17px] pb-0.5 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sb-dim">{node.label}</li>
+        // A section heading; folded in rail mode, it becomes a delicate hairline divider.
+        isCollapsed ? (
+          <li key={node.id} aria-hidden className="mx-3.5 my-2 border-t border-sb-line/60" />
+        ) : (
+          <li key={node.id} className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-sb-dim">
+            {node.label}
+          </li>
+        )
       ) : (
         <li key={node.id}>
-          <NavLeaf node={node} pillId={pillId} active={isRouteActive(node.route, pathname)} collapsed={isCollapsed} hoverProps={hoverProps(node.label)} />
+          <NavLeaf
+            node={node}
+            pillId={pillId}
+            active={isRouteActive(node.route, pathname)}
+            collapsed={isCollapsed}
+            hoverProps={hoverProps(node.label)}
+          />
         </li>
       );
 
     return (
-      <div className="sb-glass flex h-full flex-col overflow-hidden rounded-[32px] text-sb">
-        {/* Header: the profile photo is large when the sidebar is open and shrinks to fit when it's folded (76px). */}
-        <div className={clsx("flex items-center px-[18px] transition-[gap,padding]", isCollapsed ? "gap-3 py-5" : "gap-4 py-4")}>
-          {brandUrl && !brandFailed
-            ? <span className="shrink-0 rounded-full p-[2px] shadow-[0_6px_18px_rgba(0,0,0,0.3)]" style={{ background: ACCENT }}><FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className={clsx("transition-[width,height]", isCollapsed ? "h-9 w-9" : "h-12 w-12")} /></span>
-            : <div className={clsx("grid shrink-0 place-items-center rounded-full font-bold text-sb-active-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(0,0,0,0.25)] transition-[width,height]", isCollapsed ? "h-10 w-10 text-sm" : "h-[52px] w-[52px] text-base")} style={{ background: ACCENT }}>P</div>}
-          <p className={clsx("min-w-0 flex-1 truncate whitespace-nowrap text-[15px] font-semibold tracking-tight transition-opacity", isCollapsed && "opacity-0")}>Personal Dashboard</p>
+      <div className="sb-glass flex h-full flex-col overflow-hidden rounded-[30px] text-sb transition-all duration-300">
+        {/* macOS Traffic Lights Header */}
+        <div className={clsx("flex items-center px-4 pt-3.5 pb-2 transition-all", isCollapsed ? "justify-center" : "justify-between")}>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56] border border-[#e0443e] shadow-sm inline-block" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e] border border-[#dea123] shadow-sm inline-block" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f] border border-[#1aab29] shadow-sm inline-block" />
+          </div>
+          {!isCollapsed && (
+            <span className="text-[10px] font-mono tracking-wider text-sb-dim uppercase font-semibold">
+              Pi 5 · Sequoia
+            </span>
+          )}
           {isDrawer && (
-            <button ref={drawerCloseRef} type="button" onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="grid h-8 w-8 place-items-center rounded-full text-sb-muted hover:bg-sb-hover hover:text-sb">
-              <X size={18} />
+            <button
+              ref={drawerCloseRef}
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close menu"
+              className="grid h-7 w-7 place-items-center rounded-full text-sb-muted hover:bg-sb-hover hover:text-sb transition"
+            >
+              <X size={16} />
             </button>
           )}
         </div>
-        <div className="mx-4 border-t border-sb-line" />
 
+        {/* User Identity / Brand Banner */}
+        <div className={clsx("flex items-center transition-[gap,padding]", isCollapsed ? "justify-center px-2 py-3" : "gap-3 px-4 py-3")}>
+          {brandUrl && !brandFailed ? (
+            <span className="shrink-0 rounded-full p-[2px] ring-1 ring-orange-500/40 shadow-sm" style={{ background: "rgba(255, 149, 0, 0.15)" }}>
+              <FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className={clsx("rounded-full transition-[width,height]", isCollapsed ? "h-8 w-8" : "h-10 w-10")} />
+            </span>
+          ) : (
+            <div
+              className={clsx(
+                "grid shrink-0 place-items-center rounded-full font-bold text-white shadow-sm ring-1 ring-orange-500/35 transition-[width,height]",
+                isCollapsed ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm"
+              )}
+              style={{ background: "linear-gradient(135deg, #ff9500 0%, #e06d00 100%)" }}
+            >
+              P
+            </div>
+          )}
+          {!isCollapsed && (
+            <div className="min-w-0 flex-1 truncate">
+              <p className="truncate text-xs font-semibold tracking-tight text-sb">Personal Dashboard</p>
+              <p className="truncate text-[10px] text-sb-muted">Raspberry Pi 5 Hub</p>
+            </div>
+          )}
+        </div>
+
+        <div className="mx-3.5 border-t border-sb-line/60" />
+
+        {/* Navigation Section */}
         <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col" onKeyDown={handleNavKeys}>
           {!isCollapsed ? (
-            <div className="mx-3 mt-4 flex items-center justify-between gap-2 rounded-full border border-sb-line bg-sb-input px-3 py-2 focus-within:border-sb-muted">
+            <div className="mx-3 mt-3 flex items-center justify-between gap-2 rounded-2xl border border-sb-line bg-sb-input px-3 py-1.5 focus-within:border-orange-500/50 transition">
               <div className="flex flex-1 items-center gap-2">
-                <Search size={15} className="shrink-0 text-sb-muted" />
+                <Search size={14} className="shrink-0 text-sb-muted" />
                 <input
                   data-nav-item
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Filter nav..."
+                  placeholder="Filter modules..."
                   aria-label="Filter modules"
                   className="w-full bg-transparent text-xs text-sb outline-none placeholder:text-sb-dim"
                 />
@@ -197,56 +249,73 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("palette:open"))}
-                title="Open Command Palette (⌘K)"
-                className="hidden sm:inline-flex items-center rounded-md border border-sb-line bg-sb-hover px-1.5 py-0.5 text-[10px] font-mono text-sb-muted hover:bg-sb-hover hover:text-sb"
+                title="Command Palette (⌘K)"
+                className="hidden sm:inline-flex items-center rounded-md border border-sb-line bg-sb-hover px-1.5 py-0.5 text-[9px] font-mono text-sb-muted hover:text-orange-500"
               >
                 ⌘K
               </button>
             </div>
           ) : (
-            <div className="mx-auto mt-3">
+            <div className="mx-auto mt-2.5">
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("palette:open"))}
                 title="Command Palette (⌘K)"
-                className="grid h-10 w-10 place-items-center rounded-2xl text-sb-muted hover:bg-sb-hover hover:text-sb transition-colors"
+                aria-label="Open Command Palette"
+                className="grid h-10 w-10 place-items-center rounded-2xl text-sb-muted hover:bg-sb-hover hover:text-orange-500 transition-colors"
               >
-                <Search size={17} />
+                <Search size={16} />
               </button>
             </div>
           )}
 
-          <ul className="mt-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-width:thin]">
+          {/* Vertical Outline-Icon Rail list */}
+          <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-2.5 pb-2 [scrollbar-width:none]">
             {nav.map(renderNode)}
-            {nav.length === 0 && !isCollapsed && <li className="px-3 py-2 text-sm text-sb-muted">No matching modules</li>}
+            {nav.length === 0 && !isCollapsed && (
+              <li className="px-3 py-2 text-xs text-sb-muted">No matching modules</li>
+            )}
           </ul>
 
-          <div className="mx-4 border-t border-sb-line" />
-          <ul className="flex flex-col gap-1 px-3 py-3">
+          <div className="mx-3.5 border-t border-sb-line/60" />
+
+          {/* Bottom Settings, Vault & Sign Out */}
+          <ul className="flex flex-col gap-0.5 px-2.5 py-2">
             {BOTTOM_NAV.map(renderNode)}
             <li>
               <button
                 type="button"
                 data-nav-item
                 onClick={() => signOut({ callbackUrl: "/login" })}
-                className="relative flex w-full items-center gap-3 rounded-2xl px-[17px] py-2.5 text-sm font-medium text-sb hover:bg-sb-hover"
+                className={clsx(
+                  "relative flex w-full items-center rounded-2xl text-xs font-medium text-sb hover:bg-danger/10 hover:text-danger transition",
+                  isCollapsed ? "h-10 w-10 justify-center mx-auto" : "gap-3 px-3 py-2"
+                )}
                 {...hoverProps("Sign out")}
               >
-                <LogOut size={18} className="shrink-0" />
-                <span className={clsx("truncate whitespace-nowrap transition-opacity", isCollapsed && "opacity-0")}>Sign out</span>
+                <LogOut size={16} className="shrink-0 text-danger/80" />
+                <span className={clsx("truncate whitespace-nowrap transition-opacity", isCollapsed && "opacity-0")}>
+                  Sign out
+                </span>
               </button>
             </li>
           </ul>
         </nav>
 
-        <div className="mx-4 border-t border-sb-line" />
-        <div className="flex items-center gap-3 px-5 py-4">
-          {avatarUrl && !avatarFailed
-            ? <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-9 w-9 ring-2 ring-sb-line" />
-            : <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sb-hover text-sm font-semibold text-sb">{initial}</div>}
-          <div className={clsx("min-w-0 flex-1 transition-opacity", isCollapsed && "opacity-0")}>
-            <p className="truncate whitespace-nowrap text-sm font-semibold">{displayName}</p>
-            <p className="truncate whitespace-nowrap text-xs text-sb-muted">{roleLabel}</p>
+        <div className="mx-3.5 border-t border-sb-line/60" />
+
+        {/* Footer: User profile info + buddy */}
+        <div className={clsx("flex items-center px-3.5 py-3 transition-[gap,padding]", isCollapsed ? "justify-center" : "gap-3")}>
+          {avatarUrl && !avatarFailed ? (
+            <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-8 w-8 rounded-full ring-1 ring-sb-line" />
+          ) : (
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sb-hover text-xs font-bold text-sb">
+              {initial}
+            </div>
+          )}
+          <div className={clsx("min-w-0 flex-1 transition-opacity", isCollapsed && "hidden")}>
+            <p className="truncate text-xs font-semibold text-sb">{displayName}</p>
+            <p className="truncate text-[10px] text-sb-muted">{roleLabel}</p>
           </div>
           {!isCollapsed && <Buddy initial={buddyOutfit} />}
         </div>
@@ -260,44 +329,49 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
         ref={asideRef}
         initial={false}
         animate={{ width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
-        transition={{ duration: animate ? 0.3 : 0, ease: "easeInOut" }}
-        className="sticky top-4 m-4 hidden h-[calc(100dvh-2rem)] shrink-0 self-start md:block"
+        transition={{ duration: animate ? 0.28 : 0, ease: [0.16, 1, 0.3, 1] }}
+        className="sticky top-4 m-3.5 hidden h-[calc(100dvh-1.75rem)] shrink-0 self-start md:block z-30"
       >
         {renderPanel(collapsed, false)}
+
+        {/* Collapse toggle rail trigger */}
         <button
           type="button"
           onClick={toggleCollapsed}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand sidebar rail" : "Collapse to outline icon rail"}
           aria-expanded={!collapsed}
-          className="absolute -right-3.5 top-[26px] z-10 grid h-7 w-7 place-items-center rounded-full text-sb-active-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_rgba(0,0,0,0.3)]"
-          style={{ background: ACCENT }}
+          className="absolute -right-3 top-[26px] z-10 grid h-6 w-6 place-items-center rounded-full border border-sb-line bg-surface text-fg shadow-md hover:scale-105 transition-transform"
         >
-          <ChevronLeft size={16} className={clsx("transition-transform duration-300", collapsed && "rotate-180")} />
+          <ChevronLeft size={13} className={clsx("transition-transform duration-300", collapsed && "rotate-180")} />
         </button>
       </motion.aside>
 
+      {/* Floating Hover Tooltip: Uses Liquid Glass strictly for floating layers */}
       {collapsed && flyout && (
         <div
           ref={flyoutRef}
           style={{ top: flyout.top, left: flyout.left }}
-          className="fixed z-50 hidden flex-col items-start gap-2 md:flex"
-          onMouseEnter={cancelClose}
-          onMouseLeave={scheduleClose}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") { setFlyout(null); flyoutTrigger.current?.focus(); return; }
-            handleNavKeys(event);
-          }}
+          className="fixed z-50 hidden flex-col items-start gap-1.5 md:flex pointer-events-none"
         >
-          <span className="rounded-full px-3 py-1 text-xs font-semibold text-sb-active-fg shadow-lg" style={{ background: ACCENT }}>{flyout.label}</span>
+          <span
+            className="liquid-glass rounded-xl px-3 py-1.5 text-xs font-semibold text-white shadow-2xl backdrop-blur-2xl flex items-center gap-2 border border-white/20"
+            style={{
+              boxShadow: "0 10px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.25)",
+            }}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#ff9500] shadow-[0_0_8px_#ff9500]" />
+            {flyout.label}
+          </span>
         </div>
       )}
 
+      {/* Mobile Drawer Trigger: Floating Liquid Glass Button */}
       <button
         type="button"
         onClick={() => setDrawerOpen(true)}
         aria-label="Open menu"
         aria-expanded={drawerOpen}
-        className="liquid-glass-sb fixed bottom-4 right-4 z-30 grid h-11 w-11 place-items-center rounded-full text-sb md:hidden"
+        className="liquid-glass-sb fixed bottom-4 right-4 z-40 grid h-12 w-12 place-items-center rounded-full text-sb shadow-2xl md:hidden"
       >
         <Menu size={20} />
       </button>
@@ -311,7 +385,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 z-40 bg-black/40"
+              className="fixed inset-0 z-40 bg-black/50 backdrop-blur-md"
             />
             <motion.aside
               key="drawer"
@@ -322,7 +396,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
               animate={{ x: 0 }}
               exit={{ x: "-110%" }}
               transition={{ duration: 0.28, ease: "easeOut" }}
-              className="fixed bottom-3 left-3 top-3 z-50 w-[min(300px,calc(100vw-1.5rem))]"
+              className="fixed bottom-3 left-3 top-3 z-50 w-[min(290px,calc(100vw-1.5rem))]"
             >
               {renderPanel(false, true)}
             </motion.aside>
@@ -340,24 +414,57 @@ interface HoverProps {
   onBlur?: () => void;
 }
 
-function NavLeaf({ node, pillId, active, collapsed, hoverProps }: { node: NavLink; pillId: string; active: boolean; collapsed: boolean; hoverProps: HoverProps }) {
+// Outline-Icon Rail Node: High-contrast Orange Active State
+function NavLeaf({
+  node,
+  pillId,
+  active,
+  collapsed,
+  hoverProps,
+}: {
+  node: NavLink;
+  pillId: string;
+  active: boolean;
+  collapsed: boolean;
+  hoverProps: HoverProps;
+}) {
   return (
     <Link
       href={node.route}
       data-nav-item
       aria-current={active ? "page" : undefined}
-      // The Dashboard replays its intro when clicked while already open (the route doesn't remount).
       onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
       className={clsx(
-        "mi-host relative flex items-center gap-3 rounded-2xl px-[17px] py-2 text-sm font-medium",
-        active ? "font-semibold text-sb-active-fg" : "text-sb-muted hover:bg-sb-hover hover:text-sb",
+        "mi-host group relative flex items-center rounded-2xl transition-all duration-150",
+        collapsed
+          ? "h-10 w-10 justify-center mx-auto"
+          : "gap-3 px-3 py-2 text-xs font-medium",
+        active
+          ? "text-[#ff9500] font-semibold dark:text-[#ff9f0a]"
+          : "text-sb-muted hover:text-sb hover:bg-sb-hover"
       )}
       {...hoverProps}
     >
       {active && <Pill id={pillId} />}
-      {active && <span aria-hidden className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full" style={{ background: ACCENT }} />}
-      <SidebarIcon name={node.icon} className="relative" />
-      <span className={clsx("relative truncate whitespace-nowrap transition-opacity", collapsed && "opacity-0")}>{node.label}</span>
+      {active && (
+        <span
+          aria-hidden
+          className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#ff9500] shadow-[0_0_10px_#ff9500]"
+        />
+      )}
+      <SidebarIcon
+        name={node.icon}
+        size={17}
+        className={clsx(
+          "relative transition-colors duration-200",
+          active ? "text-[#ff9500] dark:text-[#ff9f0a]" : "text-sb-muted group-hover:text-sb"
+        )}
+      />
+      {!collapsed && (
+        <span className="relative truncate whitespace-nowrap text-xs">
+          {node.label}
+        </span>
+      )}
     </Link>
   );
 }

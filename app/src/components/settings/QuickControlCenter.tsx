@@ -149,7 +149,7 @@ export function QuickControlCenter({
       ref={popoverRef}
       role="dialog"
       aria-label="Raspberry Pi 5 Control Center"
-      className="fixed sm:absolute top-16 right-3 sm:right-6 z-50 w-[350px] max-w-[calc(100vw-24px)] rounded-3xl border border-white/20 bg-[#1e1e24]/95 p-5 text-white shadow-2xl backdrop-blur-2xl transition-all duration-200 ease-out animate-in fade-in zoom-in-95"
+      className="liquid-glass fixed sm:absolute top-16 right-3 sm:right-6 z-50 w-[350px] max-w-[calc(100vw-24px)] rounded-3xl border border-white/20 p-5 text-white shadow-2xl backdrop-blur-2xl transition-all duration-200 ease-out animate-in fade-in zoom-in-95"
       style={{ boxShadow: "0 24px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1) inset" }}
     >
       {/* Title bar */}
