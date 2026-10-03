@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Center & Settings · Design Directions</title>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "SF Mono", Menlo, Consolas, Monaco, monospace;
+    --bg-main: #0c0e12;
+    --card-bg: #14171f;
+    --border: #232836;
+    --text: #f0f2f5;
+    --text-muted: #8c96a8;
+    --accent: #5e6ad2;
+    --accent-glow: rgba(94, 106, 210, 0.25);
+    --mac-blue: #007aff;
+    --mac-bg: #eceef2;
+    --mac-dark: #1e1e24;
+    --danger: #ef4444;
+    --success: #10b981;
+    --warning: #f59e0b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-main);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.5;
+    padding: 24px 20px 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .header {
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+  }
+
+  .header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge {
+    background: rgba(94, 106, 210, 0.15);
+    color: #8b97ff;
+    border: 1px solid rgba(94, 106, 210, 0.3);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  /* Style switcher navigation tabs */
+  .tabs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 24px;
+    background: #141720;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .tab-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 14px var(--accent-glow);
+  }
+
+  .tab-pane {
+    display: none;
+    animation: fadeIn 0.25s ease-out;
+  }
+
+  .tab-pane.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* =====================================================================
+     OPTION A: APPLE macOS SEQUOIA (System Settings + Quick Control Center)
+     ===================================================================== */
+  .macos-container {
+    background: #e5e7eb;
+    color: #1f2937;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border: 1px solid #d1d5db;
+    position: relative;
+    min-height: 640px;
+  }
+
+  .macos-titlebar {
+    background: #f3f4f6;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .traffic-lights {
+    display: flex;
+    gap: 8px;
+  }
+  .light { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .light.red { background: #ff5f56; border: 1px solid #e0443e; }
+  .light.yellow { background: #ffbd2e; border: 1px solid #dea123; }
+  .light.green { background: #27c93f; border: 1px solid #1aab29; }
+
+  .macos-body {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 590px;
+  }
+
+  .macos-sidebar {
+    background: rgba(243, 244, 246, 0.85);
+    border-right: 1px solid #e5e7eb;
+    padding: 16px 10px;
+    backdrop-filter: blur(16px);
+  }
+
+  .macos-user-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 14px;
+  }
+
+  .macos-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .macos-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #374151;
+    font-weight: 500;
+    margin-bottom: 2px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .macos-menu-item:hover { background: rgba(0,0,0,0.04); }
+  .macos-menu-item.active { background: #007aff; color: #fff; }
+  .macos-icon-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 12px;
+  }
+
+  .macos-content {
+    background: #f9fafb;
+    padding: 24px;
+    overflow-y: auto;
+  }
+
+  .macos-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+
+  .macos-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 13.5px;
+  }
+  .macos-row:last-child { border-bottom: none; }
+  .macos-row .label { font-weight: 500; color: #111827; }
+  .macos-row .sub { font-size: 12px; color: #6b7280; display: block; margin-top: 1px; }
+
+  /* iOS toggle switch */
+  .ios-toggle {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+  }
+  .ios-toggle input { opacity: 0; width: 0; height: 0; }
+  .ios-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background-color: #e5e7eb;
+    transition: .3s cubic-bezier(0.2,0.8,0.2,1);
+    border-radius: 24px;
+    border: 1px solid #d1d5db;
+  }
+  .ios-slider:before {
+    position: absolute; content: "";
+    height: 18px; width: 18px;
+    left: 2px; bottom: 2px;
+    background-color: white;
+    transition: .3s cubic-bezier(0.2,0.8,0.2,1);
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+  .ios-toggle input:checked + .ios-slider { background-color: #34c759; border-color: #34c759; }
+  .ios-toggle input:checked + .ios-slider:before { transform: translateX(20px); }
+
+  /* Floating macOS Quick Control Center Overlay */
+  .control-center-flyout {
+    position: absolute;
+    top: 50px;
+    right: 20px;
+    width: 320px;
+    background: rgba(30, 30, 36, 0.88);
+    backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    padding: 16px;
+    color: #fff;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    z-index: 50;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .cc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .cc-module {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .cc-pill-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    padding: 8px 12px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-bottom: 6px;
+    transition: all 0.2s;
+  }
+  .cc-pill-btn.active {
+    background: #007aff;
+  }
+
+  .cc-slider-box {
+    margin-top: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .cc-slider-hdr {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  /* Range bar */
+  input[type=range] {
+    width: 100%;
+    accent-color: #007aff;
+    cursor: pointer;
+  }
+
+  /* =====================================================================
+     OPTION B: RAYCAST / LINEAR MINIMALIST COMMAND HUD
+     ===================================================================== */
+  .raycast-container {
+    background: #0b0c0e;
+    color: #f7f8f8;
+    border-radius: 16px;
+    border: 1px solid #23252a;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    font-family: var(--font);
+  }
+
+  .raycast-searchbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #141517;
+    border: 1px solid #282a30;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+  }
+
+  .raycast-searchbar input {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    flex: 1;
+  }
+
+  .kbd {
+    background: #23252a;
+    color: #8a8f98;
+    border: 1px solid #34343a;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .telemetry-banner {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    background: #101114;
+    border: 1px solid #1f2126;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+  }
+
+  .tele-item small {
+    display: block;
+    color: #8a8f98;
+    font-size: 11px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tele-item b {
+    font-size: 19px;
+    font-family: var(--mono);
+    color: #fff;
+    margin-top: 2px;
+    display: block;
+  }
+  .tele-pulse {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    margin-right: 6px;
+    box-shadow: 0 0 8px #10b981;
+  }
+
+  .raycast-section {
+    border: 1px solid #1c1d22;
+    border-radius: 10px;
+    background: #111215;
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+
+  .raycast-sec-title {
+    padding: 10px 16px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: #8a8f98;
+    background: #15171a;
+    border-bottom: 1px solid #1c1d22;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .raycast-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #18191e;
+    font-size: 13.5px;
+  }
+  .raycast-row:last-child { border-bottom: none; }
+  .raycast-row .desc { color: #8a8f98; font-size: 12px; margin-top: 2px; }
+
+  /* =====================================================================
+     OPTION C: TESLA / SMART HOME TACTILE BENTO (Kiosk Mode)
+     ===================================================================== */
+  .bento-container {
+    background: #0f131a;
+    color: #fff;
+    border-radius: 20px;
+    border: 1px solid #232b38;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .bento-tile {
+    background: #181f2b;
+    border: 1px solid #2a3447;
+    border-radius: 16px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.2,0.8,0.2,1);
+    position: relative;
+    user-select: none;
+  }
+  .bento-tile:hover {
+    transform: translateY(-2px);
+    border-color: #3b82f6;
+  }
+  .bento-tile.active {
+    background: linear-gradient(145deg, #1d4ed8, #2563eb);
+    border-color: #60a5fa;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+  }
+  .bento-tile .tile-icon {
+    font-size: 24px;
+    margin-bottom: 14px;
+  }
+  .bento-tile .tile-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .bento-tile .tile-sub {
+    font-size: 12px;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+
+  .bento-drawer {
+    background: #151a24;
+    border: 1px solid #242c3d;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* =====================================================================
+     OPTION D: STRIPE / VERCEL STRUCTURED CLOUD CONSOLE
+     ===================================================================== */
+  .stripe-container {
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+
+  .stripe-nav {
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex;
+    gap: 24px;
+  }
+
+  .stripe-tab {
+    padding: 14px 2px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #64748b;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .stripe-tab.active {
+    color: #0f172a;
+    border-bottom-color: #635bff;
+    font-weight: 600;
+  }
+
+  .stripe-body {
+    padding: 28px 24px;
+  }
+
+  .stripe-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    margin-bottom: 24px;
+  }
+
+  .stripe-card-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .stripe-card-header h3 { font-size: 16px; font-weight: 600; color: #0f172a; }
+  .stripe-card-header p { font-size: 13px; color: #64748b; margin-top: 3px; }
+
+  .stripe-card-body {
+    padding: 20px;
+  }
+
+  .stripe-card-footer {
+    padding: 14px 20px;
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .stripe-btn {
+    background: #635bff;
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(99, 91, 255, 0.35);
+  }
+
+  .danger-zone {
+    border: 1px solid #fecaca;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .danger-header {
+    padding: 16px 20px;
+    background: #fff5f5;
+    border-bottom: 1px solid #fee2e2;
+    color: #991b1b;
+  }
+
+  /* =====================================================================
+     SELECTION DRAWER (Bottom Decision Box)
+     ===================================================================== */
+  .selection-section {
+    margin-top: 40px;
+    background: #141720;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  .selection-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .option-card {
+    background: #1a1e29;
+    border: 2px solid #283042;
+    border-radius: 14px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.2,0.8,0.2,1);
+    position: relative;
+  }
+  .option-card:hover {
+    border-color: #4b5563;
+    transform: translateY(-2px);
+  }
+  .option-card.selected {
+    border-color: #6366f1;
+    background: #1e2436;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.25);
+  }
+
+  .option-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #4b5563;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .option-card.selected .option-badge {
+    background: #6366f1;
+    border-color: #6366f1;
+    color: #fff;
+  }
+
+  .option-letter {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: #818cf8;
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+
+  .option-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .option-summary {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <!-- Header -->
+  <header class="header">
+    <h1>
+      Settings &amp; Control Center
+      <span class="badge">Raspberry Pi 5 Hub</span>
+    </h1>
+    <p class="subtitle">
+      Explore and test 4 live interactive design directions. Switch tabs to preview each layout, then click your favorite option at the bottom.
+    </p>
+  </header>
+
+  <!-- Tabs Navigation -->
+  <div class="tabs-nav">
+    <button class="tab-btn active" onclick="switchTab('macos', this)">
+      <span>🍎</span> Option A · Apple macOS Sequoia
+    </button>
+    <button class="tab-btn" onclick="switchTab('raycast', this)">
+      <span>⚡</span> Option B · Raycast / Linear HUD
+    </button>
+    <button class="tab-btn" onclick="switchTab('bento', this)">
+      <span>🎛️</span> Option C · Tesla Touch Bento
+    </button>
+    <button class="tab-btn" onclick="switchTab('stripe', this)">
+      <span>☁️</span> Option D · Stripe Cloud Console
+    </button>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- TAB 1: APPLE macOS SEQUOIA                                     -->
+  <!-- ============================================================== -->
+  <div id="pane-macos" class="tab-pane active">
+    <div class="macos-container">
+      <!-- Titlebar -->
+      <div class="macos-titlebar">
+        <div class="traffic-lights">
+          <span class="light red"></span>
+          <span class="light yellow"></span>
+          <span class="light green"></span>
+        </div>
+        <span style="font-size:13px; font-weight:600; color:#374151;">System Settings</span>
+        <button id="toggleCcBtn" onclick="toggleFlyout()" style="background:#fff; border:1px solid #d1d5db; border-radius:6px; padding:4px 9px; font-size:12px; cursor:pointer; font-weight:500;">
+          Toggle Quick Control Center ▾
+        </button>
+      </div>
+
+      <!-- Main Body -->
+      <div class="macos-body">
+        <!-- Sidebar -->
+        <div class="macos-sidebar">
+          <div class="macos-user-tile">
+            <div class="macos-avatar">S</div>
+            <div>
+              <div style="font-weight:600; font-size:13px; color:#111;">Shiva Devisetty</div>
+              <div style="font-size:11px; color:#6b7280;">Administrator · Pi 5</div>
+            </div>
+          </div>
+
+          <div class="macos-menu-item active">
+            <div class="macos-icon-box" style="background:#007aff;">⚙️</div>
+            General &amp; Pi 5
+          </div>
+          <div class="macos-menu-item">
+            <div class="macos-icon-box" style="background:#ff9500;">🎨</div>
+            Appearance
+          </div>
+          <div class="macos-menu-item">
+            <div class="macos-icon-box" style="background:#ff2d55;">🔔</div>
+            Notifications
+          </div>
+          <div class="macos-menu-item">
+            <div class="macos-icon-box" style="background:#34c759;">🛡️</div>
+            Privacy &amp; Security
+          </div>
+          <div class="macos-menu-item">
+            <div class="macos-icon-box" style="background:#5856d6;">💾</div>
+            Storage &amp; Vault
+          </div>
+          <div class="macos-menu-item">
+            <div class="macos-icon-box" style="background:#5ac8fa;">👥</div>
+            Users &amp; Access
+          </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="macos-content">
+          <h2 style="font-size:20px; font-weight:700; margin-bottom:14px; color:#111;">General Settings</h2>
+
+          <div class="macos-card">
+            <div class="macos-row">
+              <div>
+                <span class="label">Host Platform</span>
+                <span class="sub">Raspberry Pi 5 (8 GB, linux/arm64)</span>
+              </div>
+              <span style="font-family:var(--mono); font-size:12px; color:#059669; font-weight:600;">ACTIVE · 42°C</span>
+            </div>
+            <div class="macos-row">
+              <div>
+                <span class="label">Active Cooling Fan Governor</span>
+                <span class="sub">Automatic throttling based on thermal zones</span>
+              </div>
+              <label class="ios-toggle">
+                <input type="checkbox" checked>
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+            <div class="macos-row">
+              <div>
+                <span class="label">Reduced Motion</span>
+                <span class="sub">Disables heavy 3D particle backgrounds</span>
+              </div>
+              <label class="ios-toggle">
+                <input type="checkbox">
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="macos-card">
+            <div class="macos-row">
+              <div>
+                <span class="label">Timezone &amp; Regional Formats</span>
+                <span class="sub">Asia/Kolkata (IST · UTC+05:30)</span>
+              </div>
+              <span style="color:#007aff; font-weight:600; font-size:13px; cursor:pointer;">Edit ›</span>
+            </div>
+            <div class="macos-row">
+              <div>
+                <span class="label">Home Info Bar</span>
+                <span class="sub">Displays countdowns, clock, and quick stats on wallpaper</span>
+              </div>
+              <label class="ios-toggle">
+                <input type="checkbox" checked>
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Control Center Flyout -->
+      <div id="macosFlyout" class="control-center-flyout">
+        <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.6); text-transform:uppercase; margin-bottom:10px; letter-spacing:0.05em;">
+          Raspberry Pi 5 Control Center
+        </div>
+        <div class="cc-grid">
+          <div class="cc-module">
+            <button class="cc-pill-btn active" onclick="this.classList.toggle('active')">
+              <span>🌙</span> Dark Mode
+            </button>
+            <button class="cc-pill-btn active" onclick="this.classList.toggle('active')">
+              <span>🔕</span> Quiet Hours
+            </button>
+          </div>
+          <div class="cc-module">
+            <div style="font-size:11px; color:rgba(255,255,255,0.7); margin-bottom:6px;">Thermal Zone</div>
+            <div style="font-size:22px; font-weight:800; font-family:var(--mono); color:#10b981;">42°C</div>
+            <div style="font-size:10px; color:rgba(255,255,255,0.5);">Fan: 1,840 RPM</div>
+          </div>
+        </div>
+        <div class="cc-slider-box">
+          <div class="cc-slider-hdr">
+            <span>CPU Clock &amp; Governor</span>
+            <span id="govLabel">Performance (2.4 GHz)</span>
+          </div>
+          <input type="range" min="1" max="3" value="3" oninput="updateGov(this.value)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- TAB 2: RAYCAST / LINEAR MINIMALIST COMMAND HUD                 -->
+  <!-- ============================================================== -->
+  <div id="pane-raycast" class="tab-pane">
+    <div class="raycast-container">
+      <div class="raycast-searchbar">
+        <span style="color:#8a8f98;">🔍</span>
+        <input type="text" placeholder="Search setting, shortcut, or toggle parameter..." value="">
+        <span class="kbd">⌘F</span>
+        <span class="kbd">ESC to clear</span>
+      </div>
+
+      <!-- Live Diagnostics Strip -->
+      <div class="telemetry-banner">
+        <div class="tele-item">
+          <small><span class="tele-pulse"></span>Pi 5 Status</small>
+          <b>NOMINAL</b>
+        </div>
+        <div class="tele-item">
+          <small>CPU Load (42°C)</small>
+          <b>11.2%</b>
+        </div>
+        <div class="tele-item">
+          <small>RAM Used</small>
+          <b>1.6 / 8.0 GB</b>
+        </div>
+        <div class="tele-item">
+          <small>NVMe Storage</small>
+          <b>42.4 GB Free</b>
+        </div>
+      </div>
+
+      <!-- Keybinding Settings Section -->
+      <div class="raycast-section">
+        <div class="raycast-sec-title">Keyboard Hotkeys &amp; Commands</div>
+        <div class="raycast-row">
+          <div>
+            <div>Global Command Palette</div>
+            <div class="desc">Opens quick switcher from any screen</div>
+          </div>
+          <span class="kbd">⌘K / Ctrl+K</span>
+        </div>
+        <div class="raycast-row">
+          <div>
+            <div>To-Do &amp; Tasks Quick Add</div>
+            <div class="desc">Instantly pops open task editor</div>
+          </div>
+          <span class="kbd">T</span>
+        </div>
+        <div class="raycast-row">
+          <div>
+            <div>Vault Quick Lock</div>
+            <div class="desc">Immediately locks Bitwarden vault session</div>
+          </div>
+          <span class="kbd">⌘L</span>
+        </div>
+      </div>
+
+      <!-- System Preferences -->
+      <div class="raycast-section">
+        <div class="raycast-sec-title">Atmosphere &amp; System</div>
+        <div class="raycast-row">
+          <div>
+            <div>Palette Preset</div>
+            <div class="desc">Linear Obsidian · Lavender-blue `#5e6ad2` accents</div>
+          </div>
+          <select style="background:#191b20; color:#fff; border:1px solid #2f323a; border-radius:6px; padding:4px 8px; font-size:12px;">
+            <option>Linear Obsidian (Dark)</option>
+            <option>Raycast Charcoal</option>
+            <option>Apple Light</option>
+          </select>
+        </div>
+        <div class="raycast-row">
+          <div>
+            <div>Quiet Hours Schedule</div>
+            <div class="desc">Silences push notifications through ntfy</div>
+          </div>
+          <span style="font-family:var(--mono); color:#818cf8; font-size:13px;">22:00 ── 07:00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- TAB 3: TESLA / SMART HOME TACTILE BENTO                        -->
+  <!-- ============================================================== -->
+  <div id="pane-bento" class="tab-pane">
+    <div class="bento-container">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+        <h2 style="font-size:18px; font-weight:700;">Tactile Control Tiles</h2>
+        <span style="font-size:12px; color:#94a3b8;">Touchscreen &amp; Kiosk Ready</span>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-tile active" onclick="this.classList.toggle('active')">
+          <div class="tile-icon">🌙</div>
+          <div class="tile-title">Dark Atmosphere</div>
+          <div class="tile-sub">Active · Obsidian</div>
+        </div>
+
+        <div class="bento-tile active" onclick="this.classList.toggle('active')">
+          <div class="tile-icon">🔕</div>
+          <div class="tile-title">Do Not Disturb</div>
+          <div class="tile-sub">Quiet until 07:00</div>
+        </div>
+
+        <div class="bento-tile" onclick="this.classList.toggle('active')">
+          <div class="tile-icon">💾</div>
+          <div class="tile-title">Instant Backup</div>
+          <div class="tile-sub">Tap to Dump DB</div>
+        </div>
+
+        <div class="bento-tile" onclick="this.classList.toggle('active')">
+          <div class="tile-icon">🔄</div>
+          <div class="tile-title">Restart Stack</div>
+          <div class="tile-sub">Uptime: 22h 14m</div>
+        </div>
+      </div>
+
+      <!-- Sliders Box -->
+      <div style="background:#181f2b; border:1px solid #2a3447; border-radius:16px; padding:18px; margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:10px;">
+          <span>Screen &amp; Ambient Brightness</span>
+          <span style="color:#60a5fa;" id="brightVal">85%</span>
+        </div>
+        <input type="range" min="10" max="100" value="85" oninput="document.getElementById('brightVal').innerText = this.value + '%'">
+      </div>
+
+      <!-- Collapsible Expanders -->
+      <div class="bento-drawer">
+        <span style="font-weight:600; font-size:14px;">Profile &amp; Authentication Details</span>
+        <span style="color:#94a3b8;">▼</span>
+      </div>
+      <div class="bento-drawer">
+        <span style="font-weight:600; font-size:14px;">Data Storage, Backups &amp; USB Export</span>
+        <span style="color:#94a3b8;">▼</span>
+      </div>
+      <div class="bento-drawer">
+        <span style="font-weight:600; font-size:14px;">Multi-User Access &amp; Permissions</span>
+        <span style="color:#94a3b8;">▼</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- TAB 4: STRIPE / VERCEL STRUCTURED CLOUD CONSOLE                -->
+  <!-- ============================================================== -->
+  <div id="pane-stripe" class="tab-pane">
+    <div class="stripe-container">
+      <div class="stripe-nav">
+        <span class="stripe-tab active">General</span>
+        <span class="stripe-tab">Appearance</span>
+        <span class="stripe-tab">Notifications</span>
+        <span class="stripe-tab">Security &amp; 2FA</span>
+        <span class="stripe-tab">Storage</span>
+      </div>
+
+      <div class="stripe-body">
+        <!-- Main Form Card -->
+        <div class="stripe-card">
+          <div class="stripe-card-header">
+            <h3>Profile Identity</h3>
+            <p>Your display name and account email for system notifications.</p>
+          </div>
+          <div class="stripe-card-body" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:#475569; margin-bottom:4px;">FULL NAME</label>
+              <input type="text" value="Shiva Devisetty" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:7px 10px; font-size:13px;">
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:#475569; margin-bottom:4px;">EMAIL ADDRESS</label>
+              <input type="email" value="tejadevisetti007@gmail.com" disabled style="width:100%; border:1px solid #e2e8f0; background:#f8fafc; border-radius:6px; padding:7px 10px; font-size:13px; color:#94a3b8;">
+            </div>
+          </div>
+          <div class="stripe-card-footer">
+            <button class="stripe-btn">Save Changes</button>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="danger-zone">
+          <div class="danger-header">
+            <strong style="font-size:14px;">Danger Zone</strong>
+            <p style="font-size:12px; margin-top:2px;">Irreversible administrative actions for database maintenance.</p>
+          </div>
+          <div style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:600; font-size:13px; color:#1e293b;">Flush Ephemeral Cache &amp; Rebuild</div>
+              <div style="font-size:12px; color:#64748b;">Deletes temporary session caches and forces cold reload.</div>
+            </div>
+            <button style="background:#fee2e2; border:1px solid #fca5a5; color:#b91c1c; padding:7px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
+              Flush Cache...
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- SELECTION DRAWER                                               -->
+  <!-- ============================================================== -->
+  <section class="selection-section">
+    <div class="selection-title">
+      <span>Which Design Direction Do You Prefer?</span>
+      <span style="font-size:12px; color:var(--text-muted); font-weight:400;">Click an option to select</span>
+    </div>
+
+    <div class="options-grid">
+      <!-- Option A -->
+      <div class="option-card selected" onclick="pickOption('macos', this)">
+        <div class="option-badge">✓</div>
+        <div class="option-letter">OPTION A</div>
+        <div class="option-name">Apple macOS Sequoia</div>
+        <div class="option-summary">
+          Frosted glass sidebar, rounded list cards, and a top-right slide-out Quick Control Center flyout for immediate Pi 5 hardware and toggle controls.
+        </div>
+      </div>
+
+      <!-- Option B -->
+      <div class="option-card" onclick="pickOption('raycast', this)">
+        <div class="option-badge"></div>
+        <div class="option-letter">OPTION B</div>
+        <div class="option-name">Raycast / Linear HUD</div>
+        <div class="option-summary">
+          Charcoal dark mode, live hardware telemetry strip, keyboard-driven hotkeys (⌘K, T, ⌘L), and dense developer-grade controls.
+        </div>
+      </div>
+
+      <!-- Option C -->
+      <div class="option-card" onclick="pickOption('bento', this)">
+        <div class="option-badge"></div>
+        <div class="option-letter">OPTION C</div>
+        <div class="option-name">Tesla Touch Bento</div>
+        <div class="option-summary">
+          Large touchable tiles with active glows, brightness sliders, and collapsible sub-drawers. Perfect for touchscreens or kiosk displays.
+        </div>
+      </div>
+
+      <!-- Option D -->
+      <div class="option-card" onclick="pickOption('stripe', this)">
+        <div class="option-badge"></div>
+        <div class="option-letter">OPTION D</div>
+        <div class="option-name">Stripe Cloud Console</div>
+        <div class="option-summary">
+          Clean horizontal tabs, structured action cards with explicit "Save Changes" buttons, and an isolated red Danger Zone.
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('pane-' + tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function toggleFlyout() {
+    const f = document.getElementById('macosFlyout');
+    if (f.style.display === 'none') {
+      f.style.display = 'block';
+    } else {
+      f.style.display = 'none';
+    }
+  }
+
+  function updateGov(val) {
+    const lbl = document.getElementById('govLabel');
+    if (val == 1) lbl.innerText = "Powersave (1.5 GHz)";
+    else if (val == 2) lbl.innerText = "Balanced (1.8 GHz)";
+    else lbl.innerText = "Performance (2.4 GHz)";
+  }
+
+  function pickOption(id, card) {
+    document.querySelectorAll('.option-card').forEach(c => {
+      c.classList.remove('selected');
+      c.querySelector('.option-badge').innerText = '';
+    });
+    card.classList.add('selected');
+    card.querySelector('.option-badge').innerText = '✓';
+    
+    // Switch preview tab to match choice
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    if (id === 'macos') switchTab('macos', tabBtns[0]);
+    if (id === 'raycast') switchTab('raycast', tabBtns[1]);
+    if (id === 'bento') switchTab('bento', tabBtns[2]);
+    if (id === 'stripe') switchTab('stripe', tabBtns[3]);
+  }
+</script>
+</body>
+</html>
