@@ -217,6 +217,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 id="control-center-toggle"
+                aria-label="Control Center"
                 onClick={() => setShowControlCenter(!showControlCenter)}
                 className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium transition duration-150 ${
                   showControlCenter
@@ -444,6 +445,7 @@ function DashboardPrefsPanel() {
         <select
           value={prefs.mood}
           onChange={(e) => change({ mood: e.target.value })}
+          aria-label="Default mood"
           className={SELECT}
         >
           <option value={AUTO}>Auto (time of day)</option>
@@ -467,6 +469,7 @@ function DashboardPrefsPanel() {
         <select
           value={prefs.motion}
           onChange={(e) => change({ motion: e.target.value as DashboardPrefs["motion"] })}
+          aria-label="Motion effects"
           className={SELECT}
         >
           <option value="full">Full (smooth 60fps)</option>
@@ -481,6 +484,7 @@ function DashboardPrefsPanel() {
         <select
           value={prefs.quality}
           onChange={(e) => change({ quality: e.target.value as DashboardPrefs["quality"] })}
+          aria-label="Rendering quality"
           className={SELECT}
         >
           <option value="auto">Auto (adaptive)</option>
@@ -557,6 +561,7 @@ function IconsPanel() {
           <select
             value={theme}
             onChange={(event) => choose(event.target.value)}
+            aria-label="Icon pack"
             className={SELECT}
           >
             {ICON_THEME_IDS.map((id) => (
