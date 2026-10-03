@@ -90,7 +90,7 @@ async function stageDatabase(dir: string) {
   await mkdir(path.join(dir, "notes"), { recursive: true });
   await must("pg_dump", ["-Fc", "--no-owner", "--no-privileges", "-f", path.join(dir, "database.dump"), "-d", pgUrl()], {}, "pg_dump");
   // Notes also as plain Markdown, readable without restoring anything.
-  const notes = await prisma.note.findMany({ select: { id: true, title: true, content: true, tags: true, updatedAt: true } });
+  const notes = await prisma.note.findMany({ where: { deletedAt: null }, select: { id: true, title: true, content: true, tags: true, updatedAt: true } });
   for (const n of notes) await writeFile(path.join(dir, "notes", noteFileName(n)), noteMarkdown(n));
 }
 

@@ -75,7 +75,7 @@ export async function runExport(ctx: JobContext, includeFiles: boolean) {
 
   const [tx, ex, cf, bills, subs, deadlines, notes] = await Promise.all([
     prisma.transaction.findMany({ orderBy: { date: "asc" } }), prisma.expenseTransaction.findMany({ orderBy: { date: "asc" } }), prisma.cashflowEntry.findMany({ orderBy: { createdAt: "asc" } }),
-    prisma.bill.findMany({ orderBy: { dueDate: "asc" } }), prisma.subscription.findMany({ orderBy: { nextRenewal: "asc" } }), prisma.task.findMany({ where: { dueDate: { not: null } }, orderBy: { dueDate: "asc" } }), prisma.note.findMany(),
+    prisma.bill.findMany({ orderBy: { dueDate: "asc" } }), prisma.subscription.findMany({ orderBy: { nextRenewal: "asc" } }), prisma.task.findMany({ where: { dueDate: { not: null } }, orderBy: { dueDate: "asc" } }), prisma.note.findMany({ where: { deletedAt: null } }),
   ]);
   text("csv/finance-transactions.csv", csv(["Date", "Type", "Category", "Merchant", "Account", "Amount", "Currency", "Note"], tx.map((t) => [t.date, t.type, t.category, t.merchant, t.accountRef, t.amount, t.currency, t.note]), { amount: 5, currency: 6, group: 1 }));
   text("csv/expenses.csv", csv(["Date", "Type", "Description", "Merchant", "Amount", "Currency", "Tags", "Notes"], ex.map((t) => [t.date, t.type, t.description, t.merchant, t.amount, t.currency, t.tags.join(" "), t.notes]), { amount: 4, currency: 5, group: 1 }));

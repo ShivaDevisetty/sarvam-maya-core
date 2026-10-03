@@ -518,14 +518,16 @@ model Task {
 // =========================================================
 
 model Note {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
   content   String
-  tags      String[] @default([])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  tags      String[]  @default([])
+  pinned    Boolean   @default(false) // Pinned section at the top of the list
+  deletedAt DateTime? // in Recently Deleted (restorable); removed for good after 30 days
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@map("notes")
 }

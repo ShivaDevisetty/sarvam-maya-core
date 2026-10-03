@@ -1,39 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { cleanTags, noteUser, TRASH_DAYS } from "@/lib/notesServer";
 
+// GET /api/notes - every note, newest edit first, including Recently Deleted ones (deletedAt set).
+// Notes deleted more than 30 days ago are removed for good first.
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const actorId = (session.user as any).id;
-  const role = (session.user as any).role;
-  const allowed = isAdmin(role);
-  if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
-
-  const notes = await prisma.note.findMany({ where: { userId }, orderBy: { updatedAt: "desc" } });
+  const auth = await noteUser();
+  if (auth.error) return auth.error;
+  await prisma.note.deleteMany({ where: { userId: auth.userId, deletedAt: { lt: new Date(Date.now() - TRASH_DAYS * 86400000) } } });
+  const notes = await prisma.note.findMany({ where: { userId: auth.userId }, orderBy: { updatedAt: "desc" } });
   return NextResponse.json(notes);
 }
 
+// POST /api/notes { title?, content?, tags? } - a new note may start empty (it is written in the editor).
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const actorId = (session.user as any).id;
-  const role = (session.user as any).role;
-  const allowed = isAdmin(role);
-  if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const userId = await dataOwnerOf(actorId); // shared data: see dataOwnerOf
-
-  const body = await req.json();
-  const title = typeof body.title === "string" ? body.title.trim() : "";
-  if (!title || typeof body.content !== "string") return NextResponse.json({ error: "Title and content are required" }, { status: 400 });
-
-  const tags: string[] = Array.isArray(body.tags) ? body.tags.filter((tag: unknown): tag is string => typeof tag === "string").map((tag: string) => tag.trim()).filter(Boolean) : [];
-  const note = await prisma.note.create({ data: { userId, title, content: body.content.trim(), tags } });
-
-  await prisma.activityLog.create({ data: { userId, module: "NOTES", action: "created", entityId: note.id, summary: `Created note ${note.title}` } });
+  const auth = await noteUser();
+  if (auth.error) return auth.error;
+  const body = await req.json().catch(() => ({}));
+  const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 200) : "New note";
+  const content = typeof body.content === "string" ? body.content.slice(0, 100_000) : "";
+  const note = await prisma.note.create({ data: { userId: auth.userId!, title, content, tags: cleanTags(body.tags) } });
+  await prisma.activityLog.create({ data: { userId: auth.userId!, module: "NOTES", action: "created", entityId: note.id, summary: `Created note ${note.title}` } });
   return NextResponse.json(note, { status: 201 });
 }

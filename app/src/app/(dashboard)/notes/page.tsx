@@ -1,341 +1,146 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { FileText, Plus, Trash2, Tag, Search, Sparkles, BookOpen } from "lucide-react";
-import { cardHover, formSlide, listContainer, listItem, pageEnter } from "@/lib/motion";
-import { Card } from "@/components/ui/Card";
-import { IconChip } from "@/components/ui/IconChip";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Hash, NotebookPen, Pin, Search, SquarePen, Trash2 } from "lucide-react";
+import { localYmd } from "@/lib/taskDates";
+import { groupOf, preview } from "@/lib/notesFormat";
+import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
 
-type Note = { id: string; title: string; content: string; tags: string[] };
+// Notes: Apple Notes look, Bear brain. Left: All Notes, Pinned, Recently Deleted and #tags with counts. Middle: notes
+// grouped Pinned / Today / Previous 7 Days / Previous 30 Days / by month, with previews. Right: the editor (autosaves).
 
-const NOTION_TAG_COLORS = [
-  { bg: "bg-accent-soft", text: "text-accent", dot: "bg-accent" },
-  { bg: "bg-[#ffe8d4] dark:bg-[#dd5b00]/20", text: "text-[#dd5b00] dark:text-[#ff9152]", dot: "bg-[#dd5b00]" },
-  { bg: "bg-[#d9f3e1] dark:bg-[#1aae39]/20", text: "text-[#1aae39] dark:text-[#6ee7b7]", dot: "bg-[#1aae39]" },
-  { bg: "bg-[#dcecfa] dark:bg-[#0075de]/20", text: "text-[#0075de] dark:text-[#70b5f9]", dot: "bg-[#0075de]" },
-  { bg: "bg-[#fde0ec] dark:bg-[#d81b60]/20", text: "text-[#d81b60] dark:text-[#f472b6]", dot: "bg-[#d81b60]" },
-  { bg: "bg-[#fef7d6] dark:bg-[#f5d75e]/20", text: "text-[#b45309] dark:text-[#fbbf24]", dot: "bg-[#b45309]" },
-];
-
-function getTagStyle(tag: string) {
-  let hash = 0;
-  for (let i = 0; i < tag.length; i++) hash = tag.charCodeAt(i) + ((hash << 5) - hash);
-  const index = Math.abs(hash) % NOTION_TAG_COLORS.length;
-  return NOTION_TAG_COLORS[index];
-}
+type View = { kind: "all" | "pinned" | "deleted" } | { kind: "tag"; tag: string };
+const SEL_ROW = "bg-[#ffd60a]/40 font-semibold";
+const YELLOW_TEXT = "text-[#a87900] dark:text-[#ffd60a]";
 
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [activeTag, setActiveTag] = useState<string>("ALL");
-  const [search, setSearch] = useState<string>("");
+  const [today, setToday] = useState("");
+  const [view, setView] = useState<View>({ kind: "all" });
+  const [q, setQ] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null); // just created: focus its title
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [toast, setToast] = useState("");
 
-  async function loadNotes() {
-    setLoading(true);
-    const response = await fetch("/api/notes");
-    if (response.ok) setNotes(await response.json());
+  const load = useCallback(async () => {
+    const res = await fetch("/api/notes");
+    if (res.ok) setNotes(await res.json());
     setLoading(false);
-  }
-
-  useEffect(() => { 
-    loadNotes(); 
   }, []);
+  useEffect(() => { setToday(localYmd()); load(); }, [load]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
 
-  async function addNote(formData: FormData) {
-    const rawTags = String(formData.get("tags") || "").split(",").map(t => t.trim()).filter(Boolean);
-    const response = await fetch("/api/notes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ 
-        title: formData.get("title"), 
-        content: formData.get("content"), 
-        tags: rawTags 
-      }),
-    });
-    if (response.ok) { 
-      setShowForm(false); 
-      loadNotes(); 
-    }
+  const live = notes.filter((n) => !n.deletedAt);
+  const trash = notes.filter((n) => n.deletedAt);
+  const tags = useMemo(() => { const m = new Map<string, number>(); live.forEach((n) => n.tags.forEach((t) => m.set(t, (m.get(t) ?? 0) + 1))); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }, [live]);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const inView = (view.kind === "deleted" ? trash : live).filter((n) => (view.kind === "pinned" ? n.pinned : view.kind === "tag" ? n.tags.includes(view.tag) : true))
+    .filter((n) => words.every((w) => `${n.title} ${n.content} ${n.tags.map((t) => "#" + t).join(" ")}`.toLowerCase().includes(w)));
+  const groups = useMemo(() => {
+    if (!today) return [];
+    const map = new Map<string, Note[]>();
+    for (const n of inView) { const g = view.kind === "deleted" ? "Recently Deleted" : groupOf(n, today); map.set(g, [...(map.get(g) ?? []), n]); }
+    return [...map];
+  }, [inView, today, view.kind]);
+  const open = notes.find((n) => n.id === openId) ?? null;
+  useEffect(() => { if (!loading && (!open || !inView.some((n) => n.id === open.id))) setOpenId(inView[0]?.id ?? null); }, [loading, view, q]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- saving ----
+  async function patch(id: string, data: Record<string, unknown>) {
+    const res = await fetch(`/api/notes/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    if (!res.ok) return false;
+    const saved: Note = await res.json();
+    setNotes((cur) => cur.map((n) => (n.id === id ? saved : n)));
+    return true;
+  }
+  async function create() {
+    const res = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "New note", content: "", tags: view.kind === "tag" ? [view.tag] : [] }) });
+    if (!res.ok) return setToast("Couldn't create a note.");
+    const note: Note = await res.json();
+    if (view.kind === "deleted" || view.kind === "pinned") setView({ kind: "all" });
+    setQ(""); setNotes((cur) => [note, ...cur]); setOpenId(note.id); setFresh(note.id); setMobileOpen(true);
+  }
+  const pin = (n: Note) => patch(n.id, { pinned: !n.pinned });
+  async function trashNote(n: Note) {
+    if (await patch(n.id, { deleted: true })) { setToast(`"${n.title}" moved to Recently Deleted.`); setOpenId(null); setMobileOpen(false); }
+  }
+  async function restore(n: Note) {
+    if (await patch(n.id, { deleted: false })) { setToast(`"${n.title}" restored.`); setView({ kind: "all" }); setOpenId(n.id); }
+  }
+  async function deleteForever(n: Note) {
+    if (!window.confirm(`Delete "${n.title}" for good? This can't be undone.`)) return;
+    const res = await fetch(`/api/notes/${n.id}`, { method: "DELETE" });
+    if (res.ok) { setNotes((cur) => cur.filter((x) => x.id !== n.id)); setOpenId(null); setMobileOpen(false); }
   }
 
-  async function deleteNote(id: string) {
-    const response = await fetch(`/api/notes/${id}`, { method: "DELETE" });
-    if (response.ok) setNotes((current) => current.filter((note) => note.id !== id));
-  }
-
-  // Extract all unique tags
-  const allTags = useMemo(() => {
-    const set = new Set<string>();
-    notes.forEach((note) => {
-      note.tags.forEach((tag) => {
-        if (tag.trim()) set.add(tag.trim());
-      });
-    });
-    return Array.from(set).sort();
-  }, [notes]);
-
-  const filteredNotes = useMemo(() => {
-    return notes.filter((note) => {
-      if (activeTag !== "ALL" && !note.tags.some(t => t.toLowerCase() === activeTag.toLowerCase())) {
-        return false;
-      }
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        return (
-          note.title.toLowerCase().includes(q) ||
-          note.content.toLowerCase().includes(q) ||
-          note.tags.some(t => t.toLowerCase().includes(q))
-        );
-      }
-      return true;
-    });
-  }, [notes, activeTag, search]);
+  const item = (on: boolean) => `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm ${on ? SEL_ROW : "hover:bg-surface"}`;
+  const pickView = (v: View) => { setView(v); setMobileOpen(false); };
+  const when = (iso: string) => (iso.slice(0, 10) === today ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <IconChip icon="notes" tint="yellow" />
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Notes</h1>
-              <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-xs font-mono font-medium text-accent dark:text-accent">
-                Notion Canvas
-              </span>
+    <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
+      {/* Folders and #tags */}
+      <aside className={`w-full shrink-0 border-b border-surface-muted bg-surface-muted/50 p-3 lg:w-56 lg:overflow-y-auto lg:border-b-0 lg:border-r ${mobileOpen ? "max-lg:hidden" : ""}`}>
+        <h1 className="mb-2 flex items-center gap-2 px-2 text-lg font-semibold"><NotebookPen size={18} className={YELLOW_TEXT} />Notes</h1>
+        <nav aria-label="Notes folders" className="flex flex-col gap-0.5 max-lg:flex-row max-lg:flex-wrap">
+          <button type="button" className={item(view.kind === "all")} onClick={() => pickView({ kind: "all" })}><NotebookPen size={15} className={YELLOW_TEXT} /><span className="flex-1">All Notes</span><span className="text-xs text-gray-500">{live.length}</span></button>
+          <button type="button" className={item(view.kind === "pinned")} onClick={() => pickView({ kind: "pinned" })}><Pin size={15} className={YELLOW_TEXT} /><span className="flex-1">Pinned</span><span className="text-xs text-gray-500">{live.filter((n) => n.pinned).length}</span></button>
+          <button type="button" className={item(view.kind === "deleted")} onClick={() => pickView({ kind: "deleted" })}><Trash2 size={15} className="text-gray-500" /><span className="flex-1">Recently Deleted</span><span className="text-xs text-gray-500">{trash.length || ""}</span></button>
+        </nav>
+        {tags.length > 0 && <p className="mb-1 mt-4 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gray-500">Tags</p>}
+        <nav aria-label="Tags" className="flex flex-col gap-0.5 max-lg:flex-row max-lg:flex-wrap">
+          {tags.map(([t, n]) => (
+            <button key={t} type="button" className={item(view.kind === "tag" && view.tag === t)} onClick={() => pickView({ kind: "tag", tag: t })}>
+              <Hash size={14} className={YELLOW_TEXT} /><span className="flex-1 truncate">{t}</span><span className="text-xs text-gray-500">{n}</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Note list */}
+      <section aria-label="Notes" className={`w-full shrink-0 border-b border-surface-muted lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r ${mobileOpen ? "max-lg:hidden" : ""}`}>
+        <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg)] p-3">
+          <label className="flex flex-1 items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-sm">
+            <Search size={14} className="text-gray-500" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search notes" className="w-full !border-0 !bg-transparent !p-0 !shadow-none outline-none" />
+          </label>
+          <button type="button" onClick={create} aria-label="New note" title="New note" className={`hit grid h-8 w-8 place-items-center rounded-lg hover:bg-surface-muted ${YELLOW_TEXT}`}><SquarePen size={18} /></button>
+        </div>
+        {loading || !today ? <p className="p-6 text-sm text-gray-500">Loading…</p>
+          : groups.length === 0 ? (
+            <p className="p-6 text-center text-sm text-gray-500">{q ? "No notes match." : view.kind === "deleted" ? "Nothing in Recently Deleted." : view.kind === "pinned" ? "Pin a note to keep it at the top." : "No notes yet. Start one with the pencil button."}</p>
+          ) : groups.map(([name, list]) => (
+            <div key={name}>
+              <h2 className="px-5 pb-1 pt-3 text-xs font-bold">{name}</h2>
+              {list.map((n) => {
+                const on = n.id === open?.id;
+                return (
+                  <button key={n.id} type="button" onClick={() => { setOpenId(n.id); setFresh(null); setMobileOpen(true); }} aria-current={on || undefined}
+                    className={`mx-2 block w-[calc(100%-1rem)] rounded-lg border-b border-surface-muted px-3 py-2.5 text-left last:border-b-0 ${on ? "border-transparent bg-[#ffd60a] text-[#1d1d1f]" : "hover:bg-surface-muted/60"}`}>
+                    <span className="block truncate text-[14.5px] font-semibold">{n.pinned && view.kind !== "deleted" && <Pin size={12} className="mr-1 inline -translate-y-px" />}{n.title}</span>
+                    <span className={`line-clamp-2 text-[12.5px] leading-snug ${on ? "text-[#1d1d1f]/75" : "text-gray-500"}`}><b className={`mr-1.5 font-semibold ${on ? "" : "text-[var(--text)]"}`}>{when(n.updatedAt)}</b>{preview(n.content) || "No additional text"}</span>
+                    {n.tags.length > 0 && <span className={`mt-0.5 block truncate text-[11.5px] ${on ? "text-[#1d1d1f]/70" : YELLOW_TEXT}`}>{n.tags.map((t) => "#" + t).join(" ")}</span>}
+                  </button>
+                );
+              })}
             </div>
-            <p className="text-sm text-gray-500">
-              Distraction-free knowledge base with database property tags.
-            </p>
+          ))}
+      </section>
+
+      {/* Editor */}
+      <main className={`min-w-0 flex-1 bg-surface lg:overflow-y-auto ${mobileOpen ? "" : "max-lg:hidden"}`}>
+        {open ? (
+          <NoteEditor key={open.id} note={open} autoEdit={fresh === open.id} onSave={(p) => patch(open.id, p)} onPin={() => pin(open)} onTrash={() => trashNote(open)}
+            onRestore={() => restore(open)} onDeleteForever={() => deleteForever(open)} onBack={() => setMobileOpen(false)} />
+        ) : !loading && (
+          <div className="grid h-full min-h-[300px] place-items-center p-10 text-center text-sm text-gray-500">
+            <div><NotebookPen size={28} className={`mx-auto mb-2 ${YELLOW_TEXT}`} />Pick a note, or start a new one.<br />
+              <button type="button" onClick={create} className={`mt-3 font-semibold hover:underline ${YELLOW_TEXT}`}>New note</button></div>
           </div>
-        </div>
-
-        <button 
-          onClick={() => setShowForm((current) => !current)} 
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent hover:bg-accent-hover px-4 py-2 text-sm font-medium text-on-accent shadow-sm transition-all active:scale-95"
-        >
-          <Plus size={16} /> 
-          New note
-        </button>
-      </div>
-
-      {/* Notion Callout Box */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#e5e3df] bg-[#f8f5e8]/70 dark:border-white/10 dark:bg-amber-950/20 p-4 text-sm text-gray-700 dark:text-gray-600">
-        <span className="text-lg">💡</span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-gray-900 dark:text-fg">
-            Quick Markdown & Categorization Canvas
-          </p>
-          <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-600 leading-relaxed">
-            Separate tags with commas to automatically assign Notion-style colorful property badges. Search across all notes, tags, and document bodies.
-          </p>
-        </div>
-      </div>
-
-      {/* Search and Tag Pill Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Tag pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            onClick={() => setActiveTag("ALL")}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
-              activeTag === "ALL"
-                ? "bg-accent text-on-accent shadow-sm"
-                : "bg-surface border border-border/60 text-gray-600 dark:text-gray-600 hover:bg-surface-muted"
-            }`}
-          >
-            All ({notes.length})
-          </button>
-          {allTags.map((tag) => {
-            const style = getTagStyle(tag);
-            const isSelected = activeTag.toLowerCase() === tag.toLowerCase();
-            return (
-              <button
-                key={tag}
-                onClick={() => setActiveTag(isSelected ? "ALL" : tag)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
-                  isSelected
-                    ? "ring-2 ring-accent bg-surface shadow-sm font-semibold"
-                    : `${style.bg} ${style.text} hover:opacity-85`
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
-                {tag}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search */}
-        <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-surface px-3 py-1.5 text-xs text-gray-500 shadow-sm sm:w-64">
-          <Search size={14} className="text-gray-400 shrink-0" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search notes..."
-            className="w-full bg-transparent outline-none text-gray-900 dark:text-fg placeholder:text-gray-400"
-          />
-        </div>
-      </div>
-
-      {/* Add Note Form */}
-      <AnimatePresence initial={false}>
-        {showForm && (
-          <motion.form 
-            {...formSlide} 
-            action={addNote} 
-            className="overflow-hidden rounded-2xl border border-accent/30 bg-surface p-6 shadow-sm"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">New note</h3>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Title" name="title" required placeholder="Design principles, Server architecture..." />
-              <Field label="Tags (comma-separated)" name="tags" placeholder="work, ideas, docs, reference" />
-              <label className="flex flex-col gap-1 text-xs md:col-span-2">
-                <span className="font-medium text-gray-500 dark:text-gray-600">Content</span>
-                <textarea 
-                  name="content" 
-                  required 
-                  rows={5} 
-                  placeholder="Capture raw ideas, snippets, or bullet points..." 
-                  className="resize-y rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent transition-colors" 
-                />
-              </label>
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <button 
-                type="button" 
-                onClick={() => setShowForm(false)} 
-                className="rounded-lg px-4 py-2 text-xs font-medium text-gray-500 hover:bg-surface-muted transition-colors"
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors shadow-sm"
-              >
-                Save Note
-              </button>
-            </div>
-          </motion.form>
         )}
-      </AnimatePresence>
-
-      {/* Notes Grid */}
-      {loading ? (
-        <Card tint="yellow">
-          <div className="py-8 text-center font-mono text-xs text-gray-400">Loading notes…</div>
-        </Card>
-      ) : filteredNotes.length === 0 ? (
-        <EmptyNotes onAdd={() => setShowForm(true)} />
-      ) : (
-        <motion.div variants={listContainer} initial="initial" animate="animate" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredNotes.map((note) => {
-            const wordCount = note.content.trim().split(/\s+/).filter(Boolean).length;
-            const readMinutes = Math.max(1, Math.round(wordCount / 180));
-
-            return (
-              <motion.article 
-                key={note.id} 
-                variants={listItem} 
-                {...cardHover} 
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all hover:border-accent/40"
-              >
-                <div>
-                  <div className="mb-3 flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f0eeec] dark:bg-white/10 text-gray-600 dark:text-gray-600">
-                        <FileText size={15} />
-                      </span>
-                      <span className="text-[10px] font-mono text-gray-400">
-                        {wordCount} words · {readMinutes}m read
-                      </span>
-                    </div>
-
-                    <button 
-                      aria-label={`Delete ${note.title}`} 
-                      onClick={() => deleteNote(note.id)} 
-                      className="text-gray-300 opacity-0 transition-opacity hover:text-red-600 group-hover:opacity-100 p-1"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-
-                  <h2 className="text-base font-bold text-gray-900 dark:text-fg tracking-tight">
-                    {note.title}
-                  </h2>
-
-                  <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-gray-600 dark:text-gray-600">
-                    {note.content}
-                  </p>
-                </div>
-
-                {/* Notion Property Tags */}
-                {note.tags.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-1.5 border-t border-border/40 pt-3">
-                    {note.tags.map((tag) => {
-                      const style = getTagStyle(tag);
-                      return (
-                        <span 
-                          key={tag} 
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${style.bg} ${style.text}`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
-                          {tag}
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-              </motion.article>
-            );
-          })}
-        </motion.div>
-      )}
-    </motion.div>
-  );
-}
-
-function Field({ 
-  label, 
-  name, 
-  required, 
-  placeholder 
-}: { 
-  label: string; 
-  name: string; 
-  required?: boolean; 
-  placeholder?: string 
-}) { 
-  return (
-    <label className="flex flex-col gap-1 text-xs">
-      <span className="font-medium text-gray-500 dark:text-gray-600">{label}</span>
-      <input 
-        name={name} 
-        required={required} 
-        placeholder={placeholder} 
-        className="rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent transition-colors" 
-      />
-    </label>
-  ); 
-}
-
-function EmptyNotes({ onAdd }: { onAdd: () => void }) { 
-  return (
-    <div className="rounded-2xl border border-dashed border-border bg-surface p-12 text-center">
-      <BookOpen className="mx-auto mb-3 text-accent opacity-70" size={32} />
-      <p className="text-base font-semibold text-gray-800 dark:text-fg">No notes found</p>
-      <p className="mt-1 text-xs text-gray-400">Write your first note, or change the tag filter.</p>
-      <button 
-        onClick={onAdd} 
-        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors shadow-sm"
-      >
-        <Plus size={14} /> Create note
-      </button>
+      </main>
+      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-card bg-surface px-4 py-2.5 text-sm shadow-[var(--shadow)]">{toast}</div>}
     </div>
-  ); 
+  );
 }

@@ -24,6 +24,7 @@
     "check:vcard": "ts-node -P scripts/tsconfig.node.json src/lib/vcard.check.ts",
     "check:taskdates": "ts-node -P scripts/tsconfig.node.json src/lib/taskDates.check.ts",
     "check:fitness": "ts-node -P scripts/tsconfig.node.json src/lib/fitnessLog.check.ts",
+    "check:notes": "ts-node -P scripts/tsconfig.node.json src/lib/notesFormat.check.ts",
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
