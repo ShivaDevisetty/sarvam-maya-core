@@ -130,7 +130,7 @@ function RestoreDialog({ run, onClose, onStarted }: { run: Run; onClose: () => v
   }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form onSubmit={go} role="dialog" aria-modal="true" aria-labelledby="restore-title" className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-xl">
+      <form onSubmit={go} role="dialog" aria-modal="true" aria-labelledby="restore-title" className="w-full max-w-md rounded-card liquid-glass p-6">
         <h2 id="restore-title" className="text-lg font-semibold">Restore the backup from {when(run.startedAt)}</h2>
         <p className="mt-2 text-sm text-muted">A backup of everything as it is now is taken first, so this can be undone. Changes made after this backup are replaced.</p>
         <fieldset className="mt-4 flex flex-col gap-2 text-sm">

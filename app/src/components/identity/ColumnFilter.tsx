@@ -37,7 +37,7 @@ export function ColumnFilter({ label, active, onClear, children }: { label: stri
         <Filter size={13} fill={active ? "currentColor" : "none"} />
       </button>
       {pos && (
-        <div ref={pop} role="dialog" aria-label={`Filter ${label}`} className={s.colPop} style={pos}>
+        <div ref={pop} role="dialog" aria-label={`Filter ${label}`} className={`${s.colPop} liquid-glass`} style={pos}>
           <p className="mb-2 text-[13px] font-semibold">Filter by {label.toLowerCase()}</p>
           <div className="flex flex-col gap-2 text-[13px] font-normal">{children}</div>
           <div className="mt-3 flex items-center justify-between">

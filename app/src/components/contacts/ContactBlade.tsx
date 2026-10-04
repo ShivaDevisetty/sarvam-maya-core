@@ -1,7 +1,8 @@
 "use client";
+import { TrafficLights } from "@/components/ui/TrafficLights";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, CalendarCheck, Cake, Info, Loader2, Mail, Pencil, Phone, Save, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, CalendarCheck, Cake, Info, Loader2, Mail, Pencil, Phone, Save, Trash2, Undo2 } from "lucide-react";
 import { contactDate, daysSince, nextOccurrence, RELATIONSHIPS, when } from "@/lib/contactSections";
 import { NO_YEAR } from "@/lib/vcard";
 import s from "@/components/identity/identity.module.css";
@@ -77,16 +78,18 @@ export function ContactBlade({ contact, startEditing, onSave, onTouched, onDelet
 
   return (
     <div className={s.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <section className={s.blade} role="dialog" aria-modal="true" aria-labelledby="blade-title">
+      <section className={`${s.blade} liquid-glass`} role="dialog" aria-modal="true" aria-labelledby="blade-title">
+        <header className={s.titlebar}>
+          <TrafficLights onClose={close} />
+          <span className={s.winTitle}>Contacts</span>
+        </header>
         <div className="px-5 pt-3">
-          <div className={s.crumb}><span>Home</span> › <button type="button" className={s.link} onClick={close}>Contacts</button> › {name}</div>
-          <div className="mt-2 flex items-start gap-3">
+          <div className="flex items-start gap-3">
             <Avatar c={editing ? form : contact} size={40} />
             <div className="min-w-0 flex-1">
               <h2 id="blade-title" className="truncate text-xl font-semibold">{name}</h2>
               <p className={`text-[13px] ${s.muted}`}>{contact.id ? [relLabel(contact.relationship), contact.company, contact.city].filter(Boolean).join(" · ") : "New contact"}</p>
             </div>
-            <button type="button" aria-label="Close" onClick={close} className={`${s.cmdBtn} !px-2`}><X size={20} /></button>
           </div>
         </div>
         <div className={`${s.cmd} mt-2 px-3`}>

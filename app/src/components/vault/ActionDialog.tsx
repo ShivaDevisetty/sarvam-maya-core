@@ -96,7 +96,7 @@ export function ActionDialog({ action, onClose, onDone, onLocked, toast }: { act
   const done = secret !== null || file !== null || changed;
   return (
     <div className={s.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="pv-dlg-title" className={`${s.dialog} ${file && !file.type.startsWith("text/") ? s.wide : ""}`}>
+      <div role="dialog" aria-modal="true" aria-labelledby="pv-dlg-title" className={`${s.dialog} liquid-glass ${file && !file.type.startsWith("text/") ? s.wide : ""}`}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="pv-dlg-title" className="m-0 text-[22px] font-semibold">{action.kind === "show" && action.versionLabel ? `Show ${action.versionLabel.toLowerCase()}` : TITLES[action.kind]}</h2>

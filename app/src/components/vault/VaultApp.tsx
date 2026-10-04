@@ -1,9 +1,7 @@
 "use client";
 
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
 import Link from "next/link";
+import { TrafficLights } from "@/components/ui/TrafficLights";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccountDetails } from "./AccountDetails";
 import { AccountForm } from "./AccountForm";
@@ -102,7 +100,7 @@ export function VaultApp() {
 
   const header = (
     <div className={`${s.topbar} flex flex-wrap items-center justify-between gap-3 px-6 py-3`}>
-      <div className="flex items-center gap-2.5 text-[17px] font-bold"><LockIcon size={22} color="var(--pv-blue)" />Pi-Dashboard Password Vault</div>
+      <div className="flex items-center gap-3 text-[15px] font-semibold"><TrafficLights /><LockIcon size={20} color="var(--pv-blue)" />Pi-Dashboard Password Vault</div>
       <div className="flex flex-wrap items-center gap-3">
         {status && (status.connected
           ? <span className={`${s.pill} ${s.ok}`}><span className={s.dot} />Vaultwarden connected</span>
@@ -164,7 +162,7 @@ export function VaultApp() {
                     <span className="relative flex justify-end" data-pv-menu>
                       <button type="button" className={s.btnOutline} style={{ height: 32, fontSize: 13 }} aria-haspopup="menu" aria-label={`Actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? null : r.id)}>Actions ▾</button>
                       {menu === r.id && (
-                        <div className={s.menu} role="menu">
+                        <div className={`${s.menu} liquid-glass`} role="menu">
                           <RowMenu row={r} close={() => setMenu(null)} open={() => setView({ name: "details", id: r.id })} act={setAction} />
                         </div>
                       )}
@@ -193,7 +191,7 @@ export function VaultApp() {
         )}
       {exporting && <ExportDialog onClose={() => setExporting(false)} onLocked={locked} toast={toast} />}
       {action && <ActionDialog action={action} onClose={() => setAction(null)} onDone={refresh} onLocked={locked} toast={toast} />}
-      {toastText && <div className={s.toast} role="status">{toastText}</div>}
+      {toastText && <div className={`${s.toast} liquid-glass`} role="status">{toastText}</div>}
     </div>
   );
 }
@@ -224,7 +222,7 @@ function LockScreen({ status, onUnlocked }: { status: Status; onUnlocked: () => 
   }
   return (
     <div className="flex justify-center px-5 py-20">
-      <form onSubmit={unlock} className="flex w-full max-w-[380px] flex-col gap-4 px-6 py-7" style={{ border: "1px solid var(--pv-line)", borderTop: "4px solid var(--pv-blue)", borderRadius: 4 }}>
+      <form onSubmit={unlock} className={`${s.card} w-full max-w-[380px] !gap-4 !px-6 !py-7`}>
         <LockIcon size={36} color="var(--pv-blue)" />
         <h1 className="m-0 text-[22px] font-semibold">Vault is locked</h1>
         <div className={`leading-normal ${s.muted}`}>Unlocks your Vaultwarden vault on this Pi{status.account ? ` (${status.account})` : ""}. Your passwords stay encrypted inside Vaultwarden. It locks again after 10 minutes without use.</div>

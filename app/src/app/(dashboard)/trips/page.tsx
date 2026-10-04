@@ -150,11 +150,11 @@ export default function TripsPage() {
 
       <div className="relative">
         <TripMap trips={trips} focus={focus} onPick={readOnly ? undefined : pickOnMap} onSelect={setFocus} />
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl bg-surface/90 px-3 py-1.5 text-xs shadow-sm backdrop-blur">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl liquid-glass px-3 py-1.5 text-xs">
           {STATUSES.map((s) => <span key={s} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS[s].pin }} />{STATUS[s].label}</span>)}
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-fg" />Must see</span>
         </div>
-        {locating && <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-surface px-3 py-1.5 text-xs font-medium shadow">Finding that place…</div>}
+        {locating && <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full liquid-glass px-3 py-1.5 text-xs font-medium">Finding that place…</div>}
       </div>
 
       {/* Filters */}

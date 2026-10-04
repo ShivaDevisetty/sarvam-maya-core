@@ -222,7 +222,7 @@ export default function TasksPage() {
       </main>
 
       {editing && <TaskEditor key={editing.id} task={editing} lists={lists} onSave={(f) => saveEdit(editing, f)} onDelete={() => remove(editing)} onClose={() => setEditing(null)} />}
-      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-card bg-surface px-4 py-2.5 text-sm shadow-[var(--shadow)]">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-4 py-2.5 text-sm">{toast}</div>}
     </div>
   );
 }

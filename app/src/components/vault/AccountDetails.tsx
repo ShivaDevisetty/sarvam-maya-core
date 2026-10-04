@@ -43,7 +43,7 @@ export function AccountDetails({ d, webVault, onClose, onAction, onEdit }: {
         </div>
       </div>
 
-      <div role="tablist" className="flex gap-1" style={{ borderBottom: "1px solid var(--pv-line)" }}>
+      <div role="tablist" className={s.tabs}>
         {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`${s.tab} ${tab === t ? s.tabOn : ""}`} onClick={() => setTab(t)}>{t}</button>)}
       </div>
 

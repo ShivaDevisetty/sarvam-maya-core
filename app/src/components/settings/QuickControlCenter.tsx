@@ -137,10 +137,10 @@ export function QuickControlCenter({
   const temp = telemetry?.temperatureC ?? 42;
   const tempColor =
     temp < 50
-      ? "text-emerald-400"
+      ? "text-emerald-600"
       : temp < 65
-      ? "text-amber-400"
-      : "text-rose-400";
+      ? "text-amber-600"
+      : "text-red-600";
 
   const currentGov = GOVERNORS.find((g) => g.level === governor) || GOVERNORS[2];
 
@@ -149,21 +149,21 @@ export function QuickControlCenter({
       ref={popoverRef}
       role="dialog"
       aria-label="Raspberry Pi 5 Control Center"
-      className="liquid-glass fixed sm:absolute top-16 right-3 sm:right-6 z-50 w-[350px] max-w-[calc(100vw-24px)] rounded-3xl border border-white/20 p-5 text-white shadow-2xl backdrop-blur-2xl transition-all duration-200 ease-out animate-in fade-in zoom-in-95"
+      className="liquid-glass fixed sm:absolute top-16 right-3 sm:right-6 z-50 w-[350px] max-w-[calc(100vw-24px)] rounded-3xl border border-white/20 p-5 text-fg shadow-2xl backdrop-blur-2xl transition-all duration-200 ease-out animate-in fade-in zoom-in-95"
       style={{ boxShadow: "0 24px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1) inset" }}
     >
       {/* Title bar */}
-      <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
+      <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2.5 w-2.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
           </span>
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white/80">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-fg/80">
               Control Center
             </h3>
-            <p className="text-[11px] text-white/50">
+            <p className="text-[11px] text-fg/50">
               Raspberry Pi 5 · {telemetry?.uptime ? `Up ${telemetry.uptime}` : "Online"}
             </p>
           </div>
@@ -173,7 +173,7 @@ export function QuickControlCenter({
             onClick={fetchTelemetry}
             title="Refresh diagnostics"
             aria-label="Refresh telemetry"
-            className="rounded-full p-1.5 text-white/60 hover:bg-white/10 hover:text-white transition"
+            className="rounded-full p-1.5 text-fg/60 hover:bg-fg/5 hover:text-fg transition"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>
@@ -181,7 +181,7 @@ export function QuickControlCenter({
             onClick={onClose}
             title="Close Control Center"
             aria-label="Close Control Center"
-            className="rounded-full p-1.5 text-white/60 hover:bg-white/10 hover:text-white transition"
+            className="rounded-full p-1.5 text-fg/60 hover:bg-fg/5 hover:text-fg transition"
           >
             <X size={15} />
           </button>
@@ -197,11 +197,11 @@ export function QuickControlCenter({
           className={`group flex flex-col justify-between rounded-2xl p-3.5 text-left transition duration-150 ${
             isDark
               ? "bg-[#007aff] text-white shadow-lg shadow-[#007aff]/30"
-              : "bg-white/10 text-white/90 hover:bg-white/15"
+              : "bg-fg/5 text-fg/90 hover:bg-fg/10"
           }`}
         >
           <div className="flex items-center justify-between w-full">
-            <span className="rounded-full bg-white/20 p-2">
+            <span className="rounded-full bg-fg/10 p-2">
               {isDark ? <Moon size={16} /> : <Sun size={16} />}
             </span>
             <span className="text-[10px] font-semibold uppercase tracking-wider opacity-75">
@@ -221,11 +221,11 @@ export function QuickControlCenter({
           className={`group flex flex-col justify-between rounded-2xl p-3.5 text-left transition duration-150 ${
             isDnd
               ? "bg-[#5856d6] text-white shadow-lg shadow-[#5856d6]/30"
-              : "bg-white/10 text-white/90 hover:bg-white/15"
+              : "bg-fg/5 text-fg/90 hover:bg-fg/10"
           }`}
         >
           <div className="flex items-center justify-between w-full">
-            <span className="rounded-full bg-white/20 p-2">
+            <span className="rounded-full bg-fg/10 p-2">
               {isDnd ? <BellOff size={16} /> : <Bell size={16} />}
             </span>
             <span className="text-[10px] font-semibold uppercase tracking-wider opacity-75">
@@ -239,47 +239,47 @@ export function QuickControlCenter({
         </button>
 
         {/* Module 3: SoC Thermals & Fan */}
-        <div className="flex flex-col justify-between rounded-2xl bg-white/10 p-3.5">
+        <div className="flex flex-col justify-between rounded-2xl bg-fg/5 p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-white/70">SoC Temp</span>
-            <span className="text-[10px] font-mono text-white/50">Zone 0</span>
+            <span className="text-[11px] font-medium text-fg/70">SoC Temp</span>
+            <span className="text-[10px] font-mono text-fg/50">Zone 0</span>
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className={`text-2xl font-black font-mono tracking-tight ${tempColor}`}>
               {temp}°C
             </span>
           </div>
-          <div className="mt-1 text-[10px] text-white/60">
+          <div className="mt-1 text-[10px] text-fg/60">
             {temp < 50 ? "Active cooling silent" : "Active fan ramping"}
           </div>
         </div>
 
         {/* Module 4: Memory Gauge */}
-        <div className="flex flex-col justify-between rounded-2xl bg-white/10 p-3.5">
+        <div className="flex flex-col justify-between rounded-2xl bg-fg/5 p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-white/70">RAM Used</span>
-            <span className="text-[10px] font-mono text-white/50">
+            <span className="text-[11px] font-medium text-fg/70">RAM Used</span>
+            <span className="text-[10px] font-mono text-fg/50">
               {telemetry ? `${telemetry.memPercent}%` : "24%"}
             </span>
           </div>
-          <div className="mt-1 text-2xl font-black font-mono tracking-tight text-white">
+          <div className="mt-1 text-2xl font-black font-mono tracking-tight text-fg">
             {telemetry ? `${Math.round(telemetry.memUsedMb / 1024 * 10) / 10}G` : "1.9G"}
-            <span className="text-xs font-normal text-white/50 ml-1">/ 8GB</span>
+            <span className="text-xs font-normal text-fg/50 ml-1">/ 8GB</span>
           </div>
-          <div className="mt-1 text-[10px] text-white/60">
+          <div className="mt-1 text-[10px] text-fg/60">
             {telemetry?.memTotalMb ? `${telemetry.memTotalMb} MB LPDDR4X` : "8192 MB"}
           </div>
         </div>
       </div>
 
       {/* CPU Load & Governor Slider Box */}
-      <div className="mb-3.5 rounded-2xl bg-white/10 p-3.5">
+      <div className="mb-3.5 rounded-2xl bg-fg/5 p-3.5">
         <div className="flex items-center justify-between text-xs mb-1.5">
-          <span className="flex items-center gap-1.5 font-medium text-white/80">
+          <span className="flex items-center gap-1.5 font-medium text-fg/80">
             <Cpu size={14} className="text-[#007aff]" />
             CPU Governor Profile
           </span>
-          <span className="font-mono font-semibold text-[#5ac8fa] text-[11px]">
+          <span className="font-mono font-semibold text-[#007aff] dark:text-[#5ac8fa] text-[11px]">
             {currentGov.name} ({currentGov.speed})
           </span>
         </div>
@@ -292,19 +292,19 @@ export function QuickControlCenter({
           value={governor}
           aria-label="CPU Governor profile"
           onChange={(e) => setGovernor(Number(e.target.value))}
-          className="w-full accent-[#007aff] cursor-pointer h-2 bg-white/20 rounded-lg appearance-none my-1"
+          className="w-full accent-[#007aff] cursor-pointer h-2 bg-fg/10 rounded-lg appearance-none my-1"
         />
 
-        <div className="mt-2 flex items-center justify-between text-[10px] text-white/50 border-t border-white/10 pt-2">
+        <div className="mt-2 flex items-center justify-between text-[10px] text-fg/50 border-t border-line pt-2">
           <span>{currentGov.desc}</span>
-          <span className="font-mono text-white/80 font-medium">
+          <span className="font-mono text-fg/80 font-medium">
             Load: {telemetry ? `${telemetry.cpuLoad}%` : "12%"}
           </span>
         </div>
       </div>
 
       {/* Quick Navigation Footer */}
-      <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+      <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
         {onSelectSection && (
           <button
             type="button"
@@ -312,9 +312,9 @@ export function QuickControlCenter({
               onSelectSection("data");
               onClose();
             }}
-            className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/15 transition"
+            className="flex items-center gap-1.5 rounded-xl bg-fg/5 px-3 py-2 text-xs font-medium text-fg hover:bg-fg/10 transition"
           >
-            <HardDrive size={13} className="text-white/70" />
+            <HardDrive size={13} className="text-fg/70" />
             Storage
           </button>
         )}
@@ -325,16 +325,16 @@ export function QuickControlCenter({
               onSelectSection("security");
               onClose();
             }}
-            className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/15 transition"
+            className="flex items-center gap-1.5 rounded-xl bg-fg/5 px-3 py-2 text-xs font-medium text-fg hover:bg-fg/10 transition"
           >
-            <Lock size={13} className="text-white/70" />
+            <Lock size={13} className="text-fg/70" />
             Security
           </button>
         )}
         <button
           type="button"
           onClick={() => signOut({ callbackUrl: "/login" })}
-          className="flex items-center gap-1.5 rounded-xl bg-rose-500/20 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/30 transition ml-auto"
+          className="flex items-center gap-1.5 rounded-xl bg-rose-500/20 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-rose-500/30 transition ml-auto"
         >
           Sign out
         </button>

@@ -1,6 +1,6 @@
 # Password Vault
 
-The dashboard's Password Vault is a CyberArk-style front end on **Vaultwarden**. Vaultwarden stores and encrypts every
+The dashboard's Password Vault is a macOS-window-style front end on **Vaultwarden**. Vaultwarden stores and encrypts every
 password, password history and attachment. The dashboard keeps only what Vaultwarden doesn't have: reasons, the
 activity log and who changed a password.
 

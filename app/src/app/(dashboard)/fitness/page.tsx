@@ -226,7 +226,7 @@ export default function FitnessPage() {
         <NoteForm initial={dialog.note ? { date: dialog.note.date, text: dialog.note.text } : { date: today, text: "" }} onSubmit={(f) => saveNote(f, dialog.note)}
           onDelete={dialog.note ? () => remove(`/api/fitness/notes?id=${dialog.note!.id}`, "this note") : undefined} onClose={() => setDialog(null)} />
       )}
-      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-card bg-surface px-4 py-2.5 text-sm shadow-[var(--shadow)]">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-4 py-2.5 text-sm">{toast}</div>}
     </motion.div>
   );
 }

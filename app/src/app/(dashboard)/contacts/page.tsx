@@ -178,7 +178,7 @@ export default function ContactsPage() {
               </div>
             </div>
           ) : (
-            <div className="mt-2 overflow-x-auto">
+            <div className={`${s.card} mt-2 overflow-x-auto`}>
               <table className={s.table}>
                 <thead>
                   <tr>
@@ -251,7 +251,7 @@ export default function ContactsPage() {
           onDelete={() => remove([openContact])} onClose={() => setOpen(null)} />
       )}
 
-      {toast && <div role="status" className={s.toast} style={{ background: toast.ok ? "var(--ok-bg)" : "var(--bad-bg)", color: "var(--az-tx)" }}>{toast.text}</div>}
+      {toast && <div role="status" className={`${s.toast} liquid-glass`} style={{ color: toast.ok ? "var(--az-tx)" : "var(--sev-high)" }}>{toast.text}</div>}
     </div>
   );
 }

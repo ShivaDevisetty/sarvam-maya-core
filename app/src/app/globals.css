@@ -32,23 +32,21 @@
 
   --danger: #E5484D; --success: #30A46C; --warning: #F5A524; /* never themed */
 
-  /* ---- Flat Design 2.0 + Neumorphism 2.0 (soft UI), with liquid glass for floating layers ----
-     Flat 2.0 (semi-flat): flat palette colours with a faint top-left sheen and a 1px top highlight, no heavy gradients.
-     Neumorphism 2.0: surfaces the same colour as the page, lifted by two soft shadows (dark bottom-right, light
-     top-left) mixed from the palette background, PLUS a hairline edge so outlines stay visible at low contrast.
-     Raised = cards, buttons, chips; inset = inputs, tracks and pressed states. Light values are also the default
-     before data-mode is set. */
-  --neu-dark: color-mix(in oklab, var(--bg), black 13%);
+  /* ---- macOS Sequoia: Flat Design 2.0 + Soft Rounded UI, vibrancy on the sidebar, Liquid Glass only for floating layers ----
+     Cards sit a shade lighter than the page (like System Settings) with a hairline edge and a short, soft drop shadow.
+     Inputs are flat filled wells with a hairline. The --neu-* names are kept from the old soft-UI theme so every component
+     and widget follows along; they now hold flat Sequoia shadows. Light values are also the default before data-mode is set. */
+  --neu-dark: color-mix(in oklab, var(--bg), black 13%);                 /* glass drop shadows */
   --neu-light: color-mix(in oklab, var(--bg), white 70%);
-  --neu-edge: color-mix(in oklab, var(--text) 8%, transparent);           /* Neumorphism 2.0 hairline */
-  --neu-highlight: color-mix(in oklab, white 60%, transparent);           /* Flat 2.0 top light */
+  --neu-edge: color-mix(in oklab, var(--text) 9%, transparent);           /* hairline */
+  --neu-highlight: color-mix(in oklab, white 60%, transparent);
   --neu-sheen: color-mix(in oklab, white 38%, transparent);               /* Flat 2.0 top-left sheen */
-  --neu-sm: 3px 3px 7px var(--neu-dark), -3px -3px 7px var(--neu-light), inset 0 1px 0 var(--neu-highlight), inset 0 0 0 1px var(--neu-edge);
-  --neu-md: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light), inset 0 1px 0 var(--neu-highlight), inset 0 0 0 1px var(--neu-edge);
-  --neu-lg: 10px 10px 24px var(--neu-dark), -10px -10px 24px var(--neu-light), inset 0 1px 0 var(--neu-highlight), inset 0 0 0 1px var(--neu-edge);
-  --neu-inset: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
-  --neu-pressed: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
-  --surface: var(--bg);                                    /* cards: flat, raised by --shadow */
+  --neu-sm: 0 0 0 1px var(--neu-edge), 0 1px 2px rgb(0 0 0 / 0.06);
+  --neu-md: 0 0 0 1px var(--neu-edge), 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.06);
+  --neu-lg: 0 0 0 1px var(--neu-edge), 0 2px 4px rgb(0 0 0 / 0.05), 0 12px 32px rgb(0 0 0 / 0.1);
+  --neu-inset: inset 0 0 0 1px var(--neu-edge);
+  --neu-pressed: inset 0 0 0 1px var(--neu-edge), inset 0 1px 3px rgb(0 0 0 / 0.12);
+  --surface: color-mix(in oklab, var(--bg), white 55%);    /* cards: a shade lighter than the page */
   --surface-2: color-mix(in oklab, var(--bg), black 4%);   /* muted chips, inner panels, input wells */
   --glass: var(--bg);                                      /* legacy bg-glass/NN panels, now flat */
   --accent-text: color-mix(in oklab, var(--accent) 70%, var(--text));
@@ -73,10 +71,13 @@
 [data-mode="dark"] {
   --neu-dark: color-mix(in oklab, var(--bg), black 48%);
   --neu-light: color-mix(in oklab, var(--bg), white 8%);
-  --neu-edge: rgb(255 255 255 / 0.07);
+  --neu-edge: rgb(255 255 255 / 0.08);
   --neu-highlight: rgb(255 255 255 / 0.07);
-  --neu-sheen: rgb(255 255 255 / 0.05);
-  --surface: var(--bg);
+  --neu-sheen: rgb(255 255 255 / 0.04);
+  --neu-sm: 0 0 0 1px var(--neu-edge), 0 1px 2px rgb(0 0 0 / 0.3);
+  --neu-md: 0 0 0 1px var(--neu-edge), 0 4px 16px rgb(0 0 0 / 0.28);
+  --neu-lg: 0 0 0 1px var(--neu-edge), 0 12px 32px rgb(0 0 0 / 0.4);
+  --surface: color-mix(in oklab, var(--bg), white 6%);
   --surface-2: color-mix(in oklab, var(--bg), black 16%);
   --glass: var(--bg);
   --accent-text: var(--accent);
@@ -107,7 +108,7 @@ body {
 }
 
 @layer components {
-  /* Cards: flat page colour with a faint top-left sheen (Flat 2.0), raised by the soft shadow + hairline (Neumorphism 2.0). */
+  /* Cards: a shade lighter than the page, faint top-left sheen (Flat 2.0), hairline + soft drop shadow (Sequoia). */
   .bg-surface {
     background-color: var(--surface);
     background-image: linear-gradient(145deg, var(--neu-sheen), transparent 55%);
@@ -117,7 +118,6 @@ body {
   /* The same sheen for tinted cards, icon chips and other semi-flat fills. */
   .sheen { background-image: linear-gradient(145deg, var(--neu-sheen), transparent 60%); }
 
-  /* Sidebar: flat palette colour 1, extruded from the page with the same soft shadows. Only --sb-* tokens inside. */
   /* Sidebar Rail: macOS Sequoia Glassmorphism (Vibrancy) + Flat Design 2.0 with soft rounded styling */
   .sb-glass {
     background: linear-gradient(180deg, color-mix(in oklab, var(--sb-bg) 86%, transparent), color-mix(in oklab, var(--sb-bg) 74%, black));
@@ -196,10 +196,10 @@ body {
   :where(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"], [type="hidden"]), select, textarea):where(:not(.sb-glass *)) {
     box-shadow: var(--neu-inset);
   }
-  /* Primary actions: semi-flat top-lit gradient, accent-tinted soft shadow, crisp top highlight. */
+  /* Primary actions: semi-flat top-lit gradient, accent-tinted soft drop shadow, crisp top highlight. */
   :where(button, a).bg-accent {
     background-image: linear-gradient(180deg, color-mix(in oklab, white 14%, transparent), transparent);
-    box-shadow: 4px 4px 10px color-mix(in oklab, var(--accent) 35%, var(--neu-dark)), -4px -4px 10px var(--neu-light), inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--accent) 35%, transparent), 0 4px 12px color-mix(in oklab, var(--accent) 22%, transparent), inset 0 1px 0 color-mix(in oklab, white 30%, transparent);
   }
   :where(button, a).bg-surface { box-shadow: var(--neu-sm); }
   /* Raised controls lift a touch on hover (pointer devices only). */

@@ -186,7 +186,7 @@ export default function IdentityPage() {
               <button type="button" className={s.btn} onClick={() => { setDraft(blankDoc()); setOpen({ key: "new", editing: true }); }}><Plus size={15} />Add your first document</button>
             </div>
           ) : (
-            <div className="mt-2 overflow-x-auto">
+            <div className={`${s.card} mt-2 overflow-x-auto`}>
               <table className={s.table}>
                 <thead>
                   <tr>
@@ -262,7 +262,7 @@ export default function IdentityPage() {
           onClose={() => { setOpen(null); setDraft(null); }} />
       )}
 
-      {toast && <div role="status" className={s.toast} style={{ background: toast.ok ? "var(--ok-bg)" : "var(--bad-bg)", color: "var(--az-tx)" }}>{toast.text}</div>}
+      {toast && <div role="status" className={`${s.toast} liquid-glass`} style={{ color: toast.ok ? "var(--az-tx)" : "var(--sev-high)" }}>{toast.text}</div>}
 
       <FileViewer files={viewerDoc?.proofs ?? []} index={viewerDoc ? viewer!.index : null} onIndex={(index) => setViewer((v) => (v ? { ...v, index } : v))} onClose={() => setViewer(null)}
         onDelete={async (file) => {

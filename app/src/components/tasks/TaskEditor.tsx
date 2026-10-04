@@ -29,7 +29,7 @@ export function TaskEditor({ task, lists, onSave, onDelete, onClose }: {
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form onSubmit={save} role="dialog" aria-modal="true" aria-label={`Edit ${task.title}`} className="flex w-full max-w-lg flex-col gap-3 rounded-card bg-surface p-6 shadow-[var(--shadow)]">
+      <form onSubmit={save} role="dialog" aria-modal="true" aria-label={`Edit ${task.title}`} className="flex w-full max-w-lg flex-col gap-3 rounded-card liquid-glass p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Edit task</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="hit grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-surface-muted"><X size={18} /></button>

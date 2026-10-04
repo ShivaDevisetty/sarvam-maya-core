@@ -49,7 +49,7 @@ export function ExportDialog({ onClose, onLocked, toast }: { onClose: () => void
 
   return (
     <div className={s.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form onSubmit={go} role="dialog" aria-modal="true" aria-labelledby="pv-export-title" className={s.dialog}>
+      <form onSubmit={go} role="dialog" aria-modal="true" aria-labelledby="pv-export-title" className={`${s.dialog} liquid-glass`}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="pv-export-title" className="m-0 text-[22px] font-semibold">Monthly export</h2>

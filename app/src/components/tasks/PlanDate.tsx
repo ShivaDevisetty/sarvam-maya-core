@@ -42,7 +42,7 @@ export function PlanDate({ value, today, onChange, label, className, children }:
     <>
       <button ref={btn} type="button" aria-label={label} aria-expanded={!!pos} title={label} onClick={toggle} className={className}>{children}</button>
       {pos && (
-        <div ref={menu} role="dialog" aria-label={label} style={pos} className="fixed z-50 w-60 rounded-card border border-surface-muted bg-surface p-2 shadow-[var(--shadow)]">
+        <div ref={menu} role="dialog" aria-label={label} style={pos} className="fixed z-50 w-60 rounded-card liquid-glass p-2">
           <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Plan for</p>
           <button type="button" className={option} onClick={() => pick(today)}><Sun size={16} className="text-accent" />Today<span className="ml-auto text-xs text-gray-500">{short(today).split(" ")[0]}</span></button>
           <button type="button" className={option} onClick={() => pick(addDays(today, 1))}><Sunrise size={16} className="text-accent" />Tomorrow<span className="ml-auto text-xs text-gray-500">{short(addDays(today, 1)).split(" ")[0]}</span></button>
