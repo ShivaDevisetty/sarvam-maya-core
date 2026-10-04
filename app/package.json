@@ -54,7 +54,6 @@
     "react-dom": "^18.3.0",
     "recharts": "^2.12.7",
     "tesseract.js": "^7.0.0",
-    "three": "0.186.1",
     "world-countries": "^5.1.0",
     "xlsx-populate": "^1.21.0",
     "zod": "^4.6.5"
@@ -65,7 +64,6 @@
     "@types/nodemailer": "^7.0.12",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.7",
-    "@types/three": "0.186.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.45",
     "prisma": "^5.20.0",

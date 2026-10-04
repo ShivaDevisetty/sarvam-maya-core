@@ -24,12 +24,10 @@ import {
   Search,
   Settings,
   Shield,
-  Sparkles,
   Sun,
   Users,
   X,
 } from "lucide-react";
-import { WORLDS } from "@/components/mood/registry";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { applyPalette } from "@/theme/applyPalette";
 import { DEFAULT_PALETTE } from "@/theme/palettes";
@@ -37,7 +35,7 @@ import { DEFAULT_PALETTE } from "@/theme/palettes";
 interface CommandItem {
   id: string;
   title: string;
-  category: "Quick add" | "Navigation" | "Mood Worlds" | "Quick Actions";
+  category: "Quick add" | "Navigation" | "Quick Actions";
   shortcut?: string;
   icon: React.ReactNode;
   perform: () => void;
@@ -108,7 +106,7 @@ export function CommandPalette() {
 
     const items: CommandItem[] = [
       // Navigation
-      navItem("Home", "/dashboard", <LayoutDashboard size={16} />, ["dashboard", "mood worlds", "art", "canvas", "visual"]),
+      navItem("Home", "/dashboard", <LayoutDashboard size={16} />, ["dashboard", "video", "wallpaper", "visual"]),
       navItem("Calendar", "/calendar", <Calendar size={16} />, ["schedule", "agenda", "events"]),
       navItem("To-Do", "/tasks", <CheckSquare size={16} />, ["tasks", "todo", "list", "today", "scheduled", "deadlines", "dates & deadlines", "due", "reminders"]),
       navItem("Notes", "/notes", <FileText size={16} />, ["notes & ideas", "memos", "scratchpad"]),
@@ -138,10 +136,10 @@ export function CommandPalette() {
       },
       {
         id: "act-replay",
-        title: "Replay Dashboard Mood Intro",
+        title: "Replay the Home video",
         category: "Quick Actions",
         icon: <RotateCcw size={16} />,
-        keywords: ["animation", "replay", "mood"],
+        keywords: ["video", "replay", "restart", "home"],
         perform: () => {
           router.push("/dashboard");
           window.dispatchEvent(new Event("mood:replay"));
@@ -159,20 +157,6 @@ export function CommandPalette() {
           setOpen(false);
         },
       },
-
-      // Mood Worlds Direct Jump
-      ...WORLDS.map((w) => ({
-        id: `mood-${w.id}`,
-        title: `Switch World: ${w.title}`,
-        category: "Mood Worlds" as const,
-        icon: <Sparkles size={16} className="text-amber-400" />,
-        keywords: ["mood", "visual", w.group.toLowerCase(), w.description.toLowerCase()],
-        perform: () => {
-          router.push("/dashboard");
-          window.dispatchEvent(new CustomEvent("mood:switch", { detail: w.id }));
-          setOpen(false);
-        },
-      })),
     ];
 
     return items;

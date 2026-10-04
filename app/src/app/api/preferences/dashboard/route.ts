@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDashboardPrefs, updateDashboardPrefs } from "@/lib/preferences";
 
-// The user's own Dashboard preferences (mood, info bar, motion, quality). Only needs a session.
+// The user's own Home page preferences (video, info bar, motion). Only needs a session.
 async function userId() {
   const session = await getServerSession(authOptions);
   return (session?.user as { id?: string } | undefined)?.id ?? null;
@@ -16,7 +16,7 @@ export async function GET() {
   return NextResponse.json(await getDashboardPrefs(id));
 }
 
-// PATCH /api/preferences/dashboard { mood?, bar?, motion?, quality? } - invalid fields are ignored
+// PATCH /api/preferences/dashboard { mood?, bar?, motion? } - invalid fields are ignored (mood = a video's file id)
 export async function PATCH(req: NextRequest) {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -25,8 +25,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { useIconTheme } from "@/components/icons/IconProvider";
 import { ICON_THEME_IDS, ICON_THEMES, toIconTheme } from "@/components/icons/iconThemes";
 import type { IconName } from "@/components/icons/iconRegistry";
-import { AUTO, GROUPS, SURPRISE, WORLDS } from "@/components/mood/registry";
-import { DASHBOARD_DEFAULTS, type DashboardPrefs } from "@/components/mood/prefs";
+import { DASHBOARD_DEFAULTS, videoTitle, type DashboardPrefs, type HomeVideo } from "@/components/mood/prefs";
 import { AppearanceControls } from "@/theme/AppearanceControls";
 import { PhotoPicker } from "@/components/settings/PhotoPicker";
 import { BuddyPicker } from "@/components/settings/BuddyPicker";
@@ -397,9 +396,10 @@ export default function SettingsPage() {
 const SELECT =
   "rounded-xl border border-line bg-surface-muted/60 px-3 py-2 text-sm text-fg outline-none transition focus:border-accent focus:ring-1 focus:ring-accent";
 
-// Home Page Worlds & Mood Settings
+// Home page: which Files › Videos video plays, motion and the info bar.
 function DashboardPrefsPanel() {
   const [prefs, setPrefs] = useState<DashboardPrefs | null>(null);
+  const [videos, setVideos] = useState<HomeVideo[]>([]);
   const [status, setStatus] = useState("");
 
   useEffect(() => {
@@ -407,6 +407,10 @@ function DashboardPrefsPanel() {
       .then((r) => (r.ok ? r.json() : DASHBOARD_DEFAULTS))
       .then(setPrefs)
       .catch(() => setPrefs(DASHBOARD_DEFAULTS));
+    fetch("/api/files?category=VIDEO")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((files: { id: string; fileName: string; hidden: boolean }[]) => setVideos(files.filter((f) => !f.hidden).map((f) => ({ id: f.id, title: videoTitle(f.fileName) }))))
+      .catch(() => setVideos([]));
   }, []);
 
   async function change(patch: Partial<DashboardPrefs>) {
@@ -427,7 +431,7 @@ function DashboardPrefsPanel() {
 
   if (!prefs) {
     return (
-      <MacCard title="Home page worlds" description="How the Home page's animated atmosphere behaves.">
+      <MacCard title="Home page video" description="Which of your videos plays on the Home page.">
         <div className="p-4 text-xs text-muted">Loading preferences...</div>
       </MacCard>
     );
@@ -435,36 +439,27 @@ function DashboardPrefsPanel() {
 
   return (
     <MacCard
-      title="Home page & atmosphere"
-      description="Animated worlds, motion, render quality and wallpaper info bar."
+      title="Home page video"
+      description="Your Files › Videos play full screen on the Home page, under the clock and info bar."
     >
       <MacRow
-        label="Default mood"
-        sub="Dynamic atmosphere according to the time of day or surprise rotation."
+        label="Default video"
+        sub={videos.length ? "Plays when the Home page opens. You can also switch it there." : "Upload a video to Files › Videos to use it here."}
       >
         <select
-          value={prefs.mood}
+          value={videos.some((v) => v.id === prefs.mood) ? prefs.mood : videos[0]?.id ?? ""}
           onChange={(e) => change({ mood: e.target.value })}
-          aria-label="Default mood"
+          aria-label="Default video"
           className={SELECT}
+          disabled={!videos.length}
         >
-          <option value={AUTO}>Auto (time of day)</option>
-          <option value={SURPRISE}>Surprise me</option>
-          {GROUPS.map((g) => (
-            <optgroup key={g} label={g}>
-              {WORLDS.filter((w) => w.group === g).map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.title}
-                </option>
-              ))}
-            </optgroup>
-          ))}
+          {videos.length ? videos.map((v) => <option key={v.id} value={v.id}>{v.title}</option>) : <option value="">No videos yet</option>}
         </select>
       </MacRow>
 
       <MacRow
         label="Motion effects"
-        sub="Full smooth transitions or reduced motion for low CPU load."
+        sub="Full plays the video by itself. Reduced starts it paused."
       >
         <select
           value={prefs.motion}
@@ -472,25 +467,8 @@ function DashboardPrefsPanel() {
           aria-label="Motion effects"
           className={SELECT}
         >
-          <option value="full">Full (smooth 60fps)</option>
-          <option value="reduced">Reduced (low energy)</option>
-        </select>
-      </MacRow>
-
-      <MacRow
-        label="Rendering quality"
-        sub="Dynamic scaling step down if the Raspberry Pi 5 runs under high load."
-      >
-        <select
-          value={prefs.quality}
-          onChange={(e) => change({ quality: e.target.value as DashboardPrefs["quality"] })}
-          aria-label="Rendering quality"
-          className={SELECT}
-        >
-          <option value="auto">Auto (adaptive)</option>
-          <option value="low">Low (minimal GPU)</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
+          <option value="full">Full (autoplay)</option>
+          <option value="reduced">Reduced (start paused)</option>
         </select>
       </MacRow>
 
