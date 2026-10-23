@@ -4,7 +4,9 @@ import { paletteBootScript } from "@/theme/applyPalette";
 
 export const metadata: Metadata = {
   title: "Personal Dashboard",
-  description: "Self-hosted personal dashboard",
+  description: "Private personal dashboard (sarvam-maya-core)",
+  // iPhone "Add to Home Screen": opens full-screen with this name; the icon is app/apple-icon.png.
+  appleWebApp: { capable: true, title: "Sarvam", statusBarStyle: "default" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

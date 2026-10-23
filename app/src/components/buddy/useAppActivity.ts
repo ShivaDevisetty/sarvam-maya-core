@@ -8,8 +8,8 @@ export type BuddyMood = "idle" | "thinking" | "happy" | "worried" | "sleeping";
 
 type FetchEvent = { kind: "start" | "end"; id: number; mutation: boolean; status?: number; aborted?: boolean };
 const listeners = new Set<(event: FetchEvent) => void>();
-// Background polling and auth checks are not "work the user asked for".
-const IGNORED = /^\/api\/(system|auth)(\/|$)/;
+// Auth checks are not "work the user asked for".
+const IGNORED = /^\/api\/auth(\/|$)/;
 
 function installFetchWatch() {
   const w = window as typeof window & { __buddyFetch?: boolean };

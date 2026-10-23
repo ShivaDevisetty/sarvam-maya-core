@@ -207,7 +207,7 @@ export default function SettingsPage() {
             <div className="text-center font-semibold text-sm text-fg tracking-tight flex items-center gap-2">
               <span>{currentSectionMeta?.label || "Settings"}</span>
               <span className="hidden sm:inline-block rounded-full bg-accent/10 px-2.5 py-0.5 text-[10px] font-mono text-accent">
-                Pi 5 Hub
+                Sarvam Maya
               </span>
             </div>
 
@@ -640,7 +640,7 @@ function AccountPanel({
 
       <MacCard
         title="System account metadata"
-        description="Created date and authorization privileges on this Raspberry Pi 5."
+        description="Created date and authorization privileges for this account."
       >
         <MacRow label="Account created" sub="Registration timestamp">
           <span className="font-mono text-xs text-muted">{formatDate(profile.createdAt)}</span>
@@ -945,9 +945,6 @@ function SecurityPanel({
         </form>
       </MacCard>
 
-      {/* Vault Password */}
-      <VaultPasswordPanel />
-
       {/* Step-up Security */}
       <MacCard
         title="Step-up biometric & PIN verification"
@@ -1014,137 +1011,6 @@ function SecurityPanel({
   );
 }
 
-// Vault Password Panel
-function VaultPasswordPanel() {
-  const [state, setState] = useState<{
-    set: boolean;
-    blockedMinutes: number;
-    webVault: string;
-  } | null>(null);
-  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
-
-  async function load() {
-    const [vp, st] = await Promise.all([
-      fetch("/api/vault/view-password").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/vault/status").then((r) => (r.ok ? r.json() : null)),
-    ]);
-    if (vp) {
-      setState({
-        set: vp.set,
-        blockedMinutes: vp.blockedMinutes,
-        webVault: st?.webVault || "https://localhost:8443",
-      });
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function save(form: HTMLFormElement) {
-    const formData = new FormData(form);
-    if (formData.get("next") !== formData.get("confirm")) {
-      setMessage({ text: "The two new passwords don't match", ok: false });
-      return;
-    }
-    const response = await fetch("/api/vault/view-password", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        current: formData.get("current") || undefined,
-        next: formData.get("next"),
-      }),
-    });
-    const result = await response.json().catch(() => ({}));
-    setMessage(
-      response.ok
-        ? { text: state?.set ? "View password changed" : "View password set", ok: true }
-        : { text: result.error || "Couldn't save", ok: false }
-    );
-    if (response.ok) {
-      form.reset();
-      load();
-    }
-  }
-
-  return (
-    <MacCard
-      title="Password Vault credentials"
-      description="View password asked before every reveal, copy, or export (stored only as an Argon2id hash)."
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save(e.currentTarget);
-        }}
-        className="p-4 space-y-4"
-      >
-        <div className="grid gap-3.5 sm:grid-cols-2">
-          {state?.set && (
-            <MacField
-              label="Current view password"
-              name="current"
-              type="password"
-              required
-            />
-          )}
-          <MacField
-            label={state?.set ? "New view password" : "View password"}
-            name="next"
-            type="password"
-            required
-            placeholder="At least 8 characters"
-          />
-          <MacField label="Repeat it" name="confirm" type="password" required />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <span
-            className={`text-xs ${
-              message
-                ? message.ok
-                  ? "text-success"
-                  : "text-danger"
-                : "text-muted"
-            }`}
-          >
-            {message?.text ??
-              (state
-                ? state.set
-                  ? state.blockedMinutes
-                    ? `Blocked for ${state.blockedMinutes} more minute(s) after 5 wrong tries.`
-                    : "A view password is active."
-                  : "Not set yet: vault cannot show credentials until set."
-                : "")}
-          </span>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90"
-          >
-            <LockKeyhole size={14} />
-            {state?.set ? "Change View Password" : "Set View Password"}
-          </button>
-        </div>
-      </form>
-
-      <div className="border-t border-line/60 bg-surface-muted/20 p-4">
-        <a
-          href={state?.webVault || "https://localhost:8443"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between text-xs text-muted hover:text-fg transition"
-        >
-          <span>
-            <span className="font-semibold text-fg block">Open Vaultwarden Web Vault</span>
-            Emergency Access, master password, and two-step sign in.
-          </span>
-          <ChevronRight size={15} />
-        </a>
-      </div>
-    </MacCard>
-  );
-}
-
 // Admin Panel
 function AdminPanel({ data }: { data: SettingsData }) {
   return (
@@ -1199,13 +1065,12 @@ function AdminPanel({ data }: { data: SettingsData }) {
 
       {/* System Status Indicators */}
       <MacCard
-        title="Hardware & service telemetry"
-        description="Database, authentication and runtime service status."
+        title="Service status"
+        description="Database and authentication status."
       >
-        <div className="grid gap-3.5 p-4 sm:grid-cols-3">
+        <div className="grid gap-3.5 p-4 sm:grid-cols-2">
           <StatusCard label="PostgreSQL Database" value="Connected" state="good" />
           <StatusCard label="NextAuth Session" value="Active" state="good" />
-          <StatusCard label="Vaultwarden Stack" value="Available" state="good" />
         </div>
       </MacCard>
     </div>

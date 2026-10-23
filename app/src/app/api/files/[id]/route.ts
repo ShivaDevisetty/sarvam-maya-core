@@ -6,9 +6,8 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
-import { isVaultShortcut } from "@/lib/vault/files";
-import { DriveOffline, localPathOf, remoteStream } from "@/lib/storage/backends";
-import { moveToTrash, purge } from "@/lib/storage/trash";
+import { driveStream, localPathOf } from "@/lib/storage/backends";
+import { moveToTrash } from "@/lib/storage/trash";
 import { getSettings } from "@/lib/storage/settings";
 import { thumbFor } from "@/lib/storage/thumbs";
 
@@ -68,7 +67,7 @@ async function zipEntries(absolute: string, size: number) {
   }
 }
 
-// GET /api/files/<id>            download (supports Range, streamed from disk)
+// GET /api/files/<id>            download (supports Range, streamed from disk or Google Drive)
 // GET /api/files/<id>?inline=1   show in the browser when the type is safe to (photos, videos, audio, PDF, text)
 // GET /api/files/<id>?list=1     ZIP contents as JSON
 // GET /api/files/<id>?thumb=1    a 400 px JPEG thumbnail (photos)
@@ -79,8 +78,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id, deletedAt: null } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
-  // A Vault shortcut has no bytes here: the file is opened from the vault, with a reason and the view password.
-  if (isVaultShortcut(file.providerPath)) return NextResponse.json({ error: "This file is locked in the Password Vault", vault: true }, { status: 409 });
   const search = new URL(request.url).searchParams;
   // ?thumb=1: the small JPEG for the Photos grid (made on first request). 404 = show the full photo instead.
   if (search.get("thumb") === "1") {
@@ -88,30 +85,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (thumb) return new Response(new Uint8Array(thumb), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" } });
     return NextResponse.json({ error: "No thumbnail" }, { status: 404 });
   }
-  // Files on a cloud backend stream through rclone (whole file; no seeking or ZIP listing).
-  const backend = file.backendId ? await prisma.storageBackend.findUnique({ where: { id: file.backendId } }) : null;
-  if (backend && backend.kind !== "local") {
-    if (search.get("list") === "1") return NextResponse.json({ entries: null, reason: "This archive is stored in the cloud. Save it to open it." });
-    const inlineRemote = search.get("inline") === "1" ? inlineType(file.fileName, file.mimeType) : null;
-    return new Response(await remoteStream(backend, file.providerPath), { headers: {
-      "Content-Type": inlineRemote ?? file.mimeType, "Content-Disposition": `${inlineRemote ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
-      "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300",
-      ...(inlineRemote && inlineRemote !== "application/pdf" ? { "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'" } : {}),
-    } });
-  }
-  let absolute: string | null;
-  try { absolute = localPathOf(file.providerPath, backend); }
-  catch (e) { if (e instanceof DriveOffline) return NextResponse.json({ error: e.message }, { status: 503 }); throw e; }
-  if (!absolute) return NextResponse.json({ error: "Invalid file path" }, { status: 400 });
-  const info = await stat(absolute).catch(() => null);
-  if (!info) return NextResponse.json({ error: "The file is missing from storage" }, { status: 404 });
-
-  if (search.get("list") === "1") {
-    if (!/\.zip$/i.test(file.fileName)) return NextResponse.json({ entries: null, reason: "Only .zip archives can be listed. Save the file to open it." });
-    const entries = await zipEntries(absolute, info.size).catch(() => null);
-    return NextResponse.json(entries ? { entries } : { entries: null, reason: "This archive couldn't be read." });
-  }
-
   const inline = search.get("inline") === "1" ? inlineType(file.fileName, file.mimeType) : null;
   const headers: Record<string, string> = {
     "Content-Type": inline ?? file.mimeType,
@@ -121,6 +94,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     "Cache-Control": "private, max-age=300",
   };
   if (inline && inline !== "application/pdf") headers["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'";
+
+  // Files in Google Drive stream through from Drive, Range included, so videos can seek. A streamed response isn't
+  // held to Vercel's 4.5 MB body limit. ZIP contents aren't listed for them (that would need several Drive reads).
+  if (file.provider === "GOOGLE_DRIVE") {
+    if (search.get("list") === "1") return NextResponse.json({ entries: null, reason: "This archive is stored in Google Drive. Save it to open it." });
+    const range = /^bytes=\d*-\d*$/.test(request.headers.get("range") ?? "") ? request.headers.get("range") : null;
+    const drive = await driveStream(file, range).catch(() => null);
+    if (!drive?.body) return NextResponse.json({ error: "The file is missing from storage" }, { status: 404 });
+    for (const h of ["content-length", "content-range"]) { const v = drive.headers.get(h); if (v) headers[h] = v; }
+    return new Response(drive.body, { status: drive.status, headers });
+  }
+
+  const absolute = localPathOf(file.providerPath);
+  if (!absolute) return NextResponse.json({ error: "Invalid file path" }, { status: 400 });
+  const info = await stat(absolute).catch(() => null);
+  if (!info) return NextResponse.json({ error: "The file is missing from storage" }, { status: 404 });
+
+  if (search.get("list") === "1") {
+    if (!/\.zip$/i.test(file.fileName)) return NextResponse.json({ entries: null, reason: "Only .zip archives can be listed. Save the file to open it." });
+    const entries = await zipEntries(absolute, info.size).catch(() => null);
+    return NextResponse.json(entries ? { entries } : { entries: null, reason: "This archive couldn't be read." });
+  }
 
   // Range requests let videos seek without loading the whole file.
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
@@ -155,9 +150,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const file = await prisma.fileRecord.findFirst({ where: { id, userId: user.id, deletedAt: null } });
   if (!file) return NextResponse.json({ error: "File not found" }, { status: 404 });
 
-  // Files go to the Trash (Settings > Data & Storage > Cleanup). A Vault shortcut is just removed: the attachment
-  // stays in Vaultwarden.
-  if (isVaultShortcut(file.providerPath)) await purge(file);
-  else await moveToTrash([id]);
+  // Files go to the Trash (Settings > Data & Storage > Cleanup).
+  await moveToTrash([id]);
   return new NextResponse(null, { status: 204 });
 }

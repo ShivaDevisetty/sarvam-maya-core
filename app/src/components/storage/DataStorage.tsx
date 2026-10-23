@@ -1,11 +1,10 @@
 "use client";
 
-import { Backends } from "./Backends";
-import { Backups } from "./Backups";
+import { AuditLog } from "./AuditLog";
 import { Cleanup } from "./Cleanup";
 import { ExportImport } from "./ExportImport";
+import { GoogleDrive } from "./GoogleDrive";
 import { Overview } from "./Overview";
-import { System } from "./System";
 import { Uploads } from "./Uploads";
 
 // Settings > Data & Storage (DATA_STORAGE.md). One card per section; both admins see and change everything.
@@ -13,12 +12,11 @@ export function DataStorage() {
   return (
     <div className="space-y-6">
       <Overview />
-      <Backends />
+      <GoogleDrive />
       <Uploads />
-      <Backups />
       <Cleanup />
       <ExportImport />
-      <System />
+      <AuditLog />
     </div>
   );
 }

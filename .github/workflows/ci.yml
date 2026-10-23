@@ -1,21 +1,21 @@
-# CI for the personal dashboard. One file, two jobs, official GitHub actions only.
+# CI for sarvam-maya-core. One job, official GitHub actions only.
 #
 # When it runs: on a push to main or feat/sarvam-maya-core, on a pull request, or by hand
 # (Actions tab > CI > Run workflow). Docs-only changes are skipped. It never runs on
 # local commits, only after a push. Private repos use the free monthly minutes; a normal
 # run is a few minutes.
 #
-# What it proves, in the same order the Raspberry Pi will follow:
+# What it proves, in the same order a Vercel + Neon deploy follows:
 #   1. the code type-checks and the Prisma schema is valid
 #   2. no secrets or build junk are tracked in git
-#   3. the Docker config is valid
-#   4. a FRESH database builds from the committed migrations (no laptop history)
+#   3. the local-development Docker config is valid
+#   4. a FRESH database builds from the committed migrations (as Neon does)
 #   5. the app builds, starts, seeds, and every module page and API answers
-#   6. Both admin accounts (main and backup) have the same full access
-#   7. every image the stack uses publishes an ARM64 build for the Pi
+#   6. Both admin accounts (main and backup) have the same full access, and signed-out
+#      requests and the daily cron without its secret are refused
 #
-# Not covered on purpose: building the Docker image (the Pi's production Dockerfile is not
-# written yet) and running on real ARM hardware.
+# It runs against its own throwaway Postgres, never Neon or Google Drive: uploads use the
+# local storage folder here. Vercel builds and deploys separately from the same push.
 
 name: CI
 
@@ -48,6 +48,8 @@ jobs:
     env:
       # Throwaway values for this CI database only. Not real secrets.
       DATABASE_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
+      DIRECT_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
+      STORAGE_LOCAL_PATH: /tmp/sarvam-maya-core-storage
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: ci-only-throwaway-value
       BASE: http://localhost:3000
@@ -136,44 +138,29 @@ jobs:
 
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
-          for page in dashboard calendar tasks notes deadlines habits fitness files identity banking trips contacts expenses vault settings used-repos; do expect "$admin" "/$page" 200; done
-          for api in tasks notes deadlines habits fitness/workouts fitness/body fitness/daily fitness/dexa fitness/goals fitness/documents fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/chart-style settings; do expect "$admin" "/api/$api" 200; done
+          for page in dashboard calendar tasks notes fitness files identity banking trips contacts expenses vault settings; do expect "$admin" "/$page" 200; done
+          for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits
+          for api in tasks notes fitness/workouts fitness/body fitness/daily fitness/dexa fitness/goals fitness/documents fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/chart-style settings storage/overview storage/settings storage/drive storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
+          expect "$admin" "/api/storage/export" 200
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401
+          expect /dev/null "/api/storage/drive" 401
+          expect /dev/null "/api/cron/daily" 401
 
           echo "== Backup admin (same full access as Admin) =="
           [ "$(login "$backup" backup_admin@dashboard.local changeme-backup)" = "200" ] || { echo "FAIL backup admin login"; fail=1; }
-          for page in dashboard notes fitness identity banking expenses settings used-repos; do expect "$backup" "/$page" 200; done
+          for page in dashboard notes fitness identity banking expenses settings vault; do expect "$backup" "/$page" 200; done
           for api in tasks notes fitness/workouts fitness/goals identity trips expenses/accounts banking/accounts banking/documents banking/cashflow banking/snapshots settings; do expect "$backup" "/api/$api" 200; done
 
           exit $fail
 
+      - name: Data & Storage API checks
+        env:
+          AUDIT_EMAIL: backup_admin@dashboard.local
+          AUDIT_PASSWORD: changeme-backup
+        run: node scripts/storage-smoke.mjs
+
       - name: App log (on failure)
         if: failure()
         run: cat "$GITHUB_WORKSPACE/app.log" || true
-
-  arm64-images:
-    name: Raspberry Pi (ARM64) image check
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Docker Hub can rate-limit anonymous requests from shared runners, so a failure here
-    # warns instead of blocking. Look at the log when it goes red.
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Every image in the stack publishes linux/arm64
-        run: |
-          images=$( { docker compose config --format json | node -e "const c=JSON.parse(require('fs').readFileSync(0,'utf8'));for(const s of Object.values(c.services)) if(s.image && !s.build) console.log(s.image)"; grep -E '^FROM' app/Dockerfile | awk '{print $2}'; } | sort -u )
-          fail=0
-          for img in $images; do
-            ok=no
-            for try in 1 2 3; do
-              if docker manifest inspect "$img" 2>/dev/null | grep -q '"architecture": "arm64"'; then ok=yes; break; fi
-              sleep 5
-            done
-            echo "$img -> arm64: $ok"
-            [ "$ok" = yes ] || fail=1
-          done
-          exit $fail

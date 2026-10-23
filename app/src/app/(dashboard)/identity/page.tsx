@@ -1,6 +1,7 @@
 "use client";
 
 import { recordsHref } from "@/lib/moduleFolders";
+import { uploadFiles } from "@/lib/uploadClient";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, FolderOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
@@ -111,9 +112,10 @@ export default function IdentityPage() {
   }
 
   async function addProofs(doc: Doc, files: File[]) {
-    const body = new FormData();
-    files.forEach((f) => body.append("files", f));
-    const res = await fetch(`/api/identity/${doc.id}/proofs`, { method: "POST", body });
+    // Into Files › Records › My IDs first, then linked to this document.
+    const up = await uploadFiles(files, { folder: IDENTITY_FOLDER, shelf: "DOCUMENT" });
+    if (!up.ok) { setToast({ ok: false, text: up.error }); return; }
+    const res = await fetch(`/api/identity/${doc.id}/proofs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileIds: up.files.map((f) => f.id) }) });
     const data = await res.json().catch(() => null);
     if (!res.ok) { setToast({ ok: false, text: data?.error ?? "Couldn't add the file." }); return; }
     setDocs((cur) => cur.map((d) => (d.id === doc.id ? { ...d, proofs: [...(data as Proof[]), ...d.proofs] } : d)));

@@ -1,30 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { Moon, Sun, Bell, BellOff, Cpu, HardDrive, RefreshCw, X, ShieldAlert, Sparkles, Activity, Lock } from "lucide-react";
+import { Moon, Sun, Bell, BellOff, HardDrive, X, ShieldAlert, Sparkles, Activity, Lock } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { applyPalette, STORAGE_PALETTE, STORAGE_THEME } from "@/theme/applyPalette";
 import { findPalette, toThemePref, type Mode, type ThemePref } from "@/theme/palettes";
-
-type SystemTelemetry = {
-  platform: string;
-  arch: string;
-  cpuModel: string;
-  cpuCores: number;
-  cpuLoad: number;
-  memUsedMb: number;
-  memTotalMb: number;
-  memPercent: number;
-  temperatureC: number;
-  uptime: string;
-  status: "nominal" | "warning";
-};
-
-const GOVERNORS = [
-  { level: 1, name: "Powersave", speed: "1.5 GHz", desc: "Energy efficient, cool & silent" },
-  { level: 2, name: "Balanced", speed: "2.0 GHz", desc: "Dynamic ondemand scaling" },
-  { level: 3, name: "Performance", speed: "2.4 GHz", desc: "Full quad-core boost" },
-];
 
 export function QuickControlCenter({
   isOpen,
@@ -39,9 +19,6 @@ export function QuickControlCenter({
   paletteId?: string;
   onSelectSection?: (sectionId: string) => void;
 }) {
-  const [telemetry, setTelemetry] = useState<SystemTelemetry | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [governor, setGovernor] = useState(3);
   const [isDnd, setIsDnd] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
@@ -51,43 +28,6 @@ export function QuickControlCenter({
   });
 
   const popoverRef = useRef<HTMLDivElement>(null);
-
-  // Fetch telemetry from /api/system
-  async function fetchTelemetry() {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/system");
-      if (res.ok) {
-        const data = await res.json();
-        setTelemetry(data);
-      }
-    } catch {
-      // Fallback telemetry for offline/simulated mode
-      setTelemetry({
-        platform: "linux",
-        arch: "arm64",
-        cpuModel: "ARM Cortex-A76 (RPi 5)",
-        cpuCores: 4,
-        cpuLoad: 14,
-        memUsedMb: 1940,
-        memTotalMb: 8192,
-        memPercent: 24,
-        temperatureC: 42,
-        uptime: "2d 6h",
-        status: "nominal",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // Load telemetry when open, poll every 6s while open
-  useEffect(() => {
-    if (!isOpen) return;
-    fetchTelemetry();
-    const interval = setInterval(fetchTelemetry, 6000);
-    return () => clearInterval(interval);
-  }, [isOpen]);
 
   // Sync dark mode state with document
   useEffect(() => {
@@ -134,21 +74,11 @@ export function QuickControlCenter({
 
   if (!isOpen) return null;
 
-  const temp = telemetry?.temperatureC ?? 42;
-  const tempColor =
-    temp < 50
-      ? "text-emerald-600"
-      : temp < 65
-      ? "text-amber-600"
-      : "text-red-600";
-
-  const currentGov = GOVERNORS.find((g) => g.level === governor) || GOVERNORS[2];
-
   return (
     <div
       ref={popoverRef}
       role="dialog"
-      aria-label="Raspberry Pi 5 Control Center"
+      aria-label="Control Center"
       className="liquid-glass fixed sm:absolute top-16 right-3 sm:right-6 z-50 w-[350px] max-w-[calc(100vw-24px)] rounded-3xl border border-white/20 p-5 text-fg shadow-2xl backdrop-blur-2xl transition-all duration-200 ease-out animate-in fade-in zoom-in-95"
       style={{ boxShadow: "0 24px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1) inset" }}
     >
@@ -164,19 +94,11 @@ export function QuickControlCenter({
               Control Center
             </h3>
             <p className="text-[11px] text-fg/50">
-              Raspberry Pi 5 · {telemetry?.uptime ? `Up ${telemetry.uptime}` : "Online"}
+              Sarvam Maya Core
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <button
-            onClick={fetchTelemetry}
-            title="Refresh diagnostics"
-            aria-label="Refresh telemetry"
-            className="rounded-full p-1.5 text-fg/60 hover:bg-fg/5 hover:text-fg transition"
-          >
-            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-          </button>
           <button
             onClick={onClose}
             title="Close Control Center"
@@ -188,7 +110,7 @@ export function QuickControlCenter({
         </div>
       </div>
 
-      {/* 2x2 Bento Module Grid */}
+      {/* Quick toggles */}
       <div className="grid grid-cols-2 gap-2.5 mb-3.5">
         {/* Module 1: Dark Mode Quick Pill */}
         <button
@@ -237,70 +159,6 @@ export function QuickControlCenter({
             <div className="text-[10px] opacity-75">Mute popup chimes</div>
           </div>
         </button>
-
-        {/* Module 3: SoC Thermals & Fan */}
-        <div className="flex flex-col justify-between rounded-2xl bg-fg/5 p-3.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-fg/70">SoC Temp</span>
-            <span className="text-[10px] font-mono text-fg/50">Zone 0</span>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1">
-            <span className={`text-2xl font-black font-mono tracking-tight ${tempColor}`}>
-              {temp}°C
-            </span>
-          </div>
-          <div className="mt-1 text-[10px] text-fg/60">
-            {temp < 50 ? "Active cooling silent" : "Active fan ramping"}
-          </div>
-        </div>
-
-        {/* Module 4: Memory Gauge */}
-        <div className="flex flex-col justify-between rounded-2xl bg-fg/5 p-3.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-fg/70">RAM Used</span>
-            <span className="text-[10px] font-mono text-fg/50">
-              {telemetry ? `${telemetry.memPercent}%` : "24%"}
-            </span>
-          </div>
-          <div className="mt-1 text-2xl font-black font-mono tracking-tight text-fg">
-            {telemetry ? `${Math.round(telemetry.memUsedMb / 1024 * 10) / 10}G` : "1.9G"}
-            <span className="text-xs font-normal text-fg/50 ml-1">/ 8GB</span>
-          </div>
-          <div className="mt-1 text-[10px] text-fg/60">
-            {telemetry?.memTotalMb ? `${telemetry.memTotalMb} MB LPDDR4X` : "8192 MB"}
-          </div>
-        </div>
-      </div>
-
-      {/* CPU Load & Governor Slider Box */}
-      <div className="mb-3.5 rounded-2xl bg-fg/5 p-3.5">
-        <div className="flex items-center justify-between text-xs mb-1.5">
-          <span className="flex items-center gap-1.5 font-medium text-fg/80">
-            <Cpu size={14} className="text-[#007aff]" />
-            CPU Governor Profile
-          </span>
-          <span className="font-mono font-semibold text-[#007aff] dark:text-[#5ac8fa] text-[11px]">
-            {currentGov.name} ({currentGov.speed})
-          </span>
-        </div>
-
-        <input
-          type="range"
-          min={1}
-          max={3}
-          step={1}
-          value={governor}
-          aria-label="CPU Governor profile"
-          onChange={(e) => setGovernor(Number(e.target.value))}
-          className="w-full accent-[#007aff] cursor-pointer h-2 bg-fg/10 rounded-lg appearance-none my-1"
-        />
-
-        <div className="mt-2 flex items-center justify-between text-[10px] text-fg/50 border-t border-line pt-2">
-          <span>{currentGov.desc}</span>
-          <span className="font-mono text-fg/80 font-medium">
-            Load: {telemetry ? `${telemetry.cpuLoad}%` : "12%"}
-          </span>
-        </div>
       </div>
 
       {/* Quick Navigation Footer */}

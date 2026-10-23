@@ -1,6 +1,6 @@
 // Nominatim (OpenStreetMap) lookup, called from the server only. Policy: identify the app, about 1 request a second,
 // cache results (the trip row stores lat/lng, so a place is never looked up twice). See docs/free-resources.md.
-const USER_AGENT = process.env.NOMINATIM_USER_AGENT || "pi-dashboard-personal";
+const USER_AGENT = process.env.NOMINATIM_USER_AGENT || "sarvam-maya-core";
 
 export type Place = { lat: number; lng: number; name: string | null; country: string | null; countryCode: string | null };
 

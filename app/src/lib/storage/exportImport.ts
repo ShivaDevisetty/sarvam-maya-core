@@ -1,13 +1,9 @@
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
-import path from "node:path";
+import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import { Prisma } from "@prisma/client";
 import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { prisma } from "@/lib/prisma";
-import type { JobContext } from "@/lib/jobs";
-import { localPathOf, putBytes, remoteStream } from "./backends";
-import { CACHE_DIR } from "./thumbs";
+import { driveStream, localPathOf, putBytes } from "./backends";
 
 // Export everything / Import (Settings > Data & Storage). The zip holds:
 //   csv/       Finance, Expenses, Cashflow, Bills, Subscriptions, Deadlines; money columns stay in their own currency
@@ -15,12 +11,11 @@ import { CACHE_DIR } from "./thumbs";
 //   notes/     every note as Markdown
 //   json/      every module's records as JSON (this is what Import reads back)
 //   files/     the files themselves, when "Include files" is ticked
-// Accounts, sessions, logs, backups, storage credentials and the Vault are not in it (the Vault has its own locked
-// export). Locked banking fields stay encrypted: they only open on a dashboard with the same FIELD_ENCRYPTION_KEY.
+// Accounts, sessions, logs, storage credentials and thumbnails are not in it, and passwords live in Bitwarden.
+// Locked banking fields stay encrypted: they only open on a dashboard with the same FIELD_ENCRYPTION_KEY.
+// Both run inside one request (no disk to keep a zip on): the export streams out as it is built.
 
-export const EXPORT_DIR = path.join(CACHE_DIR, "exports");
-export const IMPORT_DIR = path.join(CACHE_DIR, "imports");
-const SKIP = new Set(["User", "Session", "NotificationPreference", "AuditLog", "Job", "BackupRun", "StorageBackend", "StorageSettings", "VaultViewSecret", "VaultActivity", "VaultCheckout", "VaultMeta", "VaultFile", "FxRate"]);
+const SKIP = new Set(["User", "Session", "NotificationPreference", "AuditLog", "LoginAttempt", "StorageSettings", "FileThumb", "FxRate"]);
 type Model = (typeof Prisma.dmmf.datamodel.models)[number];
 const delegate = (name: string) => (prisma as unknown as Record<string, { findMany: (a?: unknown) => Promise<Record<string, unknown>[]>; createMany: (a: unknown) => Promise<{ count: number }> }>)[name[0].toLowerCase() + name.slice(1)];
 
@@ -56,21 +51,24 @@ export const noteMarkdown = (n: { title: string; content: string; tags: string[]
 export const noteFileName = (n: { id: string; title: string }) => `${(n.title || "untitled").replace(/[^\w .-]+/g, "_").slice(0, 80)}-${n.id.slice(-6)}.md`;
 
 // ---- export ----
-export async function runExport(ctx: JobContext, includeFiles: boolean) {
-  await mkdir(EXPORT_DIR, { recursive: true });
-  const dest = path.join(EXPORT_DIR, `${ctx.id}.zip`);
-  const out = createWriteStream(dest);
-  const finished = new Promise<void>((resolve, reject) => { out.on("finish", resolve); out.on("error", reject); });
-  const zip = new Zip((err, chunk, final) => { if (err) out.destroy(err); else { out.write(chunk); if (final) out.end(); } });
+// The zip as a stream, written while the response is being sent.
+export function exportStream(includeFiles: boolean): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      const zip = new Zip((err, chunk, final) => { if (err) controller.error(err); else { controller.enqueue(chunk); if (final) controller.close(); } });
+      writeExport(zip, includeFiles).catch((e) => controller.error(e));
+    },
+  });
+}
+
+async function writeExport(zip: Zip, includeFiles: boolean) {
   const text = (name: string, body: string) => { const f = new ZipDeflate(name, { level: 6 }); zip.add(f); f.push(strToU8(body), true); };
 
   const counts: Record<string, number> = {};
-  const all = models();
-  for (const [i, m] of all.entries()) {
+  for (const m of models()) {
     const rows = await delegate(m.name).findMany();
     counts[m.name] = rows.length;
     text(`json/${m.name}.json`, JSON.stringify(rows, null, 1));
-    await ctx.progress((i / all.length) * (includeFiles ? 40 : 90), `Exporting ${m.name}`);
   }
 
   const [tx, ex, cf, bills, subs, deadlines, notes] = await Promise.all([
@@ -87,44 +85,33 @@ export async function runExport(ctx: JobContext, includeFiles: boolean) {
 
   let fileCount = 0;
   if (includeFiles) {
-    const files = await prisma.fileRecord.findMany({ where: { NOT: { providerPath: { startsWith: "vault:" } } } });
-    for (const [i, f] of files.entries()) {
-      const b = f.backendId ? await prisma.storageBackend.findUnique({ where: { id: f.backendId } }) : null;
+    for (const f of await prisma.fileRecord.findMany()) {
       try {
-        const stream = b && b.kind !== "local" ? Readable.fromWeb((await remoteStream(b, f.providerPath)) as import("node:stream/web").ReadableStream) : createReadStream(localPathOf(f.providerPath, b) ?? "");
+        const stream = f.provider === "GOOGLE_DRIVE"
+          ? Readable.fromWeb((await driveStream(f)).body as import("node:stream/web").ReadableStream)
+          : createReadStream(localPathOf(f.providerPath) ?? "");
         const entry = new ZipPassThrough(`files/${f.id}/${f.fileName.replace(/[\\/]/g, "_")}`);
         zip.add(entry);
         for await (const chunk of stream) entry.push(chunk as Uint8Array);
         entry.push(new Uint8Array(0), true);
         fileCount++;
-      } catch { /* missing or unreachable (drive unplugged): listed in json/FileRecord.json only */ }
-      await ctx.progress(40 + ((i + 1) / files.length) * 55, `Adding files (${i + 1} of ${files.length})`);
+      } catch { /* missing from storage: listed in json/FileRecord.json only */ }
     }
   }
-  text("manifest.json", JSON.stringify({ app: "pi-dashboard", version: 1, exportedAt: new Date().toISOString(), includeFiles, counts, files: fileCount }, null, 2));
-  text("README.txt", "Pi-Dashboard export.\r\ncsv/: money and deadlines (each currency kept separate, with subtotals). notes/: Markdown.\r\njson/: every record (Settings > Data & Storage > Import reads these). files/: the files, if included.\r\nLocked banking fields stay encrypted and only open on a dashboard with the same FIELD_ENCRYPTION_KEY.\r\nThe Vault is not included: use the Vault page's Monthly export (locked with your view password).\r\n");
+  text("manifest.json", JSON.stringify({ app: "sarvam-maya-core", version: 1, exportedAt: new Date().toISOString(), includeFiles, counts, files: fileCount }, null, 2));
+  text("README.txt", "Sarvam Maya Core export.\r\ncsv/: money and deadlines (each currency kept separate, with subtotals). notes/: Markdown.\r\njson/: every record (Settings > Data & Storage > Import reads these). files/: the files, if included.\r\nLocked banking fields stay encrypted and only open on a dashboard with the same FIELD_ENCRYPTION_KEY.\r\nPasswords are not included: they live in Bitwarden.\r\n");
   zip.end();
-  await finished;
-  return { file: path.basename(dest), size: (await stat(dest)).size, counts, files: fileCount };
-}
-
-// Exports and uploaded imports are kept a day, then removed (scheduler).
-export async function sweepTransfers(maxAgeMs = 86_400_000) {
-  for (const dir of [EXPORT_DIR, IMPORT_DIR]) for (const f of await readdir(dir).catch(() => [] as string[])) {
-    const p = path.join(dir, f);
-    if (Date.now() - (await stat(p)).mtimeMs > maxAgeMs) await rm(p, { force: true });
-  }
 }
 
 // ---- import ----
 function readZip(file: Buffer, only: (name: string) => boolean) { return unzipSync(new Uint8Array(file), { filter: (f) => only(f.name) }); }
 
 // What an export zip would add: per module, records in the file, already here (same id), and new.
-export async function previewImport(zipPath: string) {
-  const entries = readZip(await readFile(zipPath), (n) => n.startsWith("json/") || n === "manifest.json");
-  if (!entries["manifest.json"]) throw new Error("This isn't a Pi-Dashboard export (no manifest.json)");
+export async function previewImport(zipBytes: Buffer) {
+  const entries = readZip(zipBytes, (n) => n.startsWith("json/") || n === "manifest.json");
+  if (!entries["manifest.json"]) throw new Error("This isn't a Sarvam Maya Core export (no manifest.json)");
   const manifest = JSON.parse(strFromU8(entries["manifest.json"]));
-  if (manifest.app !== "pi-dashboard") throw new Error("This isn't a Pi-Dashboard export");
+  if (manifest.app !== "sarvam-maya-core") throw new Error("This isn't a Sarvam Maya Core export");
   const rows: { model: string; inFile: number; existing: number; added: number }[] = [];
   for (const m of models()) {
     const raw = entries[`json/${m.name}.json`];
@@ -138,16 +125,13 @@ export async function previewImport(zipPath: string) {
 
 // Adds every record that isn't here yet (same id = already here, left as it is). Records are given to this
 // dashboard's data owner; links to records that don't exist are cleared when optional, else the record is skipped.
-export async function applyImport(ctx: JobContext, zipPath: string, ownerId: string) {
-  const zipBytes = await readFile(zipPath);
+export async function applyImport(zipBytes: Buffer, ownerId: string) {
   const entries = readZip(zipBytes, (n) => n.startsWith("json/"));
   const result: Record<string, { added: number; skipped: number }> = {};
-  const all = models();
-  for (const [i, m] of all.entries()) {
+  for (const m of models()) {
     const raw = entries[`json/${m.name}.json`];
     if (!raw) continue;
-    let list = JSON.parse(strFromU8(raw)) as Record<string, unknown>[];
-    if (m.name === "FileRecord") list = list.filter((r) => !String(r.providerPath).startsWith("vault:"));
+    const list = JSON.parse(strFromU8(raw)) as Record<string, unknown>[];
     const scalars = new Set(m.fields.filter((f) => f.kind === "scalar" || f.kind === "enum").map((f) => f.name));
     const have = new Set((await delegate(m.name).findMany({ where: { id: { in: list.map((r) => r.id) } }, select: { id: true } })).map((r) => r.id as string));
     let todo = list.filter((r) => !have.has(r.id as string)).map((r) => {
@@ -164,7 +148,7 @@ export async function applyImport(ctx: JobContext, zipPath: string, ownerId: str
       const optional = !m.fields.find((f) => f.name === fk)?.isRequired;
       todo = todo.flatMap((r) => (!r[fk] || found.has(r[fk] as string) ? [r] : optional ? [{ ...r, [fk]: null }] : []));
     }
-    // Files need their bytes: only rows whose file is in the zip are added, saved to the default local folder.
+    // Files need their bytes: only rows whose file is in the zip are added, saved where new uploads go.
     if (m.name === "FileRecord") {
       const wanted = new Set(todo.map((r) => `files/${r.id}/`));
       const bytes = readZip(zipBytes, (n) => [...wanted].some((w) => n.startsWith(w)));
@@ -172,16 +156,13 @@ export async function applyImport(ctx: JobContext, zipPath: string, ownerId: str
       for (const r of todo) {
         const name = Object.keys(bytes).find((n) => n.startsWith(`files/${r.id}/`));
         if (!name) continue;
-        const rel = path.join(ownerId, `${r.id}-${String(r.fileName).replace(/[^a-zA-Z0-9._ -]/g, "_")}`);
-        await putBytes(null, rel, Buffer.from(bytes[name]));
-        kept.push({ ...r, providerPath: rel, backendId: null, thumbPath: null, sha256: null });
+        const stored = await putBytes({ name: String(r.fileName), mimeType: String(r.mimeType), folder: (r.folder as string | null) ?? null }, Buffer.from(bytes[name]), ownerId);
+        kept.push({ ...r, ...stored, sha256: null });
       }
       todo = kept;
     }
     const { count } = todo.length ? await delegate(m.name).createMany({ data: todo, skipDuplicates: true }) : { count: 0 };
     result[m.name] = { added: count, skipped: list.length - count };
-    await ctx.progress(((i + 1) / all.length) * 100, `Importing ${m.name}`);
   }
-  await rm(zipPath, { force: true });
   return result;
 }

@@ -1,5 +1,5 @@
 // Copies the Tesseract.js OCR engine and English data from node_modules into public/tesseract/, so the browser
-// loads them from the Pi itself (scanning works offline; no CDN sees anything). Runs before `dev` and `build`.
+// loads them from the app itself (no CDN sees anything). Runs before `dev` and `build`.
 // Output is git-ignored. Only the LSTM builds are copied (the default engine); the browser picks the fastest one.
 const fs = require("fs");
 const path = require("path");

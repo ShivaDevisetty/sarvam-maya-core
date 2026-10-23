@@ -1,7 +1,7 @@
 import countries from "world-countries";
 
 // Country facts from the mledoze/countries dataset (npm world-countries, ODbL), the data REST Countries was built on.
-// Bundled, so it works with the Pi offline and never calls an API (REST Countries itself now needs a key).
+// Bundled, so it never calls an API (REST Countries itself now needs a key).
 // Server only: the JSON is ~1.4 MB, so pages get just the few facts they show.
 
 export type CountryFacts = { code: string; name: string; capital: string | null; region: string; subregion: string | null; currencies: string[]; languages: string[]; area: number };

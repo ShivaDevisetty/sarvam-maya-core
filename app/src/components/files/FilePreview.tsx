@@ -10,9 +10,6 @@ export type StoredFile = { id: string; fileName: string; category: "PHOTO" | "VI
 // Shown as a picture: anything on the Photos shelf, and images that modules keep on the Documents shelf (an ID photo).
 export const isImage = (file: Pick<StoredFile, "category" | "mimeType">) => file.category === "PHOTO" || file.mimeType.startsWith("image/");
 
-// Files > Documents > Vault holds locked shortcuts to Password Vault attachments ("vault:<itemId>/<attachmentId>").
-export const vaultLink = (file: StoredFile) => { const m = /^vault:([^/]+)\/(.+)$/.exec(file.providerPath ?? ""); return m ? `/vault?item=${encodeURIComponent(m[1])}&file=${encodeURIComponent(m[2])}` : null; };
-
 export const fileUrl = (file: StoredFile, inline = false) => `/api/files/${file.id}${inline ? "?inline=1" : ""}`;
 export function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -23,7 +20,7 @@ export function formatBytes(bytes: number) {
 export const formatDate = (iso: string) => new Date(iso).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // iPhone HEIC/HEIF photos: Safari shows them as they are; elsewhere the <img> fails, so the photo is converted to JPEG
-// in the page with heic-to (loaded only then, about 3 MB) and cached for the session. Nothing is converted on the Pi.
+// in the page with heic-to (loaded only then, about 3 MB) and cached for the session. Nothing is converted on the server.
 const heicCache = new Map<string, Promise<string>>();
 function heicAsJpeg(file: StoredFile) {
   let job = heicCache.get(file.id);
@@ -73,26 +70,17 @@ export function FilePreview({ file, compact = false }: { file: StoredFile; compa
   const isText = TEXT_EXT.test(file.fileName);
   const isPdf = file.mimeType === "application/pdf" || extensionOf(file.fileName) === "pdf";
   const isAudio = file.mimeType.startsWith("audio/");
-  const vault = vaultLink(file);
 
   useEffect(() => {
     setText(null); setZip(null);
     const controller = new AbortController();
     // First 200 KB of a text file is plenty to read on screen.
-    if (vault) return;
     if (isText) fetch(fileUrl(file, true), { headers: { Range: "bytes=0-204799" }, signal: controller.signal }).then((r) => r.text()).then(setText).catch(() => undefined);
     if (file.category === "ZIP") fetch(`/api/files/${file.id}?list=1`, { signal: controller.signal }).then((r) => r.json()).then(setZip).catch(() => undefined);
     return () => controller.abort();
-  }, [file, isText, vault]);
+  }, [file, isText]);
 
   const box = compact ? "max-h-72" : "max-h-[70vh]";
-  if (vault) return (
-    <div className="flex flex-col items-center gap-3 py-8 text-center">
-      <p className="text-sm font-semibold">Locked in the Password Vault</p>
-      <p className="max-w-sm text-xs text-gray-500">This file is a Vaultwarden attachment. Opening it asks for a reason and your view password, and it is never saved to this device.</p>
-      <a href={vault} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent">Open in Password Vault</a>
-    </div>
-  );
   if (NO_BROWSER_VIEW.test(file.fileName)) return <NoPreview file={file} note="in a browser" />;
   if (isImage(file)) return <SmartImage file={file} alt={file.fileName} className={`mx-auto ${box} max-w-full rounded-xl object-contain`} fallback={<NoPreview file={file} note="in this browser" />} />;
   if (file.category === "VIDEO") {

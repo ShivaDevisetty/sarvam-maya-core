@@ -1,12 +1,9 @@
-import path from "path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
 import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
-
-export const storageRoot = process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_PATH || "/data/files";
 
 export async function getBankingUser(needsWrite = false) {
   const session = await getServerSession(authOptions);
@@ -188,13 +185,6 @@ export async function captureSnapshots(userId: string) {
 // A deleted record drops out of this month's figures; earlier months keep their history.
 export async function dropCurrentSnapshot(userId: string, section: SnapshotSection, id: string) {
   await prisma.balanceSnapshot.deleteMany({ where: { userId, recordRef: `${section}:${id}`, capturedOn: monthStart() } });
-}
-
-export function documentPath(providerPath: string) {
-  const root = path.resolve(storageRoot);
-  const absolute = path.resolve(root, providerPath);
-  const relative = path.relative(root, absolute);
-  return relative && !relative.startsWith("..") && !path.isAbsolute(relative) ? absolute : null;
 }
 
 // ponytail: in-memory attempt limit for revealing locked fields; resets on restart. Move to the DB if this ever runs multi-instance.

@@ -13,7 +13,7 @@ Licenses were checked on 2026-09-28 from each repository's `LICENSE` file and th
 | nikkieke/rive_animated_icons | https://github.com/nikkieke/rive_animated_icons | MIT | `assets/icon-set.riv` (95 KB, unmodified) | `app/public/icons/rive/icon-set.riv`, "Rive Animated" style | MIT notice: Copyright (c) 2024 Nikki Eke |
 | Rive web runtime (`@rive-app/canvas-lite`, pinned 2.43.1) | https://github.com/rive-app/rive-wasm | MIT | JS runtime plus `rive.wasm`, self-hosted | `app/public/icons/rive/rive.wasm` | MIT notice in the package |
 
-`rive.wasm` is copied from `node_modules/@rive-app/canvas-lite/`, so the runtime never loads it from a CDN (the Pi must work offline). **If you upgrade `@rive-app/canvas-lite`, copy the new `rive.wasm` over this one.** The version is pinned for that reason.
+`rive.wasm` is copied from `node_modules/@rive-app/canvas-lite/`, so the runtime never loads it from a CDN (no CDN at runtime). **If you upgrade `@rive-app/canvas-lite`, copy the new `rive.wasm` over this one.** The version is pinned for that reason.
 
 ## Investigated, not shipped
 

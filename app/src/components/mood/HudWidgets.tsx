@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Activity, DollarSign, Plus, Search } from "lucide-react";
-import { TelemetryHud } from "./TelemetryHud";
 
 export function HudWidgets({ visible }: { visible: boolean }) {
   if (!visible) return null;
@@ -17,9 +16,6 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       aria-label="Dashboard widgets"
       className="pointer-events-auto absolute right-[clamp(16px,3vw,36px)] top-5 z-20 flex flex-col items-end gap-3 max-sm:right-3 max-sm:top-3"
     >
-      {/* 0. Hardware Telemetry HUD (Raycast & Linear style) */}
-      <TelemetryHud />
-
       {/* 1. Quick Search Capsule */}
       <button
         type="button"

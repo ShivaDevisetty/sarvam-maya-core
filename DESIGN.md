@@ -56,7 +56,7 @@ Tailwind breakpoints; the main breakpoint is `md`. At `md` and up the sidebar is
 
 ## 9. Module Design Craft (via VoltAgent/awesome-design-md)
 The repository integrates curated brand DESIGN.md files in `docs/design-systems/` to govern component aesthetics and micro-interactions across modules:
-- **Main Dashboard (`/dashboard`)**: Linear + Raycast HUD — System telemetry gauges (Pi 5 CPU/Temp/RAM), command search, high-density glass cards with hairline borders.
+- **Main Dashboard (`/dashboard`)**: Linear + Raycast HUD — Command search, quick-action pills, high-density glass cards with hairline borders.
 - **Expenses & Spending (`/expenses`)**: Stripe Financial Suite — Mesh gradient cards, slide-over interactive digital receipt drawers, animated spend meters.
 - **Banking & Accounts (`/banking`)**: Revolut & Stripe — Triple leather wallets, 3D flip card, quick-action chips (Transfer, Statements, Freeze), spending limit controls.
 - **To-Do (`/tasks`, deadlines included)**: Apple Reminders sidebar (smart tiles, My Lists) with Notion-style tables grouped by when; see AI_REFERENCE.

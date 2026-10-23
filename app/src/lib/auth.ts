@@ -2,9 +2,19 @@ import bcrypt from "bcryptjs";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
+import { tooManyAttempts } from "@/lib/admins";
 
 // Two accounts, both ADMIN: Administrator and Admin_Backup. No public registration.
 // SIGNUPS_ALLOWED is off everywhere - no public registration anywhere in this app.
+// Session cookies are Secure (__Secure- prefix) whenever NEXTAUTH_URL is https, NextAuth's default.
+
+// Login rate limit, since the site is on the public internet: after 5 failed sign-ins for one email, or 20 from one
+// IP address, within 15 minutes, sign-in is refused until the window passes. Failures are rows in login_attempts
+// (the daily cron drops old ones); a successful sign-in clears that email's.
+const WINDOW_MS = 15 * 60_000;
+
+// Vercel puts the caller's address first in x-forwarded-for.
+const clientIp = (headers: Record<string, unknown> | undefined) => String(headers?.["x-forwarded-for"] ?? headers?.["x-real-ip"] ?? "").split(",")[0].trim() || null;
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
@@ -18,16 +28,27 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+
+        const email = credentials.email.trim().toLowerCase();
+        const ip = clientIp(req?.headers);
+        const since = new Date(Date.now() - WINDOW_MS);
+        const [byEmail, byIp] = await Promise.all([
+          prisma.loginAttempt.count({ where: { email, createdAt: { gte: since } } }),
+          ip ? prisma.loginAttempt.count({ where: { ip, createdAt: { gte: since } } }) : 0,
+        ]);
+        if (tooManyAttempts(byEmail, byIp)) throw new Error("Too many sign-in attempts. Wait 15 minutes and try again.");
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email },
         });
-        if (!user) return null;
-
-        const valid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!valid) return null;
+        const valid = !!user && (await bcrypt.compare(credentials.password, user.passwordHash));
+        if (!user || !valid) {
+          await prisma.loginAttempt.create({ data: { email, ip } });
+          return null;
+        }
+        await prisma.loginAttempt.deleteMany({ where: { email } });
 
         return {
           id: user.id,
@@ -52,13 +73,6 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).role = token.role;
       }
       return session;
-    },
-  },
-  events: {
-    // Signing out locks that admin's Password Vault (bw serve) too.
-    async signOut({ token }) {
-      const id = (token as { id?: string } | null)?.id;
-      if (id) await (await import("@/lib/vault/session")).lockVault(id, "signout");
     },
   },
 };

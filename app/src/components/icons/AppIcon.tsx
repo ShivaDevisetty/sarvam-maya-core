@@ -26,7 +26,7 @@ export function AppIcon({ name, size = 18, className = "", "aria-label": label }
 
   const slug = theme === "3d" ? THREE_D_ICONS[name] : undefined;
   if (slug && usable) {
-    // eslint-disable-next-line @next/next/no-img-element -- tiny pre-sized static asset; next/image would add work on the Pi
+    // eslint-disable-next-line @next/next/no-img-element -- tiny pre-sized static asset; next/image would add server work
     // The ref catches an image that already failed before hydration, when React never saw its error event.
     const checkLoaded = (img: HTMLImageElement | null) => { if (img?.complete && img.naturalWidth === 0) onFail(); };
     return <img ref={checkLoaded} src={`/icons/3d/${slug}.webp`} width={size} height={size} loading="lazy" decoding="async" alt={label ?? ""} onError={onFail} className={`shrink-0 object-contain ${className}`} {...(label ? {} : { "aria-hidden": true })} />;

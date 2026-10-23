@@ -1,19 +1,13 @@
-import { randomUUID } from "crypto";
-import path from "path";
-import type { StorageBackend } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { extensionOf, kindOf, toStored, type FileKind } from "@/lib/fileKinds";
-import { isConnected, type DriveId } from "@/lib/drives";
-import { putBytes } from "@/lib/storage/backends";
-import { defaultsOf, getSettings } from "@/lib/storage/settings";
-import { compressImage, makeThumb, THUMBABLE } from "@/lib/storage/thumbs";
+import { putBytes, type Stored } from "@/lib/storage/backends";
+import { getSettings } from "@/lib/storage/settings";
+import { makeThumb, THUMBABLE } from "@/lib/storage/thumbs";
 
-// Writes one upload and records it. Shared by Files (/api/files) and Identity proofs. The bytes go to the default
-// backend for the file's shelf (Settings > Data & Storage > Storage backends), or the default local folder.
-export const storageRoot = process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_PATH || "/data/files";
+// Records uploads. Shared by Files (/api/files, /api/files/uploads) and the modules that keep files there.
 
 // Settings > Data & Storage > Uploads: size limit and allowed types. null = all files are fine.
-export async function uploadProblem(files: File[]): Promise<string | null> {
+export async function uploadProblem(files: { name: string; size: number }[]): Promise<string | null> {
   const s = await getSettings();
   const tooBig = files.find((f) => f.size > s.maxUploadMb * 1024 * 1024);
   if (tooBig) return `${tooBig.name} is larger than ${s.maxUploadMb} MB`;
@@ -31,37 +25,25 @@ export function cleanFolder(value: unknown): string | null | undefined {
   return name.length > 0 && name.length <= 60 && !/[\\/<>:"|?*\x00-\x1f]|^\.+$/.test(name) ? name : undefined;
 }
 
-// The shelf's default backend, unless it is a drive that's unplugged (then the default local folder).
-async function backendFor(kind: FileKind): Promise<StorageBackend | null> {
-  const id = defaultsOf(await getSettings())[kind];
-  const b = id ? await prisma.storageBackend.findUnique({ where: { id } }) : null;
-  if (b?.kind === "local" && b.drive && b.drive !== "boot" && !isConnected(b.drive as DriveId)) return null;
-  return b;
-}
-
 // `shelf: "DOCUMENT"` keeps a module's upload (an ID photo, a scanned report, a bank logo) on the Documents shelf even
 // when it is an image, so module files never mix into the Photos gallery.
-export async function saveUpload(userId: string, file: File, extra: { folder?: string | null; identityRecordId?: string | null; shelf?: FileKind } = {}) {
-  const kind = extra.shelf ?? kindOf(file.name, file.type);
-  const safeName = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_");
-  const rel = path.join(userId, `${randomUUID()}-${safeName}`);
-  const settings = await getSettings();
-  let data: Buffer = Buffer.from(await file.arrayBuffer());
-  if (settings.compressImages && kind === "PHOTO") data = await compressImage(file.name, data);
-  let backend = await backendFor(kind);
-  try {
-    await putBytes(backend, rel, data);
-  } catch (error) {
-    if (!backend) throw error;
-    // The backend failed (offline, credentials): keep the upload in the default local folder rather than lose it.
-    console.warn(`[upload] ${backend.name} failed, saved locally:`, error instanceof Error ? error.message : error);
-    backend = null;
-    await putBytes(null, rel, data);
-  }
+export type UploadPlace = { folder?: string | null; identityRecordId?: string | null; shelf?: FileKind };
+
+// The record for bytes that are already stored (locally or in Drive).
+export async function recordUpload(userId: string, file: { name: string; type: string; size: number }, stored: Stored, place: UploadPlace = {}) {
+  const kind = place.shelf ?? kindOf(file.name, file.type);
   const record = await prisma.fileRecord.create({
-    data: { userId, fileName: file.name, category: toStored(kind), providerPath: rel, backendId: backend?.id ?? null, sizeBytes: data.length, mimeType: file.type || "application/octet-stream", folder: extra.folder ?? null, identityRecordId: extra.identityRecordId ?? null },
+    data: { userId, fileName: file.name, category: toStored(kind), provider: stored.provider, providerPath: stored.providerPath, sizeBytes: file.size, mimeType: file.type || "application/octet-stream", folder: place.folder ?? null, identityRecordId: place.identityRecordId ?? null },
   });
+  return { ...record, category: kind };
+}
+
+// One upload whose bytes came through this server (local storage in development, imports).
+export async function saveUpload(userId: string, file: File, place: UploadPlace = {}) {
+  const data = Buffer.from(await file.arrayBuffer());
+  const stored = await putBytes({ name: file.name, mimeType: file.type || "application/octet-stream", folder: place.folder ?? null }, data, userId);
+  const record = await recordUpload(userId, file, stored, place);
   // Thumbnail now, so the Photos grid never waits for it (failures just mean it is made later on demand).
-  const thumbPath = settings.thumbnails && THUMBABLE.test(file.name) ? await makeThumb(record.id, data).then(() => `thumbs/${record.id}.jpg`, () => null) : null;
-  return { ...record, thumbPath, category: kind };
+  if ((await getSettings()).thumbnails && THUMBABLE.test(file.name)) await makeThumb(record.id, data).catch(() => undefined);
+  return record;
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 // Rive's runtime and WASM load only when a Rive icon is first shown, and the WASM is served from our own
-// /public (the runtime would otherwise fetch it from a CDN, which breaks offline use on the Pi).
+// /public (the runtime would otherwise fetch it from a CDN, which a strict network would block).
 // ponytail: each icon loads the .riv by URL and relies on the browser cache; share one RiveFile if many icons appear at once.
 const RIV = "/icons/rive/icon-set.riv";
 const WASM = "/icons/rive/rive.wasm";

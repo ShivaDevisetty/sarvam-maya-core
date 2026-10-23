@@ -1,6 +1,6 @@
 # 0001. Vault data stays in Vaultwarden
 
-- Status: accepted
+- Status: superseded by 0005 (passwords move to Bitwarden; the principle that no password data enters this app stays)
 - Date: 2026-09-18
 
 ## Context

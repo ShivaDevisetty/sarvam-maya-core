@@ -3,8 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { FITNESS_SECTIONS, type FitnessKey } from "@/lib/fitnessSections";
-import { FITNESS_FOLDER } from "@/lib/fitnessLog";
-import { adoptLegacyDocs, removeModuleDocs } from "@/lib/moduleDocs";
+import { removeModuleDocs } from "@/lib/moduleDocs";
 
 // Shared by the /api/fitness routes: session + FITNESS permission check.
 export async function getFitnessUser(needsWrite = false) {
@@ -48,4 +47,3 @@ export async function logFitness(userId: string, action: string, entityId: strin
 
 // Fitness documents keep their file in Files › Documents › Fitness (see lib/moduleDocs).
 export const removeHealthDocs = (userId: string, where: { id?: string; ownerRef?: string }) => removeModuleDocs("healthDocument", userId, where);
-export const adoptLegacyHealthDocs = (userId: string) => adoptLegacyDocs("healthDocument", userId, FITNESS_FOLDER);

@@ -1,7 +1,0 @@
-[Unit]
-Description=Pi-Dashboard disk health (SMART) and boot device for Settings > Data & Storage
-
-[Service]
-Type=oneshot
-Environment=OUT=/srv/pi-dashboard/host-stats DRIVE_A=/mnt/drive-a DRIVE_B=/mnt/drive-b
-ExecStart=/usr/local/bin/pi-host-stats.sh

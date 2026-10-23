@@ -1,7 +1,7 @@
 "use client";
 
-// Text from a photo, in the browser (Tesseract.js, Apache-2.0). The engine and English data are served by the Pi
-// from /tesseract (copied by scripts/copy-tesseract.cjs), so the image never leaves the device and it works offline.
+// Text from a photo, in the browser (Tesseract.js, Apache-2.0). The engine and English data are served by the app
+// from /tesseract (copied by scripts/copy-tesseract.cjs), so the image never leaves the device and no CDN is involved.
 // The library (~70 KB) loads only when someone scans.
 
 const HEIC = /\.(heic|heif)$/i;

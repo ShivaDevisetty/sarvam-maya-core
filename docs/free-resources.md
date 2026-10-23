@@ -2,7 +2,7 @@
 
 A short, checked list drawn from [public-apis](https://github.com/public-apis/public-apis) and [free-for-dev](https://github.com/ripienaar/free-for-dev) (READMEs read 2026-09-18). Free tiers and terms change, so re-check a service's own page before depending on it.
 
-Rules from `CLAUDE.md`: free only, no key where possible, call from the server, never send Vault data or private personal data, and prefer what's already self-hosted here.
+Rules from `CLAUDE.md`: free only, no key where possible, call from the server, never send passwords or private personal data, and prefer what the app already uses (Vercel, Neon, Google Drive, Bitwarden).
 
 ## APIs the modules could use
 
@@ -11,7 +11,7 @@ Columns are Auth / HTTPS / CORS as listed in public-apis. CORS "No" means server
 | Module | API | Auth | HTTPS | CORS | Notes |
 |---|---|---|---|---|---|
 | Dashboard (weather) | [Open-Meteo](https://open-meteo.com/) | No | Yes | Yes | Non-commercial use. Checked: returns current temperature for a lat/lon. |
-| Finance (currency) | [Frankfurter](https://frankfurter.dev) | No | Yes | Yes | **In use** for net worth (`app/src/lib/fx.ts`, `api.frankfurter.dev/v1/latest?base=USD`); the last rates are stored in the database for offline starts. |
+| Finance (currency) | [Frankfurter](https://frankfurter.dev) | No | Yes | Yes | **In use** for net worth (`app/src/lib/fx.ts`, `api.frankfurter.dev/v1/latest?base=USD`); the last rates are stored in the database for when it's unreachable. |
 | Finance (currency, alt) | [Currency-api](https://github.com/fawazahmed0/currency-api#readme) | No | Yes | Yes | 150+ currencies, no rate limits. |
 | Travel (geocoding) | [Nominatim](https://nominatim.org/release-docs/latest/api/Overview/) | No | Yes | Yes | Has a usage policy (identify your app, about 1 request/second). Cache results. |
 | Travel (countries) | [REST Countries](https://restcountries.com) | **Now needs a key** | Yes | Yes | Checked 2026-10-01: v3.1 is retired and v5 needs an API key. Trips uses its source data instead, bundled: [mledoze/countries](https://github.com/mledoze/countries) (npm `world-countries`, ODbL). |
@@ -22,17 +22,19 @@ Columns are Auth / HTTPS / CORS as listed in public-apis. CORS "No" means server
 
 Nothing suitable found in these lists for Banking, Subscriptions or Bills (personal bank data isn't something to send to a public API anyway). Those modules will be manual entry or file import.
 
-## Hosted services worth knowing (self-hosted first)
+## Hosted services worth knowing
 
 | Need | Option | Free tier (per free-for-dev) | Tradeoff |
 |---|---|---|---|
-| Reach the Pi remotely | [Cloudflare Tunnel](https://www.cloudflare.com/products/tunnel/) | Free tunnel to a local HTTP port | Traffic passes through Cloudflare. Weigh that for a dashboard holding personal data. |
-| Reach the Pi remotely (alt) | [Tailscale](https://tailscale.com/) | Personal plan: 100 devices, 3 users | WireGuard VPN, so nothing is exposed publicly. Generally the safer fit here. |
-| Off-site backups | [Backblaze B2](https://www.backblaze.com/b2/) | 10 GB free | Encrypt before upload. Never upload unencrypted Vault or database dumps. |
+| Hosting | [Vercel](https://vercel.com) Hobby | Personal, non-commercial | **In use** (ADR 0005). 4.5 MB body and 300 s per function, cron once a day. |
+| Database | [Neon](https://neon.com) | Free plan | **In use**. Pauses when idle; check its page for the storage and compute allowances. |
+| Files | Google Drive API | Free with a Google account | **In use** (`drive.file` scope). Files are not encrypted by the app. |
+| Passwords | [Bitwarden](https://bitwarden.com) | Free personal account | **In use**; the Vault page links to it. |
+| Off-site backups (extra) | [Backblaze B2](https://www.backblaze.com/b2/) | 10 GB free | Encrypt before upload. The weekly database dump already goes to Drive encrypted. |
 | Cron/backup job monitoring | [healthchecks.io](https://healthchecks.io) | 20 checks | Only sends a ping, no personal data. |
 | CI | GitHub Actions | Free for the repo | Already the natural home for `.github/`. |
 
-Already covered locally: push notifications (ntfy), reverse proxy (Caddy), password vault (Vaultwarden).
+Not used any more (ADR 0005): ntfy, Caddy, Vaultwarden, Tailscale.
 
 ## Design Systems & UI Craft
 - [**Awesome Design MD**](https://github.com/VoltAgent/awesome-design-md) — Curated collection of production `DESIGN.md` tokens (Linear, Stripe, Apple, Raycast, Revolut, Airbnb, Notion) stored in `docs/design-systems/` to guide module-level craftsmanship, telemetry widgets, and tactile interactions.

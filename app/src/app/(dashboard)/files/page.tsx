@@ -17,6 +17,7 @@ import { AddButton } from "@/components/files/FxButtons";
 import { CategoryView } from "@/components/files/CategoryView";
 import { IconChip } from "@/components/ui/IconChip";
 import { formatBytes, type StoredFile } from "@/components/files/FilePreview";
+import { uploadFiles } from "@/lib/uploadClient";
 
 const SHELVES: { key: FileKind; label: string; description: string; color: string }[] = [
   { key: "PHOTO", label: "Photos", description: "Images and memories", color: "from-rose-500 to-orange-400" },
@@ -25,18 +26,6 @@ const SHELVES: { key: FileKind; label: string; description: string; color: strin
   { key: "ZIP", label: "Zips", description: "ZIP and other compressed files", color: "from-emerald-400 to-teal-500" },
 ];
 const toKind = (value: string | null) => (value && FILE_KINDS.includes(value as FileKind) ? (value as FileKind) : null);
-
-// POST with upload progress (fetch can't report upload progress; XMLHttpRequest can).
-function postWithProgress(body: FormData, onProgress: (fraction: number) => void): Promise<{ ok: boolean; data: { error?: string } | null }> {
-  return new Promise((resolve) => {
-    const request = new XMLHttpRequest();
-    request.open("POST", "/api/files");
-    request.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(event.loaded / event.total); };
-    request.onload = () => { let data = null; try { data = JSON.parse(request.responseText); } catch { /* not JSON */ } resolve({ ok: request.status >= 200 && request.status < 300, data }); };
-    request.onerror = () => resolve({ ok: false, data: { error: "Network problem. Check the connection and try again." } });
-    request.send(body);
-  });
-}
 
 export default function FilesPage() {
   const router = useRouter();
@@ -69,13 +58,9 @@ export default function FilesPage() {
     if (!fits.length) { setJob({ ...base, names: incoming.map((f) => f.name), state: "error", message: "Nothing was added.", skipped: wrong }); return; }
     setJob(base);
     setBusy(true);
-    const body = new FormData();
-    fits.forEach((file) => body.append("files", file));
-    body.append("category", kind);
-    if (folder) body.append("folder", folder);
-    const result = await postWithProgress(body, (progress) => setJob((current) => (current && current.id === base.id ? { ...current, progress } : current)));
+    const result = await uploadFiles(fits, { category: kind, folder }, (progress) => setJob((current) => (current && current.id === base.id ? { ...current, progress } : current)));
     setBusy(false);
-    setJob((current) => (current && current.id === base.id ? { ...current, progress: result.ok ? 1 : current.progress, state: result.ok ? "done" : "error", message: result.data?.error ?? "Upload failed" } : current));
+    setJob((current) => (current && current.id === base.id ? { ...current, progress: result.ok ? 1 : current.progress, state: result.ok ? "done" : "error", message: result.ok ? "Upload failed" : result.error } : current));
     if (result.ok) await loadFiles();
   }
   function closeJob() { setJob((current) => { if (current?.preview) URL.revokeObjectURL(current.preview); return null; }); }

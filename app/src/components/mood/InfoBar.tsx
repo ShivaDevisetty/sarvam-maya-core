@@ -25,8 +25,6 @@ export function InfoBar() {
   const [reminders, setReminders] = useState<RemindersInfo | null | undefined>(undefined);
   const [savings, setSavings] = useState<SavingsInfo | null | undefined>(undefined);
   const [netIn, setNetIn] = useState<"INR" | "USD">("INR");
-  const [vaultExportDue, setVaultExportDue] = useState(false);
-  const [storageAlerts, setStorageAlerts] = useState<{ kind: string; at: string; text: string }[]>([]);
   const fx = useFx();
   useEffect(() => { try { if (localStorage.getItem(NET_IN_KEY) === "USD") setNetIn("USD"); } catch { /* default INR */ } }, []);
   const flipNetIn = () => setNetIn((current) => { const next = current === "INR" ? "USD" : "INR"; try { localStorage.setItem(NET_IN_KEY, next); } catch { /* not saved */ } return next; });
@@ -35,10 +33,6 @@ export function InfoBar() {
     const id = window.setInterval(() => setNow(new Date()), 10_000);
     loadReminders().then(setReminders);
     loadSavings().then(setSavings);
-    // Password Vault: this month's locked export is still to do.
-    // Data & Storage: a failed scheduled backup stays here until a backup succeeds.
-    fetch("/api/storage/alerts").then((r) => (r.ok ? r.json() : null)).then((d) => setStorageAlerts(d?.alerts ?? [])).catch(() => undefined);
-    fetch("/api/vault/notices").then((r) => (r.ok ? r.json() : null)).then((d) => setVaultExportDue(!!d?.exportDue)).catch(() => undefined);
     return () => window.clearInterval(id);
   }, []);
 
@@ -74,16 +68,6 @@ export function InfoBar() {
       <div className="grid max-sm:!grid-cols-2" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
         {sections}
       </div>
-      {storageAlerts.map((a) => (
-        <a key={a.kind + a.at} href="/settings?section=data" className="block border-t border-line px-3 py-2 text-xs font-medium text-danger sm:px-[18px]">
-          {a.text} ({new Date(a.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}). Open Data &amp; Storage.
-        </a>
-      ))}
-      {vaultExportDue && (
-        <a href="/vault?export=1" className="block border-t border-line px-3 py-2 text-xs text-muted sm:px-[18px]">
-          Password Vault: this month's locked export is due. Open the Vault to create it.
-        </a>
-      )}
     </div>
   );
 }

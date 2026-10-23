@@ -14,7 +14,7 @@ Use these principles for every change in this repository.
 - Make the smallest complete change that satisfies the request.
 - Do not add speculative features, abstractions, dependencies, or configuration.
 - Keep UI components focused and reuse existing Tailwind, Framer Motion, lucide-react, Prisma, and NextAuth patterns.
-- Keep the Raspberry Pi deployment practical: prefer local/self-hosted services and avoid paid or cloud-only dependencies.
+- Keep the hosting free: Vercel Hobby, Neon free, Google Drive, Bitwarden free (see `docs/deploy.md`). No paid services.
 
 ## Surgical Changes
 
@@ -23,7 +23,7 @@ Use these principles for every change in this repository.
 - Use the existing Prisma singleton at `app/src/lib/prisma.ts`.
 - Server API routes must authenticate with `getServerSession(authOptions)` and enforce `canAccessModule` before database access.
 - Scope user-owned records to the authenticated user ID.
-- Keep Vault credentials and secrets inside Vaultwarden. Never add Vault data to dashboard Prisma models.
+- Passwords live only in Bitwarden. Never add password data to Prisma models or API responses.
 - Preserve the existing `app/src/app/(dashboard)` routing structure and sidebar permission behavior.
 - Do not commit `.env`, SSH keys, `node_modules`, `.next`, or local storage data.
 

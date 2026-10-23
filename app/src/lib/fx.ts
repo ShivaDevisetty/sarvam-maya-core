@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
 // Exchange rates from Frankfurter (European Central Bank reference rates, free, no key; public-apis list).
-// The last good rates are kept in the database, so when the Pi starts up offline net worth still converts,
+// The last good rates are kept in the database, so when Frankfurter is unreachable net worth still converts,
 // labelled with the date of those rates. Refreshed at most every 6 hours (ECB publishes once a working day).
 const BASE = "USD";
 const FRESH_MS = 6 * 60 * 60 * 1000;

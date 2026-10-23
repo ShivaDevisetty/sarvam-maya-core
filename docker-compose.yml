@@ -1,14 +1,13 @@
-# Personal Dashboard - full self-hosted stack
-# All services are free/open-source, no paid tiers required.
-# Run locally now (docker compose up) - same file deploys to the Pi later unchanged.
+# Local development only. Production runs on Vercel with Neon Postgres and Google Drive (docs/deploy.md);
+# nothing here is deployed.
 
 services:
   # ---------------------------------------------------------------
-  # Database - all module data lives here
+  # Database - all module data lives here (Neon in production)
   # ---------------------------------------------------------------
   postgres:
     image: postgres:16-alpine
-    container_name: dashboard-postgres
+    container_name: sarvam-maya-core-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dashboard}
@@ -31,132 +30,35 @@ services:
     build:
       context: ./app
       dockerfile: Dockerfile
-    container_name: dashboard-app
+    container_name: sarvam-maya-core-app
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-dashboard}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-dashboard}
+      DIRECT_URL: postgresql://${POSTGRES_USER:-dashboard}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-dashboard}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme-generate-a-real-secret}
       APP_MODE: ${APP_MODE:-development}
       FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
-      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-pi-dashboard-personal}
-      VAULTWARDEN_URL: http://vaultwarden:80
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-sarvam-maya-core}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}         # optional locally: without Drive, uploads go to ./storage
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+      BITWARDEN_URL: ${BITWARDEN_URL:-}
+      DASHBOARD_TZ: ${DASHBOARD_TZ:-America/Chicago}  # demo data dates
       STORAGE_LOCAL_PATH: /data/files
-      # Disks (see app/src/lib/drives.ts). On the Pi, DRIVE_A_HOST / DRIVE_B_HOST are the drives' mount points.
-      DRIVE_A_PATH: /drives/a
-      DRIVE_B_PATH: /drives/b
-      HOST_STATS_PATH: /host-stats
-      VW_DATA_PATH: /vw-data
-      # Which drive each kind of data lives on; backups go to the other one (A -> B, B -> A, boot -> B).
-      DB_DRIVE: ${DB_DRIVE:-boot}
-      FILES_DRIVE: ${FILES_DRIVE:-boot}
-      VW_DATA_DRIVE: ${VW_DATA_DRIVE:-a}
-      DASHBOARD_TZ: ${DASHBOARD_TZ:-America/Chicago}  # backup schedule times and day boundaries
-      # Outgoing email (monthly Vault export). Empty = email off.
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-}
-      VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}  # the web vault address, for the Vault page's links
-      BW_SERVE_ADMIN: http://127.0.0.1:8087    # bw serve (bw-admin, same network namespace), shared by both admins
     volumes:
       - ./app:/app
       - app_node_modules:/app/node_modules
       - app_next:/app/.next
       - ${LOCAL_STORAGE_PATH:-./storage}:/data/files
-      - ${DRIVE_A_HOST:-./drives/a}:/drives/a
-      - ${DRIVE_B_HOST:-./drives/b}:/drives/b
-      - ${HOST_STATS:-./drives/host-stats}:/host-stats:ro      # SMART, temperatures, boot device: written by a timer on the Pi
-      - ${VW_DATA_HOST:-./drives/a/vw-data}:/vw-data           # Vaultwarden's data: online SQLite backup, and restores staged next to it
     command: ["sh", "-c", "if [ \"$$APP_MODE\" = \"production\" ]; then npm run build && npm run start; else npm run dev; fi"]
     ports:
-      - "${APP_HOST_PORT:-3000}:3000"
-
-  # ---------------------------------------------------------------
-  # Password vault (self-hosted, Bitwarden-compatible)
-  # ---------------------------------------------------------------
-  vaultwarden:
-    image: vaultwarden/server:1.37.3 # pinned: the dashboard's vault code is tested against this version
-    container_name: dashboard-vaultwarden
-    restart: unless-stopped
-    environment:
-      WEBSOCKET_ENABLED: "true"
-      SIGNUPS_ALLOWED: "false"          # the two admins join by invitation only
-      INVITATIONS_ALLOWED: "true"
-      ADMIN_TOKEN: ${VW_ADMIN_TOKEN:-}  # Argon2 hash of the /admin token (VAULT.md); empty disables /admin
-      ORG_EVENTS_ENABLED: "true"
-      EMERGENCY_ACCESS_ALLOWED: "true"
-      ORG_ATTACHMENT_LIMIT: "512000"    # KB for the Pi-Dashboard organization; one file is capped at 10 MB by the dashboard
-      USER_ATTACHMENT_LIMIT: "102400"   # KB per user
-      DOMAIN: ${VW_DOMAIN:-https://localhost:8443}
-    volumes:
-      - ${VW_DATA_HOST:-./drives/a/vw-data}:/data   # Drive A on the Pi; backed up to Drive B (Settings > Data & Storage)
-    # No published port: browsers reach the web vault through Caddy over HTTPS, the dashboard through bw serve.
-
-  # ---------------------------------------------------------------
-  # Bitwarden CLI local API, one per admin (Password Vault). They share the app's network namespace and listen on
-  # 127.0.0.1, so only the dashboard can reach them; nothing is published. See VAULT.md.
-  # ---------------------------------------------------------------
-  bw-admin:
-    build: ./docker/bw-cli
-    container_name: dashboard-bw-admin
-    restart: unless-stopped
-    network_mode: "service:app"
-    depends_on: [app, vaultwarden]
-    environment:
-      BW_PORT: "8087"
-      BW_SERVER: https://vault.internal
-      VW_DOMAIN: ${VW_DOMAIN:-https://localhost:8443}
-      BITWARDENCLI_APPDATA_DIR: /bw
-      NODE_EXTRA_CA_CERTS: /caddy-root.crt
-    volumes:
-      - bw_admin:/bw
-      - ./docker/bw-cli/caddy-root.crt:/caddy-root.crt:ro
-
-  # ---------------------------------------------------------------
-  # Reverse proxy - single entry point, handles HTTPS later
-  # ---------------------------------------------------------------
-  caddy:
-    image: caddy:2-alpine
-    container_name: dashboard-caddy
-    restart: unless-stopped
-    depends_on:
-      - app
-      - vaultwarden
-    networks:
-      default:
-        aliases: [vault.internal] # internal HTTPS name for the bw CLI containers
-    volumes:
-      - ./docker/Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-      - "8443:8443"
-
-  # ---------------------------------------------------------------
-  # Push notifications for Deadlines / Bills / Habits reminders
-  # ---------------------------------------------------------------
-  ntfy:
-    image: binwiederhier/ntfy:latest
-    container_name: dashboard-ntfy
-    restart: unless-stopped
-    command: serve
-    volumes:
-      - ntfy_data:/var/lib/ntfy
-    ports:
-      - "${NTFY_HOST_PORT:-8081}:80"
+      - "127.0.0.1:${APP_HOST_PORT:-3000}:3000" # this machine only
 
 volumes:
   postgres_data:
-  bw_admin:
-  caddy_data:
-  caddy_config:
-  ntfy_data:
   app_node_modules:
   app_next:

@@ -1,8 +1,8 @@
 // Demo data for every module, so each screen can be tried with something in it.
-//   Add (replaces any earlier demo rows):  docker exec dashboard-app npm run demo
-//   Remove all of it:                      docker exec dashboard-app npm run demo -- --remove
+//   Add (replaces any earlier demo rows):  docker exec sarvam-maya-core-app npm run demo
+//   Remove all of it:                      docker exec sarvam-maya-core-app npm run demo -- --remove
 // Every row gets an id starting "demo_", so removing never touches real data. Dates are relative to today.
-// Vault is not covered: Vaultwarden owns that data and it never goes through Prisma.
+// Local development only: demo files are written to the local storage folder. Passwords live in Bitwarden, not here.
 import { PrismaClient } from "@prisma/client";
 import { mkdir, readdir, rm, writeFile } from "fs/promises";
 import path from "path";
@@ -83,7 +83,7 @@ async function add(userId: string) {
     { id: "demo_task_6", userId, title: "Call Amma", list: "Tasks", dueDate: day(0) },
     { id: "demo_task_7", userId, title: "Book flights for Tokyo", list: "Tasks", completed: true },
     { id: "demo_task_8", userId, title: "Fix leaking kitchen tap", list: "Home", dueDate: day(2) },
-    { id: "demo_task_9", userId, title: "Back up the Raspberry Pi", list: "Tasks", important: true, dueDate: day(-3) },
+    { id: "demo_task_9", userId, title: "Check the weekly backup", list: "Tasks", important: true, dueDate: day(-3) },
   ] });
 
   await prisma.note.createMany({ data: [

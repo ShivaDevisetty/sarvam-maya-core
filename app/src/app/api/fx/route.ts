@@ -9,5 +9,5 @@ export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const rates = await getRates();
-  return rates ? NextResponse.json(rates, { headers: { "Cache-Control": "private, max-age=600" } }) : NextResponse.json({ error: "No exchange rate yet. Connect the Pi to the internet once." }, { status: 503 });
+  return rates ? NextResponse.json(rates, { headers: { "Cache-Control": "private, max-age=600" } }) : NextResponse.json({ error: "No exchange rate yet. It is fetched once Frankfurter (frankfurter.app) can be reached." }, { status: 503 });
 }

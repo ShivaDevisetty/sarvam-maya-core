@@ -6,6 +6,7 @@ import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { ACCOUNT_KINDS, ACCOUNT_KIND_LABEL, CURRENCIES, type AccountDto } from "@/lib/expensesTypes";
 import { ExpenseIcon, ICON_KEYS, PALETTE } from "@/lib/expenseIcons";
+import { uploadFiles } from "@/lib/uploadClient";
 import { Chip } from "./Chip";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
@@ -81,11 +82,9 @@ function AccountForm({ account, onDone, onCancel }: { account?: AccountDto; onDo
 
   async function uploadLogo(file: File) {
     // Saved in Files › Documents › Spending, not in the Photos gallery.
-    const form = new FormData(); form.append("files", file); form.append("folder", MODULE_FOLDERS.expenses); form.append("shelf", "DOCUMENT");
-    const response = await fetch("/api/files", { method: "POST", body: form });
-    const data = await response.json().catch(() => null);
-    if (response.ok && Array.isArray(data) && data[0]) { setLogoFileId(data[0].id); setLogoUrl(`/api/files/${data[0].id}`); }
-    else setError(data?.error ?? "Logo upload failed (needs Files access)");
+    const up = await uploadFiles([file], { folder: MODULE_FOLDERS.expenses, shelf: "DOCUMENT" });
+    if (up.ok && up.files[0]) { setLogoFileId(up.files[0].id); setLogoUrl(`/api/files/${up.files[0].id}`); }
+    else setError(up.ok ? "Logo upload failed" : up.error);
   }
 
   async function save() {

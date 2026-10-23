@@ -11,9 +11,9 @@ const VIDEO = /\.(mp4|m4v|mov|qt|hevc|avi|mkv|webm|wmv|flv|3gp|3g2|mts|m2ts|mpe?
 
 // The shelf a stored file shows on. Usually worked out from its name and type (so archives, stored as OTHER, and older
 // rows land right), but a file stored on the Documents shelf stays there even when it is an image: modules keep their
-// uploads (ID photos, scanned reports, bank logos) there, and Vault shortcuts live there too.
-export function shelfOf(file: { fileName: string; mimeType: string; category: string; providerPath?: string }): FileKind {
-  if (file.category === "DOCUMENT" || file.providerPath?.startsWith("vault:")) return "DOCUMENT";
+// uploads (ID photos, scanned reports, bank logos) there.
+export function shelfOf(file: { fileName: string; mimeType: string; category: string }): FileKind {
+  if (file.category === "DOCUMENT") return "DOCUMENT";
   return kindOf(file.fileName, file.mimeType);
 }
 

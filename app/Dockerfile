@@ -1,8 +1,7 @@
 FROM node:20-alpine
 
-# openssl: Prisma. Backups (Settings > Data & Storage): restic (encrypted snapshots), rclone (cloud copies),
-# sqlite (Vaultwarden's safe .backup), postgresql16-client (pg_dump / pg_restore). All free, all in Alpine.
-RUN apk add --no-cache openssl restic rclone sqlite postgresql16-client
+# Local development image (docker-compose.yml); production runs on Vercel. openssl: Prisma.
+RUN apk add --no-cache openssl
 
 WORKDIR /app
 

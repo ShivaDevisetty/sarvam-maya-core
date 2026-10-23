@@ -5,7 +5,7 @@ import s from "./grafana.module.css";
 
 // A small Grafana look-alike kit (panels, stat/time series/gauge/bar gauge/donut/table) for the money overviews,
 // drawn as the app's own cards: wrap panels in <div className={gs.dash}><div className={gs.grid}>…</div></div>.
-// Pure SVG + CSS: no chart library, light enough for the Pi.
+// Pure SVG + CSS: no chart library, light to load.
 
 // Chart colours that read on light and dark backgrounds (status colours match --success/--warning/--danger).
 export const G = { green: "#30A46C", yellow: "#F5A524", orange: "#F97316", red: "#E5484D", blue: "#3B82F6", purple: "#8B5CF6", teal: "#14B8A6" };

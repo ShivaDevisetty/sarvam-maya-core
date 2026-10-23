@@ -1,7 +1,6 @@
-import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { bad, documentPath, getBankingUser } from "@/lib/bankingServer";
+import { bad, getBankingUser } from "@/lib/bankingServer";
 import { removeModuleDocs } from "@/lib/moduleDocs";
 import { moveToTrash } from "@/lib/storage/trash";
 
@@ -16,20 +15,9 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
   const doc = await prisma.financialDocument.findFirst({ where: { id: (await params).id, userId: auth.userId } });
   if (!doc) return bad("Not found", 404);
-  // Saved in Files › Documents › Net Worth: Files serves it. A relative Location works behind the reverse proxy.
-  if (doc.fileId) return new NextResponse(null, { status: 307, headers: { Location: `/api/files/${doc.fileId}${req.nextUrl.searchParams.get("inline") === "1" ? "?inline=1" : ""}` } });
-  const absolute = documentPath(doc.providerPath);
-  if (!absolute) return bad("Invalid file path");
-
-  const content = await readFile(absolute).catch(() => null);
-  if (!content) return bad("The file is missing from storage", 404);
-  return new Response(content, {
-    headers: {
-      "Content-Type": doc.mimeType,
-      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`,
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  // Saved in Files › Documents › Net Worth: Files serves it. A relative Location works behind any proxy.
+  if (!doc.fileId) return bad("The file is missing from storage", 404);
+  return new NextResponse(null, { status: 307, headers: { Location: `/api/files/${doc.fileId}${req.nextUrl.searchParams.get("inline") === "1" ? "?inline=1" : ""}` } });
 }
 
 // DELETE /api/banking/documents/<id> - the file moves to Files › Trash; restoring it there brings the document back

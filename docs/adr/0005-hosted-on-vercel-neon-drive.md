@@ -1,0 +1,33 @@
+# 0005. Hosted on Vercel, Neon and Google Drive instead of a Raspberry Pi
+
+- Status: accepted
+- Date: 2026-10-23
+
+## Context
+
+The app was built to run on a Raspberry Pi 5 at home (Docker Compose, Caddy, Postgres, local disks, Vaultwarden, ntfy). The Pi isn't ready, and the owner wants to use the app now from any country on a laptop or phone, at no cost. All existing data is test data, so nothing has to be migrated.
+
+## Decision
+
+Run it on free hosted services, under the name sarvam-maya-core:
+
+- **App:** Vercel Hobby (Next.js as it is; personal, non-commercial use only).
+- **Database:** Neon free Postgres, same Prisma schema (pooled `DATABASE_URL`, direct `DIRECT_URL` for migrations).
+- **Files:** one Google Drive, through the app's own OAuth client with the `drive.file` scope. Uploads go from the browser straight to Drive (Vercel takes at most 4.5 MB per request); downloads stream back through the app with Range support.
+- **Passwords:** a free Bitwarden account. The Vault page only links to it; this app and its database never hold password data (replaces ADR 0001's Vaultwarden cockpit).
+- **Timed work:** a daily Vercel cron (`/api/cron/daily`, guarded by `CRON_SECRET`) empties the trash. A weekly GitHub Actions job backs the database up (pg_dump, encrypted with a passphrase) to Drive.
+- **Removed:** the Vault cockpit and `bw serve`, Caddy, Vaultwarden, ntfy (nothing used it), drive and host-stats monitoring, restic backups, the background job queue and in-process scheduler. Docker Compose stays for local development only.
+
+## Alternatives considered
+
+- Keep self-hosting on the laptop and reach it with Tailscale: not chosen; it needs the laptop switched on.
+- Vercel Blob for files: one more account and store, while the owner already has Google Drive.
+- Vaultwarden on a cloud VM: no free host for it, and it would need its own backups.
+
+## Consequences
+
+- The site is on the public internet: login is rate-limited (`login_attempts`), seeding a non-local database refuses placeholder passwords, cookies are Secure on https. Default passwords must never reach production.
+- Personal records (banking, identity, health) now sit with Neon (US East) and Google. Locked banking fields stay AES-encrypted with `FIELD_ENCRYPTION_KEY`; Drive files are not encrypted by the app.
+- Free-tier limits apply: Vercel functions run at most 300 s, the cron at most daily, Neon pauses when idle (a slow first request) and has a monthly compute allowance.
+- `FIELD_ENCRYPTION_KEY` now also opens the Drive connection. It lives in Vercel's and GitHub's secrets and must be backed up outside both.
+- If self-hosting returns, the storage layer (`lib/storage/backends.ts`) still has the LOCAL path used in development.

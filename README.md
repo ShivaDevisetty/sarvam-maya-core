@@ -1,80 +1,373 @@
-# Personal Dashboard
+# sarvam-maya-core
 
-Self-hosted personal dashboard: Fitness, Calendar, Deadlines, Notes, Files,
-Identity & Legal, Money (Expenses & Spending, Banking & Accounts), Habits,
-Family, Trips, Vault. Built to run on a laptop now, deploy to
-a Raspberry Pi 5 (8GB) unchanged later.
+**My Universe!, My rules.**
 
-Two accounts, both full administrators with the same access: **Administrator**
-and **Admin_Backup** (a backup login). Both see and edit the same data; each keeps its own
-password, profile and display preferences.
+**One private dashboard for the whole of my life admin: calendar, to-dos, notes, fitness, spending, net worth, contacts, travel, files and IDs. It's mine, it runs on free services, and nothing in it is shared with anyone I haven't given a login to.**
 
-## Stack
-Next.js + TypeScript + Tailwind, PostgreSQL + Prisma, NextAuth (credentials),
-Vaultwarden (password vault), Caddy (reverse proxy),
-ntfy (notifications), Docker Compose. Everything free, no paid tiers.
+[![CI](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/ci.yml/badge.svg?branch=feat/sarvam-maya-core)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/ci.yml)
+[![Weekly backup](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/backup.yml/badge.svg?branch=feat/sarvam-maya-core)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/backup.yml)
+![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Prisma 5](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![Hosted on Vercel](https://img.shields.io/badge/hosted_on-Vercel_Hobby-000000?logo=vercel&logoColor=white)
+![Costs](https://img.shields.io/badge/monthly_cost-%240-16a34a)
+![Private](https://img.shields.io/badge/repo-private-004741)
 
-## First-time setup
+[Quick start](#quick-start) · [Installation](#installation) · [Deploying](#deploying-it-online) · [How to use](#how-to-use) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Privacy](#privacy-and-security) · [FAQ](#faq) · [Deploy guide](docs/deploy.md) · [Design system](DESIGN.md) · [Decisions](docs/adr/)
 
-1. Copy environment variables:
-   ```
-   cp .env.example .env
-   ```
-   Edit `.env` — set real values for `POSTGRES_PASSWORD` and generate a
-   real `NEXTAUTH_SECRET` with `openssl rand -base64 32`.
+![Net Worth: three wallets for credit cards, bank accounts and everything else, with net worth, assets, liabilities, investments and cash below](docs/screenshots/net-worth.png)
+<sub>Net Worth with demo data: every account is entered by hand, and locked numbers stay encrypted until you re-enter your password.</sub>
 
-2. Start the stack:
-   ```
-   docker compose up -d
-   ```
+---
 
-  The default `APP_MODE=development` runs Next.js with hot reload. For a
-  faster optimized runtime on the Raspberry Pi, set `APP_MODE=production`
-  in `.env` and run `docker compose up -d --force-recreate`.
+## Contents
 
-3. Install dependencies and set up the database (first run only):
-   ```
-   cd app
-   npm install
-  npx prisma migrate deploy
-   npx prisma db seed
-   ```
+- [Why this exists](#why-this-exists)
+- [What it does](#what-it-does)
+- [Quick start](#quick-start)
+- [Installation](#installation), step by step, with [troubleshooting](#troubleshooting)
+- [Deploying it online](#deploying-it-online), and [using it on a phone](#use-it-on-your-phone)
+- [How to use](#how-to-use)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Privacy and security](#privacy-and-security)
+- [Limitations](#limitations)
+- [FAQ](#faq)
+- [Development](#development)
+- [Licence](#licence)
 
-4. Open the app: `http://localhost:3000`
-   - Administrator: `admin@dashboard.local` / `changeme-admin`
-   - Admin_Backup: `backup_admin@dashboard.local` / `changeme-backup`
+## Why this exists
 
-   **Change both passwords immediately** — these are seed placeholders.
+My life admin was spread over too many places: a calendar app, a to-do app, a notes app, a fitness tracker, a spreadsheet for spending, another one for net worth, a folder of scanned IDs with expiry dates I kept forgetting, and a password manager on the side. Each one had its own login, its own idea of what my data was, and its own reason to show me ads or sell me a plan.
 
-## What's already wired up
+sarvam-maya-core puts all of it in one place that I own. It has my rules: no ads, no tracking, no bank connections, no AI reading my records, and nothing paid. The code is mine, the data sits in my own database and my own Google Drive, and passwords stay in Bitwarden, where they belong.
 
-- `docker-compose.yml` — full stack, same file for local dev and the Pi later
-- `app/prisma/schema.prisma` — every module's tables, `User` with `role`
-  (ADMIN/USER), `ModulePermission` for per-module access control
-- `app/prisma/seed.ts` — creates the two admin accounts (Administrator and
-  Admin_Backup), both with full access
-- `app/src/lib/auth.ts` — NextAuth config + `canAccessModule()` helper used to
-  gate every API route and page by role/permission
-- `app/src/components/Sidebar.tsx` — the confirmed nav structure, already
-  role-aware (admins see everything; per-module permissions would apply only to a USER role)
-- Tailwind theme variables in `app/src/app/globals.css` for per-user accent
-  color/light-dark theme from Settings > Appearance
+It started life as a home server on a Raspberry Pi. It now runs on free hosted services, so it works from any country on a laptop or a phone ([ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) explains why).
 
-## Current modules
+## What it does
 
-Dashboard, Fitness, Calendar, To Do, Notes, Deadlines, Habits, Files,
-Settings, and Vault cockpit are implemented. Calendar recurrence,
-local file storage, and per-user permissions are wired
-through the existing Prisma and NextAuth patterns.
+- **Home.** One of your own videos from Files plays full-screen behind a glass info bar: the time, days left in the year, today's reminders, and your net worth (tap to switch between ₹ and $). Press **⌘K** (Ctrl+K) anywhere for the command palette.
+- **Calendar.** Day, work-week, week and month views, repeating events, and United States and India public holidays you can switch on and off.
+- **To-Do.** Smart lists (Today, Scheduled, Important, All, Completed) and your own lists. Type "pay rent by Oct 5 !" and the date and importance are worked out for you. Overdue tasks stay on Today until they're done.
+- **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.
+- **Fitness.** Weight with a trend chart, body fat, DEXA scans, blood reports, diet periods (kcal a day, from and to) and notes, on one timeline.
+- **Spending.** Income, spending, net saved and savings rate for the month, budgets per category, top merchants, recurring payments, and a receipt scanner that reads the total from a photo in your browser. USD and INR are kept separate, or shown together.
+- **Net Worth.** Bank accounts, credit cards, loans, investments, cash, money you owe or have lent, and statements. Net worth, assets and liabilities over time. Account, routing and loan numbers are encrypted and only shown after you re-enter your password. Exchange rates come from the European Central Bank (Frankfurter, no key).
+- **Contacts.** Birthdays and anniversaries coming up, people you haven't been in touch with for 90 days, column filters, and vCard (.vcf) import and export.
+- **Travel.** Every place you've been, plan to go or dream of, on a map. Click the map to add a place; countries visited out of 195 and the regions you've covered.
+- **Files.** Photos, Videos, Documents and Zips, with folders, previews (including iPhone HEIC photos and videos that seek), hidden files, a Trash and duplicate finding. Every module's uploads land in **Records** (My IDs, Fitness, Net Worth, Spending), so nothing gets lost.
+- **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
+- **Vault.** A link to your Bitwarden vault. Passwords never enter this app.
+- **Settings.** 30 two-tone colour palettes, each with light and dark mode, three icon styles, your own accent colour, a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
 
-Vault itself is **not** in this schema or database — it's entirely inside
-Vaultwarden, accessed through the dashboard's `/vault` cockpit and its secure
-web vault at `https://localhost:8443`, or through a Bitwarden-compatible client.
-Password storage is never reimplemented in dashboard Prisma.
+## Quick start
 
-## Deploying to the Raspberry Pi later
+If you already have Node.js 20, Git and Docker Desktop:
 
-Read `docs/raspberry-pi.md` first: it tracks what must be moved and fixed before the Pi is ready. On the Pi: install Docker, copy this repo,
-`cp .env.example .env` with real values, `docker compose up -d`, then run
-the same `npm install` / `prisma migrate` / `prisma db seed` steps once
-inside the `app` container.
+```
+git clone https://github.com/ShivaDevisetty/sarvam-maya-core.git
+cd sarvam-maya-core
+cp .env.example .env
+docker compose up -d
+docker exec sarvam-maya-core-app npx prisma migrate deploy
+docker exec sarvam-maya-core-app npx prisma db seed
+```
+
+Then open **http://localhost:3000** and sign in as `admin@dashboard.local` / `changeme-admin`. New to this? Follow the steps below.
+
+## Installation
+
+This is how to run it on your own computer, for trying it out or developing. To put it online, see [Deploying it online](#deploying-it-online).
+
+### Step 1: Install the tools
+
+| Tool | Why | Get it |
+|---|---|---|
+| **Git** | Downloads the code | [git-scm.com](https://git-scm.com/), or `winget install Git.Git` |
+| **Docker Desktop** | Runs Postgres and the app in containers | [docker.com](https://www.docker.com/products/docker-desktop/) |
+| **Node.js 20 or newer** (optional) | Only to run commands outside Docker | [nodejs.org](https://nodejs.org/) |
+
+Open a new terminal and check:
+
+```
+git --version
+docker --version
+```
+
+### Step 2: Download it and add your settings
+
+```
+git clone https://github.com/ShivaDevisetty/sarvam-maya-core.git
+cd sarvam-maya-core
+cp .env.example .env
+```
+
+Open `.env` and set at least these two. Each one is any long random value; `openssl rand -base64 32` makes one:
+
+- `NEXTAUTH_SECRET`: signs your sign-in sessions
+- `FIELD_ENCRYPTION_KEY`: encrypts the locked banking numbers and the Google Drive connection. **Keep a copy somewhere safe** (Bitwarden is a good place). Without this exact key, those values can't be read again.
+
+Everything else has a sensible default for local use. [.env.example](.env.example) explains every variable.
+
+### Step 3: Start it
+
+```
+docker compose up -d
+```
+
+The first start builds the image and installs packages, which takes a few minutes. Then create the database tables and the two accounts (only the first time):
+
+```
+docker exec sarvam-maya-core-app npx prisma migrate deploy
+docker exec sarvam-maya-core-app npx prisma db seed
+```
+
+### Step 4: Sign in
+
+Open **http://localhost:3000**:
+
+- Administrator: `admin@dashboard.local` / `changeme-admin`
+- Admin_Backup: `backup_admin@dashboard.local` / `changeme-backup`
+
+These placeholder passwords only work on a database on your own machine. Change them in **Settings → Privacy & Security** anyway.
+
+### Step 5 (optional): Demo data
+
+To see every screen with something in it:
+
+```
+docker exec sarvam-maya-core-app npm run demo              # add it
+docker exec sarvam-maya-core-app npm run demo -- --remove  # take it all out again
+```
+
+Every demo row has an id starting `demo_`, so removing it never touches your own records.
+
+### Updating
+
+```
+git pull
+docker compose up -d --build
+docker exec sarvam-maya-core-app npx prisma migrate deploy
+```
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `port is already allocated` on 3000 or 5432 | Another app is using it. Set `APP_HOST_PORT` or `POSTGRES_HOST_PORT` in `.env` (and change `NEXTAUTH_URL` to match), then `docker compose up -d`. |
+| Sign-in says "Invalid email or password" with the right password | The seed hasn't run yet: run the `prisma db seed` command in Step 3. |
+| "Too many sign-in attempts. Wait 15 minutes" | Five wrong passwords for one email (or 20 from one address) lock sign-in for 15 minutes. Wait, then try again. |
+| "FIELD_ENCRYPTION_KEY is missing or not 32 bytes of base64" | Set `FIELD_ENCRYPTION_KEY` in `.env` to the output of `openssl rand -base64 32`, then restart. |
+| `npm run demo` fails on Windows outside Docker | Its command is written for a Unix shell. Run it inside the container, as in Step 5. |
+| Uploads say "Connect Google Drive first" | That's the online version: connect Drive in **Settings → Data & Storage**. Locally, uploads are saved in `./storage` without Drive. |
+| Google Drive worked, then stopped after about a week | The Google OAuth app is still in *Testing*. Set it to **In production** ([deploy guide](docs/deploy.md#2-google-drive-files)), then **Reconnect**. |
+| VS Code underlines `url` and `directUrl` in `schema.prisma` | The Prisma extension checks against Prisma 7. This project uses Prisma 5, where both are correct; `npx prisma validate` is the real check. |
+
+## Deploying it online
+
+Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive** (files) + **Bitwarden** (passwords). All free for personal use, with no card needed. The full guide is [docs/deploy.md](docs/deploy.md). In short:
+
+1. **Neon:** create a Postgres 16 project in US East and copy the pooled and direct connection strings.
+2. **Google Cloud:** enable the Drive API, create an OAuth client (Web application) with the redirect URI `https://<your-app>.vercel.app/api/storage/drive/callback`, and set the consent screen to **In production**.
+3. **Vercel:** import this repo with **Root Directory `app`** and add the environment variables listed in [.env.example](.env.example).
+4. **Database:** run `npx prisma migrate deploy` and `npx prisma db seed` against Neon from your laptop, with `SEED_ADMIN_PASSWORD` and `SEED_BACKUP_PASSWORD` set (the seed refuses the placeholder passwords on any database that isn't local).
+5. **Drive:** sign in and click **Connect Google Drive** in Settings → Data & Storage.
+6. **Backups:** add the repository secrets for the weekly backup workflow.
+
+### Use it on your phone
+
+Open your Vercel address on the phone and choose **Add to Home Screen** (Safari: the Share button; Chrome: the ⋮ menu). It then opens full-screen with its own icon, like an app. It still needs an internet connection and a sign-in.
+
+<img src="docs/screenshots/mobile-dark.png" alt="Net Worth on a phone in dark mode" width="300">
+
+## How to use
+
+### Plan your day
+
+1. Open **To-Do** and type a task in the box at the top. "Renew passport next Friday" gets a date; a `!` marks it important.
+2. **Today** shows what's due and what's overdue; **Scheduled** shows everything with a date, grouped by week and month.
+3. Add events in **Calendar** (click an empty slot) and switch the holiday layers on the left.
+
+### Track money
+
+1. In **Spending**, add expenses and income, set a budget per category, and use **Scan receipt** to read a total from a photo.
+2. In **Net Worth**, add your accounts, cards, loans, investments and cash. Each record can have statements attached; they're kept in Files › Records › Net Worth.
+3. Switch between **$ USD**, **₹ INR** and **Both** at the top. Amounts are never mixed: each currency keeps its own totals unless you ask for one converted figure.
+
+### Keep documents safe
+
+1. Add each ID to **My IDs** with its issue and expiry dates. The tiles at the top tell you what has expired and what's expiring within 90 days.
+2. Attach a photo or PDF of each one. It goes to Files › Records › My IDs.
+3. Everything else goes in **Files**: drop it on the right shelf, or into a folder inside it.
+
+### Look after yourself
+
+1. In **Fitness**, log your weight (and body fat if you have it), upload DEXA scans and blood reports, and start a diet with its daily calories.
+2. The chart shows the trend for the last month, three months, year, or all of it, with diet periods shaded.
+
+### Back it up and take it with you
+
+1. **Settings → Data & Storage → Export** downloads everything as one zip: money and dated tasks as CSV (each currency with its own subtotal), notes as Markdown, and every record as JSON. Tick **Include the files** for the files too.
+2. **Import** reads an export back and adds only what's missing.
+3. The database is also backed up every Sunday, encrypted, to your Google Drive.
+
+## Screenshots
+
+### Spending
+
+The month at a glance: spent, income, net saved and savings rate, income against spending, categories, budgets and top merchants.
+
+![Spending overview with stat cards, a six-month income and spending chart, a category donut, budgets and top merchants](docs/screenshots/spending.png)
+
+### Calendar
+
+An Outlook-style week with two mini months, calendar layers and upcoming holidays.
+
+![Calendar week view with holidays in the all-day row and events in the time grid](docs/screenshots/calendar.png)
+
+### To-Do
+
+Reminders-style smart lists on the left, and tables grouped into Overdue, Today and later on the right.
+
+![To-Do with the Today list showing one overdue task and one due today](docs/screenshots/to-do.png)
+
+### Fitness
+
+Weight and body fat with the trend, then one timeline of weigh-ins, DEXA scans, reports and notes.
+
+![Fitness with the weight chart and a timeline of weigh-ins and a DEXA scan](docs/screenshots/fitness.png)
+
+### My IDs
+
+Each document checked like a finding: expired, expiring soon, no expiry date, or valid.
+
+![My IDs with summary tiles and a table of four documents by severity](docs/screenshots/my-ids.png)
+
+### Files
+
+Four shelves and the Records each module keeps.
+
+![Files with the storage bar, four shelves and the Records section](docs/screenshots/files.png)
+
+### Data & Storage
+
+Space used, the Google Drive connection, upload limits, cleanup, export and import, and the audit log.
+
+![Settings, Data and Storage, with the storage overview and the Google Drive card](docs/screenshots/data-and-storage.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Phone or laptop browser] -- "pages and API calls" --> V[Vercel functions<br/>Next.js app]
+  V -- "records" --> N[(Neon Postgres)]
+  P -- "file uploads go straight<br/>to Drive (any size)" --> G[(Google Drive<br/>sarvam-maya-core folder)]
+  V -- "downloads stream back,<br/>Range for videos" --> G
+  C[Vercel cron, daily] --> V
+  A[GitHub Actions, weekly] -- "pg_dump, encrypted" --> G
+  N --> A
+  P -. "link only" .-> B[Bitwarden]
+```
+
+- **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in as an admin before it touches the database.
+- **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to a data owner; the backup admin works on the main admin's data.
+- **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
+- **Timed work** is a daily cron that empties old Trash and clears old sign-in attempts, and a weekly GitHub Actions job that backs the database up.
+- **Locally**, Docker Compose runs Postgres and the app, and files are saved in `./storage` until you connect Drive.
+
+## Privacy and security
+
+| What | Where it's kept | Who can see it |
+|---|---|---|
+| Your records (tasks, notes, money, fitness, contacts, trips, IDs) | Your Neon database | Only the two admin accounts |
+| Locked banking numbers, the Google Drive connection | The same database, encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) | Shown only after you re-enter your password; the Drive token is never sent to the page |
+| Files and photos | Your Google Drive, in the app's own folder | You, and the app through its `drive.file` permission |
+| Passwords | Bitwarden | Never in this app |
+| Database backups | Your Google Drive, encrypted with your backup passphrase | You |
+
+What leaves the app, and where to:
+
+| Feature | What's sent | To |
+|---|---|---|
+| Travel | A place name, once when you save it | OpenStreetMap Nominatim (map tiles load in your browser) |
+| Net Worth currency | Nothing personal: a request for the day's rates | Frankfurter (ECB rates) |
+| Calendar holidays | The year | Nager.Date and Google's public holiday calendar |
+| Receipt scan, HEIC photos | Nothing: both run in your browser | — |
+
+Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15 minutes), session cookies are Secure on https, and there's no public sign-up.
+
+## Limitations
+
+- **Two accounts, one set of data.** There's no sharing with friends yet; it's on the list.
+- **Online only.** The phone app needs a connection and a sign-in; there's no offline mode.
+- **No reminders or notifications yet.** Due dates show in the app, but nothing pings your phone.
+- **Free-tier limits.** Imports are at most 4.5 MB (an export without files), a long job such as an export with files gets 5 minutes, the cron runs once a day, and Neon takes a moment to wake up after a quiet spell.
+- **Files aren't encrypted by the app.** They're as private as your Google account. Locked banking numbers are encrypted; documents and photos are not.
+- **Everything is entered by hand.** There are no bank, fitness-tracker or calendar connections, on purpose.
+
+## FAQ
+
+**Does it cost anything?**
+No. Vercel Hobby, Neon's free plan, Google Drive and Bitwarden's free plan cost nothing for personal, non-commercial use, and none of them asks for a card.
+
+**Can anyone find it on the internet?**
+They can reach the sign-in page if they know the address, but nothing else. There's no sign-up, and every page and API route needs one of the two admin accounts.
+
+**Where are my files, really?**
+In your own Google Drive, in a folder called `sarvam-maya-core`, with `Files` and `Banking` inside. You can see them in Drive, but leave them there: the app keeps track of each file by its Drive id.
+
+**What happens if I lose `FIELD_ENCRYPTION_KEY`?**
+The locked banking numbers and the Drive connection can't be read any more. Everything else is fine, and Drive can be connected again. Keep the key in Bitwarden.
+
+**Why is the Vault just a link?**
+Writing a password manager is a job for specialists. Bitwarden does it properly, and keeping passwords out of this app means nothing here can leak them.
+
+**Can I go back to self-hosting?**
+Yes. The local setup (Docker Compose with files in `./storage`) is the same code. [ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) records what changed when it moved off the Raspberry Pi.
+
+## Development
+
+Everything below runs in `app/` unless noted.
+
+```
+npx tsc --noEmit              # type-check
+npm run build                 # production build (runs prisma generate first)
+npx prisma validate           # schema check
+npm run check:storage         # one of the logic checks; also calendar, quickadd, scan, photoframe,
+                              # buddy, identity, vcard, taskdates, fitness, notes, palettes, colors
+npm run check:storage-api     # against a running app: sign-in refusals, cron secret, settings, export
+npm run audit:ui              # accessibility and performance, in headless Chrome
+```
+
+**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` or `feat/sarvam-maya-core` and on pull requests: type-check, Prisma validation, the colour and palette checks, a check that no secrets are tracked, a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as both admins, and the Data & Storage checks.
+
+**Backups** ([`.github/workflows/backup.yml`](.github/workflows/backup.yml)) run every Sunday at 07:00 UTC, or by hand from the Actions tab.
+
+Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as well as AI assistants), the design system is in [DESIGN.md](DESIGN.md), and lasting decisions are in [docs/adr/](docs/adr/).
+
+```
+app/                       the app (Next.js)
+  prisma/                  schema, migrations, seed and demo data
+  src/app/(dashboard)/     one folder per module page
+  src/app/api/             API routes, one folder per module; cron/daily
+  src/lib/                 auth, storage (Google Drive), uploads, encryption, module logic and checks
+  src/components/          the interface, by module
+  src/theme/               the 30 colour palettes
+  scripts/                 checks, the UI audit and the backup uploader
+  vercel.json              region and the daily cron
+docs/
+  deploy.md                Vercel, Neon, Google Drive, secrets, backups
+  adr/                     architecture decisions
+  screenshots/             the images in this README
+.github/workflows/         CI and the weekly backup
+docker-compose.yml         local development: Postgres and the app
+```
+
+## Licence
+
+This is a private project. There is no open-source licence, so all rights are reserved: the code is mine, and nobody else may copy, change or share it without asking.
+
+**If I ever make the repository public,** the plan is to add the [MIT licence](https://choosealicense.com/licenses/mit/): short, permissive, and compatible with everything the app uses. Before that, the seed data needs going through, since it holds personal details.
+
+It's built on open-source work, used under their own licences: [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Prisma](https://github.com/prisma/prisma), [NextAuth](https://github.com/nextauthjs/next-auth), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Framer Motion](https://github.com/motiondivision/motion), [Leaflet](https://github.com/Leaflet/Leaflet), [Tesseract.js](https://github.com/naptha/tesseract.js), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono), [fflate](https://github.com/101arrowz/fflate), [sharp](https://github.com/lovell/sharp), [lucide](https://github.com/lucide-icons/lucide) and [world-countries](https://github.com/mledoze/countries) (ODbL). **Settings → Credits** in the app lists every library and reference repo with what it's used for, and [docs/icon-sources.md](docs/icon-sources.md) covers the icon sets.

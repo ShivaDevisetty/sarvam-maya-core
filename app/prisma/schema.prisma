@@ -8,9 +8,12 @@ generator client {
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
+// DATABASE_URL is Neon's pooled connection (the app); DIRECT_URL is the direct one (migrations). Locally both are
+// the same Postgres.
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // =========================================================
@@ -86,8 +89,6 @@ model User {
   notificationPrefs NotificationPreference[]
   activityLogs      ActivityLog[]
   auditLogs         AuditLog[]               @relation("AuditActor")
-  vaultViewSecret   VaultViewSecret?         @relation("VaultViewSecret")
-  vaultActivity     VaultActivity[]          @relation("VaultActivity")
 
   fitnessEntries     FitnessEntry[]
   calendarEvents     CalendarEvent[]
@@ -178,22 +179,16 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-// Heavy work (backups, restores, scans, exports) runs as a background job; the page polls its progress.
-model Job {
-  id         String    @id @default(cuid())
-  type       String // "backup" | "restore" | "scan.duplicates" | "scan.large" | "export" | "thumbnails" | "trash.empty"
-  status     String    @default("queued") // queued | running | done | failed | paused
-  progress   Int       @default(0) // 0-100
-  message    String?
-  params     Json?
-  result     Json?
-  startedBy  String? // user id, null = scheduled
-  createdAt  DateTime  @default(now())
-  startedAt  DateTime?
-  finishedAt DateTime?
+// Failed sign-ins, for the login rate limit in lib/auth.ts (the daily cron removes rows older than a day).
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String // lower-cased, as typed
+  ip        String?
+  createdAt DateTime @default(now())
 
-  @@index([type, createdAt])
-  @@map("jobs")
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@map("login_attempts")
 }
 
 model ActivityLog {
@@ -556,8 +551,8 @@ model FileRecord {
   user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   fileName         String
   category         FileCategory
-  provider         StorageProvider @default(LOCAL)
-  providerPath     String // local path, or remote file id/path
+  provider         StorageProvider @default(LOCAL) // LOCAL (dev: STORAGE_LOCAL_PATH) or GOOGLE_DRIVE
+  providerPath     String // LOCAL: path under the storage folder; GOOGLE_DRIVE: the Drive file id
   sizeBytes        Int
   mimeType         String
   hidden           Boolean         @default(false) // Files > View > Show > Hidden items
@@ -566,16 +561,24 @@ model FileRecord {
   identityRecord   IdentityRecord? @relation(fields: [identityRecordId], references: [id], onDelete: SetNull) // deleting the record keeps the file
   deletedAt        DateTime? // in the Trash (Settings > Data & Storage > Cleanup); emptied after trashDays
   sha256           String? // filled by the duplicate finder
-  thumbPath        String? // small JPEG for the Photos grid, under the thumbnail cache
-  backendId        String? // null = the default local storage folder
-  backend          StorageBackend? @relation(fields: [backendId], references: [id], onDelete: Restrict)
   createdAt        DateTime        @default(now())
 
+  thumb               FileThumb?
   expenseAccountLogos ExpenseAccount[]
   healthDocument      HealthDocument? // set when the file is a Fitness report or diet plan
   financialDocument   FinancialDocument? // set when the file is a Net Worth statement or document
 
   @@map("files")
+}
+
+// The small JPEG for the Photos grid (~30 KB), made the first time it is asked for. In the database because the
+// host has no lasting disk; a separate table so file lists never load the bytes.
+model FileThumb {
+  fileId String     @id
+  file   FileRecord @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  jpeg   Bytes
+
+  @@map("file_thumbs")
 }
 
 // =========================================================
@@ -1091,7 +1094,7 @@ model Trip {
   @@map("trips")
 }
 
-// Last exchange rates from Frankfurter (ECB), kept so net worth still converts when the Pi starts up offline.
+// Last exchange rates from Frankfurter (ECB), kept so net worth still converts when Frankfurter is unreachable.
 model FxRate {
   base      String   @id // "USD"
   rates     Json // { "INR": 95.83, "EUR": 0.86, ... } per 1 unit of base
@@ -1101,124 +1104,22 @@ model FxRate {
   @@map("fx_rates")
 }
 
-// Note: Vault itself is NOT modeled here - Vaultwarden (its own service +
-// database) owns password data entirely. Nothing password-related touches
-// this schema or this Postgres database.
-
-// =========================================================
-// Password Vault (Vaultwarden is the password store; these tables hold only what Vaultwarden has no place for).
-// Never store passwords, password history or attachment contents here. Items are referenced by Vaultwarden id.
-// =========================================================
-
-// The per-admin "view password" (Argon2id hash) asked before any Show / Copy / Change / file open, plus the
-// failed-attempt counters for it and for the Vaultwarden master password (5 tries, then 5 minutes blocked).
-model VaultViewSecret {
-  userId               String    @id
-  user                 User      @relation("VaultViewSecret", fields: [userId], references: [id], onDelete: Cascade)
-  viewPwHash           String?
-  failedAttempts       Int       @default(0)
-  lockedUntil          DateTime?
-  masterFailedAttempts Int       @default(0)
-  masterLockedUntil    DateTime?
-  updatedAt            DateTime  @updatedAt
-
-  @@map("vault_view_secrets")
-}
-
-// Every vault action with its reason (Vaultwarden's own log only says an item was opened).
-model VaultActivity {
-  id        String   @id @default(cuid())
-  itemId    String? // Vaultwarden item id; null for vault-wide actions (unlock, lock, sync, failed attempts)
-  userId    String
-  user      User     @relation("VaultActivity", fields: [userId], references: [id], onDelete: Cascade)
-  action    String // unlock | lock | sync | show | copy | change | create | edit | open-file | show-version | copy-version | failed-view-password | failed-master-password
-  reason    String?
-  note      String?
-  createdAt DateTime @default(now())
-
-  @@index([itemId, createdAt])
-  @@index([createdAt])
-  @@map("vault_activity")
-}
-
-// What Vaultwarden doesn't record: who changed an item's password, and when.
-model VaultMeta {
-  itemId        String    @id
-  lastChangedBy String?
-  lastChangedAt DateTime?
-
-  @@map("vault_meta")
-}
-
-// Locked shortcuts in Files > Documents > Vault for backup-code attachments.
-model VaultFile {
-  shortcutFileId String @id // FileRecord id of the shortcut
-  itemId         String
-  attachmentId   String
-
-  @@index([itemId])
-  @@map("vault_files")
-}
+// Note: the password vault is NOT modeled here. Passwords live in Bitwarden (bitwarden.com); the Vault page only
+// links to it. Nothing password-related touches this schema or this database (ADR 0005).
 
 // =========================================================
 // Data & Storage (DATA_STORAGE.md)
 // =========================================================
 
-// Where files can live: a folder on one of the Pi's drives, or a free cloud remote through rclone (Google Drive,
-// Mega, or any rclone remote). Remote credentials are encrypted with FIELD_ENCRYPTION_KEY and never sent back.
-model StorageBackend {
-  id         String       @id @default(cuid())
-  name       String
-  kind       String // local | gdrive | mega | rclone
-  drive      String? // local: boot | a | b
-  configEnc  String? // remote: credentials (AES-256-GCM)
-  status     String       @default("untested") // untested | ok | error
-  statusNote String?
-  testedAt   DateTime?
-  createdBy  String?
-  createdAt  DateTime     @default(now())
-  files      FileRecord[]
-
-  @@map("storage_backends")
-}
-
-// One row (id 1): uploads, default backends, backup schedule, trash.
+// One row (id 1): uploads, trash, and the Google Drive connection.
 model StorageSettings {
-  id                   Int      @id @default(1)
-  maxUploadMb          Int      @default(100)
-  allowedTypes         String   @default("") // comma-separated extensions; empty = any type
-  compressImages       Boolean  @default(false) // false = keep the original photo
-  thumbnails           Boolean  @default(true)
-  defaultBackends      Json     @default("{}") // { PHOTO: backendId, VIDEO: ..., DOCUMENT: ..., ZIP: ... }
-  backupSchedule       String   @default("daily") // off | daily | weekly
-  backupTime           String   @default("03:00") // HH:MM, server time zone (DASHBOARD_TZ)
-  backupWeekday        Int      @default(0) // 0 = Sunday, for weekly
-  backupRetention      Int      @default(7) // keep the last N backups
-  cloudBackendId       String? // encrypted copy of the database, Vault and Notes to this remote
-  trashDays            Int      @default(30)
-  vaultExportEmail     String? // monthly Vault export: email it here (SMTP_* in .env)
-  vaultExportBackendId String? // ...and/or upload it to this backend
-  updatedAt            DateTime @updatedAt
+  id             Int      @id @default(1)
+  maxUploadMb    Int      @default(100)
+  allowedTypes   String   @default("") // comma-separated extensions; empty = any type
+  thumbnails     Boolean  @default(true)
+  trashDays      Int      @default(30)
+  driveConfigEnc String? // Google Drive: refresh token, account and folder ids (AES-256-GCM, FIELD_ENCRYPTION_KEY)
+  updatedAt      DateTime @updatedAt
 
   @@map("storage_settings")
-}
-
-// Each backup: restic snapshots on the drive opposite the data (A -> B, B -> A, boot -> B).
-model BackupRun {
-  id         String    @id @default(cuid())
-  trigger    String // scheduled | manual | pre-restore
-  startedBy  String? // user id; null = scheduled
-  status     String    @default("running") // running | done | failed | paused
-  startedAt  DateTime  @default(now())
-  finishedAt DateTime?
-  sizeBytes  BigInt? // new data written
-  totalBytes BigInt? // size of everything backed up
-  snapshots  Json? // [{ target: "b", snapshotId, parts: ["database", "vault", "files"] }]
-  cloud      String? // null (off) | "done" | "failed: ..."
-  error      String?
-  pruned     Boolean   @default(false) // dropped by retention; can't be restored
-  jobId      String?
-
-  @@index([startedAt])
-  @@map("backup_runs")
 }

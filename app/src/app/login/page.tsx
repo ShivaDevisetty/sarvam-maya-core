@@ -24,7 +24,8 @@ export default function LoginPage() {
     setLoading(false);
 
     if (res?.error) {
-      setError("Invalid email or password");
+      // The rate limit's own message (lib/auth.ts); anything else stays generic.
+      setError(res.error.startsWith("Too many") ? res.error : "Invalid email or password");
       return;
     }
     router.push("/fitness");
@@ -78,7 +79,7 @@ export default function LoginPage() {
         </form>
 
         <span className="mt-4 block text-center text-[9px] text-gray-400">
-          Personal Dashboard - self-hosted
+          Personal Dashboard - sarvam-maya-core
         </span>
       </div>
     </div>

@@ -16,7 +16,7 @@ Produce a short plan for the requested change and pressure-test it before any co
    - Files to add/change (pages under `app/src/app/(dashboard)/<module>/`, APIs under `app/src/app/api/<module>/`).
    - Data flow: client → API route → Prisma → response. Note any schema change and its migration.
    - Auth/permissions: which module key for `canAccessModule`, read vs write, ownership scoping by user ID.
-   - Pi impact: memory/CPU cost on a Raspberry Pi 5 (8GB), any new service or dependency (avoid; must be free and self-hostable).
+   - Hosting impact: does it fit Vercel Hobby (4.5 MB request/response body, 300 s per function, no disk, daily cron) and the Neon free tier; any new service or dependency (avoid; must be free).
 5. **Edge cases and failure modes:** empty state, validation errors, unauthorized user, another account's data, concurrent edits, SSR/hydration determinism.
 6. **Verification plan:** the exact commands and manual route checks that prove it works (`npx prisma validate`, `npm run build`, which pages/routes to load, which role to log in as).
 7. **Open questions / risks**, most important first.

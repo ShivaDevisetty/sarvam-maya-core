@@ -1,6 +1,7 @@
 "use client";
 
 import { recordsHref } from "@/lib/moduleFolders";
+import { uploadFiles } from "@/lib/uploadClient";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Droplet, FileText, FolderOpen, NotebookPen, Paperclip, Salad, Scale, ScanLine, TriangleAlert } from "lucide-react";
@@ -68,7 +69,18 @@ export default function FitnessPage() {
     if (!r.ok) return r.error;
     setDialog(null); setToast(row ? "Weigh-in updated." : `${kg(payload.weightKg)} kg logged.`); load(); return null;
   }
-  async function uploadReport(form: FormData) {
+  // A report's file goes into Files › Fitness first; the document then links it by id.
+  async function withUploadedFile(form: FormData): Promise<FormData | string> {
+    const file = form.get("file");
+    if (!(file instanceof File)) return "Choose a file";
+    const up = await uploadFiles([file], { folder: FITNESS_FOLDER, shelf: "DOCUMENT" });
+    if (!up.ok) return up.error;
+    form.delete("file"); form.set("fileId", up.files[0].id);
+    return form;
+  }
+  async function uploadReport(raw: FormData) {
+    const form = await withUploadedFile(raw);
+    if (typeof form === "string") return form;
     const r = await send("/api/fitness/documents", "POST", form);
     if (!r.ok) return r.error;
     setDialog(null); setToast(`${r.json.title} uploaded.`); load(); return null;
@@ -80,7 +92,9 @@ export default function FitnessPage() {
     if (file) {
       const form = new FormData();
       form.append("file", file); form.append("docType", "diet_plan"); form.append("title", file.name); form.append("docDate", payload.startDate); form.append("ownerRef", `diet:${r.json.id}`);
-      const up = await send("/api/fitness/documents", "POST", form);
+      const withFile = await withUploadedFile(form);
+      if (typeof withFile === "string") { load(); return `The diet is saved, but the file wasn't: ${withFile}`; }
+      const up = await send("/api/fitness/documents", "POST", withFile);
       if (!up.ok) { load(); return `The diet is saved, but the file wasn't: ${up.error}`; }
     }
     setDialog(null); setToast(phase ? "Diet updated." : `${payload.kcalPerDay.toLocaleString()} kcal/day diet started.`); load(); return null;

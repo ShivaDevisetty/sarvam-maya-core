@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Trash2, Upload } from "lucide-react";
 import { DOC_TYPES, type DocumentDto, type Option } from "@/lib/bankingSections";
+import { MODULE_FOLDERS } from "@/lib/moduleFolders";
+import { uploadFiles } from "@/lib/uploadClient";
 
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
 const size = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 // Upload and list documents. With ownerRef it shows one record's documents; without it (Documents tab) it shows all
-// and offers a "belongs to" picker built from linkOptions. api/docTypes default to Banking's; Fitness passes its own.
-export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions, api = "/api/banking/documents", docTypes = DOC_TYPES }: { ownerRef?: string; defaultDocType: string; linkOptions?: Option[]; api?: string; docTypes?: Option[] }) {
+// and offers a "belongs to" picker built from linkOptions. api/docTypes/folder default to Banking's; Fitness passes its own.
+export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions, api = "/api/banking/documents", docTypes = DOC_TYPES, folder = MODULE_FOLDERS.banking }: { ownerRef?: string; defaultDocType: string; linkOptions?: Option[]; api?: string; docTypes?: Option[]; folder?: string }) {
   const typeLabel = (value: string) => docTypes.find((type) => type.value === value)?.label ?? value;
   const [docs, setDocs] = useState<DocumentDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,8 +38,11 @@ export function DocumentsPanel({ ownerRef, defaultDocType, linkOptions, api = "/
     if (!file) { setError("Choose a file"); return; }
     setUploading(true);
     setError("");
+    // The file goes into Files (this module's folder) first; the document then links it.
+    const up = await uploadFiles([file], { folder, shelf: "DOCUMENT" });
+    if (!up.ok) { setUploading(false); setError(up.error); return; }
     const form = new FormData();
-    form.set("file", file);
+    form.set("fileId", up.files[0].id);
     form.set("docType", docType);
     form.set("title", title);
     form.set("docDate", docDate);

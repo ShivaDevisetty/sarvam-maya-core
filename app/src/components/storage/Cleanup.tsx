@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, Card, danger, formatBytes, input, JobLine, secondary, useJob, when, type Job } from "./ui";
+import { api, Card, danger, formatBytes, input, secondary, when } from "./ui";
 
 type Trashed = { id: string; fileName: string; folder: string | null; sizeBytes: number; deletedAt: string; purgeAt: string };
 type Found = { id: string; fileName: string; folder: string | null; sizeBytes?: number; createdAt: string };
@@ -12,17 +12,20 @@ export function Cleanup() {
   const [large, setLarge] = useState<Found[] | null>(null);
   const [groups, setGroups] = useState<{ groups: Group[]; wasted: number } | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [jobId, setJobId] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
   const loadTrash = useCallback(() => api<{ trashDays: number; files: Trashed[] }>("/trash").then(setTrash), []);
   useEffect(() => { loadTrash(); }, [loadTrash]);
-  const job = useJob(jobId, (j: Job) => {
-    if (j.status !== "done" || !j.result) return;
-    const r = j.result as { groups: Group[]; wasted: number };
-    setGroups(r);
-    setPicked(new Set(r.groups.flatMap((g) => g.files.slice(1).map((f) => f.id)))); // keep the oldest of each group
-  });
+  const findDuplicates = async () => {
+    setLarge(null); setGroups(null); setScanning(true);
+    try {
+      const r = await api<{ groups: Group[]; wasted: number }>("/cleanup", { body: { action: "duplicates" } });
+      setGroups(r);
+      setPicked(new Set(r.groups.flatMap((g) => g.files.slice(1).map((f) => f.id)))); // keep the oldest of each group
+      return "Duplicate check finished";
+    } finally { setScanning(false); }
+  };
 
   const run = async (fn: () => Promise<string>) => {
     setMessage(null);
@@ -45,11 +48,10 @@ export function Cleanup() {
       {message && <p role="status" className={`mb-4 rounded-card px-3 py-2 text-sm ${message.ok ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>{message.text}</p>}
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={secondary} onClick={() => window.confirm("Clear the cache and thumbnails? Thumbnails are made again when photos are viewed.") && run(async () => `Cleared ${(await api<{ thumbs: number }>("/cleanup", { body: { action: "cache" } })).thumbs} thumbnails and the backup cache`)}>Clear cache and thumbnails</button>
+        <button type="button" className={secondary} onClick={() => window.confirm("Clear the thumbnails? They are made again when photos are viewed.") && run(async () => `Cleared ${(await api<{ thumbs: number }>("/cleanup", { body: { action: "cache" } })).thumbs} thumbnails`)}>Clear thumbnails</button>
         <button type="button" className={secondary} onClick={() => run(async () => { setGroups(null); setLarge((await api<{ files: Found[] }>("/cleanup")).files); return "Largest files listed below"; })}>Find large files</button>
-        <button type="button" className={secondary} disabled={job?.status === "running" || job?.status === "queued"} onClick={() => run(async () => { setLarge(null); setGroups(null); setJobId((await api<{ jobId: string }>("/cleanup", { body: { action: "duplicates" } })).jobId); return "Looking for duplicates…"; })}>Find duplicates</button>
+        <button type="button" className={secondary} disabled={scanning} onClick={() => run(findDuplicates)}>{scanning ? "Looking for duplicates…" : "Find duplicates"}</button>
       </div>
-      <JobLine job={job} />
 
       {large && (
         <Results title="Largest files" empty="No files yet." picked={picked} onTrash={() => trashAction("trash", pickedList, `Move ${pickedList.length} file(s) to the Trash?`)}>

@@ -30,7 +30,7 @@ export function total(parts: { amount: number; currency: string }[], to: string,
   return sum;
 }
 
-// "$1 = ₹95.83 · 30 Sep" (and "last known rate" when the Pi couldn't refresh it)
+// "$1 = ₹95.83 · 30 Sep" (and "last known rate" when it couldn't be refreshed)
 export function rateNote(fx: FxRates) {
   const inr = fx.rates.INR;
   const date = new Date(`${fx.asOf}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });

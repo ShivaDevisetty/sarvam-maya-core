@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     prisma.auditLog.findMany({ distinct: ["action"], select: { action: true }, orderBy: { action: "asc" } }),
   ]);
   return json({
-    entries: entries.map((e) => ({ id: e.id, at: e.createdAt, who: e.actor?.name ?? "Scheduled", area: e.area, action: e.action, target: e.target, details: e.details })),
+    entries: entries.map((e) => ({ id: e.id, at: e.createdAt, who: e.actor?.name ?? "Daily cron", area: e.area, action: e.action, target: e.target, details: e.details })),
     admins, actions: actions.map((a) => a.action),
   });
 }

@@ -188,7 +188,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
           </div>
           {!isCollapsed && (
             <span className="text-[10px] font-mono tracking-wider text-sb-dim uppercase font-semibold">
-              Pi 5 · Sequoia
+              Sarvam · Sequoia
             </span>
           )}
           {isDrawer && (
@@ -224,7 +224,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
           {!isCollapsed && (
             <div className="min-w-0 flex-1 truncate">
               <p className="truncate text-xs font-semibold tracking-tight text-sb">Personal Dashboard</p>
-              <p className="truncate text-[10px] text-sb-muted">Raspberry Pi 5 Hub</p>
+              <p className="truncate text-[10px] text-sb-muted">Sarvam Maya Core</p>
             </div>
           )}
         </div>

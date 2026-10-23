@@ -31,7 +31,7 @@ Review the page or component the user names (or the UI files in `git diff` if no
 - Intensity fits `MOTION_INTENSITY`.
 
 **Performance (viewing device)**
-- Blur and animation run on the viewer's phone or laptop, not the Pi server. No many stacked `backdrop-filter` layers on one screen, huge box-shadows on long lists, or heavy animation on scroll.
+- Blur and animation run on the viewer's phone or laptop, not the server. No many stacked `backdrop-filter` layers on one screen, huge box-shadows on long lists, or heavy animation on scroll.
 
 **Accessibility**
 - Interactive elements are real buttons or links, keyboard reachable, with visible focus and accessible names for icon-only controls.
