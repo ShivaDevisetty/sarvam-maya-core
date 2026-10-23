@@ -11,5 +11,5 @@ The rules that matter most:
 * Every API route calls `getServerSession(authOptions)` and `isAdmin(role)`, and scopes data with `dataOwnerOf(...)`.
 * UI colours come only from the palette tokens (`accent`, `on-accent`, `surface`, `fg`, `muted`, `line`, `sb-*`). No purple/indigo colour literals; run `npm run check:colors` and `npm run check:palettes` from `app/`.
 * Verify with `npx tsc --noEmit` and `npm run build` in `app/`, then `docker restart dashboard-app`.
-* Commit or push only when the user asks. Never commit `.env`, the SSH keys `exit`/`exit.pub`, `node_modules`, `.next` or `storage/`. Push over HTTPS: `git push https://github.com/ShivaDevisetty/pi-dashboard.git Raspberrypi-UI`.
+* Commit or push only when the user asks. Never commit `.env`, the SSH keys `exit`/`exit.pub`, `node_modules`, `.next` or `storage/`. Push over HTTPS: `git push https://github.com/ShivaDevisetty/sarvam-maya-core.git Raspberrypi-UI`.
 * Ask before destructive actions (`prisma migrate reset`, `DROP`/`TRUNCATE`, `docker compose down -v`, force-push). Vault data never goes into Prisma (only reasons, activity, check-outs and the view-password hash; see VAULT.md).

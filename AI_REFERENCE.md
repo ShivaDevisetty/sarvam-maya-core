@@ -226,7 +226,7 @@ git add "app/src/app/(dashboard)/deadlines/page.tsx"
 git commit -m "Your concise commit summary"
 
 # Push over HTTPS (the SSH 'origin' remote fails on this laptop)
-GIT_TERMINAL_PROMPT=0 git push https://github.com/ShivaDevisetty/pi-dashboard.git Raspberrypi-UI
+GIT_TERMINAL_PROMPT=0 git push https://github.com/ShivaDevisetty/sarvam-maya-core.git Raspberrypi-UI
 ```
 
 Commit and push only when the user asks. Never commit `.env`, the SSH keys `exit`/`exit.pub`, `node_modules`, `.next` or `storage/`. The repo stores LF line endings (`.gitattributes`); "CRLF will be replaced by LF" warnings on Windows are harmless.

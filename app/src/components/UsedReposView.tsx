@@ -40,7 +40,7 @@ const STATUS: Record<Status, { label: string; icon: IconName }> = {
 };
 
 type Filter = "all" | Status;
-const PROJECT = { owner: "ShivaDevisetty", name: "pi-dashboard", url: "https://github.com/ShivaDevisetty/pi-dashboard" };
+const PROJECT = { owner: "ShivaDevisetty", name: "sarvam-maya-core", url: "https://github.com/ShivaDevisetty/sarvam-maya-core" };
 
 // "https://github.com/owner/repo" -> "owner/repo"; tools without a repo say where they come from.
 const slug = (repo: Repo) => repo.url?.replace("https://github.com/", "") ?? "Claude Code plugin / local install";
