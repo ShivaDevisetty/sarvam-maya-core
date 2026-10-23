@@ -87,7 +87,7 @@ What this does not fix: the default `changeme-*` passwords and the missing login
 - **No Windows-only files** are tracked, and nothing in the compose file or Dockerfile pins an architecture or uses a Windows path. The laptop's `node_modules` holds Windows binaries and never moves (it is gitignored).
 - **Fresh database path (verified 2026-09-18, after two fixes).** An empty database now builds from the committed migrations with `prisma migrate deploy`, and the result has exactly the same schema as the laptop's (`prisma migrate diff`: no difference). `prisma db seed` then creates the two admin accounts (Administrator and Admin_Backup), and is safe to run again. Two bugs were fixed to get here: the `add_tasks` migration was dated before the `init` baseline it alters, so it ran too early on an empty database (renamed to `20260918000100_add_tasks`; the laptop database's history row was renamed to match), and the seed command crashed under ts-node with `Unknown file extension .ts` (fixed in `app/package.json` by forcing CommonJS).
 - **Production build (verified 2026-09-18).** `next build` succeeds (26 s in the container) and all module pages are server-rendered on demand. The Pi's production Dockerfile still has to be written.
-- **CI.** `.github/workflows/ci.yml` runs these same steps on every push to `main` or `Raspberrypi-UI` and on pull requests: type-check, Prisma validate, no tracked secrets, compose config, fresh migrate and seed, production build, a smoke test of every page and API as both admin accounts, and an ARM64 check of every image.
+- **CI.** `.github/workflows/ci.yml` runs these same steps on every push to `main` or `feat/sarvam-maya-core` and on pull requests: type-check, Prisma validate, no tracked secrets, compose config, fresh migrate and seed, production build, a smoke test of every page and API as both admin accounts, and an ARM64 check of every image.
 - **Not verifiable without the Pi:** the first `prisma generate` and `next build` on the Pi itself, real memory in production mode, and real speed. Treat the first boot as the final test.
 
 ## 5a. Run in production mode
@@ -103,7 +103,7 @@ each world 1–4 kB (about 41 kB for all 17, loaded one at a time on demand). Fo
 ## 6. Day-of-migration order
 
 1. Commit and push all work. Re-check this file against `docker-compose.yml` and `.env.example`.
-   The first version is tag `v1.0.0` on branch `Raspberrypi-UI`; clone that (`git clone --branch Raspberrypi-UI ...`, or `git checkout v1.0.0`) so the Pi runs exactly what was tested.
+   The first version is tag `v1.0.0` (made on the branch then called `Raspberrypi-UI`, now `feat/sarvam-maya-core`); clone that (`git clone --branch feat/sarvam-maya-core ...`, or `git checkout v1.0.0`) so the Pi runs exactly what was tested.
 2. Prepare the Pi: OS, Docker, SSD, cooling.
 3. Clone, create a fresh `.env` with new secrets.
    Then set up Tailscale as described in section 4c, so the dashboard has its name before you test it.

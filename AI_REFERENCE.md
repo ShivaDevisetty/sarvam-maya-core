@@ -10,7 +10,7 @@
 * **Stack:** Next.js 15 (App Router) + TypeScript + Tailwind CSS + Framer Motion + Prisma 5 + PostgreSQL 16 + NextAuth v4 + Caddy 2 + Vaultwarden + ntfy.
 * **Target Hardware:** **Raspberry Pi 5 (8 GB RAM, ARM64, Debian Bookworm)**.
 * **Development Environment:** Windows 11 (amd64) with Docker Desktop.
-* **Primary Git Branch:** `Raspberrypi-UI`.
+* **Primary Git Branch:** `feat/sarvam-maya-core`.
 * **Application Directory:** `app/` (mounted into Docker container `dashboard-app` as `./app:/app`).
 
 ---
@@ -217,7 +217,7 @@ curl -s http://localhost:3000/api/system
 ### Git Workflow
 ```bash
 # Always work on the Pi branch
-git checkout Raspberrypi-UI
+git checkout feat/sarvam-maya-core
 
 # Stage changes carefully (quote paths with parentheses)
 git add "app/src/app/(dashboard)/deadlines/page.tsx"
@@ -226,7 +226,7 @@ git add "app/src/app/(dashboard)/deadlines/page.tsx"
 git commit -m "Your concise commit summary"
 
 # Push over HTTPS (the SSH 'origin' remote fails on this laptop)
-GIT_TERMINAL_PROMPT=0 git push https://github.com/ShivaDevisetty/sarvam-maya-core.git Raspberrypi-UI
+GIT_TERMINAL_PROMPT=0 git push https://github.com/ShivaDevisetty/sarvam-maya-core.git feat/sarvam-maya-core
 ```
 
 Commit and push only when the user asks. Never commit `.env`, the SSH keys `exit`/`exit.pub`, `node_modules`, `.next` or `storage/`. The repo stores LF line endings (`.gitattributes`); "CRLF will be replaced by LF" warnings on Windows are harmless.

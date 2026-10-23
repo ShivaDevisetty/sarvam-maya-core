@@ -1,6 +1,6 @@
 # CI for the personal dashboard. One file, two jobs, official GitHub actions only.
 #
-# When it runs: on a push to main or Raspberrypi-UI, on a pull request, or by hand
+# When it runs: on a push to main or feat/sarvam-maya-core, on a pull request, or by hand
 # (Actions tab > CI > Run workflow). Docs-only changes are skipped. It never runs on
 # local commits, only after a push. Private repos use the free monthly minutes; a normal
 # run is a few minutes.
@@ -21,7 +21,7 @@ name: CI
 
 on:
   push:
-    branches: [main, Raspberrypi-UI]
+    branches: [main, feat/sarvam-maya-core]
     paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
   pull_request:
     paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
