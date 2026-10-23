@@ -6,7 +6,7 @@ import { geocode } from "@/lib/geocode";
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES, cleanLink, MAX_LINKS, STATUSES, type TripStatus } from "@/lib/trips";
 
-async function getTripUser(needsWrite = false) {
+async function getTripUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
 
@@ -87,7 +87,7 @@ export async function GET() {
 
 // POST /api/trips - add a place. A map click sends lat/lng (and the looked-up country), so there is no second lookup.
 export async function POST(req: NextRequest) {
-  const auth = await getTripUser(true);
+  const auth = await getTripUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
 // PATCH /api/trips - update by id; send only what changed. The place is looked up again only when its text
 // changed, or the pin is missing and { retryLocation: true } is sent.
 export async function PATCH(req: NextRequest) {
-  const auth = await getTripUser(true);
+  const auth = await getTripUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -140,7 +140,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE /api/trips?id=...
 export async function DELETE(req: NextRequest) {
-  const auth = await getTripUser(true);
+  const auth = await getTripUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

@@ -6,7 +6,7 @@ import { bad, getBankingUser, getSection, SECTION_INCLUDE, toDto } from "@/lib/b
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ section: string; id: string; pid: string }> }) {
   const { section, id, pid } = await params;
   if (section !== "cashflow") return bad("Not found", 404);
-  const auth = await getBankingUser(true);
+  const auth = await getBankingUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

@@ -10,7 +10,6 @@ import {
   GitFork,
   HardDrive,
   KeyRound,
-  Laptop,
   LockKeyhole,
   LogOut,
   Palette,
@@ -238,7 +237,6 @@ export default function SettingsPage() {
           <QuickControlCenter
             isOpen={showControlCenter}
             onClose={() => setShowControlCenter(false)}
-            currentTheme={data.profile.theme}
             paletteId={data.profile.palette}
             onSelectSection={(sec) => {
               if (sections.some((s) => s.id === sec)) {

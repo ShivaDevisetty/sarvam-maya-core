@@ -30,7 +30,6 @@ export function TripleWalletShowcase({
   const [creditCards, setCreditCards] = useState<Row[]>(initialCreditCards || []);
   const [debitCards, setDebitCards] = useState<Row[]>(initialDebitCards || []);
   const [otherCards, setOtherCards] = useState<Row[]>(initialOtherCards || []);
-  const [loading, setLoading] = useState(false);
 
   // If data was not passed in via props, fetch from the banking APIs
   useEffect(() => {
@@ -50,7 +49,6 @@ export function TripleWalletShowcase({
         }
       };
 
-      setLoading(true);
       Promise.all([
         initialCreditCards ? Promise.resolve(initialCreditCards) : get("/api/banking/cards"),
         initialDebitCards ? Promise.resolve(initialDebitCards) : get("/api/banking/accounts"),
@@ -96,7 +94,6 @@ export function TripleWalletShowcase({
           }));
           setOtherCards([...mappedInvestments, ...mappedCash, ...mappedLoans]);
         }
-        setLoading(false);
       });
 
       return () => {

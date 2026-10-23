@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 const repeatRules = ["none", "daily", "weekly", "monthly", "yearly"] as const;
 const colors = ["lavender", "mint", "peach", "periwinkle"] as const;
 
-async function getUser(needsWrite = false) {
+async function getUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
   const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = await getUser(true);
+  const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json();
   const title = typeof body.title === "string" ? body.title.trim() : "";

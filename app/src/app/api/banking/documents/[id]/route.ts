@@ -22,7 +22,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
 // DELETE /api/banking/documents/<id> - the file moves to Files › Trash; restoring it there brings the document back
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  const auth = await getBankingUser(true);
+  const auth = await getBankingUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const id = (await params).id;

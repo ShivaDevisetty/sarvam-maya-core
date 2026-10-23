@@ -24,7 +24,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 export async function POST(req: NextRequest, { params }: Ctx) {
   const cfg = getFitnessSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const cfg = getFitnessSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -68,7 +68,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   const cfg = getFitnessSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

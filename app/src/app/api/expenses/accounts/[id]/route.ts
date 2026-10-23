@@ -12,7 +12,7 @@ async function withLogo(row: any) {
 
 // PATCH /api/expenses/accounts/<id>
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const { id } = await params;
@@ -51,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 // DELETE /api/expenses/accounts/<id> - 409 if any transaction still references it, from either side
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const { id } = await params;

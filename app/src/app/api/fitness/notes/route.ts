@@ -17,7 +17,7 @@ export async function GET() {
 
 // POST /api/fitness/notes { date, text }
 export async function POST(req: NextRequest) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const body = await req.json().catch(() => null);
   const text = cleanText(body?.text);
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
 // PATCH /api/fitness/notes { id, date?, text? }
 export async function PATCH(req: NextRequest) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const body = await req.json().catch(() => null);
   if (!body || typeof body.id !== "string") return bad("id is required");
@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE /api/fitness/notes?id=...
 export async function DELETE(req: NextRequest) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return bad("id is required");

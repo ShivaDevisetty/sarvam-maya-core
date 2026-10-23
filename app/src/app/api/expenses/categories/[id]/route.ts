@@ -7,7 +7,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 // PATCH /api/expenses/categories/<id>
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const { id } = await params;
@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 // DELETE /api/expenses/categories/<id> - orphans (not deletes) affected transactions, drops its budgets
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const { id } = await params;

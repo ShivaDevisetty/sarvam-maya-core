@@ -1,21 +1,19 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { Moon, Sun, Bell, BellOff, HardDrive, X, ShieldAlert, Sparkles, Activity, Lock } from "lucide-react";
+import { Moon, Sun, Bell, BellOff, HardDrive, X, Lock } from "lucide-react";
 import { signOut } from "next-auth/react";
-import { applyPalette, STORAGE_PALETTE, STORAGE_THEME } from "@/theme/applyPalette";
-import { findPalette, toThemePref, type Mode, type ThemePref } from "@/theme/palettes";
+import { applyPalette } from "@/theme/applyPalette";
+import { type ThemePref } from "@/theme/palettes";
 
 export function QuickControlCenter({
   isOpen,
   onClose,
-  currentTheme = "system",
   paletteId = "default",
   onSelectSection,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  currentTheme?: string;
   paletteId?: string;
   onSelectSection?: (sectionId: string) => void;
 }) {

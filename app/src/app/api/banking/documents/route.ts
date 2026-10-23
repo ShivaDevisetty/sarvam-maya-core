@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 // POST /api/banking/documents (multipart: fileId, docType, title, docDate?, ownerRef?, notes?). The file is uploaded
 // to Files › Documents › Net Worth first (lib/uploadClient.ts); this links it.
 export async function POST(req: NextRequest) {
-  const auth = await getBankingUser(true);
+  const auth = await getBankingUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

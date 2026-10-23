@@ -10,7 +10,7 @@ import { PALETTE_IDS, THEME_PREFS, isHexColor } from "@/theme/palettes";
 
 const notificationModules = ["DEADLINES", "BILLS", "FAMILY", "TRAVEL"] as const;
 
-async function getUser(needsWrite = false) {
+async function getUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
   const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
@@ -37,7 +37,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
-  const user = await getUser(true);
+  const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json().catch(() => null);

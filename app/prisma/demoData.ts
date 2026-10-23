@@ -49,8 +49,7 @@ async function remove(userId: string) {
   // Children and link-holders first.
   await prisma.balanceSnapshot.deleteMany({ where: { userId, OR: [{ id: DEMO }, { recordRef: { contains: ":demo_" } }] } });
   await prisma.transaction.updateMany({ where: { userId, accountRef: { contains: ":demo_" } }, data: { accountRef: null } });
-  await prisma.habitLog.deleteMany({ where: { userId, id: DEMO } });
-  for (const table of ["calendarEvent", "deadline", "task", "note", "fileRecord", "identityRecord", "habit", "workout", "bodyMeasurement", "dailyLog", "dexaScan", "fitnessGoal", "healthDocument",
+  for (const table of ["calendarEvent", "task", "note", "fileRecord", "identityRecord", "workout", "bodyMeasurement", "dailyLog", "dexaScan", "fitnessGoal", "healthDocument",
     "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "transaction", "cashflowEntry", "financialDocument", "trip", "contact"] as const) {
     await (prisma[table] as any).deleteMany({ where });
   }
@@ -62,7 +61,7 @@ async function remove(userId: string) {
 }
 
 async function add(userId: string) {
-  // ---- Home: Calendar, To-Do, Notes, Files, Identity, Dates & Deadlines ----
+  // ---- Home: Calendar, To-Do, Notes, Files, Identity ----
   await prisma.calendarEvent.createMany({ data: [
     { id: "demo_ev_1", userId, title: "Dentist check-up", startsAt: at(-2, 10), endsAt: at(-2, 11), location: "Smile Dental, Main St", color: "mint", icon: "activity", category: "Health", reminderEnabled: true },
     { id: "demo_ev_2", userId, title: "Team offsite planning", startsAt: at(-4, 14), endsAt: at(-4, 16), color: "periwinkle", icon: "briefcase", category: "Work", participants: ["Admin", "Priya", "Mark"] },
@@ -116,23 +115,7 @@ async function add(userId: string) {
   ].filter((r) => !have.has(r.identityType.toLowerCase()));
   await prisma.identityRecord.createMany({ data: identity.map((r, i) => ({ userId, sortOrder: 10 + i, ...r })) });
 
-  await prisma.deadline.createMany({ data: [
-    { id: "demo_dl_1", userId, title: "Car insurance renewal", dueDate: day(-6), category: "bill" },
-    { id: "demo_dl_2", userId, title: "Income tax filing", dueDate: day(-30), category: "document", notes: "Advance tax instalment too" },
-    { id: "demo_dl_3", userId, title: "Netflix annual plan", dueDate: day(-45), category: "subscription" },
-    { id: "demo_dl_4", userId, title: "Driver's licence renewal", dueDate: day(-60), category: "document" },
-    { id: "demo_dl_5", userId, title: "Electricity bill", dueDate: day(4), category: "bill", completed: true },
-  ] });
-
-  // ---- Health: Habits and Fitness ----
-  const habits = [["Drink 3 L water", 7, 0.85], ["Read 20 minutes", 5, 0.6], ["Meditate", 7, 0.5], ["No sugar", 6, 0.7], ["Walk 8k steps", 5, 0.75]] as const;
-  for (const [i, [name, targetPerWeek, rate]] of habits.entries()) {
-    await prisma.habit.create({ data: { id: `demo_habit_${i + 1}`, userId, name, targetPerWeek, createdAt: day(40) } });
-    // A fixed pattern (not random) so re-running gives the same week.
-    const logs = Array.from({ length: 21 }, (_, n) => n).filter((n) => ((n * 7 + i * 3) % 10) / 10 < rate);
-    await prisma.habitLog.createMany({ data: logs.map((n) => ({ id: `demo_hl_${i + 1}_${n}`, habitId: `demo_habit_${i + 1}`, userId, date: day(n) })) });
-  }
-
+  // ---- Health: Fitness ----
   const plan: [number, string, number, string, number | null][] = [
     [0, "push", 60, "hard", null], [1, "walk", 40, "easy", 3.6], [2, "pull", 65, "hard", null], [3, "legs", 70, "hard", null], [5, "cardio", 35, "moderate", 6.2],
     [6, "push", 55, "moderate", null], [7, "yoga", 30, "easy", null], [8, "pull", 60, "hard", null], [9, "legs", 75, "hard", null], [11, "hiit", 25, "hard", null],

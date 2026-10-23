@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/expenses/transactions
 export async function POST(req: NextRequest) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

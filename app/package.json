@@ -48,7 +48,6 @@
     "next-auth": "^4.24.7",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
-    "recharts": "^2.12.7",
     "tesseract.js": "^7.0.0",
     "world-countries": "^5.1.0",
     "zod": "^4.6.5"

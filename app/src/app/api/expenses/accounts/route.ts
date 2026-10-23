@@ -18,7 +18,7 @@ export async function GET() {
 
 // POST /api/expenses/accounts - icon/color auto-assigned from the name when not given
 export async function POST(req: NextRequest) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

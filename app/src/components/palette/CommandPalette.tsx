@@ -7,15 +7,11 @@ import {
   Activity,
   Calendar,
   CheckSquare,
-  Clock,
-  Compass,
   CreditCard,
   DollarSign,
   Download,
   FileText,
   Folder,
-  Heart,
-  HelpCircle,
   Key,
   LayoutDashboard,
   Moon,
@@ -24,9 +20,7 @@ import {
   Search,
   Settings,
   Shield,
-  Sun,
   Users,
-  X,
 } from "lucide-react";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { applyPalette } from "@/theme/applyPalette";

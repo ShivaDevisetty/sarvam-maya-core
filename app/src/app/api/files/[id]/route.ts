@@ -14,7 +14,7 @@ import { thumbFor } from "@/lib/storage/thumbs";
 export const runtime = "nodejs";
 
 
-async function getUser(needsWrite = false) {
+async function getUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
   const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
@@ -132,7 +132,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 // PATCH /api/files/<id> { hidden: boolean } hides or unhides a file (Files > View > Show > Hidden items).
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getUser(true);
+  const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json().catch(() => null);
   if (typeof body?.hidden !== "boolean") return NextResponse.json({ error: "hidden (true or false) is required" }, { status: 400 });
@@ -143,7 +143,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getUser(true);
+  const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;

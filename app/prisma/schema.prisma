@@ -77,7 +77,7 @@ model User {
   accentColor String? // optional #rrggbb override of the palette accent (main area); null = palette accent
   language    String  @default("en")
   iconTheme   String  @default("default") // default | 3d | rive; see components/icons/iconThemes.ts
-  preferences Json    @default("{}") // the one per-user UI store: { chartStyles: {banking, expenses}, dashboard: {...} }; see lib/preferences.ts
+  preferences Json    @default("{}") // the one per-user UI store: { dashboard: {...} }; see lib/preferences.ts
 
   // Security
   pinHash     String? // step-up re-auth PIN for Vault/Banking/Finance/Visa
@@ -90,13 +90,10 @@ model User {
   activityLogs      ActivityLog[]
   auditLogs         AuditLog[]               @relation("AuditActor")
 
-  fitnessEntries     FitnessEntry[]
   calendarEvents     CalendarEvent[]
-  deadlines          Deadline[]
   tasks              Task[]
   notes              Note[]
   files              FileRecord[]
-  visaRecords        VisaRecord[]
   transactions       Transaction[]
   bankAccounts       BankAccount[]
   creditCards        CreditCard[]
@@ -106,9 +103,6 @@ model User {
   financialDocuments FinancialDocument[]
   subscriptions      Subscription[]
   bills              Bill[]
-  habits             Habit[]
-  habitLogs          HabitLog[]
-  familyEvents       FamilyEvent[]
   trips              Trip[]
   identityRecords    IdentityRecord[]
   dexaScans          DexaScan[]
@@ -207,27 +201,6 @@ model ActivityLog {
 // =========================================================
 // Fitness
 // =========================================================
-
-// Legacy: the old combined weight/workout log. Its rows were copied into workouts, body_measurements and
-// daily_logs on 2026-09-29 and nothing reads it any more. Drop it once the new Fitness module is reviewed.
-model FitnessEntry {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date        DateTime
-  weightKg    Float?
-  bodyFatPct  Float?
-  sleepHours  Float?
-  workoutDone Boolean  @default(false)
-  workoutType String?
-  caloriesIn  Int?
-  proteinG    Int?
-  waterLiters Float?
-  notes       String?
-  createdAt   DateTime @default(now())
-
-  @@map("fitness_entries")
-}
 
 // ---- Fitness (Health > Fitness). Everything is entered by hand; field configs live in lib/fitnessSections.ts ----
 
@@ -470,20 +443,6 @@ model CalendarEvent {
   @@map("calendar_events")
 }
 
-model Deadline {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String
-  dueDate   DateTime
-  category  String? // bill, document, subscription, etc.
-  notes     String?
-  completed Boolean  @default(false)
-  createdAt DateTime @default(now())
-
-  @@map("deadlines")
-}
-
 // =========================================================
 // Microsoft To Do-style tasks
 // =========================================================
@@ -579,24 +538,6 @@ model FileThumb {
   jpeg   Bytes
 
   @@map("file_thumbs")
-}
-
-// =========================================================
-// Visa / Immigration Tracker
-// =========================================================
-
-model VisaRecord {
-  id             String   @id @default(cuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title          String // e.g. "H-1B", "I-983"
-  status         String
-  eventDate      DateTime
-  documentFileId String?
-  notes          String?
-  createdAt      DateTime @default(now())
-
-  @@map("visa_records")
 }
 
 // =========================================================
@@ -996,53 +937,6 @@ model Bill {
   @@map("bills")
 }
 
-// =========================================================
-// Habits
-// =========================================================
-
-model Habit {
-  id            String     @id @default(cuid())
-  userId        String
-  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String
-  targetPerWeek Int        @default(7)
-  position      Float? // manual order from drag-and-drop; null = oldest first
-  createdAt     DateTime   @default(now())
-  logs          HabitLog[]
-
-  @@map("habits")
-}
-
-model HabitLog {
-  id        String   @id @default(cuid())
-  habitId   String
-  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date      DateTime
-  completed Boolean  @default(true)
-
-  @@unique([habitId, date])
-  @@map("habit_logs")
-}
-
-// =========================================================
-// Family (shared reminders, birthdays, anniversaries)
-// =========================================================
-
-model FamilyEvent {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  personName String
-  eventType  String // "birthday" | "anniversary" | "other"
-  date       DateTime
-  notes      String?
-  shared     Boolean  @default(true) // Family defaults to shared
-
-  @@map("family_events")
-}
-
 // Family & Contacts > Contacts & Network. Field config lives in lib/contactSections.ts.
 model Contact {
   id            String    @id @default(cuid())
@@ -1108,7 +1002,7 @@ model FxRate {
 // links to it. Nothing password-related touches this schema or this database (ADR 0005).
 
 // =========================================================
-// Data & Storage (DATA_STORAGE.md)
+// Data & Storage (docs/data-storage.md)
 // =========================================================
 
 // One row (id 1): uploads, trash, and the Google Drive connection.

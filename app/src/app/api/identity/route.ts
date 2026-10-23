@@ -10,7 +10,7 @@ import { shelfOf } from "@/lib/fileKinds";
 const withProofs = { proofs: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true, category: true, sizeBytes: true, createdAt: true, hidden: true, folder: true }, orderBy: { createdAt: "desc" as const } } };
 const shapeProofs = <T extends { proofs: { fileName: string; mimeType: string; category: string }[] }>(record: T) => ({ ...record, proofs: record.proofs.map((f) => ({ ...f, category: shelfOf(f) })) });
 
-async function getUser(needsWrite = false) {
+async function getUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
 
@@ -53,7 +53,7 @@ export async function GET() {
 
 // POST /api/identity - save the whole table: upsert filled rows, delete rows cleared to blank
 export async function POST(req: NextRequest) {
-  const auth = await getUser(true);
+  const auth = await getUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
 
 // PATCH /api/identity - update one row's fields by id
 export async function PATCH(req: NextRequest) {
-  const auth = await getUser(true);
+  const auth = await getUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -182,7 +182,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE /api/identity?id=... - remove one row
 export async function DELETE(req: NextRequest) {
-  const auth = await getUser(true);
+  const auth = await getUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

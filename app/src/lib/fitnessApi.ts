@@ -6,7 +6,7 @@ import { FITNESS_SECTIONS, type FitnessKey } from "@/lib/fitnessSections";
 import { removeModuleDocs } from "@/lib/moduleDocs";
 
 // Shared by the /api/fitness routes: session + FITNESS permission check.
-export async function getFitnessUser(needsWrite = false) {
+export async function getFitnessUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
 

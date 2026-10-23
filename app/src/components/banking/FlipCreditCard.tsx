@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Pencil, Trash2, FileText, Lock, ExternalLink } from "lucide-react";
-import type { Row, Option, Field } from "@/lib/bankingSections";
+import { Pencil, Trash2, FileText, ExternalLink } from "lucide-react";
+import type { Row } from "@/lib/bankingSections";
 import { formatMoney } from "@/lib/bankingSections";
 
 // Base64 images from user's provided specification

@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 // POST /api/fitness/documents (multipart: fileId, docType, title, docDate?, ownerRef?, notes?). The file is uploaded
 // to Files › Fitness first (lib/uploadClient.ts); this links it.
 export async function POST(req: NextRequest) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

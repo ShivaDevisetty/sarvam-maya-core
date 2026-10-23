@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
 // DELETE /api/fitness/documents/<id> - the file moves to Files › Trash; restoring it there brings the report back
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const id = (await params).id;

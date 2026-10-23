@@ -15,7 +15,7 @@ export async function GET() {
 
 // PUT /api/expenses/budgets - upsert one (categoryId, currency) limit
 export async function PUT(req: NextRequest) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -36,7 +36,7 @@ export async function PUT(req: NextRequest) {
 
 // DELETE /api/expenses/budgets?id=...
 export async function DELETE(req: NextRequest) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

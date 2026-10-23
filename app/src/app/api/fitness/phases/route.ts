@@ -40,7 +40,7 @@ export async function GET() {
 
 // POST /api/fitness/phases { kcalPerDay, startDate, endDate?, notes? }
 export async function POST(req: NextRequest) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const body = await req.json().catch(() => null);
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
 
 // PATCH /api/fitness/phases { id, ...fields } - also used by "End diet" (endDate = today)
 export async function PATCH(req: NextRequest) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const body = await req.json().catch(() => null);
@@ -78,7 +78,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE /api/fitness/phases?id=... - its attached plan moves to Files › Trash
 export async function DELETE(req: NextRequest) {
-  const auth = await getFitnessUser(true);
+  const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const id = req.nextUrl.searchParams.get("id");

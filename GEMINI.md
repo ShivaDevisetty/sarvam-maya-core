@@ -2,7 +2,7 @@
 
 Before changing anything in this repository, read these files. They are the source of truth and are kept up to date:
 
-1. [`AI_REFERENCE.md`](AI_REFERENCE.md): architecture, modules, the theme and colour system, and runbooks (build, checks, database migrations, demo data, Docker, Git).
+1. [`docs/ai-reference.md`](docs/ai-reference.md): architecture, modules, the theme and colour system, and runbooks (build, checks, database migrations, demo data, Docker, Git).
 2. [`DESIGN.md`](DESIGN.md): design tokens and UI rules (Flat Design 2.0 + Neumorphism 2.0 soft UI, liquid glass only for floating layers, colour palettes).
 3. [`CLAUDE.md`](CLAUDE.md): project rules that apply to every AI assistant, not only Claude (security, Vercel/Neon hosting constraints, workflow).
 

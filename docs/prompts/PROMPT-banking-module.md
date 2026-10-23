@@ -218,7 +218,6 @@ LATER ADDITIONS (Overview, Cashflow, snapshots)
   time. A payment can't exceed the outstanding amount or be dated in the future (one day of slack for
   UTC). A repayment never creates a Transaction; that is deliberate.
 - Overview: net-worth hero, owed-to-me / I-owe tiles, the full-width "Portfolio breakdown" card
-  (components/charts/StyleChartCard.tsx, six styles, shared with Expenses), a mixed record grid,
+  (the Grafana-style panels in components/grafana/Grafana.tsx), a mixed record grid,
   What you owe, Coming up, Cashflow roll-up, Recent documents, Security.
-- Chart style per user per module: User.chartStyles, GET/PUT /api/preferences/chart-style.
 - CI: Admin 200 and User1 403 on /api/banking/cashflow and /api/banking/snapshots.

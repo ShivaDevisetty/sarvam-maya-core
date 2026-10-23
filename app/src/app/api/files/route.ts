@@ -7,7 +7,7 @@ import { cleanFolder, saveUpload, uploadProblem } from "@/lib/fileStore";
 
 export const runtime = "nodejs";
 
-async function getUser(needsWrite = false) {
+async function getUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
   const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 // whole batch is checked before anything is written. Without one (e.g. Expenses account logos), the shelf is inferred.
 // `folder` puts the files in a folder of that shelf (e.g. uploading while "Photos > My IDs" is open).
 export async function POST(request: Request) {
-  const user = await getUser(true);
+  const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const formData = await request.formData();

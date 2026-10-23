@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 // PATCH /api/expenses/transactions/<id> - full replace, validated the same way as create
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const { id } = await params;
@@ -47,7 +47,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 // DELETE /api/expenses/transactions/<id>
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  const auth = await getExpensesUser(true);
+  const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const { id } = await params;

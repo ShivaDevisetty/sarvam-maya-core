@@ -1,6 +1,6 @@
 // Contacts: fields and validation for /api/contacts (the shared section engine in
 // lib/bankingServer), and the date helpers the page uses. The page itself is an Identity-style table + blade.
-import type { Option, Row, SectionConfig } from "@/lib/bankingSections";
+import type { Option, SectionConfig } from "@/lib/bankingSections";
 import { NO_YEAR } from "@/lib/vcard";
 
 const opts = (pairs: [string, string][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
@@ -19,7 +19,6 @@ export function nextOccurrence(iso: string | null | undefined, today = new Date(
 }
 
 export const when = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
-const shortDate = (date: Date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 // A stored date for display: "12 Jun 1985", or "29 Feb" when it was saved without a year.
 export const contactDate = (iso: string | null | undefined) => {
   if (!iso) return "—";

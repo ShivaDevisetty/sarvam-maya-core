@@ -27,7 +27,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 export async function POST(req: NextRequest, { params }: Ctx) {
   const cfg = getSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser(true);
+  const auth = await getBankingUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const cfg = getSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser(true);
+  const auth = await getBankingUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -81,7 +81,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   const cfg = getSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser(true);
+  const auth = await getBankingUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

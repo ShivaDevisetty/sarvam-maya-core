@@ -14,7 +14,7 @@
 ![Costs](https://img.shields.io/badge/monthly_cost-%240-16a34a)
 ![Private](https://img.shields.io/badge/repo-private-004741)
 
-[Quick start](#quick-start) · [Installation](#installation) · [Deploying](#deploying-it-online) · [How to use](#how-to-use) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Privacy](#privacy-and-security) · [FAQ](#faq) · [Deploy guide](docs/deploy.md) · [Design system](DESIGN.md) · [Decisions](docs/adr/)
+[Quick start](#quick-start) · [Installation](#installation) · [Deploying](#deploying-it-online) · [How to use](#how-to-use) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Privacy](#privacy-and-security) · [FAQ](#faq) · [Docs](docs/README.md) · [Deploy guide](docs/deploy.md) · [Design system](DESIGN.md) · [Decisions](docs/adr/)
 
 ![Net Worth: three wallets for credit cards, bank accounts and everything else, with net worth, assets, liabilities, investments and cash below](docs/screenshots/net-worth.png)
 <sub>Net Worth with demo data: every account is entered by hand, and locked numbers stay encrypted until you re-enter your password.</sub>
@@ -356,8 +356,10 @@ app/                       the app (Next.js)
   src/theme/               the 30 colour palettes
   scripts/                 checks, the UI audit and the backup uploader
   vercel.json              region and the daily cron
-docs/
+docs/                      index: docs/README.md
   deploy.md                Vercel, Neon, Google Drive, secrets, backups
+  data-storage.md          files, Drive, trash, export and import
+  ai-reference.md          module-by-module notes and runbooks
   adr/                     architecture decisions
   screenshots/             the images in this README
 .github/workflows/         CI and the weekly backup
