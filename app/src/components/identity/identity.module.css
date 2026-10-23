@@ -7,14 +7,14 @@
   --az-hover: color-mix(in oklab, var(--text) 5%, transparent); --az-sel: var(--accent-soft);
   --az-blue: var(--accent); --az-blue-d: var(--accent-hover); --az-on-blue: var(--on-accent); --az-link: var(--accent-text);
   --az-field: color-mix(in oklab, var(--text) 22%, transparent);
-  --sev-high: #d13438; --sev-med: #ca5010; --sev-low: #a37f00; --sev-info: #5c2e91; --sev-ok: #107c10;
+  --sev-high: #d13438; --sev-med: #ca5010; --sev-low: #a37f00; --sev-info: #0063b1; --sev-ok: #107c10;
   --warn-bg: #fff4ce; --bad-bg: #fde7e9; --ok-bg: #dff6dd;
   min-height: 100vh;
   color: var(--az-tx);
   font-size: 14px;
 }
 :global([data-mode="dark"]) .root {
-  --sev-high: #f1707b; --sev-med: #f4a361; --sev-low: #e0c35c; --sev-info: #b392f0; --sev-ok: #6ccb5f;
+  --sev-high: #f1707b; --sev-med: #f4a361; --sev-low: #e0c35c; --sev-info: #6cb8f6; --sev-ok: #6ccb5f;
   --warn-bg: #433519; --bad-bg: #442726; --ok-bg: #1f3a1d;
 }
 .root a, .link { color: var(--az-link); text-decoration: none; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }

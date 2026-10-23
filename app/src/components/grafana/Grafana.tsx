@@ -8,9 +8,9 @@ import s from "./grafana.module.css";
 // Pure SVG + CSS: no chart library, light to load.
 
 // Chart colours that read on light and dark backgrounds (status colours match --success/--warning/--danger).
-export const G = { green: "#30A46C", yellow: "#F5A524", orange: "#F97316", red: "#E5484D", blue: "#3B82F6", purple: "#8B5CF6", teal: "#14B8A6" };
+export const G = { green: "#30A46C", yellow: "#F5A524", orange: "#F97316", red: "#E5484D", blue: "#3B82F6", pink: "#EC4899", teal: "#14B8A6" };
 // Stat backgrounds: the app's pastel tints (follow the palette).
-export const TINT = { green: "var(--tint-mint)", red: "var(--tint-pink)", blue: "var(--tint-lilac)", orange: "var(--tint-peach)", yellow: "var(--tint-yellow)", purple: "color-mix(in oklab, #8B5CF6 14%, var(--surface))", grey: "var(--surface)" };
+export const TINT = { green: "var(--tint-mint)", red: "var(--tint-pink)", blue: "var(--tint-lilac)", orange: "var(--tint-peach)", yellow: "var(--tint-yellow)", pink: "color-mix(in oklab, #EC4899 14%, var(--surface))", grey: "var(--surface)" };
 export const gs = s;
 
 const span = (n: number) => s[`s${n}` as keyof typeof s] ?? "";

@@ -13,7 +13,7 @@ export type Contact = {
 };
 export type ContactFields = Omit<Contact, "id" | "createdAt" | "lastUpdated">;
 
-export const REL_COLOR: Record<string, string> = { family: "#db2777", friend: "#0078d4", colleague: "#107c10", professional: "#5c2e91", neighbour: "#ca5010", other: "#605e5c" };
+export const REL_COLOR: Record<string, string> = { family: "#db2777", friend: "#0078d4", colleague: "#107c10", professional: "#038387", neighbour: "#ca5010", other: "#605e5c" };
 export const relLabel = (v: string) => RELATIONSHIPS.find((o) => o.value === v)?.label ?? v;
 export const STALE_DAYS = 90;
 

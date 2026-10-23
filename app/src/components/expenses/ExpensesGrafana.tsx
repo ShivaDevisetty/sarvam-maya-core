@@ -4,7 +4,7 @@ import { formatMoney, monthLabel, type Currency, type CurrencySummary } from "@/
 import { ACCOUNT_KIND_LABEL, CURRENCY_SYMBOL } from "@/lib/expensesTypes";
 import { BarGauge, Donut, G, Gauge, gs, Panel, Stat, TimeSeries, TINT } from "@/components/grafana/Grafana";
 
-const PALETTE = [G.blue, G.green, G.yellow, G.orange, G.purple, G.teal, G.red];
+const PALETTE = [G.blue, G.green, G.yellow, G.orange, G.pink, G.teal, G.red];
 const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
 
 // Spending › Overview: Grafana-style panels drawn as the app's own cards. Currency and month come

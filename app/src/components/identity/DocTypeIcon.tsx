@@ -14,7 +14,7 @@ const KINDS: [RegExp, Kind][] = [
 export const kindOf = (type: string): Kind => KINDS.find(([re]) => re.test(type))?.[1] ?? "id";
 
 const GRADIENT: Record<Kind, [string, string]> = {
-  passport: ["#1e3a8a", "#3b6fd8"], visa: ["#6d28d9", "#b06cf7"], licence: ["#ea580c", "#fbbf24"], biometric: ["#0f766e", "#2dd4bf"],
+  passport: ["#1e3a8a", "#3b6fd8"], visa: ["#047857", "#34d399"], licence: ["#ea580c", "#fbbf24"], biometric: ["#0f766e", "#2dd4bf"],
   tax: ["#0369a1", "#38bdf8"], health: ["#e11d48", "#fb7185"], certificate: ["#b45309", "#facc15"], shield: ["#0078d4", "#50a8f0"], id: ["#475569", "#94a3b8"],
 };
 

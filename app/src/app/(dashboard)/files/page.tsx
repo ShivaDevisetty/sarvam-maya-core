@@ -125,13 +125,13 @@ export default function FilesPage() {
               </div>
               <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-muted">
                 {totalBytes > 0 ? (
-                  ([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-violet-500", "Records"]] as [FileKind | "RECORDS", string, string][])
+                  ([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-emerald-500", "Records"]] as [FileKind | "RECORDS", string, string][])
                     .filter(([k]) => bytes(k) > 0)
                     .map(([k, color, name]) => <div key={k} style={{ width: `${(bytes(k) / totalBytes) * 100}%` }} className={`${color} transition-all`} title={`${name}: ${formatBytes(bytes(k))}`} />)
                 ) : <div className="w-full bg-surface-muted" />}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                {([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-violet-500", "Records"]] as [FileKind | "RECORDS", string, string][]).map(([k, color, name]) => (
+                {([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-emerald-500", "Records"]] as [FileKind | "RECORDS", string, string][]).map(([k, color, name]) => (
                   <span key={k} className="flex items-center gap-1.5 font-medium text-gray-600"><span className={`h-2 w-2 rounded-full ${color}`} />{name} ({formatBytes(bytes(k))})</span>
                 ))}
               </div>
@@ -180,7 +180,7 @@ export default function FilesPage() {
                 const count = records.filter((f) => f.folder === r.folder).length;
                 return (
                   <Link key={r.folder} href={recordsHref(r.folder)} className="mi-host group relative flex items-center gap-4 overflow-hidden rounded-[24px] bg-surface p-4 shadow-md transition hover:-translate-y-0.5">
-                    <div className="pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-violet-500 to-indigo-500 opacity-15 blur-xl transition group-hover:scale-125" />
+                    <div className="pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 opacity-15 blur-xl transition group-hover:scale-125" />
                     <ModuleIcon name={r.icon} size={46} />
                     <div className="relative min-w-0 flex-1">
                       <p className="font-semibold">{r.folder}</p>

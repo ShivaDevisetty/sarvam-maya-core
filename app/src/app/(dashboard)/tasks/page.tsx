@@ -20,9 +20,9 @@ const SMART: { key: Smart; label: string; color: string; icon: React.ReactNode }
   { key: "all", label: "All", color: "#5e5e63", icon: <Inbox size={15} /> },
   { key: "completed", label: "Completed", color: "#8e8e93", icon: <CheckCheck size={15} /> },
 ];
-const LIST_COLORS = ["#007aff", "#ff9500", "#34c759", "#af52de", "#ff2d55", "#5ac8fa", "#a2845e", "#ff3b30"];
+const LIST_COLORS = ["#007aff", "#ff9500", "#34c759", "#00c7be", "#ff2d55", "#5ac8fa", "#a2845e", "#ff3b30"];
 const listColor = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return LIST_COLORS[h % LIST_COLORS.length]; };
-const GROUP_COLOR: Record<WhenGroup, string> = { overdue: "#e03e3e", today: "#d9730d", week: "#cb912f", month: "#2383e2", later: "#6940a5", none: "#787774", done: "#448361" };
+const GROUP_COLOR: Record<WhenGroup, string> = { overdue: "#e03e3e", today: "#d9730d", week: "#cb912f", month: "#2383e2", later: "#9f6b53", none: "#787774", done: "#448361" };
 const dayOf = (t: Task) => (t.dueDate ? t.dueDate.slice(0, 10) : null); // stored as UTC midnight of the day
 
 function statusOf(t: Task, today: string) {

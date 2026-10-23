@@ -104,12 +104,12 @@ const sections: {
   iconBg: string;
 }[] = [
   { id: "account", label: "Profile", icon: CircleUserRound, iconBg: "bg-[#007aff]" },
-  { id: "preferences", label: "Preferences", icon: SlidersHorizontal, iconBg: "bg-[#af52de]" },
+  { id: "preferences", label: "Preferences", icon: SlidersHorizontal, iconBg: "bg-[#00c7be]" },
   { id: "notifications", label: "Notifications", icon: Bell, iconBg: "bg-[#ff3b30]" },
   { id: "appearance", label: "Appearance", icon: Palette, iconBg: "bg-[#ff9500]" },
   { id: "security", label: "Privacy & Security", icon: ShieldCheck, iconBg: "bg-[#34c759]" },
   { id: "data", label: "Data & Storage", icon: HardDrive, iconBg: "bg-[#5ac8fa]" },
-  { id: "admin", label: "Users & Access", icon: UsersRound, iconBg: "bg-[#5856d6]" },
+  { id: "admin", label: "Users & Access", icon: UsersRound, iconBg: "bg-[#a2845e]" },
   { id: "credits", label: "Credits", icon: GitFork, iconBg: "bg-[#8e8e93]" },
 ];
 
@@ -262,7 +262,7 @@ export default function SettingsPage() {
                     : "border-transparent bg-surface/50 hover:bg-surface hover:border-line/60"
                 }`}
               >
-                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#007aff] to-[#5856d6] text-white font-bold text-sm shadow-md">
+                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#007aff] to-[#5ac8fa] text-white font-bold text-sm shadow-md">
                   {data.profile.name ? data.profile.name.charAt(0).toUpperCase() : "U"}
                   <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-surface" />
                 </div>

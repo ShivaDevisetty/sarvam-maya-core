@@ -16,11 +16,11 @@ export const hasModuleIcon = (name: IconName) => name in BY_NAME;
 
 // [top colour, bottom colour] of each tile.
 const TILE: Record<Kind, [string, string]> = {
-  dashboard: ["#2dd4bf", "#00594f"], home: ["#a78bfa", "#6d28d9"], calendar: ["#fb923c", "#e11d48"], tasks: ["#60a5fa", "#1d4ed8"],
+  dashboard: ["#2dd4bf", "#00594f"], home: ["#d6a77a", "#7c4a21"], calendar: ["#fb923c", "#e11d48"], tasks: ["#60a5fa", "#1d4ed8"],
   notes: ["#fde047", "#f59e0b"], files: ["#67e8f9", "#0e7490"], identity: ["#50a8f0", "#0063b1"], health: ["#fb7185", "#e11d48"],
-  fitness: ["#a3e635", "#3f6212"], habits: ["#f0abfc", "#a21caf"], tracker: ["#fcd34d", "#d97706"], money: ["#34d399", "#047857"],
+  fitness: ["#a3e635", "#3f6212"], habits: ["#f9a8d4", "#be185d"], tracker: ["#fcd34d", "#d97706"], money: ["#34d399", "#047857"],
   expenses: ["#fdba74", "#c2410c"], bank: ["#93c5fd", "#1e3a8a"], family: ["#f9a8d4", "#db2777"], trips: ["#7dd3fc", "#0284c7"],
-  repos: ["#9ca3af", "#1f2937"], vault: ["#6366f1", "#1e1b4b"], settings: ["#94a3b8", "#334155"],
+  repos: ["#9ca3af", "#1f2937"], vault: ["#5b8def", "#123a8f"], settings: ["#94a3b8", "#334155"],
 };
 
 const c = (...names: string[]) => names.map((n) => s[n]).join(" ");
@@ -32,10 +32,10 @@ function Scene({ kind, d }: { kind: Kind; d: string }): ReactNode {
       <path className={c("draw", "redraw")} pathLength={100} d="M18 26l8-5 8 3 9-6" fill="none" stroke="#f59e0b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></g>);
     case "home": return (<g>
       <circle className={c("p", "smoke")} cx="43" cy="14" r="2.6" fill="#fff" /><circle className={c("p", "smoke", "smoke2")} cx="45" cy="12" r="2" fill="#fff" />
-      <rect x="39.5" y="15" width="5" height="9" rx="1" fill="#ede9fe" /><path d="M11 32 32 15l21 17" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="39.5" y="15" width="5" height="9" rx="1" fill="#fdf2e9" /><path d="M11 32 32 15l21 17" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M17 30v18a2 2 0 0 0 2 2h26a2 2 0 0 0 2-2V30L32 18Z" fill="#fff" />
       <rect className={c("p", "window")} x="37" y="33" width="6.5" height="6.5" rx="1.2" fill="#fde68a" />
-      <rect x="26" y="37" width="9" height="13" rx="1.5" fill="#ddd6fe" /><rect className={c("p", "left", "door")} x="26" y="37" width="9" height="13" rx="1.5" fill={d} /></g>);
+      <rect x="26" y="37" width="9" height="13" rx="1.5" fill="#f5e6d3" /><rect className={c("p", "left", "door")} x="26" y="37" width="9" height="13" rx="1.5" fill={d} /></g>);
     case "calendar": return (<g><rect x="14" y="17" width="36" height="33" rx="5" fill="#fff" /><text x="32" y="44" textAnchor="middle" fontSize="17" fontWeight="800" fill="#e11d48" fontFamily="system-ui, sans-serif">3</text>
       <g className={c("p", "top", "flip")}><rect x="14" y="17" width="36" height="33" rx="5" fill="#fff" /><rect x="14" y="17" width="36" height="9" rx="4" fill="#be123c" /><text x="32" y="44" textAnchor="middle" fontSize="17" fontWeight="800" fill="#e11d48" fontFamily="system-ui, sans-serif">2</text></g>
       <g className={c("p", "rings")} fill="#fff" stroke="#be123c" strokeWidth="1.5"><rect x="21" y="12" width="4" height="9" rx="2" /><rect x="39" y="12" width="4" height="9" rx="2" /></g></g>);
@@ -77,8 +77,8 @@ function Scene({ kind, d }: { kind: Kind; d: string }): ReactNode {
       {[[23, 16], [23, 48], [41, 19]].map(([x, y]) => <circle key={`${x}${y}`} className={c("p", "pop")} cx={x} cy={y} r="5" fill={d} stroke="#fff" strokeWidth="3" />)}</g>);
     case "vault": return (<g><rect x="13" y="14" width="38" height="34" rx="5" fill="#e0e7ff" /><rect x="17" y="18" width="30" height="26" rx="3" fill="#c7d2fe" />
       <rect x="17" y="48" width="6" height="4" rx="1" fill="#e0e7ff" /><rect x="41" y="48" width="6" height="4" rx="1" fill="#e0e7ff" />
-      <g className={c("p", "dial")}><circle cx="30" cy="31" r="8" fill="#fff" stroke="#4338ca" strokeWidth="2.2" /><path d="M30 24v3M30 35v3M23 31h3M34 31h3" stroke="#4338ca" strokeWidth="1.6" strokeLinecap="round" /><circle cx="30" cy="31" r="2.2" fill="#4338ca" /></g>
-      <rect className={c("p", "handle")} x="41" y="25" width="3" height="12" rx="1.5" fill="#4338ca" /></g>);
+      <g className={c("p", "dial")}><circle cx="30" cy="31" r="8" fill="#fff" stroke="#1d4ed8" strokeWidth="2.2" /><path d="M30 24v3M30 35v3M23 31h3M34 31h3" stroke="#1d4ed8" strokeWidth="1.6" strokeLinecap="round" /><circle cx="30" cy="31" r="2.2" fill="#1d4ed8" /></g>
+      <rect className={c("p", "handle")} x="41" y="25" width="3" height="12" rx="1.5" fill="#1d4ed8" /></g>);
     case "settings": return (<g><g className={c("p", "spin")}><path d="M27 15l2.4.4.9 3.4 2.4 1 3-1.8 1.7 1.7-1.8 3 1 2.4 3.4.9.4 2.4-.4 2.4-3.4.9-1 2.4 1.8 3-1.7 1.7-3-1.8-2.4 1-.9 3.4L27 45l-2.4-.4-.9-3.4-2.4-1-3 1.8-1.7-1.7 1.8-3-1-2.4-3.4-.9-.4-2.4.4-2.4 3.4-.9 1-2.4-1.8-3 1.7-1.7 3 1.8 2.4-1 .9-3.4Z" fill="#fff" /><circle cx="27" cy="30" r="5" fill="#64748b" /></g>
       <g className={c("p", "spinBack")}><path d="M44 35l1.6.3.6 2.2 1.6.7 2-1.2 1.1 1.1-1.2 2 .7 1.6 2.2.6.3 1.6-.3 1.6-2.2.6-.7 1.6 1.2 2-1.1 1.1-2-1.2-1.6.7-.6 2.2L44 55l-1.6-.3-.6-2.2-1.6-.7-2 1.2-1.1-1.1 1.2-2-.7-1.6-2.2-.6-.3-1.6.3-1.6 2.2-.6.7-1.6-1.2-2 1.1-1.1 2 1.2 1.6-.7.6-2.2Z" fill="#e2e8f0" /><circle cx="44" cy="45" r="3.2" fill="#64748b" /></g></g>);
   }

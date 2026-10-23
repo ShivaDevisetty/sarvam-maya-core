@@ -140,7 +140,7 @@ export function QuickControlCenter({
           onClick={() => setIsDnd(!isDnd)}
           className={`group flex flex-col justify-between rounded-2xl p-3.5 text-left transition duration-150 ${
             isDnd
-              ? "bg-[#5856d6] text-white shadow-lg shadow-[#5856d6]/30"
+              ? "bg-[#30b0c7] text-white shadow-lg shadow-[#30b0c7]/30"
               : "bg-fg/5 text-fg/90 hover:bg-fg/10"
           }`}
         >

@@ -117,7 +117,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             <Stat title="Net worth" w={3} value={`${w.net < 0 ? "−" : ""}${m(Math.abs(w.net))}`} bg={w.net < 0 ? TINT.red : TINT.green} sub={change === null ? "assets minus what you owe" : `${change >= 0 ? "▲" : "▼"} ${m(Math.abs(change))} in ${history.length - 1} months`} />
             <Stat title="Assets" w={3} value={m(w.assets)} bg={TINT.blue} sub={`${w.assets > 0 ? Math.round((Math.max(0, w.net) / w.assets) * 100) : 0}% is yours after debts`} />
             <Stat title="Liabilities" w={2} value={m(w.liabilities)} bg={w.liabilities > 0 ? TINT.red : TINT.grey} sub="cards · loans" />
-            <Stat title="Investments" w={2} value={m(w.investments)} bg={TINT.purple} sub={`${of(data.investments).length} accounts`} />
+            <Stat title="Investments" w={2} value={m(w.investments)} bg={TINT.pink} sub={`${of(data.investments).length} accounts`} />
             <Stat title="Cash on hand" w={2} value={m(w.liquid)} bg={TINT.yellow} sub="bank + cash" />
 
             <Panel title="Net worth, assets and liabilities" w={8} hint={history.length ? `last ${history.length} months` : undefined}>
@@ -130,7 +130,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               ) : <p className={gs.empty}>The history builds up from monthly snapshots, taken automatically.</p>}
             </Panel>
             <Panel title="Where the money sits" w={4}>
-              <Donut format={m} slices={[{ name: "Bank accounts", value: Math.max(0, w.accounts), color: G.green }, { name: "Investments", value: w.investments, color: G.purple }, { name: "Cash", value: w.cash, color: G.yellow }].filter((x) => x.value > 0)} />
+              <Donut format={m} slices={[{ name: "Bank accounts", value: Math.max(0, w.accounts), color: G.green }, { name: "Investments", value: w.investments, color: G.pink }, { name: "Cash", value: w.cash, color: G.yellow }].filter((x) => x.value > 0)} />
             </Panel>
 
             <Panel title="Card utilization" w={4} hint="keep under 30%">
