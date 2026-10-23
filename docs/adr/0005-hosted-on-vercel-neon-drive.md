@@ -1,11 +1,11 @@
-# 0005. Hosted on Vercel, Neon and Google Drive instead of a Raspberry Pi
+# 0005. Hosted on Vercel, Neon and Google Drive instead of a home server
 
 - Status: accepted
 - Date: 2026-10-23
 
 ## Context
 
-The app was built to run on a Raspberry Pi 5 at home (Docker Compose, Caddy, Postgres, local disks, Vaultwarden, ntfy). The Pi isn't ready, and the owner wants to use the app now from any country on a laptop or phone, at no cost. All existing data is test data, so nothing has to be migrated.
+The app was built to run on a sarvam-maya-core server at home (Docker Compose, Caddy, Postgres, local disks, Vaultwarden, ntfy). That server isn't ready, and the owner wants to use the app now from any country on a laptop or phone, at no cost. All existing data is test data, so nothing has to be migrated.
 
 ## Decision
 

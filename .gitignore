@@ -26,8 +26,9 @@ exit.pub
 # TypeScript incremental build cache
 *.tsbuildinfo
 
-# graphify output
+# graphify output, and its Python environment (rebuild: see CLAUDE.md > Tools)
 graphify-out/
+.graphify-venv/
 
 # OCR engine copied from node_modules by app/scripts/copy-tesseract.cjs
 app/public/tesseract/

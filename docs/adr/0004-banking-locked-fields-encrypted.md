@@ -16,6 +16,6 @@ Banking & Accounts stores account numbers, routing numbers and loan numbers. Vau
 
 ## Consequences
 
-- The key must move to the Pi with the database (see `docs/raspberry-pi.md`) and be backed up separately. Losing it loses those values for good; there is no recovery path.
+- The key must move with the database to wherever sarvam-maya-core runs (see `docs/deploy.md`) and be backed up separately. Losing it loses those values for good; there is no recovery path.
 - Rotating the key needs a one-off re-encrypt script, which does not exist yet.
-- Documents and the other Banking columns are not encrypted at rest; only the locked fields are. Full-disk encryption on the Pi covers the rest.
+- Documents and the other Banking columns are not encrypted at rest; only the locked fields are. Full-disk encryption on the sarvam-maya-core server was to cover the rest (since ADR 0005, documents sit in Google Drive).

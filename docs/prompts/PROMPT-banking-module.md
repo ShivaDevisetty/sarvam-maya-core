@@ -1,6 +1,6 @@
 # Claude Code prompt — Banking & Accounts module
 
-This describes the Banking & Accounts module **as it is built today** (commit `85aff6d` on `Raspberrypi-UI`, icons updated in `26eb5bc`, then extended with Overview, Cashflow and balance snapshots; see "Later additions" at the end). Use it to rebuild the module, extend it, or check that a change still matches the design. Paste everything below the line into Claude Code from the repo root (`D:\Personal Dashboard - Raspberry Pi 5 Build\pi-dashboard`).
+This describes the Banking & Accounts module **as it is built today** (commit `85aff6d` on `feat/sarvam-maya-core`, icons updated in `26eb5bc`, then extended with Overview, Cashflow and balance snapshots; see "Later additions" at the end). Use it to rebuild the module, extend it, or check that a change still matches the design. Paste everything below the line into Claude Code from the repo root (`D:\sarvam-maya-core`).
 
 ---
 
@@ -19,7 +19,7 @@ The "Banking & Accounts" module under Money already exists. Before changing it, 
     app/src/components/banking/DocumentsPanel.tsx
     docs/adr/0004-banking-locked-fields-encrypted.md
 
-Stack: Next.js App Router + TypeScript + Tailwind + Framer Motion + lucide-react (through `<AppIcon>`), PostgreSQL through Prisma, NextAuth credentials, all in Docker. It must run offline on a Raspberry Pi 5: no bank connections, no aggregators (Plaid and similar), no external API calls.
+Stack: Next.js App Router + TypeScript + Tailwind + Framer Motion + lucide-react (through `<AppIcon>`), PostgreSQL through Prisma, NextAuth credentials, all in Docker. It must run on sarvam-maya-core without outside services: no bank connections, no aggregators (Plaid and similar), no external API calls.
 
 ===============================================================
 0. CORE PRINCIPLE
@@ -161,8 +161,8 @@ select values from their option list. Errors are 400 with a message naming the f
 ===============================================================
 - Sidebar: Money > "Banking & Accounts", route /banking, permissionKey "banking" (nav-config.ts).
 - docker-compose passes FIELD_ENCRYPTION_KEY to the app; .env.example documents it.
-- docs/raspberry-pi.md: the encryption key must be copied to the Pi, never regenerated (a new key makes the
-  migrated values unreadable), and backed up apart from the database. Banking documents move with storage/.
+- docs/deploy.md: the encryption key must be copied to wherever sarvam-maya-core runs, never regenerated (a new key makes the
+  migrated values unreadable), and backed up apart from the database. Banking documents move with their files.
 - docs/adr/0004 records the encryption decision. Update it if the design changes.
 - CI smoke test (.github/workflows/ci.yml): Admin gets 200 on /banking and every
   /api/banking/<section> and /api/banking/documents; User1 gets 403 on /api/banking/accounts and
@@ -174,7 +174,7 @@ OUT OF SCOPE — do not build
 - Bank connections, Plaid or any aggregator, statement import or parsing.
 - Currency conversion.
 - Real bank logos (the icon system shows concepts only).
-- Encrypting the non-locked fields or document files at rest (full-disk encryption on the Pi covers those).
+- Encrypting the non-locked fields or document files at rest (the sarvam-maya-core host's own storage covers those).
 - Sharing Banking data with User1 (that is a permission change the Admin makes).
 - Key rotation (no re-encrypt script exists yet; see ADR 0004).
 
@@ -198,7 +198,7 @@ WHEN YOU CHANGE THIS MODULE
    errors, that the database stores ciphertext for locked fields, reveal with right and wrong passwords,
    document upload/download/delete, cascade on record delete, and the export having no `Enc` keys.
    Delete your test rows afterwards.
-5. Update docs/raspberry-pi.md, ADR 0004 and the CI smoke test if services, env vars, routes or
+5. Update docs/deploy.md, ADR 0004 and the CI smoke test if services, env vars, routes or
    permissions change.
 
 ===============================================================

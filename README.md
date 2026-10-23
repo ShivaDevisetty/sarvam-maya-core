@@ -43,7 +43,7 @@ My life admin was spread over too many places: a calendar app, a to-do app, a no
 
 sarvam-maya-core puts all of it in one place that I own. It has my rules: no ads, no tracking, no bank connections, no AI reading my records, and nothing paid. The code is mine, the data sits in my own database and my own Google Drive, and passwords stay in Bitwarden, where they belong.
 
-It started life as a home server on a Raspberry Pi. It now runs on free hosted services, so it works from any country on a laptop or a phone ([ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) explains why).
+It started life as a home server. It now runs on free hosted services, so it works from any country on a laptop or a phone ([ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) explains why).
 
 ## What it does
 
@@ -324,7 +324,7 @@ The locked banking numbers and the Drive connection can't be read any more. Ever
 Writing a password manager is a job for specialists. Bitwarden does it properly, and keeping passwords out of this app means nothing here can leak them.
 
 **Can I go back to self-hosting?**
-Yes. The local setup (Docker Compose with files in `./storage`) is the same code. [ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) records what changed when it moved off the Raspberry Pi.
+Yes. The local setup (Docker Compose with files in `./storage`) is the same code. [ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) records what changed when it moved from its home server to hosted services.
 
 ## Development
 
