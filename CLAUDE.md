@@ -84,7 +84,7 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 - **Gate each phase:** plan approved → it builds → checks pass → audit clean (modules and API routes) → ship.
 - **Record lasting decisions** (new service, schema shape, auth model, storage location) as an ADR in `docs/adr/` from `0000-template.md`. Check existing ADRs before contradicting one.
 - **Debug by hypothesis:** reproduce, hypothesize, test, fix the root cause (`/investigate`). Debugging one module, don't edit files outside it.
-- **Review:** `/module-audit` for any new or changed module or API route; `/code-review` for general bugs.
+- **Review:** `/module-audit` for any new or changed module or API route; `/code-review` for general bugs. On request, the reviewer agents in `.claude/agents/` (`security-`, `database-`, `typescript-`, `react-`, `flutter-reviewer`, `silent-failure-hunter`, `performance-optimizer`; from ECC, MIT: `.claude/ECC-LICENSE.txt`).
 - **CI** (`.github/workflows/ci.yml`, on pushes to `main`/`feat/sarvam-maya-core` and PRs): fresh migrate + seed, build, smoke test of every page and API, storage API checks. Adding or renaming a route, changing seeded users or a script means updating the smoke test in the same task.
 - **Ship deliberately** with `/ship`. Never commit, push or open a PR unless asked.
 - **Destructive actions:** confirm before `rm -rf`, `DROP`/`TRUNCATE`, `prisma migrate reset`, `docker compose down -v`, `git reset --hard`, force-push, or anything run against Neon or Drive.

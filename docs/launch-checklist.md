@@ -1,0 +1,24 @@
+# Launch checklist
+
+Everything deliberately left for later, in one place. Tick items off as they're done. Started 2026-10-24.
+
+## When the app is done
+
+Do these together: they all assume the screens and flows have stopped changing.
+
+- [ ] **Change both admin passwords** in **Settings → Security**: `admin@dashboard.local` and `backup_admin@dashboard.local`. Save the new ones in Bitwarden.
+- [ ] **Delete the "Temporary logins" table** from the [README](../README.md#live-site). The old passwords stay in git history, so changing them is what protects you.
+- [ ] **Reset the Neon database password**, because it was pasted into a chat. In the Neon console: Roles → `neondb_owner` → Reset password. Then update `DATABASE_URL` and `DIRECT_URL` on Vercel (and redeploy), the GitHub secret `NEON_DIRECT_URL` if the backup is set up, and the Bitwarden note.
+- [ ] **End-to-end browser tests.** Add Playwright and a few flows: sign in, add a task, tick it done. Run them against the local dev app only, never the live site, and add a CI job. The ECC `e2e-runner` agent and `e2e-testing` skill are parked in `C:\Users\tejad\ecc-backup-2026-10-24` (`agents/`, `skills/`); move them into `.claude/`. CLAUDE.md's "no test framework" rule needs updating to allow Playwright for end-to-end only.
+- [ ] **Launch video with `/brag-slim`** ([latent-spaces/brag](https://github.com/latent-spaces/brag), MIT). Install FFmpeg (`winget install Gyan.FFmpeg`), then `npx skills add https://github.com/latent-spaces/brag --skill brag-slim --agent claude-code` and say "let's /brag". Use the local dev app with demo data (`npm run demo`), never the live site, and not letsbrag.app. Put the video at the top of the README.
+
+## Whenever you're ready
+
+- [ ] **Google Drive for uploads** ([deploy.md](deploy.md) step 2): create the Google OAuth client, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on Vercel, then **Settings → Data & Storage → Connect Google Drive**. Until then, uploads are refused.
+- [ ] **Turn the weekly backup back on** after Drive is connected: set the GitHub secrets from [deploy.md](deploy.md) step 5 (`NEON_DIRECT_URL`, `BACKUP_PASSPHRASE`, `FIELD_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), enable **Actions → Weekly backup**, and run it once by hand.
+- [ ] **UI audit account:** set `AUDIT_EMAIL` and `AUDIT_PASSWORD` in `app/.env` (a local dev account), so `npm run audit:ui` runs instead of skipping.
+- [ ] **Remove unused GitHub apps** that can read this private repo (lovable.dev, SonarQube, Azure Pipelines): GitHub → Settings → Applications → Configure.
+- [ ] **Delete the ECC backup** at `C:\Users\tejad\ecc-backup-2026-10-24` once you're sure you don't want ECC back (keep it until the end-to-end item above is done).
+- [ ] **Small UI fixes:** the browser tab still says "Personal Dashboard"; the active sidebar item is hard to read on the Terracotta palette.
+- [ ] **Flutter app:** put the prototype online at its own `…vercel.app` address, install Android Studio for Android builds, then connect it to real data (ADR 0006).
+- [ ] **Claude Code tools:** run `/mcp` → Reconnect for the Dart server, and `/mcp` → Neon → authenticate for the Neon server.
