@@ -10,6 +10,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Prisma 5](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![Flutter prototype](https://img.shields.io/badge/Flutter-3.47_prototype-02569B?logo=flutter&logoColor=white)
 ![Hosted on Vercel](https://img.shields.io/badge/hosted_on-Vercel_Hobby-000000?logo=vercel&logoColor=white)
 ![Costs](https://img.shields.io/badge/monthly_cost-%240-16a34a)
 ![Private](https://img.shields.io/badge/repo-private-004741)
@@ -34,6 +35,7 @@
 - [Privacy and security](#privacy-and-security)
 - [Limitations](#limitations)
 - [FAQ](#faq)
+- [Flutter app (prototype)](#flutter-app-prototype)
 - [Development](#development)
 - [Licence](#licence)
 
@@ -326,6 +328,28 @@ Writing a password manager is a job for specialists. Bitwarden does it properly,
 **Can I go back to self-hosting?**
 Yes. The local setup (Docker Compose with files in `./storage`) is the same code. [ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) records what changed when it moved from its home server to hosted services.
 
+**Is there a phone app?**
+Not yet. A Flutter version is being designed; see below.
+
+## Flutter app (prototype)
+
+The next step is one app for a laptop browser, Android and iPhone, built in Flutter, with livelier animation than the web app. If it works out, the Next.js app stays on as the API behind it ([ADR 0006](docs/adr/0006-flutter-client.md), proposed).
+
+For now it's a **design prototype**: sample data, no server, and any email and password sign you in. It has Home, To-Do, Spending, Net Worth (the wallets fan out their cards on hover or tap) and Appearance, with three of the 30 palettes in light and dark mode. Wide screens get the sidebar; phones get a bottom bar.
+
+<p>
+  <img src="docs/screenshots/flutter-net-worth.png" alt="Flutter prototype: Net Worth on a laptop, with the bank wallet fanned out and its balance showing" width="68%">
+  <img src="docs/screenshots/flutter-phone-home.jpg" alt="Flutter prototype: Home on a phone, with the glass info bar and the bottom bar" width="28%">
+</p>
+
+```
+cd flutter_sarvam_maya_core
+flutter pub get
+flutter run -d chrome          # or: flutter analyze, flutter test, flutter build web
+```
+
+Details are in [flutter_sarvam_maya_core/README.md](flutter_sarvam_maya_core/README.md). Android builds need Android Studio; iPhone builds need a Mac.
+
 ## Development
 
 Everything below runs in `app/` unless noted.
@@ -356,6 +380,7 @@ app/                       the app (Next.js)
   src/theme/               the 30 colour palettes
   scripts/                 checks, the UI audit and the backup uploader
   vercel.json              region and the daily cron
+flutter_sarvam_maya_core/  the Flutter design prototype (web, Android, iPhone)
 docs/                      index: docs/README.md
   deploy.md                Vercel, Neon, Google Drive, secrets, backups
   data-storage.md          files, Drive, trash, export and import
@@ -372,4 +397,4 @@ This is a private project. There is no open-source licence, so all rights are re
 
 **If I ever make the repository public,** the plan is to add the [MIT licence](https://choosealicense.com/licenses/mit/): short, permissive, and compatible with everything the app uses. Before that, the seed data needs going through, since it holds personal details.
 
-It's built on open-source work, used under their own licences: [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Prisma](https://github.com/prisma/prisma), [NextAuth](https://github.com/nextauthjs/next-auth), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Framer Motion](https://github.com/motiondivision/motion), [Leaflet](https://github.com/Leaflet/Leaflet), [Tesseract.js](https://github.com/naptha/tesseract.js), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono), [fflate](https://github.com/101arrowz/fflate), [sharp](https://github.com/lovell/sharp), [lucide](https://github.com/lucide-icons/lucide) and [world-countries](https://github.com/mledoze/countries) (ODbL). **Settings → Credits** in the app lists every library and reference repo with what it's used for, and [docs/icon-sources.md](docs/icon-sources.md) covers the icon sets.
+It's built on open-source work, used under their own licences: [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Prisma](https://github.com/prisma/prisma), [NextAuth](https://github.com/nextauthjs/next-auth), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Framer Motion](https://github.com/motiondivision/motion), [Leaflet](https://github.com/Leaflet/Leaflet), [Tesseract.js](https://github.com/naptha/tesseract.js), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono), [fflate](https://github.com/101arrowz/fflate), [sharp](https://github.com/lovell/sharp), [lucide](https://github.com/lucide-icons/lucide) and [world-countries](https://github.com/mledoze/countries) (ODbL), and for the Flutter prototype [Flutter](https://github.com/flutter/flutter), [flutter_animate](https://github.com/gskinner/flutter_animate) and [fl_chart](https://github.com/imaNNeo/fl_chart). **Settings → Credits** in the app lists every library and reference repo with what it's used for, and [docs/icon-sources.md](docs/icon-sources.md) covers the icon sets.

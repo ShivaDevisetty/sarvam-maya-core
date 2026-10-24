@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+
+import 'screens/login_screen.dart';
+import 'shell/app_shell.dart';
+import 'theme/app_theme.dart';
+import 'theme/tokens.dart';
+
+void main() => runApp(const SarvamApp());
+
+/// sarvam-maya-core Flutter client, design prototype: sample data only, no server connection yet.
+class SarvamApp extends StatefulWidget {
+  const SarvamApp({super.key});
+
+  @override
+  State<SarvamApp> createState() => _SarvamAppState();
+}
+
+class _SarvamAppState extends State<SarvamApp> {
+  final _appearance = AppearanceSettings();
+  bool _signedIn = false;
+
+  @override
+  void dispose() {
+    _appearance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _appearance,
+    builder: (context, _) => MaterialApp(
+      title: 'Sarvam Maya Core',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(_appearance.palette, Brightness.light),
+      darkTheme: buildTheme(_appearance.palette, Brightness.dark),
+      themeMode: _appearance.mode,
+      themeAnimationDuration: Motion.slow,
+      themeAnimationCurve: Motion.easeInOut,
+      home: AnimatedSwitcher(
+        duration: Motion.slow,
+        switchInCurve: Motion.ease,
+        child: _signedIn
+            ? AppShell(
+                key: const ValueKey('shell'),
+                appearance: _appearance,
+                onSignOut: () => setState(() => _signedIn = false),
+              )
+            : LoginScreen(
+                key: const ValueKey('login'),
+                onSignedIn: () => setState(() => _signedIn = true),
+              ),
+      ),
+    ),
+  );
+}
