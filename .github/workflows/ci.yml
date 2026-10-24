@@ -1,7 +1,7 @@
 # CI for sarvam-maya-core. One job, official GitHub actions only.
 #
 # When it runs: on a push to main or feat/sarvam-maya-core, on a pull request, or by hand
-# (Actions tab > CI > Run workflow). Docs-only changes are skipped. It never runs on
+# (Actions tab > CI > Run workflow). Docs-only and Flutter-only changes are skipped (flutter.yml covers those). It never runs on
 # local commits, only after a push. Private repos use the free monthly minutes; a normal
 # run is a few minutes.
 #
@@ -22,9 +22,9 @@ name: CI
 on:
   push:
     branches: [main, feat/sarvam-maya-core]
-    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "flutter_sarvam_maya_core/**", ".github/workflows/flutter.yml"]
   pull_request:
-    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "flutter_sarvam_maya_core/**", ".github/workflows/flutter.yml"]
   workflow_dispatch:
 
 permissions:

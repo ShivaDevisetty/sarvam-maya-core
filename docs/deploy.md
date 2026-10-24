@@ -34,7 +34,7 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 ## 3. Vercel (the app)
 
-1. vercel.com → **Add New → Project** → import `ShivaDevisetty/sarvam-maya-core` (a personal-account repo; Hobby can't deploy repos owned by an organization).
+1. vercel.com → **Add New → Project** → import `ShivaDevisetty/sarvam-maya-core` (a personal-account repo; Hobby can't deploy repos owned by an organization). If Vercel says to "add a Login Connection" first, connect GitHub under **Account Settings → Authentication**; until then pushes don't redeploy.
 2. **Root Directory: `app`**. Framework: Next.js (detected). Build command stays `npm run build` (it runs `prisma generate` first, since Vercel caches `node_modules`).
 3. **Environment Variables** (Production; Preview only if you use previews, with its own database):
 

@@ -366,6 +366,8 @@ npm run audit:ui              # accessibility and performance, in headless Chrom
 
 **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` or `feat/sarvam-maya-core` and on pull requests: type-check, Prisma validation, the colour and palette checks, a check that no secrets are tracked, a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as both admins, and the Data & Storage checks.
 
+**Flutter** ([`.github/workflows/flutter.yml`](.github/workflows/flutter.yml)) runs only when `flutter_sarvam_maya_core/` changes: analyze, widget tests and a web build. The web app's CI skips those pushes.
+
 **Backups** ([`.github/workflows/backup.yml`](.github/workflows/backup.yml)) run every Sunday at 07:00 UTC, or by hand from the Actions tab.
 
 Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as well as AI assistants), the design system is in [DESIGN.md](DESIGN.md), and lasting decisions are in [docs/adr/](docs/adr/).
