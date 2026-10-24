@@ -24,6 +24,7 @@
 
 ## Contents
 
+- [Live site](#live-site)
 - [Why this exists](#why-this-exists)
 - [What it does](#what-it-does)
 - [Quick start](#quick-start)
@@ -38,6 +39,19 @@
 - [Flutter app (prototype)](#flutter-app-prototype)
 - [Development](#development)
 - [Licence](#licence)
+
+## Live site
+
+**https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). Every push to `main` redeploys it.
+
+> **Temporary logins.** These are the first passwords, kept here only while the app is being built. Anyone who can read this file can sign in, so change both in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Bitwarden and in Vercel.
+
+| Account | Email | Password |
+|---|---|---|
+| Main admin | `admin@dashboard.local` | `PfsPqHiRzZETFVWpL4x8NeUu` |
+| Backup admin (same data) | `backup_admin@dashboard.local` | `Pf-i4bZSf3zRv8zPE3wC33oc` |
+
+Sign-in fails on any other address (preview links like `sarvam-maya-core-xxxx.vercel.app` have no database), and five wrong passwords block that email for 15 minutes.
 
 ## Why this exists
 
