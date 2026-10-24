@@ -43,8 +43,8 @@ another account is refused while files are stored in the first one.
 
 ## Backups
 
-- **Database:** weekly, by GitHub Actions (`.github/workflows/backup.yml`): `pg_dump` → `gpg` AES-256 with
-  `BACKUP_PASSPHRASE` → `sarvam-maya-core/Backups` in Drive, newest 8 kept. Restore steps: `docs/deploy.md`.
+- **Database:** no automatic backup for now; the weekly GitHub Actions backup to Drive was removed on 2026-10-24 and
+  comes back when the app is finished (`docs/deploy.md` section 5). Meanwhile: Export, and Neon's own history.
 - **Files** are already in Drive. For a copy elsewhere, use Export with files.
 
 ## Cleanup

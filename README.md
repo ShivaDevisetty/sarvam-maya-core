@@ -5,7 +5,6 @@
 **One private dashboard for the whole of my life admin: calendar, to-dos, notes, fitness, spending, net worth, contacts, travel, files and IDs. It's mine, it runs on free services, and nothing in it is shared with anyone I haven't given a login to.**
 
 [![CI](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/ci.yml/badge.svg?branch=feat/sarvam-maya-core)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/ci.yml)
-[![Weekly backup](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/backup.yml/badge.svg?branch=feat/sarvam-maya-core)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/backup.yml)
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Prisma 5](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
@@ -189,7 +188,6 @@ Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive*
 3. **Vercel:** import this repo with **Root Directory `app`** and add the environment variables listed in [.env.example](.env.example).
 4. **Database:** run `npx prisma migrate deploy` and `npx prisma db seed` against Neon from your laptop, with `SEED_ADMIN_PASSWORD` and `SEED_BACKUP_PASSWORD` set (the seed refuses the placeholder passwords on any database that isn't local).
 5. **Drive:** sign in and click **Connect Google Drive** in Settings → Data & Storage.
-6. **Backups:** add the repository secrets for the weekly backup workflow.
 
 ### Use it on your phone
 
@@ -226,7 +224,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 1. **Settings → Data & Storage → Export** downloads everything as one zip: money and dated tasks as CSV (each currency with its own subtotal), notes as Markdown, and every record as JSON. Tick **Include the files** for the files too.
 2. **Import** reads an export back and adds only what's missing.
-3. The database is also backed up every Sunday, encrypted, to your Google Drive.
+3. There's no automatic database backup yet, so export now and then and keep the zip somewhere safe.
 
 ## Screenshots
 
@@ -281,15 +279,13 @@ flowchart LR
   P -- "file uploads go straight<br/>to Drive (any size)" --> G[(Google Drive<br/>sarvam-maya-core folder)]
   V -- "downloads stream back,<br/>Range for videos" --> G
   C[Vercel cron, daily] --> V
-  A[GitHub Actions, weekly] -- "pg_dump, encrypted" --> G
-  N --> A
   P -. "link only" .-> B[Bitwarden]
 ```
 
 - **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in as an admin before it touches the database.
 - **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to a data owner; the backup admin works on the main admin's data.
 - **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
-- **Timed work** is a daily cron that empties old Trash and clears old sign-in attempts, and a weekly GitHub Actions job that backs the database up.
+- **Timed work** is a daily cron that empties old Trash and clears old sign-in attempts.
 - **Locally**, Docker Compose runs Postgres and the app, and files are saved in `./storage` until you connect Drive.
 
 ## Privacy and security
@@ -300,7 +296,6 @@ flowchart LR
 | Locked banking numbers, the Google Drive connection | The same database, encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) | Shown only after you re-enter your password; the Drive token is never sent to the page |
 | Files and photos | Your Google Drive, in the app's own folder | You, and the app through its `drive.file` permission |
 | Passwords | Bitwarden | Never in this app |
-| Database backups | Your Google Drive, encrypted with your backup passphrase | You |
 
 What leaves the app, and where to:
 
@@ -317,6 +312,7 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 
 - **Two accounts, one set of data.** There's no sharing with friends yet; it's on the list.
 - **Online only.** The phone app needs a connection and a sign-in; there's no offline mode.
+- **No automatic database backup yet.** It comes back when the app is finished ([launch checklist](docs/launch-checklist.md)). Until then, use Settings → Export; Neon also keeps a short restore history.
 - **No reminders or notifications yet.** Due dates show in the app, but nothing pings your phone.
 - **Free-tier limits.** Imports are at most 4.5 MB (an export without files), a long job such as an export with files gets 5 minutes, the cron runs once a day, and Neon takes a moment to wake up after a quiet spell.
 - **Files aren't encrypted by the app.** They're as private as your Google account. Locked banking numbers are encrypted; documents and photos are not.
@@ -382,8 +378,6 @@ npm run audit:ui              # accessibility and performance, in headless Chrom
 
 **Flutter** ([`.github/workflows/flutter.yml`](.github/workflows/flutter.yml)) runs only when `flutter_sarvam_maya_core/` changes: analyze, widget tests and a web build. The web app's CI skips those pushes.
 
-**Backups** ([`.github/workflows/backup.yml`](.github/workflows/backup.yml)) run every Sunday at 07:00 UTC, or by hand from the Actions tab.
-
 Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as well as AI assistants), the design system is in [DESIGN.md](DESIGN.md), and lasting decisions are in [docs/adr/](docs/adr/).
 
 ```
@@ -394,16 +388,16 @@ app/                       the app (Next.js)
   src/lib/                 auth, storage (Google Drive), uploads, encryption, module logic and checks
   src/components/          the interface, by module
   src/theme/               the 30 colour palettes
-  scripts/                 checks, the UI audit and the backup uploader
+  scripts/                 checks and the UI audit
   vercel.json              region and the daily cron
 flutter_sarvam_maya_core/  the Flutter design prototype (web, Android, iPhone)
 docs/                      index: docs/README.md
-  deploy.md                Vercel, Neon, Google Drive, secrets, backups
+  deploy.md                Vercel, Neon, Google Drive, secrets
   data-storage.md          files, Drive, trash, export and import
   ai-reference.md          module-by-module notes and runbooks
   adr/                     architecture decisions
   screenshots/             the images in this README
-.github/workflows/         CI and the weekly backup
+.github/workflows/         CI for the web app and the Flutter prototype
 docker-compose.yml         local development: Postgres and the app
 ```
 

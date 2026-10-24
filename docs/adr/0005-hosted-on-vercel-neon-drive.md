@@ -15,7 +15,7 @@ Run it on free hosted services, under the name sarvam-maya-core:
 - **Database:** Neon free Postgres, same Prisma schema (pooled `DATABASE_URL`, direct `DIRECT_URL` for migrations).
 - **Files:** one Google Drive, through the app's own OAuth client with the `drive.file` scope. Uploads go from the browser straight to Drive (Vercel takes at most 4.5 MB per request); downloads stream back through the app with Range support.
 - **Passwords:** a free Bitwarden account. The Vault page only links to it; this app and its database never hold password data (replaces ADR 0001's Vaultwarden cockpit).
-- **Timed work:** a daily Vercel cron (`/api/cron/daily`, guarded by `CRON_SECRET`) empties the trash. A weekly GitHub Actions job backs the database up (pg_dump, encrypted with a passphrase) to Drive.
+- **Timed work:** a daily Vercel cron (`/api/cron/daily`, guarded by `CRON_SECRET`) empties the trash. A weekly GitHub Actions job backs the database up (pg_dump, encrypted with a passphrase) to Drive. (2026-10-24: that job was removed until the app is finished; see `docs/launch-checklist.md`.)
 - **Removed:** the Vault cockpit and `bw serve`, Caddy, Vaultwarden, ntfy (nothing used it), drive and host-stats monitoring, restic backups, the background job queue and in-process scheduler. Docker Compose stays for local development only.
 
 ## Alternatives considered

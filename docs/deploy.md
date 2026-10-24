@@ -6,7 +6,7 @@ Docker Compose is for local development only (see the end).
 
 ## 1. Neon (database)
 
-1. Create a project at neon.com: **Postgres 16** (the backup workflow's tools are version 16), region **AWS US East (N. Virginia)**, the same place as Vercel's `iad1` (set in `app/vercel.json`).
+1. Create a project at neon.com: **Postgres 16** (the planned backup uses version 16 tools), region **AWS US East (N. Virginia)**, the same place as Vercel's `iad1` (set in `app/vercel.json`).
 2. From **Connect**, copy two strings:
    - **Pooled** (host contains `-pooler`): add `&pgbouncer=true&connect_timeout=15` → `DATABASE_URL`
    - **Direct** (unpooled) → `DIRECT_URL`
@@ -56,27 +56,11 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 Make a free account at bitwarden.com and keep passwords there. The app's Vault page only links to it; no password data enters this app. Old Vaultwarden data was test data and was not moved.
 
-## 5. Weekly database backup (GitHub Actions)
+## 5. Database backup (removed for now)
 
-`.github/workflows/backup.yml` runs Sundays 07:00 UTC (or by hand from the Actions tab): `pg_dump` of Neon → encrypted with `gpg` (AES-256, your passphrase) → uploaded to `sarvam-maya-core/Backups` in Drive, newest 8 kept. Repository secrets (**Settings → Secrets and variables → Actions**):
+The weekly GitHub Actions backup (an encrypted `pg_dump` of Neon uploaded to Drive) was removed on 2026-10-24, to be rebuilt once the app is finished ([launch checklist](launch-checklist.md)). The last version, with its secrets list and restore steps, is in git: `git checkout b66928c -- .github/workflows/backup.yml app/scripts/backup-to-drive.mjs`, and this section at `git show b66928c:docs/deploy.md`.
 
-| Secret | Value |
-|---|---|
-| `NEON_DIRECT_URL` | Neon's direct string |
-| `BACKUP_PASSPHRASE` | a long random passphrase; keep it in Bitwarden. Lose it and the backups can't be opened |
-| `FIELD_ENCRYPTION_KEY` | the same value as on Vercel (opens the Drive connection stored in the database) |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the same as on Vercel |
-
-Drive must be connected in the app before the first run. Files themselves are already in Drive and aren't in this backup.
-
-### Restore a backup
-
-Try it on a Neon **branch** first (Neon → Branches → create; use that branch's direct string):
-
-```powershell
-gpg -d -o db.dump database-YYYY-MM-DD.dump.gpg
-docker run --rm -v ${PWD}:/b postgres:16-alpine pg_restore --clean --if-exists --no-owner --no-privileges -d "<direct string>" /b/db.dump
-```
+Until then: **Settings → Data & Storage → Export** (with files) for a copy you keep, and Neon's own restore history.
 
 ## 6. What lives outside git
 
@@ -84,10 +68,10 @@ docker run --rm -v ${PWD}:/b postgres:16-alpine pg_restore --clean --if-exists -
 
 | State | Where | Backed up by |
 |---|---|---|
-| Database | Neon | Weekly encrypted dump in Drive; Neon's own history |
+| Database | Neon | Neon's own history; Settings → Export (no automatic backup yet, see section 5) |
 | Files | Google Drive, `sarvam-maya-core/` | Google; Settings → Export with files |
 | Passwords | Bitwarden | Bitwarden's own export |
-| Secrets | Vercel env vars, GitHub secrets | Keep `FIELD_ENCRYPTION_KEY` and `BACKUP_PASSPHRASE` in Bitwarden too |
+| Secrets | Vercel env vars | Keep `FIELD_ENCRYPTION_KEY` in Bitwarden too |
 
 ## 7. Limits to design around (Vercel Hobby, checked 2026-10-23)
 
