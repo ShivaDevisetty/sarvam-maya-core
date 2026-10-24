@@ -36,6 +36,7 @@ Font stack: `"Avenir Next", "Segoe UI", sans-serif` (no web font is loaded, so i
 - **Liquid glass (floating layers only):** `.liquid-glass` (translucent palette surface, 20px saturated blur, specular top edge) for the dashboard overlays, command palette and modal dialogs; `.liquid-glass-sb` (sidebar-tinted) for sidebar flyouts and the phone menu button. It falls back to a solid surface where `backdrop-filter` is unsupported. Never on in-page cards, never stacked.
 - **Buttons/links:** accent-filled primary; muted `surface-muted` secondary. All interactive elements transition 160ms.
 - **Focus:** `3px` ring of `--focus-ring` (accent at 55%), 2px offset. Never remove it.
+- **Motion** (web `lib/motion.ts` at 3/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006): motion shows meaning (grouping, order, cause, change), never decoration. One focal animation at a time; the rest holds still. Change a thing in place rather than swapping it out (the wallet cards fan out of the same pocket). Nothing moves while text is being read. Ease out and settle, no bounce. With reduced motion on, the same things appear in the same order without moving.
 
 ## 5. Layout Principles
 Generous padding, large radii, card-based grid. Group related content in a single card; separate groups with consistent gaps rather than dividers.

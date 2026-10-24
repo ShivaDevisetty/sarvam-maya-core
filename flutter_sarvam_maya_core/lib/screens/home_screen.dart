@@ -31,6 +31,9 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Reduced motion: the gradient holds still instead of drifting forever.
+    if (Motion.reduced && _drift.isAnimating) _drift.stop();
+    if (!Motion.reduced && !_drift.isAnimating) _drift.repeat();
     final c = context.colors;
     final now = DateTime.now();
     final yearEnd = DateTime(now.year, 12, 31);

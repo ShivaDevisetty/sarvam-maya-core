@@ -136,13 +136,20 @@ extension AppColorsX on BuildContext {
 /// Motion for the Flutter client: 6/10. Smooth ease-out entrances and transitions, no bounce or elastic curves;
 /// the sidebar pill uses a nearly critically damped spring, as on the web.
 abstract final class Motion {
-  static const fast = Duration(milliseconds: 180);
-  static const medium = Duration(milliseconds: 320);
-  static const slow = Duration(milliseconds: 600);
-  static const chart = Duration(milliseconds: 900);
+  /// The device asks for less motion (web: prefers-reduced-motion; Android: remove animations; iOS: Reduce
+  /// Motion). Every duration is then zero: the same things appear in the same order, without moving.
+  // ponytail: one app-wide flag set by SarvamApp, not per-widget MediaQuery reads; fine for one window.
+  static bool reduced = false;
+
+  static Duration _d(int ms) =>
+      reduced ? Duration.zero : Duration(milliseconds: ms);
+  static Duration get fast => _d(180);
+  static Duration get medium => _d(320);
+  static Duration get slow => _d(600);
+  static Duration get chart => _d(900);
   static const ease = Curves.easeOutCubic;
   static const easeInOut = Curves.easeInOutCubic;
-  static const stagger = Duration(milliseconds: 60);
+  static Duration get stagger => _d(60);
   static const pillSpring = SpringCurve();
 }
 

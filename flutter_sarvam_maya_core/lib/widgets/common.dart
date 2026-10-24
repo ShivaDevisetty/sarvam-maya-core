@@ -77,17 +77,17 @@ class CountUp extends StatelessWidget {
     super.key,
     this.format,
     this.style,
-    this.duration = Motion.slow,
+    this.duration,
   });
   final double value;
   final String Function(double)? format;
   final TextStyle? style;
-  final Duration duration;
+  final Duration? duration;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: value),
-    duration: duration,
+    duration: duration ?? Motion.slow,
     curve: Motion.ease,
     builder: (_, v, _) =>
         Text(format?.call(v) ?? v.round().toString(), style: style),

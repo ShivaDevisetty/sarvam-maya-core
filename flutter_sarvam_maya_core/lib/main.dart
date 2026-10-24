@@ -15,18 +15,36 @@ class SarvamApp extends StatefulWidget {
   State<SarvamApp> createState() => _SarvamAppState();
 }
 
-class _SarvamAppState extends State<SarvamApp> {
+class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   final _appearance = AppearanceSettings();
   bool _signedIn = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // The reduce-motion setting can change while the app is open.
+  @override
+  void didChangeAccessibilityFeatures() => setState(() {});
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _appearance.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) {
+    final a11y =
+        WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
+    Motion.reduced = a11y.disableAnimations || a11y.reduceMotion;
+    return _app();
+  }
+
+  Widget _app() => ListenableBuilder(
     listenable: _appearance,
     builder: (context, _) => MaterialApp(
       title: 'Sarvam Maya Core',
