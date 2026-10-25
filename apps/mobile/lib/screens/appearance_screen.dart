@@ -48,6 +48,25 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ),
                   _Row(
+                    icon: Icons.palette_rounded,
+                    title: 'Palette colours',
+                    subtitle: 'The earlier palettes, each as an accent colour',
+                    below: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final p in paletteAccents)
+                          _Swatch(
+                            colour: p.accent,
+                            pair: p.swatch,
+                            label: p.name,
+                            selected: p.accent == settings.accent,
+                            onTap: () => settings.setAccent(p.accent),
+                          ),
+                      ],
+                    ),
+                  ),
+                  _Row(
                     icon: Icons.brush_rounded,
                     title: 'Material You',
                     subtitle: 'Use a colourful interface made from the accent colour',
@@ -178,19 +197,22 @@ class _Row extends StatelessWidget {
 }
 
 class _Swatch extends StatelessWidget {
-  const _Swatch({required this.colour, required this.selected, required this.onTap});
+  const _Swatch({required this.colour, required this.selected, required this.onTap, this.pair, this.label});
   final Color colour;
   final bool selected;
   final VoidCallback onTap;
+  /// An old two-tone palette, drawn as a split circle.
+  final (Color, Color)? pair;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final onColour = colour.computeLuminance() > .4 ? Colors.black : Colors.white;
+    final onColour = (pair?.$1 ?? colour).computeLuminance() > .4 ? Colors.black : Colors.white;
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Accent ${colour.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+      label: label ?? 'Accent ${colour.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
       child: GestureDetector(
         onTap: onTap,
         child: MouseRegion(
@@ -200,9 +222,15 @@ class _Swatch extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: colour,
+              color: pair == null ? colour : null,
+              gradient: pair == null
+                  ? null
+                  : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, stops: const [.5, .5], colors: [pair!.$1, pair!.$2]),
               shape: BoxShape.circle,
-              border: Border.all(color: selected ? c.text : Colors.transparent, width: 3),
+              // A hairline on the split circles so a near-white or near-black half still shows.
+              border: selected
+                  ? Border.all(color: c.text, width: 3)
+                  : Border.all(color: pair == null ? Colors.transparent : c.text.withValues(alpha: .15), width: pair == null ? 3 : 1),
             ),
             child: selected ? Icon(Icons.check_rounded, size: 20, color: onColour) : null,
           ),

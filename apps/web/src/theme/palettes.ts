@@ -20,6 +20,41 @@ export const toPalette = (value: unknown): PaletteId => (PALETTE_IDS as readonly
 export const DEFAULT_ACCENT = "#1B447A";
 export const ACCENT_PRESETS = ["#66BB6A", "#26C6DA", "#42A5F5", "#3F51B5", "#7E57C2", "#AB47BC", "#EF5350", "#FFA726", "#FFEE58"];
 
+// The earlier two-tone palettes (before ADR 0008), offered as accent colours: `accent` (the pair's most colourful
+// side, unique per palette) seeds the scheme; `swatch` is the old pair, shown on the picker.
+export const PALETTE_ACCENTS: { name: string; swatch: [string, string]; accent: string }[] = [
+  { name: "Tiffany × Dark Gray", swatch: ["#21F1A8", "#171717"], accent: "#21F1A8" },
+  { name: "True Pink × Chill White", swatch: ["#FD1843", "#FFF9FA"], accent: "#FD1843" },
+  { name: "Charcoal Violet × Cyber Lime", swatch: ["#3C1A47", "#B6FF00"], accent: "#3C1A47" },
+  { name: "Cyprus × Sand", swatch: ["#004741", "#F0EDE4"], accent: "#004741" },
+  { name: "Lime Sprout × Fresh Canopy", swatch: ["#E4FD97", "#2D3E2C"], accent: "#E4FD97" },
+  { name: "Milky × Mantis", swatch: ["#FFFDF1", "#59C749"], accent: "#59C749" },
+  { name: "Turmeric × Malt", swatch: ["#FFBE0B", "#2A2312"], accent: "#FFBE0B" },
+  { name: "Silver × Luminous Moss", swatch: ["#141414", "#2BEE34"], accent: "#2BEE34" },
+  { name: "Skin Tone × Bridal", swatch: ["#FFC6A8", "#741A2F"], accent: "#741A2F" },
+  { name: "Ghost × Persian", swatch: ["#F7F7FF", "#27187E"], accent: "#27187E" },
+  { name: "Peach Fuzz × Slate Gray", swatch: ["#FEDAB8", "#203C3D"], accent: "#FEDAB8" },
+  { name: "Cloud Dancer × Wild Strawberry", swatch: ["#F0EEE9", "#F15596"], accent: "#F15596" },
+  { name: "Royal × Peach", swatch: ["#542A52", "#FB9B8A"], accent: "#542A52" },
+  { name: "Coral × Teal", swatch: ["#FF6B54", "#14B8A6"], accent: "#FF6B54" },
+  { name: "Navy × Orange", swatch: ["#14213D", "#FF6B35"], accent: "#FF6B35" },
+  { name: "Magenta × Yellow", swatch: ["#D6249F", "#FFD23F"], accent: "#D6249F" },
+  { name: "Emerald × Lavender", swatch: ["#087F5B", "#BFA2DB"], accent: "#087F5B" },
+  { name: "Jet Black × Orchid", swatch: ["#1D1D1D", "#E5BDDF"], accent: "#E5BDDF" },
+  { name: "Wine Ash × Turquoise", swatch: ["#32292F", "#99E1D9"], accent: "#99E1D9" },
+  { name: "Teal × Mint", swatch: ["#128C7E", "#25D366"], accent: "#128C7E" },
+  { name: "Purple × Indigo", swatch: ["#464EB8", "#6264A7"], accent: "#464EB8" },
+  { name: "Mint × Dark Slate", swatch: ["#10A37F", "#202123"], accent: "#10A37F" },
+  { name: "Terracotta × Cream", swatch: ["#D97756", "#FBF0DF"], accent: "#D97756" },
+  { name: "Slate × Emerald", swatch: ["#0F172A", "#10A37F"], accent: "#0F172A" },
+  { name: "Alpine × Lavender", swatch: ["#0C6A50", "#BFA2DB"], accent: "#0C6A50" },
+  { name: "Azure Blue × Seafoam", swatch: ["#0078D4", "#00BCF2"], accent: "#0078D4" },
+  { name: "Squid Ink × Orange", swatch: ["#232F3E", "#FF9900"], accent: "#FF9900" },
+  { name: "Glacier Ice × Blue", swatch: ["#29B6F6", "#0056B3"], accent: "#29B6F6" },
+  { name: "Brick Red × Amber", swatch: ["#FF3621", "#FF9900"], accent: "#FF3621" },
+  { name: "Black × White", swatch: ["#0A0A0A", "#FFFFFF"], accent: "#0A0A0A" },
+];
+
 // Cashew's category colours (selectableColors: Material 2 shade 400, indigo shade 500), also used for To-Do lists.
 export const CATEGORY_COLORS = ["#66BB6A", "#26A69A", "#26C6DA", "#42A5F5", "#3F51B5", "#7E57C2", "#AB47BC", "#EF5350", "#FFA726", "#FFEE58", "#FF7043", "#8D6E63", "#BDBDBD", "#78909C"];
 

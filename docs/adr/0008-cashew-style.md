@@ -54,3 +54,6 @@ Rebuild the theme on Cashew's own rules (`lib/colors.dart`), in four phases with
   module code keeps using `bg-accent` and `text-on-accent`.
 - **Old palettes:** `User.palette` still defaults to `cyprus-sand` in the database; the app reads it as `standard`.
   Drop or rename the column only together with the next schema change.
+- **Palette colours (2026-10-25):** at the owner's request the 30 old palettes came back as named accent swatches
+  (`PALETTE_ACCENTS`, drawn as split circles). Each one seeds Cashew's scheme from one colour of the pair, so the old
+  two-tone sidebar and page doesn't return.

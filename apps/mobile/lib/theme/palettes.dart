@@ -20,6 +20,40 @@ const accentPresets = [
   Color(0xFFFFEE58),
 ];
 
+/// The earlier two-tone palettes as accent colours, the same as the web app's PALETTE_ACCENTS.
+const paletteAccents = [
+  (name: 'Tiffany × Dark Gray', swatch: (Color(0xFF21F1A8), Color(0xFF171717)), accent: Color(0xFF21F1A8)),
+  (name: 'True Pink × Chill White', swatch: (Color(0xFFFD1843), Color(0xFFFFF9FA)), accent: Color(0xFFFD1843)),
+  (name: 'Charcoal Violet × Cyber Lime', swatch: (Color(0xFF3C1A47), Color(0xFFB6FF00)), accent: Color(0xFF3C1A47)),
+  (name: 'Cyprus × Sand', swatch: (Color(0xFF004741), Color(0xFFF0EDE4)), accent: Color(0xFF004741)),
+  (name: 'Lime Sprout × Fresh Canopy', swatch: (Color(0xFFE4FD97), Color(0xFF2D3E2C)), accent: Color(0xFFE4FD97)),
+  (name: 'Milky × Mantis', swatch: (Color(0xFFFFFDF1), Color(0xFF59C749)), accent: Color(0xFF59C749)),
+  (name: 'Turmeric × Malt', swatch: (Color(0xFFFFBE0B), Color(0xFF2A2312)), accent: Color(0xFFFFBE0B)),
+  (name: 'Silver × Luminous Moss', swatch: (Color(0xFF141414), Color(0xFF2BEE34)), accent: Color(0xFF2BEE34)),
+  (name: 'Skin Tone × Bridal', swatch: (Color(0xFFFFC6A8), Color(0xFF741A2F)), accent: Color(0xFF741A2F)),
+  (name: 'Ghost × Persian', swatch: (Color(0xFFF7F7FF), Color(0xFF27187E)), accent: Color(0xFF27187E)),
+  (name: 'Peach Fuzz × Slate Gray', swatch: (Color(0xFFFEDAB8), Color(0xFF203C3D)), accent: Color(0xFFFEDAB8)),
+  (name: 'Cloud Dancer × Wild Strawberry', swatch: (Color(0xFFF0EEE9), Color(0xFFF15596)), accent: Color(0xFFF15596)),
+  (name: 'Royal × Peach', swatch: (Color(0xFF542A52), Color(0xFFFB9B8A)), accent: Color(0xFF542A52)),
+  (name: 'Coral × Teal', swatch: (Color(0xFFFF6B54), Color(0xFF14B8A6)), accent: Color(0xFFFF6B54)),
+  (name: 'Navy × Orange', swatch: (Color(0xFF14213D), Color(0xFFFF6B35)), accent: Color(0xFFFF6B35)),
+  (name: 'Magenta × Yellow', swatch: (Color(0xFFD6249F), Color(0xFFFFD23F)), accent: Color(0xFFD6249F)),
+  (name: 'Emerald × Lavender', swatch: (Color(0xFF087F5B), Color(0xFFBFA2DB)), accent: Color(0xFF087F5B)),
+  (name: 'Jet Black × Orchid', swatch: (Color(0xFF1D1D1D), Color(0xFFE5BDDF)), accent: Color(0xFFE5BDDF)),
+  (name: 'Wine Ash × Turquoise', swatch: (Color(0xFF32292F), Color(0xFF99E1D9)), accent: Color(0xFF99E1D9)),
+  (name: 'Teal × Mint', swatch: (Color(0xFF128C7E), Color(0xFF25D366)), accent: Color(0xFF128C7E)),
+  (name: 'Purple × Indigo', swatch: (Color(0xFF464EB8), Color(0xFF6264A7)), accent: Color(0xFF464EB8)),
+  (name: 'Mint × Dark Slate', swatch: (Color(0xFF10A37F), Color(0xFF202123)), accent: Color(0xFF10A37F)),
+  (name: 'Terracotta × Cream', swatch: (Color(0xFFD97756), Color(0xFFFBF0DF)), accent: Color(0xFFD97756)),
+  (name: 'Slate × Emerald', swatch: (Color(0xFF0F172A), Color(0xFF10A37F)), accent: Color(0xFF0F172A)),
+  (name: 'Alpine × Lavender', swatch: (Color(0xFF0C6A50), Color(0xFFBFA2DB)), accent: Color(0xFF0C6A50)),
+  (name: 'Azure Blue × Seafoam', swatch: (Color(0xFF0078D4), Color(0xFF00BCF2)), accent: Color(0xFF0078D4)),
+  (name: 'Squid Ink × Orange', swatch: (Color(0xFF232F3E), Color(0xFFFF9900)), accent: Color(0xFFFF9900)),
+  (name: 'Glacier Ice × Blue', swatch: (Color(0xFF29B6F6), Color(0xFF0056B3)), accent: Color(0xFF29B6F6)),
+  (name: 'Brick Red × Amber', swatch: (Color(0xFFFF3621), Color(0xFFFF9900)), accent: Color(0xFFFF3621)),
+  (name: 'Black × White', swatch: (Color(0xFF0A0A0A), Color(0xFFFFFFFF)), accent: Color(0xFF0A0A0A)),
+];
+
 /// Cashew's category colours (selectableColors).
 const categoryColours = [
   Color(0xFF66BB6A),

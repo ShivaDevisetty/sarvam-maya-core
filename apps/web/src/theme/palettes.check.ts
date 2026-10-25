@@ -1,7 +1,7 @@
 // WCAG AA contrast for Cashew's colour scheme: every accent preset (plus the default and a grey accent) in every colour
 // style and mode. Run: npm run check:palettes (CI runs it too). Body text pairs need 4.5:1; Cashew's buttons
 // (btn-fg on btn-bg) and its 16px sidebar labels need 3:1.
-import { ACCENT_PRESETS, DEFAULT_ACCENT, PALETTE_IDS, schemeVars } from "./palettes";
+import { ACCENT_PRESETS, DEFAULT_ACCENT, PALETTE_ACCENTS, PALETTE_IDS, schemeVars } from "./palettes";
 
 // A CSS colour as rgb, with an rgb(r g b / a) colour laid over `under`.
 function rgb(color: string, under?: number[]): number[] {
@@ -18,8 +18,10 @@ function contrast(a: number[], b: number[]) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const accents = [DEFAULT_ACCENT, ...ACCENT_PRESETS, "#808080"];
+const accents = [DEFAULT_ACCENT, ...ACCENT_PRESETS, ...PALETTE_ACCENTS.map((p) => p.accent), "#808080"];
 const failures: string[] = [];
+const seeds = accents.map((a) => a.toUpperCase());
+if (new Set(seeds).size !== seeds.length) failures.push("two accents share a colour, so both would show as selected");
 for (const accent of accents) {
   for (const palette of PALETTE_IDS) {
     for (const mode of ["light", "dark"] as const) {

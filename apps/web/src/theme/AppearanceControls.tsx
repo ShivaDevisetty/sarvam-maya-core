@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { MacToggle } from "@/components/settings/MacControls";
 import { applyPalette } from "./applyPalette";
-import { ACCENT_PRESETS, DEFAULT_ACCENT, THEME_PREFS, isHexColor, onAccentFor, toPalette, toThemePref, type PaletteId, type ThemePref } from "./palettes";
+import { ACCENT_PRESETS, DEFAULT_ACCENT, PALETTE_ACCENTS, THEME_PREFS, isHexColor, onAccentFor, toPalette, toThemePref, type PaletteId, type ThemePref } from "./palettes";
 
 const THEME_LABELS: Record<ThemePref, string> = { light: "Light", dark: "Dark", system: "System" };
 
@@ -49,13 +49,19 @@ export function AppearanceControls({ initialPalette, initialTheme, initialAccent
 
   const materialYou = palette !== "standard";
   const current = accent ?? DEFAULT_ACCENT;
-  const swatch = (hex: string, label: string) => {
+  // `pair` draws an old two-tone palette as a split circle.
+  const swatch = (hex: string, label: string, pair?: [string, string]) => {
     const selected = current.toUpperCase() === hex.toUpperCase();
     return (
       <button key={hex} type="button" role="radio" aria-checked={selected} aria-label={label} title={label}
-        onClick={() => choose({ accentColor: hex === DEFAULT_ACCENT ? null : hex }, "Accent colour")}
+        onClick={() => choose({ accentColor: hex === DEFAULT_ACCENT ? null : hex }, pair ? label : "Accent colour")}
         className={`grid h-10 w-10 place-items-center rounded-full transition ${selected ? "ring-[3px] ring-fg ring-offset-2 ring-offset-[var(--surface)]" : "hover:scale-105"}`}
-        style={{ background: hex, color: onAccentFor(hex) }}>
+        style={{
+          background: pair ? `linear-gradient(135deg, ${pair[0]} 50%, ${pair[1]} 50%)` : hex,
+          color: onAccentFor(pair ? pair[0] : hex),
+          // A hairline so a near-white or near-black half still shows on the card.
+          ...(pair && !selected ? { boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--text) 15%, transparent)" } : {}),
+        }}>
         {selected && <AppIcon name="check" size={18} />}
       </button>
     );
@@ -80,6 +86,19 @@ export function AppearanceControls({ initialPalette, initialTheme, initialAccent
             <input type="color" aria-label="Custom accent colour" value={current.toLowerCase()} onChange={(event) => choose({ accentColor: event.target.value.toUpperCase() }, "Accent colour")} className="h-8 w-8 cursor-pointer rounded-full border-0 bg-transparent p-0" />
             Custom
           </label>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 px-4 py-4">
+        <span className="flex items-center gap-4">
+          <AppIcon name="appearance" size={24} className="text-fg" />
+          <span>
+            <span id="palette-label" className="block text-base font-semibold">Palette colours</span>
+            <span className="block text-sm text-muted">The earlier palettes, each as an accent colour</span>
+          </span>
+        </span>
+        <div role="radiogroup" aria-labelledby="palette-label" className="flex flex-wrap items-center gap-2.5 pl-10">
+          {PALETTE_ACCENTS.map((p) => swatch(p.accent, p.name, p.swatch))}
         </div>
       </div>
 
