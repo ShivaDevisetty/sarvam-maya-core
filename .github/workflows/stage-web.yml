@@ -26,6 +26,10 @@ jobs:
     defaults:
       run:
         working-directory: apps/web
+    env:
+      # prisma validate reads these; nothing connects to them in this stage. Not real secrets.
+      DATABASE_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
+      DIRECT_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
     steps:
       - uses: actions/checkout@v4
 
