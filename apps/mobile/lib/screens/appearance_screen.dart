@@ -50,7 +50,7 @@ class AppearanceScreen extends StatelessWidget {
                   _Row(
                     icon: Icons.palette_rounded,
                     title: 'Palette colours',
-                    subtitle: 'The earlier palettes, each as an accent colour',
+                    subtitle: 'The earlier two-colour palettes: the sidebar in its colours, the app from its accent',
                     below: Wrap(
                       spacing: 10,
                       runSpacing: 10,

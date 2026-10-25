@@ -23,10 +23,12 @@
   --glass-border: transparent;
   --radius-card: 20px;
 
-  /* Sidebar: Cashew's plain panel with a 3px edge; the selected item is a secondaryContainer pill. */
+  /* Sidebar: Cashew's plain panel with a 3px edge; the selected item is a secondaryContainer pill. An old palette
+     colour paints it in that palette's colours instead (sidebarVars in palettes.ts sets all of these). */
   --sb-bg: var(--bg); --sb-text: var(--text); --sb-active-bg: var(--container); --sb-active-text: var(--on-container);
   --sb-muted: var(--text-muted);
   --sb-dim: var(--text-muted);
+  --sb-icon: var(--secondary); --sb-danger: var(--danger);
   --sb-divider: var(--sb-border);
   --sb-hover: color-mix(in oklab, var(--text) 6%, transparent);
   --sb-input-bg: var(--surface-2);

@@ -21,6 +21,12 @@ void main() {
     expect(AppColors.from(defaultAccent, ColourStyle.materialYouBlack, Brightness.dark).bg, Colors.black);
     // A grey accent uses Cashew's fixed blue-grey scheme.
     expect(AppColors.from(const Color(0xFF808080), ColourStyle.standard, Brightness.light).accent, const Color(0xFF455A64));
+    // Cashew's sidebar is the page colour; an old palette paints it in that palette's sidebar colours.
+    expect(light.sbBg, light.bg);
+    final tiffany = AppColors.from(const Color(0xFF21F1A8), ColourStyle.standard, Brightness.light);
+    expect(tiffany.sbBg, const Color(0xFF171717));
+    expect(tiffany.sbActiveBg, const Color(0xFF21F1A8));
+    expect(AppColors.from(const Color(0xFF21F1A8), ColourStyle.standard, Brightness.dark).sbBg, const Color(0xFF21F1A8));
   });
 
   testWidgets('a category can be renamed in its editor', (tester) async {

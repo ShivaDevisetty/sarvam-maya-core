@@ -94,7 +94,7 @@ export function AppearanceControls({ initialPalette, initialTheme, initialAccent
           <AppIcon name="appearance" size={24} className="text-fg" />
           <span>
             <span id="palette-label" className="block text-base font-semibold">Palette colours</span>
-            <span className="block text-sm text-muted">The earlier palettes, each as an accent colour</span>
+            <span className="block text-sm text-muted">The earlier two-colour palettes: the sidebar in its colours, the app from its accent</span>
           </span>
         </span>
         <div role="radiogroup" aria-labelledby="palette-label" className="flex flex-wrap items-center gap-2.5 pl-10">

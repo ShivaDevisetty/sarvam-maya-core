@@ -122,7 +122,7 @@ class _Sidebar extends StatelessWidget {
     return Container(
       width: 280,
       decoration: BoxDecoration(
-        color: c.bg,
+        color: c.sbBg,
         border: Border(right: BorderSide(color: c.sbBorder, width: 3)),
       ),
       padding: const EdgeInsets.fromLTRB(6, 22, 6, 12),
@@ -148,8 +148,8 @@ class _Sidebar extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Sarvam Maya Core', style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16)),
-                      Text('Design prototype', style: TextStyle(color: c.muted, fontSize: 13)),
+                      Text('Sarvam Maya Core', style: TextStyle(color: c.sbText, fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text('Design prototype', style: TextStyle(color: c.sbMuted, fontSize: 13)),
                     ],
                   ),
                 ),
@@ -170,7 +170,7 @@ class _Sidebar extends StatelessWidget {
                   height: _itemH,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 1),
-                    decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(Radii.pill)),
+                    decoration: BoxDecoration(color: c.sbActiveBg, borderRadius: BorderRadius.circular(Radii.pill)),
                   ),
                 ),
                 Column(
@@ -189,14 +189,14 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          Divider(color: c.sbBorder, thickness: 3, indent: 14, endIndent: 14),
+          Divider(color: c.sbDivider, thickness: 3, indent: 14, endIndent: 14),
           _SidebarItem(
             label: 'Sign out',
             icon: Icons.logout_rounded,
             selected: false,
             height: _itemH,
             onTap: onSignOut,
-            color: AppColors.danger,
+            color: c.sbDanger,
           ),
         ],
       ),
@@ -230,7 +230,7 @@ class _SidebarItemState extends State<_SidebarItem> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final fg = widget.color ?? (widget.selected ? c.onContainer : c.text);
+    final fg = widget.color ?? (widget.selected ? c.sbActiveText : c.sbText);
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
@@ -245,12 +245,12 @@ class _SidebarItemState extends State<_SidebarItem> {
             height: widget.height,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             decoration: BoxDecoration(
-              color: _hover && !widget.selected ? c.text.withValues(alpha: .06) : Colors.transparent,
+              color: _hover && !widget.selected ? c.sbHover : Colors.transparent,
               borderRadius: BorderRadius.circular(Radii.pill),
             ),
             child: Row(
               children: [
-                Icon(widget.icon, size: 24, color: widget.color ?? (widget.selected ? c.onContainer : c.secondary)),
+                Icon(widget.icon, size: 24, color: widget.color ?? (widget.selected ? c.sbActiveText : c.sbIcon)),
                 const SizedBox(width: 15),
                 Text(
                   widget.label,

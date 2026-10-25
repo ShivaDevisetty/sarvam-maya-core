@@ -241,7 +241,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
                 onClick={() => window.dispatchEvent(new Event("palette:open"))}
                 title="Command Palette (⌘K)"
                 aria-label="Open Command Palette"
-                className="grid h-12 w-12 place-items-center rounded-full text-secondary hover:bg-sb-hover"
+                className="grid h-12 w-12 place-items-center rounded-full text-sb-icon hover:bg-sb-hover"
               >
                 <AppIcon name="search" size={24} />
               </button>
@@ -266,12 +266,12 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
                 data-nav-item
                 onClick={() => signOut({ callbackUrl: "/login" })}
                 className={clsx(
-                  "relative flex w-full items-center rounded-full text-sb hover:bg-danger/10 hover:text-danger",
+                  "relative flex w-full items-center rounded-full text-sb hover:bg-danger/10 hover:text-sb-danger",
                   isCollapsed ? "h-12 justify-center" : "gap-[15px] px-5 py-2.5 text-base"
                 )}
                 {...hoverProps("Sign out")}
               >
-                <AppIcon name="logout" size={24} className="shrink-0 text-danger" />
+                <AppIcon name="logout" size={24} className="shrink-0 text-sb-danger" />
                 {!isCollapsed && <span className="truncate whitespace-nowrap">Sign out</span>}
               </button>
             </li>
@@ -412,7 +412,7 @@ function NavLeaf({
       {...hoverProps}
     >
       {active && <Pill id={pillId} />}
-      <SidebarIcon name={node.icon} size={24} className={clsx("relative", active ? "text-sb-active-fg" : "text-secondary")} />
+      <SidebarIcon name={node.icon} size={24} className={clsx("relative", active ? "text-sb-active-fg" : "text-sb-icon")} />
       {!collapsed && <span className="relative truncate whitespace-nowrap">{node.label}</span>}
     </Link>
   );

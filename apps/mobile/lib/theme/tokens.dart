@@ -23,6 +23,15 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.btnBg,
     required this.btnFg,
     required this.sbBorder,
+    required this.sbBg,
+    required this.sbText,
+    required this.sbMuted,
+    required this.sbIcon,
+    required this.sbActiveBg,
+    required this.sbActiveText,
+    required this.sbHover,
+    required this.sbDivider,
+    required this.sbDanger,
     required this.navBg,
     required this.navIndicator,
     required this.shadow,
@@ -45,16 +54,25 @@ class AppColors extends ThemeExtension<AppColors> {
         ? (you ? lighten(accent, .6) : const Color(0xFFF7F7F7))
         : (you ? darken(accent, .83) : const Color(0xFF161616)); // lightDarkAccent
     Color tint(Color c, double l, double d) => Color.lerp(surface, c, light ? l : d)!;
+    final bg = light
+        ? (you ? lighten(accent, .91) : Colors.white)
+        : (style == ColourStyle.materialYou ? darken(accent, .92) : Colors.black);
+    final text = light ? Colors.black : Colors.white;
+    final muted = light ? Colors.black.withValues(alpha: .7) : Colors.white.withValues(alpha: .65);
+    final sbBorder = you ? (light ? s.secondaryContainer : darken(s.secondaryContainer, .6)) : well;
+    // An old palette paints the sidebar in its own colours (the web app's sidebarVars): hover shades the background
+    // away from the text so it keeps its contrast, and muted text, icons and Sign out use the full text colour.
+    final palette = paletteAccents.where((p) => p.accent == accent).firstOrNull;
+    final sb = palette == null ? null : (light ? palette.sidebarLight : palette.sidebarDark);
+    final away = sb != null && sb.$2.computeLuminance() > sb.$1.computeLuminance() ? Colors.black : Colors.white;
     return AppColors(
-      bg: light
-          ? (you ? lighten(accent, .91) : Colors.white)
-          : (style == ColourStyle.materialYou ? darken(accent, .92) : Colors.black),
+      bg: bg,
       surface: surface,
       surface2: well,
       surface3: light ? const Color(0xFFEBEBEB) : const Color(0xFF444444),
-      text: light ? Colors.black : Colors.white,
+      text: text,
       // Cashew's "increase text contrast" shade of textLight, so small muted text passes WCAG AA.
-      muted: light ? Colors.black.withValues(alpha: .7) : Colors.white.withValues(alpha: .65),
+      muted: muted,
       line: light
           ? (you ? Colors.black.withValues(alpha: .06) : const Color(0xFFF0F0F0))
           : (you ? Colors.white.withValues(alpha: .075) : const Color(0x6F363636)),
@@ -66,7 +84,16 @@ class AppColors extends ThemeExtension<AppColors> {
       onContainer: s.onSecondaryContainer,
       btnBg: you ? pastel(s.primary, .15) : s.secondaryContainer,
       btnFg: you ? pastel(s.onPrimary, .2) : s.onSecondaryContainer,
-      sbBorder: you ? (light ? s.secondaryContainer : darken(s.secondaryContainer, .6)) : well,
+      sbBorder: sb?.$1 ?? sbBorder,
+      sbBg: sb?.$1 ?? bg,
+      sbText: sb?.$2 ?? text,
+      sbMuted: sb?.$2 ?? muted,
+      sbIcon: sb?.$2 ?? s.secondary,
+      sbActiveBg: sb?.$3 ?? s.secondaryContainer,
+      sbActiveText: sb?.$4 ?? s.onSecondaryContainer,
+      sbHover: sb == null ? text.withValues(alpha: .06) : Color.lerp(sb.$1, away, .1)!,
+      sbDivider: sb == null ? sbBorder : Color.lerp(sb.$1, sb.$2, .2)!,
+      sbDanger: sb?.$2 ?? danger,
       navBg: you
           ? (light ? lighten(s.secondaryContainer, .4) : darken(s.secondaryContainer, .45))
           : well,
@@ -85,6 +112,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color bg, surface, surface2, surface3, text, muted, line;
   final Color accent, onAccent, accent2, secondary, container, onContainer;
   final Color btnBg, btnFg, sbBorder, navBg, navIndicator, shadow;
+  final Color sbBg, sbText, sbMuted, sbIcon, sbActiveBg, sbActiveText, sbHover, sbDivider, sbDanger;
   final Color tintMint, tintPeach, tintPink, tintYellow, tintSky;
 
   /// Cashew's card shadow (boxShadowGeneral) and small-control shadow (boxShadowSharp).
@@ -133,6 +161,15 @@ class AppColors extends ThemeExtension<AppColors> {
       btnBg: l(btnBg, other.btnBg),
       btnFg: l(btnFg, other.btnFg),
       sbBorder: l(sbBorder, other.sbBorder),
+      sbBg: l(sbBg, other.sbBg),
+      sbText: l(sbText, other.sbText),
+      sbMuted: l(sbMuted, other.sbMuted),
+      sbIcon: l(sbIcon, other.sbIcon),
+      sbActiveBg: l(sbActiveBg, other.sbActiveBg),
+      sbActiveText: l(sbActiveText, other.sbActiveText),
+      sbHover: l(sbHover, other.sbHover),
+      sbDivider: l(sbDivider, other.sbDivider),
+      sbDanger: l(sbDanger, other.sbDanger),
       navBg: l(navBg, other.navBg),
       navIndicator: l(navIndicator, other.navIndicator),
       shadow: l(shadow, other.shadow),

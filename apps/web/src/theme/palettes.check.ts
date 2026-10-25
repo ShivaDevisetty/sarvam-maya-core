@@ -40,6 +40,18 @@ for (const accent of accents) {
         ["on-container / nav-indicator (phone bar icon)", rgb(v["--on-container"]), rgb(v["--nav-indicator"]), 3],
         ["text / nav-bg (phone bar labels)", rgb(v["--text"]), rgb(v["--nav-bg"]), 4.5],
       ];
+      // An old palette's own sidebar colours (otherwise the sidebar uses the page's, checked above). These keep the old
+      // palettes' rule, 3:1 for sidebar text: several of their pairs (True Pink, Brick Red) can't reach 4.5:1.
+      if (v["--sb-bg"].startsWith("#")) {
+        const sb = rgb(v["--sb-bg"]);
+        pairs.push(
+          ["sb-text / sb-bg", rgb(v["--sb-text"]), sb, 3],
+          ["sb-muted / sb-bg", rgb(v["--sb-muted"]), sb, 3],
+          ["sb-text / sb-input-bg (search)", rgb(v["--sb-text"]), rgb(v["--sb-input-bg"]), 3],
+          ["sb-text / sb-hover", rgb(v["--sb-text"]), rgb(v["--sb-hover"]), 3],
+          ["sb-active-text / sb-active-bg", rgb(v["--sb-active-text"]), rgb(v["--sb-active-bg"]), 3],
+        );
+      }
       for (const [label, fg, back, min] of pairs) {
         const ratio = contrast(fg, back);
         if (ratio < min) failures.push(`${accent} ${palette} ${mode} ${label}: ${ratio.toFixed(2)} < ${min}`);

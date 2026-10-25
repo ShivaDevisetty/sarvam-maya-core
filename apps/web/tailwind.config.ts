@@ -49,6 +49,8 @@ const config: Config = {
         "sb-line": v("--sb-divider"),
         "sb-hover": v("--sb-hover"),
         "sb-input": v("--sb-input-bg"),
+        "sb-icon": v("--sb-icon"),
+        "sb-danger": v("--sb-danger"),
       },
       // Accent-coloured text uses --accent-text (the Material primary; inside .legacy-theme, the accent pulled toward
       // the text colour). Fills and borders keep the pure accent.
