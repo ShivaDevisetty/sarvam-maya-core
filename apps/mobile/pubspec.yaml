@@ -36,6 +36,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_animate: ^4.5.2
   fl_chart: ^1.3.0
+  # Pinned by the Flutter SDK; its Scheme gives Cashew's colours (lib/theme/palettes.dart).
+  material_color_utilities: ^0.13.0
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +60,18 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Cashew's category pictures (Freepik / Flaticon), its sign-in picture (pch.vector), both credited in README, and Inter, Cashew's fallback font (OFL,
+  # assets/fonts/Inter-LICENSE.txt). ADR 0008.
+  assets:
+    - assets/categories/
+    - assets/images/
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

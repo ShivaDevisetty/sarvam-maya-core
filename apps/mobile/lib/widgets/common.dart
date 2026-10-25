@@ -1,11 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../theme/tokens.dart';
 
-/// A card a shade lighter than the page, with a hairline edge and a short soft shadow (DESIGN.md §4, §6).
+/// Cashew's container: the card colour with its soft all-round shadow (DESIGN.md §4, §6).
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
@@ -24,21 +22,19 @@ class SurfaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? c.surface,
         borderRadius: BorderRadius.circular(Radii.card),
-        border: Border.all(color: c.line),
-        boxShadow: [
-          BoxShadow(
-            color: c.text.withValues(alpha: .06),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: c.cardShadow,
       ),
-      child: Padding(padding: padding, child: child),
+      // A transparent Material inside, so list rows' ink splashes show on the card.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(padding: padding, child: child),
+      ),
     );
   }
 }
 
-/// Liquid glass: only for layers that float over other content (DESIGN.md §4). Never stack two.
+/// A layer that floats over other content, solid like Cashew's popups (the name is kept from the earlier liquid
+/// glass). Never stack two.
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
@@ -53,19 +49,13 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.surface.withValues(alpha: .55),
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: Colors.white.withValues(alpha: .35)),
-          ),
-          child: Padding(padding: padding, child: child),
-        ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.bg,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 40, offset: const Offset(0, 10))],
       ),
+      child: Padding(padding: padding, child: child),
     );
   }
 }
@@ -138,17 +128,15 @@ extension Entrance on Widget {
       .slideY(begin: .06, end: 0, duration: Motion.medium, curve: Motion.ease);
 }
 
-/// A page title block used at the top of every module screen.
+/// Cashew's page title: a big bold title and a line under it (no icon tile).
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,
     required this.title,
     required this.subtitle,
-    this.icon,
     this.trailing,
   });
   final String title, subtitle;
-  final IconData? icon;
   final Widget? trailing;
 
   @override
@@ -158,18 +146,6 @@ class PageHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (icon != null) ...[
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: c.accent,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: c.onAccent),
-          ),
-          const SizedBox(width: 14),
-        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

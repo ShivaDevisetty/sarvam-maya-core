@@ -5,174 +5,206 @@ import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 
-/// Appearance: pick a palette and light/dark/system. The whole app cross-fades between themes.
+/// Appearance, as Cashew's settings (like the web app's Settings › Appearance): accent colour, Material You, full black
+/// dark mode and theme, plus the sidebar's order. The whole app cross-fades between themes.
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key, required this.settings});
   final AppearanceSettings settings;
 
+  static const _modules = ['Home', 'To-Do', 'Spending', 'Net Worth', 'Appearance'];
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final t = Theme.of(context).textTheme;
     return ListenableBuilder(
       listenable: settings,
-      builder: (context, _) => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const PageHeader(
-            title: 'Appearance',
-            subtitle: 'Palettes and dark mode. The prototype has 3 of the web app’s 30 palettes.',
-            icon: Icons.palette_outlined,
-          ),
-          const SizedBox(height: 18),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Mode', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 12),
-                SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text('Light'),
-                      icon: Icon(Icons.light_mode_outlined),
+      builder: (context, _) {
+        final you = settings.style != ColourStyle.standard;
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const PageHeader(title: 'Appearance', subtitle: 'Colours, theme and the sidebar, as in Cashew.'),
+            const SizedBox(height: 18),
+            SurfaceCard(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                children: [
+                  _Row(
+                    icon: Icons.color_lens_rounded,
+                    title: 'Accent colour',
+                    subtitle: 'Select a colour theme for the interface',
+                    below: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final colour in [defaultAccent, ...accentPresets])
+                          _Swatch(
+                            colour: colour,
+                            selected: colour == settings.accent,
+                            onTap: () => settings.setAccent(colour),
+                          ),
+                      ],
                     ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text('Dark'),
-                      icon: Icon(Icons.dark_mode_outlined),
+                  ),
+                  _Row(
+                    icon: Icons.brush_rounded,
+                    title: 'Material You',
+                    subtitle: 'Use a colourful interface made from the accent colour',
+                    trailing: Switch(
+                      value: you,
+                      onChanged: (on) => settings.setStyle(on ? ColourStyle.materialYou : ColourStyle.standard),
                     ),
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text('System'),
-                      icon: Icon(Icons.brightness_auto_outlined),
+                  ),
+                  _Row(
+                    icon: Icons.dark_mode_rounded,
+                    title: 'Full black dark mode',
+                    subtitle: you ? 'Keep the dark background black with Material You on' : 'Turn on Material You to use this',
+                    trailing: Switch(
+                      value: settings.style == ColourStyle.materialYouBlack,
+                      onChanged: you
+                          ? (on) => settings.setStyle(on ? ColourStyle.materialYouBlack : ColourStyle.materialYou)
+                          : null,
                     ),
-                  ],
-                  selected: {settings.mode},
-                  onSelectionChanged: (s) => settings.setMode(s.first),
-                ),
-              ],
-            ),
-          ).enter(1),
-          const SizedBox(height: 14),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Palette', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 14,
-                  children: [
-                    for (final p in palettes)
-                      _PaletteTile(
-                        palette: p,
-                        selected: p.id == settings.palette.id,
-                        onTap: () => settings.setPalette(p),
+                  ),
+                  _Row(
+                    icon: Icons.brightness_auto_rounded,
+                    title: 'Theme',
+                    subtitle: 'Light, dark, or follow this device',
+                    below: SegmentedButton<ThemeMode>(
+                      segments: const [
+                        ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_rounded)),
+                        ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_rounded)),
+                        ButtonSegment(value: ThemeMode.system, label: Text('System'), icon: Icon(Icons.brightness_auto_rounded)),
+                      ],
+                      selected: {settings.mode},
+                      onSelectionChanged: (s) => settings.setMode(s.first),
+                    ),
+                  ),
+                ],
+              ),
+            ).enter(1),
+            const SizedBox(height: 14),
+            SurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('Sidebar', style: t.titleMedium)),
+                      TextButton.icon(
+                        onPressed: settings.order == null ? null : () => settings.setOrder(null),
+                        icon: const Icon(Icons.restart_alt_rounded),
+                        label: const Text('Reset'),
                       ),
+                    ],
+                  ),
+                  Text('Drag to reorder the modules.', style: t.bodySmall),
+                  const SizedBox(height: 8),
+                  ReorderableListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    buildDefaultDragHandles: false,
+                    onReorderItem: (from, to) {
+                      final order = [...(settings.order ?? _modules)];
+                      order.insert(to, order.removeAt(from));
+                      settings.setOrder(order);
+                    },
+                    children: [
+                      for (final (i, label) in (settings.order ?? _modules).indexed)
+                        ListTile(
+                          key: ValueKey(label),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
+                          title: Text(label, style: const TextStyle(fontSize: 16)),
+                          trailing: ReorderableDragStartListener(
+                            index: i,
+                            child: Icon(Icons.drag_indicator_rounded, color: c.secondary),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ).enter(2),
+            const SizedBox(height: 14),
+            Text(
+              'Changes apply instantly and cross-fade over ${Motion.slow.inMilliseconds} ms.',
+              style: TextStyle(color: c.muted, fontSize: 13),
+            ).enter(3),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One Cashew settings row: an icon, a title and a description, with a control at the end or below.
+class _Row extends StatelessWidget {
+  const _Row({required this.icon, required this.title, required this.subtitle, this.trailing, this.below});
+  final IconData icon;
+  final String title, subtitle;
+  final Widget? trailing, below;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 24, color: c.text),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(subtitle, style: TextStyle(fontSize: 14, color: c.muted)),
                   ],
                 ),
-              ],
-            ),
-          ).enter(2),
-          const SizedBox(height: 14),
-          Text(
-            'Changes apply instantly and cross-fade over ${Motion.slow.inMilliseconds} ms.',
-            style: TextStyle(color: c.muted, fontSize: 12.5),
-          ).enter(3),
+              ),
+              ?trailing,
+            ],
+          ),
+          if (below != null) Padding(padding: const EdgeInsets.only(left: 40, top: 12), child: below),
         ],
       ),
     );
   }
 }
 
-class _PaletteTile extends StatelessWidget {
-  const _PaletteTile({
-    required this.palette,
-    required this.selected,
-    required this.onTap,
-  });
-  final Palette palette;
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.colour, required this.selected, required this.onTap});
+  final Color colour;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final l = palette.light;
-    return GestureDetector(
-      onTap: onTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: AnimatedContainer(
-          duration: Motion.medium,
-          curve: Motion.ease,
-          width: 190,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: c.surface2,
-            borderRadius: BorderRadius.circular(Radii.chip),
-            border: Border.all(
-              color: selected ? c.accent : c.line,
-              width: selected ? 2 : 1,
+    final onColour = colour.computeLuminance() > .4 ? Colors.black : Colors.white;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Accent ${colour.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+      child: GestureDetector(
+        onTap: onTap,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: AnimatedContainer(
+            duration: Motion.fast,
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: colour,
+              shape: BoxShape.circle,
+              border: Border.all(color: selected ? c.text : Colors.transparent, width: 3),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: 56,
-                  child: Row(
-                    children: [
-                      Expanded(flex: 2, child: ColoredBox(color: l.sidebar.bg)),
-                      Expanded(
-                        flex: 5,
-                        child: ColoredBox(
-                          color: l.main.bg,
-                          child: Center(
-                            child: Container(
-                              width: 46,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                color: l.main.accent,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      palette.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  AnimatedScale(
-                    duration: Motion.medium,
-                    curve: Motion.ease,
-                    scale: selected ? 1 : 0,
-                    child: Icon(
-                      Icons.check_circle_rounded,
-                      size: 18,
-                      color: c.accent,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            child: selected ? Icon(Icons.check_rounded, size: 20, color: onColour) : null,
           ),
         ),
       ),

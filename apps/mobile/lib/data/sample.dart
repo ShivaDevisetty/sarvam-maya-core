@@ -68,6 +68,23 @@ const spendMonth = (
   rate: .64,
   vsAverage: -.16,
 );
+/// A spending category, Cashew's way: a picture from assets/categories (data/cashew_icons.dart) or an emoji
+/// ("emoji:🍕"), and a colour. Editable in the prototype (Spending › Categories), in memory only.
+class Category {
+  Category(this.name, this.icon, this.colour);
+  String name, icon;
+  int colour;
+}
+
+List<Category> sampleCategories() => [
+  Category('Rent', 'rent', 0xFF42A5F5),
+  Category('Groceries', 'groceries', 0xFF66BB6A),
+  Category('Restaurants', 'cutlery', 0xFFFFA726),
+  Category('Electronics', 'laptop', 0xFF26C6DA),
+  Category('Fitness', 'weight', 0xFFEF5350),
+  Category('Other', 'box', 0xFF78909C),
+];
+
 const spendByCategory = [
   Spend('Rent', 1200.00),
   Spend('Groceries', 112.40),

@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+
+import '../data/cashew_icons.dart';
+import '../data/sample.dart';
+import '../theme/palettes.dart';
+import '../theme/tokens.dart';
+
+/// Cashew's category icon: the picture (or emoji) on a rounded square in a pastel of the category colour, lightened
+/// 55% (darkened 35% in dark mode), like the web app's `Chip`.
+class CategoryTile extends StatelessWidget {
+  const CategoryTile({super.key, required this.icon, required this.colour, this.size = 44});
+  final String icon;
+  final Color colour;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final inner = size * .6;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: dark ? darken(colour, .35) : lighten(colour, .55),
+        borderRadius: BorderRadius.circular(size * .3),
+      ),
+      child: icon.startsWith('emoji:')
+          ? Text(icon.substring(6), style: TextStyle(fontSize: inner * .9, height: 1))
+          : Image.asset('assets/categories/$icon.png', width: inner, height: inner, excludeFromSemantics: true),
+    );
+  }
+}
+
+/// Cashew's add/edit category page as a bottom sheet: the icon beside a big name field (tap it to pick a picture or
+/// type an emoji), Cashew's colours and a full-width save button. Returns true when saved.
+Future<bool?> editCategory(BuildContext context, Category category) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  backgroundColor: context.colors.bg,
+  builder: (_) => _CategorySheet(category: category),
+);
+
+class _CategorySheet extends StatefulWidget {
+  const _CategorySheet({required this.category});
+  final Category category;
+
+  @override
+  State<_CategorySheet> createState() => _CategorySheetState();
+}
+
+class _CategorySheetState extends State<_CategorySheet> {
+  late final _name = TextEditingController(text: widget.category.name);
+  late String _icon = widget.category.icon;
+  late int _colour = widget.category.colour;
+  bool _picking = false;
+  String _query = '';
+  final _emoji = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _emoji.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_name.text.trim().isEmpty) return;
+    widget.category
+      ..name = _name.text.trim()
+      ..icon = _icon
+      ..colour = _colour;
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final q = _query.trim().toLowerCase();
+    final names = [
+      for (final (name, tags) in cashewIcons)
+        if (q.isEmpty || name.contains(q) || tags.any((x) => x.contains(q))) name,
+    ];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_picking ? 'Choose icon' : 'Edit category', style: t.titleLarge),
+          const SizedBox(height: 16),
+          if (_picking) ...[
+            TextField(
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'Search pictures'),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 300,
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 64, mainAxisSpacing: 8, crossAxisSpacing: 8),
+                itemCount: names.length,
+                itemBuilder: (_, i) => Semantics(
+                  button: true,
+                  label: names[i],
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(Radii.chip),
+                    onTap: () => setState(() {
+                      _icon = names[i];
+                      _picking = false;
+                    }),
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        color: _icon == names[i] ? c.container : c.surface2,
+                        borderRadius: BorderRadius.circular(Radii.chip),
+                      ),
+                      child: Center(child: Image.asset('assets/categories/${names[i]}.png', width: 34, height: 34)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(controller: _emoji, maxLength: 16, decoration: const InputDecoration(hintText: 'Or type one emoji', counterText: '')),
+                ),
+                const SizedBox(width: 10),
+                FilledButton(
+                  onPressed: () {
+                    final e = _emoji.text.trim();
+                    // ponytail: any non-ASCII text counts as an emoji here; the web API checks it properly.
+                    if (e.isEmpty || e.codeUnits.every((u) => u < 128)) return;
+                    setState(() {
+                      _icon = 'emoji:$e';
+                      _picking = false;
+                    });
+                  },
+                  child: const Text('Use emoji'),
+                ),
+              ],
+            ),
+          ] else ...[
+            Row(
+              children: [
+                Semantics(
+                  button: true,
+                  label: 'Choose icon',
+                  child: GestureDetector(
+                    onTap: () => setState(() => _picking = true),
+                    child: CategoryTile(icon: _icon, colour: Color(_colour), size: 72),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: TextField(
+                    controller: _name,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    decoration: const InputDecoration(hintText: 'Name'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text('Colour', style: t.labelSmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final colour in categoryColours)
+                  Semantics(
+                    button: true,
+                    selected: colour.toARGB32() == _colour,
+                    label: 'Colour ${colour.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
+                    child: GestureDetector(
+                      onTap: () => setState(() => _colour = colour.toARGB32()),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: colour,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colour.toARGB32() == _colour ? c.text : Colors.transparent, width: 3),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: const Text('Save changes'))),
+          ],
+        ],
+      ),
+    );
+  }
+}

@@ -46,7 +46,6 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
         PageHeader(
           title: 'Net Worth',
           subtitle: 'Everything is entered by hand. Hover or tap a wallet to fan out its cards.',
-          icon: Icons.account_balance_outlined,
         ),
         const SizedBox(height: 18),
         SurfaceCard(

@@ -15,8 +15,9 @@ class _Dest {
   final Widget Function() build;
 }
 
-/// The signed-in frame: a sidebar rail on wide screens (the orange pill slides between items), a bottom bar on
-/// phones, and a fade-and-rise transition between screens.
+/// The signed-in frame, Cashew's way: its navigation sidebar on wide screens (the selected item is a
+/// secondaryContainer pill), its Material 3 navigation bar on phones, and a fade-and-rise between screens. The modules
+/// follow the order set in Appearance › Sidebar.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -31,32 +32,35 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _index = 0;
+  String _current = 'Home';
 
-  late final _dests = <_Dest>[
-    _Dest('Home', Icons.home_outlined, () => const HomeScreen()),
+  late final _all = <_Dest>[
+    _Dest('Home', Icons.home_rounded, () => const HomeScreen()),
     _Dest('To-Do', Icons.checklist_rounded, () => const TodoScreen()),
-    _Dest(
-      'Spending',
-      Icons.account_balance_wallet_outlined,
-      () => const SpendingScreen(),
-    ),
-    _Dest(
-      'Net Worth',
-      Icons.account_balance_outlined,
-      () => const NetWorthScreen(),
-    ),
-    _Dest(
-      'Appearance',
-      Icons.palette_outlined,
-      () => AppearanceScreen(settings: widget.appearance),
-    ),
+    _Dest('Spending', Icons.payments_rounded, () => const SpendingScreen()),
+    _Dest('Net Worth', Icons.account_balance_rounded, () => const NetWorthScreen()),
+    _Dest('Appearance', Icons.color_lens_rounded, () => AppearanceScreen(settings: widget.appearance)),
   ];
 
-  void _go(int i) => setState(() => _index = i);
+  /// Every module once, in the saved order (unknown names dropped, new modules at the end).
+  List<_Dest> get _dests {
+    final order = widget.appearance.order;
+    if (order == null) return _all;
+    final byLabel = {for (final d in _all) d.label: d};
+    final listed = [for (final l in order) ?byLabel[l]];
+    return [...listed, ..._all.where((d) => !listed.contains(d))];
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.appearance,
+    builder: (context, _) => _frame(context),
+  );
+
+  Widget _frame(BuildContext context) {
+    final dests = _dests;
+    final index = dests.indexWhere((d) => d.label == _current).clamp(0, dests.length - 1);
+    void go(int i) => setState(() => _current = dests[i].label);
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final page = AnimatedSwitcher(
       duration: Motion.medium,
@@ -65,28 +69,17 @@ class _AppShellState extends State<AppShell> {
       transitionBuilder: (child, a) => FadeTransition(
         opacity: a,
         child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, .02),
-            end: Offset.zero,
-          ).animate(a),
+          position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a),
           child: child,
         ),
       ),
-      child: KeyedSubtree(key: ValueKey(_index), child: _dests[_index].build()),
+      child: KeyedSubtree(key: ValueKey(dests[index].label), child: dests[index].build()),
     );
     if (wide) {
       return Scaffold(
         body: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: _Sidebar(
-                dests: _dests,
-                index: _index,
-                onTap: _go,
-                onSignOut: widget.onSignOut,
-              ),
-            ),
+            _Sidebar(dests: dests, index: index, onTap: go, onSignOut: widget.onSignOut),
             Expanded(child: page),
           ],
         ),
@@ -94,11 +87,22 @@ class _AppShellState extends State<AppShell> {
     }
     return Scaffold(
       body: SafeArea(bottom: false, child: page),
-      bottomNavigationBar: _BottomBar(dests: _dests, index: _index, onTap: _go),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(boxShadow: context.colors.sharpShadow),
+        child: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: go,
+          destinations: [
+            for (final d in dests) NavigationDestination(icon: Icon(d.icon), label: d.label),
+          ],
+        ),
+      ),
     );
   }
 }
 
+/// Cashew's navigation sidebar: the page colour with a 3px edge, 24px icons, 16px labels and a rounded pill
+/// behind the selected item that glides to it (ease-out, no spring).
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.dests,
@@ -110,123 +114,71 @@ class _Sidebar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
   final VoidCallback onSignOut;
-  static const _itemH = 48.0;
+  static const _itemH = 50.0;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return AnimatedContainer(
-      duration: Motion.medium,
-      width: 248,
+    return Container(
+      width: 280,
       decoration: BoxDecoration(
-        color: c.sbBg,
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: c.text.withValues(alpha: .16),
-            blurRadius: 30,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        color: c.bg,
+        border: Border(right: BorderSide(color: c.sbBorder, width: 3)),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
+      padding: const EdgeInsets.fromLTRB(6, 22, 6, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              for (final dot in const [
-                Color(0xFFFF5F57),
-                Color(0xFFFEBC2E),
-                Color(0xFF28C840),
-              ])
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
                 Container(
-                  width: 11,
-                  height: 11,
-                  margin: const EdgeInsets.only(right: 7),
-                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-                ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [Color(0xFFFFB340), Color(0xFFFF7A00)],
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: c.container, shape: BoxShape.circle),
+                  child: Text(
+                    'S',
+                    style: TextStyle(color: c.onContainer, fontWeight: FontWeight.w700, fontSize: 17),
                   ),
                 ),
-                child: const Text(
-                  'S',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Sarvam Maya Core', style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text('Design prototype', style: TextStyle(color: c.muted, fontSize: 13)),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Sarvam Maya Core',
-                      style: TextStyle(
-                        color: c.sbText,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    Text(
-                      'Design prototype',
-                      style: TextStyle(color: c.sbMuted, fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 22),
-          // The pill sits behind the items and springs to the selected one.
           SizedBox(
             height: _itemH * dests.length,
             child: Stack(
               children: [
                 AnimatedPositioned(
-                  duration: Motion.slow,
-                  curve: Motion.pillSpring,
+                  duration: Motion.medium,
+                  curve: Motion.ease,
                   top: _itemH * index,
                   left: 0,
                   right: 0,
                   height: _itemH,
                   child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.pill.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                      border: Border.all(
-                        color: AppColors.pill.withValues(alpha: .7),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.pill.withValues(alpha: .28),
-                          blurRadius: 16,
-                        ),
-                      ],
-                    ),
+                    margin: const EdgeInsets.symmetric(vertical: 1),
+                    decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(Radii.pill)),
                   ),
                 ),
                 Column(
                   children: [
                     for (var i = 0; i < dests.length; i++)
                       _SidebarItem(
-                        dest: dests[i],
+                        label: dests[i].label,
+                        icon: dests[i].icon,
                         selected: i == index,
                         height: _itemH,
                         onTap: () => onTap(i),
@@ -237,16 +189,14 @@ class _Sidebar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          Divider(color: c.sbText.withValues(alpha: .18)),
+          Divider(color: c.sbBorder, thickness: 3, indent: 14, endIndent: 14),
           _SidebarItem(
-            dest: _Dest(
-              'Sign out',
-              Icons.logout_rounded,
-              () => const SizedBox(),
-            ),
+            label: 'Sign out',
+            icon: Icons.logout_rounded,
             selected: false,
             height: _itemH,
             onTap: onSignOut,
+            color: AppColors.danger,
           ),
         ],
       ),
@@ -256,15 +206,19 @@ class _Sidebar extends StatelessWidget {
 
 class _SidebarItem extends StatefulWidget {
   const _SidebarItem({
-    required this.dest,
+    required this.label,
+    required this.icon,
     required this.selected,
     required this.height,
     required this.onTap,
+    this.color,
   });
-  final _Dest dest;
+  final String label;
+  final IconData icon;
   final bool selected;
   final double height;
   final VoidCallback onTap;
+  final Color? color;
 
   @override
   State<_SidebarItem> createState() => _SidebarItemState();
@@ -276,143 +230,40 @@ class _SidebarItemState extends State<_SidebarItem> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final color = widget.selected ? AppColors.pill : c.sbText;
+    final fg = widget.color ?? (widget.selected ? c.onContainer : c.text);
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: Motion.fast,
-          height: widget.height,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: _hover && !widget.selected
-                ? c.sbText.withValues(alpha: .08)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(Radii.pill),
-          ),
-          child: Row(
-            children: [
-              AnimatedSlide(
-                duration: Motion.fast,
-                offset: Offset(_hover ? .08 : 0, 0),
-                child: Icon(widget.dest.icon, size: 20, color: color),
-              ),
-              const SizedBox(width: 12),
-              AnimatedDefaultTextStyle(
-                duration: Motion.fast,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: widget.selected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  fontSize: 14,
-                ),
-                child: Text(widget.dest.label),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.dests,
-    required this.index,
-    required this.onTap,
-  });
-  final List<_Dest> dests;
-  final int index;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        10,
-        8,
-        10,
-        8 + MediaQuery.paddingOf(context).bottom,
-      ),
-      decoration: BoxDecoration(
-        color: c.sbBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final w = box.maxWidth / dests.length;
-          return SizedBox(
-            height: 58,
-            child: Stack(
+      child: Semantics(
+        button: true,
+        selected: widget.selected,
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: Motion.fast,
+            height: widget.height,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            decoration: BoxDecoration(
+              color: _hover && !widget.selected ? c.text.withValues(alpha: .06) : Colors.transparent,
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
+            child: Row(
               children: [
-                AnimatedPositioned(
-                  duration: Motion.slow,
-                  curve: Motion.pillSpring,
-                  left: w * index + 6,
-                  width: w - 12,
-                  top: 4,
-                  bottom: 4,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.pill.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: AppColors.pill.withValues(alpha: .7),
-                      ),
-                    ),
+                Icon(widget.icon, size: 24, color: widget.color ?? (widget.selected ? c.onContainer : c.secondary)),
+                const SizedBox(width: 15),
+                Text(
+                  widget.label,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w400,
+                    fontSize: 16,
                   ),
-                ),
-                Row(
-                  children: [
-                    for (var i = 0; i < dests.length; i++)
-                      Expanded(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () => onTap(i),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AnimatedScale(
-                                duration: Motion.medium,
-                                curve: Motion.ease,
-                                scale: i == index ? 1.12 : 1,
-                                child: Icon(
-                                  dests[i].icon,
-                                  size: 21,
-                                  color: i == index ? AppColors.pill : c.sbText,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                dests[i].label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: i == index
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: i == index
-                                      ? AppColors.pill
-                                      : c.sbMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
               ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

@@ -42,7 +42,6 @@ class _TodoScreenState extends State<TodoScreen> {
           title: 'To-Do',
           subtitle:
               '$open open · swipe right or tap to complete, drag to reorder',
-          icon: Icons.checklist_rounded,
         ),
         const SizedBox(height: 18),
         Wrap(

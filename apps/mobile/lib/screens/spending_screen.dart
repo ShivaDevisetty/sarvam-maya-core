@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/sample.dart';
 import '../theme/tokens.dart';
+import '../widgets/category.dart';
 import '../widgets/common.dart';
 
 /// Spending: stat cards count up, the income/spending lines draw in, the category donut grows, budget bars fill.
@@ -16,6 +17,7 @@ class SpendingScreen extends StatefulWidget {
 class _SpendingScreenState extends State<SpendingScreen> {
   bool _shown =
       false; // charts start empty and animate to the data on the first frame
+  final _categories = sampleCategories(); // same order as spendByCategory
 
   @override
   void initState() {
@@ -139,7 +141,7 @@ class _SpendingScreenState extends State<SpendingScreen> {
                           value: _shown
                               ? spendByCategory[i].amount
                               : (i == 0 ? 1 : 0.0001),
-                          color: AppColors.chart[i],
+                          color: Color(_categories[i].colour),
                           radius: _shown ? 26 : 8,
                           showTitle: false,
                         ),
@@ -156,18 +158,11 @@ class _SpendingScreenState extends State<SpendingScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Row(
                           children: [
-                            Container(
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                color: AppColors.chart[i],
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
+                            CategoryTile(icon: _categories[i].icon, colour: Color(_categories[i].colour), size: 26),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                spendByCategory[i].category,
+                                _categories[i].name,
                                 style: const TextStyle(fontSize: 13),
                               ),
                             ),
@@ -247,7 +242,6 @@ class _SpendingScreenState extends State<SpendingScreen> {
         PageHeader(
           title: 'Spending',
           subtitle: '9 transactions logged by hand for October 2026',
-          icon: Icons.account_balance_wallet_outlined,
         ),
         const SizedBox(height: 18),
         Tiles(
@@ -275,9 +269,33 @@ class _SpendingScreenState extends State<SpendingScreen> {
         ],
         const SizedBox(height: 14),
         budgetCard.enter(7),
+        const SizedBox(height: 14),
+        _categoriesCard(context).enter(8),
       ],
     );
   }
+
+  // Cashew's category list: tap one to open its editor.
+  Widget _categoriesCard(BuildContext context) => SurfaceCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _CardTitle('Categories', trailing: 'tap one to edit'),
+        const SizedBox(height: 8),
+        for (final cat in _categories)
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
+            leading: CategoryTile(icon: cat.icon, colour: Color(cat.colour)),
+            title: Text(cat.name, style: const TextStyle(fontSize: 16)),
+            trailing: Icon(Icons.chevron_right_rounded, color: context.colors.muted),
+            onTap: () async {
+              if (await editCategory(context, cat) == true) setState(() {});
+            },
+          ),
+      ],
+    ),
+  );
 
   LineChartBarData _line(
     List<double> values,

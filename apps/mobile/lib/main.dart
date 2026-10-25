@@ -49,8 +49,8 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     builder: (context, _) => MaterialApp(
       title: 'Sarvam Maya Core',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(_appearance.palette, Brightness.light),
-      darkTheme: buildTheme(_appearance.palette, Brightness.dark),
+      theme: buildTheme(_appearance.accent, _appearance.style, Brightness.light),
+      darkTheme: buildTheme(_appearance.accent, _appearance.style, Brightness.dark),
       themeMode: _appearance.mode,
       themeAnimationDuration: Motion.slow,
       themeAnimationCurve: Motion.easeInOut,

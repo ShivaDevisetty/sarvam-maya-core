@@ -3,87 +3,127 @@ import 'package:flutter/material.dart';
 import 'palettes.dart';
 import 'tokens.dart';
 
-/// Which palette and mode the user picked (Settings › Appearance). A prototype keeps it in memory only.
+/// Settings › Appearance, Cashew's way: an accent colour, Material You, full black dark mode and light/dark/system,
+/// plus the order of the sidebar's modules (Settings › Sidebar). A prototype keeps them in memory only.
 class AppearanceSettings extends ChangeNotifier {
-  Palette _palette = palettes.first;
+  Color _accent = defaultAccent;
+  ColourStyle _style = ColourStyle.standard;
   ThemeMode _mode = ThemeMode.light;
+  List<String>? _order;
 
-  Palette get palette => _palette;
+  Color get accent => _accent;
+  ColourStyle get style => _style;
   ThemeMode get mode => _mode;
 
-  void setPalette(Palette p) {
-    if (p.id == _palette.id) return;
-    _palette = p;
-    notifyListeners();
-  }
+  /// The sidebar's module labels in the user's order; null = the app's own.
+  List<String>? get order => _order;
 
-  void setMode(ThemeMode m) {
-    if (m == _mode) return;
-    _mode = m;
+  void setAccent(Color c) => _set(() => _accent = c, c != _accent);
+  void setStyle(ColourStyle s) => _set(() => _style = s, s != _style);
+  void setMode(ThemeMode m) => _set(() => _mode = m, m != _mode);
+  void setOrder(List<String>? order) => _set(() => _order = order, true);
+
+  void _set(VoidCallback change, bool changed) {
+    if (!changed) return;
+    change();
     notifyListeners();
   }
 }
 
-ThemeData buildTheme(Palette palette, Brightness brightness) {
-  final c = AppColors.from(palette, brightness);
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: c.accent,
-        brightness: brightness,
-      ).copyWith(
-        primary: c.accent,
-        onPrimary: c.onAccent,
-        surface: c.surface,
-        onSurface: c.text,
-        outline: c.line,
-      );
+ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
+  final c = AppColors.from(accent, style, brightness);
+  final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness).copyWith(
+    primary: c.accent,
+    onPrimary: c.onAccent,
+    secondary: c.secondary,
+    secondaryContainer: c.container,
+    onSecondaryContainer: c.onContainer,
+    tertiary: c.accent2,
+    surface: c.bg,
+    onSurface: c.text,
+    outline: c.line,
+  );
+  final field = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Radii.field),
+    borderSide: BorderSide.none,
+  );
+  final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card));
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
+    fontFamily: 'Inter',
     scaffoldBackgroundColor: c.bg,
     extensions: [c],
     splashFactory: InkSparkle.splashFactory,
     textTheme: _text(c),
+    // Cashew's TextInput: a filled well with no border; focus shows the accent.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface2,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.chip),
-        borderSide: BorderSide(color: c.line),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.chip),
-        borderSide: BorderSide(color: c.line),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.chip),
-        borderSide: BorderSide(color: c.accent, width: 1.6),
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      border: field,
+      enabledBorder: field,
+      focusedBorder: field.copyWith(borderSide: BorderSide(color: c.accent, width: 2)),
       labelStyle: TextStyle(color: c.muted),
       hintStyle: TextStyle(color: c.muted),
     ),
+    // Cashew's Button: a secondaryContainer pill (a pastel of the accent with Material You).
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: c.btnBg,
+        foregroundColor: c.btnFg,
+        shape: pill,
+        minimumSize: const Size(64, 52),
+        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: c.container,
+        selectedForegroundColor: c.onContainer,
+        side: BorderSide(color: c.surface3),
+      ),
+    ),
+    // Cashew's phone navigation bar.
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: c.navBg,
+      indicatorColor: c.navIndicator,
+      surfaceTintColor: Colors.transparent,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? c.onContainer : c.text),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          color: c.text,
+          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w400,
+        ),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: c.line),
   );
 }
 
 TextTheme _text(AppColors c) {
   TextStyle s(double size, FontWeight w, [Color? color]) => TextStyle(
+    fontFamily: 'Inter',
     fontSize: size,
     fontWeight: w,
     color: color ?? c.text,
     height: 1.25,
-    letterSpacing: -.1,
   );
   return TextTheme(
-    displaySmall: s(34, FontWeight.w800),
-    headlineSmall: s(26, FontWeight.w800),
+    displaySmall: s(34, FontWeight.w700),
+    headlineSmall: s(30, FontWeight.w700), // Cashew's big page titles
     titleLarge: s(20, FontWeight.w700),
     titleMedium: s(16, FontWeight.w700),
-    bodyLarge: s(15, FontWeight.w500),
+    bodyLarge: s(15, FontWeight.w400),
     bodyMedium: s(14, FontWeight.w400),
-    bodySmall: s(12, FontWeight.w400, c.muted),
-    labelLarge: s(14, FontWeight.w600),
-    labelSmall: s(11, FontWeight.w600, c.muted),
+    bodySmall: s(13, FontWeight.w400, c.muted),
+    labelLarge: s(15, FontWeight.w700),
+    labelSmall: s(12, FontWeight.w700, c.muted),
   );
 }

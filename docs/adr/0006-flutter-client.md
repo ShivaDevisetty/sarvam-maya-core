@@ -12,7 +12,7 @@ browser, on Android and on iPhone. The Next.js app already holds the data model,
 
 Build a Flutter client in `apps/mobile/`, starting as a design prototype with sample data and no server calls. If it is
 adopted, Next.js stays as the API server only and the Flutter client becomes the UI. The Flutter client's motion dial is
-6/10 (smooth ease-out entrances, count-ups, drawn-in charts, a spring only on the sidebar pill; no bounce or elastic
+6/10 (smooth ease-out entrances, count-ups, drawn-in charts; no springs, bounce or elastic
 curves). The web app keeps 3/10 until it is retired.
 
 ## Alternatives considered
@@ -23,8 +23,7 @@ curves). The web app keeps 3/10 until it is retired.
 
 ## Consequences
 
-- The prototype uses three of the 30 palettes (copied from `apps/web/src/theme/palettes.ts`), so theming can be judged before
-  porting the rest.
+- The prototype uses Cashew's colour scheme, the same as the web app's (ADR 0008, `apps/web/src/theme/palettes.ts`).
 - Going past the prototype needs token auth for the API routes (NextAuth sessions are cookie-based), CORS for the
   Flutter web build, and a host for that build. Each goes through its own plan and ADR.
 - Android builds need Android Studio; iPhone builds need a Mac or a cloud build service, which must be free (CLAUDE.md).
