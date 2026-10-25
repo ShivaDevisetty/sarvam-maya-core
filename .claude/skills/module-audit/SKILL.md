@@ -9,9 +9,10 @@ Audit the module or route the user names (or the modules touched in `git diff` i
 
 ## Checklist
 
-**Authentication and authorization** (every file under `app/src/app/api/<module>/`)
+**Authentication and authorization** (every file under `apps/web/src/app/api/<module>/`)
 - Calls `getServerSession(authOptions)` and rejects unauthenticated requests (401).
-- Calls `canAccessModule` with the correct module key, and checks write permission on POST/PUT/PATCH/DELETE (403).
+- Checks `isAdmin(role)` after `getServerSession(authOptions)` before any DB access, on every method (403); `/api/cron/*` instead checks `Authorization: Bearer <CRON_SECRET>` in constant time.
+- Scopes records to `dataOwnerOf(session user id)`; per-account settings use the signed-in account's own id.
 - Runs both checks before any Prisma call.
 - Page files under `(dashboard)/<module>/` gate access consistently with the Sidebar's permission behavior.
 
@@ -29,7 +30,7 @@ Audit the module or route the user names (or the modules touched in `git diff` i
 - File uploads (`api/files`): path traversal prevented, stored under `storage/`, size/type limits considered, downloads permission-checked.
 
 **Conventions**
-- Uses the Prisma singleton `app/src/lib/prisma.ts`.
+- Uses the Prisma singleton `apps/web/src/lib/prisma.ts`.
 - Activity log recorded where sibling modules do so.
 - No new dependency or paid/cloud-only service.
 

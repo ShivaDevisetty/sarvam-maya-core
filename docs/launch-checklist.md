@@ -23,4 +23,7 @@ Do these together: they all assume the screens and flows have stopped changing.
 - [ ] **Small UI fixes:** the browser tab still says "Personal Dashboard".
 - [ ] **Cashew as a phone app:** install Android Studio (Android SDK), then build Cashew's Android app with `D:\dev\flutter-3.19.6` (`flutter build apk --release` in Cashew's `budget/`); an iPhone build needs a Mac.
 - [ ] **Flutter app:** put the prototype online at its own `…vercel.app` address, install Android Studio for Android builds, then connect it to real data (ADR 0006).
+- [ ] **Pictures and emojis on the live site:** apply the `20261025150000_item_looks` migration to Neon: in `apps/web`, set `DATABASE_URL` and `DIRECT_URL` to the Neon strings, run `npx prisma migrate deploy`, then clear them. Until then, saving a picture says it can't be saved yet.
+- [ ] **PROD pipeline** (ADR 0009): add the PROD environment secrets `DATABASE_URL`, `DIRECT_URL` and `VERCEL_TOKEN` on GitHub, then enable `prod.yml` (Actions → PROD → Enable workflow). Until then the live site is deployed by hand.
+- [ ] **DEV database:** create a Neon `dev` branch and set its strings as Vercel's Preview `DATABASE_URL` and `DIRECT_URL`, so DEV previews can sign in ([deploy.md](deploy.md#3a-dev-and-prod-adr-0009)).
 - [ ] **Claude Code tools:** run `/mcp` → Reconnect for the Dart server, and `/mcp` → Neon → authenticate for the Neon server.

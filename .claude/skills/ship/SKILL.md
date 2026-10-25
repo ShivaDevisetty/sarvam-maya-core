@@ -10,9 +10,9 @@ Invoking this skill is the user's request to commit. Pushing and opening a PR ha
 ## Steps
 
 1. **Inspect state:** `git status`, `git diff --stat`. The worktree may contain unrelated uncommitted work. Identify which changes belong to this task and ask the user if it's unclear which to include.
-2. **Validate**, running only what applies to the changed files, from `app/` where relevant:
+2. **Validate**, running only what applies to the changed files, from `apps/web/` where relevant:
    - TypeScript/React/API: `npm run build`
-   - Prisma schema: `npx prisma validate`, `npx prisma generate`, and confirm a migration exists under `app/prisma/migrations/` for any schema change
+   - Prisma schema: `npx prisma validate`, `npx prisma generate`, and confirm a migration exists under `apps/web/prisma/migrations/` for any schema change
    - Docker/compose: `docker compose config`
 3. **Secrets check:** confirm no `.env`, `exit`, `exit.pub`, `storage/` data, `node_modules`, or `.next` is staged.
 4. **Review** the staged diff for leftover debug code, unrelated edits, and drive-by formatting. Suggest `/module-audit` if a module or API route changed and hasn't been audited.

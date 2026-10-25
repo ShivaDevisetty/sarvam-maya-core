@@ -1,6 +1,6 @@
 # Personal Dashboard Copilot Instructions
 
-Use these principles for every change in this repository.
+Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUDE.md) holds the full project rules for every AI assistant, not only Claude; read it first, and if anything here disagrees with it, CLAUDE.md wins.
 
 ## Think Before Coding
 
@@ -13,7 +13,7 @@ Use these principles for every change in this repository.
 
 - Make the smallest complete change that satisfies the request.
 - Do not add speculative features, abstractions, dependencies, or configuration.
-- Keep UI components focused and reuse existing Tailwind, Framer Motion, lucide-react, Prisma, and NextAuth patterns.
+- Keep UI components focused and reuse existing Tailwind, Framer Motion, Prisma, and NextAuth patterns. Icons render through `<AppIcon>` (`apps/web/src/components/icons/`).
 - Keep the hosting free: Vercel Hobby, Neon free, Google Drive, Bitwarden free (see `docs/deploy.md`). No paid services.
 
 ## Surgical Changes
@@ -21,11 +21,12 @@ Use these principles for every change in this repository.
 - Do not modify unrelated files, APIs, schemas, permissions, or authentication behavior.
 - Preserve user changes already present in the worktree.
 - Use the existing Prisma singleton at `apps/web/src/lib/prisma.ts`.
-- Server API routes must authenticate with `getServerSession(authOptions)` and enforce `canAccessModule` before database access.
-- Scope user-owned records to the authenticated user ID.
+- Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
+- Scope records to the data owner, `dataOwnerOf(session user id)` (the backup admin shares the main admin's data); per-account settings use the signed-in account's own id.
 - Passwords live only in Bitwarden. Never add password data to Prisma models or API responses.
-- Preserve the existing `apps/web/src/app/(dashboard)` routing structure and sidebar permission behavior.
-- Do not commit `.env`, SSH keys, `node_modules`, `.next`, or local storage data.
+- Preserve the existing `apps/web/src/app/(dashboard)` routing structure.
+- Do not commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/`, or local storage data.
+- Commit or push only when asked. The live site changes only through the PROD pipeline (`.github/workflows/prod.yml`, run by hand, disabled for now); pushing `main` never deploys. The DEV pipeline (`dev.yml`) runs on pushes to `feat/sarvam-maya-core`.
 
 ## Goal-Driven Execution
 
@@ -41,10 +42,12 @@ Use these principles for every change in this repository.
 
 - Application code lives in `apps/web/`.
 - Next.js uses the App Router, TypeScript, Tailwind CSS, Framer Motion, lucide-react, Prisma, PostgreSQL, and NextAuth.
-- Use existing theme utilities such as `bg-accent`, `bg-surface`, `bg-surface-muted`, `rounded-card`, and the pastel tint tokens.
+- Style is Cashew's (ADR 0008, `DESIGN.md`): colours only from the scheme tokens (`accent`, `on-accent`, `container`, `on-container`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `income`, `expense`, `sb-*`), no purple/indigo literals outside `apps/web/src/theme/` (`npm run check:colors`, `npm run check:palettes`), the Metropolis font, and `<PageHeader>` at the top of every page.
+- Money, numbers and dates follow the account's display settings: `formatMoney`, `percent()`, `dateLocale()`/`hour12()` and `useDisplay()` (`apps/web/src/lib/display.ts`, `displayState.ts`). Never hard-code a display locale.
+- Money → Budget is Cashew's web build in `apps/web/public/cashew/`, made from `apps/web/cashew.patch`; never edit that folder by hand.
 - Use shared motion variants from `apps/web/src/lib/motion.ts` when adding animated module pages.
 - Keep module APIs under `apps/web/src/app/api/<module>/` and pages under `apps/web/src/app/(dashboard)/<module>/`.
-- Write actions should validate input, enforce write permission, scope ownership, and record an activity log when the surrounding module pattern does so.
+- Write actions should validate input, check `isAdmin`, scope to the data owner, and record an activity log when the surrounding module pattern does so.
 - Prefer deterministic server/client rendering. Avoid locale- or time-dependent output in SSR client components unless it uses an explicit stable locale/time zone or is rendered after mount.
 
 ## Working Style
