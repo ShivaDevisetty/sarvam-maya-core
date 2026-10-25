@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api, Card, primary, secondary } from "./ui";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 type Preview = { exportedAt: string; includeFiles: boolean; models: { model: string; inFile: number; existing: number; added: number }[] };
 
@@ -51,7 +52,7 @@ export function ExportImport() {
             </label>
             {preview && (
               <div className="mt-3">
-                <p className="text-sm">Export from {new Date(preview.exportedAt).toLocaleString()}{preview.includeFiles ? " (with files)" : " (no files: file records without their file are skipped)"}. Nothing has changed yet.</p>
+                <p className="text-sm">Export from {new Date(preview.exportedAt).toLocaleString(dateLocale(), { hour12: hour12() })}{preview.includeFiles ? " (with files)" : " (no files: file records without their file are skipped)"}. Nothing has changed yet.</p>
                 <div className="mt-2 max-h-64 overflow-y-auto rounded-card border border-line">
                   <table className="w-full text-sm">
                     <thead className="bg-surface-muted text-left text-xs text-muted"><tr><th className="px-3 py-1.5 font-medium">Records</th><th className="px-3 py-1.5 text-right font-medium">In file</th><th className="px-3 py-1.5 text-right font-medium">Already here</th><th className="px-3 py-1.5 text-right font-medium">Will be added</th></tr></thead>

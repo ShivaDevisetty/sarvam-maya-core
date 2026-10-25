@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Segmented } from "@/components/ui/Segmented";
 import { Fab } from "@/components/ui/Fab";
+import { useDisplay } from "@/components/DisplayProvider";
 
 type Tab = "overview" | "transactions" | "budget" | "reports" | "accounts" | "categories" | "export" | "add";
 // "add" (the expense form) opens from the add button, not a tab.
@@ -37,7 +38,9 @@ export function ExpensesShell() {
   // month end it would render next month and the page would fail to hydrate. "" until then.
   const [month, setMonth] = useState("");
   useEffect(() => setMonth(currentMonth()), []);
-  const [currency, setCurrency] = useState<CurrencyFilter>("USD");
+  // Opens on the primary currency (Settings > Preferences); Spending keeps USD and INR, so any other shows both.
+  const primary = useDisplay().currency;
+  const [currency, setCurrency] = useState<CurrencyFilter>(primary === "USD" || primary === "INR" ? primary : "ALL");
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [summaries, setSummaries] = useState<Record<string, CurrencySummary>>({});

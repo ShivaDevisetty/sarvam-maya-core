@@ -1,5 +1,6 @@
 // Shared calendar helpers: date keys, holiday feed parsing, and side-by-side layout for overlapping events.
 
+import { dateLocale, hour12 } from "./displayState";
 export type CalendarEvent = { id: string; title: string; startsAt: string; endsAt: string | null; location: string | null; notes: string | null; color: string; icon: string; allDay: boolean; repeatRule: string; participants: string[]; reminderEnabled: boolean; category: string | null };
 export type HolidayCountry = "US" | "IN";
 export type Holiday = { date: string; name: string; country: HolidayCountry; kind: "public" | "observance" };
@@ -13,7 +14,7 @@ export const tint = (color: string, amount = 18) => `color-mix(in oklab, ${color
 export const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 export const addDays = (date: Date, days: number) => { const next = new Date(date); next.setDate(next.getDate() + days); return next; };
 export const startOfDay = (date: Date) => { const next = new Date(date); next.setHours(0, 0, 0, 0); return next; };
-export const timeLabel = (date: Date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+export const timeLabel = (date: Date) => date.toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "numeric", minute: "2-digit" });
 
 // The timed part of an event that falls on one day, in minutes from midnight (null if none of it does).
 // Events without an end last an hour.

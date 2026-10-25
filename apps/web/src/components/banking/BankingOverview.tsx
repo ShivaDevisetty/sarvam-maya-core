@@ -7,6 +7,8 @@ import { BarGauge, Donut, G, gs, Panel, Stat, TimeSeries, TINT } from "@/compone
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
 import { Segmented } from "@/components/ui/Segmented";
 import { Amount } from "@/components/ui/Amount";
+import { percent } from "@/lib/displayState";
+import { dateLocale } from "@/lib/displayState";
 
 // Net Worth › Overview: the three animated wallets (credit, debit, everything else) on top, then Grafana-style
 // panels drawn as the app's own cards. Currency comes from the page header; with "Both" the panels repeat per currency
@@ -18,7 +20,7 @@ type Data = { accounts: Row[]; cards: Row[]; loans: Row[]; investments: Row[]; c
 
 const KIND_LABEL = { accounts: "Bank account", cards: "Credit card", loans: "Loan", investments: "Investment", cash: "Cash" } as const;
 const sum = (rows: Row[], key: string) => rows.reduce((t, r) => t + (Number(r[key]) || 0), 0);
-const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
+const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "short", timeZone: "UTC" });
 
 async function load(): Promise<Data> {
   const get = async (url: string) => { const r = await fetch(url); return r.ok ? r.json() : null; };
@@ -91,15 +93,16 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
           <div className={gs.rowTitle}>All currencies, converted to
             <span className="normal-case tracking-normal"><Segmented<"INR" | "USD"> label="Show the combined total in" value={showIn} onChange={setShowIn} options={[{ value: "INR", label: "INR" }, { value: "USD", label: "USD" }]} /></span>
           </div>
-          <Stat title="Total net worth" w={4} value={`${combined[0]! < 0 ? "−" : ""}${formatMoney(Math.abs(combined[0]!), showIn)}`} bg={combined[0]! < 0 ? TINT.red : TINT.green} sub={rateNote(fx!)} />
-          <Stat title="Total assets" w={4} value={formatMoney(combined[1]!, showIn)} bg={TINT.blue} sub="accounts · investments · cash" />
-          <Stat title="Total liabilities" w={4} value={formatMoney(combined[2]!, showIn)} bg={combined[2]! > 0 ? TINT.red : TINT.grey} sub="cards · loans" />
+          <Stat title="Total net worth" w={4} value={`${combined[0]! < 0 ? "−" : ""}${formatMoney(Math.abs(combined[0]!), showIn, { short: true })}`} bg={combined[0]! < 0 ? TINT.red : TINT.green} sub={rateNote(fx!)} />
+          <Stat title="Total assets" w={4} value={formatMoney(combined[1]!, showIn, { short: true })} bg={TINT.blue} sub="accounts · investments · cash" />
+          <Stat title="Total liabilities" w={4} value={formatMoney(combined[2]!, showIn, { short: true })} bg={combined[2]! > 0 ? TINT.red : TINT.grey} sub="cards · loans" />
         </div>
       )}
 
       {currencies.map((cu) => {
         const w = worth(data, cu);
         const m = (v: number) => formatMoney(v, cu);
+        const ms = (v: number) => formatMoney(v, cu, { short: true }); // headline totals (Short numbers)
         const of = (rows: Row[]) => rows.filter((r) => r.currency === cu);
         const history = data.snapshots[cu] ?? [];
         const first = history[0]?.net, change = first !== undefined && history.length > 1 ? w.net - first : null;
@@ -107,18 +110,18 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
         const records = (["accounts", "cards", "loans", "investments", "cash"] as const).flatMap((kind) => of(data[kind]).map((row) => ({ kind, row })));
         const value = (kind: keyof typeof KIND_LABEL, r: Row) => kind === "investments" ? r.currentValue : kind === "cash" ? r.amount : r.currentBalance;
         const detail = (kind: keyof typeof KIND_LABEL, r: Row) =>
-          kind === "cards" && r.creditLimit ? `${Math.round((r.currentBalance / r.creditLimit) * 100)}% of ${m(r.creditLimit)} used`
-          : kind === "loans" && r.originalAmount ? `${Math.round((1 - r.currentBalance / r.originalAmount) * 100)}% paid${r.interestRate ? ` · ${r.interestRate}%` : ""}`
+          kind === "cards" && r.creditLimit ? `${percent(r.currentBalance / r.creditLimit)} of ${m(r.creditLimit)} used`
+          : kind === "loans" && r.originalAmount ? `${percent(1 - r.currentBalance / r.originalAmount)} paid${r.interestRate ? ` · ${r.interestRate}%` : ""}`
           : kind === "investments" && r.costBasis ? `${r.currentValue >= r.costBasis ? "+" : "−"}${m(Math.abs(r.currentValue - r.costBasis))} gain`
           : kind === "accounts" && r.apy != null ? `${r.apy}% APY` : "";
         return (
           <div key={cu} className={gs.grid}>
             {currencies.length > 1 && <div className={gs.rowTitle}>{cu}</div>}
-            <Stat title="Net worth" w={3} value={`${w.net < 0 ? "−" : ""}${m(Math.abs(w.net))}`} bg={w.net < 0 ? TINT.red : TINT.green} sub={change === null ? "assets minus what you owe" : `${change >= 0 ? "▲" : "▼"} ${m(Math.abs(change))} in ${history.length - 1} months`} />
-            <Stat title="Assets" w={3} value={m(w.assets)} bg={TINT.blue} sub={`${w.assets > 0 ? Math.round((Math.max(0, w.net) / w.assets) * 100) : 0}% is yours after debts`} />
-            <Stat title="Liabilities" w={2} value={m(w.liabilities)} bg={w.liabilities > 0 ? TINT.red : TINT.grey} sub="cards · loans" />
-            <Stat title="Investments" w={2} value={m(w.investments)} bg={TINT.pink} sub={`${of(data.investments).length} accounts`} />
-            <Stat title="Cash on hand" w={2} value={m(w.liquid)} bg={TINT.yellow} sub="bank + cash" />
+            <Stat title="Net worth" w={3} value={`${w.net < 0 ? "−" : ""}${ms(Math.abs(w.net))}`} bg={w.net < 0 ? TINT.red : TINT.green} sub={change === null ? "assets minus what you owe" : `${change >= 0 ? "▲" : "▼"} ${m(Math.abs(change))} in ${history.length - 1} months`} />
+            <Stat title="Assets" w={3} value={ms(w.assets)} bg={TINT.blue} sub={`${percent(w.assets > 0 ? Math.max(0, w.net) / w.assets : 0)} is yours after debts`} />
+            <Stat title="Liabilities" w={2} value={ms(w.liabilities)} bg={w.liabilities > 0 ? TINT.red : TINT.grey} sub="cards · loans" />
+            <Stat title="Investments" w={2} value={ms(w.investments)} bg={TINT.pink} sub={`${of(data.investments).length} accounts`} />
+            <Stat title="Cash on hand" w={2} value={ms(w.liquid)} bg={TINT.yellow} sub="bank + cash" />
 
             <Panel title="Net worth, assets and liabilities" w={8} hint={history.length ? `last ${history.length} months` : undefined}>
               {history.length >= 2 ? (
@@ -134,10 +137,10 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             </Panel>
 
             <Panel title="Card utilization" w={4} hint="keep under 30%">
-              {of(data.cards).length ? <BarGauge rows={of(data.cards).map((r) => { const u = r.creditLimit ? r.currentBalance / r.creditLimit : 0; return { name: r.cardName, pct: u, value: r.creditLimit ? `${Math.round(u * 100)}%` : "—", color: u > 0.7 ? G.red : u > 0.3 ? G.yellow : G.green }; })} /> : <p className={gs.empty}>No cards</p>}
+              {of(data.cards).length ? <BarGauge rows={of(data.cards).map((r) => { const u = r.creditLimit ? r.currentBalance / r.creditLimit : 0; return { name: r.cardName, pct: u, value: r.creditLimit ? `${percent(u)}` : "—", color: u > 0.7 ? G.red : u > 0.3 ? G.yellow : G.green }; })} /> : <p className={gs.empty}>No cards</p>}
             </Panel>
             <Panel title="Loans paid off" w={4}>
-              {of(data.loans).length ? <BarGauge rows={of(data.loans).map((r) => { const p = r.originalAmount ? Math.max(0, 1 - r.currentBalance / r.originalAmount) : 0; return { name: r.lender, pct: p, value: r.originalAmount ? `${Math.round(p * 100)}%` : "—", color: G.blue }; })} /> : <p className={gs.empty}>No loans</p>}
+              {of(data.loans).length ? <BarGauge rows={of(data.loans).map((r) => { const p = r.originalAmount ? Math.max(0, 1 - r.currentBalance / r.originalAmount) : 0; return { name: r.lender, pct: p, value: r.originalAmount ? `${percent(p)}` : "—", color: G.blue }; })} /> : <p className={gs.empty}>No loans</p>}
             </Panel>
             <Panel title="Owed & Lent" w={4} hint={<button type="button" className={gs.link} onClick={() => onGoto("cashflow")}>Open</button>}>
               <table className={gs.table}><tbody>

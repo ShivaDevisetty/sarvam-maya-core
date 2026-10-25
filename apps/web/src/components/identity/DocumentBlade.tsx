@@ -11,6 +11,7 @@ import { IDENTITY_FOLDER } from "@/lib/identityTypes";
 import { LookBadge } from "@/components/ui/LookBadge";
 import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "./types";
 import s from "./identity.module.css";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 const TABS = ["Overview", "Proofs", "Activity log", "Properties", "Notes"] as const;
 type Tab = (typeof TABS)[number];
@@ -166,7 +167,7 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
                     <div><span>Issued</span><span>{fmtDate(doc.issueDate)}</span></div>
                     <div><span>Expires</span><span>{doc.expiryKind === "date" ? fmtDate(doc.expiryDate) : "Never"}</span></div>
                     <div><span>Proofs</span><span><button type="button" className={s.link} onClick={() => setTab("Proofs")}>{doc.proofs.length} {doc.proofs.length === 1 ? "file" : "files"}</button></span></div>
-                    <div><span>Last updated</span><span>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—"}</span></div>
+                    <div><span>Last updated</span><span>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }) : "—"}</span></div>
                   </div>
                 </div>
                 <div>
@@ -201,7 +202,7 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
                 <table className={s.table}>
                   <thead><tr><th>When</th><th>What</th></tr></thead>
                   <tbody>
-                    {activity.map((a) => <tr key={a.id}><td className="whitespace-nowrap">{new Date(a.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</td><td>{a.summary}</td></tr>)}
+                    {activity.map((a) => <tr key={a.id}><td className="whitespace-nowrap">{new Date(a.createdAt).toLocaleString(dateLocale(), { hour12: hour12(),  dateStyle: "medium", timeStyle: "short" })}</td><td>{a.summary}</td></tr>)}
                     {!activity.length && <tr><td colSpan={2} className={s.muted}>No changes recorded yet. Changes are recorded from now on.</td></tr>}
                   </tbody>
                 </table>
@@ -212,8 +213,8 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
               <div className={s.kv}>
                 <div><span>Record ID</span><span className={`${s.mono} break-all text-[13px]`}>{doc.id ?? "not saved"}</span></div>
                 <div><span>Expiry option</span><span>{doc.expiryKind === "date" ? "Has an expiry date" : "Never expires"}</span></div>
-                <div><span>Created</span><span>{doc.createdAt ? new Date(doc.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—"}</span></div>
-                <div><span>Last updated</span><span>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—"}</span></div>
+                <div><span>Created</span><span>{doc.createdAt ? new Date(doc.createdAt).toLocaleString(dateLocale(), { hour12: hour12(),  dateStyle: "medium", timeStyle: "short" }) : "—"}</span></div>
+                <div><span>Last updated</span><span>{doc.updatedAt ? new Date(doc.updatedAt).toLocaleString(dateLocale(), { hour12: hour12(),  dateStyle: "medium", timeStyle: "short" }) : "—"}</span></div>
                 <div><span>Proof folder</span><span><Link href={recordsHref(IDENTITY_FOLDER)}>Files › Records › {IDENTITY_FOLDER}</Link></span></div>
                 <div><span>State</span><span>{doc.reviewState ? `${doc.reviewState} (set by you)` : `${state} (automatic)`}</span></div>
               </div>

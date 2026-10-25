@@ -2,6 +2,7 @@
 
 import { EVENT_COLORS, coversDay, dateKey, timeLabel, type CalendarEvent, type Holiday } from "@/lib/calendar";
 import { HolidayChip } from "./TimeGrid";
+import { dateLocale } from "@/lib/displayState";
 
 const MAX = 3; // chips per cell before "+N more"
 
@@ -15,7 +16,7 @@ export function MonthGrid({ month, days, events, holidays, onEvent, onHoliday, o
   return (
     <div className="flex h-full min-h-[560px] flex-col">
       <div className="grid grid-cols-7 border-b border-surface-muted">
-        {days.slice(0, 7).map((d) => <span key={d.getDay()} className="px-2 py-2 text-xs font-medium text-gray-500">{d.toLocaleDateString([], { weekday: "long" })}</span>)}
+        {days.slice(0, 7).map((d) => <span key={d.getDay()} className="px-2 py-2 text-xs font-medium text-gray-500">{d.toLocaleDateString(dateLocale(), { weekday: "long" })}</span>)}
       </div>
       <div className="grid flex-1 grid-cols-7 grid-rows-6">
         {days.map((day) => {
@@ -42,7 +43,7 @@ export function MonthGrid({ month, days, events, holidays, onEvent, onHoliday, o
               className={`min-w-0 cursor-cell overflow-hidden border-b border-l border-surface-muted p-1 ${outside ? "bg-surface-muted/40" : ""}`}>
               <button type="button" onClick={(click) => { click.stopPropagation(); onDay(day); }}
                 className={`mb-0.5 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs transition hover:bg-surface-muted ${key === todayKey ? "bg-accent font-bold text-on-accent hover:bg-accent" : outside ? "text-gray-400" : "font-medium"}`}>
-                {day.getDate() === 1 ? day.toLocaleDateString([], { month: "short", day: "numeric" }) : day.getDate()}
+                {day.getDate() === 1 ? day.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" }) : day.getDate()}
               </button>
               <div className="space-y-0.5">
                 {chips.slice(0, MAX).map((chip) => <div key={chip.id}>{chip.node}</div>)}

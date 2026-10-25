@@ -10,7 +10,10 @@ import { TimeGrid } from "@/components/calendar/TimeGrid";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { Fab } from "@/components/ui/Fab";
+import { useDisplay } from "@/components/DisplayProvider";
+import { daysIntoWeek, weekStart } from "@/lib/display";
 import { COUNTRY_NAME, HOLIDAY_COLORS, addDays, dateKey, startOfDay, type CalendarEvent, type Holiday, type HolidayCountry } from "@/lib/calendar";
+import { dateLocale } from "@/lib/displayState";
 
 type View = "day" | "workweek" | "week" | "month";
 const VIEWS: { value: View; label: string }[] = [{ value: "day", label: "Day" }, { value: "workweek", label: "Work week" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }];
@@ -18,12 +21,14 @@ type Layers = { mine: boolean; US: boolean; IN: boolean; observances: boolean };
 const LAYERS_KEY = "calendar.layers";
 const DEFAULT_LAYERS: Layers = { mine: true, US: true, IN: true, observances: true };
 
-function visibleDays(view: View, anchor: Date) {
+// Weeks start on Settings > Preferences > First day of the week; the work week is always Monday to Friday.
+function visibleDays(view: View, anchor: Date, start: number) {
   const day = startOfDay(anchor);
   if (view === "day") return [day];
-  if (view === "month") { const first = new Date(day.getFullYear(), day.getMonth(), 1); return Array.from({ length: 42 }, (_, i) => addDays(first, i - first.getDay())); }
-  const sunday = addDays(day, -day.getDay());
-  return view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(sunday, i)) : Array.from({ length: 5 }, (_, i) => addDays(sunday, i + 1));
+  if (view === "month") { const first = new Date(day.getFullYear(), day.getMonth(), 1); return Array.from({ length: 42 }, (_, i) => addDays(first, i - daysIntoWeek(first, start))); }
+  if (view === "week") { const first = addDays(day, -daysIntoWeek(day, start)); return Array.from({ length: 7 }, (_, i) => addDays(first, i)); }
+  const monday = addDays(day, -daysIntoWeek(day, 1));
+  return Array.from({ length: 5 }, (_, i) => addDays(monday, i));
 }
 
 function step(view: View, anchor: Date, dir: 1 | -1) {
@@ -54,7 +59,9 @@ export default function CalendarPage() {
     setLayers((current) => { const next = { ...current, [key]: !current[key] }; try { localStorage.setItem(LAYERS_KEY, JSON.stringify(next)); } catch { /* not saved */ } return next; });
   }
 
-  const days = useMemo(() => visibleDays(view, anchor), [view, anchor]);
+  const { firstDay, dateFormat } = useDisplay();
+  const start = weekStart(firstDay, dateFormat);
+  const days = useMemo(() => visibleDays(view, anchor, start), [view, anchor, start]);
   const rangeStart = days[0];
   const rangeEnd = addDays(days[days.length - 1], 1);
 
@@ -98,10 +105,10 @@ export default function CalendarPage() {
   const openDay = (day: Date) => { goTo(day); setView("day"); };
   const create = (start: Date) => setForm({ event: null, start });
   const title = view === "day"
-    ? anchor.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+    ? anchor.toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric", year: "numeric" })
     : view === "month"
-      ? anchor.toLocaleDateString([], { month: "long", year: "numeric" })
-      : new Intl.DateTimeFormat([], { month: "long", day: "numeric", year: "numeric" }).formatRange(days[0], days[days.length - 1]);
+      ? anchor.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" })
+      : new Intl.DateTimeFormat(dateLocale(), { month: "long", day: "numeric", year: "numeric" }).formatRange(days[0], days[days.length - 1]);
   const grid = { days, events: shownEvents, holidays: shownHolidays, onEvent: setOpenEvent, onHoliday: setOpenHoliday, onCreate: create, onDay: openDay };
 
   return (
@@ -145,7 +152,7 @@ export default function CalendarPage() {
                     <button type="button" onClick={() => { openDay(new Date(`${h.date}T00:00`)); }} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition hover:bg-surface-muted">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: HOLIDAY_COLORS[h.country] }} />
                       <span className="min-w-0 flex-1 truncate font-medium">{h.name}</span>
-                      <span className="shrink-0 text-gray-500">{new Date(`${h.date}T00:00`).toLocaleDateString([], { month: "short", day: "numeric" })}</span>
+                      <span className="shrink-0 text-gray-500">{new Date(`${h.date}T00:00`).toLocaleDateString(dateLocale(), { month: "short", day: "numeric" })}</span>
                     </button>
                   </li>
                 ))}
@@ -174,7 +181,7 @@ export default function CalendarPage() {
               {COUNTRY_NAME[openHoliday.country]} · {openHoliday.kind === "public" ? "Public holiday" : openHoliday.country === "US" ? "Some states" : "Observance"}
             </p>
             <h2 className="mt-3 pr-8 text-2xl font-bold">{openHoliday.name}</h2>
-            <p className="mt-1 text-sm text-gray-500">{new Date(`${openHoliday.date}T00:00`).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+            <p className="mt-1 text-sm text-gray-500">{new Date(`${openHoliday.date}T00:00`).toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
           </div>
         </Modal>
       )}

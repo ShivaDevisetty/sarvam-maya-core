@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { HEIC_EXT, NO_BROWSER_VIEW, TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { CopyButton, DeleteButton, DuplicateButton, HideButton, SaveButton } from "./FxButtons";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 export type StoredFile = { id: string; fileName: string; category: "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP"; sizeBytes: number; mimeType: string; createdAt: string; hidden: boolean; folder?: string | null; providerPath?: string };
 // Shown as a picture: anything on the Photos shelf, and images that modules keep on the Documents shelf (an ID photo).
@@ -17,7 +18,7 @@ export function formatBytes(bytes: number) {
   if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(1)} MB`;
   return `${(bytes / 1073741824).toFixed(2)} GB`;
 }
-export const formatDate = (iso: string) => new Date(iso).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+export const formatDate = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { hour12: hour12(),  day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // iPhone HEIC/HEIF photos: Safari shows them as they are; elsewhere the <img> fails, so the photo is converted to JPEG
 // in the page with heic-to (loaded only then, about 3 MB) and cached for the session. Nothing is converted on the server.

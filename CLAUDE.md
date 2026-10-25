@@ -12,7 +12,7 @@ Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + Po
 | Type-check | `npx tsc --noEmit`. CI adds `--noUnusedLocals --noUnusedParameters` and has pre-existing failures: save that output before editing and compare after |
 | Build | `npm run build` (runs `prisma generate` first) |
 | Schema | `npx prisma validate`, `npx prisma generate`. New migration without a database: `npx prisma migrate diff --from-schema-datamodel <copy of old schema> --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<timestamp>_<name>/migration.sql` |
-| Logic checks (no DB) | `npm run check:<storage\|calendar\|quickadd\|scan\|photoframe\|buddy\|identity\|vcard\|taskdates\|fitness\|notes\|categories\|cashew\|looks\|sidebar\|palettes\|colors>` |
+| Logic checks (no DB) | `npm run check:<storage\|calendar\|quickadd\|scan\|photoframe\|buddy\|identity\|vcard\|taskdates\|fitness\|notes\|categories\|cashew\|looks\|display\|sidebar\|palettes\|colors>` |
 | Against a running app | `npm run check:storage-api`, `npm run audit:ui`; the CI smoke test is the "Smoke test as both admins" step in `.github/workflows/stage-web.yml` |
 
 Known traps:
@@ -115,6 +115,7 @@ Style: Cashew (ADR 0008): Material 3 colours from one accent, Metropolis, Materi
 - `.liquid-glass` (now solid, like Cashew's popups) only on floating layers (overlays, command palette, modals, popovers, toasts, flyouts), never stacked, never on in-page chrome. Don't nest cards or wrap everything in cards.
 - Every page starts with `<PageHeader>` (`components/ui/PageHeader.tsx`): Cashew's big centred title, actions at the right, an optional back arrow, and a tinted bar that pins once it scrolls away. It sits outside the page's padding; Home and Budget have none. Colours change in `theme/palettes.ts`, never in components.
 - Icons render through `<AppIcon name="..." />`; new concepts go in `ICON_NAMES`, `DEFAULT_ICONS` (`iconRegistry.ts`) and `materialIcons.ts` (Material Icons Round, the default). Sources: `docs/icon-sources.md`.
+- Numbers, money, percentages and dates follow the account's display settings (Settings › Preferences and Appearance; `lib/display.ts`, ADR 0007): money through `formatMoney` (`lib/bankingSections.ts`, `lib/expensesClient.ts`), shares through `percent()` and dates through `dateLocale()`/`hour12()` (`lib/displayState.ts`); components read `useDisplay()`. Never hard-code a display locale (`en-CA` stays only for `YYYY-MM-DD` keys).
 - SSR output stays deterministic: no locale- or time-dependent rendering in client components before mount unless the locale and time zone are fixed.
 - Don't restyle other surfaces unless asked, and don't add a font, animation library or UI dependency for looks. The global font is the user's call.
 

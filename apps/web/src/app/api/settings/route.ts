@@ -7,6 +7,7 @@ import { OUTFIT_IDS } from "@/lib/buddyOutfits";
 import { prisma } from "@/lib/prisma";
 import { ICON_THEME_IDS } from "@/components/icons/iconThemes";
 import { PALETTE_IDS, THEME_PREFS, isHexColor } from "@/theme/palettes";
+import { CURRENCIES, DATE_FORMATS, TIME_FORMATS } from "@/lib/display";
 
 const notificationModules = ["DEADLINES", "BILLS", "FAMILY", "TRAVEL"] as const;
 
@@ -68,9 +69,10 @@ export async function PATCH(request: NextRequest) {
     ...("buddyOutfit" in body ? { buddyOutfit: body.buddyOutfit } : {}),
     ...(typeof body.country === "string" ? { country: body.country.trim() || null } : {}),
     ...(typeof body.timezone === "string" ? { timezone: body.timezone } : {}),
-    ...(typeof body.currency === "string" ? { currency: body.currency } : {}),
-    ...(typeof body.dateFormat === "string" ? { dateFormat: body.dateFormat } : {}),
-    ...(typeof body.timeFormat === "string" ? { timeFormat: body.timeFormat } : {}),
+    // Only the choices Settings offers (lib/display.ts): every page formats with them.
+    ...((CURRENCIES as readonly unknown[]).includes(body.currency) ? { currency: body.currency } : {}),
+    ...((DATE_FORMATS as readonly unknown[]).includes(body.dateFormat) ? { dateFormat: body.dateFormat } : {}),
+    ...((TIME_FORMATS as readonly unknown[]).includes(body.timeFormat) ? { timeFormat: body.timeFormat } : {}),
     ...("theme" in body ? { theme: body.theme } : {}),
     ...("palette" in body ? { palette: body.palette } : {}),
     ...("accentColor" in body ? { accentColor: body.accentColor === null ? null : body.accentColor.toUpperCase() } : {}),

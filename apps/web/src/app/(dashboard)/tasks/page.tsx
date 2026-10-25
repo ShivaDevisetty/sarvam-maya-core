@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { LookBadge } from "@/components/ui/LookBadge";
 import { useLooks } from "@/lib/useLooks";
 import { onAccentFor } from "@/theme/palettes";
+import { dateLocale } from "@/lib/displayState";
 
 // To-Do, Apple Reminders × Notion: smart lists (Today, Scheduled, Important, All, Completed) and your own lists on the
 // left; on the right, Notion-style tables grouped by when each task is due. Deadlines live here too (dated tasks).
@@ -173,7 +174,7 @@ export default function TasksPage() {
       </aside>
 
       <main className="w-full max-w-5xl flex-1 p-5 sm:p-8">
-        <p className="text-sm font-medium text-gray-500" suppressHydrationWarning>{today ? new Date(`${today}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : ""}</p>
+        <p className="text-sm font-medium text-gray-500" suppressHydrationWarning>{today ? new Date(`${today}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" }) : ""}</p>
         <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
         <p className="mb-5 mt-1 text-sm text-gray-500">{shown.filter((t) => !t.completed).length} open · {shown.filter((t) => t.completed).length} done{sel.kind === "smart" && sel.key === "today" ? " · overdue tasks stay here until they're done" : ""}</p>
 

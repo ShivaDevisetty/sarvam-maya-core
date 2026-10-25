@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { DASHBOARD_DEFAULTS, toDashboardPrefs, type DashboardPrefs } from "@/components/mood/prefs";
 import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
+import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
-type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout };
+type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown> };
 
 const asObject = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
@@ -40,6 +41,19 @@ export async function setSidebarLayout(userId: string, layout: NavLayout | null)
   const prefs = await read(userId);
   if (layout) prefs.sidebar = layout; else delete prefs.sidebar;
   await write(userId, prefs);
+}
+
+// How the app shows numbers, dates and motion (lib/display.ts), for this account.
+export async function getDisplayPrefs(userId: string): Promise<DisplayPrefs> {
+  return toDisplayPrefs((await read(userId)).display);
+}
+
+// Merge a partial update; invalid fields in the patch are ignored rather than stored.
+export async function updateDisplayPrefs(userId: string, patch: unknown): Promise<DisplayPrefs> {
+  const prefs = await read(userId);
+  const next = toDisplayPrefs(asObject(patch), toDisplayPrefs(prefs.display));
+  await write(userId, { ...prefs, display: next });
+  return next;
 }
 
 export { DASHBOARD_DEFAULTS };

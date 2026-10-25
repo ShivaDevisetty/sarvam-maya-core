@@ -9,6 +9,8 @@ import { CommandPalette } from "@/components/palette/CommandPalette";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
+import { DisplayProvider } from "@/components/DisplayProvider";
+import { toDisplayPrefs } from "@/lib/display";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -20,22 +22,26 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!isAdmin(role)) redirect("/login");
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
-  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, brandPhotoUrl, buddyOutfit, preferences } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true, preferences: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, brandPhotoUrl: null, buddyOutfit: null, preferences: null };
+  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, brandPhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, brandPhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h" };
   // This account's sidebar groups (Settings > Preferences > Sidebar); null = the app's own.
   const navLayout = toNavLayout((preferences as { sidebar?: unknown } | null)?.sidebar);
+  // How every page shows numbers, dates and motion (Settings > Preferences and Appearance; lib/display.ts).
+  const display = { ...toDisplayPrefs((preferences as { display?: unknown } | null)?.display), currency, dateFormat, timeFormat };
 
   return (
     <IconProvider initialTheme={iconTheme}>
-      <MotionProvider>
-        {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
-        <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
-        <PaletteSync palette={palette} theme={theme} accent={accentColor} />
-        <div className="flex">
-          <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
-          {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
-          <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
-          <CommandPalette />
-        </div>
+      <MotionProvider animations={display.animations}>
+        <DisplayProvider value={display}>
+          {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
+          <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
+          <PaletteSync palette={palette} theme={theme} accent={accentColor} />
+          <div className="flex">
+            <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
+            {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
+            <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
+            <CommandPalette />
+          </div>
+        </DisplayProvider>
       </MotionProvider>
     </IconProvider>
   );

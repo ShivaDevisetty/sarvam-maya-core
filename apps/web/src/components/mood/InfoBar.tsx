@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatInr, formatUsd, loadReminders, loadSavings, type RemindersInfo, type SavingsInfo } from "./infoData";
 import { rateNote, total, useFx } from "@/lib/useFx";
 import { CountUp } from "@/components/ui/CountUp";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 const NET_IN_KEY = "dash.netWorthIn"; // which currency the combined net worth is shown in
 
@@ -42,12 +43,12 @@ export function InfoBar() {
   const pctDone = Math.round(((now.getTime() - start.getTime()) / (end.getTime() - start.getTime())) * 100);
 
   const sections: React.ReactNode[] = [
-    <Section key="time" label="Date and time" value={now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} sub={now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric" })} />,
+    <Section key="time" label="Date and time" value={now.toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "2-digit", minute: "2-digit" })} sub={now.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "short", year: "numeric" })} />,
     <Section key="year" label={`Days left in ${year}`} value={<><CountUp value={daysLeft} /> days</>} sub={`${pctDone}% of ${year} done`} />,
   ];
   if (reminders !== null) {
     sections.push(<Section key="rem" label="Reminders" value={reminders === undefined ? "…" : `${reminders.dueToday} today`}
-      sub={reminders?.next ? `Next: ${reminders.next.title}, ${reminders.next.due.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : reminders === undefined ? "" : "Nothing coming up"} />);
+      sub={reminders?.next ? `Next: ${reminders.next.title}, ${reminders.next.due.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}` : reminders === undefined ? "" : "Nothing coming up"} />);
   }
   if (savings !== null) {
     const parts = savings ? [savings.usd !== null ? formatUsd(savings.usd) : null, savings.inr !== null ? formatInr(savings.inr) : null].filter(Boolean) : [];

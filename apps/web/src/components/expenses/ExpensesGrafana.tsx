@@ -3,9 +3,11 @@
 import { formatMoney, monthLabel, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import { ACCOUNT_KIND_LABEL, CURRENCY_SYMBOL } from "@/lib/expensesTypes";
 import { BarGauge, Donut, G, Gauge, gs, Panel, Stat, TimeSeries, TINT } from "@/components/grafana/Grafana";
+import { percent } from "@/lib/displayState";
+import { dateLocale } from "@/lib/displayState";
 
 const PALETTE = [G.blue, G.green, G.yellow, G.orange, G.pink, G.teal, G.red];
-const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
+const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "short", timeZone: "UTC" });
 
 // Spending › Overview: Grafana-style panels drawn as the app's own cards. Currency and month come
 // from the module header like every other tab; with "Both" the panels repeat once per currency (never converted).
@@ -19,6 +21,7 @@ export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
         const sm = summaries[cu];
         if (!sm) return null;
         const m = (v: number) => formatMoney(v, cu);
+        const ms = (v: number) => formatMoney(v, cu, { short: true }); // headline totals (Short numbers)
         const { totals, average, byCategory, byMerchant, budgets, accounts, trend } = sm;
         const rate = totals.income > 0 ? totals.net / totals.income : null;
         const vsAvg = average.average > 0 ? totals.expense / average.average - 1 : null;
@@ -29,12 +32,12 @@ export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
         return (
           <div key={cu} className={gs.grid}>
             {currencies.length > 1 && <div className={gs.rowTitle}>{CURRENCY_SYMBOL[cu]} {cu}</div>}
-            <Stat title={`Spent · ${short(month)}`} value={m(totals.expense)} bg={totals.expense === 0 ? TINT.grey : vsAvg !== null && vsAvg > 0 ? TINT.orange : TINT.green}
-              sub={vsAvg === null ? "no average yet" : `${vsAvg > 0 ? "▲" : "▼"} ${Math.abs(Math.round(vsAvg * 100))}% vs your ${m(average.average)} average`} />
-            <Stat title="Income" value={m(totals.income)} bg={TINT.blue} sub={`${totals.transactionCount} transactions · ${totals.recurringCount} recurring`} />
-            <Stat title="Net saved" value={`${totals.net < 0 ? "−" : ""}${m(Math.abs(totals.net))}`} bg={totals.net < 0 ? TINT.red : TINT.green} sub={totals.net < 0 ? "spent more than came in" : "income minus spending"} />
+            <Stat title={`Spent · ${short(month)}`} value={ms(totals.expense)} bg={totals.expense === 0 ? TINT.grey : vsAvg !== null && vsAvg > 0 ? TINT.orange : TINT.green}
+              sub={vsAvg === null ? "no average yet" : `${vsAvg > 0 ? "▲" : "▼"} ${percent(Math.abs(vsAvg))} vs your ${m(average.average)} average`} />
+            <Stat title="Income" value={ms(totals.income)} bg={TINT.blue} sub={`${totals.transactionCount} transactions · ${totals.recurringCount} recurring`} />
+            <Stat title="Net saved" value={`${totals.net < 0 ? "−" : ""}${ms(Math.abs(totals.net))}`} bg={totals.net < 0 ? TINT.red : TINT.green} sub={totals.net < 0 ? "spent more than came in" : "income minus spending"} />
             <Panel title="Savings rate" w={3}>
-              {rate === null ? <p className={gs.empty}>No income this month</p> : <Gauge pct={Math.max(0, rate)} label={`${Math.round(rate * 100)}%`} color={rate < 0 ? G.red : rate < 0.2 ? G.yellow : G.green} />}
+              {rate === null ? <p className={gs.empty}>No income this month</p> : <Gauge pct={Math.max(0, rate)} label={`${percent(rate)}`} color={rate < 0 ? G.red : rate < 0.2 ? G.yellow : G.green} />}
             </Panel>
 
             <Panel title="Income vs spending" w={8} hint="last 6 months">
@@ -46,13 +49,13 @@ export function ExpensesGrafana({ currencies, summaries, month, onGoto }: {
             </Panel>
 
             <Panel title="Budgets" w={6} hint={budgets.length ? `${budgets.filter((b) => b.status === "over").length} over` : undefined}>
-              {budgets.length ? <BarGauge rows={budgets.map((b) => ({ name: b.name, pct: b.limit > 0 ? b.spent / b.limit : 0, value: `${b.limit > 0 ? Math.round((b.spent / b.limit) * 100) : 0}%`, color: b.status === "over" ? G.red : b.status === "close" ? G.yellow : G.green }))} />
+              {budgets.length ? <BarGauge rows={budgets.map((b) => ({ name: b.name, pct: b.limit > 0 ? b.spent / b.limit : 0, value: `${percent(b.limit > 0 ? b.spent / b.limit : 0)}`, color: b.status === "over" ? G.red : b.status === "close" ? G.yellow : G.green }))} />
                 : <p className={gs.empty}>No budgets. <button type="button" className={gs.link} onClick={() => onGoto("budget")}>Add one</button></p>}
             </Panel>
             <Panel title="Top merchants" w={6}>
               {byMerchant.length ? (
                 <table className={gs.table}><thead><tr><th>Merchant</th><th className={gs.num}>Amount</th><th className={gs.num}>Share</th></tr></thead>
-                  <tbody>{byMerchant.slice(0, 6).map((r) => <tr key={r.merchant}><td>{r.merchant}</td><td className={gs.num}>{m(r.total)}</td><td className={`${gs.num} ${gs.muted}`}>{catTotal ? Math.round((r.total / catTotal) * 100) : 0}%</td></tr>)}</tbody></table>
+                  <tbody>{byMerchant.slice(0, 6).map((r) => <tr key={r.merchant}><td>{r.merchant}</td><td className={gs.num}>{m(r.total)}</td><td className={`${gs.num} ${gs.muted}`}>{percent(catTotal ? r.total / catTotal : 0)}</td></tr>)}</tbody></table>
               ) : <p className={gs.empty}>No spending yet</p>}
             </Panel>
 

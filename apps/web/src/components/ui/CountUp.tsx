@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { animate, useInView, useReducedMotion } from "framer-motion";
+import { useDisplay } from "@/components/DisplayProvider";
 
 // A number that counts up from 0 the first time it scrolls into view (framer-motion). Later changes glide from
-// the old value. Reduced motion: shows the final value straight away. `format` turns the number into text.
+// the old value. Reduced motion, Animations "Off" or Number animation off (Settings > Appearance): shows the final
+// value straight away. `format` turns the number into text.
 export function CountUp({ value, format = (v) => Math.round(v).toLocaleString(), duration = 0.9 }: { value: number; format?: (v: number) => string; duration?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
-  const still = useReducedMotion();
+  const display = useDisplay();
+  const still = useReducedMotion() || !display.countUp || display.animations === "off";
   const [shown, setShown] = useState(still ? value : 0);
   const from = useRef(0);
 

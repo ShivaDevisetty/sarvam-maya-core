@@ -1,6 +1,7 @@
 // To-Do planned dates. A task's dueDate is stored as UTC midnight of its calendar day, so its day is the first 10
 // characters; "today" is the browser's local calendar day. Everything here works on YYYY-MM-DD strings.
 
+import { dateLocale } from "./displayState";
 export const localYmd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const toDate = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
 export const addDays = (ymd: string, n: number) => new Date(toDate(ymd).getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -29,6 +30,6 @@ export function dayLabel(day: string, today: string) {
   if (d === 1) return "Tomorrow";
   if (d === -1) return "Yesterday";
   const date = toDate(day);
-  if (d > 1 && d <= 6) return date.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
-  return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }), timeZone: "UTC" }).replace(/,/g, "");
+  if (d > 1 && d <= 6) return date.toLocaleDateString(dateLocale(), { weekday: "long", timeZone: "UTC" });
+  return date.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }), timeZone: "UTC" }).replace(/,/g, "");
 }

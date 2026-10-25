@@ -1,17 +1,21 @@
 "use client";
 
 import { CURRENCY_DECIMALS, CURRENCY_SYMBOL, type AccountDto, type BudgetDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
+import { formatAmount } from "@/lib/display";
+import { currentDisplay } from "@/lib/displayState";
+import { dateLocale } from "./displayState";
 
 export type Currency = "USD" | "INR";
 export type CurrencyFilter = Currency | "ALL";
 
-export function formatMoney(amount: number, currency: Currency) {
-  const decimals = CURRENCY_DECIMALS[currency];
-  return CURRENCY_SYMBOL[currency] + Math.abs(amount).toLocaleString(currency === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+// An amount without its sign, in the account's number format (Settings > Preferences > Formatting). `short` lets a
+// headline total show as 12.3K when Short numbers is on.
+export function formatMoney(amount: number, currency: Currency, opts: { short?: boolean } = {}) {
+  return formatAmount(Math.abs(amount), CURRENCY_SYMBOL[currency], currentDisplay(), { currency, decimals: CURRENCY_DECIMALS[currency], ...opts });
 }
 
 export function monthLabel(month: string) {
-  return new Date(`${month}-01T00:00:00.000Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  return new Date(`${month}-01T00:00:00.000Z`).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 export function shiftMonth(month: string, delta: number) {

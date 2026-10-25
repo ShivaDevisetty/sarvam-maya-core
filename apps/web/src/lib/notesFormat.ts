@@ -1,6 +1,7 @@
 // Notes (Apple Notes look, Bear-style writing): list groups, previews and a tiny markdown.
 // Writing: "[ ] " / "[x] " starts a checklist item, "- " a bullet, "# " a heading, **text** is bold.
 import { daysBetween } from "./taskDates";
+import { dateLocale } from "./displayState";
 
 export type Block = { kind: "check" | "bullet" | "heading" | "text"; text: string; checked?: boolean; line: number };
 
@@ -41,5 +42,5 @@ export function groupOf(note: { pinned: boolean; updatedAt: string }, today: str
   if (d <= 0) return "Today";
   if (d <= 7) return "Previous 7 Days";
   if (d <= 30) return "Previous 30 Days";
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { dateLocale } from "./displayState";
 
 // Browser side of lib/fx.ts: one /api/fx request per page load, shared by every component that converts.
 export type FxRates = { base: string; rates: Record<string, number>; asOf: string; stale: boolean };
@@ -33,6 +34,6 @@ export function total(parts: { amount: number; currency: string }[], to: string,
 // "$1 = ₹95.83 · 30 Sep" (and "last known rate" when it couldn't be refreshed)
 export function rateNote(fx: FxRates) {
   const inr = fx.rates.INR;
-  const date = new Date(`${fx.asOf}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const date = new Date(`${fx.asOf}T00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
   return `${inr ? `$1 = ₹${inr.toFixed(2)} · ` : ""}${fx.stale ? "last known rate, " : ""}${date}`;
 }

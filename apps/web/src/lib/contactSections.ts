@@ -2,6 +2,7 @@
 // lib/bankingServer), and the date helpers the page uses. The page itself is an Identity-style table + blade.
 import type { Option, SectionConfig } from "@/lib/bankingSections";
 import { NO_YEAR } from "@/lib/vcard";
+import { dateLocale } from "./displayState";
 
 const opts = (pairs: [string, string][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
 
@@ -23,7 +24,7 @@ export const when = (days: number) => (days === 0 ? "today" : days === 1 ? "tomo
 export const contactDate = (iso: string | null | undefined) => {
   if (!iso) return "—";
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(y === NO_YEAR ? {} : { year: "numeric" }) });
+  return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", ...(y === NO_YEAR ? {} : { year: "numeric" }) });
 };
 // Whole days since a YYYY-MM-DD date (local calendar).
 export const daysSince = (iso: string, today = new Date()) => { const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - new Date(y, m - 1, d).getTime()) / 86400000); };

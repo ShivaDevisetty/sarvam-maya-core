@@ -2,6 +2,7 @@
 // section drives the form, the list and the server-side validation. Pure data and helpers only.
 import { DEXA_NUMBER_FIELDS, DEXA_SIGNED_FIELDS } from "@/lib/dexaFields";
 import type { Field, Option, Row, SectionConfig, Tile } from "@/lib/bankingSections";
+import { dateLocale } from "./displayState";
 
 export type FitnessKey = "workouts" | "body" | "daily" | "dexa" | "goals";
 
@@ -118,7 +119,7 @@ export const FITNESS_SECTIONS: { [K in FitnessKey]: SectionConfig<K> } = {
 
   daily: {
     key: "daily", label: "Daily log", singular: "day",
-    title: (r) => new Date(`${day(r)}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }),
+    title: (r) => new Date(`${day(r)}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }),
     subtitle: (r) => [r.proteinG != null && `${r.proteinG} g protein`, r.sleepHours != null && `${r.sleepHours} h sleep`, r.waterLiters != null && `${r.waterLiters} L water`, r.steps != null && `${Number(r.steps).toLocaleString("en-US")} steps`, r.energy && `energy ${r.energy}/5`].filter(Boolean).join(" · "),
     amountKey: "caloriesIn", amountLabel: "Calories", formatAmount: (r) => (r.caloriesIn != null ? `${Number(r.caloriesIn).toLocaleString("en-US")} kcal` : "—"),
     defaultDocType: "diet_plan", layout: "rows", orderBy: { date: "desc" },

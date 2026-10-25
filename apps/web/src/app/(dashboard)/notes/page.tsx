@@ -8,6 +8,7 @@ import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
 import { LookBadge } from "@/components/ui/LookBadge";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 // Notes: Apple Notes look, Bear brain. Left: All Notes, Pinned, Recently Deleted and #tags with counts. Middle: notes
 // grouped Pinned / Today / Previous 7 Days / Previous 30 Days / by month, with previews. Right: the editor (autosaves).
@@ -80,7 +81,7 @@ export default function NotesPage() {
 
   const item = (on: boolean) => `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm ${on ? SEL_ROW : "hover:bg-surface"}`;
   const pickView = (v: View) => { setView(v); setMobileOpen(false); };
-  const when = (iso: string) => (iso.slice(0, 10) === today ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
+  const when = (iso: string) => (iso.slice(0, 10) === today ? new Date(iso).toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "2-digit", minute: "2-digit" }) : new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }));
 
   return (
     <div className="flex min-h-screen flex-col lg:h-screen">

@@ -25,6 +25,7 @@
     "check:notes": "ts-node -P scripts/tsconfig.node.json src/lib/notesFormat.check.ts",
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
     "check:cashew": "ts-node -P scripts/tsconfig.node.json src/lib/cashewSettings.check.ts",
+    "check:display": "ts-node -P scripts/tsconfig.node.json src/lib/display.check.ts",
     "check:looks": "ts-node -P scripts/tsconfig.node.json src/lib/looks.check.ts",
     "check:categories": "ts-node -P scripts/tsconfig.node.json src/lib/cashewIcons.check.ts",
     "check:sidebar": "ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",

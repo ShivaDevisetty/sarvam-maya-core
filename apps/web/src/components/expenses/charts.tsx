@@ -2,6 +2,8 @@
 
 import { gradientFor } from "@/lib/expenseIcons";
 import { formatMoney, type Currency } from "@/lib/expensesClient";
+import { percent } from "@/lib/displayState";
+import { dateLocale } from "@/lib/displayState";
 
 // Percent-used ring: violet under 85%, amber 85-100%, red over 100%. Animates its stroke on mount.
 export function BudgetRing({ pct, size = 148 }: { pct: number; size?: number }) {
@@ -11,7 +13,7 @@ export function BudgetRing({ pct, size = 148 }: { pct: number; size?: number }) 
   const clamped = Math.min(pct, 1);
   const color = pct > 1 ? "#d3403a" : pct > 0.85 ? "#b87709" : "var(--accent)";
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(pct * 100)}% of budget used`}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${percent(pct)} of budget used`}>
       <circle cx={c} cy={c} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={13} />
       <circle
         cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={13} strokeLinecap="round"
@@ -19,7 +21,7 @@ export function BudgetRing({ pct, size = 148 }: { pct: number; size?: number }) 
         strokeDasharray={`${(circumference * clamped).toFixed(1)} ${circumference.toFixed(1)}`}
         style={{ transition: "stroke-dasharray .8s cubic-bezier(.3,.7,.3,1)" }}
       />
-      <text x={c} y={c - 3} textAnchor="middle" fontSize={26} fontWeight={600} fill="currentColor">{Math.round(pct * 100)}%</text>
+      <text x={c} y={c - 3} textAnchor="middle" fontSize={26} fontWeight={600} fill="currentColor">{percent(pct)}</text>
       <text x={c} y={c + 15} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.55}>of budget</text>
     </svg>
   );
@@ -55,7 +57,7 @@ export function TrendChart({ rows, currency }: { rows: { month: string; income: 
     <svg viewBox={`0 0 ${w} ${h}`} className="h-36 w-full" role="img" aria-label={`Six month trend, spending solid, income dashed. ${rows.map((row) => `${row.month}: spent ${formatMoney(row.expense, currency)}, income ${formatMoney(row.income, currency)}`).join("; ")}`}>
       <path d={path("expense")} fill="none" stroke="var(--accent)" strokeWidth={2.5} />
       <path d={path("income")} fill="none" stroke="#10906a" strokeWidth={2.5} strokeDasharray="5 4" />
-      {rows.map((row, i) => <text key={row.month} x={x(i)} y={h - 1} fontSize={9} textAnchor="middle" fill="currentColor" opacity={0.5}>{new Date(`${row.month}-01`).toLocaleDateString(undefined, { month: "short" })}</text>)}
+      {rows.map((row, i) => <text key={row.month} x={x(i)} y={h - 1} fontSize={9} textAnchor="middle" fill="currentColor" opacity={0.5}>{new Date(`${row.month}-01`).toLocaleDateString(dateLocale(), { month: "short" })}</text>)}
       <title>{rows.map((row) => `${row.month}: spent ${formatMoney(row.expense, currency)}, income ${formatMoney(row.income, currency)}`).join("; ")}</title>
     </svg>
   );
@@ -72,7 +74,7 @@ export function MonthlyBars({ rows, average, currency }: { rows: { month: string
             <div className="w-3 rounded-t bg-emerald-500/80" style={{ height: `${(row.income / max) * 100}%` }} title={`Income ${formatMoney(row.income, currency)}`} />
             <div className={`w-3 rounded-t ${row.expense > average ? "bg-red-500" : "bg-accent"}`} style={{ height: `${(row.expense / max) * 100}%` }} title={`Spent ${formatMoney(row.expense, currency)}`} />
           </div>
-          <span className="text-[11px] text-gray-500">{new Date(`${row.month}-01`).toLocaleDateString(undefined, { month: "short" })}</span>
+          <span className="text-[11px] text-gray-500">{new Date(`${row.month}-01`).toLocaleDateString(dateLocale(), { month: "short" })}</span>
         </div>
       ))}
     </div>

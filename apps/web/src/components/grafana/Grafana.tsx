@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import s from "./grafana.module.css";
+import { percent } from "@/lib/displayState";
 
 // A small Grafana look-alike kit (panels, stat/time series/gauge/bar gauge/donut/table) for the money overviews,
 // drawn as the app's own cards: wrap panels in <div className={gs.dash}><div className={gs.grid}>…</div></div>.
@@ -122,7 +123,7 @@ export function Donut({ slices, format }: { slices: { name: string; value: numbe
           <div key={x.name} className="flex items-start gap-2 py-0.5">
             <i style={{ width: 10, height: 10, borderRadius: 2, background: x.color, flexShrink: 0, marginTop: 3 }} />
             <span className="min-w-0 flex-1">
-              <span className="flex justify-between gap-2"><span className="truncate" title={x.name}>{x.name}</span><span className="tabular-nums">{total ? Math.round((x.value / total) * 100) : 0}%</span></span>
+              <span className="flex justify-between gap-2"><span className="truncate" title={x.name}>{x.name}</span><span className="tabular-nums">{percent(total ? x.value / total : 0)}</span></span>
               <span className={`block ${s.muted} tabular-nums`} style={{ fontSize: 11 }}>{format(x.value)}</span>
             </span>
           </div>

@@ -6,6 +6,7 @@ import { formSlide, listContainer, listItem } from "@/lib/motion";
 import { CASHFLOW_URGENCY, formatMoney, type CashflowStatus, type Row } from "@/lib/bankingSections";
 import { AppIcon } from "@/components/icons/AppIcon";
 import type { CurrencyView } from "./BankingOverview";
+import { dateLocale } from "@/lib/displayState";
 
 type Direction = "RECEIVABLE" | "PAYABLE";
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
@@ -23,7 +24,7 @@ function statusPill(row: Row) {
   if (status === "OVERDUE") return { text: `${Math.abs(row.days)}d overdue`, cls: "bg-red-100 text-red-700" };
   if (status === "PARTIAL") return { text: "Part paid", cls: "bg-amber-100 text-amber-800" };
   if (status === "DUE_SOON") return { text: row.days === 0 ? "Due today" : `Due in ${row.days}d`, cls: "bg-amber-100 text-amber-800" };
-  return { text: row.dueDate ? `Due ${new Date(row.dueDate).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })}` : "Open", cls: "bg-surface-muted text-gray-500" };
+  return { text: row.dueDate ? `Due ${new Date(row.dueDate).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", timeZone: "UTC" })}` : "Open", cls: "bg-surface-muted text-gray-500" };
 }
 
 export function CashflowView({ currency }: { currency: CurrencyView }) {
@@ -129,7 +130,7 @@ export function CashflowView({ currency }: { currency: CurrencyView }) {
                                 <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Payment history</p>
                                 {row.payments.length === 0 ? <p className="text-xs text-gray-500">No payments yet.</p> : row.payments.map((p: { id: string; amount: number; paidOn: string; note: string | null }) => (
                                   <div key={p.id} className="flex items-center justify-between gap-2 py-1">
-                                    <span className="text-gray-500">{new Date(p.paidOn).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}{p.note && ` · ${p.note}`}</span>
+                                    <span className="text-gray-500">{new Date(p.paidOn).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}{p.note && ` · ${p.note}`}</span>
                                     <span className="flex items-center gap-1"><span className="font-medium tabular-nums">{formatMoney(p.amount, row.currency)}</span><button onClick={() => removePayment(row, p.id)} aria-label="Remove payment" className="rounded p-1 text-gray-500 hover:text-red-600"><AppIcon name="close" size={13} /></button></span>
                                   </div>
                                 ))}

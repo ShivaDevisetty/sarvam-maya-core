@@ -11,6 +11,7 @@ import { daysBetween, localYmd, addDays } from "@/lib/taskDates";
 import { currentPhase, FITNESS_FOLDER, phaseProgress, suspectWeighIns, weightOn, type Phase, type WeighIn } from "@/lib/fitnessLog";
 import { HEALTH_DOC_TYPES } from "@/lib/fitnessSections";
 import { DietForm, NoteForm, UploadForm, WeightForm, type DietFields, type ReportKind, type WeightFields } from "@/components/fitness/LogForms";
+import { dateLocale } from "@/lib/displayState";
 
 // Fitness, for logging only (Withings Health Mate style): a weight graph with diet periods shaded, the current diet,
 // and one timeline of weigh-ins, DEXA scans and reports, blood reports, diets and notes. Workouts, daily logs, goals
@@ -25,7 +26,7 @@ type Dialog = { kind: "weight"; row?: Body } | { kind: "upload"; type: ReportKin
 
 const RANGE_DAYS: Record<Range, number | null> = { "1M": 30, "3M": 91, "1Y": 365, All: null };
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
-const nice = (d: string, year = false) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" }).replace(/,/g, "");
+const nice = (d: string, year = false) => new Date(`${d}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" }).replace(/,/g, "");
 const kg = (n: number) => `${Number(n.toFixed(1))}`;
 const docUrl = (id: string) => `/api/fitness/documents/${id}?inline=1`;
 const docLabel = (t: string) => HEALTH_DOC_TYPES.find((o) => o.value === t)?.label ?? "Document";
@@ -212,8 +213,8 @@ export default function FitnessPage() {
           <div className="px-6 pb-6 sm:px-7">
             {items.length === 0 ? <p className="py-10 text-center text-sm text-gray-500">Nothing logged yet. Start with your weight.</p>
               : items.map((it, i) => {
-                const month = new Date(`${it.day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-                const prev = i > 0 ? new Date(`${items[i - 1].day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : "";
+                const month = new Date(`${it.day}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+                const prev = i > 0 ? new Date(`${items[i - 1].day}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" }) : "";
                 return <div key={it.key}>{month !== prev && <h2 className="mt-5 text-xs font-bold uppercase tracking-[0.06em] text-gray-500">{month}</h2>}{it.node}</div>;
               })}
           </div>

@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Bold, ChevronLeft, List, ListChecks, Pin, PinOff, RotateCcw, Trash2, X } from "@/components/icons/lucide";
 import { blocks, boldParts, toggleCheck, wordCount } from "@/lib/notesFormat";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 export type Note = { id: string; title: string; content: string; tags: string[]; pinned: boolean; deletedAt: string | null; createdAt: string; updatedAt: string };
 type Patch = Partial<Pick<Note, "title" | "content" | "tags">>;
 
 const YELLOW_TEXT = "text-accent"; // Cashew: the accent, where Apple Notes used yellow
-const longDate = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " at");
+const longDate = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { hour12: hour12(),  day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " at");
 
 // "**bold**" inside a line.
 function Inline({ text }: { text: string }) {

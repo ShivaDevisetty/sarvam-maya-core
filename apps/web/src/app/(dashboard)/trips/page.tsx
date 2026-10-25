@@ -11,6 +11,7 @@ import { CountUp } from "@/components/ui/CountUp";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
 import { Segmented } from "@/components/ui/Segmented";
+import { percent } from "@/lib/displayState";
 
 // Leaflet touches window, so it only loads in the browser.
 const TripMap = dynamic(() => import("@/components/trips/TripMap"), { ssr: false, loading: () => <div className="h-[min(440px,55vh)] min-h-72 w-full animate-pulse rounded-card bg-surface" /> });
@@ -134,7 +135,7 @@ export default function TripsPage() {
       {/* Lifetime progress */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="On the list" value={<CountUp value={stats.total} />} sub={`${stats.listed} ${stats.listed === 1 ? "country" : "countries"} · ${stats.planned} planned`} />
-        <Stat label="Visited" value={<CountUp value={stats.visited} />} sub={stats.total ? `${Math.round((stats.visited / stats.total) * 100)}% of your list` : "Nothing yet"} bar={stats.total ? stats.visited / stats.total : 0} color={STATUS.visited.pin} />
+        <Stat label="Visited" value={<CountUp value={stats.visited} />} sub={stats.total ? `${percent(stats.visited / stats.total)} of your list` : "Nothing yet"} bar={stats.total ? stats.visited / stats.total : 0} color={STATUS.visited.pin} />
         <Stat label="Countries visited" value={<><CountUp value={stats.countries} /><span className="text-base font-medium text-gray-400">/{COUNTRY_TOTAL}</span></>} sub={`${((stats.countries / COUNTRY_TOTAL) * 100).toFixed(1)}% of the world`} bar={stats.countries / COUNTRY_TOTAL} color="var(--accent)" />
         <div className="rounded-card bg-surface p-4 shadow-[var(--shadow)]">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">World regions</p>

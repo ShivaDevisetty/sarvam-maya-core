@@ -15,6 +15,7 @@ import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "
 import s from "@/components/identity/identity.module.css";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 // My IDs: an Azure-portal style list of documents, each checked like a scan finding (High = expired,
 // Medium = expiring within 90 days, Low = no expiry date, Info = never expires, Passed = valid). Opening one shows its
@@ -145,7 +146,7 @@ export default function IdentityPage() {
 
   return (
     <div className={`${s.root} pb-10`}>
-      <PageHeader title="My IDs" subtitle={<span suppressHydrationWarning>Document check{checkedAt ? ` · checked ${checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}</span>} />
+      <PageHeader title="My IDs" subtitle={<span suppressHydrationWarning>Document check{checkedAt ? ` · checked ${checkedAt.toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "numeric", minute: "2-digit" })}` : ""}</span>} />
       <div className="px-5 sm:px-8">
 
       <div className={`${s.cmd} mt-3`}>

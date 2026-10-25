@@ -1,4 +1,5 @@
 import { en } from "chrono-node";
+import { dateLocale, hour12 } from "./displayState";
 
 // Plain-English quick add (chrono-node, English only, runs in the browser; no AI model, nothing leaves the device).
 //   "Renew passport next Friday"   -> title "Renew passport", date next Friday (no time)
@@ -24,8 +25,8 @@ export function parseQuickAdd(text: string, ref = new Date()): QuickAdd {
 // "Fri 9 Oct" or "Thu 1 Oct, 4:00 PM"
 export function describeWhen(q: QuickAdd) {
   if (!q.date) return "";
-  const day = q.date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-  return q.hasTime ? `${day}, ${q.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : day;
+  const day = q.date.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short" });
+  return q.hasTime ? `${day}, ${q.date.toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "numeric", minute: "2-digit" })}` : day;
 }
 
 // Local calendar date as YYYY-MM-DD (what date-only fields store), without UTC drift.

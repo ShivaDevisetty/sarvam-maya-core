@@ -5,6 +5,7 @@ import { CheckCircle2, Copy, Download, Receipt, X } from "@/components/icons/luc
 import { useState } from "react";
 import { formatMoney, type Currency } from "@/lib/expensesClient";
 import type { AccountDto, CategoryDto, TransactionDto } from "@/lib/expensesTypes";
+import { dateLocale } from "@/lib/displayState";
 
 interface ReceiptDrawerProps {
   transaction: TransactionDto | null;
@@ -124,7 +125,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
               <div className="flex justify-between">
                 <span className="text-gray-500">Date</span>
                 <span className="font-mono text-gray-600 dark:text-gray-600">
-                  {new Date(`${transaction.date}T00:00:00Z`).toLocaleDateString(undefined, {
+                  {new Date(`${transaction.date}T00:00:00Z`).toLocaleDateString(dateLocale(), {
                     weekday: "short",
                     year: "numeric",
                     month: "short",

@@ -7,6 +7,7 @@ import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type Categor
 import { Chip } from "./Chip";
 import { DigitalReceiptDrawer } from "./DigitalReceiptDrawer";
 import { Amount } from "@/components/ui/Amount";
+import { dateLocale } from "@/lib/displayState";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
 
@@ -61,7 +62,7 @@ export function TransactionsTab({
             return (
               <div key={date}>
                 <div className="mt-4 flex justify-between border-t border-surface-muted pt-3 text-xs font-medium text-gray-500 first:mt-0 first:border-t-0 first:pt-0">
-                  <span>{new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span>
+                  <span>{new Date(`${date}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span>
                   {net === 0 ? <span>—</span> : <Amount direction={net > 0 ? "in" : "out"} className="font-medium">{formatMoney(Math.abs(net), (rows[0].currency as Currency))}</Amount>}
                 </div>
                 {rows.map((t) => editingId === t.id ? (

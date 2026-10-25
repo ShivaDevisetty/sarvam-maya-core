@@ -1,5 +1,6 @@
 // Trips = a lifetime bucket list. Shared by the page, the map and the API.
 
+import { dateLocale } from "./displayState";
 export type TripStatus = "dream" | "planned" | "visited";
 export const STATUSES: TripStatus[] = ["dream", "planned", "visited"];
 
@@ -62,5 +63,5 @@ export function mapLinks(destination: string) {
 export const localToday = () => new Date().toLocaleDateString("en-CA");
 
 // "12 Oct 2026" from a date-only ISO string, without timezone drift.
-export const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const formatDay = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const formatRange = (start: string | null, end: string | null) => (!start ? "" : end && end.slice(0, 10) !== start.slice(0, 10) ? `${formatDay(start)} – ${formatDay(end)}` : formatDay(start));

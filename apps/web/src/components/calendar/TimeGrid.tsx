@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Repeat } from "@/components/icons/lucide";
 import { COUNTRY_NAME, EVENT_COLORS, HOLIDAY_COLORS, coversDay, dateKey, layoutDay, minutesOn, timeLabel, tint, type CalendarEvent, type Holiday } from "@/lib/calendar";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 const HOUR = 48; // px per hour
 const LINE = "color-mix(in oklab, var(--text) 11%, transparent)";
@@ -38,7 +39,7 @@ export function TimeGrid({ days, events, holidays, onEvent, onHoliday, onCreate,
             return (
               <button key={dateKey(day)} type="button" onClick={() => onDay(day)} title="Open this day"
                 className={`border-l border-t-[3px] border-l-surface-muted px-2 pb-1.5 pt-1 text-left transition hover:bg-surface-muted/60 ${today ? "border-t-accent" : "border-t-transparent"}`}>
-                <span className={`block text-xs ${today ? "font-bold text-accent" : "text-gray-500"}`}>{day.toLocaleDateString([], { weekday: days.length > 5 ? "short" : "long" })}</span>
+                <span className={`block text-xs ${today ? "font-bold text-accent" : "text-gray-500"}`}>{day.toLocaleDateString(dateLocale(), { weekday: days.length > 5 ? "short" : "long" })}</span>
                 <span className={`block text-xl leading-tight ${today ? "font-bold text-accent" : "font-light text-fg"}`}>{day.getDate()}</span>
               </button>
             );
@@ -66,7 +67,7 @@ export function TimeGrid({ days, events, holidays, onEvent, onHoliday, onCreate,
         <div className="relative" style={{ height: HOUR * 24 }}>
           {Array.from({ length: 23 }, (_, i) => (
             <span key={i} className="absolute right-2 -translate-y-1/2 text-[10px] font-medium uppercase text-gray-400" style={{ top: HOUR * (i + 1) }}>
-              {new Date(2000, 0, 1, i + 1).toLocaleTimeString([], { hour: "numeric" })}
+              {new Date(2000, 0, 1, i + 1).toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "numeric" })}
             </span>
           ))}
         </div>

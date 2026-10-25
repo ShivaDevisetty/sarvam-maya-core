@@ -8,6 +8,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
+import { useDisplay } from "@/components/DisplayProvider";
 import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
 import { CashflowView } from "@/components/banking/CashflowView";
 import { DocumentsPanel } from "@/components/banking/DocumentsPanel";
@@ -35,7 +36,9 @@ const CURRENCIES: { value: CurrencyView; label: string }[] = [
 
 export default function BankingPage() {
   const [tab, setTab] = useState<Tab>("overview");
-  const [currency, setCurrency] = useState<CurrencyView>("USD");
+  // Opens on the primary currency (Settings > Preferences); Net Worth keeps USD and INR, so any other shows both.
+  const primary = useDisplay().currency;
+  const [currency, setCurrency] = useState<CurrencyView>(primary === "USD" || primary === "INR" ? primary : "ALL");
   const [accountOptions, setAccountOptions] = useState<Option[]>([]);
 
   // Records a transaction or document can point at. Only those two tabs use the list, so only they fetch it.

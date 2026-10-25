@@ -186,6 +186,17 @@ body {
 }
 
 /* Chart and card motion (Banking and Expenses overviews). Only runs when the user has not asked for reduced motion. */
+/* Settings > Appearance (components/DisplayProvider.tsx): Animations "Off" stops CSS motion like the OS setting
+   (Minimal only stops framer-motion's movement), and "Increase text contrast" darkens muted and grey text. */
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+[data-contrast="more"] { --text-muted: color-mix(in oklab, var(--text) 90%, transparent); }
+[data-contrast="more"] :is(.text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600) { color: var(--text-muted); }
+
 @media (prefers-reduced-motion: no-preference) {
   .anim-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: anim-draw 1s cubic-bezier(.3, .7, .3, 1) forwards; } /* needs pathLength="1" */
   .anim-ring { animation: anim-ring 1s cubic-bezier(.3, .7, .3, 1) both; }

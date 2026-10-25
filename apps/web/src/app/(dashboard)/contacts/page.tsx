@@ -9,6 +9,7 @@ import s from "@/components/identity/identity.module.css";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
 import { LookBadge } from "@/components/ui/LookBadge";
+import { dateLocale } from "@/lib/displayState";
 
 // Contacts in the My IDs (Azure) frame: tiles that filter, a table, and a blade per contact. iPhone and
 // Android address books come in and go out as .vcf files (api/contacts/vcf).
@@ -226,7 +227,7 @@ export default function ContactsPage() {
                       <td className="max-md:hidden"><span className="flex items-center gap-2"><LookBadge kind="contact-relationship" lookKey={c.relationship} name={relLabel(c.relationship)} size={26} /><span className={s.state}>{relLabel(c.relationship)}</span></span></td>
                       <td className="max-sm:hidden whitespace-nowrap">{c.phone ? <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a> : <span className={s.muted}>—</span>}</td>
                       <td className="max-lg:hidden">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : <span className={s.muted}>—</span>}</td>
-                      <td className="max-sm:hidden whitespace-nowrap">{b ? <>{b.date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} <span className={s.muted}>· {when(b.days)}</span>{b.days <= 7 && <span className={`${s.badge} ml-2 !min-w-0`} style={{ background: "var(--sev-med)" }}>SOON</span>}</> : <span className={s.muted}>—</span>}</td>
+                      <td className="max-sm:hidden whitespace-nowrap">{b ? <>{b.date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} <span className={s.muted}>· {when(b.days)}</span>{b.days <= 7 && <span className={`${s.badge} ml-2 !min-w-0`} style={{ background: "var(--sev-med)" }}>SOON</span>}</> : <span className={s.muted}>—</span>}</td>
                       <td className="max-xl:hidden whitespace-nowrap">{c.lastContacted ? <span style={quiet! > STALE_DAYS ? { color: "var(--sev-med)" } : undefined}>{contactDate(c.lastContacted)} <span className={s.muted}>· {quiet === 0 ? "today" : `${quiet}d ago`}</span></span> : <span className={s.muted}>—</span>}</td>
                       <td className="text-right"><button type="button" className={`${s.cmdBtn} !h-7`} aria-label={`Edit ${c.name}`} onClick={() => setOpen({ id: c.id, editing: true })}><Pencil size={14} /><span className="max-2xl:hidden">Edit</span></button></td>
                     </tr>

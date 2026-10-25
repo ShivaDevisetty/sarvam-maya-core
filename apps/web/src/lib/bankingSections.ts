@@ -1,5 +1,7 @@
 // One config drives the Banking (and Fitness) forms, lists and server-side validation for every section.
 // Pure data and small pure helpers only: imported by both the browser and the API routes.
+import { formatAmount } from "@/lib/display";
+import { currentDisplay } from "@/lib/displayState";
 
 export type SectionKey = "accounts" | "cards" | "loans" | "investments" | "cash" | "transactions" | "cashflow";
 
@@ -50,9 +52,13 @@ const currency: Field = { key: "currency", label: "Currency (3 letters)", kind: 
 const notes: Field = { key: "notes", label: "Notes", kind: "longtext" };
 const last4: Field = { key: "last4", label: "Last 4 digits", kind: "last4", placeholder: "1234" };
 
-export function formatMoney(amount: number, code = "USD") {
+// An amount in its own currency, in the account's number format (Settings > Preferences > Formatting). `short` lets a
+// headline total show as 12.3K when Short numbers is on.
+export function formatMoney(amount: number, code = "USD", opts: { short?: boolean } = {}) {
   try {
-    return new Intl.NumberFormat(code === "INR" ? "en-IN" : "en-US", { style: "currency", currency: code }).format(amount);
+    const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: code });
+    const symbol = currency.formatToParts(0).find((part) => part.type === "currency")?.value ?? code;
+    return formatAmount(amount, symbol, currentDisplay(), { currency: code, decimals: currency.resolvedOptions().maximumFractionDigits, ...opts });
   } catch {
     return `${code} ${amount.toFixed(2)}`;
   }

@@ -6,6 +6,7 @@ import { AlertTriangle, CalendarCheck, Cake, Info, Loader2, Mail, Pencil, Phone,
 import { contactDate, daysSince, nextOccurrence, RELATIONSHIPS, when } from "@/lib/contactSections";
 import { NO_YEAR } from "@/lib/vcard";
 import s from "@/components/identity/identity.module.css";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 export type Contact = {
   id: string | null; name: string; relationship: string; phone: string; email: string; birthday: string; anniversary: string;
@@ -25,7 +26,7 @@ export function Avatar({ c, size = 28 }: { c: { name: string; relationship: stri
 const TABS = ["Overview", "Notes", "Properties"] as const;
 type Tab = (typeof TABS)[number];
 const fieldsOf = (c: Contact): ContactFields => ({ name: c.name, relationship: c.relationship, phone: c.phone, email: c.email, birthday: c.birthday, anniversary: c.anniversary, company: c.company, city: c.city, lastContacted: c.lastContacted, notes: c.notes });
-const stamp = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
+const stamp = (iso: string | null) => (iso ? new Date(iso).toLocaleString(dateLocale(), { hour12: hour12(),  dateStyle: "medium", timeStyle: "short" }) : "—");
 
 // One contact as an Azure-style blade (same frame as My IDs): command bar, left menu, Overview with Essentials
 // and what is coming up. Edit turns Essentials into a form; nothing is saved until Save.
@@ -159,8 +160,8 @@ export function ContactBlade({ contact, startEditing, onSave, onTouched, onDelet
                   <h3 className={s.sectionTitle}>Coming up</h3>
                   {!b && !a ? <p className={s.muted}>No birthday or anniversary saved.</p> : (
                     <div className="flex flex-wrap gap-3">
-                      {b && <div className={s.node} style={{ borderTopColor: "var(--sev-med)" }}><small>Birthday · {contactDate(contact.birthday)}</small><b>{b.date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {when(b.days)}</b>{b.years !== null ? `Turns ${b.years}` : "Age not known"}</div>}
-                      {a && <div className={s.node} style={{ borderTopColor: "var(--sev-info)" }}><small>Anniversary · {contactDate(contact.anniversary)}</small><b>{a.date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {when(a.days)}</b>{a.years !== null ? `${a.years} years` : ""}</div>}
+                      {b && <div className={s.node} style={{ borderTopColor: "var(--sev-med)" }}><small>Birthday · {contactDate(contact.birthday)}</small><b>{b.date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} · {when(b.days)}</b>{b.years !== null ? `Turns ${b.years}` : "Age not known"}</div>}
+                      {a && <div className={s.node} style={{ borderTopColor: "var(--sev-info)" }}><small>Anniversary · {contactDate(contact.anniversary)}</small><b>{a.date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} · {when(a.days)}</b>{a.years !== null ? `${a.years} years` : ""}</div>}
                     </div>
                   )}
                 </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { dateLocale, hour12 } from "@/lib/displayState";
 export { formatBytes } from "@/components/files/FilePreview";
 
 // Shared bits for Settings > Data & Storage: soft cards in the app palette and a fetch helper.
@@ -40,4 +41,4 @@ export async function api<T = Record<string, unknown>>(path: string, init: { met
   return data as T;
 }
 
-export const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+export const when = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { hour12: hour12(),  dateStyle: "medium", timeStyle: "short" });

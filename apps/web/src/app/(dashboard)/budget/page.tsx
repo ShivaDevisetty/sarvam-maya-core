@@ -10,11 +10,11 @@ import { CashewFrame } from "./CashewFrame";
 export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
-  const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { palette: true, theme: true, accentColor: true, language: true } }) : null;
+  const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { palette: true, theme: true, accentColor: true, language: true, timeFormat: true, preferences: true } }) : null;
   const { open } = await searchParams;
   return (
     <CashewFrame
-      look={{ palette: user?.palette ?? "standard", theme: user?.theme ?? "system", accent: user?.accentColor ?? null, language: user?.language ?? "en" }}
+      look={{ palette: user?.palette ?? "standard", theme: user?.theme ?? "system", accent: user?.accentColor ?? null, language: user?.language ?? "en", timeFormat: user?.timeFormat, display: (user?.preferences as { display?: unknown } | null)?.display }}
       openSettings={open === "settings"}
     />
   );

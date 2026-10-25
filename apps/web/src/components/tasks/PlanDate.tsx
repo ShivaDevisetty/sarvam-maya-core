@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, CalendarX, Sun, Sunrise } from "@/components/icons/lucide";
 import { addDays, nextWeek } from "@/lib/taskDates";
+import { dateLocale } from "@/lib/displayState";
 
-const short = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const short = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 // A button that opens a small "plan it for" menu: Today, Tomorrow, Next week, any date, or no date (Microsoft To Do).
 // The menu is fixed to the viewport so the task list's rounded, overflow-hidden box doesn't clip it.

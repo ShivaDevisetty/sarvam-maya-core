@@ -1,5 +1,5 @@
 diff --git a/budget/lib/pages/settingsPage.dart b/budget/lib/pages/settingsPage.dart
-index 96bf077..a06ace9 100644
+index 96bf077..a4c6711 100644
 --- a/budget/lib/pages/settingsPage.dart
 +++ b/budget/lib/pages/settingsPage.dart
 @@ -136,27 +136,7 @@ class MorePages extends StatelessWidget {
@@ -61,7 +61,162 @@ index 96bf077..a06ace9 100644
              ],
            ),
            if (hasSideNavigation == false)
-@@ -618,9 +588,23 @@ class SettingsPageContent extends StatelessWidget {
+@@ -432,80 +402,7 @@ class SettingsPageContent extends StatelessWidget {
+       mainAxisAlignment: MainAxisAlignment.start,
+       crossAxisAlignment: CrossAxisAlignment.start,
+       children: [
+-        SettingsHeader(title: "theme".tr()),
+-        Builder(
+-          builder: (context) {
+-            late Color? selectedColor =
+-                HexColor(appStateSettings["accentColor"]);
+-
+-            return SettingsContainer(
+-              onTap: () {
+-                openBottomSheet(
+-                  context,
+-                  useParentContextForTheme: false,
+-                  PopupFramework(
+-                    title: "select-color".tr(),
+-                    child: Column(
+-                      children: [
+-                        getPlatform() == PlatformOS.isIOS
+-                            ? Padding(
+-                                padding: const EdgeInsetsDirectional.only(
+-                                    bottom: 8.0),
+-                                child: SettingsContainerSwitch(
+-                                  title: "colorful-interface".tr(),
+-                                  onSwitched: (value) {
+-                                    updateSettings("materialYou", value,
+-                                        updateGlobalState: true);
+-                                  },
+-                                  initialValue: appStateSettings["materialYou"],
+-                                  icon: appStateSettings["outlinedIcons"]
+-                                      ? Icons.brush_outlined
+-                                      : Icons.brush_rounded,
+-                                  enableBorderRadius: true,
+-                                ),
+-                              )
+-                            : SizedBox.shrink(),
+-                        SelectColor(
+-                          selectableColorsList: selectableAccentColors(context),
+-                          includeThemeColor: false,
+-                          selectedColor: selectedColor,
+-                          setSelectedColor: (color) {
+-                            selectedColor = color;
+-                            updateSettings("accentColor", toHexString(color),
+-                                updateGlobalState: true);
+-                            updateSettings("accentSystemColor", false,
+-                                updateGlobalState: true);
+-                            updateWidgetColorsAndText(context);
+-                          },
+-                          useSystemColorPrompt: true,
+-                        ),
+-                      ],
+-                    ),
+-                  ),
+-                );
+-              },
+-              title: "accent-color".tr(),
+-              description: "accent-color-description".tr(),
+-              icon: appStateSettings["outlinedIcons"]
+-                  ? Icons.color_lens_outlined
+-                  : Icons.color_lens_rounded,
+-            );
+-          },
+-        ),
+-        getPlatform() == PlatformOS.isIOS
+-            ? SizedBox.shrink()
+-            : SettingsContainerSwitch(
+-                title: "material-you".tr(),
+-                description: "material-you-description".tr(),
+-                onSwitched: (value) {
+-                  updateSettings("materialYou", value, updateGlobalState: true);
+-                },
+-                initialValue: appStateSettings["materialYou"],
+-                icon: appStateSettings["outlinedIcons"]
+-                    ? Icons.brush_outlined
+-                    : Icons.brush_rounded,
+-              ),
+-        ThemeSettingsDropdown(),
++        // sarvam-maya-core: Theme (accent colour, Material You, light/dark) is set in the app, Settings > Appearance.
+ 
+         // EnterName(),
+         SettingsHeader(title: "preferences".tr()),
+@@ -518,40 +415,11 @@ class SettingsPageContent extends StatelessWidget {
+               : Icons.home_rounded,
+         ),
+ 
+-        notificationsGlobalEnabled && getIsFullScreen(context) == false
+-            ? SettingsContainerOpenPage(
+-                openPage: NotificationsPage(),
+-                title: "notifications".tr(),
+-                icon: appStateSettings["outlinedIcons"]
+-                    ? Icons.notifications_outlined
+-                    : Icons.notifications_rounded,
+-              )
+-            : SizedBox.shrink(),
++        // sarvam-maya-core: notifications removed (they don't work on the web).
+ 
+-        BiometricsSettingToggle(),
++        // sarvam-maya-core: biometric lock removed (web).
+ 
+-        SettingsContainer(
+-          title: "language".tr(),
+-          icon: appStateSettings["outlinedIcons"]
+-              ? Icons.language_outlined
+-              : Icons.language_rounded,
+-          afterWidget: Tappable(
+-            color: Theme.of(context).colorScheme.secondaryContainer,
+-            borderRadius: 10,
+-            child: Padding(
+-              padding: const EdgeInsetsDirectional.symmetric(
+-                  horizontal: 16, vertical: 10),
+-              child: TextFont(
+-                text: languageDisplayFilter(
+-                    appStateSettings["locale"].toString()),
+-                fontSize: 14,
+-              ),
+-            ),
+-          ),
+-          onTap: () {
+-            openLanguagePicker(context);
+-          },
+-        ),
++        // sarvam-maya-core: language removed (Settings > Appearance > Display language in the app).
+ 
+         SettingsContainerOpenPage(
+           openPage: MoreOptionsPagePreferences(),
+@@ -569,26 +437,9 @@ class SettingsPageContent extends StatelessWidget {
+         //   icon: appStateSettings["outlinedIcons"] ? Icons.auto_fix_high_outlined : Icons.auto_fix_high_rounded,
+         // ),
+ 
+-        appStateSettings["emailScanning"]
+-            ? SettingsContainerOpenPage(
+-                openPage: AutoTransactionsPageEmail(),
+-                title: "auto-email-transactions".tr(),
+-                icon: appStateSettings["outlinedIcons"]
+-                    ? Icons.mark_email_unread_outlined
+-                    : Icons.mark_email_unread_rounded,
+-              )
+-            : SizedBox.shrink(),
++        // sarvam-maya-core: email transactions removed (needs Google sign-in).
+ 
+-        appStateSettings["notificationScanningDebug"] &&
+-                getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid
+-            ? SettingsContainerOpenPage(
+-                title: "Notification Transactions",
+-                openPage: AutoTransactionsPageNotifications(),
+-                icon: appStateSettings["outlinedIcons"]
+-                    ? Icons.edit_notifications_outlined
+-                    : Icons.edit_notifications_rounded,
+-              )
+-            : SizedBox.shrink(),
++        // sarvam-maya-core: notification transactions removed (Android only).
+ 
+         SettingsContainerOpenPage(
+           openPage: BillSplitter(),
+@@ -618,9 +469,23 @@ class SettingsPageContent extends StatelessWidget {
  
          ImportDB(),
  
@@ -86,6 +241,43 @@ index 96bf077..a06ace9 100644
 +              ? Icons.delete_sweep_outlined
 +              : Icons.delete_sweep_rounded,
          ),
+       ],
+     );
+@@ -692,12 +557,12 @@ class MoreOptionsPagePreferences extends StatelessWidget {
+       horizontalPaddingConstrained: true,
+       listWidgets: [
+         SettingsHeader(title: "style".tr()),
+-        HeaderHeightSetting(),
++        // sarvam-maya-core: header height: Settings > Appearance > Compact page headers in the app.
+         OutlinedIconsSetting(),
+-        FontPickerSetting(),
+-        AppAnimationSetting(),
+-        CountingNumberAnimationSetting(),
+-        IncreaseTextContrastSetting(),
++        // sarvam-maya-core: font: the app's font (Metropolis).
++        // sarvam-maya-core: animations: Settings > Appearance > Animations in the app.
++        // sarvam-maya-core: number animation: Settings > Appearance in the app.
++        // sarvam-maya-core: text contrast: Settings > Appearance in the app.
+         SettingsHeader(title: "transactions".tr()),
+         TransactionsSettings(),
+         SettingsHeader(title: "accounts".tr()),
+@@ -709,13 +574,12 @@ class MoreOptionsPagePreferences extends StatelessWidget {
+         ObjectiveSettings(),
+         SettingsHeader(title: "titles".tr()),
+         TitlesSettings(),
+-        SettingsHeader(title: "widgets".tr()),
+-        WidgetSettings(),
++        // sarvam-maya-core: home-screen widgets removed (phones only).
+         SettingsHeader(title: "formatting".tr()),
+-        NumberFormattingSetting(),
+-        PercentagePrecisionSetting(),
+-        Time24HourFormatSetting(),
+-        FirstDayOfWeekSetting(updateHomePage: true),
++        // sarvam-maya-core: number format: Settings > Preferences > Formatting in the app.
++        // sarvam-maya-core: percentage decimals: Settings > Preferences > Formatting in the app.
++        // sarvam-maya-core: 12/24-hour clock: Settings > Preferences > Time format in the app.
++        // sarvam-maya-core: first day of the week: Settings > Preferences > Formatting in the app.
+         NumberPadFormatSetting(),
        ],
      );
 diff --git a/budget/lib/widgets/navigationFramework.dart b/budget/lib/widgets/navigationFramework.dart

@@ -55,5 +55,14 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   Settings › Credits carries Cashew's credits and licence notice. Before Budget loads, `CashewFrame.tsx` writes the
   account's accent, colour style, theme, font (Metropolis) and language into Cashew's saved settings in this site's
   localStorage (`flutter.userSettings`), so changing them inside Cashew lasts only until Budget opens again.
+- **Settings moved into the app (2026-10-25):** at the owner's request, Cashew's settings that make sense app-wide
+  live in the app's Settings and apply on every page: number format (plus "Follow the currency", the app's old lakh
+  grouping, as the default), short numbers, percentage decimals, first day of the week, the 12/24-hour clock and date
+  format, text contrast, animations, number count-up and compact headers (`lib/display.ts`,
+  `User.preferences.display`). Budget receives them on every load. The patch removes those, Cashew's theme and
+  language, and the settings that don't work on the web (notifications, biometric lock, email and notification
+  transactions, home-screen widgets) from Cashew's Settings. Budget-only settings stay there: home page sections,
+  transactions, accounts (including the primary currency, which is an account in Cashew's database), budgets, goals,
+  titles, icon style, number pad, bill splitter, activity log, CSV import/export, backups, licences and Delete all data.
 - **Native apps:** Cashew can also be built as an Android app (needs Android Studio and the Android SDK) or an iPhone
   app (needs a Mac); not done yet.
