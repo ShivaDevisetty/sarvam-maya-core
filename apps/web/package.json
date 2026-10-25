@@ -24,6 +24,8 @@
     "check:fitness": "ts-node -P scripts/tsconfig.node.json src/lib/fitnessLog.check.ts",
     "check:notes": "ts-node -P scripts/tsconfig.node.json src/lib/notesFormat.check.ts",
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
+    "check:categories": "ts-node -P scripts/tsconfig.node.json src/lib/cashewIcons.check.ts",
+    "check:sidebar": "ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
     "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../../.git/hooks/pre-push')\"",

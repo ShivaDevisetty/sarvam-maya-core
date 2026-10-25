@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isCategoryIcon } from "./cashewIcons";
 
 export const TX_TYPES = ["EXPENSE", "INCOME", "TRANSFER"] as const;
 export type TxType = (typeof TX_TYPES)[number];
@@ -15,6 +16,9 @@ export const FREQUENCY_LABEL: Record<(typeof FREQUENCIES)[number], string> = {
   WEEK: "Week", MONTH: "Month", QUARTER: "Quarter", YEAR: "Year",
 };
 
+// A Cashew picture, an emoji ("emoji:🍕") or an older built-in key (lib/cashewIcons.ts).
+const iconField = z.string().trim().max(40).refine(isCategoryIcon, "Unknown icon");
+
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a valid date").refine((value) => !Number.isNaN(Date.parse(value)), "must be a valid date");
 const oneYearOut = new Date(); oneYearOut.setFullYear(oneYearOut.getFullYear() + 1);
 
@@ -23,7 +27,7 @@ export const accountSchema = z.object({
   kind: z.enum(ACCOUNT_KINDS).default("DEBIT"),
   currency: z.enum(CURRENCIES),
   openingBalance: z.number().finite().max(1e12).min(-1e12).default(0),
-  icon: z.string().trim().max(40).optional(),
+  icon: iconField.optional(),
   color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   logoFileId: z.string().trim().min(1).nullable().optional(),
   archived: z.boolean().optional(),
@@ -33,7 +37,7 @@ export const categorySchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(60),
   group: z.string().trim().min(1, "Group is required").max(60),
   isIncome: z.boolean().default(false),
-  icon: z.string().trim().max(40).optional(),
+  icon: iconField.optional(),
   color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 

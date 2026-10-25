@@ -67,7 +67,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **To-Do.** Smart lists (Today, Scheduled, Important, All, Completed) and your own lists. Type "pay rent by Oct 5 !" and the date and importance are worked out for you. Overdue tasks stay on Today until they're done.
 - **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.
 - **Fitness.** Weight with a trend chart, body fat, DEXA scans, blood reports, diet periods (kcal a day, from and to) and notes, on one timeline.
-- **Spending.** Income, spending, net saved and savings rate for the month, budgets per category, top merchants, recurring payments, and a receipt scanner that reads the total from a photo in your browser. USD and INR are kept separate, or shown together.
+- **Spending.** Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), budgets per category, top merchants, recurring payments, and a receipt scanner that reads the total from a photo in your browser. USD and INR are kept separate, or shown together.
 - **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app, exactly as it is: accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions, scheduled transactions and all of Cashew's settings. **Preview Demo** on its first screen fills it with sample data. For now it keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
 - **Net Worth.** Bank accounts, credit cards, loans, investments, cash, money you owe or have lent, and statements. Net worth, assets and liabilities over time. Account, routing and loan numbers are encrypted and only shown after you re-enter your password. Exchange rates come from the European Central Bank (Frankfurter, no key).
 - **Contacts.** Birthdays and anniversaries coming up, people you haven't been in touch with for 90 days, column filters, and vCard (.vcf) import and export.
@@ -75,7 +75,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **Files.** Photos, Videos, Documents and Zips, with folders, previews (including iPhone HEIC photos and videos that seek), hidden files, a Trash and duplicate finding. Every module's uploads land in **Records** (My IDs, Fitness, Net Worth, Spending), so nothing gets lost.
 - **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
 - **Vault.** A link to your Bitwarden vault. Passwords never enter this app.
-- **Settings.** Cashew's look: an accent colour (Cashew's nine or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
+- **Settings.** Cashew's look: an accent colour (Cashew's nine or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, sidebar groups you can rename and rearrange, a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
 
 ## Quick start
 
@@ -370,7 +370,7 @@ npx tsc --noEmit              # type-check
 npm run build                 # production build (runs prisma generate first)
 npx prisma validate           # schema check
 npm run check:storage         # one of the logic checks; also calendar, quickadd, scan, photoframe,
-                              # buddy, identity, vcard, taskdates, fitness, notes, palettes, colors
+                              # buddy, identity, vcard, taskdates, fitness, notes, categories, sidebar, palettes, colors
 npm run check:storage-api     # against a running app: sign-in refusals, cron secret, settings, export
 npm run audit:ui              # accessibility and performance, in headless Chrome
 ```

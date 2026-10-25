@@ -243,6 +243,11 @@ body {
 .hit:not(.absolute):not(.fixed) { position: relative; } /* absolute/fixed elements already anchor the ring */
 .hit::after { content: ""; position: absolute; inset: -6px; }
 
+/* Cashew's category icon tile (components/expenses/Chip.tsx): the category colour (--cat) lightened 55%, or darkened
+   35% in dark mode (Cashew's dynamicPastel). */
+.cat-tile { background: color-mix(in srgb, var(--cat) 45%, white); }
+[data-mode="dark"] .cat-tile { background: color-mix(in srgb, var(--cat) 65%, black); }
+
 /* Phones: toasts (fixed role="status" messages at the bottom) sit above Cashew's navigation bar. */
 @media (max-width: 767px) {
   .fixed[role="status"] { bottom: calc(92px + env(safe-area-inset-bottom)); }

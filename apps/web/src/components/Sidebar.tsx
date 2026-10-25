@@ -9,6 +9,7 @@ import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import clsx from "clsx";
 import { BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
+import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
 import { SidebarIcon } from "./icons/SidebarIcon";
 import { AppIcon } from "./icons/AppIcon";
 import type { IconName } from "./icons/iconRegistry";
@@ -20,6 +21,7 @@ interface SidebarProps {
   avatarUrl?: string | null; // User.profilePhotoUrl; the initial shows when there is none
   brandUrl?: string | null; // User.brandPhotoUrl: the top badge; the letter P shows when there is none
   buddyOutfit?: string | null; // User.buddyOutfit: the buddy's chosen outfit (null = automatic)
+  navLayout?: NavLayout | null; // User.preferences.sidebar: this account's groups (null = nav-config's)
 }
 
 const STORAGE_KEY = "sidebar-collapsed";
@@ -77,7 +79,7 @@ function Pill({ id }: { id: string }) {
   );
 }
 
-export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = null }: SidebarProps) {
+export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = null, navLayout = null }: SidebarProps) {
   const pathname = usePathname();
   const search = useSearchParams();
   const [collapsed, setCollapsed] = useState(false);
@@ -91,8 +93,8 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
   const closeTimer = useRef<number | undefined>(undefined);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Both accounts are full admins, so every item shows; the filter only applies the search box.
-  const nav = useMemo(() => filterNav(NAV, query), [query]);
+  // Both accounts are full admins, so every item shows, in this account's groups; the filter applies the search box.
+  const nav = useMemo(() => filterNav(navFromLayout(navLayout), query), [navLayout, query]);
 
   const displayName = userName?.trim() || "Admin";
   const roleLabel = role === "ADMIN" ? "Administrator" : "User";

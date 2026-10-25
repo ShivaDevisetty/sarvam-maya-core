@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { DASHBOARD_DEFAULTS, toDashboardPrefs, type DashboardPrefs } from "@/components/mood/prefs";
+import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
-type Stored = { dashboard?: Record<string, unknown> };
+type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout };
 
 const asObject = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
@@ -27,6 +28,18 @@ export async function updateDashboardPrefs(userId: string, patch: unknown): Prom
   const next = toDashboardPrefs({ ...current, ...asObject(patch) }, current);
   await write(userId, { ...prefs, dashboard: next });
   return next;
+}
+
+// The sidebar's groups (Settings > Preferences > Sidebar); null = the app's own arrangement.
+export async function getSidebarLayout(userId: string): Promise<NavLayout | null> {
+  return toNavLayout((await read(userId)).sidebar);
+}
+
+// Save a layout (cleaned by toNavLayout), or null to go back to the app's own arrangement.
+export async function setSidebarLayout(userId: string, layout: NavLayout | null) {
+  const prefs = await read(userId);
+  if (layout) prefs.sidebar = layout; else delete prefs.sidebar;
+  await write(userId, prefs);
 }
 
 export { DASHBOARD_DEFAULTS };

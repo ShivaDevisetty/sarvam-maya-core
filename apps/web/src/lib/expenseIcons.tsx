@@ -1,6 +1,6 @@
 // Expenses & Spending icon/color registry. No brand-logo lookup service: an icon and colour are picked
-// automatically from the name (auto-matched bundled icon), the user can override either, or upload a real
-// logo (stored via the Files module, see ExpenseAccount.logoFileId).
+// automatically from the name (a Cashew picture where one fits, see lib/cashewIcons.ts), the user can override
+// either, or upload a real logo (stored via the Files module, see ExpenseAccount.logoFileId).
 import {
   Baby, Banknote, BookOpen, Briefcase, Bus, Car, Coffee, CreditCard, Cpu, Dumbbell, Film, Fuel, Gift,
   GraduationCap, HandCoins, Heart, Home, Landmark, type LucideIcon, MoreHorizontal, PawPrint, PiggyBank,
@@ -8,13 +8,10 @@ import {
   Wrench, Zap,
 } from "@/components/icons/lucide";
 
-export const ICON_KEYS = [
-  "cart", "utensils", "coffee", "home", "zap", "wrench", "car", "fuel", "bus", "shopping-bag",
-  "shirt", "cpu", "heart", "pill", "dumbbell", "plane", "film", "repeat", "gift", "hand-coins",
-  "landmark", "credit-card", "banknote", "piggy-bank", "wallet", "briefcase", "smartphone",
-  "paw-print", "graduation-cap", "baby", "star", "book", "trending-up", "more-horizontal",
-] as const;
+import { CATEGORY_COLORS } from "../theme/palettes";
+import { cashewIconUrl, ICON_KEYS, parseCategoryIcon } from "./cashewIcons";
 
+export { ICON_KEYS };
 export type IconKey = (typeof ICON_KEYS)[number];
 
 export const ICON_MAP: Record<string, LucideIcon> = {
@@ -26,15 +23,18 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   baby: Baby, star: Star, book: BookOpen, "trending-up": TrendingUp, "more-horizontal": MoreHorizontal,
 };
 
+// A category or account icon: its Cashew picture, its emoji, or the older glyph.
 export function ExpenseIcon({ name, size = 18 }: { name: string; size?: number }) {
-  const Icon = ICON_MAP[name] ?? MoreHorizontal;
+  const icon = parseCategoryIcon(name);
+  // eslint-disable-next-line @next/next/no-img-element -- small static picture from Cashew's build
+  if (icon.kind === "cashew") return <img src={cashewIconUrl(icon.name)} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain" />;
+  if (icon.kind === "emoji") return <span aria-hidden className="leading-none" style={{ fontSize: Math.round(size * 0.9) }}>{icon.emoji}</span>;
+  const Icon = ICON_MAP[icon.key] ?? MoreHorizontal;
   return <Icon size={size} />;
 }
 
-export const PALETTE = [
-  "#5b6b7f", "#00b37e", "#ff6b2c", "#ff3d8b", "#2b8fff", "#ffa416",
-  "#54c23a", "#c2185b", "#00c2d7", "#ff3b5c", "#18c9a8", "#b0763a",
-] as const;
+// Cashew's category colours. GRADIENTS below still covers the colours the app picked before (ADR 0008).
+export const PALETTE = CATEGORY_COLORS;
 
 const GRADIENTS: Record<string, [string, string]> = {
   "#5b6b7f": ["#8494a8", "#3d4a5a"], "#00b37e": ["#1fe0a6", "#00885e"], "#ff6b2c": ["#ff9152", "#e04a05"],

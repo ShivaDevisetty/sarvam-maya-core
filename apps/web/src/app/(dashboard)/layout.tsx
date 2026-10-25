@@ -8,6 +8,7 @@ import { MotionProvider } from "@/components/MotionProvider";
 import { CommandPalette } from "@/components/palette/CommandPalette";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
+import { toNavLayout } from "@/components/sidebar/navLayout";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -19,7 +20,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!isAdmin(role)) redirect("/login");
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
-  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, brandPhotoUrl, buddyOutfit } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, brandPhotoUrl: null, buddyOutfit: null };
+  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, brandPhotoUrl, buddyOutfit, preferences } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true, preferences: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, brandPhotoUrl: null, buddyOutfit: null, preferences: null };
+  // This account's sidebar groups (Settings > Preferences > Sidebar); null = the app's own.
+  const navLayout = toNavLayout((preferences as { sidebar?: unknown } | null)?.sidebar);
 
   return (
     <IconProvider initialTheme={iconTheme}>
@@ -28,7 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
         <PaletteSync palette={palette} theme={theme} accent={accentColor} />
         <div className="flex">
-          <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} />
+          <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
           {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
           <main className="min-w-0 flex-1 overflow-y-auto pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
           <CommandPalette />

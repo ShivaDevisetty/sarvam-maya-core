@@ -1,18 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "@/components/icons/lucide";
+import { ChevronRight, Plus } from "@/components/icons/lucide";
 import { expensesApi, type CurrencySummary } from "@/lib/expensesClient";
 import type { CategoryDto } from "@/lib/expensesTypes";
-import { ExpenseIcon, ICON_KEYS, PALETTE } from "@/lib/expenseIcons";
 import { Chip } from "./Chip";
+import { CategoryEditor } from "./CategoryEditor";
 
-const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
+const inputClass = "w-full rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent";
 
+// Which editor is open: a category being edited, or a new one for a group.
+type Editing = { category: CategoryDto } | { group: string; isIncome: boolean } | null;
+
+// Cashew's category list: a tile and name per category, grouped; tapping one opens Cashew's editor (CategoryEditor).
 export function CategoriesTab({ categories, summary, onChanged }: { categories: CategoryDto[]; summary: CurrencySummary; onChanged: () => void }) {
-  const [addingGroup, setAddingGroup] = useState<string | null>(null);
   const [newGroupName, setNewGroupName] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, CategoryDto[]>();
@@ -22,93 +25,64 @@ export function CategoriesTab({ categories, summary, onChanged }: { categories: 
   const income = categories.filter((c) => c.isIncome);
   const overBudget = new Map(summary.budgets.filter((b) => b.status === "over").map((b) => [b.categoryId, b.spent - b.limit]));
 
-  return (
-    <div className="flex flex-col gap-5">
-      {groups.map(([group, rows]) => (
-        <GroupCard key={group} group={group} rows={rows} overBudget={overBudget} adding={addingGroup === group} onAdd={() => setAddingGroup(group)} onCancelAdd={() => setAddingGroup(null)} editingId={editingId} onEdit={setEditingId} onChanged={onChanged} />
-      ))}
-
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
-        <h2 className="mb-3 text-sm font-semibold">New group</h2>
-        <form onSubmit={async (e) => { e.preventDefault(); if (!newGroupName.trim()) return; await expensesApi.createCategory({ name: `${newGroupName.trim()} misc`, group: newGroupName.trim(), isIncome: false }); setNewGroupName(""); onChanged(); }} className="flex gap-2">
-          <input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="Group name, e.g. Pets" className={inputClass} />
-          <button type="submit" className="flex shrink-0 items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><Plus size={13} /> Create</button>
-        </form>
-        <p className="mt-2 text-xs text-gray-500">A group is created by adding its first category. Rename that category afterwards if you like.</p>
-      </div>
-
-      <GroupCard group="Income" rows={income} overBudget={new Map()} adding={addingGroup === "Income"} onAdd={() => setAddingGroup("Income")} onCancelAdd={() => setAddingGroup(null)} editingId={editingId} onEdit={setEditingId} onChanged={onChanged} isIncome />
-
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
-        <h2 className="mb-3 text-sm font-semibold">Icon library</h2>
-        <div className="grid grid-cols-8 gap-2 sm:grid-cols-12">{ICON_KEYS.map((key) => <div key={key} className="flex h-9 flex-col items-center justify-center rounded-lg bg-surface-muted text-gray-500"><ExpenseIcon name={key} size={16} /></div>)}</div>
-      </div>
-    </div>
-  );
-}
-
-function GroupCard({ group, rows, overBudget, adding, onAdd, onCancelAdd, editingId, onEdit, onChanged, isIncome }: {
-  group: string; rows: CategoryDto[]; overBudget: Map<string, number>; adding: boolean; onAdd: () => void; onCancelAdd: () => void;
-  editingId: string | null; onEdit: (id: string | null) => void; onChanged: () => void; isIncome?: boolean;
-}) {
-  const [newName, setNewName] = useState("");
-  const [error, setError] = useState("");
-
-  async function addCategory(e: React.FormEvent) {
-    e.preventDefault(); setError("");
-    if (!newName.trim()) return;
-    const { error: err } = await expensesApi.createCategory({ name: newName.trim(), group, isIncome: Boolean(isIncome) });
-    if (err) { setError(err); return; }
-    setNewName(""); onCancelAdd(); onChanged();
-  }
-
   async function remove(cat: CategoryDto) {
     if (!window.confirm(`Delete "${cat.name}"? Its transactions keep their other details but lose this category, and any budget for it is removed.`)) return;
     const { data, error: err } = await expensesApi.deleteCategory(cat.id);
     if (!err && data && data.orphanedTransactions > 0) window.alert(`${data.orphanedTransactions} transaction(s) no longer have a category. Recategorize them from the Transactions tab.`);
+    setEditing(null);
     onChanged();
   }
 
+  const card = (group: string, rows: CategoryDto[], isIncome: boolean) => (
+    <GroupCard key={group} group={group} rows={rows} overBudget={isIncome ? new Map() : overBudget} onAdd={() => setEditing({ group, isIncome })} onOpen={(category) => setEditing({ category })} />
+  );
+
   return (
-    <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{group}</h2>
-        <button onClick={onAdd} className="flex items-center gap-1 text-xs font-medium text-accent"><Plus size={13} /> Add</button>
-      </div>
-      {rows.length === 0 && !adding && <p className="text-sm text-gray-500">No categories yet.</p>}
-      {rows.map((cat) => editingId === cat.id ? (
-        <EditCategoryRow key={cat.id} cat={cat} onCancel={() => onEdit(null)} onSaved={() => { onEdit(null); onChanged(); }} />
-      ) : (
-        <div key={cat.id} className={`flex items-center gap-3 border-t border-surface-muted py-2.5 first:border-t-0 ${overBudget.has(cat.id) ? "rounded-xl bg-red-50 px-2 text-red-700" : ""}`}>
-          <Chip icon={cat.icon} color={cat.color} size={30} />
-          <span className="flex-1 truncate text-sm">{cat.name}</span>
-          {overBudget.has(cat.id) && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">over by {Math.round(overBudget.get(cat.id)!)}</span>}
-          <button onClick={() => onEdit(cat.id)} aria-label={`Edit ${cat.name}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent"><Pencil size={14} /></button>
-          <button onClick={() => remove(cat)} aria-label={`Delete ${cat.name}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600"><Trash2 size={14} /></button>
-        </div>
-      ))}
-      {adding && (
-        <form onSubmit={addCategory} className="mt-2 flex gap-2 border-t border-surface-muted pt-2.5">
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Category name" className={inputClass} autoFocus />
-          <button type="submit" className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90">Add</button>
-          <button type="button" onClick={onCancelAdd} className="shrink-0 rounded-lg px-2 py-1.5 text-xs text-gray-500">Cancel</button>
+    <div className="flex flex-col gap-5">
+      {groups.map(([group, rows]) => card(group, rows, false))}
+
+      <div className="rounded-card bg-surface p-5 shadow-md">
+        <h2 className="mb-3 text-base font-semibold">New group</h2>
+        <form onSubmit={async (e) => { e.preventDefault(); if (!newGroupName.trim()) return; await expensesApi.createCategory({ name: `${newGroupName.trim()} misc`, group: newGroupName.trim(), isIncome: false }); setNewGroupName(""); onChanged(); }} className="flex gap-2">
+          <input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="Group name, e.g. Pets" aria-label="New group name" className={inputClass} />
+          <button type="submit" className="flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-5 py-3 text-sm font-semibold"><Plus size={18} /> Create</button>
         </form>
+        <p className="mt-2 text-sm text-muted">A group is created by adding its first category. Rename that category afterwards if you like.</p>
+      </div>
+
+      {card("Income", income, true)}
+
+      {editing && (
+        <CategoryEditor
+          {...("category" in editing ? { category: editing.category, group: editing.category.group } : { group: editing.group, isIncome: editing.isIncome })}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); onChanged(); }}
+          onDelete={"category" in editing ? () => remove(editing.category) : undefined}
+        />
       )}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
 }
 
-function EditCategoryRow({ cat, onCancel, onSaved }: { cat: CategoryDto; onCancel: () => void; onSaved: () => void }) {
-  const [name, setName] = useState(cat.name);
-  const [color, setColor] = useState(cat.color);
-  const [icon, setIcon] = useState(cat.icon);
+function GroupCard({ group, rows, overBudget, onAdd, onOpen }: {
+  group: string; rows: CategoryDto[]; overBudget: Map<string, number>; onAdd: () => void; onOpen: (category: CategoryDto) => void;
+}) {
   return (
-    <div className="border-t border-surface-muted py-3 first:border-t-0">
-      <input value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} mb-2`} />
-      <div className="mb-2 flex flex-wrap gap-1.5">{PALETTE.map((hex) => <button key={hex} type="button" onClick={() => setColor(hex)} aria-label={hex} className={`h-5 w-5 rounded-md border-2 ${color === hex ? "border-gray-500" : "border-transparent"}`} style={{ background: hex }} />)}</div>
-      <div className="mb-2 grid max-h-28 grid-cols-8 gap-1 overflow-y-auto rounded-lg border border-surface-muted p-1.5 sm:grid-cols-10">{ICON_KEYS.map((key) => <button key={key} type="button" onClick={() => setIcon(key)} className={`flex h-7 items-center justify-center rounded-md ${icon === key ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}><ExpenseIcon name={key} size={14} /></button>)}</div>
-      <div className="flex gap-2"><button onClick={async () => { await expensesApi.updateCategory(cat.id, { name, color, icon }); onSaved(); }} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90">Save</button><button onClick={onCancel} className="rounded-lg px-3 py-1.5 text-xs text-gray-500">Cancel</button></div>
+    <div className="rounded-card bg-surface p-5 shadow-md">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-base font-semibold">{group}</h2>
+        <button type="button" onClick={onAdd} className="flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold"><Plus size={18} /> Add</button>
+      </div>
+      {rows.length === 0 && <p className="text-sm text-muted">No categories yet.</p>}
+      {rows.map((cat) => (
+        <button key={cat.id} type="button" onClick={() => onOpen(cat)} aria-label={`Edit ${cat.name}`}
+          className={`flex w-full items-center gap-4 rounded-2xl px-2 py-2.5 text-left hover:bg-surface-muted ${overBudget.has(cat.id) ? "bg-danger/10" : ""}`}>
+          <Chip icon={cat.icon} color={cat.color} size={44} />
+          <span className="flex-1 truncate text-base">{cat.name}</span>
+          {overBudget.has(cat.id) && <span className="rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-semibold text-danger">over by {Math.round(overBudget.get(cat.id)!)}</span>}
+          <ChevronRight size={20} className="shrink-0 text-muted" />
+        </button>
+      ))}
     </div>
   );
 }

@@ -40,6 +40,7 @@ import {
   MacSaveButton,
 } from "@/components/settings/MacControls";
 import { QuickControlCenter } from "@/components/settings/QuickControlCenter";
+import { SidebarEditor } from "@/components/settings/SidebarEditor";
 
 type SettingsData = {
   profile: Profile;
@@ -292,6 +293,7 @@ export default function SettingsPage() {
               {section === "preferences" && (
                 <div className="space-y-6">
                   <PreferencesPanel profile={data.profile} onSave={save} saving={saving} />
+                  <SidebarEditor />
                   <DashboardPrefsPanel />
                 </div>
               )}

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { autoColor, autoIcon } from "@/lib/expenseIcons";
+import { suggestCashewIcon } from "@/lib/cashewIcons";
 import { money, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 
 // Expenses & Spending: any signed-in admin (both accounts). Activity is logged under the FINANCE module name.
@@ -29,7 +30,7 @@ export async function log(userId: string, action: string, entityId: string, summ
 
 // Icon/color: use what was given, otherwise auto-derive from the name so a new row is never grey or unlabelled.
 export function iconColorFor(name: string, icon?: string, color?: string) {
-  return { icon: icon || autoIcon(name), color: color || autoColor(name) };
+  return { icon: icon || suggestCashewIcon(name) || autoIcon(name), color: color || autoColor(name) };
 }
 
 export async function ownsAccount(userId: string, accountId: string) {
