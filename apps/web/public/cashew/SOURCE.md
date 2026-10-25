@@ -6,7 +6,10 @@ General Public License v3 (LICENSE in this folder), modified by this project on 
 `apps/web/cashew.patch`: Google login, Settings and About are removed from Cashew's menus, About's licences and
 "Delete all data" move into Cashew's Settings, `?page=settings` opens Settings, and the settings the app now owns
 (theme, language, formatting, animations, contrast, header height) or that don't work on the web (notifications,
-biometric lock, email and notification transactions, widgets) are removed from Cashew's Settings. The complete corresponding source is
+biometric lock, email and notification transactions, widgets) are removed from Cashew's Settings. With `?embedded=1`
+(the dashboard's Budget page) Cashew shows no sidebar, clock or bottom bar, keeps its wide layout on wide screens, and
+switches pages through same-origin `postMessage` (`{"cashewPage": n}`) from the dashboard's Budget tabs; the startup
+screen has no Cashew logo. The complete corresponding source is
 that commit of the repository above with that patch applied.
 
 Built on Windows with Flutter 3.19.6 (Dart 3.3.4), Cashew's own release flags plus a base href:

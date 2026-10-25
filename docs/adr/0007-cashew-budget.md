@@ -64,5 +64,9 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   transactions, home-screen widgets) from Cashew's Settings. Budget-only settings stay there: home page sections,
   transactions, accounts (including the primary currency, which is an account in Cashew's database), budgets, goals,
   titles, icon style, number pad, bill splitter, activity log, CSV import/export, backups, licences and Delete all data.
+- **Budget tabs (2026-10-25):** the Budget page shows Cashew's pages as tabs across the top, like Spending's
+  (`CashewFrame.tsx`), with an Edit data menu. Cashew opens with `?embedded=1`, which the patch reads to hide its own
+  sidebar (and its clock) and bottom bar while keeping the wide layout, and to swap pages by same-origin
+  `postMessage` both ways. The startup logo is gone. Opening `/cashew/` directly still shows Cashew as it was.
 - **Native apps:** Cashew can also be built as an Android app (needs Android Studio and the Android SDK) or an iPhone
   app (needs a Mac); not done yet.

@@ -280,11 +280,81 @@ index 96bf077..a4c6711 100644
          NumberPadFormatSetting(),
        ],
      );
+diff --git a/budget/lib/widgets/bottomNavBar.dart b/budget/lib/widgets/bottomNavBar.dart
+index a760c19..e1588bb 100644
+--- a/budget/lib/widgets/bottomNavBar.dart
++++ b/budget/lib/widgets/bottomNavBar.dart
+@@ -10,6 +10,7 @@ import 'package:budget/struct/navBarIconsData.dart';
+ import 'package:budget/struct/settings.dart';
+ import 'package:budget/widgets/fadeIn.dart';
+ import 'package:budget/widgets/framework/popupFramework.dart';
++import 'package:budget/widgets/navigationSidebar.dart'; // sarvam-maya-core: cashewEmbedded
+ import 'package:budget/widgets/navigationFramework.dart';
+ import 'package:budget/widgets/openBottomSheet.dart';
+ import 'package:budget/widgets/outlinedButtonStacked.dart';
+@@ -111,7 +112,7 @@ class BottomNavBarState extends State<BottomNavBar> {
+     int navigationBarIndex = getNavigationBarIndexFromStackedIndex(
+         widget.currentNavigationStackedIndex);
+ 
+-    if (getIsFullScreen(context)) return SizedBox.shrink();
++    if (cashewEmbedded || getIsFullScreen(context)) return SizedBox.shrink(); // sarvam-maya-core
+     if (getPlatform() == PlatformOS.isIOS) {
+       return IntrinsicHeight(
+         child: Container(
 diff --git a/budget/lib/widgets/navigationFramework.dart b/budget/lib/widgets/navigationFramework.dart
-index 97f74c5..1136521 100644
+index 97f74c5..fefe4c8 100644
 --- a/budget/lib/widgets/navigationFramework.dart
 +++ b/budget/lib/widgets/navigationFramework.dart
-@@ -409,6 +409,11 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
+@@ -1,3 +1,6 @@
++import 'package:universal_html/html.dart' as html;
++import 'dart:convert';
++import 'dart:async';
+ import 'package:animations/animations.dart';
+ import 'package:budget/colors.dart';
+ import 'package:budget/database/initializeDefaultDatabase.dart';
+@@ -396,19 +399,53 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
+       previousPage = currentPage;
+       currentPage = page;
+     });
++    _tellDashboard(page);
+     if (appStateSettings["tabNavigationHapticFeedback"] == true) {
+       HapticFeedback.mediumImpact();
+     }
+   }
+ 
++  // sarvam-maya-core: the dashboard's Budget tabs open a page, and learn which page Cashew shows.
++  StreamSubscription<html.MessageEvent>? _dashboardMessages;
++
++  void _tellDashboard(int page) {
++    if (!cashewEmbedded) return;
++    html.window.parent?.postMessage(jsonEncode({"cashewPage": page}), html.window.location.origin);
++  }
++
++  void _openFromDashboard(html.MessageEvent event) {
++    if (event.origin != html.window.location.origin || event.data is! String) return;
++    try {
++      final page = (jsonDecode(event.data as String) as Map)["cashewPage"];
++      if (page is! int || page < 0 || page >= pages.length + pagesExtended.length) return;
++      navigatorKey.currentState?.popUntil((route) => route.isFirst);
++      changePage(page);
++    } catch (_) {}
++  }
++
++  @override
++  void dispose() {
++    _dashboardMessages?.cancel();
++    super.dispose();
++  }
++
+   @override
+   void initState() {
+     super.initState();
++    if (cashewEmbedded) {
++      _dashboardMessages = html.window.onMessage.listen(_openFromDashboard);
++      Future.delayed(Duration.zero, () => _tellDashboard(currentPage));
++    }
+ 
+     // Functions to run after entire UI loaded
      Future.delayed(Duration.zero, () async {
        sidebarStateKey.currentState?.setSelectedIndex(currentPage);
  
@@ -297,10 +367,32 @@ index 97f74c5..1136521 100644
            Theme.of(context).extension<AppColors>(),
            Theme.of(context).brightness));
 diff --git a/budget/lib/widgets/navigationSidebar.dart b/budget/lib/widgets/navigationSidebar.dart
-index 1a7a2c1..349ab9d 100644
+index 1a7a2c1..204d530 100644
 --- a/budget/lib/widgets/navigationSidebar.dart
 +++ b/budget/lib/widgets/navigationSidebar.dart
-@@ -303,18 +303,8 @@ class NavigationSidebarState extends State<NavigationSidebar> {
+@@ -20,7 +20,12 @@ import 'package:budget/colors.dart';
+ import 'package:timer_builder/timer_builder.dart';
+ 
+ // returns 0 if no navigation sidebar should be shown
++// sarvam-maya-core: inside the dashboard (Money > Budget opens Cashew with ?embedded=1) its own Budget tabs replace
++// Cashew's sidebar and bottom bar.
++final bool cashewEmbedded = Uri.base.queryParameters["embedded"] == "1";
++
+ double getWidthNavigationSidebar(BuildContext context) {
++  if (cashewEmbedded) return 0; // sarvam-maya-core
+   double screenPercent = 0.3;
+   double maxWidthNavigation = 270;
+   double minScreenWidth = 700;
+@@ -36,7 +41,7 @@ double getWidthNavigationSidebar(BuildContext context) {
+ }
+ 
+ double getHeightNavigationSidebar(context) {
+-  if (getIsFullScreen(context)) {
++  if (cashewEmbedded || getIsFullScreen(context)) {
+     // No navbar in full screen
+     return 0;
+   } else {
+@@ -303,18 +308,8 @@ class NavigationSidebarState extends State<NavigationSidebar> {
                              mainAxisSize: MainAxisSize.min,
                              children: [
                                SizedBox(height: 40),
@@ -321,3 +413,27 @@ index 1a7a2c1..349ab9d 100644
                                SyncButton(),
                                SizedBox(height: 10),
                                SizedBox(
+diff --git a/budget/lib/widgets/openBottomSheet.dart b/budget/lib/widgets/openBottomSheet.dart
+index 20f8760..140a9da 100644
+--- a/budget/lib/widgets/openBottomSheet.dart
++++ b/budget/lib/widgets/openBottomSheet.dart
+@@ -9,6 +9,7 @@ import 'package:sliding_sheet/sliding_sheet.dart';
+ import 'package:budget/widgets/scrollbarWrap.dart';
+ 
+ bool getIsFullScreen(context) {
++  if (cashewEmbedded) return MediaQuery.sizeOf(context).width > 700; // sarvam-maya-core
+   return getWidthNavigationSidebar(context) > 0;
+   double maxWidth = 700;
+   return MediaQuery.sizeOf(context).width > maxWidth;
+diff --git a/budget/web/index.html b/budget/web/index.html
+index e4c39bd..de9c591 100644
+--- a/budget/web/index.html
++++ b/budget/web/index.html
+@@ -154,7 +154,6 @@
+       }
+     </style>
+     <div class="column">
+-      <img src="./icons/Icon.png" class="loading-icon"/>
+       <div class="loading-spinner"></div>
+     </div>
+   </div>
