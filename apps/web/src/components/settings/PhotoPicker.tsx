@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Check, Crop, ImageOff, Images, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Check, Crop, ImageOff, Images, Minus, Plus, RotateCcw, X } from "@/components/icons/lucide";
 import { HEIC_EXT, NO_BROWSER_VIEW } from "@/lib/fileKinds";
 import { CENTRED, layout, MAX_ZOOM, parsePhoto, photoUrl, type Frame } from "@/lib/photoFrame";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";

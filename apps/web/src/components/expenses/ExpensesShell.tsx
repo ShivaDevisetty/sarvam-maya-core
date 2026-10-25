@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, Plus, ShoppingBag, TrendingUp, Wallet } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, Plus, ShoppingBag, TrendingUp, Wallet } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
-import { IconChip } from "@/components/ui/IconChip";
 import { ExpensesGrafana } from "./ExpensesGrafana";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
@@ -76,7 +75,6 @@ export function ExpensesShell() {
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <IconChip icon="expenses" tint="lilac" />
           <div>
             <h1 className="text-3xl font-bold">Spending</h1>
             <p className="text-sm text-gray-500">{transactionCountMonth} transaction{transactionCountMonth === 1 ? "" : "s"} logged by hand for {monthLabel(month)}.</p>

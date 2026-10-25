@@ -1,19 +1,14 @@
 "use client";
 
-import "@fontsource/cormorant-garamond/500.css";
-import "@fontsource/cormorant-garamond/600.css";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { FastForward, Pause, Play, Rewind, RotateCcw, Volume1, Volume2, VolumeX } from "lucide-react";
+import { FastForward, Pause, Play, Rewind, RotateCcw, Volume1, Volume2, VolumeX } from "@/components/icons/lucide";
 import { InfoBar } from "./InfoBar";
 import { HudWidgets } from "./HudWidgets";
 import type { DashboardPrefs, HomeVideo } from "./prefs";
 
-// Fonts are self-hosted (@fontsource) and used only by the classes below, so the rest of the app keeps its font.
-const SERIF = "font-['Cormorant_Garamond',Georgia,serif]";
-const SANS = "font-['IBM_Plex_Sans',system-ui,-apple-system,'Segoe_UI',sans-serif]";
+// Display text (titles, the big numbers) is Inter at semibold, like the rest of the app (Cashew's style).
+const SERIF = "font-semibold tracking-tight";
 const BUTTON = "liquid-glass rounded-[20px] px-3.5 py-2 text-[13px] hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent max-sm:px-3 max-sm:py-1.5 max-sm:text-xs";
 const ICON = "hit grid h-8 w-8 place-items-center rounded-full hover:bg-fg/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 const SKIP = 10; // seconds for the back/forward buttons
@@ -129,7 +124,7 @@ export function MoodDashboard({ initialPrefs, videos }: { initialPrefs: Dashboar
   const VolumeIcon = silent ? VolumeX : audio.volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div className={`${SANS} relative h-[100dvh] w-full overflow-hidden text-[#F4ECDD]`}>
+    <div className={`relative h-[100dvh] w-full overflow-hidden text-[#F4ECDD]`}>
       {/* Fixed to the whole window, so it also runs behind the sidebar (whose glass blurs it). */}
       <div aria-hidden="true" className="fixed inset-0 z-0 bg-[#020308]">
         {mounted && current && (
@@ -171,7 +166,7 @@ export function MoodDashboard({ initialPrefs, videos }: { initialPrefs: Dashboar
                 </button>
                 <input type="range" min={0} max={1} step={0.05} value={silent ? 0 : audio.volume} aria-label="Volume"
                   onChange={(e) => { const v = Number(e.target.value); setSound({ volume: v, muted: v === 0 }); }}
-                  className="mr-1.5 w-24 cursor-pointer accent-[#ff9500] max-sm:w-16" />
+                  className="mr-1.5 w-24 cursor-pointer accent-[var(--accent)] max-sm:w-16" />
               </div>
             )}
             <button type="button" onClick={() => setHudOn(!hudOn)} aria-pressed={hudOn} className={BUTTON}>{hudOn ? "Hide HUD" : "Show HUD"}</button>

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bold, ChevronLeft, List, ListChecks, Pin, PinOff, RotateCcw, Trash2, X } from "lucide-react";
+import { Bold, ChevronLeft, List, ListChecks, Pin, PinOff, RotateCcw, Trash2, X } from "@/components/icons/lucide";
 import { blocks, boldParts, toggleCheck, wordCount } from "@/lib/notesFormat";
 
 export type Note = { id: string; title: string; content: string; tags: string[]; pinned: boolean; deletedAt: string | null; createdAt: string; updatedAt: string };
 type Patch = Partial<Pick<Note, "title" | "content" | "tags">>;
 
-const YELLOW_TEXT = "text-[#a87900] dark:text-[#ffd60a]";
+const YELLOW_TEXT = "text-accent"; // Cashew: the accent, where Apple Notes used yellow
 const longDate = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " at");
 
 // "**bold**" inside a line.
@@ -78,7 +78,7 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
   const removeTag = (t: string) => { const next = tags.filter((x) => x !== t); setTags(next); queue({ tags: next }, true); };
 
   const lines = content ? content.split("\n").length : 0;
-  const tool = "hit grid h-8 w-8 place-items-center rounded-lg hover:bg-[#fff6cc] dark:hover:bg-white/10 disabled:opacity-40";
+  const tool = "hit grid h-8 w-8 place-items-center rounded-lg hover:bg-surface-muted disabled:opacity-40";
 
   return (
     <div className="flex min-h-full flex-col px-5 pb-8 pt-4 sm:px-10">
@@ -87,7 +87,7 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
         <span className="mr-auto hidden text-xs text-gray-500 lg:block" aria-live="polite">{status === "saving" ? "Saving…" : status === "saved" ? "Saved" : status === "error" ? "Couldn't save. Check the connection." : ""}</span>
         {deleted ? (
           <>
-            <button type="button" onClick={onRestore} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-[#fff6cc] dark:hover:bg-white/10"><RotateCcw size={15} className={YELLOW_TEXT} />Restore</button>
+            <button type="button" onClick={onRestore} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"><RotateCcw size={15} className={YELLOW_TEXT} />Restore</button>
             <button type="button" onClick={onDeleteForever} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-500/10 dark:text-red-400"><Trash2 size={15} />Delete now</button>
           </>
         ) : (
@@ -108,7 +108,7 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
 
       <div className="mb-3 mt-2 flex flex-wrap items-center gap-2">
         {tags.map((t) => (
-          <span key={t} className={`group/tag inline-flex items-center gap-1 rounded-md bg-[#fff6cc] px-2 py-0.5 text-[13px] font-semibold dark:bg-[#ffd60a]/15 ${YELLOW_TEXT}`}>
+          <span key={t} className={`group/tag inline-flex items-center gap-1 rounded-full bg-container px-2.5 py-0.5 text-[13px] font-semibold text-on-container`}>
             #{t}{!deleted && <button type="button" onClick={() => removeTag(t)} aria-label={`Remove tag ${t}`} className="hit opacity-50 hover:opacity-100"><X size={12} /></button>}
           </span>
         ))}
@@ -132,7 +132,7 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
             b.kind === "check" ? (
               <div key={b.line} className="flex items-start gap-2.5">
                 <button type="button" data-check disabled={deleted} onClick={() => editText(toggleCheck(content, b.line))} aria-label={`${b.checked ? "Untick" : "Tick"} ${b.text}`}
-                  className={`mt-[5px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.6px] text-[11px] ${b.checked ? "border-[#ffd60a] bg-[#ffd60a] text-[#1d1d1f]" : "border-[#c08a00] dark:border-[#ffd60a]"}`}>{b.checked && "✓"}</button>
+                  className={`mt-[5px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.6px] text-[11px] ${b.checked ? "border-accent bg-accent text-on-accent" : "border-accent"}`}>{b.checked && "✓"}</button>
                 <span className={b.checked ? "text-gray-400 line-through" : ""}><Inline text={b.text} /></span>
               </div>
             ) : b.kind === "bullet" ? (

@@ -1,8 +1,8 @@
 "use client";
-import { TrafficLights } from "@/components/ui/TrafficLights";
+import { CloseButton } from "@/components/ui/CloseButton";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, CalendarCheck, Cake, Info, Loader2, Mail, Pencil, Phone, Save, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, CalendarCheck, Cake, Info, Loader2, Mail, Pencil, Phone, Save, Trash2, Undo2 } from "@/components/icons/lucide";
 import { contactDate, daysSince, nextOccurrence, RELATIONSHIPS, when } from "@/lib/contactSections";
 import { NO_YEAR } from "@/lib/vcard";
 import s from "@/components/identity/identity.module.css";
@@ -80,8 +80,8 @@ export function ContactBlade({ contact, startEditing, onSave, onTouched, onDelet
     <div className={s.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <section className={`${s.blade} liquid-glass`} role="dialog" aria-modal="true" aria-labelledby="blade-title">
         <header className={s.titlebar}>
-          <TrafficLights onClose={close} />
           <span className={s.winTitle}>Contacts</span>
+          <CloseButton onClose={close} />
         </header>
         <div className="px-5 pt-3">
           <div className="flex items-start gap-3">

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Save } from "lucide-react";
+import { Save } from "@/components/icons/lucide";
 
 export function MacCard({
   title,
@@ -18,11 +18,11 @@ export function MacCard({
     <div className={`mb-5 ${className}`}>
       {title && (
         <div className="mb-2 px-1">
-          <h2 className="text-sm font-semibold text-fg tracking-tight">{title}</h2>
-          {description && <p className="text-xs text-muted mt-0.5">{description}</p>}
+          <h2 className="text-base font-semibold text-fg">{title}</h2>
+          {description && <p className="text-sm text-muted mt-0.5">{description}</p>}
         </div>
       )}
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface/85 shadow-sm backdrop-blur-md">
+      <div className="overflow-hidden rounded-card bg-surface shadow-md">
         {children}
       </div>
     </div>
@@ -125,7 +125,7 @@ export function MacField({
         placeholder={placeholder}
         disabled={disabled}
         required={required}
-        className="rounded-xl border border-line bg-surface-muted/60 px-3 py-2 text-sm text-fg outline-none transition focus:border-accent focus:ring-1 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
+        className="rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   );
@@ -148,7 +148,7 @@ export function MacSelect({
       <select
         name={name}
         defaultValue={value}
-        className="rounded-xl border border-line bg-surface-muted/60 px-3 py-2 text-sm text-fg outline-none transition focus:border-accent focus:ring-1 focus:ring-accent"
+        className="rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -165,7 +165,7 @@ export function MacSaveButton({ saving, label = "Save Changes" }: { saving: bool
     <button
       type="submit"
       disabled={saving}
-      className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent shadow-sm transition hover:opacity-90 disabled:opacity-50"
+      className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition disabled:opacity-50"
     >
       <Save size={15} />
       {saving ? "Saving..." : label}

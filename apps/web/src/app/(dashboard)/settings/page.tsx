@@ -18,7 +18,7 @@ import {
   UsersRound,
   Sliders,
   CheckCircle2,
-} from "lucide-react";
+} from "@/components/icons/lucide";
 import { signOut } from "next-auth/react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { useIconTheme } from "@/components/icons/IconProvider";
@@ -101,16 +101,15 @@ const sections: {
   id: Section;
   label: string;
   icon: typeof CircleUserRound;
-  iconBg: string;
 }[] = [
-  { id: "account", label: "Profile", icon: CircleUserRound, iconBg: "bg-[#007aff]" },
-  { id: "preferences", label: "Preferences", icon: SlidersHorizontal, iconBg: "bg-[#00c7be]" },
-  { id: "notifications", label: "Notifications", icon: Bell, iconBg: "bg-[#ff3b30]" },
-  { id: "appearance", label: "Appearance", icon: Palette, iconBg: "bg-[#ff9500]" },
-  { id: "security", label: "Privacy & Security", icon: ShieldCheck, iconBg: "bg-[#34c759]" },
-  { id: "data", label: "Data & Storage", icon: HardDrive, iconBg: "bg-[#5ac8fa]" },
-  { id: "admin", label: "Users & Access", icon: UsersRound, iconBg: "bg-[#a2845e]" },
-  { id: "credits", label: "Credits", icon: GitFork, iconBg: "bg-[#8e8e93]" },
+  { id: "account", label: "Profile", icon: CircleUserRound },
+  { id: "preferences", label: "Preferences", icon: SlidersHorizontal },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "appearance", label: "Appearance", icon: Palette },
+  { id: "security", label: "Privacy & Security", icon: ShieldCheck },
+  { id: "data", label: "Data & Storage", icon: HardDrive },
+  { id: "admin", label: "Users & Access", icon: UsersRound },
+  { id: "credits", label: "Credits", icon: GitFork },
 ];
 
 export default function SettingsPage() {
@@ -167,7 +166,7 @@ export default function SettingsPage() {
       <div className="flex min-h-screen items-center justify-center p-8 text-sm text-muted">
         <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface/80 px-6 py-4 shadow-sm backdrop-blur-md">
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-          <span>Loading System Settings...</span>
+          <span>Loading settings...</span>
         </div>
       </div>
     );
@@ -178,153 +177,97 @@ export default function SettingsPage() {
       ? sections
       : sections.filter((item) => item.id !== "admin");
 
-  const currentSectionMeta = sections.find((s) => s.id === section);
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="relative min-h-screen p-4 sm:p-6 lg:p-8"
+      className="relative min-h-screen p-5 sm:p-8"
     >
-      <div className="mx-auto max-w-6xl">
-        {/* macOS Sequoia Window Shell */}
-        <div className="overflow-hidden rounded-3xl border border-line bg-surface/80 shadow-2xl backdrop-blur-xl transition-all">
-          {/* macOS Titlebar */}
-          <div className="relative flex items-center justify-between border-b border-line/60 bg-surface-muted/40 px-4 py-3 sm:px-6">
-            {/* Traffic Lights */}
-            <div className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full bg-[#ff5f56] border border-[#e0443e] shadow-sm inline-block" />
-              <span className="h-3 w-3 rounded-full bg-[#ffbd2e] border border-[#dea123] shadow-sm inline-block" />
-              <span className="h-3 w-3 rounded-full bg-[#27c93f] border border-[#1aab29] shadow-sm inline-block" />
-              <span className="ml-3 hidden text-xs font-semibold text-muted sm:inline-block">
-                System Settings
-              </span>
-            </div>
+      <div className="relative mx-auto max-w-6xl">
+        {/* Cashew's settings page: a big title, then the sections as rounded rows */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Settings</h1>
+          <button
+            type="button"
+            id="control-center-toggle"
+            aria-label="Control Center"
+            aria-expanded={showControlCenter}
+            onClick={() => setShowControlCenter(!showControlCenter)}
+            className="flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold"
+          >
+            <Sliders size={18} />
+            <span className="hidden sm:inline">Control Center</span>
+          </button>
+        </div>
 
-            {/* Window Center Title */}
-            <div className="text-center font-semibold text-sm text-fg tracking-tight flex items-center gap-2">
-              <span>{currentSectionMeta?.label || "Settings"}</span>
-              <span className="hidden sm:inline-block rounded-full bg-accent/10 px-2.5 py-0.5 text-[10px] font-mono text-accent">
-                Sarvam Maya
-              </span>
-            </div>
+        <QuickControlCenter
+          isOpen={showControlCenter}
+          onClose={() => setShowControlCenter(false)}
+          paletteId={data.profile.palette}
+          onSelectSection={(sec) => {
+            if (sections.some((s) => s.id === sec)) {
+              setSection(sec as Section);
+              router.replace(`/settings?section=${sec}`, { scroll: false });
+            }
+          }}
+        />
 
-            {/* Quick Control Center Trigger */}
-            <div className="flex items-center gap-2">
+        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <aside>
+            <button
+              type="button"
+              onClick={() => {
+                setSection("account");
+                router.replace(`/settings?section=account`, { scroll: false });
+              }}
+              className={`mb-3 flex w-full items-center gap-3 rounded-card p-3 text-left ${section === "account" ? "bg-container text-on-container" : "bg-surface-muted hover:bg-surface-strong"}`}
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-base font-bold text-on-accent">
+                {data.profile.name ? data.profile.name.charAt(0).toUpperCase() : "U"}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-base font-semibold">{data.profile.name || "Administrator"}</span>
+                <span className="block truncate text-sm opacity-75">{data.profile.role === "ADMIN" ? "Administrator" : "User"}</span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 opacity-70" />
+            </button>
+
+            <nav className="flex flex-col gap-0.5" aria-label="Settings sections">
+              {visibleSections.map((item) => {
+                const Icon = item.icon;
+                const isActive = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => {
+                      setSection(item.id);
+                      router.replace(`/settings?section=${item.id}`, { scroll: false });
+                    }}
+                    className={`flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] ${
+                      isActive ? "bg-container font-semibold text-on-container" : "text-fg hover:bg-sb-hover"
+                    }`}
+                  >
+                    <Icon size={22} className={isActive ? "" : "text-secondary"} />
+                    <span className="flex-1 truncate">{item.label}</span>
+                  </button>
+                );
+              })}
               <button
                 type="button"
-                id="control-center-toggle"
-                aria-label="Control Center"
-                onClick={() => setShowControlCenter(!showControlCenter)}
-                className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium transition duration-150 ${
-                  showControlCenter
-                    ? "bg-[#007aff] text-white shadow-sm"
-                    : "border border-line bg-surface-muted/70 text-fg hover:bg-surface-muted"
-                }`}
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                className="mt-3 flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] text-danger hover:bg-danger/10"
               >
-                <Sliders size={13} className={showControlCenter ? "text-white" : "text-[#007aff]"} />
-                <span className="hidden sm:inline">Control Center</span>
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
+                <LogOut size={22} />
+                <span>Sign out</span>
               </button>
-            </div>
-          </div>
-
-          {/* Floating Quick Control Center Popover */}
-          <QuickControlCenter
-            isOpen={showControlCenter}
-            onClose={() => setShowControlCenter(false)}
-            paletteId={data.profile.palette}
-            onSelectSection={(sec) => {
-              if (sections.some((s) => s.id === sec)) {
-                setSection(sec as Section);
-                router.replace(`/settings?section=${sec}`, { scroll: false });
-              }
-            }}
-          />
-
-          {/* Main Body: Sidebar + Detail Pane */}
-          <div className="grid lg:grid-cols-[250px_minmax(0,1fr)] min-h-[640px]">
-            {/* macOS Sidebar */}
-            <aside className="border-b lg:border-b-0 lg:border-r border-line/60 bg-surface-muted/20 p-3 sm:p-4">
-              {/* Apple ID Style User Card */}
-              <div
-                onClick={() => {
-                  setSection("account");
-                  router.replace(`/settings?section=account`, { scroll: false });
-                }}
-                className={`group mb-4 flex cursor-pointer items-center gap-3 rounded-2xl border p-2.5 transition duration-150 ${
-                  section === "account"
-                    ? "border-accent/40 bg-accent/10 shadow-sm"
-                    : "border-transparent bg-surface/50 hover:bg-surface hover:border-line/60"
-                }`}
-              >
-                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#007aff] to-[#5ac8fa] text-white font-bold text-sm shadow-md">
-                  {data.profile.name ? data.profile.name.charAt(0).toUpperCase() : "U"}
-                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-surface" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-semibold text-fg">
-                    {data.profile.name || "Administrator"}
-                  </div>
-                  <div className="truncate text-[11px] text-muted">
-                    Apple Account · {data.profile.role}
-                  </div>
-                </div>
-                <ChevronRight size={14} className="text-muted group-hover:text-fg transition" />
-              </div>
-
-              {/* Navigation List */}
-              <nav className="space-y-1">
-                {visibleSections.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = section === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        setSection(item.id);
-                        router.replace(`/settings?section=${item.id}`, { scroll: false });
-                      }}
-                      className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition duration-150 ${
-                        isActive
-                          ? "bg-[#007aff] text-white shadow-sm font-semibold"
-                          : "text-fg/80 hover:bg-surface-muted/60"
-                      }`}
-                    >
-                      {/* macOS Colored Icon Box */}
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white shadow-sm ${item.iconBg}`}
-                      >
-                        <Icon size={14} />
-                      </span>
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {isActive && <ChevronRight size={13} className="text-white/80" />}
-                    </button>
-                  );
-                })}
-              </nav>
-
-              {/* Sign Out Action */}
-              <div className="mt-6 border-t border-line/50 pt-3">
-                <button
-                  type="button"
-                  onClick={() => signOut({ callbackUrl: "/login" })}
-                  className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-medium text-danger hover:bg-danger/10 transition"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-danger/15 text-danger">
-                    <LogOut size={13} />
-                  </span>
-                  <span>Sign out</span>
-                </button>
-              </div>
-            </aside>
+            </nav>
+          </aside>
 
             {/* Content Pane */}
-            <main className="p-4 sm:p-6 lg:p-8 overflow-y-auto">
+            <main className="min-w-0">
               {/* Alert / Save Message */}
               {message && (
                 <div
@@ -384,7 +327,6 @@ export default function SettingsPage() {
               {/* Tab: Credits */}
               {section === "credits" && <UsedReposView />}
             </main>
-          </div>
         </div>
       </div>
     </motion.div>
@@ -392,7 +334,7 @@ export default function SettingsPage() {
 }
 
 const SELECT =
-  "rounded-xl border border-line bg-surface-muted/60 px-3 py-2 text-sm text-fg outline-none transition focus:border-accent focus:ring-1 focus:ring-accent";
+  "rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent";
 
 // Home page: which Files › Videos video plays, motion and the info bar.
 function DashboardPrefsPanel() {
@@ -796,7 +738,7 @@ function NotificationsPanel({
                 type="checkbox"
                 name={`enabled-${item.module}`}
                 defaultChecked={item.enabled}
-                className="h-5 w-5 accent-[#34c759] cursor-pointer rounded"
+                className="h-5 w-5 accent-[var(--accent)] cursor-pointer rounded"
               />
             </div>
           </MacRow>
@@ -844,7 +786,7 @@ function AppearancePanel({
     <div className="space-y-6">
       <MacCard
         title="Appearance & theme"
-        description="Light, Dark, and accent palette adjustments."
+        description="Accent colour, Material You and theme, like Cashew."
       >
         <div className="p-4 sm:p-5">
           <AppearanceControls

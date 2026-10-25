@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Trash2, Upload } from "lucide-react";
+import { Download, Trash2, Upload } from "@/components/icons/lucide";
 import { DOC_TYPES, type DocumentDto, type Option } from "@/lib/bankingSections";
 import { MODULE_FOLDERS } from "@/lib/moduleFolders";
 import { uploadFiles } from "@/lib/uploadClient";

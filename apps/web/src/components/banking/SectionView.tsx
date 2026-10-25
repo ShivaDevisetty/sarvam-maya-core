@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileText, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileText, Lock, Pencil, Plus, Trash2 } from "@/components/icons/lucide";
 import { cardHover, formSlide, listContainer, listItem } from "@/lib/motion";
 import { formatMoney, TRANSACTION_IN, TRANSACTION_OUT, type Field, type Option, type Row, type SectionConfig } from "@/lib/bankingSections";
 import { Card } from "@/components/ui/Card";

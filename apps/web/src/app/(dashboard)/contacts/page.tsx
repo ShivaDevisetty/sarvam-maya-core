@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, Loader2, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from "lucide-react";
+import { Download, Loader2, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from "@/components/icons/lucide";
 import { contactDate, daysSince, nextOccurrence, RELATIONSHIPS, when } from "@/lib/contactSections";
-import { ModuleIcon } from "@/components/icons/ModuleIcon";
 import { Avatar, ContactBlade, relLabel, STALE_DAYS, type Contact, type ContactFields } from "@/components/contacts/ContactBlade";
 import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
 import s from "@/components/identity/identity.module.css";
@@ -131,9 +130,8 @@ export default function ContactsPage() {
     <div className={`${s.root} px-5 pb-10 pt-4 sm:px-8`}>
       <div className={s.crumb}><Link href="/dashboard" className="hit">Home</Link> › Contacts</div>
       <div className="mt-2 flex items-center gap-3">
-        <ModuleIcon name="family" size={40} />
         <div>
-          <h1 className="text-2xl font-semibold">Contacts</h1>
+          <h1 className="text-3xl font-bold">Contacts</h1>
           <p className={`text-[13px] ${s.muted}`}>Address book · birthdays, anniversaries and who you haven&apos;t spoken to in a while</p>
         </div>
       </div>

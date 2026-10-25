@@ -2,7 +2,7 @@
 
 import { MODULE_FOLDERS } from "@/lib/moduleFolders";
 import { useState } from "react";
-import { Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { ACCOUNT_KINDS, ACCOUNT_KIND_LABEL, CURRENCIES, type AccountDto } from "@/lib/expensesTypes";
 import { ExpenseIcon, ICON_KEYS, PALETTE } from "@/lib/expenseIcons";

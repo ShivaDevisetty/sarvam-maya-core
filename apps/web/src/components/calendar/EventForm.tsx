@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/icons/lucide";
 
 type EventLike = { id?: string; title: string; startsAt: string; endsAt: string | null; color: string; icon: string; allDay: boolean; location: string | null; notes: string | null; repeatRule: string; participants: string[]; reminderEnabled: boolean; category: string | null };
 const emptyEvent: EventLike = { title: "", startsAt: "", endsAt: "", color: "lavender", icon: "calendar", allDay: false, location: null, notes: null, repeatRule: "none", participants: [], reminderEnabled: false, category: null };

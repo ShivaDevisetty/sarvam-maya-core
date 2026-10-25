@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Hash, NotebookPen, Pin, Search, SquarePen, Trash2 } from "lucide-react";
+import { Hash, NotebookPen, Pin, Search, SquarePen, Trash2 } from "@/components/icons/lucide";
 import { localYmd } from "@/lib/taskDates";
 import { groupOf, preview } from "@/lib/notesFormat";
 import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
@@ -10,8 +10,8 @@ import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
 // grouped Pinned / Today / Previous 7 Days / Previous 30 Days / by month, with previews. Right: the editor (autosaves).
 
 type View = { kind: "all" | "pinned" | "deleted" } | { kind: "tag"; tag: string };
-const SEL_ROW = "bg-[#ffd60a]/40 font-semibold";
-const YELLOW_TEXT = "text-[#a87900] dark:text-[#ffd60a]";
+const SEL_ROW = "bg-container font-semibold text-on-container";
+const YELLOW_TEXT = "text-accent"; // Cashew: the accent, where Apple Notes used yellow
 
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -117,10 +117,10 @@ export default function NotesPage() {
                 const on = n.id === open?.id;
                 return (
                   <button key={n.id} type="button" onClick={() => { setOpenId(n.id); setFresh(null); setMobileOpen(true); }} aria-current={on || undefined}
-                    className={`mx-2 block w-[calc(100%-1rem)] rounded-lg border-b border-surface-muted px-3 py-2.5 text-left last:border-b-0 ${on ? "border-transparent bg-[#ffd60a] text-[#1d1d1f]" : "hover:bg-surface-muted/60"}`}>
+                    className={`mx-2 block w-[calc(100%-1rem)] rounded-lg border-b border-surface-muted px-3 py-2.5 text-left last:border-b-0 ${on ? "border-transparent bg-container text-on-container" : "hover:bg-surface-muted/60"}`}>
                     <span className="block truncate text-[14.5px] font-semibold">{n.pinned && view.kind !== "deleted" && <Pin size={12} className="mr-1 inline -translate-y-px" />}{n.title}</span>
-                    <span className={`line-clamp-2 text-[12.5px] leading-snug ${on ? "text-[#1d1d1f]/75" : "text-gray-500"}`}><b className={`mr-1.5 font-semibold ${on ? "" : "text-[var(--text)]"}`}>{when(n.updatedAt)}</b>{preview(n.content) || "No additional text"}</span>
-                    {n.tags.length > 0 && <span className={`mt-0.5 block truncate text-[11.5px] ${on ? "text-[#1d1d1f]/70" : YELLOW_TEXT}`}>{n.tags.map((t) => "#" + t).join(" ")}</span>}
+                    <span className={`line-clamp-2 text-[12.5px] leading-snug ${on ? "opacity-75" : "text-gray-500"}`}><b className={`mr-1.5 font-semibold ${on ? "" : "text-[var(--text)]"}`}>{when(n.updatedAt)}</b>{preview(n.content) || "No additional text"}</span>
+                    {n.tags.length > 0 && <span className={`mt-0.5 block truncate text-[11.5px] ${on ? "opacity-70" : YELLOW_TEXT}`}>{n.tags.map((t) => "#" + t).join(" ")}</span>}
                   </button>
                 );
               })}

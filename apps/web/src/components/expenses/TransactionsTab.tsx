@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Pencil, Receipt, Search, Trash2, X } from "lucide-react";
+import { Check, Pencil, Receipt, Search, Trash2, X } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";

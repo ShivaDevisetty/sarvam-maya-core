@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import type { CategoryDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";

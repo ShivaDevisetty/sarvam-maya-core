@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { Check, Shuffle } from "lucide-react";
+import { Check, Shuffle } from "@/components/icons/lucide";
 import { useAppActivity, type BuddyMood } from "./useAppActivity";
 import { OUTFITS, useOutfit, type Outfit } from "./outfits";
 

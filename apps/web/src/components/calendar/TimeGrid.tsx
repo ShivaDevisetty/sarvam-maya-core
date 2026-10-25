@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Repeat } from "lucide-react";
+import { Repeat } from "@/components/icons/lucide";
 import { COUNTRY_NAME, EVENT_COLORS, HOLIDAY_COLORS, coversDay, dateKey, layoutDay, minutesOn, timeLabel, tint, type CalendarEvent, type Holiday } from "@/lib/calendar";
 
 const HOUR = 48; // px per hour

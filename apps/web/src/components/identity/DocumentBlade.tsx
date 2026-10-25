@@ -1,10 +1,10 @@
 "use client";
-import { TrafficLights } from "@/components/ui/TrafficLights";
+import { CloseButton } from "@/components/ui/CloseButton";
 
 import { recordsHref } from "@/lib/moduleFolders";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Eye, EyeOff, Info, Loader2, Pencil, Save, Trash2, Undo2, X, XCircle } from "lucide-react";
+import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Eye, EyeOff, Info, Loader2, Pencil, Save, Trash2, Undo2, X, XCircle } from "@/components/icons/lucide";
 import { SmartImage, isImage } from "@/components/files/FilePreview";
 import { findingFor, remediation, REVIEW_STATES, stateOf } from "@/lib/identityFindings";
 import { IDENTITY_FOLDER } from "@/lib/identityTypes";
@@ -85,8 +85,8 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
     <div className={s.overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <section className={`${s.blade} liquid-glass`} role="dialog" aria-modal="true" aria-labelledby="blade-title">
         <header className={s.titlebar}>
-          <TrafficLights onClose={close} />
           <span className={s.winTitle}>My IDs</span>
+          <CloseButton onClose={close} />
         </header>
         <div className="px-5 pt-3">
           <div className="flex items-start gap-3">

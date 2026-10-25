@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Check, ChevronDown, Heart, MapPinOff, Navigation, Pencil, Plane, Trash2 } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Heart, MapPinOff, Navigation, Pencil, Plane, Trash2 } from "@/components/icons/lucide";
 import { formatRange, linkLabel, mapLinks, STATUS, type TripDto, type TripStatus } from "@/lib/trips";
 
 // A postcard for one place on the bucket list: flag and country, status, must-see heart, why you want to go,

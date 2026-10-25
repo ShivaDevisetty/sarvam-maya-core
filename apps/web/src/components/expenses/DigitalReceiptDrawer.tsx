@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, Copy, Download, Receipt, X } from "lucide-react";
+import { CheckCircle2, Copy, Download, Receipt, X } from "@/components/icons/lucide";
 import { useState } from "react";
 import { formatMoney, type Currency } from "@/lib/expensesClient";
 import type { AccountDto, CategoryDto, TransactionDto } from "@/lib/expensesTypes";

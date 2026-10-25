@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Filter } from "lucide-react";
+import { Filter } from "@/components/icons/lucide";
 import s from "./identity.module.css";
 
 // A funnel button in a table header that opens a small filter panel (Azure portal column filter). The panel is fixed

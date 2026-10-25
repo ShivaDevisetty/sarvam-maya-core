@@ -4,12 +4,11 @@ import { recordsHref } from "@/lib/moduleFolders";
 import { uploadFiles } from "@/lib/uploadClient";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, FolderOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Download, FolderOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from "@/components/icons/lucide";
 import { IDENTITY_FOLDER, type ExpiryKind } from "@/lib/identityTypes";
 import { findingFor, REVIEW_STATES, SEVERITIES, severityRank, stateOf, type Severity } from "@/lib/identityFindings";
 import { FileViewer } from "@/components/files/FilePreview";
 import { DocTypeIcon } from "@/components/identity/DocTypeIcon";
-import { ModuleIcon } from "@/components/icons/ModuleIcon";
 import { DocumentBlade } from "@/components/identity/DocumentBlade";
 import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
 import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "@/components/identity/types";
@@ -146,9 +145,8 @@ export default function IdentityPage() {
     <div className={`${s.root} px-5 pb-10 pt-4 sm:px-8`}>
       <div className={s.crumb}><Link href="/dashboard" className="hit">Home</Link> › My IDs</div>
       <div className="mt-2 flex items-center gap-3">
-        <ModuleIcon name="identity" size={40} />
         <div>
-          <h1 className="text-2xl font-semibold">My IDs</h1>
+          <h1 className="text-3xl font-bold">My IDs</h1>
           <p className={`text-[13px] ${s.muted}`} suppressHydrationWarning>Document check{checkedAt ? ` · checked ${checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}</p>
         </div>
       </div>

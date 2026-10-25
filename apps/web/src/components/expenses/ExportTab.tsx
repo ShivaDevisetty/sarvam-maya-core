@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Download, FileJson, FileSpreadsheet } from "lucide-react";
+import { Download, FileJson, FileSpreadsheet } from "@/components/icons/lucide";
 import { cardHover } from "@/lib/motion";
 import { monthLabel } from "@/lib/expensesClient";
 

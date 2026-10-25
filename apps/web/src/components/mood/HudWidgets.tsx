@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Activity, DollarSign, Plus, Search } from "lucide-react";
+import { Activity, DollarSign, Plus, Search } from "@/components/icons/lucide";
 
 export function HudWidgets({ visible }: { visible: boolean }) {
   if (!visible) return null;

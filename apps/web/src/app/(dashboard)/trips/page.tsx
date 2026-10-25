@@ -3,10 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, Link2, MapPin, Plus, Search, Sparkles, X } from "lucide-react";
+import { Heart, Link2, MapPin, Plus, Search, Sparkles, X } from "@/components/icons/lucide";
 import { listContainer, listItem, pageEnter } from "@/lib/motion";
 import { CATEGORIES, cleanLink, MAX_LINKS, STATUS, STATUSES, type TripDto, type TripStatus } from "@/lib/trips";
-import { IconChip } from "@/components/ui/IconChip";
 import { DestinationCard } from "@/components/trips/DestinationCard";
 import { CountUp } from "@/components/ui/CountUp";
 
@@ -125,7 +124,6 @@ export default function TripsPage() {
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <IconChip icon="trips" tint="peach" />
           <div>
             <h1 className="text-3xl font-bold">Travel</h1>
             <p className="text-sm text-gray-500">Your bucket list: places to see in this lifetime. Click the map to drop a pin, or add one by name.</p>

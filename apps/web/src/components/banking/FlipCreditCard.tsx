@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Pencil, Trash2, FileText, ExternalLink } from "lucide-react";
+import { Pencil, Trash2, FileText, ExternalLink } from "@/components/icons/lucide";
 import type { Row } from "@/lib/bankingSections";
 import { formatMoney } from "@/lib/bankingSections";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Paperclip, Trash2, X } from "lucide-react";
+import { Loader2, Paperclip, Trash2, X } from "@/components/icons/lucide";
 
 // The small forms behind Fitness' buttons: log a weigh-in, upload a DEXA or blood report, start or edit a diet,
 // write a note. Each returns an error message (or null) from onSubmit; Escape or a click outside closes.

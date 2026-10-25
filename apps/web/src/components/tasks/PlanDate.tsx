@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, CalendarX, Sun, Sunrise } from "lucide-react";
+import { CalendarDays, CalendarX, Sun, Sunrise } from "@/components/icons/lucide";
 import { addDays, nextWeek } from "@/lib/taskDates";
 
 const short = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });

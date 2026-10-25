@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Shuffle } from "lucide-react";
+import { Check, Shuffle } from "@/components/icons/lucide";
 import { BuddyArt } from "@/components/buddy/Buddy";
 import { OUTFITS, useOutfit } from "@/components/buddy/outfits";
 

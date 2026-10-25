@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ScanLine } from "lucide-react";
+import { ScanLine } from "@/components/icons/lucide";
 import { recognize } from "@/lib/ocr";
 
 // "Scan" button: take a photo (phone camera opens directly) or pick an image, read its text in the browser, and

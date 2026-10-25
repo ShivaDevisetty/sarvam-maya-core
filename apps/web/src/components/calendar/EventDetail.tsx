@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Clock3, Edit3, MapPin, Trash2, Users, X } from "lucide-react";
+import { CalendarDays, Clock3, Edit3, MapPin, Trash2, Users, X } from "@/components/icons/lucide";
 import { EVENT_COLORS, tint } from "@/lib/calendar";
 
 type EventLike = { id: string; title: string; startsAt: string; endsAt: string | null; color: string; icon: string; allDay: boolean; location: string | null; notes: string | null; repeatRule: string; participants: string[]; reminderEnabled: boolean; category: string | null };

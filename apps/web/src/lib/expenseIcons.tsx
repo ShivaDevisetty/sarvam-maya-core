@@ -6,7 +6,7 @@ import {
   GraduationCap, HandCoins, Heart, Home, Landmark, type LucideIcon, MoreHorizontal, PawPrint, PiggyBank,
   Pill, Plane, Repeat, Shirt, ShoppingBag, ShoppingCart, Smartphone, Star, TrendingUp, Utensils, Wallet,
   Wrench, Zap,
-} from "lucide-react";
+} from "@/components/icons/lucide";
 
 export const ICON_KEYS = [
   "cart", "utensils", "coffee", "home", "zap", "wrench", "car", "fuel", "bus", "shopping-bag",

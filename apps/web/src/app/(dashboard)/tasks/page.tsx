@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
-import { CalendarClock, CalendarDays, CalendarPlus, Check, CheckCheck, GripVertical, Inbox, ListPlus, Plus, Sparkles, Star, Trash2, X } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarPlus, Check, CheckCheck, GripVertical, Inbox, ListPlus, Plus, Sparkles, Star, Trash2, X } from "@/components/icons/lucide";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { dayLabel, daysBetween, localYmd, WHEN_GROUPS, whenGroup, type WhenGroup } from "@/lib/taskDates";
 import { PlanDate } from "@/components/tasks/PlanDate";
 import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskEditor";
+import { CATEGORY_COLORS, onAccentFor } from "@/theme/palettes";
 
 // To-Do, Apple Reminders × Notion: smart lists (Today, Scheduled, Important, All, Completed) and your own lists on the
 // left; on the right, Notion-style tables grouped by when each task is due. Deadlines live here too (dated tasks).
@@ -14,14 +15,13 @@ import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskE
 type Smart = "today" | "scheduled" | "important" | "all" | "completed";
 type Sel = { kind: "smart"; key: Smart } | { kind: "list"; name: string };
 const SMART: { key: Smart; label: string; color: string; icon: React.ReactNode }[] = [
-  { key: "today", label: "Today", color: "#007aff", icon: <CalendarDays size={15} /> },
-  { key: "scheduled", label: "Scheduled", color: "#ff3b30", icon: <CalendarClock size={15} /> },
-  { key: "important", label: "Important", color: "#ff9500", icon: <Star size={15} /> },
-  { key: "all", label: "All", color: "#5e5e63", icon: <Inbox size={15} /> },
-  { key: "completed", label: "Completed", color: "#8e8e93", icon: <CheckCheck size={15} /> },
+  { key: "today", label: "Today", color: "#42A5F5", icon: <CalendarDays size={15} /> },
+  { key: "scheduled", label: "Scheduled", color: "#EF5350", icon: <CalendarClock size={15} /> },
+  { key: "important", label: "Important", color: "#FFA726", icon: <Star size={15} /> },
+  { key: "all", label: "All", color: "#78909C", icon: <Inbox size={15} /> },
+  { key: "completed", label: "Completed", color: "#BDBDBD", icon: <CheckCheck size={15} /> },
 ];
-const LIST_COLORS = ["#007aff", "#ff9500", "#34c759", "#00c7be", "#ff2d55", "#5ac8fa", "#a2845e", "#ff3b30"];
-const listColor = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return LIST_COLORS[h % LIST_COLORS.length]; };
+const listColor = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CATEGORY_COLORS[h % CATEGORY_COLORS.length]; };
 const GROUP_COLOR: Record<WhenGroup, string> = { overdue: "#e03e3e", today: "#d9730d", week: "#cb912f", month: "#2383e2", later: "#9f6b53", none: "#787774", done: "#448361" };
 const dayOf = (t: Task) => (t.dueDate ? t.dueDate.slice(0, 10) : null); // stored as UTC midnight of the day
 
@@ -81,7 +81,6 @@ export default function TasksPage() {
     .map((g) => ({ ...g, tasks: g.key === "none" || g.key === "done" ? g.tasks : [...g.tasks].sort((a, b) => dayOf(a)!.localeCompare(dayOf(b)!) || Number(b.important) - Number(a.important)) }))
     .filter((g) => g.tasks.length);
   const title = sel.kind === "smart" ? SMART.find((s) => s.key === sel.key)!.label : sel.name;
-  const color = sel.kind === "smart" ? SMART.find((s) => s.key === sel.key)!.color : listColor(sel.name);
 
   // Plain-English dates in the add bar ("pay rent by Oct 5 !"); a date picked from the menu wins.
   const parsed = useMemo(() => (newTitle.trim() ? parseQuickAdd(newTitle) : null), [newTitle]);
@@ -129,7 +128,7 @@ export default function TasksPage() {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="w-full border-b border-surface-muted bg-surface-muted/40 p-4 lg:min-h-screen lg:w-72 lg:shrink-0 lg:border-b-0 lg:border-r">
-        <h1 className="mb-4 px-1 text-lg font-semibold">To-Do</h1>
+        <h1 className="mb-4 px-1 text-3xl font-bold">To-Do</h1>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-2">
           {SMART.map((s) => {
             const on = sel.kind === "smart" && sel.key === s.key;
@@ -137,7 +136,7 @@ export default function TasksPage() {
               <button key={s.key} type="button" onClick={() => pick({ kind: "smart", key: s.key })} aria-pressed={on}
                 className={`grid grid-cols-[auto_1fr] items-center gap-y-1.5 rounded-xl p-2.5 text-left transition hover:-translate-y-px ${on ? "bg-surface" : "bg-surface/60"} ${s.key === "completed" ? "lg:col-span-2" : ""}`}
                 style={on ? { boxShadow: `0 0 0 2px ${s.color}, var(--shadow)` } : undefined}>
-                <span className="grid h-7 w-7 place-items-center rounded-full text-white" style={{ background: s.color }}>{s.icon}</span>
+                <span className="grid h-7 w-7 place-items-center rounded-full" style={{ background: s.color, color: onAccentFor(s.color) }}>{s.icon}</span>
                 <b className="justify-self-end text-xl">{today ? counts[s.key] : ""}</b>
                 <span className="col-span-2 text-sm font-semibold text-gray-500">{s.label}</span>
               </button>
@@ -170,7 +169,7 @@ export default function TasksPage() {
 
       <main className="w-full max-w-5xl flex-1 p-5 sm:p-8">
         <p className="text-sm font-medium text-gray-500" suppressHydrationWarning>{today ? new Date(`${today}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) : ""}</p>
-        <h2 className="text-3xl font-bold tracking-tight" style={{ color }}>{title}</h2>
+        <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
         <p className="mb-5 mt-1 text-sm text-gray-500">{shown.filter((t) => !t.completed).length} open · {shown.filter((t) => t.completed).length} done{sel.kind === "smart" && sel.key === "today" ? " · overdue tasks stay here until they're done" : ""}</p>
 
         <form onSubmit={addTask} className="mb-6 flex items-center gap-2 rounded-card border border-surface-muted bg-surface p-2.5 pl-4 shadow-sm focus-within:border-accent">

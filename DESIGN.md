@@ -116,7 +116,7 @@ The repository integrates curated brand DESIGN.md files in `docs/design-systems/
 - **Main Dashboard (`/dashboard`)**: Linear + Raycast HUD — Command search, quick-action pills, high-density glass cards with hairline borders.
 - **Expenses & Spending (`/expenses`)**: Stripe Financial Suite — Mesh gradient cards, slide-over interactive digital receipt drawers, animated spend meters.
 - **Banking & Accounts (`/banking`)**: Revolut & Stripe — Triple leather wallets, 3D flip card, quick-action chips (Transfer, Statements, Freeze), spending limit controls.
-- **To-Do (`/tasks`, deadlines included)**: Apple Reminders sidebar (smart tiles, My Lists) with Notion-style tables grouped by when; see docs/ai-reference.md.
+- **To-Do (`/tasks`, deadlines included)**: Reminders-style sidebar (smart tiles, My Lists, Cashew colours) with Notion-style tables grouped by when; see docs/ai-reference.md.
 - **Health & Fitness (`/fitness`)**: Apple Health & Fitness — Concentric SVG activity rings (Move, Exercise, Stand), fluid hydration wave widget, SF-style metrics.
 - **Trips & Travel (`/trips`)**: Airbnb + Apple Boarding Pass — Notched tear-off boarding pass ticket cards, day-by-day travel timeline, packing checklists.
 - **Notes & Ideas (`/notes`)**: Notion — Distraction-free canvas, structured callouts, sticky note pinboards.

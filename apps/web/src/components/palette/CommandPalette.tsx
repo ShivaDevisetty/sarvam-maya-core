@@ -21,7 +21,7 @@ import {
   Settings,
   Shield,
   Users,
-} from "lucide-react";
+} from "@/components/icons/lucide";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { applyPalette } from "@/theme/applyPalette";
 import { DEFAULT_PALETTE } from "@/theme/palettes";

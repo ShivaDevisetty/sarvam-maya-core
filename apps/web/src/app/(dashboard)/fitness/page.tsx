@@ -4,12 +4,11 @@ import { recordsHref } from "@/lib/moduleFolders";
 import { uploadFiles } from "@/lib/uploadClient";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Droplet, FileText, FolderOpen, NotebookPen, Paperclip, Salad, Scale, ScanLine, TriangleAlert } from "lucide-react";
+import { Droplet, FileText, FolderOpen, NotebookPen, Paperclip, Salad, Scale, ScanLine, TriangleAlert } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { daysBetween, localYmd, addDays } from "@/lib/taskDates";
 import { currentPhase, FITNESS_FOLDER, phaseProgress, suspectWeighIns, weightOn, type Phase, type WeighIn } from "@/lib/fitnessLog";
 import { HEALTH_DOC_TYPES } from "@/lib/fitnessSections";
-import { IconChip } from "@/components/ui/IconChip";
 import { DietForm, NoteForm, UploadForm, WeightForm, type DietFields, type ReportKind, type WeightFields } from "@/components/fitness/LogForms";
 
 // Fitness, for logging only (Withings Health Mate style): a weight graph with diet periods shaded, the current diet,
@@ -174,7 +173,6 @@ export default function FitnessPage() {
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
       <div className="flex items-center gap-3">
-        <IconChip icon="fitness" tint="mint" />
         <div>
           <h1 className="text-3xl font-bold">Fitness</h1>
           <p className="text-sm text-gray-500">Weight, DEXA scans, blood reports, diets and notes. Everything logged by hand.</p>

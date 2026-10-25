@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons/lucide";
 import { addDays, dateKey } from "@/lib/calendar";
 
 // Small month used in the sidebar (Outlook-style). The shown range is shaded, today is a filled circle,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "@/components/icons/lucide";
 import { expensesApi, type CurrencySummary } from "@/lib/expensesClient";
 import type { CategoryDto } from "@/lib/expensesTypes";
 import { ExpenseIcon, ICON_KEYS, PALETTE } from "@/lib/expenseIcons";

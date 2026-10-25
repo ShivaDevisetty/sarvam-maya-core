@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { Moon, Sun, Bell, BellOff, HardDrive, X, Lock } from "lucide-react";
+import { Moon, Sun, Bell, BellOff, HardDrive, X, Lock } from "@/components/icons/lucide";
 import { signOut } from "next-auth/react";
 import { applyPalette } from "@/theme/applyPalette";
 import { type ThemePref } from "@/theme/palettes";
@@ -116,7 +116,7 @@ export function QuickControlCenter({
           onClick={toggleDarkMode}
           className={`group flex flex-col justify-between rounded-2xl p-3.5 text-left transition duration-150 ${
             isDark
-              ? "bg-[#007aff] text-white shadow-lg shadow-[#007aff]/30"
+              ? "bg-container text-on-container"
               : "bg-fg/5 text-fg/90 hover:bg-fg/10"
           }`}
         >

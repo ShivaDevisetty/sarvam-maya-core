@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Star, Trash2, X } from "lucide-react";
+import { Loader2, Star, Trash2, X } from "@/components/icons/lucide";
 
 export type Task = { id: string; title: string; notes: string | null; list: string; dueDate: string | null; completed: boolean; important: boolean };
 export type TaskFields = { title: string; notes: string; list: string; dueDate: string | null; important: boolean; completed: boolean };
