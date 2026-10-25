@@ -1,0 +1,77 @@
+# DEV pipeline: every change is checked here before it can go live (docs/deploy.md, "DEV and PROD").
+#
+# DEV is localhost (docker compose) and Vercel's preview of the feat/sarvam-maya-core branch, which Vercel builds by
+# itself on every push. This pipeline runs on that branch, on pull requests, or by hand (Actions > DEV pipeline > Run
+# workflow), and only the stages a change needs:
+#
+#   Changes  ->  Web: Checks -> Build & test   (anything outside apps/mobile/, docs/ and .claude/)
+#            ->  Flutter: analyze, test, build (apps/mobile/ or the workflows)
+#            ->  DEV: records the preview in the DEV environment once every stage that ran has passed
+#
+# Private repos use the free monthly minutes; a normal run is a few minutes. It never touches Neon or Google Drive.
+
+name: DEV pipeline
+
+on:
+  push:
+    branches: [feat/sarvam-maya-core]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: "Changes: what needs checking"
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.diff.outputs.web }}
+      flutter: ${{ steps.diff.outputs.flutter }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A run by hand, or a push with no earlier commit to compare with, checks everything.
+          if [ "$EVENT" = workflow_dispatch ] || [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "web=true" >> "$GITHUB_OUTPUT"; echo "flutter=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          echo "Changed files:"; echo "$files"
+          web=false; flutter=false
+          echo "$files" | grep -qvE '^(apps/mobile/|docs/|\.claude/)|\.md$' && web=true
+          echo "$files" | grep -qE '^(apps/mobile/|\.github/workflows/)' && flutter=true
+          echo "web=$web" >> "$GITHUB_OUTPUT"; echo "flutter=$flutter" >> "$GITHUB_OUTPUT"
+
+  web:
+    name: Web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/stage-web.yml
+
+  flutter:
+    name: Flutter
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
+    uses: ./.github/workflows/stage-flutter.yml
+
+  dev:
+    name: "DEV: ready on the preview"
+    needs: [web, flutter]
+    # Runs when nothing failed; a skipped stage (nothing to check) is fine.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: DEV
+      url: https://sarvam-maya-core-git-feat-sarvam-maya-core-sarvam-maya-core.vercel.app
+    steps:
+      - run: echo "Checks passed for ${GITHUB_SHA::7}. Vercel deploys this branch's preview by itself (DEV)."

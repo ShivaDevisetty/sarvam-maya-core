@@ -4,7 +4,7 @@
 
 **One private dashboard for the whole of my life admin: calendar, to-dos, notes, fitness, spending, net worth, contacts, travel, files and IDs. It's mine, it runs on free services, and nothing in it is shared with anyone I haven't given a login to.**
 
-[![CI](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/ci.yml/badge.svg?branch=feat/sarvam-maya-core)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/ci.yml)
+[![DEV pipeline](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/dev.yml/badge.svg?branch=feat/sarvam-maya-core)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/dev.yml)
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Prisma 5](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
@@ -41,7 +41,7 @@
 
 ## Live site
 
-**https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). Every push to `main` redeploys it.
+**https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline; DEV is the preview of `feat/sarvam-maya-core` ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
 
 > **Temporary logins.** These are the first passwords, kept here only while the app is being built. Anyone who can read this file can sign in, so change both in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Bitwarden and in Vercel.
 
@@ -375,9 +375,7 @@ npm run check:storage-api     # against a running app: sign-in refusals, cron se
 npm run audit:ui              # accessibility and performance, in headless Chrome
 ```
 
-**CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` or `feat/sarvam-maya-core` and on pull requests: type-check, Prisma validation, the colour and palette checks, a check that no secrets are tracked, a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as both admins, and the Data & Storage checks.
-
-**Flutter** ([`.github/workflows/flutter.yml`](.github/workflows/flutter.yml)) runs only when `apps/mobile/` changes: analyze, widget tests and a web build. The web app's CI skips those pushes.
+**Pipelines** (ADR 0009): the **DEV pipeline** ([`.github/workflows/dev.yml`](.github/workflows/dev.yml)) runs on every push to `feat/sarvam-maya-core` and on pull requests, in stages. Web **Checks** (type-check, Prisma validation, the colour and palette checks, no secrets tracked, Docker config) then **Build & test** (a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as both admins, the Data & Storage checks), and **Flutter** (analyze, widget tests, web build) when `apps/mobile/` changes. The **PROD pipeline** ([`.github/workflows/prod.yml`](.github/workflows/prod.yml)) migrates Neon and deploys the live site, by hand from `main`; it is stopped (disabled) for now.
 
 Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as well as AI assistants), the design system is in [DESIGN.md](DESIGN.md), and lasting decisions are in [docs/adr/](docs/adr/).
 

@@ -1,0 +1,91 @@
+# PROD pipeline: the only way the live site (sarvam-maya-core.vercel.app) changes (docs/deploy.md, "DEV and PROD").
+# Vercel no longer deploys main by itself (apps/web/vercel.json git.deploymentEnabled.main = false).
+#
+# STOPPED: this workflow is disabled in GitHub (Actions > PROD pipeline > Enable workflow to start it). Once enabled it
+# still runs only by hand, from main (Actions > PROD pipeline > Run workflow):
+#
+#   Web: Checks -> Build & test  ->  Migrate: prisma migrate deploy on Neon  ->  Deploy: Vercel production
+#
+# It needs, in the PROD environment (Settings > Environments > PROD): secrets DATABASE_URL (Neon pooled), DIRECT_URL
+# (Neon direct) and VERCEL_TOKEN; variables VERCEL_ORG_ID and VERCEL_PROJECT_ID.
+
+name: PROD pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "deploy" to migrate Neon and deploy the live site'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: "Guard: main only, confirmed"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse anything but a confirmed run from main
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "PROD deploys only from main (got $GITHUB_REF)"; exit 1; }
+          [ "$CONFIRM" = deploy ] || { echo 'Type "deploy" to confirm'; exit 1; }
+
+  web:
+    name: Web
+    needs: guard
+    uses: ./.github/workflows/stage-web.yml
+
+  migrate:
+    name: "Migrate: Neon (PROD)"
+    needs: web
+    runs-on: ubuntu-latest
+    environment: PROD
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install dependencies (from the lockfile)
+        run: npm ci --no-audit --no-fund
+      - name: Apply new migrations to Neon
+        run: npx prisma migrate deploy
+
+  deploy:
+    name: "Deploy: Vercel production"
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment:
+      name: PROD
+      url: https://sarvam-maya-core.vercel.app
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pull the production settings
+        run: npx --yes vercel@63.1.2 pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build
+        run: npx --yes vercel@63.1.2 build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy to production
+        run: npx --yes vercel@63.1.2 deploy --prebuilt --prod --token="$VERCEL_TOKEN"

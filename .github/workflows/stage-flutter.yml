@@ -1,0 +1,38 @@
+# Flutter stage, used by the DEV pipeline (dev.yml) when apps/mobile/ changes: analyze, widget tests and a web
+# build. Flutter comes straight from its own repo at the version the project uses, so no third-party action is needed.
+
+name: Flutter stage
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: "Stage · Flutter: analyze, test, build"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter 3.47.8
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --depth 1 --branch 3.47.8 https://github.com/flutter/flutter.git
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Flutter version (analytics off)
+        run: flutter config --no-analytics && flutter --version
+      - name: Get packages
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Widget tests
+        run: flutter test
+      - name: Web build
+        run: flutter build web

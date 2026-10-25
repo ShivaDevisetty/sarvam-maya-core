@@ -49,8 +49,33 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
    | `BITWARDEN_URL` | optional; default `https://vault.bitwarden.com` |
 
-4. Deploy. Every push to the production branch redeploys.
+4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` stops Vercel deploying `main` by itself.
 5. The daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone.
+
+## 3a. DEV and PROD (ADR 0009)
+
+| | DEV | PROD |
+|---|---|---|
+| Where | localhost (`docker compose up -d`) and Vercel's preview of `feat/sarvam-maya-core`: https://sarvam-maya-core-git-feat-sarvam-maya-core-sarvam-maya-core.vercel.app | the live site, https://sarvam-maya-core.vercel.app |
+| Database | local Postgres; previews use the Neon branch `dev` | Neon branch `production` |
+| Pipeline | **DEV pipeline** (`.github/workflows/dev.yml`): on every push to the branch and on pull requests | **PROD pipeline** (`.github/workflows/prod.yml`): by hand only, from `main`. Created **stopped** (disabled) |
+| Stages | Changes → Web: Checks → Build & test → Flutter (when `apps/mobile/` changes) → DEV | Guard (main, typed "deploy") → Web: Checks → Build & test → Migrate Neon → Deploy to Vercel production |
+| GitHub environment | DEV | PROD (accepts only `main`) |
+
+**Set up DEV previews** (once): in Neon, **Branches → New branch** `dev` from `production`, and copy its pooled and direct
+strings. In Vercel → Settings → Environment Variables, add for **Preview** only: `DATABASE_URL`, `DIRECT_URL` (the
+`dev` branch), `NEXTAUTH_URL` (the preview address above), and the same kind of `NEXTAUTH_SECRET`,
+`FIELD_ENCRYPTION_KEY` and `CRON_SECRET` as Production (new values are fine for DEV). Then from `apps/web/` run
+`npx prisma migrate deploy` with the `dev` strings, and `npx prisma db seed` with `SEED_ADMIN_PASSWORD` and
+`SEED_BACKUP_PASSWORD` set.
+
+**Start PROD** (when you want to go live): GitHub → Settings → Environments → **PROD** → add secrets `DATABASE_URL`,
+`DIRECT_URL` (Neon `production`) and `VERCEL_TOKEN` (Vercel → Account Settings → Tokens). Then Actions → **PROD pipeline** →
+**Enable workflow**, and **Run workflow** on `main`, typing `deploy`. `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already
+set as PROD variables.
+
+**Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and the preview updates → check it →
+move `main` to the same commit → run the PROD pipeline.
 
 ## 4. Bitwarden (passwords)
 

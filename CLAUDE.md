@@ -13,7 +13,7 @@ Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + Po
 | Build | `npm run build` (runs `prisma generate` first) |
 | Schema | `npx prisma validate`, `npx prisma generate`. New migration without a database: `npx prisma migrate diff --from-schema-datamodel <copy of old schema> --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<timestamp>_<name>/migration.sql` |
 | Logic checks (no DB) | `npm run check:<storage\|calendar\|quickadd\|scan\|photoframe\|buddy\|identity\|vcard\|taskdates\|fitness\|notes\|categories\|cashew\|looks\|sidebar\|palettes\|colors>` |
-| Against a running app | `npm run check:storage-api`, `npm run audit:ui`; the CI smoke test is the "Smoke test as both admins" step in `.github/workflows/ci.yml` |
+| Against a running app | `npm run check:storage-api`, `npm run audit:ui`; the CI smoke test is the "Smoke test as both admins" step in `.github/workflows/stage-web.yml` |
 
 Known traps:
 - The VS Code Prisma extension applies Prisma 7 rules and flags `url`/`directUrl`. The project is on Prisma 5: trust `npx prisma validate`.
@@ -85,7 +85,7 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 - **Record lasting decisions** (new service, schema shape, auth model, storage location) as an ADR in `docs/adr/` from `0000-template.md`. Check existing ADRs before contradicting one.
 - **Debug by hypothesis:** reproduce, hypothesize, test, fix the root cause (`/investigate`). Debugging one module, don't edit files outside it.
 - **Review:** `/module-audit` for any new or changed module or API route; `/code-review` for general bugs. On request, the reviewer agents in `.claude/agents/` (`security-`, `database-`, `typescript-`, `react-`, `flutter-reviewer`, `silent-failure-hunter`, `performance-optimizer`; from ECC, MIT: `.claude/ECC-LICENSE.txt`).
-- **CI** (`.github/workflows/ci.yml`, on pushes to `main`/`feat/sarvam-maya-core` and PRs): fresh migrate + seed, build, smoke test of every page and API, storage API checks. Adding or renaming a route, changing seeded users or a script means updating the smoke test in the same task.
+- **Pipelines** (ADR 0009, `docs/deploy.md` §3a): **DEV** (`.github/workflows/dev.yml`, on pushes to `feat/sarvam-maya-core` and PRs) runs the stages a change needs: web Checks, then Build & test (`stage-web.yml`: fresh migrate + seed, build, smoke test of every page and API, storage API checks) and Flutter (`stage-flutter.yml`). **PROD** (`prod.yml`) is the only way the live site changes: by hand from `main`, migrate Neon, deploy; it is disabled until the owner enables it, and Vercel doesn't deploy `main` by itself. Pushing `main` never changes the live site. Adding or renaming a route, changing seeded users or a script means updating the smoke test in the same task.
 - **Ship deliberately** with `/ship`. Never commit, push or open a PR unless asked.
 - **Destructive actions:** confirm before `rm -rf`, `DROP`/`TRUNCATE`, `prisma migrate reset`, `docker compose down -v`, `git reset --hard`, force-push, or anything run against Neon or Drive.
 

@@ -1,45 +1,72 @@
-# CI for sarvam-maya-core. One job, official GitHub actions only.
+# Web app stages, shared by the DEV and PROD pipelines (dev.yml, prod.yml). Official GitHub actions only, against
+# a throwaway Postgres in the runner: never Neon or Google Drive (uploads use a local folder here).
 #
-# When it runs: on a push to main or feat/sarvam-maya-core, on a pull request, or by hand
-# (Actions tab > CI > Run workflow). Docs-only and Flutter-only changes are skipped (flutter.yml covers those). It never runs on
-# local commits, only after a push. Private repos use the free monthly minutes; a normal
-# run is a few minutes.
-#
-# What it proves, in the same order a Vercel + Neon deploy follows:
-#   1. the code type-checks and the Prisma schema is valid
-#   2. no secrets or build junk are tracked in git
-#   3. the local-development Docker config is valid
-#   4. a FRESH database builds from the committed migrations (as Neon does)
-#   5. the app builds, starts, seeds, and every module page and API answers
-#   6. Both admin accounts (main and backup) have the same full access, and signed-out
-#      requests and the daily cron without its secret are refused
-#
-# It runs against its own throwaway Postgres, never Neon or Google Drive: uploads use the
-# local storage folder here. Vercel builds and deploys separately from the same push.
+#   Stage 1, Checks: the Prisma schema is valid, strict type-check, colours pass WCAG AA with no purple literals,
+#                    no secrets or build junk tracked in git, the local Docker config is valid.
+#   Stage 2, Build & test: a FRESH database builds from the committed migrations (as Neon does) and seeds, the
+#                    production build starts, every module page and API answers for both admins, signed-out requests
+#                    and the daily cron without its secret are refused, and the Data & Storage API checks pass.
 
-name: CI
+name: Web stages
 
 on:
-  push:
-    branches: [main, feat/sarvam-maya-core]
-    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "apps/mobile/**", ".github/workflows/flutter.yml"]
-  pull_request:
-    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "apps/mobile/**", ".github/workflows/flutter.yml"]
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  app:
-    name: Build, migrate and smoke test
+  checks:
+    name: "Stage 1 · Checks"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # matches node:20-alpine in apps/web/Dockerfile
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies (from the lockfile)
+        run: npm ci --no-audit --no-fund
+
+      - name: Prisma schema is valid
+        run: |
+          npx prisma validate
+          npx prisma generate
+
+      - name: Type-check (strict, including unused code)
+        run: npx tsc --noEmit --noUnusedLocals --noUnusedParameters
+
+      - name: Colour scheme passes WCAG AA, and no purple colour literals in the app
+        run: |
+          npm run check:palettes
+          npm run check:colors
+
+      - name: No secrets or build junk tracked in git
+        working-directory: .
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.env$|(^|/)\.env\.local$|(^|/)exit(\.pub)?$|id_(rsa|ed25519)|\.pem$|(^|/)node_modules/|(^|/)\.next/|\.stackdump$|\.tsbuildinfo$' || true)
+          if [ -n "$bad" ]; then
+            echo "These files must not be committed:"; echo "$bad"; exit 1
+          fi
+          echo "clean"
+
+      - name: Docker compose config is valid
+        working-directory: .
+        run: docker compose config --quiet
+
+  test:
+    name: "Stage 2 · Build & test"
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -79,31 +106,8 @@ jobs:
       - name: Install dependencies (from the lockfile)
         run: npm ci --no-audit --no-fund
 
-      - name: Prisma schema is valid
-        run: |
-          npx prisma validate
-          npx prisma generate
-
-      - name: Type-check (strict, including unused code)
-        run: npx tsc --noEmit --noUnusedLocals --noUnusedParameters
-
-      - name: Colour scheme passes WCAG AA, and no purple colour literals in the app
-        run: |
-          npm run check:palettes
-          npm run check:colors
-
-      - name: No secrets or build junk tracked in git
-        working-directory: .
-        run: |
-          bad=$(git ls-files | grep -E '(^|/)\.env$|(^|/)\.env\.local$|(^|/)exit(\.pub)?$|id_(rsa|ed25519)|\.pem$|(^|/)node_modules/|(^|/)\.next/|\.stackdump$|\.tsbuildinfo$' || true)
-          if [ -n "$bad" ]; then
-            echo "These files must not be committed:"; echo "$bad"; exit 1
-          fi
-          echo "clean"
-
-      - name: Docker compose config is valid
-        working-directory: .
-        run: docker compose config --quiet
+      - name: Prisma client
+        run: npx prisma generate
 
       - name: Fresh database builds from the migrations, then seed
         run: |
