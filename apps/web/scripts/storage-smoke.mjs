@@ -1,10 +1,10 @@
 // End-to-end check of Data & Storage against the running app (npm run check:storage-api).
-// Signs in with AUDIT_EMAIL / AUDIT_PASSWORD (app/.env, a dev account). Checks that every route refuses anyone not
+// Signs in with AUDIT_EMAIL / AUDIT_PASSWORD (apps/web/.env, a dev account). Checks that every route refuses anyone not
 // signed in, the admin-reset refusals, the audit filter, settings validation, and that the daily cron needs its secret.
 import { readFileSync } from "fs";
 
 let env = {};
-try { env = Object.fromEntries(readFileSync(new URL("../.env", import.meta.url), "utf8").split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^["']|["']$/g, "")])); } catch { /* no app/.env */ }
+try { env = Object.fromEntries(readFileSync(new URL("../.env", import.meta.url), "utf8").split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^["']|["']$/g, "")])); } catch { /* no apps/web/.env */ }
 const BASE = process.env.AUDIT_URL || "http://localhost:3000";
 const email = process.env.AUDIT_EMAIL || env.AUDIT_EMAIL, password = process.env.AUDIT_PASSWORD || env.AUDIT_PASSWORD;
 if (!email || !password) { console.log("skip: set AUDIT_EMAIL / AUDIT_PASSWORD"); process.exit(0); }

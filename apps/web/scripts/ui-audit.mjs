@@ -5,7 +5,7 @@
 //   FAIL: console errors, sideways scrolling on a phone, controls without a name, images without alt text,
 //         a page slower than PERF_FAIL (largest paint or load).
 //   WARN: tap targets under 24px, text under 10px, emoji icons, slow-ish pages (PERF_WARN), heavy JavaScript.
-// Signs in with AUDIT_EMAIL / AUDIT_PASSWORD (environment or app/.env; use a dev account, never printed).
+// Signs in with AUDIT_EMAIL / AUDIT_PASSWORD (environment or apps/web/.env; use a dev account, never printed).
 // Skips (exit 0) when the app isn't running or Chrome / credentials are missing, so it never blocks for setup.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -24,7 +24,7 @@ const envFile = new URL("../.env", import.meta.url);
 const fromEnvFile = (key) => { try { return readFileSync(envFile, "utf8").match(new RegExp(`^${key}=["']?([^"'\\r\\n]*)`, "m"))?.[1]; } catch { return undefined; } };
 const email = process.env.AUDIT_EMAIL || fromEnvFile("AUDIT_EMAIL");
 const password = process.env.AUDIT_PASSWORD || fromEnvFile("AUDIT_PASSWORD");
-if (!email || !password) skip("set AUDIT_EMAIL and AUDIT_PASSWORD in app/.env (a dev account)");
+if (!email || !password) skip("set AUDIT_EMAIL and AUDIT_PASSWORD in apps/web/.env (a dev account)");
 const chrome = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => p && existsSync(p));
 if (!chrome) skip("Chrome not found; set CHROME_PATH");
 try { await fetch(`${BASE}/login`, { signal: AbortSignal.timeout(4000) }); } catch { skip(`app not reachable at ${BASE}`); }

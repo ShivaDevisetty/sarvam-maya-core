@@ -58,7 +58,7 @@ Make a free account at bitwarden.com and keep passwords there. The app's Vault p
 
 ## 5. Database backup (removed for now)
 
-The weekly GitHub Actions backup (an encrypted `pg_dump` of Neon uploaded to Drive) was removed on 2026-10-24, to be rebuilt once the app is finished ([launch checklist](launch-checklist.md)). The last version, with its secrets list and restore steps, is in git: `git checkout b66928c -- .github/workflows/backup.yml apps/web/scripts/backup-to-drive.mjs`, and this section at `git show b66928c:docs/deploy.md`.
+The weekly GitHub Actions backup (an encrypted `pg_dump` of Neon uploaded to Drive) was removed on 2026-10-24, to be rebuilt once the app is finished ([launch checklist](launch-checklist.md)). The last version, with its secrets list and restore steps, is in git: `git checkout b66928c -- .github/workflows/backup.yml` and `git show b66928c:app/scripts/backup-to-drive.mjs > apps/web/scripts/backup-to-drive.mjs` (that commit predates the move to `apps/web`, so change `app/` to `apps/web/` in the workflow), and this section at `git show b66928c:docs/deploy.md`.
 
 Until then: **Settings → Data & Storage → Export** (with files) for a copy you keep, and Neon's own restore history.
 
