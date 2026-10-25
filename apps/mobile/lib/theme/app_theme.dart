@@ -52,7 +52,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    fontFamily: 'Inter',
+    fontFamily: 'Metropolis',
     scaffoldBackgroundColor: c.bg,
     extensions: [c],
     splashFactory: InkSparkle.splashFactory,
@@ -75,7 +75,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
         foregroundColor: c.btnFg,
         shape: pill,
         minimumSize: const Size(64, 52),
-        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: 'Metropolis', fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
@@ -96,7 +96,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: 'Metropolis',
           fontSize: 13,
           color: c.text,
           fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w400,
@@ -109,7 +109,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
 
 TextTheme _text(AppColors c) {
   TextStyle s(double size, FontWeight w, [Color? color]) => TextStyle(
-    fontFamily: 'Inter',
+    fontFamily: 'Metropolis',
     fontSize: size,
     fontWeight: w,
     color: color ?? c.text,

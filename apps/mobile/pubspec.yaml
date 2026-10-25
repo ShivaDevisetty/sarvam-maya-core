@@ -61,16 +61,16 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Cashew's category pictures (Freepik / Flaticon), its sign-in picture (pch.vector), both credited in README, and Inter, Cashew's fallback font (OFL,
-  # assets/fonts/Inter-LICENSE.txt). ADR 0008.
+  # Cashew's category pictures (Freepik / Flaticon), its sign-in picture (pch.vector), both credited in README, and Metropolis, one of Cashew's fonts
+  # (public domain, assets/fonts/Metropolis-LICENSE.txt). ADR 0008.
   assets:
     - assets/categories/
     - assets/images/
   fonts:
-    - family: Inter
+    - family: Metropolis
       fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Bold.ttf
+        - asset: assets/fonts/Metropolis-Regular.otf
+        - asset: assets/fonts/Metropolis-Bold.otf
           weight: 700
 
   # To add assets to your application, add an assets section, like this:

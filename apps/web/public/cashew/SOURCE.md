@@ -1,12 +1,15 @@
-# Cashew, unchanged
+# Cashew, with a small patch
 
 This folder is the web build of [Cashew](https://github.com/jameskokoska/Cashew) by James Kokoska, version
 5.4.3+416, commit [9cfbe50](https://github.com/jameskokoska/Cashew/tree/9cfbe50c16d95429891d44faf5f2c77a3abdb93b), licensed under the GNU
-General Public License v3 (LICENSE in this folder). Nothing in Cashew was changed. The complete corresponding source is
-that commit of the repository above.
+General Public License v3 (LICENSE in this folder), modified by this project on 2026-10-25. The changes are in
+`apps/web/cashew.patch`: Google login, Settings and About are removed from Cashew's menus, About's licences and
+"Delete all data" move into Cashew's Settings, and `?page=settings` opens Settings. The complete corresponding source is
+that commit of the repository above with that patch applied.
 
 Built on Windows with Flutter 3.19.6 (Dart 3.3.4), Cashew's own release flags plus a base href:
 
+    git apply <path to>/apps/web/cashew.patch   # from the root of a Cashew checkout at 9cfbe50
     cd budget
     flutter pub get
     flutter build web --release --web-renderer canvaskit --no-tree-shake-icons --base-href /cashew/

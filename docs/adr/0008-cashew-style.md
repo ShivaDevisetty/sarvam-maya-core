@@ -8,7 +8,7 @@
 The owner asked to replace the macOS Sequoia look (two-tone palettes, an orange sidebar pill, liquid glass, Avenir Next,
 Lucide line icons) with [Cashew](https://github.com/jameskokoska/Cashew)'s style everywhere, in the web app and the
 Flutter client: its colours, font, icons, sidebar and category editor. Files and Net Worth's Personal Digital Wallets
-keep the old look. Budget is Cashew itself (ADR 0007) and is unchanged.
+keep the old look. Budget is Cashew itself (ADR 0007); its look follows the app.
 
 ## Decision
 
@@ -22,8 +22,8 @@ Rebuild the theme on Cashew's own rules (`lib/colors.dart`), in four phases with
    - **Saved per account:** `User.accentColor` (null = Cashew's default, #1B447A) and the colour style in `User.palette`
      (`standard`, `material-you`, `material-you-black`). The column kept its name, so no migration was needed, and old
      palette ids read as `standard`.
-   - **Font:** Inter, Cashew's fallback font (OFL), self-hosted through `next/font`. Cashew's own font, Avenir LT Std,
-     is a paid Linotype font.
+   - **Font:** Metropolis (public domain), one of Cashew's fonts, self-hosted through `next/font/local`; it replaced
+     Inter on 2026-10-25 so the app and Budget share one font. Cashew's default font, Avenir LT Std, is a paid Linotype font.
    - **Icons:** Material Icons Round, Cashew's icon set, are now the default style. They come from Google's SVGs
      (Apache-2.0), generated once into `materialIcons.ts`. Lucide stays as the "Line" style.
    - **Shell:** Cashew's sidebar, a bottom navigation bar on phones (Home, Spending, Budget, More), a sign-in page in
@@ -34,7 +34,7 @@ Rebuild the theme on Cashew's own rules (`lib/colors.dart`), in four phases with
      shipped in `public/cashew/assets/assets/categories`, so no copies are made.
    - **Sidebar groups:** editable, saved per account in the existing `User.preferences` JSON (`sidebar` key), so no
      migration.
-4. **Flutter client:** the same style, with Material 3 `fromSeed`, bundled Inter and `Icons.*_rounded`.
+4. **Flutter client:** the same style, with Material 3 `fromSeed`, bundled Metropolis and `Icons.*_rounded`.
 
 ## Alternatives considered
 

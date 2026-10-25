@@ -1,0 +1,131 @@
+diff --git a/budget/lib/pages/settingsPage.dart b/budget/lib/pages/settingsPage.dart
+index 96bf077..a06ace9 100644
+--- a/budget/lib/pages/settingsPage.dart
++++ b/budget/lib/pages/settingsPage.dart
+@@ -136,27 +136,7 @@ class MorePages extends StatelessWidget {
+       padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+       child: Column(
+         children: [
+-          if (hasSideNavigation == false)
+-            Row(
+-              children: [
+-                Expanded(
+-                  flex: 1,
+-                  child: SettingsContainerOpenPage(
+-                    openPage: SettingsPageFramework(
+-                      key: settingsPageFrameworkStateKey,
+-                    ),
+-                    title: navBarIconsData["settings"]!.labelLong.tr(),
+-                    icon: navBarIconsData["settings"]!.iconData,
+-                    description: appStateSettings["showExtraInfoText"] == false
+-                        ? null
+-                        : "settings-and-customization-description".tr(),
+-                    isOutlined: true,
+-                    // description: "Theme, Language, CSV Import",
+-                    isWideOutlined: true,
+-                  ),
+-                ),
+-              ],
+-            ),
++          // sarvam-maya-core: Settings removed; it opens from the dashboard's Settings > Budget (?page=settings).
+           if (hasSideNavigation == false)
+             Row(
+               children: [
+@@ -190,14 +170,8 @@ class MorePages extends StatelessWidget {
+               //     ),
+               //   ),
+               // ),
+-              Expanded(
+-                child: SettingsContainerOpenPage(
+-                  openPage: AboutPage(),
+-                  title: "about-app".tr(namedArgs: {"app": globalAppName}),
+-                  icon: navBarIconsData["about"]!.iconData,
+-                  isOutlined: true,
+-                ),
+-              ),
++              // sarvam-maya-core: About removed; its credits are in the dashboard's Settings > Credits, and
++              // its licences and "Delete all data" moved to the end of Settings.
+               Expanded(
+                 child: Padding(
+                   padding: EdgeInsetsDirectional.symmetric(
+@@ -241,11 +215,7 @@ class MorePages extends StatelessWidget {
+                           ),
+                         )
+                       : SizedBox.shrink(),
+-              if (hasSideNavigation == false)
+-                Expanded(
+-                    child: GoogleAccountLoginButton(
+-                  key: settingsGoogleAccountLoginButtonKey,
+-                )),
++              // sarvam-maya-core: Google login removed (Google accepts only Cashew's own domains).
+             ],
+           ),
+           if (hasSideNavigation == false)
+@@ -618,9 +588,23 @@ class SettingsPageContent extends StatelessWidget {
+ 
+         ImportDB(),
+ 
+-        GoogleAccountLoginButton(
+-          isOutlinedButton: false,
+-          forceButtonName: "google-drive".tr(),
++        // sarvam-maya-core: Google Drive login removed; these two moved here from About.
++        SettingsHeader(title: "about".tr()),
++
++        SettingsContainer(
++          onTap: () => openLicensesPage(context),
++          title: "view-licenses-and-legalese".tr(),
++          icon: appStateSettings["outlinedIcons"]
++              ? Icons.account_balance_outlined
++              : Icons.account_balance_rounded,
++        ),
++
++        SettingsContainer(
++          onTap: () => deleteAllDataFlow(context),
++          title: "delete-all-data".tr(),
++          icon: appStateSettings["outlinedIcons"]
++              ? Icons.delete_sweep_outlined
++              : Icons.delete_sweep_rounded,
+         ),
+       ],
+     );
+diff --git a/budget/lib/widgets/navigationFramework.dart b/budget/lib/widgets/navigationFramework.dart
+index 97f74c5..1136521 100644
+--- a/budget/lib/widgets/navigationFramework.dart
++++ b/budget/lib/widgets/navigationFramework.dart
+@@ -409,6 +409,11 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
+     Future.delayed(Duration.zero, () async {
+       sidebarStateKey.currentState?.setSelectedIndex(currentPage);
+ 
++      // sarvam-maya-core: the dashboard's Settings > Budget opens this page with ?page=settings.
++      if (Uri.base.queryParameters["page"] == "settings") {
++        pushRoute(context, SettingsPageFramework());
++      }
++
+       SystemChrome.setSystemUIOverlayStyle(getSystemUiOverlayStyle(
+           Theme.of(context).extension<AppColors>(),
+           Theme.of(context).brightness));
+diff --git a/budget/lib/widgets/navigationSidebar.dart b/budget/lib/widgets/navigationSidebar.dart
+index 1a7a2c1..349ab9d 100644
+--- a/budget/lib/widgets/navigationSidebar.dart
++++ b/budget/lib/widgets/navigationSidebar.dart
+@@ -303,18 +303,8 @@ class NavigationSidebarState extends State<NavigationSidebar> {
+                             mainAxisSize: MainAxisSize.min,
+                             children: [
+                               SizedBox(height: 40),
+-                              GoogleAccountLoginButton(
+-                                navigationSidebarButton: true,
+-                                isButtonSelected: selectedIndex == 8,
+-                              ),
+-                              NavigationSidebarButtonWithNavBarIconData(
+-                                navBarIconDataKey: "settings",
+-                                currentPageIndex: selectedIndex,
+-                              ),
+-                              NavigationSidebarButtonWithNavBarIconData(
+-                                navBarIconDataKey: "about",
+-                                currentPageIndex: selectedIndex,
+-                              ),
++                              // sarvam-maya-core: Google login, Settings and About removed; Settings opens from the
++                              // dashboard's Settings > Budget (?page=settings).
+                               SyncButton(),
+                               SizedBox(height: 10),
+                               SizedBox(

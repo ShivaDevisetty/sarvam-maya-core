@@ -3,7 +3,7 @@
 Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/theme/palettes.ts` (the colour scheme), `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 
 ## 1. Visual Theme & Atmosphere
-**Cashew's style** ([Cashew](https://github.com/jameskokoska/Cashew), ADR 0008): Material 3 colours generated from one accent colour, the Inter font, Material rounded icons, and Cashew's shapes.
+**Cashew's style** ([Cashew](https://github.com/jameskokoska/Cashew), ADR 0008): Material 3 colours generated from one accent colour, the Metropolis font, Material rounded icons, and Cashew's shapes.
 - **Page:** plain white (or black in dark mode). With Material You on, the background is a pastel of the accent.
 - **Cards:** the card colour with a soft all-round shadow.
 - **Buttons:** rounded pills in the accent's light tint (secondaryContainer).
@@ -45,7 +45,7 @@ They are saved per account: `User.accentColor` (null = default), `User.palette` 
 - Category colours (expense categories, workout types, file kinds) are fixed, distinct hues, not scheme colours.
 
 ## 3. Typography
-**Inter** (Cashew's fallback font, OFL), self-hosted through `next/font` in `app/layout.tsx` as `--font-inter`. Cashew's own font, Avenir LT Std, is a paid Linotype font and isn't used.
+**Metropolis** (public domain, one of Cashew's fonts), self-hosted through `next/font/local` in `app/layout.tsx` as `--font-metropolis` (weights 300–800 in `app/fonts/`). Budget and the Flutter app use it too. Cashew's default font, Avenir LT Std, is a paid Linotype font and isn't used.
 - **Titles:** large and bold (page titles 32px).
 - **Body text:** 15–16px.
 - **Helper text:** 13–14px in `muted`.

@@ -1,4 +1,4 @@
-# 0007. Money → Budget is the real Cashew app, unchanged
+# 0007. Money → Budget is the real Cashew app
 
 - Status: accepted
 - Date: 2026-10-25
@@ -13,7 +13,7 @@ was rejected and set aside (`git stash list`: "Budget module rebuilt from Cashew
 
 ## Decision
 
-Serve Cashew's own web build, unchanged, from `apps/web/public/cashew/` and show it full-page at `/budget` in an iframe
+Serve Cashew's own web build from `apps/web/public/cashew/` and show it full-page at `/budget` in an iframe
 (`apps/web/src/app/(dashboard)/budget/page.tsx`). Cashew commit 9cfbe50 (version 5.4.3+416) is built with **Flutter
 3.19.6** (the version its lock file targets; newer Flutter can't resolve its packages without changing them), using
 Cashew's own release flags plus a base href:
@@ -49,5 +49,11 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
 - **Rebuilding:** never edit `public/cashew` by hand. Rebuild with the command above in a Cashew checkout using
   `D:\dev\flutter-3.19.6` and replace the folder. Adapting Cashew to this app (shared data, styling) is a later,
   separate decision.
+- **Patched and styled (2026-10-25):** at the owner's request Budget follows the app. `apps/web/cashew.patch` removes
+  Google login (which can't work here), Settings and About from Cashew's menus, moves About's licences and Delete all
+  data into Cashew's Settings, and opens Settings for `?page=settings`; the app's Settings › Budget links there and
+  Settings › Credits carries Cashew's credits and licence notice. Before Budget loads, `CashewFrame.tsx` writes the
+  account's accent, colour style, theme, font (Metropolis) and language into Cashew's saved settings in this site's
+  localStorage (`flutter.userSettings`), so changing them inside Cashew lasts only until Budget opens again.
 - **Native apps:** Cashew can also be built as an Android app (needs Android Studio and the Android SDK) or an iPhone
   app (needs a Mac); not done yet.

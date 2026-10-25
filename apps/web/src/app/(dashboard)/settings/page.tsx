@@ -13,6 +13,7 @@ import {
   LockKeyhole,
   LogOut,
   Palette,
+  PiggyBank,
   ShieldCheck,
   SlidersHorizontal,
   UsersRound,
@@ -95,6 +96,7 @@ type Section =
   | "appearance"
   | "security"
   | "data"
+  | "budget"
   | "admin"
   | "credits";
 
@@ -109,6 +111,7 @@ const sections: {
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "security", label: "Privacy & Security", icon: ShieldCheck },
   { id: "data", label: "Data & Storage", icon: HardDrive },
+  { id: "budget", label: "Budget", icon: PiggyBank },
   { id: "admin", label: "Users & Access", icon: UsersRound },
   { id: "credits", label: "Credits", icon: GitFork },
 ];
@@ -323,6 +326,9 @@ export default function SettingsPage() {
               {/* Tab: Data & Storage */}
               {section === "data" && <DataStorage />}
 
+              {/* Tab: Budget (Cashew) */}
+              {section === "budget" && <BudgetPanel />}
+
               {/* Tab: Admin */}
               {section === "admin" && <AdminPanel data={data} />}
 
@@ -446,6 +452,19 @@ const PREVIEW_ICONS: IconName[] = [
 ];
 
 // Icon System Customizer
+// Money > Budget is Cashew (ADR 0007). Its look and language follow this app; its own settings (currency, budgets,
+// import and export, backups, licences, deleting all Budget data) open inside Budget.
+function BudgetPanel() {
+  const router = useRouter();
+  return (
+    <MacCard title="Budget" description="Money > Budget runs Cashew. Its colours, theme, font and language follow Appearance and Preferences here.">
+      <MacRow label="Budget settings" sub="Currency, number format, budgets, import and export, backups, licences and deleting all Budget data." onClick={() => router.push("/budget?open=settings")}>
+        <ChevronRight size={18} className="text-muted" />
+      </MacRow>
+    </MacCard>
+  );
+}
+
 function IconsPanel() {
   const { theme, setTheme } = useIconTheme();
   const [status, setStatus] = useState("");

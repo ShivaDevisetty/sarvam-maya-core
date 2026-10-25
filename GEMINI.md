@@ -3,7 +3,7 @@
 Before changing anything in this repository, read these files. They are the source of truth and are kept up to date:
 
 1. [`docs/ai-reference.md`](docs/ai-reference.md): architecture, modules, the theme and colour system, and runbooks (build, checks, database migrations, demo data, Docker, Git).
-2. [`DESIGN.md`](DESIGN.md): design tokens and UI rules (Cashew's style: Material 3 colours from one accent, Inter, Material rounded icons; ADR 0008).
+2. [`DESIGN.md`](DESIGN.md): design tokens and UI rules (Cashew's style: Material 3 colours from one accent, Metropolis, Material rounded icons; ADR 0008).
 3. [`CLAUDE.md`](CLAUDE.md): project rules that apply to every AI assistant, not only Claude (security, Vercel/Neon hosting constraints, workflow).
 
 The rules that matter most:

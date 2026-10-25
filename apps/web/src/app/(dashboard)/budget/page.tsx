@@ -1,6 +1,21 @@
-// Money > Budget: the Cashew app (github.com/jameskokoska/Cashew, GPL-3.0), unchanged, built for the web and served
-// from public/cashew (docs/adr/0007-cashew-budget.md). Its data stays in this browser in Cashew's own database,
-// separate from Spending. On phones the frame stops above the app's navigation bar, which the layout leaves room for.
-export default function BudgetPage() {
-  return <iframe src="/cashew/index.html" title="Budget (Cashew)" className="block h-[calc(100dvh-80px-env(safe-area-inset-bottom))] w-full border-0 md:h-screen" />;
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { CashewFrame } from "./CashewFrame";
+
+// Money > Budget: the Cashew app (github.com/jameskokoska/Cashew, GPL-3.0) with a small patch (apps/web/cashew.patch),
+// built for the web and served from public/cashew (docs/adr/0007-cashew-budget.md). Its data stays in this browser in
+// Cashew's own database, separate from Spending; its look and language follow this account's settings.
+// ?open=settings (Settings > Budget) opens Cashew's settings.
+export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
+  const session = await getServerSession(authOptions);
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { palette: true, theme: true, accentColor: true, language: true } }) : null;
+  const { open } = await searchParams;
+  return (
+    <CashewFrame
+      look={{ palette: user?.palette ?? "standard", theme: user?.theme ?? "system", accent: user?.accentColor ?? null, language: user?.language ?? "en" }}
+      openSettings={open === "settings"}
+    />
+  );
 }

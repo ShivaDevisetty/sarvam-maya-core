@@ -4,7 +4,7 @@ One app for a laptop browser, Android and iPhone. For now it runs on sample data
 (any email and password work). See [ADR 0006](../../docs/adr/0006-flutter-client.md).
 
 It uses Cashew's style, like the web app ([ADR 0008](../../docs/adr/0008-cashew-style.md)): Material 3 colours from one accent
-colour, Inter, Material rounded icons and Cashew's category pictures.
+colour, Metropolis, Material rounded icons and Cashew's category pictures.
 
 Screens: sign-in, Home (drifting gradient, info bar), To-Do (tap or swipe to complete, drag to reorder), Spending
 (count-up stats, drawn-in line chart, category donut, budget bars, Cashew's categories with their editor), Net Worth
@@ -28,13 +28,13 @@ Android needs Android Studio (`flutter doctor`); iPhone builds need a Mac.
 ## Layout
 
 - `lib/theme/`: Cashew's colour scheme (`palettes.dart`, the same values as `apps/web/src/theme/palettes.ts`), tokens
-  (`AppColors`, `Motion`, `Radii`), theme (Inter, fields, buttons, navigation bar)
+  (`AppColors`, `Motion`, `Radii`), theme (Metropolis, fields, buttons, navigation bar)
 - `lib/widgets/common.dart`: `SurfaceCard`, `Glass` (a solid floating layer), `CountUp`, `Tiles`, `PageHeader`, the `.enter(i)` entrance
 - `lib/widgets/category.dart`: `CategoryTile` and Cashew's category editor sheet
 - `lib/shell/app_shell.dart`: Cashew's sidebar and navigation bar
 - `lib/screens/`: one file per screen
 - `lib/data/sample.dart`: all sample data; `lib/data/cashew_icons.dart`: Cashew's category pictures and search words
-- `assets/`: Cashew's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Inter (OFL, its licence in
-  `assets/fonts/`)
+- `assets/`: Cashew's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Metropolis (public domain, its
+  licence in `assets/fonts/`)
 
 Screens use `context.colors` tokens only, never raw colours, so every accent, Material You and dark mode work.
