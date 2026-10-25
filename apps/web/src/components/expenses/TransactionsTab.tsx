@@ -6,6 +6,7 @@ import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
 import { DigitalReceiptDrawer } from "./DigitalReceiptDrawer";
+import { Amount } from "@/components/ui/Amount";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
 
@@ -61,7 +62,7 @@ export function TransactionsTab({
               <div key={date}>
                 <div className="mt-4 flex justify-between border-t border-surface-muted pt-3 text-xs font-medium text-gray-500 first:mt-0 first:border-t-0 first:pt-0">
                   <span>{new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span>
-                  <span className={net < 0 ? "text-red-600" : net > 0 ? "text-emerald-600" : ""}>{net === 0 ? "—" : `${net > 0 ? "+" : "-"}${formatMoney(Math.abs(net), (rows[0].currency as Currency))}`}</span>
+                  {net === 0 ? <span>—</span> : <Amount direction={net > 0 ? "in" : "out"} className="font-medium">{formatMoney(Math.abs(net), (rows[0].currency as Currency))}</Amount>}
                 </div>
                 {rows.map((t) => editingId === t.id ? (
                   <EditRow key={t.id} tx={t} accounts={accounts} categories={categories} onCancel={() => setEditingId(null)} onSaved={() => { setEditingId(null); onChanged(); }} />
@@ -106,8 +107,6 @@ function Row({
   onDelete: () => void; 
   onReceipt: () => void;
 }) {
-  const amountTone = tx.type === "INCOME" ? "text-emerald-600" : tx.type === "TRANSFER" ? "text-gray-400" : overBudget ? "text-red-600" : "";
-  const sign = tx.type === "INCOME" ? "+" : tx.type === "EXPENSE" ? "-" : "";
   return (
     <div className={`flex items-center gap-3 py-2.5 ${overBudget ? "rounded-xl bg-red-50 px-2" : ""}`}>
       <Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "#9ca3af"} size={34} />
@@ -115,7 +114,7 @@ function Row({
         <p className="truncate text-sm font-medium">{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">over budget</span>}</p>
         <p className="truncate text-xs text-gray-500">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
       </div>
-      <span className={`shrink-0 font-mono text-sm font-semibold ${amountTone}`}>{sign}{formatMoney(Number(tx.amount), tx.currency as Currency)}</span>
+      <Amount direction={tx.type === "INCOME" ? "in" : tx.type === "EXPENSE" ? "out" : null} className={`shrink-0 text-sm ${tx.type === "TRANSFER" ? "text-muted" : ""}`}>{formatMoney(Number(tx.amount), tx.currency as Currency)}</Amount>
       <button onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View Digital Receipt (Stripe Slip)" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Receipt size={15} /></button>
       <button onClick={onEdit} aria-label={`Edit ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Pencil size={15} /></button>
       <button onClick={onDelete} aria-label={`Delete ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600 transition-colors"><Trash2 size={15} /></button>

@@ -9,7 +9,7 @@
 :root {
   /* set by JS */
   --bg: #FFFFFF; --text: #000000; --text-muted: rgb(0 0 0 / 0.7); --accent: #275EA7; --on-accent: #FFFFFF; --accent-2: #6F5675;
-  --secondary: #555F71; --container: #D9E3F9; --on-container: #121C2B;
+  --secondary: #555F71; --on-secondary: #FFFFFF; --container: #D9E3F9; --on-container: #121C2B;
   --surface: #FFFFFF; --surface-2: #F7F7F7; --surface-3: #EBEBEB; --border: #F0F0F0;
   --btn-bg: #D9E3F9; --btn-fg: #121C2B; --sb-border: #F7F7F7; --nav-bg: #F7F7F7; --nav-indicator: #D9E3F9;
   --shadow-color: rgb(90 90 90 / 0.12);
@@ -34,7 +34,9 @@
   --sb-input-bg: var(--surface-2);
 
   --danger: #E5484D; --success: #30A46C; --warning: #F5A524; /* never themed */
-  --income: #59A849; --expense: #CA5A5A; /* Cashew's incomeAmount / expenseAmount */
+  /* Cashew's incomeAmount / expenseAmount hues, deepened in light mode so small text passes WCAG AA on white (Cashew's
+     own #59A849 / #CA5A5A reach only 2.9:1 / 4.1:1). */
+  --income: #3B7D30; --expense: #B03E3E;
 
   /* Cashew's two shadows (boxShadowGeneral for cards, boxShadowSharp for small controls). The --neu-* names are kept
      from earlier themes so the Tailwind shadow-* classes across the app follow along. */

@@ -11,6 +11,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { InteractiveWallet } from "./InteractiveWallet";
 import { FlipCreditCard } from "./FlipCreditCard";
+import { Amount } from "@/components/ui/Amount";
 
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -280,7 +281,7 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
                         <p className="truncate text-xs text-gray-500">{[cfg.subtitle(row), refField && display(refField, row, accountOptions)].filter(Boolean).join(" · ")}</p>
                       </div>
                       {badge && <span className="hidden rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-gray-500 sm:inline">{badge}</span>}
-                      <p className={`w-32 shrink-0 text-right text-sm font-semibold ${sign === "+" ? "text-emerald-700" : sign === "-" ? "text-red-600" : ""}`}>{sign}{amountText(row)}</p>
+                      <p className="w-32 shrink-0 text-right text-sm"><Amount direction={sign === "+" ? "in" : sign === "-" ? "out" : null}>{amountText(row)}</Amount></p>
                       {actions(row)}
                     </div>
                     {(row.note || row.notes) && <p className="text-xs text-gray-500">{row.note || row.notes}</p>}

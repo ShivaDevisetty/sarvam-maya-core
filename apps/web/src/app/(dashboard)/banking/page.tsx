@@ -7,6 +7,7 @@ import { ACCOUNT_SECTIONS, SECTIONS, type Option, type SectionKey } from "@/lib/
 import { AppIcon } from "@/components/icons/AppIcon";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Segmented } from "@/components/ui/Segmented";
 import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
 import { CashflowView } from "@/components/banking/CashflowView";
 import { DocumentsPanel } from "@/components/banking/DocumentsPanel";
@@ -57,13 +58,7 @@ export default function BankingPage() {
         <PageHeader
           title="Net Worth"
           subtitle="Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password."
-          actions={(tab === "overview" || tab === "cashflow") && (
-            <div className="flex rounded-xl border border-surface-muted bg-surface p-1" role="group" aria-label="Currency">
-              {CURRENCIES.map((c) => (
-                <button key={c.value} onClick={() => setCurrency(c.value)} aria-pressed={currency === c.value} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c.value ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c.label}</button>
-              ))}
-            </div>
-          )}
+          actions={(tab === "overview" || tab === "cashflow") && <Segmented<CurrencyView> label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES} />}
         />
         <div className="flex flex-col gap-6 p-5 sm:p-8">
 

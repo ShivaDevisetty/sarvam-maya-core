@@ -36,6 +36,7 @@ for (const accent of accents) {
         ["on-accent / accent", rgb(v["--on-accent"]), rgb(v["--accent"]), 4.5],
         ["on-container / container", rgb(v["--on-container"]), rgb(v["--container"]), 4.5],
         ["btn-fg / btn-bg", rgb(v["--btn-fg"]), rgb(v["--btn-bg"]), 3],
+        ["on-secondary / secondary (add button icon)", rgb(v["--on-secondary"]), rgb(v["--secondary"]), 3],
         ["accent / bg (links, toggles)", rgb(v["--accent"]), bg, 3],
         ["on-container / nav-indicator (phone bar icon)", rgb(v["--on-container"]), rgb(v["--nav-indicator"]), 3],
         ["text / nav-bg (phone bar labels)", rgb(v["--text"]), rgb(v["--nav-bg"]), 4.5],
@@ -56,6 +57,17 @@ for (const accent of accents) {
         const ratio = contrast(fg, back);
         if (ratio < min) failures.push(`${accent} ${palette} ${mode} ${label}: ${ratio.toFixed(2)} < ${min}`);
       }
+    }
+  }
+}
+
+// Income and spending amounts (globals.css --income / --expense, fixed per mode) on the standard backgrounds and cards.
+const AMOUNTS = { light: { income: "#3B7D30", expense: "#B03E3E", backs: ["#FFFFFF", "#F7F7F7"] }, dark: { income: "#62CA77", expense: "#DA7272", backs: ["#000000", "#242424", "#161616"] } };
+for (const [mode, a] of Object.entries(AMOUNTS)) {
+  for (const back of a.backs) {
+    for (const fg of [a.income, a.expense]) {
+      const ratio = contrast(rgb(fg), rgb(back));
+      if (ratio < 4.5) failures.push(`${mode} amount ${fg} on ${back}: ${ratio.toFixed(2)} < 4.5`);
     }
   }
 }

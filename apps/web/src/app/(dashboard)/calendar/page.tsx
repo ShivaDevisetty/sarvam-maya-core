@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, X } from "@/components/icons/lucide";
+import { ChevronLeft, ChevronRight, X } from "@/components/icons/lucide";
 import { EventDetail } from "@/components/calendar/EventDetail";
 import { EventForm } from "@/components/calendar/EventForm";
 import { MiniMonth } from "@/components/calendar/MiniMonth";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { TimeGrid } from "@/components/calendar/TimeGrid";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Segmented } from "@/components/ui/Segmented";
+import { Fab } from "@/components/ui/Fab";
 import { COUNTRY_NAME, HOLIDAY_COLORS, addDays, dateKey, startOfDay, type CalendarEvent, type Holiday, type HolidayCountry } from "@/lib/calendar";
 
 type View = "day" | "workweek" | "week" | "month";
@@ -115,16 +117,7 @@ export default function CalendarPage() {
         </div>
         <h2 className="min-w-0 text-lg font-bold tracking-tight sm:text-2xl">{title}</h2>
         <div className="flex-1" />
-        <div role="tablist" aria-label="Calendar view" className="flex rounded-xl bg-surface p-1 shadow-inner">
-          {VIEWS.map((v) => (
-            <button key={v.value} type="button" role="tab" aria-selected={view === v.value} onClick={() => setView(v.value)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${view === v.value ? "bg-accent text-on-accent shadow-sm" : "text-gray-500 hover:text-fg"} ${v.value === "workweek" ? "max-sm:hidden" : ""}`}>{v.label}</button>
-          ))}
-        </div>
-        <button type="button" onClick={() => { const start = new Date(anchor); start.setHours(new Date().getHours() + 1, 0, 0, 0); create(start); }}
-          className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent shadow-md transition hover:brightness-105">
-          <Plus size={16} /> New event
-        </button>
+        <Segmented label="Calendar view" value={view} onChange={setView} options={VIEWS.map((v) => ({ value: v.value, label: v.label, className: v.value === "workweek" ? "max-sm:hidden" : undefined }))} />
       </header>
 
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
@@ -185,6 +178,7 @@ export default function CalendarPage() {
           </div>
         </Modal>
       )}
+      <Fab label="New event" spacer={false} onClick={() => { const start = new Date(anchor); start.setHours(new Date().getHours() + 1, 0, 0, 0); create(start); }} />
       {form && <EventForm event={form.event} start={form.start} onClose={() => setForm(null)} onSubmit={saveEvent} />}
     </div>
   );

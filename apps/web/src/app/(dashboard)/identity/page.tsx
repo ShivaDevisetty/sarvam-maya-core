@@ -14,6 +14,7 @@ import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter
 import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "@/components/identity/types";
 import s from "@/components/identity/identity.module.css";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Fab } from "@/components/ui/Fab";
 
 // My IDs: an Azure-portal style list of documents, each checked like a scan finding (High = expired,
 // Medium = expiring within 90 days, Low = no expiry date, Info = never expires, Passed = valid). Opening one shows its
@@ -148,7 +149,6 @@ export default function IdentityPage() {
       <div className="px-5 sm:px-8">
 
       <div className={`${s.cmd} mt-3`}>
-        <button type="button" className={s.cmdBtn} onClick={() => { setDraft(blankDoc()); setOpen({ key: "new", editing: true }); }}><Plus size={16} />Add document</button>
         <button type="button" className={s.cmdBtn} onClick={() => { setLoading(true); load(); }}><RefreshCw size={16} />Refresh</button>
         <button type="button" className={s.cmdBtn} onClick={exportCsv} disabled={!docs.length}><Download size={16} />Export to CSV</button>
         <Link href={recordsHref(IDENTITY_FOLDER)} className={s.cmdBtn}><FolderOpen size={16} />Open in Files</Link>
@@ -271,6 +271,7 @@ export default function IdentityPage() {
           if (res.ok && viewerDoc) setDocs((cur) => cur.map((d) => (d.key === viewerDoc.key ? { ...d, proofs: d.proofs.map((p) => (p.id === file.id ? { ...p, hidden: !p.hidden } : p)) } : d)));
         }} />
       </div>
+      <Fab label="Add document" onClick={() => { setDraft(blankDoc()); setOpen({ key: "new", editing: true }); }} />
     </div>
   );
 }

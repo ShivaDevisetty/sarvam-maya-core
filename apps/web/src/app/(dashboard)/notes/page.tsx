@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Hash, NotebookPen, Pin, Search, SquarePen, Trash2 } from "@/components/icons/lucide";
+import { Hash, NotebookPen, Pin, Search, Trash2 } from "@/components/icons/lucide";
 import { localYmd } from "@/lib/taskDates";
 import { groupOf, preview } from "@/lib/notesFormat";
 import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Fab } from "@/components/ui/Fab";
 
 // Notes: Apple Notes look, Bear brain. Left: All Notes, Pinned, Recently Deleted and #tags with counts. Middle: notes
 // grouped Pinned / Today / Previous 7 Days / Previous 30 Days / by month, with previews. Right: the editor (autosaves).
@@ -107,7 +108,6 @@ export default function NotesPage() {
           <label className="flex flex-1 items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-sm">
             <Search size={14} className="text-gray-500" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search notes" className="w-full !border-0 !bg-transparent !p-0 !shadow-none outline-none" />
           </label>
-          <button type="button" onClick={create} aria-label="New note" title="New note" className={`hit grid h-8 w-8 place-items-center rounded-lg hover:bg-surface-muted ${YELLOW_TEXT}`}><SquarePen size={18} /></button>
         </div>
         {loading || !today ? <p className="p-6 text-sm text-gray-500">Loading…</p>
           : groups.length === 0 ? (
@@ -143,6 +143,7 @@ export default function NotesPage() {
         )}
       </main>
       </div>
+      <Fab label="New note" onClick={create} spacer={false} />
       {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-4 py-2.5 text-sm">{toast}</div>}
     </div>
   );

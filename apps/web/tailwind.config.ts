@@ -22,6 +22,7 @@ const config: Config = {
         "surface-muted": v("--surface-2"),
         "surface-strong": v("--surface-3"),
         secondary: v("--secondary"),
+        "on-secondary": v("--on-secondary"),
         container: v("--container"),
         "on-container": v("--on-container"),
         income: v("--income"),

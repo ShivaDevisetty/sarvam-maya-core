@@ -9,6 +9,8 @@ import { CATEGORIES, cleanLink, MAX_LINKS, STATUS, STATUSES, type TripDto, type 
 import { DestinationCard } from "@/components/trips/DestinationCard";
 import { CountUp } from "@/components/ui/CountUp";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Fab } from "@/components/ui/Fab";
+import { Segmented } from "@/components/ui/Segmented";
 
 // Leaflet touches window, so it only loads in the browser.
 const TripMap = dynamic(() => import("@/components/trips/TripMap"), { ssr: false, loading: () => <div className="h-[min(440px,55vh)] min-h-72 w-full animate-pulse rounded-card bg-surface" /> });
@@ -126,7 +128,6 @@ export default function TripsPage() {
       <PageHeader
         title="Travel"
         subtitle="Your bucket list: places to see in this lifetime. Click the map to drop a pin, or add one by name."
-        actions={!readOnly && <button onClick={() => openAdd()} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"><Plus size={16} /> Add a place</button>}
       />
       <div className="flex flex-col gap-6 p-5 sm:p-8">
 
@@ -155,14 +156,8 @@ export default function TripsPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Filter places" className="flex flex-wrap gap-1 rounded-xl bg-surface p-1 shadow-inner">
-          {(["all", "dream", "planned", "visited", "favorite"] as Filter[]).map((f) => (
-            <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${filter === f ? "bg-accent text-on-accent shadow-sm" : "text-gray-500 hover:text-fg"}`}>
-              {f === "favorite" && <Heart size={13} />}{f === "all" ? "All" : f === "favorite" ? "Must see" : STATUS[f].label}<span className="opacity-70">{count(f)}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented<Filter> label="Filter places" wrap value={filter} onChange={setFilter}
+          options={(["all", "dream", "planned", "visited", "favorite"] as Filter[]).map((f) => ({ value: f, label: <>{f === "favorite" && <Heart size={13} />}{f === "all" ? "All" : f === "favorite" ? "Must see" : STATUS[f].label}<span className="opacity-70">{count(f)}</span></> }))} />
         <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl bg-surface px-3 py-2 text-sm shadow-sm">
           <option value="">All kinds</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
         </select>
@@ -261,6 +256,7 @@ export default function TripsPage() {
         )}
       </AnimatePresence>
       </div>
+      {!readOnly && <Fab label="Add a place" onClick={() => openAdd()} />}
     </motion.div>
   );
 }

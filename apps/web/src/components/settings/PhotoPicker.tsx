@@ -8,6 +8,7 @@ import { HEIC_EXT, NO_BROWSER_VIEW } from "@/lib/fileKinds";
 import { CENTRED, layout, MAX_ZOOM, parsePhoto, photoUrl, type Frame } from "@/lib/photoFrame";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { fileUrl, type StoredFile } from "@/components/files/FilePreview";
+import { Segmented } from "@/components/ui/Segmented";
 
 // A photo for a round frame, chosen from Files › Photos and then adjusted (drag to position, zoom). The value is the
 // photo's URL plus its framing (lib/photoFrame.ts), sent with the form through a hidden input named `name`.
@@ -83,11 +84,8 @@ export function PhotoPicker({ name, defaultValue, initial, label = "Profile phot
               {open === "pick" ? (
                 <>
                   {folders.length > 0 && (
-                    <div role="tablist" aria-label="Folder" className="flex flex-wrap gap-1 self-start rounded-xl bg-surface p-1 shadow-inner">
-                      {[["all", "All"], ["", "Photos"], ...folders.map((f) => [f, f])].map(([key, text]) => (
-                        <button key={key || "root"} type="button" role="tab" aria-selected={folder === key} onClick={() => setFolder(key)}
-                          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${folder === key ? "bg-accent text-on-accent shadow-sm" : "text-gray-500 hover:text-fg"}`}>{text}</button>
-                      ))}
+                    <div className="self-start">
+                      <Segmented label="Folder" wrap value={folder} onChange={setFolder} options={[["all", "All"], ["", "Photos"], ...folders.map((f) => [f, f])].map(([key, text]) => ({ value: key, label: text }))} />
                     </div>
                   )}
                   <div className="min-h-0 flex-1 overflow-y-auto">

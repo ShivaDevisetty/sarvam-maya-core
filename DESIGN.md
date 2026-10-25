@@ -64,6 +64,12 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - Secondary actions use `bg-surface-muted`.
   - All interactive elements transition in 160–200 ms.
 - **Inputs:** filled `bg-surface-muted`, no border, rounded; focus shows the accent ring.
+- **Cashew's building blocks** (`components/ui/`):
+  - `PageHeader`: every page's title (see Typography).
+  - `FilterPills`: selection chips, the chosen one `bg-container`, the rest `bg-surface-muted`.
+  - `Segmented`: a short choice (currency, view, filter) as Cashew's tab selector, a `bg-surface-muted` track with the chosen option in `bg-container`. Don't hand-write toggle groups.
+  - `Amount`: money in is `text-income` with ▲, money out `text-expense` with ▼; the arrow replaces the sign. `--income`/`--expense` are deepened in light mode for contrast.
+  - `Fab`: the page's main add action, a 60px (70px from `md`) rounded square in `secondary` at the bottom right. Put it last on the page; one per page.
 - **Switches:** Material 3 (`MacToggle`): an accent track with an on-accent thumb when on; outlined when off.
 - **Sidebar:** `.sb-glass` panel.
   - Rows are 24px icons in `secondary` with 16px labels.

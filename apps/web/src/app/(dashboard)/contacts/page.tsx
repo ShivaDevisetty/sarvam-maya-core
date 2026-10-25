@@ -7,6 +7,7 @@ import { Avatar, ContactBlade, relLabel, STALE_DAYS, type Contact, type ContactF
 import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
 import s from "@/components/identity/identity.module.css";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Fab } from "@/components/ui/Fab";
 
 // Contacts in the My IDs (Azure) frame: tiles that filter, a table, and a blade per contact. iPhone and
 // Android address books come in and go out as .vcf files (api/contacts/vcf).
@@ -132,7 +133,6 @@ export default function ContactsPage() {
       <div className="px-5 sm:px-8">
 
       <div className={`${s.cmd} mt-3`}>
-        <button type="button" className={s.cmdBtn} onClick={() => setOpen({ id: null, editing: true })}><Plus size={16} />Add contact</button>
         <button type="button" className={s.cmdBtn} disabled={importing} onClick={() => picker.current?.click()} title="A .vcf file exported from iPhone or Android Contacts">{importing ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}{importing ? "Importing…" : "Import .vcf"}</button>
         <a className={s.cmdBtn} href="/api/contacts/vcf" download title="All contacts as one .vcf file for iPhone or Android"><Download size={16} />Export .vcf</a>
         <button type="button" className={s.cmdBtn} onClick={() => { setLoading(true); load(); }}><RefreshCw size={16} />Refresh</button>
@@ -246,6 +246,7 @@ export default function ContactsPage() {
 
       {toast && <div role="status" className={`${s.toast} liquid-glass`} style={{ color: toast.ok ? "var(--az-tx)" : "var(--sev-high)" }}>{toast.text}</div>}
       </div>
+      <Fab label="Add contact" onClick={() => setOpen({ id: null, editing: true })} />
     </div>
   );
 }

@@ -101,8 +101,8 @@ const darken = (hex: string, amount: number) => toHex(channels(hex).map((c) => c
 // Cashew swaps the generated scheme for a fixed blue-grey one when the accent is (nearly) grey (getGrayScaleColorScheme).
 const isGray = (hex: string) => { const [r, g, b] = channels(hex); return Math.abs(r - g) <= 15 && Math.abs(r - b) <= 15 && Math.abs(g - b) <= 15; };
 const GRAY = {
-  light: { primary: "#455A64", onPrimary: "#FFFFFF", secondary: "#37474F", secondaryContainer: "#CFD8DC", onSecondaryContainer: "#000000", tertiary: "#607D8B" },
-  dark: { primary: "#B0BEC5", onPrimary: "#000000", secondary: "#9E9E9E", secondaryContainer: "#424242", onSecondaryContainer: "#FFFFFF", tertiary: "#90A4AE" },
+  light: { primary: "#455A64", onPrimary: "#FFFFFF", secondary: "#37474F", onSecondary: "#FFFFFF", secondaryContainer: "#CFD8DC", onSecondaryContainer: "#000000", tertiary: "#607D8B" },
+  dark: { primary: "#B0BEC5", onPrimary: "#000000", secondary: "#9E9E9E", onSecondary: "#000000", secondaryContainer: "#424242", onSecondaryContainer: "#FFFFFF", tertiary: "#90A4AE" },
 };
 
 // The CSS variables for one accent, style and mode; applyPalette.ts sets them on <html>, globals.css derives the rest.
@@ -114,7 +114,7 @@ export function schemeVars(accentHex: string | null | undefined, palette: string
   const gray = isGray(accent);
   const m = gray ? null : (light ? Scheme.light : Scheme.dark)(argbFromHex(accent));
   const s = m
-    ? { primary: hexFromArgb(m.primary), onPrimary: hexFromArgb(m.onPrimary), secondary: hexFromArgb(m.secondary), secondaryContainer: hexFromArgb(m.secondaryContainer), onSecondaryContainer: hexFromArgb(m.onSecondaryContainer), tertiary: hexFromArgb(m.tertiary) }
+    ? { primary: hexFromArgb(m.primary), onPrimary: hexFromArgb(m.onPrimary), secondary: hexFromArgb(m.secondary), onSecondary: hexFromArgb(m.onSecondary), secondaryContainer: hexFromArgb(m.secondaryContainer), onSecondaryContainer: hexFromArgb(m.onSecondaryContainer), tertiary: hexFromArgb(m.tertiary) }
     : GRAY[mode];
   const pastel = (hex: string, amount: number) => (light ? lighten(hex, amount) : darken(hex, amount)); // dynamicPastel
   const well = light ? (you ? lighten(accent, 0.6) : "#F7F7F7") : you ? darken(accent, 0.83) : "#161616"; // lightDarkAccent
@@ -127,6 +127,7 @@ export function schemeVars(accentHex: string | null | undefined, palette: string
     "--on-accent": s.onPrimary,
     "--accent-2": s.tertiary,
     "--secondary": s.secondary,
+    "--on-secondary": s.onSecondary, // the add button (Fab) icon
     "--container": s.secondaryContainer,
     "--on-container": s.onSecondaryContainer,
     "--surface": light ? (you ? lighten(accent, 0.92) : "#FFFFFF") : you ? darken(accent, 0.8) : "#242424", // lightDarkAccentHeavyLight: cards

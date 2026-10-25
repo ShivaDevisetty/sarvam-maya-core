@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, Plus, ShoppingBag, TrendingUp, Wallet } from "@/components/icons/lucide";
+import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, ShoppingBag, TrendingUp, Wallet } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
@@ -15,17 +15,20 @@ import { CategoriesTab } from "./CategoriesTab";
 import { ExportTab } from "./ExportTab";
 import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { FilterPills } from "@/components/ui/FilterPills";
+import { Segmented } from "@/components/ui/Segmented";
+import { Fab } from "@/components/ui/Fab";
 
 type Tab = "overview" | "transactions" | "budget" | "reports" | "accounts" | "categories" | "export" | "add";
-const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
-  { key: "overview", label: "Overview", icon: <BarChart3 size={14} /> },
-  { key: "transactions", label: "Transactions", icon: <FileText size={14} /> },
-  { key: "budget", label: "Budget", icon: <Wallet size={14} /> },
-  { key: "reports", label: "Reports", icon: <TrendingUp size={14} /> },
-  { key: "accounts", label: "Paid from", icon: <CreditCard size={14} /> },
-  { key: "categories", label: "Categories", icon: <ShoppingBag size={14} /> },
-  { key: "export", label: "Export", icon: <Download size={14} /> },
-  { key: "add", label: "Add expense", icon: <Plus size={14} /> },
+// "add" (the expense form) opens from the add button, not a tab.
+const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
+  { value: "overview", label: "Overview", icon: <BarChart3 size={14} /> },
+  { value: "transactions", label: "Transactions", icon: <FileText size={14} /> },
+  { value: "budget", label: "Budget", icon: <Wallet size={14} /> },
+  { value: "reports", label: "Reports", icon: <TrendingUp size={14} /> },
+  { value: "accounts", label: "Paid from", icon: <CreditCard size={14} /> },
+  { value: "categories", label: "Categories", icon: <ShoppingBag size={14} /> },
+  { value: "export", label: "Export", icon: <Download size={14} /> },
 ];
 
 export function ExpensesShell() {
@@ -79,26 +82,19 @@ export function ExpensesShell() {
         subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <div className="flex rounded-xl border border-surface-muted bg-surface p-1">
-            {(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => (
-              <button key={c} onClick={() => setCurrency(c)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c === "ALL" ? "Both" : `${CURRENCY_SYMBOL[c]} ${c}`}</button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 rounded-xl border border-surface-muted bg-surface p-1">
-            <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted"><ChevronLeft size={16} /></button>
+          <Segmented<CurrencyFilter> label="Currency" value={currency} onChange={setCurrency}
+            options={(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => ({ value: c, label: c === "ALL" ? "Both" : `${CURRENCY_SYMBOL[c]} ${c}` }))} />
+          <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
+            <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
-            <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted"><ChevronRight size={16} /></button>
+            <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronRight size={16} /></button>
           </div>
         </div>
         }
       />
       <div className="flex flex-col gap-5 p-5 sm:p-8">
 
-      <div className="flex gap-1 overflow-x-auto border-b border-surface-muted">
-        {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)} className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm ${tab === t.key ? "border-accent font-medium text-accent" : "border-transparent text-gray-500 hover:text-accent"}`}>{t.icon}{t.label}</button>
-        ))}
-      </div>
+      <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
 
       {loading ? (
         <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading...</p>
@@ -138,6 +134,7 @@ export function ExpensesShell() {
       )}
       {readOnly && tab === "add" && <p className="rounded-card border border-surface-muted bg-surface p-6 text-sm text-gray-500">You have read-only access to Spending.</p>}
       </div>
+      {!readOnly && tab !== "add" && <Fab label="Add expense" onClick={() => setTab("add")} />}
     </motion.div>
   );
 }

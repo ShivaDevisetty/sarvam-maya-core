@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import type { Row } from "@/lib/bankingSections";
 import { InteractiveWallet } from "./InteractiveWallet";
+import { Segmented } from "@/components/ui/Segmented";
 
 export interface TripleWalletShowcaseProps {
   creditCards?: Row[];
@@ -145,34 +146,16 @@ export function TripleWalletShowcase({
 
         {/* Quick tab switcher buttons */}
         {onSelectTab && (
-          <div className="flex items-center gap-1.5 rounded-xl border border-surface-muted bg-surface p-1">
-            <button
-              onClick={() => onSelectTab("cards")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                activeTab === "cards" ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"
-              }`}
-            >
-              Credit ({creditCards.length})
-            </button>
-            <button
-              onClick={() => onSelectTab("accounts")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                activeTab === "accounts" ? "bg-emerald-600 text-white" : "text-gray-500 hover:bg-surface-muted"
-              }`}
-            >
-              Debit ({debitCards.length})
-            </button>
-            <button
-              onClick={() => onSelectTab("investments")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                activeTab === "investments" || activeTab === "loans" || activeTab === "cash"
-                  ? "bg-amber-600 text-white"
-                  : "text-gray-500 hover:bg-surface-muted"
-              }`}
-            >
-              Other ({otherCards.length})
-            </button>
-          </div>
+          <Segmented
+            label="Open a wallet's cards"
+            value={activeTab === "cards" || activeTab === "accounts" ? activeTab : ["investments", "loans", "cash"].includes(activeTab) ? "other" : null}
+            onChange={(v) => onSelectTab(v === "other" ? "investments" : v)}
+            options={[
+              { value: "cards", label: `Credit (${creditCards.length})` },
+              { value: "accounts", label: `Debit (${debitCards.length})` },
+              { value: "other", label: `Other (${otherCards.length})` },
+            ]}
+          />
         )}
       </div>
 

@@ -5,6 +5,8 @@ import { DOC_TYPES, formatMoney, type DocumentDto, type Row, type SectionKey } f
 import { rateNote, total, useFx } from "@/lib/useFx";
 import { BarGauge, Donut, G, gs, Panel, Stat, TimeSeries, TINT } from "@/components/grafana/Grafana";
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
+import { Segmented } from "@/components/ui/Segmented";
+import { Amount } from "@/components/ui/Amount";
 
 // Net Worth › Overview: the three animated wallets (credit, debit, everything else) on top, then Grafana-style
 // panels drawn as the app's own cards. Currency comes from the page header; with "Both" the panels repeat per currency
@@ -87,9 +89,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
       {combined && combined.every((v) => v !== null) && (
         <div className={gs.grid}>
           <div className={gs.rowTitle}>All currencies, converted to
-            <span className="flex rounded-xl border border-surface-muted bg-surface p-1 normal-case tracking-normal" role="group" aria-label="Show the combined total in">
-              {(["INR", "USD"] as const).map((c) => <button key={c} type="button" onClick={() => setShowIn(c)} aria-pressed={showIn === c} className={`rounded-lg px-3 py-1 text-xs font-semibold ${showIn === c ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c}</button>)}
-            </span>
+            <span className="normal-case tracking-normal"><Segmented<"INR" | "USD"> label="Show the combined total in" value={showIn} onChange={setShowIn} options={[{ value: "INR", label: "INR" }, { value: "USD", label: "USD" }]} /></span>
           </div>
           <Stat title="Total net worth" w={4} value={`${combined[0]! < 0 ? "−" : ""}${formatMoney(Math.abs(combined[0]!), showIn)}`} bg={combined[0]! < 0 ? TINT.red : TINT.green} sub={rateNote(fx!)} />
           <Stat title="Total assets" w={4} value={formatMoney(combined[1]!, showIn)} bg={TINT.blue} sub="accounts · investments · cash" />
@@ -141,9 +141,9 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             </Panel>
             <Panel title="Owed & Lent" w={4} hint={<button type="button" className={gs.link} onClick={() => onGoto("cashflow")}>Open</button>}>
               <table className={gs.table}><tbody>
-                <tr><td>Owed to me</td><td className={gs.num} style={{ color: G.green }}>{m(rec.outstanding)}</td><td className={`${gs.num} ${gs.muted}`}>{rec.open} open</td></tr>
-                <tr><td>I owe</td><td className={gs.num} style={{ color: G.red }}>{m(pay.outstanding)}</td><td className={`${gs.num} ${gs.muted}`}>{pay.open} open</td></tr>
-                <tr><td>Net</td><td className={gs.num} style={{ color: rec.outstanding - pay.outstanding < 0 ? G.red : G.green }}>{rec.outstanding - pay.outstanding < 0 ? "−" : "+"}{m(Math.abs(rec.outstanding - pay.outstanding))}</td><td className={gs.num}>{rec.overdue + pay.overdue ? <span className={gs.pill} style={{ background: G.red }}>{rec.overdue + pay.overdue} overdue</span> : ""}</td></tr>
+                <tr><td>Owed to me</td><td className={gs.num}><Amount direction="in">{m(rec.outstanding)}</Amount></td><td className={`${gs.num} ${gs.muted}`}>{rec.open} open</td></tr>
+                <tr><td>I owe</td><td className={gs.num}><Amount direction="out">{m(pay.outstanding)}</Amount></td><td className={`${gs.num} ${gs.muted}`}>{pay.open} open</td></tr>
+                <tr><td>Net</td><td className={gs.num}><Amount direction={rec.outstanding - pay.outstanding < 0 ? "out" : "in"}>{m(Math.abs(rec.outstanding - pay.outstanding))}</Amount></td><td className={gs.num}>{rec.overdue + pay.overdue ? <span className={gs.pill} style={{ background: G.red }}>{rec.overdue + pay.overdue} overdue</span> : ""}</td></tr>
               </tbody></table>
             </Panel>
 
@@ -157,7 +157,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                       <td className={gs.muted}>{KIND_LABEL[kind]}</td>
                       <td><button type="button" className={gs.link} onClick={() => onGoto(kind)}>{row.accountName || row.cardName || (kind === "loans" ? `${String(row.loanType ?? "").replace(/_/g, " ")} loan` : "") || row.name || row.institution}</button></td>
                       <td className={gs.muted}>{row.institution || row.issuer || row.lender || String(row.holdingType ?? "").replace(/_/g, " ")}</td>
-                      <td className={gs.num} style={{ color: liability ? G.red : undefined }}>{liability ? "−" : ""}{m(Math.abs(v))}</td>
+                      <td className={gs.num}><Amount direction={liability ? "out" : null}>{m(Math.abs(v))}</Amount></td>
                       <td className={gs.muted}>{detail(kind, row)}</td>
                     </tr>;
                   })}</tbody>
