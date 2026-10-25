@@ -17,7 +17,7 @@ Docker Compose is for local development only (see the end).
    $env:SEED_ADMIN_PASSWORD = "<12+ chars>"; $env:SEED_BACKUP_PASSWORD = "<12+ chars>"
    npx prisma db seed
    ```
-   The seed refuses to put the `changeme-*` placeholders into a database that isn't local. Later schema changes: run `npx prisma migrate deploy` the same way before the deploy that needs them. Migrations never run from Vercel builds, so a preview branch can't change the production database.
+   The seed refuses to put the `changeme-*` placeholders into a database that isn't local. Later schema changes: run `npx prisma migrate deploy` the same way before the deploy that needs them. Migrations never run from Vercel builds, so a preview branch can't change the production database. `20261025150000_item_looks` (the pictures and emojis on module items) is safe to deploy before it is applied: until then the badges show their default pictures and saving says the database needs its update.
 
 Neon's free plan pauses the database when idle: the first request after a quiet spell takes a moment longer. Check neon.com/pricing for the current storage and compute allowances.
 
