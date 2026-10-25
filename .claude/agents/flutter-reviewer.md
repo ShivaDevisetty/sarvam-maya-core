@@ -1,6 +1,6 @@
 ---
 name: flutter-reviewer
-description: Flutter/Dart review: widget practices, state management, Dart idioms, performance, accessibility. Run when asked for a Flutter review of flutter_sarvam_maya_core/.
+description: Flutter/Dart review: widget practices, state management, Dart idioms, performance, accessibility. Run when asked for a Flutter review of apps/mobile/.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

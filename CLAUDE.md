@@ -1,10 +1,10 @@
 # sarvam-maya-core
 
-Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files and Bitwarden for passwords (ADR 0005); Docker Compose is for local development only. Code lives in `app/`. Setup: `README.md`, `docs/deploy.md`.
+Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files and Bitwarden for passwords (ADR 0005); Docker Compose is for local development only. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
 
 **Tradeoff:** bias toward caution over speed. For trivial tasks, use judgment.
 
-## Commands (run in `app/` unless noted)
+## Commands (run in `apps/web/` unless noted)
 
 | Task | Command |
 |---|---|
@@ -98,7 +98,7 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 - Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/` or `storage/` data.
 
 **Structure**
-- Pages in `app/src/app/(dashboard)/<module>/`, APIs in `app/src/app/api/<module>/`. Keep the routing structure.
+- Pages in `apps/web/src/app/(dashboard)/<module>/`, APIs in `apps/web/src/app/api/<module>/`. Keep the routing structure.
 - Write actions: validate input explicitly (match the module's existing style), check `isAdmin`, scope to the data owner, and write an activity log where the module already does.
 - Files are always uploaded with `lib/uploadClient.ts`; module routes take the resulting `fileId`, never raw bytes.
 
@@ -132,8 +132,8 @@ Read `docs/free-resources.md` before adding an outside API or service. Prefer wh
 - **Library docs** (Next.js 15, Prisma 5, NextAuth v4, Tailwind 3, Framer Motion, Vercel, Neon, Google Drive API): use Context7 when its MCP is connected (it isn't in `.mcp.json`); otherwise the official docs. Never answer version-specific API questions from memory.
 - **chrome-devtools** MCP (`.mcp.json`): verify UI in a real browser against the local dev app, signed in as the seeded dev users only. It reads everything in that browser, so never point it at Bitwarden, Google, a real account or the production site.
 - **Neon**: skills `neon` and `neon-postgres`; refresh with `npx neon@latest skills -s neon -s neon-postgres --agent claude-code -y` (a bare `skills update -y` also upgrades unrelated skills such as taste-skill). The `Neon` MCP server in `.mcp.json` uses OAuth, pinned to project `crimson-fog-91611445`. Prisma: pooled `DATABASE_URL` for queries, direct `DIRECT_URL` for migrations. Never run `neon init`, `neon link` or `neon env pull`: they write the production database URL into a local `.env`.
-- **Cashew** (Money → Budget, ADR 0007): `app/public/cashew/` is Cashew's own web build, unchanged; never edit it by hand. Rebuild it from a Cashew checkout with Flutter **3.19.6** at `D:\dev\flutter-3.19.6` (newer Flutter can't build it) using the command in `app/public/cashew/SOURCE.md`, then replace the folder. In Git Bash, prefix the build with `MSYS_NO_PATHCONV=1` so `--base-href /cashew/` isn't turned into a Windows path.
-- **Flutter** (3.47 / Dart 3.13, on PATH, analytics off): the client for web, Android and iPhone in `flutter_sarvam_maya_core/`, a design prototype on sample data (ADR 0006). Run there: `flutter analyze`, `flutter test`, `flutter run -d chrome`, `flutter build web`. Android needs Android Studio (`flutter doctor`); iPhone needs a Mac. The `dart-flutter` plugin adds Flutter skills and the Dart MCP server (hot reload/restart, widget inspector, runtime errors, pub.dev). While the app runs, after editing `lib/`: hot reload for widget and `build` changes, hot restart for `main()`, `initState` or global state; nothing for comment-only edits.
+- **Cashew** (Money → Budget, ADR 0007): `apps/web/public/cashew/` is Cashew's own web build, unchanged; never edit it by hand. Rebuild it from a Cashew checkout with Flutter **3.19.6** at `D:\dev\flutter-3.19.6` (newer Flutter can't build it) using the command in `apps/web/public/cashew/SOURCE.md`, then replace the folder. In Git Bash, prefix the build with `MSYS_NO_PATHCONV=1` so `--base-href /cashew/` isn't turned into a Windows path.
+- **Flutter** (3.47 / Dart 3.13, on PATH, analytics off): the client for web, Android and iPhone in `apps/mobile/`, a design prototype on sample data (ADR 0006). Run there: `flutter analyze`, `flutter test`, `flutter run -d chrome`, `flutter build web`. Android needs Android Studio (`flutter doctor`); iPhone needs a Mac. The `dart-flutter` plugin adds Flutter skills and the Dart MCP server (hot reload/restart, widget inspector, runtime errors, pub.dev). While the app runs, after editing `lib/`: hot reload for widget and `build` changes, hot restart for `main()`, `initState` or global state; nothing for comment-only edits.
 - Keep diffs reviewable; comment only where the code is otherwise hard to follow. Finish implementation, focused checks and runtime verification in the same task when feasible.
 
 ---

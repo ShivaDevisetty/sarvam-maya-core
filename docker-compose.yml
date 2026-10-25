@@ -28,7 +28,7 @@ services:
   # ---------------------------------------------------------------
   app:
     build:
-      context: ./app
+      context: ./apps/web
       dockerfile: Dockerfile
     container_name: sarvam-maya-core-app
     restart: unless-stopped
@@ -50,7 +50,7 @@ services:
       DASHBOARD_TZ: ${DASHBOARD_TZ:-America/Chicago}  # demo data dates
       STORAGE_LOCAL_PATH: /data/files
     volumes:
-      - ./app:/app
+      - ./apps/web:/app
       - app_node_modules:/app/node_modules
       - app_next:/app/.next
       - ${LOCAL_STORAGE_PATH:-./storage}:/data/files

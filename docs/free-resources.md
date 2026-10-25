@@ -11,7 +11,7 @@ Columns are Auth / HTTPS / CORS as listed in public-apis. CORS "No" means server
 | Module | API | Auth | HTTPS | CORS | Notes |
 |---|---|---|---|---|---|
 | Dashboard (weather) | [Open-Meteo](https://open-meteo.com/) | No | Yes | Yes | Non-commercial use. Checked: returns current temperature for a lat/lon. |
-| Finance (currency) | [Frankfurter](https://frankfurter.dev) | No | Yes | Yes | **In use** for net worth (`app/src/lib/fx.ts`, `api.frankfurter.dev/v1/latest?base=USD`); the last rates are stored in the database for when it's unreachable. |
+| Finance (currency) | [Frankfurter](https://frankfurter.dev) | No | Yes | Yes | **In use** for net worth (`apps/web/src/lib/fx.ts`, `api.frankfurter.dev/v1/latest?base=USD`); the last rates are stored in the database for when it's unreachable. |
 | Finance (currency, alt) | [Currency-api](https://github.com/fawazahmed0/currency-api#readme) | No | Yes | Yes | 150+ currencies, no rate limits. |
 | Travel (geocoding) | [Nominatim](https://nominatim.org/release-docs/latest/api/Overview/) | No | Yes | Yes | Has a usage policy (identify your app, about 1 request/second). Cache results. |
 | Travel (countries) | [REST Countries](https://restcountries.com) | **Now needs a key** | Yes | Yes | Checked 2026-10-01: v3.1 is retired and v5 needs an API key. Trips uses its source data instead, bundled: [mledoze/countries](https://github.com/mledoze/countries) (npm `world-countries`, ODbL). |

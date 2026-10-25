@@ -26,7 +26,7 @@
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
-    "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../.git/hooks/pre-push')\"",
+    "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../../.git/hooks/pre-push')\"",
     "demo": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"esModuleInterop\":true}' prisma/demoData.ts"
   },
   "dependencies": {

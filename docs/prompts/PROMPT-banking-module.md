@@ -6,17 +6,17 @@ This describes the Banking & Accounts module **as it is built today** (commit `8
 
 The "Banking & Accounts" module under Money already exists. Before changing it, read these files and keep to their structure, naming, auth and error handling:
 
-    app/prisma/schema.prisma                          (BankAccount, CreditCard, Loan, InvestmentAccount, CashHolding, Transaction, FinancialDocument)
-    app/src/lib/bankingSections.ts                    (the field config that drives every form, list and validation)
-    app/src/lib/bankingServer.ts                      (auth, validation, DTO mapping, document cleanup, reveal limiter)
-    app/src/lib/fieldCrypto.ts                        (AES-256-GCM for locked fields)
-    app/src/app/api/banking/[section]/route.ts        (generic CRUD for the six record sections)
-    app/src/app/api/banking/[section]/[id]/reveal/route.ts
-    app/src/app/api/banking/documents/route.ts
-    app/src/app/api/banking/documents/[id]/route.ts
-    app/src/app/(dashboard)/banking/page.tsx
-    app/src/components/banking/SectionView.tsx
-    app/src/components/banking/DocumentsPanel.tsx
+    apps/web/prisma/schema.prisma                          (BankAccount, CreditCard, Loan, InvestmentAccount, CashHolding, Transaction, FinancialDocument)
+    apps/web/src/lib/bankingSections.ts                    (the field config that drives every form, list and validation)
+    apps/web/src/lib/bankingServer.ts                      (auth, validation, DTO mapping, document cleanup, reveal limiter)
+    apps/web/src/lib/fieldCrypto.ts                        (AES-256-GCM for locked fields)
+    apps/web/src/app/api/banking/[section]/route.ts        (generic CRUD for the six record sections)
+    apps/web/src/app/api/banking/[section]/[id]/reveal/route.ts
+    apps/web/src/app/api/banking/documents/route.ts
+    apps/web/src/app/api/banking/documents/[id]/route.ts
+    apps/web/src/app/(dashboard)/banking/page.tsx
+    apps/web/src/components/banking/SectionView.tsx
+    apps/web/src/components/banking/DocumentsPanel.tsx
     docs/adr/0004-banking-locked-fields-encrypted.md
 
 Stack: Next.js App Router + TypeScript + Tailwind + Framer Motion + lucide-react (through `<AppIcon>`), PostgreSQL through Prisma, NextAuth credentials, all in Docker. It must run on sarvam-maya-core without outside services: no bank connections, no aggregators (Plaid and similar), no external API calls.
@@ -192,7 +192,7 @@ WHEN YOU CHANGE THIS MODULE
 ===============================================================
 1. Change the field config and Prisma model together; create a migration only when the schema changes.
 2. Run `npx prisma validate`, `npx prisma generate`, and
-   `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` from app/, then `npm run build`.
+   `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` from apps/web/, then `npm run build`.
 3. Restart the dashboard-app container (the Windows bind mount does not hot-reload new routes).
 4. Test against the running app as Admin and User1: create/edit/delete in each touched section, validation
    errors, that the database stores ciphertext for locked fields, reveal with right and wrong passwords,

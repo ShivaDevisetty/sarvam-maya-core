@@ -22,9 +22,9 @@ name: CI
 on:
   push:
     branches: [main, feat/sarvam-maya-core]
-    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "flutter_sarvam_maya_core/**", ".github/workflows/flutter.yml"]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "apps/mobile/**", ".github/workflows/flutter.yml"]
   pull_request:
-    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "flutter_sarvam_maya_core/**", ".github/workflows/flutter.yml"]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**", "apps/mobile/**", ".github/workflows/flutter.yml"]
   workflow_dispatch:
 
 permissions:
@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: app
+        working-directory: apps/web
     env:
       # Throwaway values for this CI database only. Not real secrets.
       DATABASE_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
@@ -72,9 +72,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20 # matches node:20-alpine in app/Dockerfile
+          node-version: 20 # matches node:20-alpine in apps/web/Dockerfile
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
 
       - name: Install dependencies (from the lockfile)
         run: npm ci --no-audit --no-fund
@@ -139,7 +139,7 @@ jobs:
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
           for page in dashboard calendar tasks notes fitness files identity banking trips contacts expenses budget vault settings; do expect "$admin" "/$page" 200; done
-          for file in cashew/index.html cashew/main.dart.js cashew/canvaskit/canvaskit.wasm; do expect "$admin" "/$file" 200; done # Money > Budget (Cashew, app/public/cashew)
+          for file in cashew/index.html cashew/main.dart.js cashew/canvaskit/canvaskit.wasm; do expect "$admin" "/$file" 200; done # Money > Budget (Cashew, apps/web/public/cashew)
           for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits
           for api in tasks notes fitness/workouts fitness/body fitness/daily fitness/dexa fitness/goals fitness/documents fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard settings storage/overview storage/settings storage/drive storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200

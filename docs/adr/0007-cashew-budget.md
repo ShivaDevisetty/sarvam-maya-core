@@ -13,8 +13,8 @@ was rejected and set aside (`git stash list`: "Budget module rebuilt from Cashew
 
 ## Decision
 
-Serve Cashew's own web build, unchanged, from `app/public/cashew/` and show it full-page at `/budget` in an iframe
-(`app/src/app/(dashboard)/budget/page.tsx`). Cashew commit 9cfbe50 (version 5.4.3+416) is built with **Flutter
+Serve Cashew's own web build, unchanged, from `apps/web/public/cashew/` and show it full-page at `/budget` in an iframe
+(`apps/web/src/app/(dashboard)/budget/page.tsx`). Cashew commit 9cfbe50 (version 5.4.3+416) is built with **Flutter
 3.19.6** (the version its lock file targets; newer Flutter can't resolve its packages without changing them), using
 Cashew's own release flags plus a base href:
 
@@ -23,7 +23,7 @@ flutter build web --release --web-renderer canvaskit --no-tree-shake-icons --bas
 ```
 
 Sample data comes from Cashew itself: its first screen's **Preview Demo** button (`generatePreviewData`).
-`app/public/cashew/SOURCE.md` records the commit and build; `app/public/cashew/LICENSE` is Cashew's GPL-3.0 text.
+`apps/web/public/cashew/SOURCE.md` records the commit and build; `apps/web/public/cashew/LICENSE` is Cashew's GPL-3.0 text.
 
 ## Alternatives considered
 

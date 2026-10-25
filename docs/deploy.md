@@ -6,11 +6,11 @@ Docker Compose is for local development only (see the end).
 
 ## 1. Neon (database)
 
-1. Create a project at neon.com: **Postgres 16** (the planned backup uses version 16 tools), region **AWS US East (N. Virginia)**, the same place as Vercel's `iad1` (set in `app/vercel.json`).
+1. Create a project at neon.com: **Postgres 16** (the planned backup uses version 16 tools), region **AWS US East (N. Virginia)**, the same place as Vercel's `iad1` (set in `apps/web/vercel.json`).
 2. From **Connect**, copy two strings:
    - **Pooled** (host contains `-pooler`): add `&pgbouncer=true&connect_timeout=15` → `DATABASE_URL`
    - **Direct** (unpooled) → `DIRECT_URL`
-3. Build the schema and the two accounts from the laptop (PowerShell, in `app/`):
+3. Build the schema and the two accounts from the laptop (PowerShell, in `apps/web/`):
    ```powershell
    $env:DATABASE_URL = "<pooled>"; $env:DIRECT_URL = "<direct>"
    npx prisma migrate deploy
@@ -35,7 +35,7 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 ## 3. Vercel (the app)
 
 1. vercel.com → **Add New → Project** → import `ShivaDevisetty/sarvam-maya-core` (a personal-account repo; Hobby can't deploy repos owned by an organization). If Vercel says to "add a Login Connection" first, connect GitHub under **Account Settings → Authentication**; until then pushes don't redeploy.
-2. **Root Directory: `app`**. Framework: Next.js (detected). Build command stays `npm run build` (it runs `prisma generate` first, since Vercel caches `node_modules`).
+2. **Root Directory: `apps/web`**. Framework: Next.js (detected). Build command stays `npm run build` (it runs `prisma generate` first, since Vercel caches `node_modules`).
 3. **Environment Variables** (Production; Preview only if you use previews, with its own database):
 
    | Variable | Value |
@@ -50,7 +50,7 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
    | `BITWARDEN_URL` | optional; default `https://vault.bitwarden.com` |
 
 4. Deploy. Every push to the production branch redeploys.
-5. The daily cron (`app/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone.
+5. The daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone.
 
 ## 4. Bitwarden (passwords)
 
@@ -58,7 +58,7 @@ Make a free account at bitwarden.com and keep passwords there. The app's Vault p
 
 ## 5. Database backup (removed for now)
 
-The weekly GitHub Actions backup (an encrypted `pg_dump` of Neon uploaded to Drive) was removed on 2026-10-24, to be rebuilt once the app is finished ([launch checklist](launch-checklist.md)). The last version, with its secrets list and restore steps, is in git: `git checkout b66928c -- .github/workflows/backup.yml app/scripts/backup-to-drive.mjs`, and this section at `git show b66928c:docs/deploy.md`.
+The weekly GitHub Actions backup (an encrypted `pg_dump` of Neon uploaded to Drive) was removed on 2026-10-24, to be rebuilt once the app is finished ([launch checklist](launch-checklist.md)). The last version, with its secrets list and restore steps, is in git: `git checkout b66928c -- .github/workflows/backup.yml apps/web/scripts/backup-to-drive.mjs`, and this section at `git show b66928c:docs/deploy.md`.
 
 Until then: **Settings → Data & Storage → Export** (with files) for a copy you keep, and Neon's own restore history.
 

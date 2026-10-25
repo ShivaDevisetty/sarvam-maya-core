@@ -186,7 +186,7 @@ Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive*
 
 1. **Neon:** create a Postgres 16 project in US East and copy the pooled and direct connection strings.
 2. **Google Cloud:** enable the Drive API, create an OAuth client (Web application) with the redirect URI `https://<your-app>.vercel.app/api/storage/drive/callback`, and set the consent screen to **In production**.
-3. **Vercel:** import this repo with **Root Directory `app`** and add the environment variables listed in [.env.example](.env.example).
+3. **Vercel:** import this repo with **Root Directory `apps/web`** and add the environment variables listed in [.env.example](.env.example).
 4. **Database:** run `npx prisma migrate deploy` and `npx prisma db seed` against Neon from your laptop, with `SEED_ADMIN_PASSWORD` and `SEED_BACKUP_PASSWORD` set (the seed refuses the placeholder passwords on any database that isn't local).
 5. **Drive:** sign in and click **Connect Google Drive** in Settings → Data & Storage.
 
@@ -354,16 +354,16 @@ For now it's a **design prototype**: sample data, no server, and any email and p
 </p>
 
 ```
-cd flutter_sarvam_maya_core
+cd apps/mobile
 flutter pub get
 flutter run -d chrome          # or: flutter analyze, flutter test, flutter build web
 ```
 
-Details are in [flutter_sarvam_maya_core/README.md](flutter_sarvam_maya_core/README.md). Android builds need Android Studio; iPhone builds need a Mac.
+Details are in [apps/mobile/README.md](apps/mobile/README.md). Android builds need Android Studio; iPhone builds need a Mac.
 
 ## Development
 
-Everything below runs in `app/` unless noted.
+Everything below runs in `apps/web/` unless noted.
 
 ```
 npx tsc --noEmit              # type-check
@@ -377,12 +377,12 @@ npm run audit:ui              # accessibility and performance, in headless Chrom
 
 **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push to `main` or `feat/sarvam-maya-core` and on pull requests: type-check, Prisma validation, the colour and palette checks, a check that no secrets are tracked, a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as both admins, and the Data & Storage checks.
 
-**Flutter** ([`.github/workflows/flutter.yml`](.github/workflows/flutter.yml)) runs only when `flutter_sarvam_maya_core/` changes: analyze, widget tests and a web build. The web app's CI skips those pushes.
+**Flutter** ([`.github/workflows/flutter.yml`](.github/workflows/flutter.yml)) runs only when `apps/mobile/` changes: analyze, widget tests and a web build. The web app's CI skips those pushes.
 
 Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as well as AI assistants), the design system is in [DESIGN.md](DESIGN.md), and lasting decisions are in [docs/adr/](docs/adr/).
 
 ```
-app/                       the app (Next.js)
+apps/web/                       the app (Next.js)
   prisma/                  schema, migrations, seed and demo data
   src/app/(dashboard)/     one folder per module page
   src/app/api/             API routes, one folder per module; cron/daily
@@ -391,7 +391,7 @@ app/                       the app (Next.js)
   src/theme/               the 30 colour palettes
   scripts/                 checks and the UI audit
   vercel.json              region and the daily cron
-flutter_sarvam_maya_core/  the Flutter design prototype (web, Android, iPhone)
+apps/mobile/  the Flutter design prototype (web, Android, iPhone)
 docs/                      index: docs/README.md
   deploy.md                Vercel, Neon, Google Drive, secrets
   data-storage.md          files, Drive, trash, export and import

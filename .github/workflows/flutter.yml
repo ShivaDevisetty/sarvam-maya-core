@@ -1,5 +1,5 @@
 # Flutter prototype checks: analyze, widget tests and a web build. Runs only when
-# flutter_sarvam_maya_core/ changes (the web app's CI skips those pushes), so it costs a few
+# apps/mobile/ changes (the web app's CI skips those pushes), so it costs a few
 # free minutes per Flutter change. Flutter comes straight from its own repo at the version
 # the project uses, so no third-party action is needed.
 
@@ -8,9 +8,9 @@ name: Flutter
 on:
   push:
     branches: [main, feat/sarvam-maya-core]
-    paths: ["flutter_sarvam_maya_core/**", ".github/workflows/flutter.yml"]
+    paths: ["apps/mobile/**", ".github/workflows/flutter.yml"]
   pull_request:
-    paths: ["flutter_sarvam_maya_core/**", ".github/workflows/flutter.yml"]
+    paths: ["apps/mobile/**", ".github/workflows/flutter.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: flutter_sarvam_maya_core
+        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
 

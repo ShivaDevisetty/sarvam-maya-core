@@ -1,6 +1,6 @@
 # Docs
 
-Everything about how sarvam-maya-core is built, run and decided. The app itself is in [`../app`](../app); what it is and how to start it is in the [main README](../README.md).
+Everything about how sarvam-maya-core is built, run and decided. The app itself is in [`../apps/web`](../app); what it is and how to start it is in the [main README](../README.md).
 
 | Doc | What's in it |
 |---|---|

@@ -1,12 +1,12 @@
 # DESIGN.md — Personal Dashboard
 
-Design system for AI agents building UI in `app/`. Source of truth for tokens: `app/src/app/globals.css` and `app/tailwind.config.ts`. Use tokens, never hard-coded hex values.
+Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 
 ## 1. Visual Theme & Atmosphere
 **macOS Sequoia Glassmorphism (Vibrancy) + Flat Design 2.0 (semi-flat) + Soft Rounded UI**, with a vertical outline-icon rail (orange active state) and **liquid glass** only for floating layers (popovers, toasts, modals), in a **two-tone colour palette** the user picks in Settings > Appearance (30 palettes, each with a light and a dark variant; default Cyprus × Sand). Colour 1 paints the sidebar, colour 2 the main area: a flat page with cards a shade lighter (like macOS System Settings), each with a hairline edge and a soft drop shadow; inputs are flat hairline wells; actions are accent-coloured pills. The sidebar is a vibrancy rail with an orange active item. Pastel tint cards add colour-coded categories. Friendly and airy, not dense or corporate. No purple anywhere in the UI (the Dashboard's mood artwork keeps its own colours).
 
 ## 2. Color Palette & Roles
-Palettes live in `app/src/theme/palettes.ts`; `applyPalette()` sets nine base variables on `<html>` and everything else is derived in `globals.css` with `color-mix()`. Use the Tailwind names, never hex.
+Palettes live in `apps/web/src/theme/palettes.ts`; `applyPalette()` sets nine base variables on `<html>` and everything else is derived in `globals.css` with `color-mix()`. Use the Tailwind names, never hex.
 
 | Variable (Tailwind) | Role |
 |---|---|

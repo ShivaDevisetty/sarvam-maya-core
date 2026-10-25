@@ -1,16 +1,16 @@
 # Local secrets and environment files
 .env
-app/.env
+apps/web/.env
 .env.*
-app/.env.*
+apps/web/.env.*
 !.env.example
-!app/.env.example
+!apps/web/.env.example
 
 # Dependencies and generated build output
 node_modules/
-app/node_modules/
+apps/web/node_modules/
 .next/
-app/.next/
+apps/web/.next/
 
 # Local runtime data
 storage/*
@@ -30,15 +30,15 @@ exit.pub
 graphify-out/
 .graphify-venv/
 
-# OCR engine copied from node_modules by app/scripts/copy-tesseract.cjs
-app/public/tesseract/
+# OCR engine copied from node_modules by apps/web/scripts/copy-tesseract.cjs
+apps/web/public/tesseract/
 
 # Python bytecode (skill scripts)
 __pycache__/
 
 # Vercel CLI link and pulled env files
 .vercel/
-app/.vercel/
+apps/web/.vercel/
 
 # Brainstorming mockups (local only)
 .superpowers/

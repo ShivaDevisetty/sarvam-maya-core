@@ -1,6 +1,6 @@
 # Icon sources and licenses
 
-The app renders every icon through `<AppIcon name="..." />` (`app/src/components/icons/`). The user picks a style in Settings > Appearance > Icons. Any name a style doesn't cover falls back to the default line icon, and so does any asset that fails to load.
+The app renders every icon through `<AppIcon name="..." />` (`apps/web/src/components/icons/`). The user picks a style in Settings > Appearance > Icons. Any name a style doesn't cover falls back to the default line icon, and so does any asset that fails to load.
 
 Licenses were checked on 2026-09-28 from each repository's `LICENSE` file and the GitHub API. Re-check them before adding more assets.
 
@@ -9,9 +9,9 @@ Licenses were checked on 2026-09-28 from each repository's `LICENSE` file and th
 | Source | URL | License | What is used | Where | Attribution |
 |---|---|---|---|---|---|
 | Lucide (`lucide-react`, already a dependency) | https://github.com/lucide-icons/lucide | ISC | Line icons | Default style, and the fallback for every other style | Not required |
-| realvjy/3dicons | https://github.com/realvjy/3dicons | CC0-1.0 | 41 "color" / "dynamic" PNGs from the project's CDN, resized to 96px WebP (115 KB total) | `app/public/icons/3d/`, "3D Colorful" style | Not required (public domain); credited here anyway |
-| nikkieke/rive_animated_icons | https://github.com/nikkieke/rive_animated_icons | MIT | `assets/icon-set.riv` (95 KB, unmodified) | `app/public/icons/rive/icon-set.riv`, "Rive Animated" style | MIT notice: Copyright (c) 2024 Nikki Eke |
-| Rive web runtime (`@rive-app/canvas-lite`, pinned 2.43.1) | https://github.com/rive-app/rive-wasm | MIT | JS runtime plus `rive.wasm`, self-hosted | `app/public/icons/rive/rive.wasm` | MIT notice in the package |
+| realvjy/3dicons | https://github.com/realvjy/3dicons | CC0-1.0 | 41 "color" / "dynamic" PNGs from the project's CDN, resized to 96px WebP (115 KB total) | `apps/web/public/icons/3d/`, "3D Colorful" style | Not required (public domain); credited here anyway |
+| nikkieke/rive_animated_icons | https://github.com/nikkieke/rive_animated_icons | MIT | `assets/icon-set.riv` (95 KB, unmodified) | `apps/web/public/icons/rive/icon-set.riv`, "Rive Animated" style | MIT notice: Copyright (c) 2024 Nikki Eke |
+| Rive web runtime (`@rive-app/canvas-lite`, pinned 2.43.1) | https://github.com/rive-app/rive-wasm | MIT | JS runtime plus `rive.wasm`, self-hosted | `apps/web/public/icons/rive/rive.wasm` | MIT notice in the package |
 
 `rive.wasm` is copied from `node_modules/@rive-app/canvas-lite/`, so the runtime never loads it from a CDN (no CDN at runtime). **If you upgrade `@rive-app/canvas-lite`, copy the new `rive.wasm` over this one.** The version is pinned for that reason.
 

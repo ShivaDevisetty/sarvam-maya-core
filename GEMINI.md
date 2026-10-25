@@ -9,7 +9,7 @@ Before changing anything in this repository, read these files. They are the sour
 The rules that matter most:
 
 * Every API route calls `getServerSession(authOptions)` and `isAdmin(role)`, and scopes data with `dataOwnerOf(...)`.
-* UI colours come only from the palette tokens (`accent`, `on-accent`, `surface`, `fg`, `muted`, `line`, `sb-*`). No purple/indigo colour literals; run `npm run check:colors` and `npm run check:palettes` from `app/`.
-* Verify with `npx tsc --noEmit` and `npm run build` in `app/`, then `docker restart sarvam-maya-core-app` (local); production deploys from Vercel.
+* UI colours come only from the palette tokens (`accent`, `on-accent`, `surface`, `fg`, `muted`, `line`, `sb-*`). No purple/indigo colour literals; run `npm run check:colors` and `npm run check:palettes` from `apps/web/`.
+* Verify with `npx tsc --noEmit` and `npm run build` in `apps/web/`, then `docker restart sarvam-maya-core-app` (local); production deploys from Vercel.
 * Commit or push only when the user asks. Never commit `.env`, the SSH keys `exit`/`exit.pub`, `node_modules`, `.next` or `storage/`. Push over HTTPS: `git push https://github.com/ShivaDevisetty/sarvam-maya-core.git feat/sarvam-maya-core`.
 * Ask before destructive actions (`prisma migrate reset`, `DROP`/`TRUNCATE`, `docker compose down -v`, force-push). Passwords live only in Bitwarden and never go into Prisma (ADR 0005).
