@@ -4,8 +4,9 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, Heart, MapPinOff, Navigation, Pencil, Plane, Trash2 } from "@/components/icons/lucide";
 import { formatRange, linkLabel, mapLinks, STATUS, type TripDto, type TripStatus } from "@/lib/trips";
+import { LookBadge } from "@/components/ui/LookBadge";
 
-// A postcard for one place on the bucket list: flag and country, status, must-see heart, why you want to go,
+// A postcard for one place on the bucket list: its picture (tap to change), flag and country, status, must-see heart, why you want to go,
 // your saved links, and a fold-out with the country's facts.
 export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, onDelete, onRetry, onPatch }: {
   trip: TripDto; readOnly: boolean; selected: boolean;
@@ -25,12 +26,13 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-start gap-3">
-          {trip.countryCode
-            ? <img src={`/api/flags/${trip.countryCode}`} alt={`${trip.country ?? trip.countryCode} flag`} className="mt-0.5 h-6 w-9 shrink-0 rounded-[4px] object-cover shadow-sm ring-1 ring-black/10" loading="lazy" />
-            : <span className="mt-0.5 flex h-6 w-9 shrink-0 items-center justify-center rounded-[4px] bg-surface-muted text-gray-400"><Plane size={13} /></span>}
+          <LookBadge kind="trip" lookKey={trip.id} name={trip.destination} size={44} editable={!readOnly} />
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-lg font-bold leading-tight">{trip.destination}</h3>
-            <p className="truncate text-xs text-gray-500">{[trip.country, trip.facts?.subregion ?? trip.facts?.region].filter(Boolean).join(" · ") || "Country unknown"}</p>
+            <p className="flex items-center gap-1.5 truncate text-xs text-gray-500">
+              {trip.countryCode && <img src={`/api/flags/${trip.countryCode}`} alt={`${trip.country ?? trip.countryCode} flag`} className="h-3 w-[18px] shrink-0 rounded-[2px] object-cover ring-1 ring-black/10" loading="lazy" />}
+              <span className="truncate">{[trip.country, trip.facts?.subregion ?? trip.facts?.region].filter(Boolean).join(" · ") || "Country unknown"}</span>
+            </p>
           </div>
           <button type="button" disabled={readOnly} aria-pressed={trip.favorite} aria-label={trip.favorite ? "Remove must see" : "Mark as must see"} title={trip.favorite ? "Must see" : "Mark as must see"}
             onClick={(event) => { event.stopPropagation(); onPatch({ favorite: !trip.favorite }); }}

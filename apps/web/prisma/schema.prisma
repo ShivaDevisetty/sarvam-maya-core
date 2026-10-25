@@ -122,6 +122,7 @@ model User {
   expenseCategories   ExpenseCategory[]
   expenseBudgets      ExpenseBudget[]
   expenseTransactions ExpenseTransaction[]
+  itemLooks           ItemLook[]
 
   @@map("users")
 }
@@ -1016,4 +1017,20 @@ model StorageSettings {
   updatedAt      DateTime @updatedAt
 
   @@map("storage_settings")
+}
+
+// A picture or emoji and a colour for something listed in a module, Cashew's way (lib/looks.ts): a record by id (a trip,
+// a bank account) or a group by name (a To-Do list, a note tag). Owned by the data owner, so Admin_Backup sees the same.
+model ItemLook {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // lib/looks.ts LOOK_KINDS
+  key       String // the record id or the group name
+  icon      String // a Cashew picture name or "emoji:…" (lib/cashewIcons.ts)
+  color     String // "#RRGGBB"
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, kind, key])
+  @@map("item_looks")
 }

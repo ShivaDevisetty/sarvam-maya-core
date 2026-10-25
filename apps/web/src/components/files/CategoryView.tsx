@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowDownUp, Check, ChevronDown, ChevronRight, LayoutGrid, MoreHorizontal, Search } from "lucide-react";
 import { KIND_ACCEPT, KIND_LABEL, NO_BROWSER_VIEW, extensionOf, type FileKind } from "@/lib/fileKinds";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { LookBadge } from "@/components/ui/LookBadge";
 import type { RECORDS } from "@/lib/moduleFolders";
 import { FolderIcon } from "./FolderIcon";
 import { PhotoIcon } from "./PhotoIcon";
@@ -57,17 +58,6 @@ function FileGlyph({ file, size }: { file: StoredFile; size: number }) {
 // HEIC photos are converted in the browser when needed; formats no browser can show get a glyph.
 // `shared`: the main grid's photo carries a layoutId, so opening it zooms the photo into the viewer (framer-motion
 // shared layout). Only one thumbnail per file may have it, so small list icons and the preview pane don't.
-// A small folder glyph in the palette's accent colour.
-function FolderOpenIcon() {
-  return (
-    <svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true">
-      <path d="M3 6a3 3 0 0 1 3-3h9l4 4h15a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--accent)" opacity=".85" />
-      <path d="M3 12h34v15a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="var(--accent)" />
-      <path d="M3 12h34" stroke="white" strokeOpacity=".35" />
-    </svg>
-  );
-}
-
 function Thumb({ file, size, playable, shared = false }: { file: StoredFile; size: number; playable: boolean; shared?: boolean }) {
   if (NO_BROWSER_VIEW.test(file.fileName)) return <FileGlyph file={file} size={size} />;
   if (isImage(file) && shared) return <motion.div layoutId={`photo-${file.id}`} className="h-full w-full"><SmartImage file={file} lazy thumb={size <= 400} className="h-full w-full rounded-xl object-cover" style={{ maxHeight: size }} fallback={<FileGlyph file={file} size={size} />} /></motion.div>;
@@ -349,11 +339,12 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
       {!folder && folders.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {folders.map((f) => (
-            <Link key={f.name} href={`/files?cat=${kind}&folder=${encodeURIComponent(f.name)}`}
-              className="flex items-center gap-3 rounded-2xl bg-surface py-2.5 pl-3 pr-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <FolderOpenIcon />
-              <span><span className="block text-sm font-semibold">{f.name}</span><span className="text-xs text-gray-500">{f.count} {f.count === 1 ? "item" : "items"}</span></span>
-            </Link>
+            <div key={f.name} className="flex items-center gap-3 rounded-2xl bg-surface py-2.5 pl-3 pr-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <LookBadge kind="file-folder" lookKey={`${kind}/${f.name}`} name={f.name} size={40} />
+              <Link href={`/files?cat=${kind}&folder=${encodeURIComponent(f.name)}`}>
+                <span className="block text-sm font-semibold">{f.name}</span><span className="text-xs text-gray-500">{f.count} {f.count === 1 ? "item" : "items"}</span>
+              </Link>
+            </div>
           ))}
         </div>
       )}

@@ -8,6 +8,7 @@ import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter
 import s from "@/components/identity/identity.module.css";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
+import { LookBadge } from "@/components/ui/LookBadge";
 
 // Contacts in the My IDs (Azure) frame: tiles that filter, a table, and a blade per contact. iPhone and
 // Android address books come in and go out as .vcf files (api/contacts/vcf).
@@ -222,7 +223,7 @@ export default function ContactsPage() {
                           <span className="min-w-0"><span className="block font-semibold">{c.name}</span>{(c.company || c.city) && <span className={`block text-[12px] ${s.muted}`}>{[c.company, c.city].filter(Boolean).join(" · ")}</span>}</span>
                         </button>
                       </td>
-                      <td className="max-md:hidden"><span className={s.state}>{relLabel(c.relationship)}</span></td>
+                      <td className="max-md:hidden"><span className="flex items-center gap-2"><LookBadge kind="contact-relationship" lookKey={c.relationship} name={relLabel(c.relationship)} size={26} /><span className={s.state}>{relLabel(c.relationship)}</span></span></td>
                       <td className="max-sm:hidden whitespace-nowrap">{c.phone ? <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a> : <span className={s.muted}>—</span>}</td>
                       <td className="max-lg:hidden">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : <span className={s.muted}>—</span>}</td>
                       <td className="max-sm:hidden whitespace-nowrap">{b ? <>{b.date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} <span className={s.muted}>· {when(b.days)}</span>{b.days <= 7 && <span className={`${s.badge} ml-2 !min-w-0`} style={{ background: "var(--sev-med)" }}>SOON</span>}</> : <span className={s.muted}>—</span>}</td>

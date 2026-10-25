@@ -8,7 +8,7 @@ import { Download, FolderOpen, Pencil, Plus, RefreshCw, Search, Trash2 } from "@
 import { IDENTITY_FOLDER, type ExpiryKind } from "@/lib/identityTypes";
 import { findingFor, REVIEW_STATES, SEVERITIES, severityRank, stateOf, type Severity } from "@/lib/identityFindings";
 import { FileViewer } from "@/components/files/FilePreview";
-import { DocTypeIcon } from "@/components/identity/DocTypeIcon";
+import { LookBadge } from "@/components/ui/LookBadge";
 import { DocumentBlade } from "@/components/identity/DocumentBlade";
 import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
 import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "@/components/identity/types";
@@ -231,7 +231,7 @@ export default function IdentityPage() {
                     <tr key={doc.key} className={`${s.hoverHost} ${selected.has(doc.key) || open?.key === doc.key ? s.sel : ""}`}>
                       <td><input type="checkbox" aria-label={`Select ${doc.identityType}`} checked={selected.has(doc.key)} onChange={(e) => setSelected((cur) => { const n = new Set(cur); if (e.target.checked) n.add(doc.key); else n.delete(doc.key); return n; })} /></td>
                       <td><span className={s.badge} style={{ background: SEV_VAR[f.severity] }}>{f.severity.toUpperCase()}</span></td>
-                      <td><button type="button" className={`${s.link} flex items-center gap-2.5 text-left`} onClick={() => setOpen({ key: doc.key, editing: false })}><DocTypeIcon type={doc.identityType} size={28} /><span className="font-semibold">{doc.identityType}</span></button></td>
+                      <td><span className="flex items-center gap-2.5"><LookBadge kind="id-type" lookKey={doc.identityType} name={doc.identityType} size={30} /><button type="button" className={`${s.link} text-left`} onClick={() => setOpen({ key: doc.key, editing: false })}><span className="font-semibold">{doc.identityType}</span></button></span></td>
                       <td>{f.finding}</td>
                       <td className="max-md:hidden"><span className={s.state}>{state}</span></td>
                       <td className={`${s.mono} max-lg:hidden`}>{masked(doc.idNumber)}</td>

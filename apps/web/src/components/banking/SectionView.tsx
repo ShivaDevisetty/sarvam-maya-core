@@ -12,6 +12,11 @@ import { DocumentsPanel } from "./DocumentsPanel";
 import { InteractiveWallet } from "./InteractiveWallet";
 import { FlipCreditCard } from "./FlipCreditCard";
 import { Amount } from "@/components/ui/Amount";
+import { LookBadge } from "@/components/ui/LookBadge";
+import type { LookKind } from "@/lib/looks";
+
+// Net Worth sections whose records get a Cashew picture (bank accounts and cards are drawn as cards).
+const LOOK_OF_SECTION: Partial<Record<string, LookKind>> = { loans: "loan", investments: "investment", cash: "cash" };
 
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -321,7 +326,8 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
                   ) : (
                     <Card className="flex flex-col gap-3">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
+                        {LOOK_OF_SECTION[cfg.key] && <LookBadge kind={LOOK_OF_SECTION[cfg.key]!} lookKey={row.id} name={cfg.title(row)} size={44} />}
+                        <div className="min-w-0 flex-1">
                           <h2 className="truncate text-lg font-semibold">{cfg.title(row)}</h2>
                           <p className="truncate text-xs text-gray-500">{cfg.subtitle(row)}</p>
                         </div>

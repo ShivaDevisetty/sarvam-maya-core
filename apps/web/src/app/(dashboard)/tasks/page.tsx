@@ -8,7 +8,9 @@ import { dayLabel, daysBetween, localYmd, WHEN_GROUPS, whenGroup, type WhenGroup
 import { PlanDate } from "@/components/tasks/PlanDate";
 import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskEditor";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { CATEGORY_COLORS, onAccentFor } from "@/theme/palettes";
+import { LookBadge } from "@/components/ui/LookBadge";
+import { useLooks } from "@/lib/useLooks";
+import { onAccentFor } from "@/theme/palettes";
 
 // To-Do, Apple Reminders × Notion: smart lists (Today, Scheduled, Important, All, Completed) and your own lists on the
 // left; on the right, Notion-style tables grouped by when each task is due. Deadlines live here too (dated tasks).
@@ -22,7 +24,6 @@ const SMART: { key: Smart; label: string; color: string; icon: React.ReactNode }
   { key: "all", label: "All", color: "#78909C", icon: <Inbox size={15} /> },
   { key: "completed", label: "Completed", color: "#BDBDBD", icon: <CheckCheck size={15} /> },
 ];
-const listColor = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CATEGORY_COLORS[h % CATEGORY_COLORS.length]; };
 const GROUP_COLOR: Record<WhenGroup, string> = { overdue: "#e03e3e", today: "#d9730d", week: "#cb912f", month: "#2383e2", later: "#9f6b53", none: "#787774", done: "#448361" };
 const dayOf = (t: Task) => (t.dueDate ? t.dueDate.slice(0, 10) : null); // stored as UTC midnight of the day
 
@@ -150,12 +151,14 @@ export default function TasksPage() {
           {lists.map((l) => {
             const on = sel.kind === "list" && sel.name === l;
             return (
-              <button key={l} type="button" onClick={() => pick({ kind: "list", name: l })} aria-current={on || undefined}
-                className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm ${on ? "bg-surface font-semibold shadow-sm" : "hover:bg-surface/70"}`}>
-                <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: listColor(l) }}>{l[0]?.toUpperCase()}</span>
-                <span className="flex-1 truncate">{l}</span>
-                <span className="text-xs text-gray-500">{open.filter((t) => t.list === l).length}</span>
-              </button>
+              <div key={l} className={`flex items-center gap-1 rounded-lg pl-1 ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+                <LookBadge kind="task-list" lookKey={l} name={l} size={28} />
+                <button type="button" onClick={() => pick({ kind: "list", name: l })} aria-current={on || undefined}
+                  className={`flex min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-left text-sm ${on ? "font-semibold" : ""}`}>
+                  <span className="flex-1 truncate">{l}</span>
+                  <span className="text-xs text-gray-500">{open.filter((t) => t.list === l).length}</span>
+                </button>
+              </div>
             );
           })}
           {newList === null ? (
@@ -249,7 +252,7 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
   const day = dayOf(t);
   const st = statusOf(t, today);
   const left = day ? daysBetween(today, day) : null;
-  const lc = listColor(t.list);
+  const lc = useLooks().lookOf("task-list", t.list).color;
   return (
     <>
       <td className="px-3 py-2">

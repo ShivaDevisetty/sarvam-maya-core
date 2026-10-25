@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Hash, NotebookPen, Pin, Search, Trash2 } from "@/components/icons/lucide";
+import { NotebookPen, Pin, Search, Trash2 } from "@/components/icons/lucide";
 import { localYmd } from "@/lib/taskDates";
 import { groupOf, preview } from "@/lib/notesFormat";
 import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
+import { LookBadge } from "@/components/ui/LookBadge";
 
 // Notes: Apple Notes look, Bear brain. Left: All Notes, Pinned, Recently Deleted and #tags with counts. Middle: notes
 // grouped Pinned / Today / Previous 7 Days / Previous 30 Days / by month, with previews. Right: the editor (autosaves).
@@ -95,9 +96,12 @@ export default function NotesPage() {
         {tags.length > 0 && <p className="mb-1 mt-4 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gray-500">Tags</p>}
         <nav aria-label="Tags" className="flex flex-col gap-0.5 max-lg:flex-row max-lg:flex-wrap">
           {tags.map(([t, n]) => (
-            <button key={t} type="button" className={item(view.kind === "tag" && view.tag === t)} onClick={() => pickView({ kind: "tag", tag: t })}>
-              <Hash size={14} className={YELLOW_TEXT} /><span className="flex-1 truncate">{t}</span><span className="text-xs text-gray-500">{n}</span>
-            </button>
+            <div key={t} className="flex items-center gap-1">
+              <LookBadge kind="note-tag" lookKey={t} name={t} size={26} />
+              <button type="button" className={item(view.kind === "tag" && view.tag === t)} onClick={() => pickView({ kind: "tag", tag: t })}>
+                <span className="flex-1 truncate">{t}</span><span className="text-xs text-gray-500">{n}</span>
+              </button>
+            </div>
           ))}
         </nav>
       </aside>

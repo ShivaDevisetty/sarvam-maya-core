@@ -8,7 +8,7 @@ import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Eye, EyeOff, Info, Lo
 import { SmartImage, isImage } from "@/components/files/FilePreview";
 import { findingFor, remediation, REVIEW_STATES, stateOf } from "@/lib/identityFindings";
 import { IDENTITY_FOLDER } from "@/lib/identityTypes";
-import { DocTypeIcon } from "./DocTypeIcon";
+import { LookBadge } from "@/components/ui/LookBadge";
 import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "./types";
 import s from "./identity.module.css";
 
@@ -90,7 +90,7 @@ export function DocumentBlade({ doc, today, startEditing, nameTaken, onSave, onS
         </header>
         <div className="px-5 pt-3">
           <div className="flex items-start gap-3">
-            <DocTypeIcon type={doc.identityType} size={40} active />
+            <LookBadge kind="id-type" lookKey={doc.identityType || "new"} name={doc.identityType || "New document"} size={40} editable={Boolean(doc.identityType)} />
             <div className="min-w-0 flex-1">
               <h2 id="blade-title" className="truncate text-xl font-semibold">{name}</h2>
               <p className={`text-[13px] ${s.muted}`}>{doc.id ? <>{sevBadge} <span className="ml-1">{f.finding}</span></> : "New document"}</p>
