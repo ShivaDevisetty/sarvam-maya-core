@@ -6,7 +6,7 @@ import s from "./sidebarIcon.module.css";
 // Each module reuses one of the motions in sidebarIcon.module.css (lift, bounce, pulse, spin, swing, flip, sway).
 const MOTION: Partial<Record<IconName, string>> = {
   home: "home", calendar: "vault", tasks: "dashboard", clock: "tracker", notes: "repos", fitness: "vault",
-  expenses: "money", bank: "home", family: "family", trips: "home", files: "repos", identity: "dashboard", vault: "vault", settings: "settings",
+  expenses: "money", budget: "money", bank: "home", family: "family", trips: "home", files: "repos", identity: "dashboard", vault: "vault", settings: "settings",
 };
 
 export function SidebarIcon({ name, size = 18, className = "" }: { name: IconName; size?: number; className?: string }) {

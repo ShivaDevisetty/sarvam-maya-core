@@ -1,0 +1,53 @@
+# 0007. Money → Budget is the real Cashew app, unchanged
+
+- Status: accepted
+- Date: 2026-10-25
+
+## Context
+
+The owner wanted [Cashew](https://github.com/jameskokoska/Cashew) (a Flutter budgeting app, GPL-3.0) under Money as
+**Budget**, exactly as Cashew is: its look and fonts, every option (accounts, categories, titles, budgets, goals,
+long-term loans, subscriptions, scheduled transactions, emojis, currencies, all settings), with sample data, and
+not connected to the rest of this app for now. A first attempt that rebuilt Cashew's budgets in this app's own style
+was rejected and set aside (`git stash list`: "Budget module rebuilt from Cashew in this app's style").
+
+## Decision
+
+Serve Cashew's own web build, unchanged, from `app/public/cashew/` and show it full-page at `/budget` in an iframe
+(`app/src/app/(dashboard)/budget/page.tsx`). Cashew commit 9cfbe50 (version 5.4.3+416) is built with **Flutter
+3.19.6** (the version its lock file targets; newer Flutter can't resolve its packages without changing them), using
+Cashew's own release flags plus a base href:
+
+```
+flutter build web --release --web-renderer canvaskit --no-tree-shake-icons --base-href /cashew/
+```
+
+Sample data comes from Cashew itself: its first screen's **Preview Demo** button (`generatePreviewData`).
+`app/public/cashew/SOURCE.md` records the commit and build; `app/public/cashew/LICENSE` is Cashew's GPL-3.0 text.
+
+## Alternatives considered
+
+- Rebuild Cashew's features in this app's style (Next.js + Postgres, sharing Spending's data): tried first; not what
+  the owner wanted.
+- Port Cashew's Dart into the Flutter prototype: still a rewrite of the screens, not Cashew as it is.
+- Host Cashew as its own Vercel site: a second public address outside the app's sign-in; rejected.
+
+## Consequences
+
+- **Separate data, per browser.** Cashew keeps its data in the browser (its web database, sqlite in IndexedDB),
+  not in Neon, and has no link to Spending. A laptop and a phone each have their own copy. Cashew's Export/Import
+  (Settings) moves data between them by hand.
+- **Cashew's cloud features don't work here:** Google sign-in, cloud sync and Google Drive backup point at Cashew's own
+  Firebase project and Google client, which only accept Cashew's own domains. Changing that means changing Cashew.
+- **Size:** about 67 MB of static files (28 MB are Material Symbols icon fonts kept because Cashew lets you pick any
+  icon; 19 MB is the canvaskit renderer). Vercel serves them as static files; each deployment stores them once.
+- **Who can load it:** the page is behind the app's sign-in, but files under `public/` are not, so `/cashew/index.html`
+  opens without signing in. It is only the empty app shell: data lives in each visitor's own browser.
+- **Licence:** this ships GPL-3.0 code to the browser. The repo stays private; if the app is ever made public or shared
+  with others, the combined work has to be offered under the GPL with the source (SOURCE.md points at the exact
+  commit), or Cashew removed. The README's Licence section says so.
+- **Rebuilding:** never edit `public/cashew` by hand. Rebuild with the command above in a Cashew checkout using
+  `D:\dev\flutter-3.19.6` and replace the folder. Adapting Cashew to this app (shared data, styling) is a later,
+  separate decision.
+- **Native apps:** Cashew can also be built as an Android app (needs Android Studio and the Android SDK) or an iPhone
+  app (needs a Mac); not done yet.

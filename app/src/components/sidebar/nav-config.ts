@@ -16,6 +16,7 @@ export const NAV: NavNode[] = [
   { id: "fitness", label: "Fitness", icon: "fitness", route: "/fitness" },
   { id: "h-money", label: "Money", heading: true },
   { id: "expenses", label: "Spending", icon: "expenses", route: "/expenses" },
+  { id: "budget", label: "Budget", icon: "budget", route: "/budget" },
   { id: "banking", label: "Net Worth", icon: "bank", route: "/banking" },
   { id: "h-people", label: "People & Places", heading: true },
   { id: "contacts", label: "Contacts", icon: "family", route: "/contacts" },
