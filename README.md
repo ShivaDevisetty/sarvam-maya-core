@@ -16,8 +16,7 @@
 
 [Quick start](#quick-start) · [Installation](#installation) · [Deploying](#deploying-it-online) · [How to use](#how-to-use) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Privacy](#privacy-and-security) · [FAQ](#faq) · [Docs](docs/README.md) · [Deploy guide](docs/deploy.md) · [Design system](DESIGN.md) · [Decisions](docs/adr/)
 
-![Net Worth: three wallets for credit cards, bank accounts and everything else, with net worth, assets, liabilities, investments and cash below](docs/screenshots/net-worth.png)
-<sub>Net Worth with demo data: every account is entered by hand, and locked numbers stay encrypted until you re-enter your password.</sub>
+> 📷 Will attach proof later.
 
 ---
 
@@ -68,14 +67,15 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.
 - **Fitness.** Weight with a trend chart, body fat, DEXA scans, blood reports, diet periods (kcal a day, from and to) and notes, on one timeline.
 - **Spending.** Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), budgets per category, top merchants, recurring payments, and a receipt scanner that reads the total from a photo in your browser. USD and INR are kept separate, or shown together.
-- **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app, exactly as it is: accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions, scheduled transactions and all of Cashew's settings. **Preview Demo** on its first screen fills it with sample data. For now it keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
+- **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app with a small patch ([apps/web/cashew.patch](apps/web/cashew.patch)): accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions and scheduled transactions. Its pages (Home, Transactions, Budgets, Goals, Subscriptions, Scheduled, Loans, All Spending) are tabs along the top like Spending's, with an **Edit data** menu for accounts, budgets, categories, titles and goals. Cashew's own sidebar, clock, startup logo, login and About are gone; it follows the app's colours, language and display settings, and its remaining settings open from **Settings › Budget**. **Preview Demo** on its first screen fills it with sample data. For now it keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
 - **Net Worth.** Bank accounts, credit cards, loans, investments, cash, money you owe or have lent, and statements. Net worth, assets and liabilities over time. Account, routing and loan numbers are encrypted and only shown after you re-enter your password. Exchange rates come from the European Central Bank (Frankfurter, no key).
 - **Contacts.** Birthdays and anniversaries coming up, people you haven't been in touch with for 90 days, column filters, and vCard (.vcf) import and export.
 - **Travel.** Every place you've been, plan to go or dream of, on a map. Click the map to add a place; countries visited out of 195 and the regions you've covered.
 - **Files.** Photos, Videos, Documents and Zips, with folders, previews (including iPhone HEIC photos and videos that seek), hidden files, a Trash and duplicate finding. Every module's uploads land in **Records** (My IDs, Fitness, Net Worth, Spending), so nothing gets lost.
 - **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
 - **Vault.** A link to your Bitwarden vault. Passwords never enter this app.
-- **Settings.** Cashew's look: an accent colour (Cashew's nine or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, sidebar groups you can rename and rearrange, a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
+- **Settings.** Cashew's look: an accent colour (Cashew's nine, the 30 earlier two-tone palettes that also paint the sidebar, or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, and sidebar groups you can rename and rearrange. **Formatting** applies everywhere, Budget included: primary currency, number format (or follow the currency, so rupees keep lakh grouping), percentage decimals, first day of the week, and date and time format. **Accessibility & motion**: animations, counting numbers, more text contrast and compact page headers. Also a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
+- **Everywhere.** Cashew's style across every page: the Metropolis font, a big centred page header that pins as you scroll, a clock in the sidebar, filter pills and a floating add button. To-Do lists, Notes tags, contact relationships, ID types, file folders, trips, loans, investments and cash each take a picture or an emoji and a colour.
 
 ## Quick start
 
@@ -194,7 +194,7 @@ Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive*
 
 Open your Vercel address on the phone and choose **Add to Home Screen** (Safari: the Share button; Chrome: the ⋮ menu). It then opens full-screen with its own icon, like an app. It still needs an internet connection and a sign-in.
 
-<img src="docs/screenshots/mobile-dark.png" alt="Net Worth on a phone in dark mode" width="300">
+> 📷 Will attach proof later.
 
 ## How to use
 
@@ -229,47 +229,16 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 ## Screenshots
 
-### Spending
+> 📷 Will attach proof later. Screenshots of these screens will be added once the restyle settles:
 
-The month at a glance: spent, income, net saved and savings rate, income against spending, categories, budgets and top merchants.
-
-![Spending overview with stat cards, a six-month income and spending chart, a category donut, budgets and top merchants](docs/screenshots/spending.png)
-
-### Calendar
-
-An Outlook-style week with two mini months, calendar layers and upcoming holidays.
-
-![Calendar week view with holidays in the all-day row and events in the time grid](docs/screenshots/calendar.png)
-
-### To-Do
-
-Reminders-style smart lists on the left, and tables grouped into Overdue, Today and later on the right.
-
-![To-Do with the Today list showing one overdue task and one due today](docs/screenshots/to-do.png)
-
-### Fitness
-
-Weight and body fat with the trend, then one timeline of weigh-ins, DEXA scans, reports and notes.
-
-![Fitness with the weight chart and a timeline of weigh-ins and a DEXA scan](docs/screenshots/fitness.png)
-
-### My IDs
-
-Each document checked like a finding: expired, expiring soon, no expiry date, or valid.
-
-![My IDs with summary tiles and a table of four documents by severity](docs/screenshots/my-ids.png)
-
-### Files
-
-Four shelves and the Records each module keeps.
-
-![Files with the storage bar, four shelves and the Records section](docs/screenshots/files.png)
-
-### Data & Storage
-
-Space used, the Google Drive connection, upload limits, cleanup, export and import, and the audit log.
-
-![Settings, Data and Storage, with the storage overview and the Google Drive card](docs/screenshots/data-and-storage.png)
+- **Spending:** spent, income, net saved and savings rate, income against spending, categories, budgets and top merchants.
+- **Budget:** Cashew's pages as tabs along the top.
+- **Calendar:** an Outlook-style week with two mini months, calendar layers and upcoming holidays.
+- **To-Do:** smart lists on the left, and tables grouped into Overdue, Today and later on the right.
+- **Fitness:** weight and body fat with the trend, then one timeline of weigh-ins, DEXA scans, reports and notes.
+- **My IDs:** each document checked like a finding: expired, expiring soon, no expiry date, or valid.
+- **Files:** four shelves and the Records each module keeps.
+- **Settings:** palettes, Formatting, Accessibility & motion, and Data & Storage.
 
 ## How it works
 
@@ -348,10 +317,7 @@ The next step is one app for a laptop browser, Android and iPhone, built in Flut
 
 For now it's a **design prototype**: sample data, no server, and any email and password sign you in. It has Home, To-Do, Spending (with Cashew's categories and editor), Net Worth (the wallets fan out their cards on hover or tap) and Appearance, in Cashew's style like the web app: an accent colour, Material You, light and dark. Wide screens get Cashew's sidebar; phones get its navigation bar.
 
-<p>
-  <img src="docs/screenshots/flutter-net-worth.png" alt="Flutter prototype: Net Worth on a laptop, with the bank wallet fanned out and its balance showing" width="68%">
-  <img src="docs/screenshots/flutter-phone-home.jpg" alt="Flutter prototype: Home on a phone, with the glass info bar and the bottom bar" width="28%">
-</p>
+> 📷 Will attach proof later.
 
 ```
 cd apps/mobile
@@ -370,7 +336,8 @@ npx tsc --noEmit              # type-check
 npm run build                 # production build (runs prisma generate first)
 npx prisma validate           # schema check
 npm run check:storage         # one of the logic checks; also calendar, quickadd, scan, photoframe,
-                              # buddy, identity, vcard, taskdates, fitness, notes, categories, sidebar, palettes, colors
+                              # buddy, identity, vcard, taskdates, fitness, notes, categories, cashew, looks, display,
+                              # sidebar, palettes, colors
 npm run check:storage-api     # against a running app: sign-in refusals, cron secret, settings, export
 npm run audit:ui              # accessibility and performance, in headless Chrome
 ```
@@ -386,7 +353,8 @@ apps/web/                       the app (Next.js)
   src/app/api/             API routes, one folder per module; cron/daily
   src/lib/                 auth, storage (Google Drive), uploads, encryption, module logic and checks
   src/components/          the interface, by module
-  src/theme/               the colour scheme (Cashew's style, made from one accent)
+  src/theme/               the colour scheme (Cashew's style, made from one accent) and the palettes
+  public/cashew/           Money → Budget: Cashew's web build, made from cashew.patch
   scripts/                 checks and the UI audit
   vercel.json              region and the daily cron
 apps/mobile/  the Flutter design prototype (web, Android, iPhone)
@@ -395,8 +363,8 @@ docs/                      index: docs/README.md
   data-storage.md          files, Drive, trash, export and import
   ai-reference.md          module-by-module notes and runbooks
   adr/                     architecture decisions
-  screenshots/             the images in this README
-.github/workflows/         CI for the web app and the Flutter prototype
+  screenshots/             screenshots (to be refreshed)
+.github/workflows/         DEV and PROD pipelines and their stages (ADR 0009)
 docker-compose.yml         local development: Postgres and the app
 ```
 
@@ -406,4 +374,4 @@ This is a private project. There is no open-source licence, so all rights are re
 
 **If I ever make the repository public,** the plan was the [MIT licence](https://choosealicense.com/licenses/mit/), but Money → Budget is [Cashew](https://github.com/jameskokoska/Cashew), which is GPL-3.0, so the app as a whole would have to be released under the [GPL-3.0](https://choosealicense.com/licenses/gpl-3.0/), or Cashew taken out first ([ADR 0007](docs/adr/0007-cashew-budget.md)). Before that, the seed data needs going through, since it holds personal details.
 
-It's built on open-source work, used under their own licences: [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Prisma](https://github.com/prisma/prisma), [NextAuth](https://github.com/nextauthjs/next-auth), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Framer Motion](https://github.com/motiondivision/motion), [Leaflet](https://github.com/Leaflet/Leaflet), [Tesseract.js](https://github.com/naptha/tesseract.js), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono), [fflate](https://github.com/101arrowz/fflate), [sharp](https://github.com/lovell/sharp), [lucide](https://github.com/lucide-icons/lucide) and [world-countries](https://github.com/mledoze/countries) (ODbL), [Cashew](https://github.com/jameskokoska/Cashew) (GPL-3.0, Money → Budget unchanged, and the style of the whole app), Cashew's category pictures by [Freepik](https://www.flaticon.com/authors/freepik) and its sign-in picture by [pch.vector](https://www.freepik.com/author/pch-vector), Google's [Material icons](https://github.com/marella/material-design-icons) and [Material Color Utilities](https://github.com/material-foundation/material-color-utilities) (Apache-2.0), the [Metropolis](https://github.com/dw5/Metropolis) font (public domain), and for the Flutter prototype [Flutter](https://github.com/flutter/flutter), [flutter_animate](https://github.com/gskinner/flutter_animate) and [fl_chart](https://github.com/imaNNeo/fl_chart). **Settings → Credits** in the app lists every library and reference repo with what it's used for, and [docs/icon-sources.md](docs/icon-sources.md) covers the icon sets.
+It's built on open-source work, used under their own licences: [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Prisma](https://github.com/prisma/prisma), [NextAuth](https://github.com/nextauthjs/next-auth), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Framer Motion](https://github.com/motiondivision/motion), [Leaflet](https://github.com/Leaflet/Leaflet), [Tesseract.js](https://github.com/naptha/tesseract.js), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono), [fflate](https://github.com/101arrowz/fflate), [sharp](https://github.com/lovell/sharp), [lucide](https://github.com/lucide-icons/lucide) and [world-countries](https://github.com/mledoze/countries) (ODbL), [Cashew](https://github.com/jameskokoska/Cashew) (GPL-3.0, Money → Budget with a small patch, and the style of the whole app), Cashew's category pictures by [Freepik](https://www.flaticon.com/authors/freepik) and its sign-in picture by [pch.vector](https://www.freepik.com/author/pch-vector), Google's [Material icons](https://github.com/marella/material-design-icons) and [Material Color Utilities](https://github.com/material-foundation/material-color-utilities) (Apache-2.0), the [Metropolis](https://github.com/dw5/Metropolis) font (public domain), and for the Flutter prototype [Flutter](https://github.com/flutter/flutter), [flutter_animate](https://github.com/gskinner/flutter_animate) and [fl_chart](https://github.com/imaNNeo/fl_chart). **Settings → Credits** in the app lists every library and reference repo with what it's used for, and [docs/icon-sources.md](docs/icon-sources.md) covers the icon sets.
