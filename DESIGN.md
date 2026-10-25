@@ -1,62 +1,118 @@
 # DESIGN.md — Personal Dashboard
 
-Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
+Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/theme/palettes.ts` (the colour scheme), `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 
 ## 1. Visual Theme & Atmosphere
-**macOS Sequoia Glassmorphism (Vibrancy) + Flat Design 2.0 (semi-flat) + Soft Rounded UI**, with a vertical outline-icon rail (orange active state) and **liquid glass** only for floating layers (popovers, toasts, modals), in a **two-tone colour palette** the user picks in Settings > Appearance (30 palettes, each with a light and a dark variant; default Cyprus × Sand). Colour 1 paints the sidebar, colour 2 the main area: a flat page with cards a shade lighter (like macOS System Settings), each with a hairline edge and a soft drop shadow; inputs are flat hairline wells; actions are accent-coloured pills. The sidebar is a vibrancy rail with an orange active item. Pastel tint cards add colour-coded categories. Friendly and airy, not dense or corporate. No purple anywhere in the UI (the Dashboard's mood artwork keeps its own colours).
+**Cashew's style** ([Cashew](https://github.com/jameskokoska/Cashew), ADR 0008): Material 3 colours generated from one accent colour, the Inter font, Material rounded icons, and Cashew's shapes.
+- **Page:** plain white (or black in dark mode). With Material You on, the background is a pastel of the accent.
+- **Cards:** the card colour with a soft all-round shadow.
+- **Buttons:** rounded pills in the accent's light tint (secondaryContainer).
+- **Sidebar:** a plain panel with a 3px edge; the selected item is a rounded pill. Phones get Cashew's bottom navigation bar.
+- **Titles and text:** big bold titles; text is pure black or white.
+
+**Exceptions:** Files and Net Worth's Personal Digital Wallets keep the earlier macOS Sequoia look inside `.legacy-theme`, frozen in its Cyprus × Sand palette. Budget is Cashew itself (ADR 0007).
 
 ## 2. Color Palette & Roles
-Palettes live in `apps/web/src/theme/palettes.ts`; `applyPalette()` sets nine base variables on `<html>` and everything else is derived in `globals.css` with `color-mix()`. Use the Tailwind names, never hex.
+`schemeVars(accent, style, mode)` in `palettes.ts` builds the variables. It uses a Material 3 scheme from `@material/material-color-utilities` (`Scheme.light/dark`, as Flutter 3.19's `ColorScheme.fromSeed`) plus Cashew's own mixes from its `lib/colors.dart`. `applyPalette()` sets them on `<html>`. Use the Tailwind names, never hex.
 
-| Variable (Tailwind) | Role |
+| Variable (Tailwind) | Role (Cashew name) |
 |---|---|
-| `--bg` | Page background of the main area (`body`, with `--main-glow`) |
-| `--text` (`fg`), `--text-muted` (`muted`) | Body text; muted text. `gray-*` is derived from these (gray-500 = 62% text), so it follows every palette and mode |
-| `--accent` (`accent`), `--on-accent` (`on-accent`) | Buttons, active items, toggles, focus; text/icons on accent. Accent-coloured *text* (`text-accent`) uses `--accent-text` |
-| `--accent-2` (`accent2`) | Charts, badges, secondary highlights |
-| `--accent-soft`, `--accent-hover` | Hover/selected tints; darker hover of accent |
-| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--glass` (`glass`) | Cards (same colour as the page); inner nav, chips and input wells (a shade darker); legacy `bg-glass/NN` panels (now flat) |
-| `--border` (`line` / `border`), `--shadow` | Hairlines; the one card shadow |
-| `--sb-bg`, `--sb-text`, `--sb-active-bg`, `--sb-active-text` (+ derived `--sb-muted`, `--sb-dim`, `--sb-divider`, `--sb-hover`, `--sb-input-bg`) | Sidebar only (`sb`, `sb-muted`, `sb-active`, `sb-active-fg`, `sb-line`, `sb-hover`, `sb-input`) |
+| `--bg` | Page background: white/black, or the accent pastel with Material You |
+| `--text` (`fg`), `--text-muted` (`muted`) | Text: black or white; muted text at 70% / 65% (Cashew's "increase text contrast" textLight). `gray-*` is mixed from these |
+| `--accent` (`accent`), `--on-accent` (`on-accent`) | Material primary: toggles, links, focus, selected marks. Accent text (`text-accent`) is the same primary |
+| `--container` (`container`), `--on-container` (`on-container`) | secondaryContainer: the sidebar pill, selected chips, the Theme select |
+| `--btn-bg`, `--btn-fg` | Cashew's Button. `bg-accent` buttons and links get it automatically |
+| `--secondary` (`secondary`), `--accent-2` (`accent2`) | Material secondary (unselected sidebar icons), tertiary (charts, badges) |
+| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--surface-3` (`surface-strong`) | Cards (lightDarkAccentHeavyLight); inputs, chips and inner panels (lightDarkAccent); progress tracks and disabled controls (lightDarkAccentHeavy) |
+| `--border` (`line` / `border`) | dividerColor: hairlines, nearly invisible on white |
+| `--sb-*` (`sb`, `sb-muted`, `sb-dim`, `sb-active`, `sb-active-fg`, `sb-line`, `sb-hover`, `sb-input`) | Sidebar only; derived from the above, plus `--sb-border` for its edge |
+| `--nav-bg`, `--nav-indicator` | Phone navigation bar and its selected pill |
+| `--income`, `--expense` (`income`, `expense`) | Cashew's incomeAmount / expenseAmount |
 | `--danger`, `--success`, `--warning` | Status colours; never themed |
-| `--tint-yellow/mint/pink/lilac/peach` | Category card backgrounds, mixed toward the palette surface |
+| `--tint-yellow/mint/pink/lilac/peach` | Category card backgrounds, mixed toward the card colour |
 
-Runtime: the palette, Light/Dark/System theme and optional accent colour are saved per account (`User.palette`, `User.theme`, `User.accentColor`). The accent colour (Settings > Appearance > Accent colour: a preset, a custom colour, or the palette default) replaces only `--accent` in the main area, in both modes; `--on-accent` is then picked automatically (white or near-black, whichever reads better), so never assume the palette accent. An inline script paints them before first paint (server value when signed in, localStorage otherwise), and System follows the OS switch live. `<html>` carries `data-palette`, `data-mode` and `data-theme` (same value as data-mode); Tailwind `dark:` variants key off `[data-mode="dark"]`.
+**Settings > Appearance** (Cashew's settings):
+- **Accent colour:** Cashew's default #1B447A, its nine picker colours (green, cyan, blue, indigo, deep purple, purple, red, orange, yellow), or a custom colour. Grey accents use Cashew's fixed blue-grey scheme.
+- **Material You.**
+- **Full black dark mode:** with Material You on.
+- **Theme:** Light, Dark or System.
 
-Rules: every palette passes WCAG AA (`npm run check:palettes`), and CI fails on any purple/indigo literal (`npm run check:colors`). Category colours (expense categories, workout types, file kinds) are fixed, distinct, non-purple hues, not palette colours.
+They are saved per account: `User.accentColor` (null = default), `User.palette` (colour style: `standard`, `material-you`, `material-you-black`) and `User.theme`. An inline script paints them before first paint. `<html>` carries `data-palette` (the style), `data-mode` and `data-theme`. Tailwind `dark:` variants key off `[data-mode="dark"]`.
+
+**Rules:**
+- Every accent, style and mode passes WCAG AA (`npm run check:palettes`).
+- CI fails on a purple/indigo literal outside `src/theme/` (`npm run check:colors`). Cashew's purple accents and category colours live in `src/theme/`.
+- Category colours (expense categories, workout types, file kinds) are fixed, distinct hues, not scheme colours.
 
 ## 3. Typography
-Font stack: `"Avenir Next", "Segoe UI", sans-serif` (no web font is loaded, so it renders as Avenir Next on Apple devices and Segoe UI on Windows). Headings are bold; helper and footer text is small (about 11-12px) in muted gray. Hierarchy comes from size and weight, not extra families. Small/muted text must use `gray-400`/`gray-500` (already contrast-checked), never lighter grays.
+**Inter** (Cashew's fallback font, OFL), self-hosted through `next/font` in `app/layout.tsx` as `--font-inter`. Cashew's own font, Avenir LT Std, is a paid Linotype font and isn't used.
+- **Titles:** large and bold (page titles 32px).
+- **Body text:** 15–16px.
+- **Helper text:** 13–14px in `muted`.
+
+Hierarchy comes from size and weight. `.legacy-theme` keeps the earlier Avenir Next / Segoe UI stack.
 
 ## 4. Component Styling
-- **Cards:** `bg-surface` (flat page colour with a faint top-left sheen, raised by `--neu-md` via `--shadow`, which includes a 1px top highlight and a hairline edge), radius `rounded-card` (24px). Tinted cards and icon chips add `.sheen`. Primary `bg-accent` buttons get a top-lit gradient and an accent-tinted shadow. Inputs, selects and textareas get `--neu-inset` automatically; buttons on `bg-accent`/`bg-surface` get a soft raise and press in on `:active`.
-- **Radii in practice:** `rounded-card` (24px) for cards (dominant); `rounded-full` for pills, badges and round buttons; `rounded-2xl` / `rounded-xl` for inner panels, inputs and controls; `rounded-3xl` and `rounded-[32px]` for the sidebar and its flyouts. `rounded-chip` (16px) is defined but barely used.
-- **Tint cards:** one of the five `tint-*` backgrounds; keep one hue per category consistently.
-- **Sidebar:** `.sb-glass` (flat `--sb-bg`, extruded from the page with `--neu-lg`). Only `--sb-*` tokens; the selected item is a soft raised `.sb-pill` with `sb-active-fg` text, and the filter box is pressed in. Focus outline is `--sb-text`.
-- **Liquid glass (floating layers only):** `.liquid-glass` (translucent palette surface, 20px saturated blur, specular top edge) for the dashboard overlays, command palette and modal dialogs; `.liquid-glass-sb` (sidebar-tinted) for sidebar flyouts and the phone menu button. It falls back to a solid surface where `backdrop-filter` is unsupported. Never on in-page cards, never stacked.
-- **Buttons/links:** accent-filled primary; muted `surface-muted` secondary. All interactive elements transition 160ms.
-- **Focus:** `3px` ring of `--focus-ring` (accent at 55%), 2px offset. Never remove it.
-- **Motion** (web `lib/motion.ts` at 3/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006): motion shows meaning (grouping, order, cause, change), never decoration. One focal animation at a time; the rest holds still. Change a thing in place rather than swapping it out (the wallet cards fan out of the same pocket). Nothing moves while text is being read. Ease out and settle, no bounce. With reduced motion on, the same things appear in the same order without moving.
+- **Cards:** `bg-surface rounded-card` (20px), with Cashew's soft all-round shadow from `--shadow`. There are no borders and no sheen.
+- **Radii in practice:**
+  - `rounded-card` (20px) for cards;
+  - `rounded-full` for pills, sidebar items, chips and round buttons;
+  - `rounded-[15px]` for text fields (Cashew's TextInput);
+  - `rounded-[20px]` for big buttons.
+- **Buttons:**
+  - `bg-accent` buttons and links render as Cashew's Button (secondaryContainer pill, `--btn-bg`/`--btn-fg`) and shrink to 95% when pressed.
+  - Secondary actions use `bg-surface-muted`.
+  - All interactive elements transition in 160–200 ms.
+- **Inputs:** filled `bg-surface-muted`, no border, rounded; focus shows the accent ring.
+- **Switches:** Material 3 (`MacToggle`): an accent track with an on-accent thumb when on; outlined when off.
+- **Sidebar:** `.sb-glass` panel.
+  - Rows are 24px icons in `secondary` with 16px labels.
+  - The selected item is a rounded `bg-sb-active` pill that glides (tween, no spring).
+  - Folded, it is 70px of icons with Material tooltips (`bg-fg`, page-coloured text).
+- **Phone navigation bar:**
+  - Four destinations: Home, Spending, Budget, More.
+  - The selected one has a 64×32 `--nav-indicator` pill behind its icon and a bold 13px label.
+  - More opens the full list as a drawer.
+- **Floating layers** (dialogs, popovers, command palette, toasts): `.liquid-glass`, which is now solid like Cashew's popups (page background, deep soft shadow). Never stack them.
+- **Icons:**
+  - `<AppIcon name="..." />`. The default style is Material Icons Round (`components/icons/materialIcons.ts`, generated from Google's SVGs), Cashew's icon set.
+  - Lucide ("Line"), 3D and Rive are optional styles in Settings.
+- **Focus:** a 3px ring of `--focus-ring` (accent at 55%) with a 2px offset. Never remove it.
+- **Motion** (web `lib/motion.ts` at 3/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006):
+  - Motion shows meaning (grouping, order, cause, change), never decoration.
+  - One focal animation at a time; the rest holds still.
+  - Change a thing in place rather than swapping it out (the wallet cards fan out of the same pocket).
+  - Nothing moves while text is being read.
+  - Ease out and settle, with no bounce.
+  - With reduced motion on, the same things appear in the same order without moving.
 
 ## 5. Layout Principles
 Generous padding, large radii, card-based grid. Group related content in a single card; separate groups with consistent gaps rather than dividers.
 
 ## 6. Depth & Elevation
-macOS Sequoia flat elevation: every step is a hairline ring (`--neu-edge`; a palette may set its own card edge tint via `edge` in palettes.ts, used in light mode) plus a short soft drop shadow. The tokens keep their old `--neu-*` names: `--neu-sm` (chips, pills, small buttons; `shadow-sm`), `--neu-md` (cards; `--shadow`, `shadow-md`/`lg`), `--neu-lg` (sidebar, hover lift; `shadow-xl`), `--neu-inset` (inputs, tracks; `shadow-inner`) and `--neu-pressed` (pressed buttons; `shadow-pressed`). Dark mode uses deeper drop shadows and a faint white hairline. Floating layers use `.liquid-glass` instead. Do not add other shadow tiers.
+Cashew uses two shadows, both coloured `--shadow-color` (grey at 12%; transparent with Material You in dark mode):
+- **`boxShadowGeneral`** for cards: `--shadow`, `0 0 20px 8px`. Tailwind `shadow-md`, `shadow-lg` and `shadow-xl` map to it.
+- **`boxShadowSharp`** for small controls and the phone bar: `--neu-sm`, `0 0 2px 2px`, Tailwind `shadow-sm`.
+
+`shadow-inner` and `shadow-pressed` are none. Floating layers add a deeper drop shadow. Don't add other shadow tiers. `.legacy-theme` keeps the earlier hairline-plus-drop-shadow tiers.
 
 ## 7. Do's and Don'ts
-- Do use CSS variables and Tailwind token classes (`bg-accent`, `bg-tint-mint`, `text-gray-500`).
-- Do support both themes for every new component; test dark mode.
-- Do keep text at WCAG AA contrast (4.5:1) on tint cards.
-- Don't introduce new brand colors, gradients, or font families.
-- Don't use hard borders, glass blur or gradients on in-page chrome (glass is for floating layers only); depth comes only from the soft `--neu-*` shadows (Tailwind `shadow-sm/md/lg/xl/inner`).
-- Don't raise things that aren't interactive or grouped content; keep the page calm.
+- Do use CSS variables and Tailwind token classes (`bg-accent`, `bg-container`, `text-muted`, `text-income`).
+- Do support both themes and Material You for every new component; test dark mode.
+- Do keep text at WCAG AA contrast (4.5:1).
+- Don't introduce new brand colours, gradients or font families.
+- Don't use borders, glass blur or gradients on in-page chrome; depth comes only from Cashew's shadows.
+- Don't put new UI inside `.legacy-theme` unless it belongs to Files or the wallets.
 
 ## 8. Responsive Behavior
-Tailwind breakpoints; the main breakpoint is `md`. At `md` and up the sidebar is sticky on the left: one flat list of modules under small section headings; folded to icons, hovering one shows its name. Below `md` it is hidden and replaced by a 44px floating round button (bottom-right, `sb-glass`) that opens a drawer. Cards stack single-column on small screens and keep the 24px radius; touch targets are at least 44px.
+Tailwind breakpoints; the main breakpoint is `md`.
+- **At `md` and up:** the sidebar is sticky on the left, full height, with modules under small section headings.
+- **Below `md`:** Cashew's bottom navigation bar replaces it. `<main>` is padded by 80px plus the safe area, and toasts sit above the bar.
+
+Cards stack single-column on small screens. Touch targets are at least 44px.
 
 ## 9. Module Design Craft (via VoltAgent/awesome-design-md)
-The repository integrates curated brand DESIGN.md files in `docs/design-systems/` to govern component aesthetics and micro-interactions across modules:
+The repository integrates curated brand DESIGN.md files in `docs/design-systems/` to govern component aesthetics and micro-interactions across modules (being moved to Cashew's patterns, ADR 0008 phase 2):
 - **Main Dashboard (`/dashboard`)**: Linear + Raycast HUD — Command search, quick-action pills, high-density glass cards with hairline borders.
 - **Expenses & Spending (`/expenses`)**: Stripe Financial Suite — Mesh gradient cards, slide-over interactive digital receipt drawers, animated spend meters.
 - **Banking & Accounts (`/banking`)**: Revolut & Stripe — Triple leather wallets, 3D flip card, quick-action chips (Transfer, Statements, Freeze), spending limit controls.
@@ -67,4 +123,4 @@ The repository integrates curated brand DESIGN.md files in `docs/design-systems/
 - **Files & Storage (`/files`)**: Apple Finder — Tactile 3D physical widgets (Folder, Photos, Videos, ZIP), floating view toolbars, animated storage meters.
 
 ## 10. Agent Prompt Guide
-"Build this as a soft raised card (`bg-surface rounded-card`, flat on the page), use `accent` for the primary action and a `tint-*` background for category emphasis. Follow DESIGN.md and the module's corresponding docs/design-systems/ guide; verify light and dark."
+"Build this as a Cashew card (`bg-surface rounded-card`), use a `bg-accent` button for the primary action (it renders as Cashew's pill) and a `tint-*` background for category emphasis. Follow DESIGN.md and the module's corresponding docs/design-systems/ guide; verify light, dark and Material You."

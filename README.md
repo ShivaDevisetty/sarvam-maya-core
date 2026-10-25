@@ -75,7 +75,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **Files.** Photos, Videos, Documents and Zips, with folders, previews (including iPhone HEIC photos and videos that seek), hidden files, a Trash and duplicate finding. Every module's uploads land in **Records** (My IDs, Fitness, Net Worth, Spending), so nothing gets lost.
 - **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
 - **Vault.** A link to your Bitwarden vault. Passwords never enter this app.
-- **Settings.** 30 two-tone colour palettes, each with light and dark mode, three icon styles, your own accent colour, a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
+- **Settings.** Cashew's look: an accent colour (Cashew's nine or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
 
 ## Quick start
 
@@ -388,7 +388,7 @@ apps/web/                       the app (Next.js)
   src/app/api/             API routes, one folder per module; cron/daily
   src/lib/                 auth, storage (Google Drive), uploads, encryption, module logic and checks
   src/components/          the interface, by module
-  src/theme/               the 30 colour palettes
+  src/theme/               the colour scheme (Cashew's style, made from one accent)
   scripts/                 checks and the UI audit
   vercel.json              region and the daily cron
 apps/mobile/  the Flutter design prototype (web, Android, iPhone)

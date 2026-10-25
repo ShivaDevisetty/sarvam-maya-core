@@ -42,10 +42,10 @@ export async function PATCH(request: NextRequest) {
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  // Theme and palette paint the whole app, so an unknown value is rejected rather than stored.
-  if ("palette" in body && !PALETTE_IDS.includes(body.palette)) return NextResponse.json({ error: `palette must be one of: ${PALETTE_IDS.join(", ")}` }, { status: 400 });
+  // Theme and colour style paint the whole app, so an unknown value is rejected rather than stored.
+  if ("palette" in body && !(PALETTE_IDS as readonly unknown[]).includes(body.palette)) return NextResponse.json({ error: `palette must be one of: ${PALETTE_IDS.join(", ")}` }, { status: 400 });
   if ("theme" in body && !(THEME_PREFS as unknown[]).includes(body.theme)) return NextResponse.json({ error: `theme must be one of: ${THEME_PREFS.join(", ")}` }, { status: 400 });
-  if ("accentColor" in body && body.accentColor !== null && !isHexColor(body.accentColor)) return NextResponse.json({ error: "accentColor must be #rrggbb, or null for the palette's own accent" }, { status: 400 });
+  if ("accentColor" in body && body.accentColor !== null && !isHexColor(body.accentColor)) return NextResponse.json({ error: "accentColor must be #rrggbb, or null for the default accent" }, { status: 400 });
   // Profile and sidebar-badge photos: one of this account's own Files › Photos (/api/files/<id>?inline=1), a built-in
   // avatar, or empty.
   for (const key of ["profilePhotoUrl", "brandPhotoUrl"] as const) {

@@ -56,26 +56,26 @@ Every upload made inside a module is a real Files entry stored on the **Document
 
 ## 2a. Theme, Colour & Visual Style (applies to every module)
 
-**Visual style: macOS Sequoia Glassmorphism (Vibrancy) + Flat Design 2.0 (semi-flat) + Soft Rounded UI, with a vertical outline-icon rail (orange active state), and Liquid Glass only for floating layers (popovers, toasts, modals).**
-* Cards (`bg-surface`) sit a shade lighter than the page, like macOS System Settings (`--surface` = page mixed with 55% white; 6% white in dark mode), with a hairline edge and a short soft drop shadow. No neumorphic double shadows. Large radii (`rounded-card` = 24px). The token names stayed `--neu-sm / --neu-md / --neu-lg` (raised), `--neu-inset` (inputs: hairline well) and `--neu-pressed`, but they hold the flat Sequoia shadows now. Tailwind `shadow-sm/md/lg/xl/inner/pressed` map to these, so use the classes, not arbitrary shadows.
-* Inputs, selects and textareas get a hairline automatically. `bg-accent` buttons get a top-lit gradient and an accent-tinted drop shadow. `bg-surface` cards carry a faint sheen (`.sheen` for tinted cards).
-* **Liquid glass** (`.liquid-glass`, sidebar-tinted `.liquid-glass-sb`) is ONLY for layers that float over other content: modal dialogs (To-Do task editor, Fitness forms, Trips, Files preview/upload, Photo picker, Banking, Backups, the My IDs and Contacts windows), popovers (To-Do plan date, Quick Control Center), toasts (`rounded-full liquid-glass`), map overlays, command palette, dashboard overlays on the artwork, sidebar flyouts. Never on in-page cards, never stacked. The Vault is drawn as a macOS window too (`vault.module.css`).
+**Visual style: Cashew (github.com/jameskokoska/Cashew), ADR 0008.** Material 3 colours from one accent, the Inter font, Material rounded icons, Cashew's sidebar and phone navigation bar. Files and Net Worth's Personal Digital Wallets keep the earlier macOS Sequoia look inside `.legacy-theme` (Cyprus × Sand, frozen).
+* Cards (`bg-surface`) are Cashew's containers: the card colour (`--surface`, white on white in the standard light style) with Cashew's soft all-round shadow (`--shadow`, `0 0 20px 8px`; none with Material You in dark mode). `rounded-card` = 20px (24px inside `.legacy-theme`). Inputs and chips use `bg-surface-muted` (Cashew's lightDarkAccent). Tailwind `shadow-sm` = Cashew's sharp shadow, `shadow-md/lg/xl` = the card shadow, `shadow-inner` = none.
+* `bg-accent` buttons and links render as Cashew's button (secondaryContainer pill, `--btn-bg`/`--btn-fg`; a pastel of the accent with Material You) through one rule in globals.css; they shrink to 95% when pressed. Other `bg-accent` fills (badges, toggles) keep the Material primary.
+* Floating layers (`.liquid-glass`, the class name kept) are solid like Cashew's popups: the page background with a deep shadow; `.liquid-glass-sb` is a secondaryContainer chip. Real liquid glass only inside `.legacy-theme`.
 * Sidebar footer: name and photo come from the database each request (`User.name`, `User.profilePhotoUrl`; layout passes them), not the sign-in token, so Settings changes show at once. Settings › Account has two pickers (`components/settings/PhotoPicker.tsx`): **Logo** (`User.profilePhotoUrl`, sidebar footer next to the name) and **Profile photo** (`User.brandPhotoUrl`, the top badge next to "Personal Dashboard"; empty = the letter P). After choosing, an Adjust step (drag, zoom slider/wheel, arrows and +/-, Reset) saves the framing in the URL fragment (`#z=1.60&x=-0.20&y=0.35`, `lib/photoFrame.ts`, check: `npm run check:photoframe`); `components/ui/FramedPhoto.tsx` renders it everywhere. The original file is never cropped. Each picks any picture from Files › Photos (and its folders) and saves `/api/files/<id>?inline=1`; the settings API only accepts the account's own photos or `/avatars/*.webp|png|jpg`. The sidebar falls back to the initial if the photo is gone. Built-in crest: `apps/web/public/avatars/shiva-crest.webp` (public files are served only if present at build time).
-* The navigation rail (`components/Sidebar.tsx`, `.sb-glass`) is Sequoia vibrancy (`backdrop-filter: blur(28px) saturate(180%)` over `--sb-bg`) with vertical outline icons and an **orange active state** (`#ff9500`, `.sb-pill` with a soft orange glow). Collapsing turns it into an icon-only rail with liquid-glass tooltips. Orange is only for the rail, not for in-page controls. Otherwise only `--sb-*` tokens inside it.
+* The sidebar (`components/Sidebar.tsx`, `.sb-glass`) is Cashew's navigation sidebar: the page background with a 3px edge (`--sb-border`), 24px icons in `secondary`, 16px labels, and the selected item as a rounded secondaryContainer pill that glides (tween, no spring). Folded, it is 70px of icons with Material tooltips. On phones it is replaced by Cashew's navigation bar (`--nav-bg`, 64×32 `--nav-indicator` pill; Home, Spending, Budget, More); More opens the full list as a drawer. The layout pads `<main>` by 80px plus the safe area on phones, and toasts (`.fixed[role=status]`) sit above the bar.
 
-**Colour palettes (Settings > Appearance).** 30 two-tone palettes, each with light and dark variants, in `apps/web/src/theme/palettes.ts`. Colour 1 paints the sidebar, colour 2 the main area. Theme is Light / Dark / System.
-* `applyPalette()` (`src/theme/applyPalette.ts`) sets nine CSS variables on `<html>` (`--bg --text --accent --on-accent --accent-2 --sb-bg --sb-text --sb-active-bg --sb-active-text`) plus `data-palette`, `data-mode` and `data-theme`. Everything else is derived in `globals.css` with `color-mix()`.
-* An inline boot script (`paletteBootScript`) paints the palette before first paint (no flash); signed-in values from the database win over the localStorage cache. `PaletteSync` follows the OS when the theme is System.
-* **Accent colour** (optional, per account) overrides only `--accent` in the main area; `--on-accent` is picked automatically for contrast. Stored in `User.accentColor` (null = the palette's accent).
-* Stored per account: `User.palette`, `User.theme`, `User.accentColor` (Administrator and Admin_Backup choose separately). `PATCH /api/settings` validates them.
-* A palette may set its own card edge tint (`edge`), used in light mode.
+**Colour scheme (Settings > Appearance).** Cashew's settings: Accent colour (Cashew's default #1B447A, its 9 picker colours, or a custom one), Material You, Full black dark mode (with Material You), Theme (Light / Dark / System).
+* `schemeVars(accent, style, mode)` in `apps/web/src/theme/palettes.ts` builds the variables: a Material 3 scheme from `@material/material-color-utilities` (`Scheme.light/dark`, as Flutter 3.19's `fromSeed`) plus Cashew's own mixes from `lib/colors.dart` (lightenPastel/darkenPastel). Grey accents use Cashew's fixed blue-grey scheme.
+* `applyPalette()` (`src/theme/applyPalette.ts`) sets them on `<html>` (`--bg --text --text-muted --accent --on-accent --accent-2 --secondary --container --on-container --surface --surface-2 --surface-3 --border --btn-bg --btn-fg --sb-border --nav-bg --nav-indicator --shadow-color`) plus `data-palette` (the colour style), `data-mode` and `data-theme`, and caches both modes in localStorage (`ui.scheme`). The rest is derived in `globals.css`.
+* An inline boot script (`paletteBootScript`) paints before first paint; signed-in values from the database win over the cache. `PaletteSync` follows the OS when the theme is System.
+* Stored per account: `User.accentColor` (null = Cashew's default), `User.palette` (colour style: `standard`, `material-you`, `material-you-black`; old palette ids read as `standard`), `User.theme`. `PATCH /api/settings` validates them.
+* Text is pure black or white like Cashew; muted text is Cashew's "increase text contrast" shade (black 70% / white 65%) so it passes AA. Amounts: `text-income` / `text-expense` (Cashew's incomeAmount / expenseAmount).
 
 **Colour rules (enforced in CI).**
-* UI chrome uses palette tokens only: Tailwind `accent`, `on-accent`, `accent2`, `accent-soft`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `sb-*`, `danger/success/warning`. `gray-*` is derived from the palette text colour, so it works in every palette and mode.
-* Put `text-on-accent` (not `text-white`) on `bg-accent`. `dark:` variants key off `[data-mode="dark"]`.
-* No purple/indigo colour literals in the app: `npm run check:colors` fails otherwise (palette data in `src/theme/` is exempt). Category colours (expense categories, workout types, file kinds) are fixed, distinct, non-purple hues.
-* Every palette variant and accent preset must pass WCAG AA: `npm run check:palettes`.
-* Cards with a fixed dark background (Expenses summary, To Do cycle bar, the Home video) use white/fixed light text (`text-white/60`, `text-[#F4ECDD]/80`), never `gray-*`, `muted` or `accent2`: those follow the palette and go dark-on-dark in light palettes. `accent2` is dark in several palettes, so don't use it as text on dark surfaces. `bg-tint-lilac` / `tint="lilac"` is a faint wash of `--accent`.
+* UI chrome uses scheme tokens only: Tailwind `accent`, `on-accent`, `accent2`, `secondary`, `container`, `on-container`, `surface`, `surface-muted`, `surface-strong`, `fg`, `muted`, `line`, `sb-*`, `income`, `expense`, `danger/success/warning`. `gray-*` is mixed from the text and background colours, so it works with every accent and mode.
+* Put `text-on-accent` (not `text-white`) on `bg-accent`, or `text-on-container` on `bg-container`. `dark:` variants key off `[data-mode="dark"]`.
+* No purple/indigo colour literals outside `src/theme/`: `npm run check:colors` fails otherwise. Cashew's accent and category colours, which include purple, live in `src/theme/`.
+* Every accent, colour style and mode must pass WCAG AA: `npm run check:palettes`.
+* Cards with a fixed dark background (Expenses summary, To Do cycle bar, the Home video) use white/fixed light text (`text-white/60`, `text-[#F4ECDD]/80`), never `gray-*`, `muted` or `accent2`, which follow the scheme.
 
 **Motion and interaction (checked with the UI UX Pro Max skill, `.claude/skills/ui-ux-pro-max`).**
 * framer-motion 13. Presets in `lib/motion.ts`; `ease` values need `as const` (v13 types reject a plain string). `components/MotionProvider.tsx` wraps the dashboard layout in `<MotionConfig reducedMotion="user">`, so don't add per-page MotionConfig. `globals.css` also stops CSS animations/transitions under `prefers-reduced-motion: reduce`.
@@ -136,7 +136,7 @@ sarvam-maya-core/
         │   └── api/          <- Next.js REST API route handlers
         ├── components/       <- React UI components organized by module (buddy/, charts/, ui/, ...)
         ├── lib/              <- Shared utilities, Prisma client, auth, motion, section configs
-        └── theme/            <- Colour palettes, applyPalette + boot script, Appearance controls, contrast check
+        └── theme/            <- Cashew colour scheme, applyPalette + boot script, Appearance controls, contrast check
 ```
 
 ---
@@ -180,7 +180,7 @@ npx tsc --noEmit
 npm run build
 
 # 3. Colour checks (CI runs both)
-npm run check:palettes   # every palette variant and accent preset passes WCAG AA
+npm run check:palettes   # every accent, colour style and mode passes WCAG AA
 npm run check:colors     # no purple/indigo literals in the app
 npm run check:calendar   # holiday feed parser + overlap layout
 npm run check:quickadd   # plain-English dates

@@ -110,11 +110,11 @@ Defaults for new or changed UI (from taste-skill and impeccable); the user chang
 - `MOTION_INTENSITY: 3/10`: subtle hover and enter/exit transitions from `lib/motion.ts`; no scroll-driven or magnetic effects; no bounce or elastic easing. The Flutter client uses 6/10 (ADR 0006). Both follow the motion rules in `DESIGN.md` §4, including reduced motion.
 - `VISUAL_DENSITY: 6/10`: dashboard density, useful information without crowding.
 
-Style: macOS Sequoia vibrancy + Flat Design 2.0 + soft rounded UI. **Read `DESIGN.md` §1, §2, §4 and §6 before UI work.** It covers tokens, cards, shadows (`--neu-*`, Tailwind `shadow-*`) and liquid glass. Rules that always apply:
-- Colours come from palette tokens only (`accent`, `on-accent`, `surface`, `fg`, `muted`, `line`, `sb-*`), so all 30 palettes and dark mode work. `text-on-accent` on `bg-accent`. No purple/indigo literals (CI: `check:colors`, `check:palettes`). No gray text on coloured backgrounds; no pure black or gray.
-- Liquid glass (`.liquid-glass`, `.liquid-glass-sb`) only on floating layers (overlays, command palette, modals, popovers, toasts, flyouts), never stacked, never on in-page chrome. Don't nest cards or wrap everything in cards.
-- The sidebar's orange (`#ff9500`) active pill is the only orange and the only spring (nearly critically damped). Palettes change in `theme/palettes.ts`, never in the sidebar.
-- Icons render through `<AppIcon name="..." />`; new concepts go in `ICON_NAMES` and `DEFAULT_ICONS` (`iconRegistry.ts`). Sources: `docs/icon-sources.md`.
+Style: Cashew (ADR 0008): Material 3 colours from one accent, Inter, Material rounded icons, Cashew's cards, pills and sidebar. **Read `DESIGN.md` §1, §2, §4 and §6 before UI work.** It covers tokens, cards, shadows (`--neu-*`, Tailwind `shadow-*`) and floating layers. Rules that always apply:
+- Colours come from scheme tokens only (`accent`, `on-accent`, `container`, `on-container`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `income`, `expense`, `sb-*`), so every accent, Material You and dark mode work. `text-on-accent` on `bg-accent`; `bg-accent` buttons render as Cashew's pill automatically. No purple/indigo literals outside `src/theme/` (CI: `check:colors`, `check:palettes`). No gray text on coloured backgrounds.
+- `.liquid-glass` (now solid, like Cashew's popups) only on floating layers (overlays, command palette, modals, popovers, toasts, flyouts), never stacked, never on in-page chrome. Don't nest cards or wrap everything in cards.
+- Files and Net Worth's Personal Digital Wallets stay in `.legacy-theme` (the earlier Sequoia look, Cyprus × Sand); don't restyle them, and don't use `.legacy-theme` elsewhere. Colours change in `theme/palettes.ts`, never in components.
+- Icons render through `<AppIcon name="..." />`; new concepts go in `ICON_NAMES`, `DEFAULT_ICONS` (`iconRegistry.ts`) and `materialIcons.ts` (Material Icons Round, the default). Sources: `docs/icon-sources.md`.
 - SSR output stays deterministic: no locale- or time-dependent rendering in client components before mount unless the locale and time zone are fixed.
 - Don't restyle other surfaces unless asked, and don't add a font, animation library or UI dependency for looks. The global font is the user's call.
 

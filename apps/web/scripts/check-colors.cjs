@@ -1,10 +1,11 @@
-// CI guard for the colour palettes (Settings > Appearance): fails if a purple/indigo/violet colour literal
-// (hex, rgb/rgba, or a Tailwind purple/violet/indigo/fuchsia class) appears in the app. UI colours come from the
-// palette tokens in globals.css; categories use fixed non-purple hues. Run: npm run check:colors [-- -v]
+// CI guard for the colour scheme (Settings > Appearance): fails if a purple/indigo/violet colour literal
+// (hex, rgb/rgba, or a Tailwind purple/violet/indigo/fuchsia class) appears in the app outside src/theme/. UI colours
+// come from the scheme tokens in globals.css; Cashew's accent and category colours (purple included) live in theme/.
+// Run: npm run check:colors [-- -v]
 const fs = require("fs"), path = require("path");
 const root = process.argv[2] && !process.argv[2].startsWith("-") ? process.argv[2] : "src";
 const verbose = process.argv.includes("-v");
-// Palettes live in theme/. Paths are normalised to "/".
+// The colour scheme lives in theme/. Paths are normalised to "/".
 const skip = /(^|\/)theme\//;
 function walk(d, o = []) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p, o); else if (/\.(tsx?|css)$/.test(f) && !skip.test(path.relative(root, p).split(path.sep).join("/"))) o.push(p); } return o; }
 function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2; let h = 0, s = 0; if (M !== m) { const d = M - m; s = l > .5 ? d / (2 - M - m) : d / (M + m); h = M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }

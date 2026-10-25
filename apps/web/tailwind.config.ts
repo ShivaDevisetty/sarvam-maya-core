@@ -1,10 +1,10 @@
 import type { Config } from "tailwindcss";
 
-// Palette colours are CSS variables (set by src/theme/applyPalette.ts). Wrapping them in color-mix keeps
+// Colour scheme variables (set by src/theme/applyPalette.ts; Cashew's style). Wrapping them in color-mix keeps
 // Tailwind's opacity modifiers working, e.g. bg-accent/10.
 const token = (value: string) => `color-mix(in srgb, ${value} calc(<alpha-value> * 100%), transparent)`;
 const v = (name: string) => token(`var(${name})`);
-// Neutral text shades mixed from the palette's text and background, so gray-* follows every palette and mode.
+// Neutral text shades mixed from the scheme's text and background, so gray-* follows every accent and mode.
 const shade = (pct: number) => token(`color-mix(in oklab, var(--text) ${pct}%, var(--bg))`);
 
 const config: Config = {
@@ -20,6 +20,12 @@ const config: Config = {
         "accent-text": v("--accent-text"),
         surface: v("--surface"),
         "surface-muted": v("--surface-2"),
+        "surface-strong": v("--surface-3"),
+        secondary: v("--secondary"),
+        container: v("--container"),
+        "on-container": v("--on-container"),
+        income: v("--income"),
+        expense: v("--expense"),
         glass: v("--glass"),
         fg: v("--text"),
         muted: v("--text-muted"),
@@ -44,11 +50,11 @@ const config: Config = {
         "sb-hover": v("--sb-hover"),
         "sb-input": v("--sb-input-bg"),
       },
-      // Accent-coloured text uses --accent-text (accent pulled toward the text colour in light mode), so a bright
-      // accent such as Turmeric stays readable as text on a light background. Fills and borders keep the pure accent.
+      // Accent-coloured text uses --accent-text (the Material primary; inside .legacy-theme, the accent pulled toward
+      // the text colour). Fills and borders keep the pure accent.
       textColor: { accent: v("--accent-text") },
-      // Flat + neumorphic soft UI: every shadow utility is a soft double shadow mixed from the palette background
-      // (see --neu-* in globals.css), so existing shadow-sm/md/lg classes across the app follow the style.
+      // Every shadow utility maps to one of Cashew's two shadows (see --neu-* in globals.css), so existing
+      // shadow-sm/md/lg classes across the app follow the style.
       boxShadow: {
         sm: "var(--neu-sm)",
         DEFAULT: "var(--neu-sm)",
@@ -60,7 +66,7 @@ const config: Config = {
         pressed: "var(--neu-pressed)",
       },
       borderRadius: {
-        card: "24px",
+        card: "var(--radius-card)", // 20px, Cashew's containers; 24px inside .legacy-theme
         chip: "16px",
       },
     },

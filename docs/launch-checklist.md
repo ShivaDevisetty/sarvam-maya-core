@@ -20,7 +20,7 @@ Do these together: they all assume the screens and flows have stopped changing.
 - [ ] **UI audit account:** set `AUDIT_EMAIL` and `AUDIT_PASSWORD` in `apps/web/.env` (a local dev account), so `npm run audit:ui` runs instead of skipping.
 - [ ] **Remove unused GitHub apps** that can read this private repo (lovable.dev, SonarQube, Azure Pipelines): GitHub → Settings → Applications → Configure.
 - [ ] **Delete the ECC backup** at `C:\Users\tejad\ecc-backup-2026-10-24` once you're sure you don't want ECC back (keep it until the end-to-end item above is done).
-- [ ] **Small UI fixes:** the browser tab still says "Personal Dashboard"; the active sidebar item is hard to read on the Terracotta palette.
+- [ ] **Small UI fixes:** the browser tab still says "Personal Dashboard".
 - [ ] **Cashew as a phone app:** install Android Studio (Android SDK), then build Cashew's Android app with `D:\dev\flutter-3.19.6` (`flutter build apk --release` in Cashew's `budget/`); an iPhone build needs a Mac.
 - [ ] **Flutter app:** put the prototype online at its own `…vercel.app` address, install Android Studio for Android builds, then connect it to real data (ADR 0006).
 - [ ] **Claude Code tools:** run `/mcp` → Reconnect for the Dart server, and `/mcp` → Neon → authenticate for the Neon server.

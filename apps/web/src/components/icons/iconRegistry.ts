@@ -31,7 +31,7 @@ export const ICON_NAMES = [
 
 export type IconName = (typeof ICON_NAMES)[number];
 
-// Default style: every name must have a line icon. This is also the fallback for every other style.
+// Line style (Lucide): every name must have one. The default style is Cashew's Material icons (materialIcons.ts).
 export const DEFAULT_ICONS: Record<IconName, LucideIcon> = {
   home: House, dashboard: LayoutDashboard, search: Search, settings: Settings, user: User, profile: CircleUser, analytics: BarChart3,
   chart: LineChart, security: ShieldCheck, lock: Lock, privacy: Fingerprint, notification: Bell, alert: BellRing, success: CheckCircle2,
@@ -51,7 +51,7 @@ export const DEFAULT_ICONS: Record<IconName, LucideIcon> = {
   vault: Lock, family: Users, trips: Plane, tracker: Radar, expenses: Wallet, "used-repos": GitFork, weight: Scale, target: Target, scan: ScanLine, cards: WalletCards,
 };
 
-// 3D style: file slugs under public/icons/3d/<slug>.webp (CC0, realvjy/3dicons). Names not listed fall back to DEFAULT_ICONS.
+// 3D style: file slugs under public/icons/3d/<slug>.webp (CC0, realvjy/3dicons). Names not listed fall back to the Cashew icons.
 export const THREE_D_ICONS: Partial<Record<IconName, string>> = {
   settings: "setting", appearance: "color-palette", theme: "moon", wallet: "wallet", expenses: "wallet", money: "money", cash: "money-bag",
   budget: "money-bag", loan: "money-bag", dollar: "dollar", rupee: "rupee", "credit-card": "card", "debit-card": "card", chart: "chart",

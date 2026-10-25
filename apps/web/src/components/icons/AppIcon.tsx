@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import { DEFAULT_ICONS, RIVE_ICONS, THREE_D_ICONS, type IconName } from "./iconRegistry";
+import { MATERIAL_ICONS } from "./materialIcons";
 import { useIconTheme } from "./IconProvider";
 
 const RiveIcon = dynamic(() => import("./RiveIcon"), { ssr: false });
@@ -15,8 +16,8 @@ type AppIconProps = {
   "aria-label"?: string;
 };
 
-// The one place an icon style is chosen. Order: the selected style's version of `name`, else the default
-// line icon. A style asset that fails to load also drops back to the default icon, so nothing ever renders broken.
+// The one place an icon style is chosen. Order: the selected style's version of `name`, else Cashew's Material rounded
+// icon (the default). A style asset that fails to load also drops back to it, so nothing ever renders broken.
 export function AppIcon({ name, size = 18, className = "", "aria-label": label }: AppIconProps) {
   const { theme } = useIconTheme();
   const [failed, setFailed] = useState<string | null>(null);
@@ -37,6 +38,10 @@ export function AppIcon({ name, size = 18, className = "", "aria-label": label }
     return <span className={`inline-flex shrink-0 ${className}`} {...a11y}><RiveIcon artboard={rive.artboard} stateMachine={rive.stateMachine} size={size} onFail={onFail} /></span>;
   }
 
-  const Icon = DEFAULT_ICONS[name] ?? DEFAULT_ICONS.more;
-  return <Icon size={size} className={`shrink-0 ${className}`} {...a11y} />;
+  if (theme === "lucide") {
+    const Icon = DEFAULT_ICONS[name] ?? DEFAULT_ICONS.more;
+    return <Icon size={size} className={`shrink-0 ${className}`} {...a11y} />;
+  }
+  // Static markup from materialIcons.ts (generated from Google's SVGs), never user input.
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={`shrink-0 ${className}`} {...a11y} dangerouslySetInnerHTML={{ __html: MATERIAL_ICONS[name] ?? MATERIAL_ICONS.more }} />;
 }

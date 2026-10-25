@@ -24,12 +24,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <IconProvider initialTheme={iconTheme}>
       <MotionProvider>
-        {/* Paint this account's saved palette before the sidebar renders (another laptop's cache may differ). */}
+        {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
         <PaletteSync palette={palette} theme={theme} accent={accentColor} />
         <div className="flex">
           <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} />
-          <main className="flex-1 overflow-y-auto">{children}</main>
+          {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
+          <main className="min-w-0 flex-1 overflow-y-auto pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
           <CommandPalette />
         </div>
       </MotionProvider>

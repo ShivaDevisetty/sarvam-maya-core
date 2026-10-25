@@ -1,11 +1,13 @@
-// Applies a palette to <html>: the nine base CSS variables (everything else is derived in globals.css with
-// color-mix), plus data-palette, data-mode and data-theme (older dark-mode CSS keys off data-theme).
-// An optional accent colour (Settings > Appearance > Accent colour) replaces the palette's main-area accent.
-import { DEFAULT_PALETTE, PALETTES, findPalette, isHexColor, onAccentFor, type Mode, type ThemePref } from "./palettes";
+// Applies the colour scheme to <html>: Cashew's colours for the accent, colour style and light/dark (palettes.ts), plus
+// data-palette (the colour style), data-mode and data-theme (older dark-mode CSS keys off data-theme).
+import { DEFAULT_PALETTE, isHexColor, schemeVars, toPalette, type Mode, type ThemePref } from "./palettes";
 
 export const STORAGE_PALETTE = "ui.palette";
 export const STORAGE_THEME = "ui.themePref";
-export const STORAGE_ACCENT = "ui.accent"; // "#rrggbb|#onaccent", or absent for the palette's own accent
+export const STORAGE_ACCENT = "ui.accent"; // "#rrggbb", or absent for Cashew's default accent
+const STORAGE_SCHEME = "ui.scheme"; // both modes' variables, for the no-flash script on pages without a session
+
+type Tables = Record<Mode, Record<string, string>>;
 
 export const resolveMode = (pref: ThemePref): Mode =>
   pref === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : pref;
@@ -14,47 +16,43 @@ function storedAccent() {
   try { const hex = localStorage.getItem(STORAGE_ACCENT)?.split("|")[0]; return isHexColor(hex) ? hex : null; } catch { return null; }
 }
 
-// accent: a "#rrggbb" override, null for the palette's own accent, or undefined to keep whatever is saved.
+const tablesFor = (accent: string | null, palette: string): Tables => ({ light: schemeVars(accent, palette, "light"), dark: schemeVars(accent, palette, "dark") });
+
+// accent: a "#rrggbb" colour, null for Cashew's default, or undefined to keep whatever is saved.
 export function applyPalette(paletteId: string, pref: ThemePref, accent?: string | null) {
-  const p = findPalette(paletteId);
+  const palette = toPalette(paletteId);
   const mode = resolveMode(pref);
-  const { main, sidebar } = p[mode];
   const custom = accent === undefined ? storedAccent() : isHexColor(accent) ? accent : null;
+  const tables = tablesFor(custom, palette);
   const root = document.documentElement;
-  root.dataset.palette = p.id;
+  root.dataset.palette = palette;
   root.dataset.mode = mode;
   root.dataset.theme = mode;
-  const vars: [string, string][] = [
-    ["--bg", main.bg], ["--text", main.text], ["--accent", custom ?? main.accent], ["--on-accent", custom ? onAccentFor(custom) : main.onAccent], ["--accent-2", main.accent2],
-    ["--sb-bg", sidebar.bg], ["--sb-text", sidebar.text], ["--sb-active-bg", sidebar.activeBg], ["--sb-active-text", sidebar.activeText],
-  ];
-  for (const [key, value] of vars) root.style.setProperty(key, value);
-  // A palette's own card edge tint (light mode); otherwise the default hairline from globals.css.
-  if (mode === "light" && p.edge) root.style.setProperty("--neu-edge", p.edge); else root.style.removeProperty("--neu-edge");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", sidebar.bg);
+  for (const [key, value] of Object.entries(tables[mode])) root.style.setProperty(key, value);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", tables[mode]["--bg"]);
   try {
-    localStorage.setItem(STORAGE_PALETTE, p.id);
+    localStorage.setItem(STORAGE_PALETTE, palette);
     localStorage.setItem(STORAGE_THEME, pref);
-    if (custom) localStorage.setItem(STORAGE_ACCENT, `${custom}|${onAccentFor(custom)}`); else localStorage.removeItem(STORAGE_ACCENT);
+    if (custom) localStorage.setItem(STORAGE_ACCENT, custom); else localStorage.removeItem(STORAGE_ACCENT);
+    localStorage.setItem(STORAGE_SCHEME, JSON.stringify(tables));
   } catch { /* private mode: fine */ }
 }
 
-// Inline <script> body that paints the palette before React mounts (no default-colour flash on refresh).
-// With server values (signed in) those win; otherwise the last choice cached in localStorage is used.
+// Inline <script> body that paints the scheme before React mounts (no default-colour flash on refresh).
+// With server values (signed in) those win; otherwise the last scheme cached in localStorage, else Cashew's default.
 export function paletteBootScript(server?: { palette: string; theme: string; accent: string | null }) {
-  const table = Object.fromEntries(PALETTES.map((p) => [p.id, { light: p.light, dark: p.dark, edge: p.edge }]));
-  const S = server ? { ...server, accent: isHexColor(server.accent) ? `${server.accent}|${onAccentFor(server.accent)}` : null } : null;
+  const S = server ? { p: toPalette(server.palette), t: server.theme, a: isHexColor(server.accent) ? server.accent : null } : null;
+  const T = S ? tablesFor(S.a, S.p) : null;
+  const key = JSON.stringify;
   return `(function(){try{
-var T=${JSON.stringify(table)},D=${JSON.stringify(DEFAULT_PALETTE)},S=${JSON.stringify(S)},ls={};
-try{ls={p:localStorage.getItem(${JSON.stringify(STORAGE_PALETTE)}),t:localStorage.getItem(${JSON.stringify(STORAGE_THEME)}),a:localStorage.getItem(${JSON.stringify(STORAGE_ACCENT)})}}catch(e){}
-var id=(S&&S.palette)||ls.p||D;if(!T[id])id=D;var pref=(S&&S.theme)||ls.t||"system";var ac=S?S.accent:ls.a;ac=ac&&/^#[0-9a-fA-F]{6}\\|#[0-9a-fA-F]{6}$/.test(ac)?ac.split("|"):null;
-var mode=pref==="dark"||(pref==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
-var z=T[id][mode],r=document.documentElement,st=r.style;
-r.dataset.palette=id;r.dataset.mode=mode;r.dataset.theme=mode;
-st.setProperty("--bg",z.main.bg);st.setProperty("--text",z.main.text);st.setProperty("--accent",ac?ac[0]:z.main.accent);st.setProperty("--on-accent",ac?ac[1]:z.main.onAccent);st.setProperty("--accent-2",z.main.accent2);
-st.setProperty("--sb-bg",z.sidebar.bg);st.setProperty("--sb-text",z.sidebar.text);st.setProperty("--sb-active-bg",z.sidebar.activeBg);st.setProperty("--sb-active-text",z.sidebar.activeText);
-if(mode==="light"&&T[id].edge)st.setProperty("--neu-edge",T[id].edge);else st.removeProperty("--neu-edge");
-var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",z.sidebar.bg);
-if(S){try{localStorage.setItem(${JSON.stringify(STORAGE_PALETTE)},id);localStorage.setItem(${JSON.stringify(STORAGE_THEME)},pref);if(S.accent)localStorage.setItem(${JSON.stringify(STORAGE_ACCENT)},S.accent);else localStorage.removeItem(${JSON.stringify(STORAGE_ACCENT)})}catch(e){}}
+var S=${key(S)},T=${key(T)},D=${key(tablesFor(null, DEFAULT_PALETTE))},p=S&&S.p,t=S&&S.t,ls={};
+try{ls={p:localStorage.getItem(${key(STORAGE_PALETTE)}),t:localStorage.getItem(${key(STORAGE_THEME)}),s:localStorage.getItem(${key(STORAGE_SCHEME)})}}catch(e){}
+if(!T){try{T=JSON.parse(ls.s)}catch(e){}p=ls.p;t=ls.t}
+if(!T||!T.light||!T.dark)T=D;t=t||"system";
+var m=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+var v=T[m],r=document.documentElement;r.dataset.palette=p||${key(DEFAULT_PALETTE)};r.dataset.mode=m;r.dataset.theme=m;
+for(var k in v)r.style.setProperty(k,v[k]);
+var e=document.querySelector('meta[name="theme-color"]');if(e)e.setAttribute("content",v["--bg"]);
+if(S){try{localStorage.setItem(${key(STORAGE_PALETTE)},p);localStorage.setItem(${key(STORAGE_THEME)},t);if(S.a)localStorage.setItem(${key(STORAGE_ACCENT)},S.a);else localStorage.removeItem(${key(STORAGE_ACCENT)});localStorage.setItem(${key(STORAGE_SCHEME)},JSON.stringify(T))}catch(e){}}
 }catch(e){}})();`;
 }

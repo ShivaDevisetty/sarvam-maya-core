@@ -83,14 +83,15 @@ export function MacToggle({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={() => onChange && onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-        checked ? "bg-[#34c759]" : "bg-gray-300 dark:bg-gray-700"
-      } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+      className={`relative inline-flex h-8 w-[52px] shrink-0 cursor-pointer items-center rounded-full border-2 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+        checked ? "border-accent bg-accent" : "border-gray-500 bg-surface-muted"
+      } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >
+      {/* Material 3 switch (Cashew): small outlined thumb when off, large on-accent thumb when on. */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-          checked ? "translate-x-5" : "translate-x-0"
+        className={`pointer-events-none inline-block transform rounded-full transition-all duration-200 ease-in-out ${
+          checked ? "h-6 w-6 translate-x-[22px] bg-on-accent" : "h-4 w-4 translate-x-[6px] bg-gray-500"
         }`}
       />
     </button>

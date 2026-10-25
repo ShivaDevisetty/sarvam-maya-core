@@ -99,7 +99,8 @@ export default function FilesPage() {
   const totalBytes = files.reduce((sum, f) => sum + f.sizeBytes, 0);
 
   return (
-    <div className="min-h-screen p-5 sm:p-8">
+    // Files keeps the earlier macOS Sequoia look in its Cyprus × Sand palette (globals.css .legacy-theme).
+    <div className="legacy-theme min-h-screen bg-[var(--bg)] p-5 sm:p-8">
       <div className="mx-auto max-w-7xl">
         {openRecord ? (
           <CategoryView kind="DOCUMENT" record={openRecord} folder={openRecord.folder} files={records.filter((f) => f.folder === openRecord.folder)} busy={busy} onUpload={() => undefined} onDelete={remove} onDuplicate={duplicate} onHide={hide} />
