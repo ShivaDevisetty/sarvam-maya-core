@@ -22,6 +22,7 @@ import {
 } from "@/components/icons/lucide";
 import { signOut } from "next-auth/react";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useIconTheme } from "@/components/icons/IconProvider";
 import { ICON_THEME_IDS, ICON_THEMES, toIconTheme } from "@/components/icons/iconThemes";
 import type { IconName } from "@/components/icons/iconRegistry";
@@ -186,12 +187,12 @@ export default function SettingsPage() {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="relative min-h-screen p-5 sm:p-8"
+      className="relative min-h-screen"
     >
-      <div className="relative mx-auto max-w-6xl">
-        {/* Cashew's settings page: a big title, then the sections as rounded rows */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">Settings</h1>
+      {/* Cashew's settings page: the page header, then the sections as rounded rows */}
+      <PageHeader
+        title="Settings"
+        actions={
           <button
             type="button"
             id="control-center-toggle"
@@ -203,7 +204,9 @@ export default function SettingsPage() {
             <Sliders size={18} />
             <span className="hidden sm:inline">Control Center</span>
           </button>
-        </div>
+        }
+      />
+      <div className="relative mx-auto max-w-6xl p-5 sm:p-8">
 
         <QuickControlCenter
           isOpen={showControlCenter}

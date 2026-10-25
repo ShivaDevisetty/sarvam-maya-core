@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Droplet, FileText, FolderOpen, NotebookPen, Paperclip, Salad, Scale, ScanLine, TriangleAlert } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { daysBetween, localYmd, addDays } from "@/lib/taskDates";
 import { currentPhase, FITNESS_FOLDER, phaseProgress, suspectWeighIns, weightOn, type Phase, type WeighIn } from "@/lib/fitnessLog";
 import { HEALTH_DOC_TYPES } from "@/lib/fitnessSections";
@@ -171,13 +172,9 @@ export default function FitnessPage() {
   const latestFat = [...weighIns].filter((w) => w.fatPct != null && !suspect.has(w.id)).sort((a, b) => b.day.localeCompare(a.day))[0]?.fatPct ?? null;
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="text-3xl font-bold">Fitness</h1>
-          <p className="text-sm text-gray-500">Weight, DEXA scans, blood reports, diets and notes. Everything logged by hand.</p>
-        </div>
-      </div>
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col">
+      <PageHeader title="Fitness" subtitle="Weight, DEXA scans, blood reports, diets and notes. Everything logged by hand." />
+      <div className="flex flex-col gap-6 p-5 sm:p-8">
 
       {loading || !today ? <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading…</p> : (
         <section className="overflow-hidden rounded-card bg-surface shadow-[var(--shadow)]">
@@ -239,6 +236,7 @@ export default function FitnessPage() {
           onDelete={dialog.note ? () => remove(`/api/fitness/notes?id=${dialog.note!.id}`, "this note") : undefined} onClose={() => setDialog(null)} />
       )}
       {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-4 py-2.5 text-sm">{toast}</div>}
+      </div>
     </motion.div>
   );
 }

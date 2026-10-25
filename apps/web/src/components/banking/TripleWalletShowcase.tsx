@@ -127,8 +127,7 @@ export function TripleWalletShowcase({
 
   return (
     <div
-      // The wallets keep the earlier macOS Sequoia look in its Cyprus × Sand palette (globals.css .legacy-theme).
-      className={`legacy-theme rounded-card bg-surface p-6 shadow-[var(--shadow)] transition ${className}`}
+      className={`rounded-card bg-surface p-6 shadow-[var(--shadow)] transition ${className}`}
     >
       {/* Header bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-surface-muted pb-4">

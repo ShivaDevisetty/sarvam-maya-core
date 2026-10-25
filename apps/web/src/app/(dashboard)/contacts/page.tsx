@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { Download, Loader2, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from "@/components/icons/lucide";
 import { contactDate, daysSince, nextOccurrence, RELATIONSHIPS, when } from "@/lib/contactSections";
 import { Avatar, ContactBlade, relLabel, STALE_DAYS, type Contact, type ContactFields } from "@/components/contacts/ContactBlade";
 import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
 import s from "@/components/identity/identity.module.css";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 // Contacts in the My IDs (Azure) frame: tiles that filter, a table, and a blade per contact. iPhone and
 // Android address books come in and go out as .vcf files (api/contacts/vcf).
@@ -127,14 +127,9 @@ export default function ContactsPage() {
   const allChecked = shown.length > 0 && shown.every((r) => selected.has(r.c.id!));
 
   return (
-    <div className={`${s.root} px-5 pb-10 pt-4 sm:px-8`}>
-      <div className={s.crumb}><Link href="/dashboard" className="hit">Home</Link> › Contacts</div>
-      <div className="mt-2 flex items-center gap-3">
-        <div>
-          <h1 className="text-3xl font-bold">Contacts</h1>
-          <p className={`text-[13px] ${s.muted}`}>Address book · birthdays, anniversaries and who you haven&apos;t spoken to in a while</p>
-        </div>
-      </div>
+    <div className={`${s.root} pb-10`}>
+      <PageHeader title="Contacts" subtitle="Address book · birthdays, anniversaries and who you haven't spoken to in a while" />
+      <div className="px-5 sm:px-8">
 
       <div className={`${s.cmd} mt-3`}>
         <button type="button" className={s.cmdBtn} onClick={() => setOpen({ id: null, editing: true })}><Plus size={16} />Add contact</button>
@@ -250,6 +245,7 @@ export default function ContactsPage() {
       )}
 
       {toast && <div role="status" className={`${s.toast} liquid-glass`} style={{ color: toast.ok ? "var(--az-tx)" : "var(--sev-high)" }}>{toast.text}</div>}
+      </div>
     </div>
   );
 }

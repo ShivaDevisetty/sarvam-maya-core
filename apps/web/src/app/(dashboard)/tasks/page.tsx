@@ -7,6 +7,7 @@ import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { dayLabel, daysBetween, localYmd, WHEN_GROUPS, whenGroup, type WhenGroup } from "@/lib/taskDates";
 import { PlanDate } from "@/components/tasks/PlanDate";
 import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskEditor";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { CATEGORY_COLORS, onAccentFor } from "@/theme/palettes";
 
 // To-Do, Apple Reminders × Notion: smart lists (Today, Scheduled, Important, All, Completed) and your own lists on the
@@ -126,9 +127,10 @@ export default function TasksPage() {
   const pick = (next: Sel) => { setSel(next); setNewList(null); };
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="w-full border-b border-surface-muted bg-surface-muted/40 p-4 lg:min-h-screen lg:w-72 lg:shrink-0 lg:border-b-0 lg:border-r">
-        <h1 className="mb-4 px-1 text-3xl font-bold">To-Do</h1>
+    <div className="flex min-h-screen flex-col">
+      <PageHeader title="To-Do" />
+      <div className="flex flex-1 flex-col lg:flex-row">
+      <aside className="w-full border-b border-surface-muted bg-surface-muted/40 p-4 lg:w-72 lg:shrink-0 lg:border-b-0 lg:border-r">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-2">
           {SMART.map((s) => {
             const on = sel.kind === "smart" && sel.key === s.key;
@@ -219,6 +221,7 @@ export default function TasksPage() {
             );
           })}
       </main>
+      </div>
 
       {editing && <TaskEditor key={editing.id} task={editing} lists={lists} onSave={(f) => saveEdit(editing, f)} onDelete={() => remove(editing)} onClose={() => setEditing(null)} />}
       {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-4 py-2.5 text-sm">{toast}</div>}

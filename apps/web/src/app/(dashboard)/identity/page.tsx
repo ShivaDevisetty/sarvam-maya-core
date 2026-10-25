@@ -13,6 +13,7 @@ import { DocumentBlade } from "@/components/identity/DocumentBlade";
 import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
 import { fmtDate, masked, SEV_VAR, type Doc, type DocFields, type Proof } from "@/components/identity/types";
 import s from "@/components/identity/identity.module.css";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 // My IDs: an Azure-portal style list of documents, each checked like a scan finding (High = expired,
 // Medium = expiring within 90 days, Low = no expiry date, Info = never expires, Passed = valid). Opening one shows its
@@ -142,14 +143,9 @@ export default function IdentityPage() {
   const presentTypes = new Set(docs.map((d) => d.identityType.trim().toLowerCase()));
 
   return (
-    <div className={`${s.root} px-5 pb-10 pt-4 sm:px-8`}>
-      <div className={s.crumb}><Link href="/dashboard" className="hit">Home</Link> › My IDs</div>
-      <div className="mt-2 flex items-center gap-3">
-        <div>
-          <h1 className="text-3xl font-bold">My IDs</h1>
-          <p className={`text-[13px] ${s.muted}`} suppressHydrationWarning>Document check{checkedAt ? ` · checked ${checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}</p>
-        </div>
-      </div>
+    <div className={`${s.root} pb-10`}>
+      <PageHeader title="My IDs" subtitle={<span suppressHydrationWarning>Document check{checkedAt ? ` · checked ${checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}</span>} />
+      <div className="px-5 sm:px-8">
 
       <div className={`${s.cmd} mt-3`}>
         <button type="button" className={s.cmdBtn} onClick={() => { setDraft(blankDoc()); setOpen({ key: "new", editing: true }); }}><Plus size={16} />Add document</button>
@@ -274,6 +270,7 @@ export default function IdentityPage() {
           const res = await fetch(`/api/files/${file.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hidden: !file.hidden }) });
           if (res.ok && viewerDoc) setDocs((cur) => cur.map((d) => (d.key === viewerDoc.key ? { ...d, proofs: d.proofs.map((p) => (p.id === file.id ? { ...p, hidden: !p.hidden } : p)) } : d)));
         }} />
+      </div>
     </div>
   );
 }

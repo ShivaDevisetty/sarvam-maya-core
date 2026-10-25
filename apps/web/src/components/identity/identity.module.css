@@ -22,8 +22,6 @@
 .muted { color: var(--az-tx2); }
 .mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
 
-.crumb { font-size: 13px; color: var(--az-tx2); }
-.crumb a { color: var(--az-link); }
 .cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; border-bottom: 1px solid var(--az-ln); padding: 4px 0; }
 .cmdBtn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--az-tx); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .root .cmdBtn { color: var(--az-tx); text-decoration: none; padding: 0 10px; } /* links styled as buttons: beat ".root a" */

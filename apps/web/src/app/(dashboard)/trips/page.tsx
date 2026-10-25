@@ -8,6 +8,7 @@ import { listContainer, listItem, pageEnter } from "@/lib/motion";
 import { CATEGORIES, cleanLink, MAX_LINKS, STATUS, STATUSES, type TripDto, type TripStatus } from "@/lib/trips";
 import { DestinationCard } from "@/components/trips/DestinationCard";
 import { CountUp } from "@/components/ui/CountUp";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 // Leaflet touches window, so it only loads in the browser.
 const TripMap = dynamic(() => import("@/components/trips/TripMap"), { ssr: false, loading: () => <div className="h-[min(440px,55vh)] min-h-72 w-full animate-pulse rounded-card bg-surface" /> });
@@ -121,16 +122,13 @@ export default function TripsPage() {
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => (current ? { ...current, [key]: value } : current));
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-3xl font-bold">Travel</h1>
-            <p className="text-sm text-gray-500">Your bucket list: places to see in this lifetime. Click the map to drop a pin, or add one by name.</p>
-          </div>
-        </div>
-        {!readOnly && <button onClick={() => openAdd()} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"><Plus size={16} /> Add a place</button>}
-      </div>
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col">
+      <PageHeader
+        title="Travel"
+        subtitle="Your bucket list: places to see in this lifetime. Click the map to drop a pin, or add one by name."
+        actions={!readOnly && <button onClick={() => openAdd()} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"><Plus size={16} /> Add a place</button>}
+      />
+      <div className="flex flex-col gap-6 p-5 sm:p-8">
 
       {/* Lifetime progress */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -262,6 +260,7 @@ export default function TripsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </motion.div>
   );
 }

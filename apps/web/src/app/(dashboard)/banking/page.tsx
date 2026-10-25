@@ -6,6 +6,7 @@ import { pageEnter } from "@/lib/motion";
 import { ACCOUNT_SECTIONS, SECTIONS, type Option, type SectionKey } from "@/lib/bankingSections";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { FilterPills } from "@/components/ui/FilterPills";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
 import { CashflowView } from "@/components/banking/CashflowView";
 import { DocumentsPanel } from "@/components/banking/DocumentsPanel";
@@ -52,22 +53,19 @@ export default function BankingPage() {
 
   return (
     <>
-      <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-6 p-5 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-3xl font-bold">Net Worth</h1>
-              <p className="max-w-xl text-sm text-gray-500">Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password.</p>
-            </div>
-          </div>
-          {(tab === "overview" || tab === "cashflow") && (
+      <motion.div {...pageEnter} className="flex min-h-screen flex-col">
+        <PageHeader
+          title="Net Worth"
+          subtitle="Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password."
+          actions={(tab === "overview" || tab === "cashflow") && (
             <div className="flex rounded-xl border border-surface-muted bg-surface p-1" role="group" aria-label="Currency">
               {CURRENCIES.map((c) => (
                 <button key={c.value} onClick={() => setCurrency(c.value)} aria-pressed={currency === c.value} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c.value ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c.label}</button>
               ))}
             </div>
           )}
-        </div>
+        />
+        <div className="flex flex-col gap-6 p-5 sm:p-8">
 
         <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
 
@@ -82,6 +80,7 @@ export default function BankingPage() {
         ) : (
           <SectionView key={tab} cfg={SECTIONS[tab]} accountOptions={accountOptions} />
         )}
+        </div>
       </motion.div>
     </>
   );

@@ -7,6 +7,7 @@ import { EventForm } from "@/components/calendar/EventForm";
 import { MiniMonth } from "@/components/calendar/MiniMonth";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { TimeGrid } from "@/components/calendar/TimeGrid";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { COUNTRY_NAME, HOLIDAY_COLORS, addDays, dateKey, startOfDay, type CalendarEvent, type Holiday, type HolidayCountry } from "@/lib/calendar";
 
 type View = "day" | "workweek" | "week" | "month";
@@ -102,7 +103,9 @@ export default function CalendarPage() {
   const grid = { days, events: shownEvents, holidays: shownHolidays, onEvent: setOpenEvent, onHoliday: setOpenHoliday, onCreate: create, onDay: openDay };
 
   return (
-    <div className="flex h-[100dvh] min-h-[640px] flex-col gap-4 p-4 sm:p-6">
+    <div className="flex h-[100dvh] min-h-[640px] flex-col">
+      <PageHeader title="Calendar" />
+      <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6">
       {/* Toolbar */}
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" onClick={() => goTo(new Date())} className="rounded-xl bg-surface px-4 py-2 text-sm font-semibold shadow-sm transition hover:text-accent">Today</button>
@@ -110,7 +113,7 @@ export default function CalendarPage() {
           <button type="button" onClick={() => goTo(step(view, anchor, -1))} aria-label="Previous" className="px-2.5 py-2 transition hover:bg-surface-muted"><ChevronLeft size={17} /></button>
           <button type="button" onClick={() => goTo(step(view, anchor, 1))} aria-label="Next" className="border-l border-surface-muted px-2.5 py-2 transition hover:bg-surface-muted"><ChevronRight size={17} /></button>
         </div>
-        <h1 className="min-w-0 text-lg font-bold tracking-tight sm:text-2xl">{title}</h1>
+        <h2 className="min-w-0 text-lg font-bold tracking-tight sm:text-2xl">{title}</h2>
         <div className="flex-1" />
         <div role="tablist" aria-label="Calendar view" className="flex rounded-xl bg-surface p-1 shadow-inner">
           {VIEWS.map((v) => (
@@ -162,6 +165,7 @@ export default function CalendarPage() {
         <main className="min-h-0 overflow-hidden rounded-card bg-surface shadow-md">
           {view === "month" ? <MonthGrid month={anchor} {...grid} /> : <TimeGrid key={view} {...grid} />}
         </main>
+      </div>
       </div>
 
       {openEvent && !form && (

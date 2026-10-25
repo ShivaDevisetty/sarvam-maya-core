@@ -44,8 +44,9 @@ Rebuild the theme on Cashew's own rules (`lib/colors.dart`), in four phases with
 
 ## Consequences
 
-- **Exceptions:** `.legacy-theme` (globals.css) keeps the old tokens and shapes, frozen in the Cyprus × Sand palette.
-  Files and the wallet showcase are wrapped in it. Anything new inside them follows the old rules.
+- **No exceptions (2026-10-25):** Files and the wallet showcase first kept the old look in `.legacy-theme`; at the
+  owner's request they now follow Cashew's style like every module, and `.legacy-theme` is gone. Every page also
+  got Cashew's page header (`PageHeader`) and the sidebar Cashew's clock (`SidebarClock`).
 - **Purple:** Cashew's accent picker includes indigo, deep purple and purple, so the no-purple rule now applies only
   to colour literals outside `src/theme/`. `check:colors` is unchanged.
 - **Muted text:** it uses Cashew's "increase text contrast" shade (black 70% / white 65%), because Cashew's normal

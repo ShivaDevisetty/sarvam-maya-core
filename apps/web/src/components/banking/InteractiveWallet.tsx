@@ -106,10 +106,10 @@ export function InteractiveWallet({
     >
       {title && (
         <div className="mb-2 flex items-center justify-between w-[280px] px-1">
-          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-gray-400">
+          <span className="text-sm font-semibold text-muted">
             {title}
           </span>
-          <span className="text-[11px] font-mono text-gray-500">
+          <span className="text-xs text-muted">
             {rows.length} {rows.length === 1 ? "card" : "cards"}
           </span>
         </div>

@@ -14,6 +14,7 @@ import { SidebarIcon } from "./icons/SidebarIcon";
 import { AppIcon } from "./icons/AppIcon";
 import type { IconName } from "./icons/iconRegistry";
 import { Buddy } from "@/components/buddy/Buddy";
+import { SidebarClock } from "@/components/sidebar/SidebarClock";
 
 interface SidebarProps {
   role: "ADMIN";
@@ -184,20 +185,16 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
 
     return (
       <div className={clsx("sb-glass flex h-full flex-col overflow-hidden text-sb", isDrawer && "rounded-r-[16px] border-r-0")}>
-        {/* Brand */}
-        <div className={clsx("flex items-center transition-[gap,padding]", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "gap-3 px-5 pb-2 pt-5")}>
-          {brandUrl && !brandFailed ? (
-            <FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className={clsx("shrink-0 rounded-full transition-[width,height]", isCollapsed ? "h-10 w-10" : "h-11 w-11")} />
+        {/* Cashew's clock and date at the top; the brand picture when collapsed */}
+        <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4")}>
+          {isCollapsed ? (
+            brandUrl && !brandFailed ? (
+              <FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className="h-10 w-10 shrink-0 rounded-full" />
+            ) : (
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-container text-sm font-bold text-on-container">P</div>
+            )
           ) : (
-            <div className={clsx("grid shrink-0 place-items-center rounded-full bg-container font-bold text-on-container transition-[width,height]", isCollapsed ? "h-10 w-10 text-sm" : "h-11 w-11 text-base")}>
-              P
-            </div>
-          )}
-          {!isCollapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-bold text-sb">Personal Dashboard</p>
-              <p className="truncate text-sm text-sb-muted">Sarvam Maya Core</p>
-            </div>
+            <div className="min-w-0 flex-1"><SidebarClock /></div>
           )}
           {isDrawer && (
             <button
@@ -205,7 +202,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close menu"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sb hover:bg-sb-hover"
+              className="absolute right-3 top-3 grid h-10 w-10 shrink-0 place-items-center rounded-full text-sb hover:bg-sb-hover"
             >
               <AppIcon name="close" size={22} />
             </button>
@@ -309,7 +306,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
         initial={false}
         animate={{ width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
         transition={{ duration: animate ? 0.28 : 0, ease: [0.33, 1, 0.68, 1] }}
-        className="sticky top-0 z-30 hidden h-dvh shrink-0 self-start md:block"
+        className="sticky top-0 z-40 hidden h-dvh shrink-0 self-start md:block"
       >
         {renderPanel(collapsed, false)}
 

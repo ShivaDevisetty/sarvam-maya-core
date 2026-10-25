@@ -15,5 +15,5 @@ const tintClasses: Record<CardTint, string> = {
 // Page-header icon. Module icons are the illustrated, animated tiles (ModuleIcon); anything else is a tinted chip.
 export function IconChip({ icon, tint = "white", size = 18 }: { icon: IconName; tint?: CardTint; size?: number }) {
   if (hasModuleIcon(icon)) return <ModuleIcon name={icon} size={40} />;
-  return <span className={`flex h-10 w-10 items-center justify-center rounded-chip shadow-sm sheen ${tintClasses[tint]}`}><AppIcon name={icon} size={size} /></span>;
+  return <span className={`flex h-10 w-10 items-center justify-center rounded-chip shadow-sm ${tintClasses[tint]}`}><AppIcon name={icon} size={size} /></span>;
 }

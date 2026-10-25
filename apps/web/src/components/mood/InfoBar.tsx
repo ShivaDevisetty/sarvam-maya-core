@@ -7,7 +7,7 @@ import { CountUp } from "@/components/ui/CountUp";
 
 const NET_IN_KEY = "dash.netWorthIn"; // which currency the combined net worth is shown in
 
-const SERIF = "font-semibold tracking-tight"; // display numbers: Inter, like the rest of the app
+const SERIF = "font-semibold tracking-tight"; // display numbers: the app's font, like everything else
 
 function Section({ label, value, sub }: { label: string; value: React.ReactNode; sub: string }) {
   return (

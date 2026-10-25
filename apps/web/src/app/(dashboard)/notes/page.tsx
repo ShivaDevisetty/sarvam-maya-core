@@ -5,6 +5,7 @@ import { Hash, NotebookPen, Pin, Search, SquarePen, Trash2 } from "@/components/
 import { localYmd } from "@/lib/taskDates";
 import { groupOf, preview } from "@/lib/notesFormat";
 import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 // Notes: Apple Notes look, Bear brain. Left: All Notes, Pinned, Recently Deleted and #tags with counts. Middle: notes
 // grouped Pinned / Today / Previous 7 Days / Previous 30 Days / by month, with previews. Right: the editor (autosaves).
@@ -80,10 +81,11 @@ export default function NotesPage() {
   const when = (iso: string) => (iso.slice(0, 10) === today ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
 
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
+    <div className="flex min-h-screen flex-col lg:h-screen">
+      <PageHeader title="Notes" />
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* Folders and #tags */}
       <aside className={`w-full shrink-0 border-b border-surface-muted bg-surface-muted/50 p-3 lg:w-56 lg:overflow-y-auto lg:border-b-0 lg:border-r ${mobileOpen ? "max-lg:hidden" : ""}`}>
-        <h1 className="mb-2 flex items-center gap-2 px-2 text-lg font-semibold"><NotebookPen size={18} className={YELLOW_TEXT} />Notes</h1>
         <nav aria-label="Notes folders" className="flex flex-col gap-0.5 max-lg:flex-row max-lg:flex-wrap">
           <button type="button" className={item(view.kind === "all")} onClick={() => pickView({ kind: "all" })}><NotebookPen size={15} className={YELLOW_TEXT} /><span className="flex-1">All Notes</span><span className="text-xs text-gray-500">{live.length}</span></button>
           <button type="button" className={item(view.kind === "pinned")} onClick={() => pickView({ kind: "pinned" })}><Pin size={15} className={YELLOW_TEXT} /><span className="flex-1">Pinned</span><span className="text-xs text-gray-500">{live.filter((n) => n.pinned).length}</span></button>
@@ -140,6 +142,7 @@ export default function NotesPage() {
           </div>
         )}
       </main>
+      </div>
       {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-4 py-2.5 text-sm">{toast}</div>}
     </div>
   );

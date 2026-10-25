@@ -15,7 +15,7 @@ import { ModuleIcon } from "@/components/icons/ModuleIcon";
 import { RECORDS, isRecord, recordsHref } from "@/lib/moduleFolders";
 import { AddButton } from "@/components/files/FxButtons";
 import { CategoryView } from "@/components/files/CategoryView";
-import { IconChip } from "@/components/ui/IconChip";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { formatBytes, type StoredFile } from "@/components/files/FilePreview";
 import { uploadFiles } from "@/lib/uploadClient";
 
@@ -99,28 +99,21 @@ export default function FilesPage() {
   const totalBytes = files.reduce((sum, f) => sum + f.sizeBytes, 0);
 
   return (
-    // Files keeps the earlier macOS Sequoia look in its Cyprus × Sand palette (globals.css .legacy-theme).
-    <div className="legacy-theme min-h-screen bg-[var(--bg)] p-5 sm:p-8">
-      <div className="mx-auto max-w-7xl">
+    <div className="min-h-screen">
+      <div>
         {openRecord ? (
           <CategoryView kind="DOCUMENT" record={openRecord} folder={openRecord.folder} files={records.filter((f) => f.folder === openRecord.folder)} busy={busy} onUpload={() => undefined} onDelete={remove} onDuplicate={duplicate} onHide={hide} />
         ) : openKind ? (
           <CategoryView kind={openKind} folder={openFolder} folders={folders} files={byKind[openKind].filter((f) => (f.folder ?? null) === openFolder)} busy={busy} onUpload={(list, kind) => upload(list, kind, openFolder)} onDelete={remove} onDuplicate={duplicate} onHide={hide} />
         ) : (
           <>
-            <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-medium text-gray-500">
-              <Link href="/" className="transition hover:text-accent">Home</Link><span className="text-gray-400">/</span><span className="font-semibold text-accent">Files</span>
-            </nav>
-            <header className="mb-6 flex items-center gap-3">
-              <IconChip icon="files" />
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Files</h1>
-            </header>
-
+            <PageHeader title="Files" />
+            <div className="mx-auto max-w-7xl p-5 sm:p-8">
             {/* Storage breakdown bar */}
             <div className="mb-6 rounded-2xl border border-surface-muted bg-surface p-4 shadow-sm">
               <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Storage Usage</span>
-                <p className="font-mono text-xs text-gray-500">
+                <p className="text-xs tabular-nums text-muted">
                   <strong className="font-semibold text-fg">{formatBytes(totalBytes)}</strong> used across {files.length} items
                 </p>
               </div>
@@ -191,6 +184,7 @@ export default function FilesPage() {
                   </Link>
                 );
               })}
+            </div>
             </div>
           </>
         )}

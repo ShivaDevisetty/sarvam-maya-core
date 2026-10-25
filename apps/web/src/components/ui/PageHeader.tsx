@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import clsx from "clsx";
+import { ArrowLeft } from "@/components/icons/lucide";
+
+// Cashew's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
+// the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
+// overlays the page (no height change, so nothing jumps), and the header sits outside the page's padding so the bar
+// spans the whole width.
+export function PageHeader({ title, subtitle, actions, back }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+  const header = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(false);
+
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      <div className="sticky top-0 z-30 h-0">
+        <div
+          aria-hidden
+          className={clsx(
+            "absolute inset-x-0 top-0 flex h-16 items-center justify-center bg-container px-16 text-on-container shadow-[0_2px_10px_var(--shadow-color)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+            pinned ? "opacity-100" : "pointer-events-none -translate-y-2 opacity-0",
+          )}
+        >
+          <span className="truncate text-2xl font-bold">{title}</span>
+        </div>
+      </div>
+      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pb-1 pt-7 sm:px-8 sm:pt-9">
+        <span>
+          {back && (
+            <Link href={back.href} aria-label={back.label} title={back.label} className="grid h-10 w-10 place-items-center rounded-full text-fg transition-colors hover:bg-surface-muted">
+              <ArrowLeft size={24} />
+            </Link>
+          )}
+        </span>
+        <h1 className="min-w-0 text-center text-[32px] font-bold leading-tight sm:text-[38px]">{title}</h1>
+        <div className="flex min-w-0 justify-end gap-2">{actions}</div>
+      </div>
+      {subtitle && <p className="px-5 text-center text-sm text-muted sm:px-8">{subtitle}</p>}
+    </>
+  );
+}

@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowDownUp, ArrowLeft, Check, ChevronDown, ChevronRight, LayoutGrid, MoreHorizontal, Search } from "lucide-react";
+import { ArrowDownUp, Check, ChevronDown, ChevronRight, LayoutGrid, MoreHorizontal, Search } from "lucide-react";
 import { KIND_ACCEPT, KIND_LABEL, NO_BROWSER_VIEW, extensionOf, type FileKind } from "@/lib/fileKinds";
-import { ModuleIcon } from "@/components/icons/ModuleIcon";
+import { PageHeader } from "@/components/ui/PageHeader";
 import type { RECORDS } from "@/lib/moduleFolders";
 import { FolderIcon } from "./FolderIcon";
 import { PhotoIcon } from "./PhotoIcon";
@@ -290,18 +290,15 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Header: back link, category name, item count, tools */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          {folder && !record
-            ? <Link href={`/files?cat=${kind}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft size={14} />Back to {label}</Link>
-            : <Link href="/files" className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"><ArrowLeft size={14} />Back to Files</Link>}
-          <div className="mt-2 flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center">{record ? <ModuleIcon name={record.icon} size={44} /> : <KindIcon kind={kind} />}</span>
-            <div>{(folder || record) && <p className="text-xs font-semibold text-gray-500">Files › {record ? "Records" : label}</p>}<h1 className="text-3xl font-bold tracking-tight">{record?.folder ?? folder ?? label}</h1><p className="text-sm text-gray-500">{files.length} {files.length === 1 ? "item" : "items"}{hiddenCount ? ` · ${hiddenCount} hidden` : ""}</p></div>
-          </div>
-        </div>
+    <div className="flex flex-col">
+      <PageHeader
+        back={folder && !record ? { href: `/files?cat=${kind}`, label: `Back to ${label}` } : { href: "/files", label: "Back to Files" }}
+        title={record?.folder ?? folder ?? label}
+        subtitle={`${folder || record ? `Files › ${record ? "Records" : label} · ` : ""}${files.length} ${files.length === 1 ? "item" : "items"}${hiddenCount ? ` · ${hiddenCount} hidden` : ""}`}
+      />
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 p-5 sm:p-8">
+      {/* Tools */}
+      <div className="flex justify-end">
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex h-9 items-center gap-2 rounded-full bg-surface px-3 text-sm shadow-inner">
             <Search size={15} className="text-gray-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${label.toLowerCase()}`} className="w-32 bg-transparent !shadow-none outline-none sm:w-40" />
@@ -424,6 +421,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
 
       <FileViewer files={shown} index={viewer} onIndex={setViewer} onClose={() => setViewer(null)} onDelete={(file) => { remove([file.id]); setViewer(null); }}
         onDuplicate={(file) => onDuplicate([file.id])} onToggleHidden={(file) => { onHide([file.id], !file.hidden); if (!file.hidden && !prefs.showHidden) setViewer(null); }} />
+      </div>
     </div>
   );
 }

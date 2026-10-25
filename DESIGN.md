@@ -10,7 +10,7 @@ Design system for AI agents building UI in `apps/web/`. Source of truth for toke
 - **Sidebar:** a plain panel with a 3px edge; the selected item is a rounded pill. Phones get Cashew's bottom navigation bar.
 - **Titles and text:** big bold titles; text is pure black or white.
 
-**Exceptions:** Files and Net Worth's Personal Digital Wallets keep the earlier macOS Sequoia look inside `.legacy-theme`, frozen in its Cyprus × Sand palette. Budget is Cashew itself (ADR 0007).
+Every module follows it, Files and Net Worth's Personal Digital Wallets included (the earlier `.legacy-theme` is gone). Budget is Cashew itself (ADR 0007), its look set from the app's.
 
 ## 2. Color Palette & Roles
 `schemeVars(accent, style, mode)` in `palettes.ts` builds the variables. It uses a Material 3 scheme from `@material/material-color-utilities` (`Scheme.light/dark`, as Flutter 3.19's `ColorScheme.fromSeed`) plus Cashew's own mixes from its `lib/colors.dart`. `applyPalette()` sets them on `<html>`. Use the Tailwind names, never hex.
@@ -46,11 +46,11 @@ They are saved per account: `User.accentColor` (null = default), `User.palette` 
 
 ## 3. Typography
 **Metropolis** (public domain, one of Cashew's fonts), self-hosted through `next/font/local` in `app/layout.tsx` as `--font-metropolis` (weights 300–800 in `app/fonts/`). Budget and the Flutter app use it too. Cashew's default font, Avenir LT Std, is a paid Linotype font and isn't used.
-- **Titles:** large and bold (page titles 32px).
+- **Titles:** large and bold. Page titles come from `PageHeader`: 32px (38px from `sm`), centred, with a 64px tinted bar (`bg-container`, 24px title) pinned at the top once the title scrolls away.
 - **Body text:** 15–16px.
 - **Helper text:** 13–14px in `muted`.
 
-Hierarchy comes from size and weight. `.legacy-theme` keeps the earlier Avenir Next / Segoe UI stack.
+Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, text-file previews and the numbers printed on card pictures.
 
 ## 4. Component Styling
 - **Cards:** `bg-surface rounded-card` (20px), with Cashew's soft all-round shadow from `--shadow`. There are no borders and no sheen.
@@ -94,7 +94,7 @@ Cashew uses two shadows, both coloured `--shadow-color` (grey at 12%; transparen
 - **`boxShadowGeneral`** for cards: `--shadow`, `0 0 20px 8px`. Tailwind `shadow-md`, `shadow-lg` and `shadow-xl` map to it.
 - **`boxShadowSharp`** for small controls and the phone bar: `--neu-sm`, `0 0 2px 2px`, Tailwind `shadow-sm`.
 
-`shadow-inner` and `shadow-pressed` are none. Floating layers add a deeper drop shadow. Don't add other shadow tiers. `.legacy-theme` keeps the earlier hairline-plus-drop-shadow tiers.
+`shadow-inner` and `shadow-pressed` are none. Floating layers add a deeper drop shadow. Don't add other shadow tiers.
 
 ## 7. Do's and Don'ts
 - Do use CSS variables and Tailwind token classes (`bg-accent`, `bg-container`, `text-muted`, `text-income`).
@@ -102,7 +102,7 @@ Cashew uses two shadows, both coloured `--shadow-color` (grey at 12%; transparen
 - Do keep text at WCAG AA contrast (4.5:1).
 - Don't introduce new brand colours, gradients or font families.
 - Don't use borders, glass blur or gradients on in-page chrome; depth comes only from Cashew's shadows.
-- Don't put new UI inside `.legacy-theme` unless it belongs to Files or the wallets.
+- Start every page with `PageHeader`, outside the page's padding; don't hand-write `<h1>` titles.
 
 ## 8. Responsive Behavior
 Tailwind breakpoints; the main breakpoint is `md`.

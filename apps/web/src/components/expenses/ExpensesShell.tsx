@@ -14,6 +14,7 @@ import { AccountsTab } from "./AccountsTab";
 import { CategoriesTab } from "./CategoriesTab";
 import { ExportTab } from "./ExportTab";
 import { AddTransactionTab } from "./AddTransactionTab";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 type Tab = "overview" | "transactions" | "budget" | "reports" | "accounts" | "categories" | "export" | "add";
 const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
@@ -72,15 +73,12 @@ export function ExpensesShell() {
   if (!month) return null;
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col gap-5 p-5 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-3xl font-bold">Spending</h1>
-            <p className="text-sm text-gray-500">{transactionCountMonth} transaction{transactionCountMonth === 1 ? "" : "s"} logged by hand for {monthLabel(month)}.</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col">
+      <PageHeader
+        title="Spending"
+        subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
+        actions={
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex rounded-xl border border-surface-muted bg-surface p-1">
             {(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => (
               <button key={c} onClick={() => setCurrency(c)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${currency === c ? "bg-accent text-on-accent" : "text-gray-500 hover:bg-surface-muted"}`}>{c === "ALL" ? "Both" : `${CURRENCY_SYMBOL[c]} ${c}`}</button>
@@ -92,7 +90,9 @@ export function ExpensesShell() {
             <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted"><ChevronRight size={16} /></button>
           </div>
         </div>
-      </div>
+        }
+      />
+      <div className="flex flex-col gap-5 p-5 sm:p-8">
 
       <div className="flex gap-1 overflow-x-auto border-b border-surface-muted">
         {TABS.map((t) => (
@@ -137,6 +137,7 @@ export function ExpensesShell() {
         <AddTransactionTab accounts={accounts} categories={categories} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
       )}
       {readOnly && tab === "add" && <p className="rounded-card border border-surface-muted bg-surface p-6 text-sm text-gray-500">You have read-only access to Spending.</p>}
+      </div>
     </motion.div>
   );
 }
