@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvam_maya_core/main.dart';
 import 'package:sarvam_maya_core/theme/palettes.dart';
 import 'package:sarvam_maya_core/theme/tokens.dart';
+import 'package:sarvam_maya_core/widgets/category.dart';
 
 // Cashew's style (ADR 0008): the colours match the web app's, and categories can be edited.
 void main() {
@@ -27,6 +28,37 @@ void main() {
     expect(tiffany.sbBg, const Color(0xFF171717));
     expect(tiffany.sbActiveBg, const Color(0xFF21F1A8));
     expect(AppColors.from(const Color(0xFF21F1A8), ColourStyle.standard, Brightness.dark).sbBg, const Color(0xFF21F1A8));
+    // Amounts use the web app's --income / --expense.
+    expect(light.income, const Color(0xFF3B7D30));
+    expect(dark.expense, const Color(0xFFDA7272));
+  });
+
+  test('a list gets a Cashew picture that fits its name, and the same look every time', () {
+    expect(listLook('Groceries').icon, 'groceries');
+    expect(listLook('Zzqx').icon, 'clipboard');
+    expect(identical(listLook('Home'), listLook('Home')), isTrue);
+  });
+
+  testWidgets('the add button adds a task', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const SarvamApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(GestureDetector).last);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text('To-Do').first);
+    await tester.pump(const Duration(seconds: 2));
+
+    await tester.tap(find.byTooltip('New task'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byType(TextField).last, 'Water the plants');
+    await tester.tap(find.text('Add task'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Water the plants'), findsOneWidget);
   });
 
   testWidgets('a category can be renamed in its editor', (tester) async {

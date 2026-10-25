@@ -16,7 +16,9 @@ void main() {
     await tester.tap(find.byType(GestureDetector).last);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Sarvam Maya Core'), findsOneWidget);
+    // Signed in: the sidebar shows Cashew's clock (today's weekday).
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    expect(find.text(days[DateTime.now().weekday - 1]), findsWidgets);
 
     for (final label in [
       'To-Do',

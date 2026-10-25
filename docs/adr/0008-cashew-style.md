@@ -50,7 +50,9 @@ Rebuild the theme on Cashew's own rules (`lib/colors.dart`), in four phases with
   Cashew's building blocks: `Segmented` tab selectors, chip-style `FilterPills`, arrowed `Amount`s and the `Fab` add
   button. Things listed in the modules get Cashew's pictures or emojis (`LookBadge`), saved in one table, `ItemLook`
   (keyed by record id or group name, scoped to the data owner), rather than an icon column on each model. Bank
-  accounts and cards keep their card pictures; calendar events keep their own icon and colour fields.
+  accounts and cards keep their card pictures; calendar events keep their own icon and colour fields. The Flutter app
+  follows the same pass: `PageFrame` (the page header), the sidebar clock, `Segmented`, `Amount`, `Fab`, and a picture
+  and colour per To-Do list (in memory, like the rest of the prototype).
 - **Purple:** Cashew's accent picker includes indigo, deep purple and purple, so the no-purple rule now applies only
   to colour literals outside `src/theme/`. `check:colors` is unchanged.
 - **Muted text:** it uses Cashew's "increase text contrast" shade (black 70% / white 65%), because Cashew's normal

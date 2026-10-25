@@ -29,9 +29,9 @@ Android needs Android Studio (`flutter doctor`); iPhone builds need a Mac.
 
 - `lib/theme/`: Cashew's colour scheme (`palettes.dart`, the same values as `apps/web/src/theme/palettes.ts`), tokens
   (`AppColors`, `Motion`, `Radii`), theme (Metropolis, fields, buttons, navigation bar)
-- `lib/widgets/common.dart`: `SurfaceCard`, `Glass` (a solid floating layer), `CountUp`, `Tiles`, `PageHeader`, the `.enter(i)` entrance
+- `lib/widgets/common.dart`: `SurfaceCard`, `Glass` (a solid floating layer), `CountUp`, `Tiles`, Cashew's `PageFrame` (centred title, pinned bar, optional `Fab`), `Segmented`, `Amount`, the `.enter(i)` entrance
 - `lib/widgets/category.dart`: `CategoryTile` and Cashew's category editor sheet
-- `lib/shell/app_shell.dart`: Cashew's sidebar and navigation bar
+- `lib/shell/app_shell.dart`: Cashew's sidebar (with its clock) and navigation bar
 - `lib/screens/`: one file per screen
 - `lib/data/sample.dart`: all sample data; `lib/data/cashew_icons.dart`: Cashew's category pictures and search words
 - `assets/`: Cashew's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Metropolis (public domain, its

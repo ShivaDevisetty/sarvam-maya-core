@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/sample.dart';
 import '../theme/tokens.dart';
+import '../widgets/category.dart';
 import '../widgets/common.dart';
 
 /// To-Do: tap the circle (or swipe right) to complete a task, drag to reorder. Completed tasks fade and strike
@@ -31,19 +32,32 @@ class _TodoScreenState extends State<TodoScreen> {
     });
   }
 
+  // The add button: a new task at the top (in memory, like the rest of the prototype).
+  Future<void> _newTask() async {
+    final task = await showModalBottomSheet<Task>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: context.colors.bg,
+      builder: (_) => _NewTaskSheet(lists: {for (final t in _tasks) t.list}.toList()),
+    );
+    if (task != null) setState(() => _tasks.insert(0, task));
+  }
+
+  // A list's picture and colour: tap its label on any task.
+  Future<void> _editLook(String list) async {
+    if (await editCategory(context, listLook(list), title: 'List picture', nameEditable: false) == true) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final open = _tasks.where((t) => !t.done).length;
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    return PageFrame(
+      title: 'To-Do',
+      subtitle: '$open open · swipe right or tap to complete, drag to reorder',
+      fab: Fab(label: 'New task', onPressed: _newTask),
       children: [
-        PageHeader(
-          title: 'To-Do',
-          subtitle:
-              '$open open · swipe right or tap to complete, drag to reorder',
-        ),
-        const SizedBox(height: 18),
         Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -110,6 +124,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   index: i,
                   task: t,
                   onToggle: () => _toggle(t),
+                  onList: () => _editLook(t.list),
                 ).enter(i + 2),
               );
             },
@@ -144,24 +159,27 @@ class _SmartTile extends StatelessWidget {
             backgroundColor: color,
             child: Icon(icon, size: 17, color: Colors.white),
           ),
-          const Spacer(),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              AnimatedSwitcher(
-                duration: Motion.medium,
-                transitionBuilder: (child, a) => ScaleTransition(
-                  scale: a,
-                  child: FadeTransition(opacity: a, child: child),
+          const SizedBox(width: 8),
+          // The label side shrinks (and truncates) so a longer word or a wider font can't overflow the tile.
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                AnimatedSwitcher(
+                  duration: Motion.medium,
+                  transitionBuilder: (child, a) => ScaleTransition(
+                    scale: a,
+                    child: FadeTransition(opacity: a, child: child),
+                  ),
+                  child: Text(
+                    '$count',
+                    key: ValueKey(count),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
-                child: Text(
-                  '$count',
-                  key: ValueKey(count),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
-            ],
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
           ),
         ],
       ),
@@ -174,10 +192,11 @@ class _TaskRow extends StatelessWidget {
     required this.index,
     required this.task,
     required this.onToggle,
+    required this.onList,
   });
   final int index;
   final Task task;
-  final VoidCallback onToggle;
+  final VoidCallback onToggle, onList;
 
   @override
   Widget build(BuildContext context) {
@@ -216,15 +235,23 @@ class _TaskRow extends StatelessWidget {
                 child: Text(task.title),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(
-                color: c.surface2,
-                borderRadius: BorderRadius.circular(Radii.pill),
-              ),
-              child: Text(
-                task.list,
-                style: TextStyle(fontSize: 11.5, color: c.muted),
+            // The list with its picture; tap to change the picture and colour.
+            Semantics(
+              button: true,
+              label: 'Change the picture for ${task.list}',
+              child: GestureDetector(
+                onTap: onList,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CategoryTile(icon: listLook(task.list).icon, colour: Color(listLook(task.list).colour), size: 24),
+                      const SizedBox(width: 6),
+                      Text(task.list, style: TextStyle(fontSize: 12.5, color: c.muted)),
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -295,6 +322,65 @@ class _CheckCircle extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The add button's sheet: a name and one of the lists, then a full-width button.
+class _NewTaskSheet extends StatefulWidget {
+  const _NewTaskSheet({required this.lists});
+  final List<String> lists;
+
+  @override
+  State<_NewTaskSheet> createState() => _NewTaskSheetState();
+}
+
+class _NewTaskSheetState extends State<_NewTaskSheet> {
+  final _title = TextEditingController();
+  late String _list = widget.lists.first;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (_title.text.trim().isEmpty) return;
+    Navigator.pop(context, Task(_title.text.trim(), _list, Due.later));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('New task', style: t.titleLarge),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _title,
+            autofocus: true,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            decoration: const InputDecoration(hintText: 'What needs doing?'),
+            onSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Segmented<String>(
+              options: [for (final l in widget.lists) (l, l)],
+              value: _list,
+              onChanged: (l) => setState(() => _list = l),
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: const Text('Add task'))),
+        ],
       ),
     );
   }

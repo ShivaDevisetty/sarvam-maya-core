@@ -32,19 +32,36 @@ class CategoryTile extends StatelessWidget {
   }
 }
 
+/// Each To-Do list's picture and colour (the web app's item looks), in memory like the rest of the prototype. Until one
+/// is picked: a Cashew picture named or tagged like the list, else a clipboard, and a colour that follows the name.
+final _listLooks = <String, Category>{};
+Category listLook(String name) => _listLooks.putIfAbsent(name, () {
+  final lower = name.toLowerCase();
+  final picture = cashewIcons.where((i) => i.$1 == lower || i.$2.contains(lower)).firstOrNull?.$1 ?? 'clipboard';
+  var hash = 0;
+  for (final unit in lower.codeUnits) {
+    hash = (hash * 31 + unit) & 0x7fffffff;
+  }
+  return Category(name, picture, categoryColours[hash % categoryColours.length].toARGB32());
+});
+
 /// Cashew's add/edit category page as a bottom sheet: the icon beside a big name field (tap it to pick a picture or
-/// type an emoji), Cashew's colours and a full-width save button. Returns true when saved.
-Future<bool?> editCategory(BuildContext context, Category category) => showModalBottomSheet<bool>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  backgroundColor: context.colors.bg,
-  builder: (_) => _CategorySheet(category: category),
-);
+/// type an emoji), Cashew's colours and a full-width save button. Returns true when saved. With [nameEditable] false
+/// only the picture and colour change (a list's look).
+Future<bool?> editCategory(BuildContext context, Category category, {String title = 'Edit category', bool nameEditable = true}) =>
+    showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: context.colors.bg,
+      builder: (_) => _CategorySheet(category: category, title: title, nameEditable: nameEditable),
+    );
 
 class _CategorySheet extends StatefulWidget {
-  const _CategorySheet({required this.category});
+  const _CategorySheet({required this.category, required this.title, required this.nameEditable});
   final Category category;
+  final String title;
+  final bool nameEditable;
 
   @override
   State<_CategorySheet> createState() => _CategorySheetState();
@@ -89,7 +106,7 @@ class _CategorySheetState extends State<_CategorySheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_picking ? 'Choose icon' : 'Edit category', style: t.titleLarge),
+          Text(_picking ? 'Choose icon' : widget.title, style: t.titleLarge),
           const SizedBox(height: 16),
           if (_picking) ...[
             TextField(
@@ -157,11 +174,13 @@ class _CategorySheetState extends State<_CategorySheet> {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: TextField(
-                    controller: _name,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                    decoration: const InputDecoration(hintText: 'Name'),
-                  ),
+                  child: widget.nameEditable
+                      ? TextField(
+                          controller: _name,
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                          decoration: const InputDecoration(hintText: 'Name'),
+                        )
+                      : Text(widget.category.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                 ),
               ],
             ),

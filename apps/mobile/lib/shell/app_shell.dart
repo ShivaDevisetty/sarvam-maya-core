@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../screens/appearance_screen.dart';
@@ -129,33 +131,7 @@ class _Sidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: c.container, shape: BoxShape.circle),
-                  child: Text(
-                    'S',
-                    style: TextStyle(color: c.onContainer, fontWeight: FontWeight.w700, fontSize: 17),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Sarvam Maya Core', style: TextStyle(color: c.sbText, fontWeight: FontWeight.w700, fontSize: 16)),
-                      Text('Design prototype', style: TextStyle(color: c.sbMuted, fontSize: 13)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const _SidebarClock(),
           const SizedBox(height: 22),
           SizedBox(
             height: _itemH * dests.length,
@@ -264,6 +240,62 @@ class _SidebarItemState extends State<_SidebarItem> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Cashew's sidebar clock (the web app's SidebarClock): the time large, then the weekday and the date. Ticks on the
+/// minute.
+class _SidebarClock extends StatefulWidget {
+  const _SidebarClock();
+
+  @override
+  State<_SidebarClock> createState() => _SidebarClockState();
+}
+
+class _SidebarClockState extends State<_SidebarClock> {
+  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  DateTime _now = DateTime.now();
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(Duration(seconds: 60 - _now.second), () {
+      _tick();
+      _timer = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
+    });
+  }
+
+  void _tick() => setState(() => _now = DateTime.now());
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final hour = _now.hour % 12 == 0 ? 12 : _now.hour % 12;
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          Text.rich(
+            TextSpan(
+              text: '$hour:${_now.minute.toString().padLeft(2, '0')}',
+              children: [TextSpan(text: _now.hour < 12 ? ' AM' : ' PM', style: const TextStyle(fontSize: 24))],
+            ),
+            style: TextStyle(color: c.sbText, fontSize: 50, fontWeight: FontWeight.w700, height: 1.05),
+          ),
+          const SizedBox(height: 4),
+          Text(_days[_now.weekday - 1], style: TextStyle(color: c.sbMuted, fontSize: 20, fontWeight: FontWeight.w700)),
+          Text('${_months[_now.month - 1]} ${_now.day}, ${_now.year}', style: TextStyle(color: c.sbMuted, fontSize: 15)),
+        ],
       ),
     );
   }

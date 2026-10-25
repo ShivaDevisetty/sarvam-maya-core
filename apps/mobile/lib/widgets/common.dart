@@ -128,36 +128,203 @@ extension Entrance on Widget {
       .slideY(begin: .06, end: 0, duration: Motion.medium, curve: Motion.ease);
 }
 
-/// Cashew's page title: a big bold title and a line under it (no icon tile).
-class PageHeader extends StatelessWidget {
-  const PageHeader({
+/// Cashew's page (its PageFramework, the web app's PageHeader): a big centred bold title with the page's [actions] at
+/// the right and an optional line under it, then [children]. Once the title scrolls away a tinted bar with the title
+/// fades in at the top. [fab] floats at the bottom right (the list leaves room for it).
+class PageFrame extends StatefulWidget {
+  const PageFrame({
     super.key,
     required this.title,
-    required this.subtitle,
-    this.trailing,
+    this.subtitle,
+    this.actions,
+    this.fab,
+    required this.children,
   });
-  final String title, subtitle;
-  final Widget? trailing;
+  final String title;
+  final String? subtitle;
+  final Widget? actions, fab;
+  final List<Widget> children;
+
+  @override
+  State<PageFrame> createState() => _PageFrameState();
+}
+
+class _PageFrameState extends State<PageFrame> {
+  bool _pinned = false;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final wide = MediaQuery.sizeOf(context).width >= 600;
+    final header = Padding(
+      padding: EdgeInsets.only(top: wide ? 16 : 6, bottom: 18),
+      child: Column(
+        children: [
+          Stack(
+            alignment: Alignment.center,
             children: [
-              Text(title, style: t.headlineSmall),
-              const SizedBox(height: 2),
-              Text(subtitle, style: t.bodyMedium?.copyWith(color: c.muted)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 56),
+                child: Text(
+                  widget.title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: wide ? 38 : 32, fontWeight: FontWeight.w700, height: 1.15),
+                ),
+              ),
+              if (widget.actions != null) Align(alignment: Alignment.centerRight, child: widget.actions),
             ],
           ),
-        ),
-        ?trailing,
-      ],
+          if (widget.subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(widget.subtitle!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.muted)),
+          ],
+        ],
+      ),
     ).enter(0);
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            final pinned = n.depth == 0 && n.metrics.pixels > 80;
+            if (n.depth == 0 && pinned != _pinned) setState(() => _pinned = pinned);
+            return false;
+          },
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, widget.fab == null ? 20 : 110),
+            children: [header, ...widget.children],
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              duration: Motion.fast,
+              opacity: _pinned ? 1 : 0,
+              child: Container(
+                height: 64,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 64),
+                decoration: BoxDecoration(color: c.container, boxShadow: c.sharpShadow),
+                child: Text(
+                  widget.title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: c.onContainer),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (widget.fab != null) Positioned(right: 16, bottom: 16, child: widget.fab!),
+      ],
+    );
+  }
+}
+
+/// Cashew's tab selector (the web app's Segmented): a light track with the chosen option in secondaryContainer.
+class Segmented<T> extends StatelessWidget {
+  const Segmented({super.key, required this.options, required this.value, required this.onChanged});
+  final List<(T, String)> options;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.field)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (option, label) in options)
+            Semantics(
+              button: true,
+              selected: option == value,
+              child: GestureDetector(
+                onTap: () => onChanged(option),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: AnimatedContainer(
+                    duration: Motion.fast,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: option == value ? c.container : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: option == value ? c.onContainer : c.muted),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cashew's amount with arrows (the web app's Amount): money in green with ▲, money out red with ▼, else plain.
+class Amount extends StatelessWidget {
+  const Amount(this.text, {super.key, required this.incoming, this.style});
+  final String text;
+  final bool? incoming;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final colour = incoming == null ? null : (incoming! ? c.income : c.expense);
+    final base = (style ?? const TextStyle()).copyWith(color: colour, fontWeight: FontWeight.w600);
+    return Semantics(
+      label: incoming == null ? text : '${incoming! ? 'in' : 'out'} $text',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (incoming != null)
+            Icon(incoming! ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: colour, size: (base.fontSize ?? 14) + 6),
+          Text(text, style: base),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cashew's add button (AddFAB, the web app's Fab): a rounded square in the scheme's secondary colour, 60px on phones
+/// and 70px on wide screens. Pass it to [PageFrame.fab].
+class Fab extends StatelessWidget {
+  const Fab({super.key, required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final radius = BorderRadius.circular(wide ? 22 : 18);
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: Material(
+          color: c.secondary,
+          borderRadius: radius,
+          elevation: 6,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: wide ? 70 : 60,
+              child: Icon(Icons.add_rounded, color: c.onSecondary, size: 30),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

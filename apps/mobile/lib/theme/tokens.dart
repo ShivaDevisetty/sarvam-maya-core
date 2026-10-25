@@ -18,6 +18,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onAccent,
     required this.accent2,
     required this.secondary,
+    required this.onSecondary,
+    required this.income,
+    required this.expense,
     required this.container,
     required this.onContainer,
     required this.btnBg,
@@ -80,6 +83,10 @@ class AppColors extends ThemeExtension<AppColors> {
       onAccent: s.onPrimary,
       accent2: s.tertiary,
       secondary: s.secondary,
+      onSecondary: s.onSecondary, // the add button (Fab) icon
+      // Cashew's incomeAmount / expenseAmount, deepened in light mode for WCAG AA (the web app's --income / --expense).
+      income: light ? const Color(0xFF3B7D30) : const Color(0xFF62CA77),
+      expense: light ? const Color(0xFFB03E3E) : const Color(0xFFDA7272),
       container: s.secondaryContainer,
       onContainer: s.onSecondaryContainer,
       btnBg: you ? pastel(s.primary, .15) : s.secondaryContainer,
@@ -110,7 +117,7 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 
   final Color bg, surface, surface2, surface3, text, muted, line;
-  final Color accent, onAccent, accent2, secondary, container, onContainer;
+  final Color accent, onAccent, accent2, secondary, onSecondary, container, onContainer, income, expense;
   final Color btnBg, btnFg, sbBorder, navBg, navIndicator, shadow;
   final Color sbBg, sbText, sbMuted, sbIcon, sbActiveBg, sbActiveText, sbHover, sbDivider, sbDanger;
   final Color tintMint, tintPeach, tintPink, tintYellow, tintSky;
@@ -156,6 +163,9 @@ class AppColors extends ThemeExtension<AppColors> {
       onAccent: l(onAccent, other.onAccent),
       accent2: l(accent2, other.accent2),
       secondary: l(secondary, other.secondary),
+      onSecondary: l(onSecondary, other.onSecondary),
+      income: l(income, other.income),
+      expense: l(expense, other.expense),
       container: l(container, other.container),
       onContainer: l(onContainer, other.onContainer),
       btnBg: l(btnBg, other.btnBg),

@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../data/sample.dart';
+import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
 import '../widgets/common.dart';
@@ -236,14 +237,11 @@ class _SpendingScreenState extends State<SpendingScreen> {
       ),
     );
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    return PageFrame(
+      title: 'Spending',
+      subtitle: '9 transactions logged by hand for October 2026',
+      fab: Fab(label: 'Add category', onPressed: _addCategory),
       children: [
-        PageHeader(
-          title: 'Spending',
-          subtitle: '9 transactions logged by hand for October 2026',
-        ),
-        const SizedBox(height: 18),
         Tiles(
           minWidth: 230,
           children: [
@@ -273,6 +271,12 @@ class _SpendingScreenState extends State<SpendingScreen> {
         _categoriesCard(context).enter(8),
       ],
     );
+  }
+
+  // The add button: a new category through Cashew's editor (in memory, like the rest of the prototype).
+  Future<void> _addCategory() async {
+    final cat = Category('', 'box', categoryColours.first.toARGB32());
+    if (await editCategory(context, cat, title: 'Add category') == true) setState(() => _categories.add(cat));
   }
 
   // Cashew's category list: tap one to open its editor.

@@ -78,13 +78,6 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
         textStyle: const TextStyle(fontFamily: 'Metropolis', fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: c.container,
-        selectedForegroundColor: c.onContainer,
-        side: BorderSide(color: c.surface3),
-      ),
-    ),
     // Cashew's phone navigation bar.
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.navBg,

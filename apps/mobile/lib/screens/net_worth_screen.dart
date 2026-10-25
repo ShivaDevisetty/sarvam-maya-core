@@ -32,7 +32,7 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
       (
         'Net worth',
         netWorth.netWorth,
-        '▲ ${money(netWorth.change)} in 5 months',
+        'in 5 months',
         c.tintMint,
       ),
       ('Assets', netWorth.assets, '77% is yours after debts', c.tintSky),
@@ -40,14 +40,10 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
       ('Investments', netWorth.investments, '2 accounts', c.tintPeach),
       ('Cash on hand', netWorth.cash, 'bank + cash', c.tintYellow),
     ];
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    return PageFrame(
+      title: 'Net Worth',
+      subtitle: 'Everything is entered by hand. Hover or tap a wallet to fan out its cards.',
       children: [
-        PageHeader(
-          title: 'Net Worth',
-          subtitle: 'Everything is entered by hand. Hover or tap a wallet to fan out its cards.',
-        ),
-        const SizedBox(height: 18),
         SurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,9 +101,14 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      stats[i].$3,
-                      style: Theme.of(context).textTheme.bodySmall,
+                    // The net worth's change is money in, with Cashew's arrow (i == 0).
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      children: [
+                        if (i == 0) Amount(money(netWorth.change), incoming: netWorth.change >= 0, style: const TextStyle(fontSize: 13)),
+                        Text(stats[i].$3, style: Theme.of(context).textTheme.bodySmall),
+                      ],
                     ),
                   ],
                 ),

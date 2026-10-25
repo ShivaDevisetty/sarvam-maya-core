@@ -21,11 +21,10 @@ class AppearanceScreen extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         final you = settings.style != ColourStyle.standard;
-        return ListView(
-          padding: const EdgeInsets.all(20),
+        return PageFrame(
+          title: 'Appearance',
+          subtitle: 'Colours, theme and the sidebar, as in Cashew.',
           children: [
-            const PageHeader(title: 'Appearance', subtitle: 'Colours, theme and the sidebar, as in Cashew.'),
-            const SizedBox(height: 18),
             SurfaceCard(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(
@@ -90,14 +89,10 @@ class AppearanceScreen extends StatelessWidget {
                     icon: Icons.brightness_auto_rounded,
                     title: 'Theme',
                     subtitle: 'Light, dark, or follow this device',
-                    below: SegmentedButton<ThemeMode>(
-                      segments: const [
-                        ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_rounded)),
-                        ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_rounded)),
-                        ButtonSegment(value: ThemeMode.system, label: Text('System'), icon: Icon(Icons.brightness_auto_rounded)),
-                      ],
-                      selected: {settings.mode},
-                      onSelectionChanged: (s) => settings.setMode(s.first),
+                    below: Segmented<ThemeMode>(
+                      options: const [(ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark'), (ThemeMode.system, 'System')],
+                      value: settings.mode,
+                      onChanged: settings.setMode,
                     ),
                   ),
                 ],
