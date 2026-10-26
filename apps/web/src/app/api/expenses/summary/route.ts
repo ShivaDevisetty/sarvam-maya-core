@@ -29,11 +29,18 @@ export async function GET(req: NextRequest) {
   const { start, end } = monthRange(month);
   const months = prevMonths(month, 6);
 
-  const [categories, accounts, budgetRows] = await Promise.all([
+  const [categories, bankAccts, creditCards, cashHoldings, budgetRows] = await Promise.all([
     prisma.expenseCategory.findMany({ where: { userId } }),
-    prisma.expenseAccount.findMany({ where: { userId }, orderBy: [{ archived: "asc" }, { sortOrder: "asc" }, { name: "asc" }] }),
-    prisma.expenseBudget.findMany({ where: { userId } }),
+    prisma.bankAccount.findMany({ where: { userId } }),
+    prisma.creditCard.findMany({ where: { userId } }),
+    prisma.cashHolding.findMany({ where: { userId } }),
+    prisma.budget.findMany({ where: { userId } }),
   ]);
+  const accounts = [
+    ...bankAccts.map((b) => ({ id: b.id, name: b.accountName, kind: "DEBIT", currency: b.currency, currentBalance: Number(b.currentBalance) })),
+    ...creditCards.map((c) => ({ id: c.id, name: c.cardName, kind: "CREDIT", currency: c.currency, currentBalance: Number(c.currentBalance) })),
+    ...cashHoldings.map((c) => ({ id: c.id, name: c.name, kind: "CASH", currency: c.currency, currentBalance: Number(c.amount) })),
+  ];
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
   const out: Record<string, unknown> = {};
@@ -70,25 +77,33 @@ export async function GET(req: NextRequest) {
     const variancePct = average > 0 ? ((thisMonthExpense - average) / average) * 100 : 0;
 
     const budgets = budgetRows.filter((b) => b.currency === currency).map((b) => {
-      const cat = categoryById.get(b.categoryId);
-      const spent = byCategory.find((row) => row.categoryId === b.categoryId)?.total ?? 0;
+      const catId = b.categoryIds[0] || "";
+      const cat = catId ? categoryById.get(catId) : null;
+      const spent = catId ? (byCategory.find((row) => row.categoryId === catId)?.total ?? 0) : 0;
       const limit = num(b.amount);
       const pct = limit > 0 ? (spent / limit) * 100 : 0;
       const status = pct > 100 ? "over" : pct > 85 ? "close" : "ok";
-      return { categoryId: b.categoryId, name: cat?.name ?? "Unknown", icon: cat?.icon ?? "more-horizontal", color: cat?.color ?? "#5b6b7f", limit, spent, status };
+      return { categoryId: catId, name: b.name || cat?.name || "Budget", icon: cat?.icon ?? "cart", color: b.colour || cat?.color || "#5b6b7f", limit, spent, status };
     });
 
     const accountsOut = [];
     for (const account of accounts.filter((a) => a.currency === currency)) {
-      const [balance, inThisMonth, outThisMonth, logoFile] = await Promise.all([
+      const accFilter = {
+        OR: [
+          { accountRef: account.id },
+          { bankAccountId: account.id },
+          { creditCardId: account.id },
+          { cashHoldingId: account.id },
+        ],
+      };
+      const [balance, inThisMonth, outThisMonth] = await Promise.all([
         accountBalance(userId, account),
-        prisma.expenseTransaction.aggregate({ where: { userId, currency, accountId: account.id, type: "INCOME", date: { gte: start, lt: end } }, _sum: { amount: true } })
-          .then((r) => num(r._sum.amount)),
-        prisma.expenseTransaction.aggregate({ where: { userId, currency, accountId: account.id, type: "EXPENSE", date: { gte: start, lt: end } }, _sum: { amount: true } })
-          .then((r) => num(r._sum.amount)),
-        account.logoFileId ? prisma.fileRecord.findFirst({ where: { id: account.logoFileId, deletedAt: null }, select: { id: true } }) : null,
+        prisma.expenseTransaction.aggregate({ where: { userId, currency, ...accFilter, type: "INCOME", date: { gte: start, lt: end } }, _sum: { amount: true } })
+          .then((r) => num(r._sum?.amount)),
+        prisma.expenseTransaction.aggregate({ where: { userId, currency, ...accFilter, type: "EXPENSE", date: { gte: start, lt: end } }, _sum: { amount: true } })
+          .then((r) => num(r._sum?.amount)),
       ]);
-      accountsOut.push({ id: account.id, name: account.name, kind: account.kind, icon: account.icon, color: account.color, logoUrl: logoFile ? `/api/files/${logoFile.id}` : null, balance, inThisMonth, outThisMonth, archived: account.archived });
+      accountsOut.push({ id: account.id, name: account.name, kind: account.kind, icon: "wallet", color: "#00b37e", logoUrl: null, balance, inThisMonth, outThisMonth, archived: false });
     }
 
     out[currency] = {

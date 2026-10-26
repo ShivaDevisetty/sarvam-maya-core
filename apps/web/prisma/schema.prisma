@@ -94,7 +94,6 @@ model User {
   tasks              Task[]
   notes              Note[]
   files              FileRecord[]
-  transactions       Transaction[]
   bankAccounts       BankAccount[]
   creditCards        CreditCard[]
   loans              Loan[]
@@ -116,12 +115,11 @@ model User {
   contacts           Contact[]
   dietPlan           DietPlan?
 
-  expenseAccounts     ExpenseAccount[]
   balanceSnapshots    BalanceSnapshot[]
-  cashflowEntries     CashflowEntry[]
   expenseCategories   ExpenseCategory[]
-  expenseBudgets      ExpenseBudget[]
   expenseTransactions ExpenseTransaction[]
+  budgets             Budget[]
+  goals               Goal[]
   itemLooks           ItemLook[]
 
   @@map("users")
@@ -524,7 +522,6 @@ model FileRecord {
   createdAt        DateTime        @default(now())
 
   thumb               FileThumb?
-  expenseAccountLogos ExpenseAccount[]
   healthDocument      HealthDocument? // set when the file is a Fitness report or diet plan
   financialDocument   FinancialDocument? // set when the file is a Net Worth statement or document
 
@@ -573,30 +570,10 @@ model IdentityRecord {
 // Currency is stored per record - no conversion, subtotals grouped by currency.
 // =========================================================
 
-model Transaction {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  amount     Decimal  @db.Decimal(12, 2)
-  currency   String // "USD", "INR", etc.
-  category   String
-  type       String // income | expense | transfer | refund | deposit | withdrawal
-  merchant   String?
-  accountRef String? // "<section>:<id>", e.g. "accounts:abc"; no FK, cleared when that record is deleted
-  note       String?
-  date       DateTime
-  shared     Boolean  @default(false) // Admin can toggle Bills-style sharing
-  createdAt  DateTime @default(now())
-
-  @@index([userId, date])
-  @@map("transactions")
-}
-
 // ---------------------------------------------------------
-// Expenses & Spending (Money > Expenses & Spending). Uses the FINANCE module
-// key (the nav item's existing permissionKey). A separate, purpose-built
-// ledger with its own accounts/categories/budgets, entered by hand. USD and
-// INR (or any currency pair present) are tracked separately, never summed.
+// Budget & Spending (Money > Budget)
+// Native server-backed budget system designed in Cashew's style (ADR 0010).
+// Supported across all 160+ currencies with automatic daily rates.
 // ---------------------------------------------------------
 
 enum TxType {
@@ -605,50 +582,11 @@ enum TxType {
   TRANSFER
 }
 
-enum ExpenseCurrency {
-  USD
-  INR
-}
-
-enum AccountKind {
-  DEBIT
-  CREDIT
-  CASH
-  SAVINGS
-  INVESTMENT
-  LOAN
-}
-
 enum Frequency {
   WEEK
   MONTH
   QUARTER
   YEAR
-}
-
-model ExpenseAccount {
-  id             String          @id @default(cuid())
-  userId         String
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name           String
-  kind           AccountKind     @default(DEBIT)
-  currency       ExpenseCurrency
-  openingBalance Decimal         @default(0) @db.Decimal(14, 2)
-  icon           String          @default("dots") // key into lib/expenseIcons.ts
-  color          String          @default("#5b6b7f")
-  logoFileId     String?
-  logoFile       FileRecord?     @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
-  sortOrder      Int             @default(0)
-  archived       Boolean         @default(false)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-
-  transactions ExpenseTransaction[] @relation("ExpenseTxAccount")
-  transfersIn  ExpenseTransaction[] @relation("ExpenseTxToAccount")
-
-  @@unique([userId, name])
-  @@index([userId])
-  @@map("expense_accounts")
 }
 
 model ExpenseCategory {
@@ -665,27 +603,52 @@ model ExpenseCategory {
   updatedAt DateTime @updatedAt
 
   transactions ExpenseTransaction[]
-  budgets      ExpenseBudget[]
 
   @@unique([userId, name])
   @@index([userId])
   @@map("expense_categories")
 }
 
-model ExpenseBudget {
-  id         String          @id @default(cuid())
-  userId     String
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  categoryId String
-  category   ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  currency   ExpenseCurrency
-  amount     Decimal         @db.Decimal(14, 2)
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+model Budget {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  amount      Decimal   @db.Decimal(14, 2)
+  currency    String
+  period      String    @default("monthly") // daily | weekly | monthly | yearly | custom
+  startDate   DateTime? @db.Date
+  endDate     DateTime? @db.Date
+  categoryIds String[]  @default([])
+  isIncome    Boolean   @default(false)
+  pinned      Boolean   @default(false)
+  colour      String    @default("#5b6b7f")
+  reoccur     Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  @@unique([userId, categoryId, currency])
   @@index([userId])
-  @@map("expense_budgets")
+  @@map("budgets")
+}
+
+model Goal {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  targetAmount   Decimal   @db.Decimal(14, 2)
+  currentBalance Decimal   @default(0) @db.Decimal(14, 2)
+  currency       String
+  targetDate     DateTime? @db.Date
+  colour         String    @default("#5b6b7f")
+  icon           String    @default("piggy-bank")
+  pinned         Boolean   @default(false)
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("goals")
 }
 
 model ExpenseTransaction {
@@ -697,13 +660,17 @@ model ExpenseTransaction {
   merchant      String?
   categoryId    String? // null only for TRANSFER
   category      ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  currency      ExpenseCurrency
+  currency      String
   amount        Decimal          @db.Decimal(14, 2) // always positive; type carries the sign
   date          DateTime         @db.Date
-  accountId     String // the "from" account for a transfer
-  account       ExpenseAccount   @relation("ExpenseTxAccount", fields: [accountId], references: [id], onDelete: Restrict)
-  toAccountId   String? // required for TRANSFER, null otherwise
-  toAccount     ExpenseAccount?  @relation("ExpenseTxToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+  accountRef    String? // e.g. "accounts:id", "cards:id", "cash:id"
+  toAccountRef  String? // required for TRANSFER, null otherwise
+  bankAccountId String?
+  bankAccount   BankAccount?     @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  creditCardId  String?
+  creditCard    CreditCard?      @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
+  cashHoldingId String?
+  cashHolding   CashHolding?     @relation(fields: [cashHoldingId], references: [id], onDelete: SetNull)
   tags          String[]         @default([])
   notes         String?
   isRecurring   Boolean          @default(false)
@@ -714,7 +681,9 @@ model ExpenseTransaction {
 
   @@index([userId, date])
   @@index([userId, categoryId])
-  @@index([userId, accountId])
+  @@index([userId, bankAccountId])
+  @@index([userId, creditCardId])
+  @@index([userId, cashHoldingId])
   @@map("expense_transactions")
 }
 
@@ -736,6 +705,8 @@ model BankAccount {
   routingNumberEnc String?
   lastUpdated      DateTime  @default(now())
   notes            String?
+
+  transactions ExpenseTransaction[]
 
   @@index([userId])
   @@map("bank_accounts")
@@ -762,6 +733,8 @@ model CreditCard {
   notes            String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  transactions ExpenseTransaction[]
 
   @@index([userId])
   @@map("credit_cards")
@@ -824,6 +797,8 @@ model CashHolding {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  transactions ExpenseTransaction[]
+
   @@index([userId])
   @@map("cash_holdings")
 }
@@ -868,45 +843,7 @@ model BalanceSnapshot {
   @@map("balance_snapshots")
 }
 
-// Cashflow: informal money owed between the user and other people. Its own ledger on purpose:
-// a repayment never creates a Transaction. settled/outstanding/status are derived at read time.
-enum CashflowDirection {
-  RECEIVABLE
-  PAYABLE
-}
 
-model CashflowEntry {
-  id          String            @id @default(cuid())
-  userId      String
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  direction   CashflowDirection
-  person      String // who owes, or who is owed
-  description String? // what it was for
-  amount      Decimal           @db.Decimal(14, 2) // the original full amount
-  currency    String // USD or INR
-  dueDate     DateTime?         @db.Date
-  notes       String?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-
-  payments CashflowPayment[]
-
-  @@index([userId, direction])
-  @@map("cashflow_entries")
-}
-
-model CashflowPayment {
-  id        String        @id @default(cuid())
-  entryId   String
-  entry     CashflowEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  amount    Decimal       @db.Decimal(14, 2)
-  paidOn    DateTime      @db.Date
-  note      String? // "UPI", "cash", "Venmo"
-  createdAt DateTime      @default(now())
-
-  @@index([entryId])
-  @@map("cashflow_payments")
-}
 
 model Subscription {
   id           String   @id @default(cuid())

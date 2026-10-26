@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
   const ownerRef = text("ownerRef", 80);
   if (ownerRef) {
     const [section, id] = ownerRef.split(":");
-    const ok = section === "transactions" ? Boolean(await prisma.transaction.findFirst({ where: { id, userId }, select: { id: true } })) : await ownsRef(userId, ownerRef);
+    const ok = section === "transactions" ? Boolean(await prisma.expenseTransaction.findFirst({ where: { id, userId }, select: { id: true } })) : await ownsRef(userId, ownerRef);
     if (!ok) return reject("That record does not exist");
   }
 

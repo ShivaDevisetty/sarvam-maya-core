@@ -1,8 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 
-// Mirrors the icon/color auto-assignment in src/lib/expenseIcons.tsx (kept separate so this plain seed
-// script never has to import a .tsx file with React components).
-const PALETTE = ["#5b6b7f", "#00b37e", "#ff6b2c", "#ff3d8b", "#2b8fff", "#ffa416", "#54c23a", "#c2185b", "#00c2d7", "#ff3b5c", "#18c9a8", "#b0763a"]; // same order as lib/expenseIcons.tsx
+// Mirrors the icon/color auto-assignment in src/lib/expenseIcons.tsx
+const PALETTE = ["#5b6b7f", "#00b37e", "#ff6b2c", "#ff3d8b", "#2b8fff", "#ffa416", "#54c23a", "#c2185b", "#00c2d7", "#ff3b5c", "#18c9a8", "#b0763a"];
 const AUTO_ICON_RULES: [RegExp, string][] = [
   [/grocer|market|kirana/i, "cart"], [/restaur|dining|dinner|food|eat/i, "utensils"], [/coffee|cafe|tea/i, "coffee"],
   [/rent|hous|mortgage/i, "home"], [/util|electric|power/i, "zap"], [/repair|maint/i, "wrench"],
@@ -20,15 +19,6 @@ function autoIcon(name: string) { for (const [re, key] of AUTO_ICON_RULES) if (r
 function autoColor(name: string) { let hash = 0; for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0; return PALETTE[hash % PALETTE.length]; }
 function styled(name: string) { return { icon: autoIcon(name), color: autoColor(name) }; }
 
-const ACCOUNTS = [
-  { name: "Chase Checking", kind: "DEBIT", currency: "USD", openingBalance: 4200 },
-  { name: "Amex Gold", kind: "CREDIT", currency: "USD", openingBalance: 0 },
-  { name: "Cash (USD)", kind: "CASH", currency: "USD", openingBalance: 400 },
-  { name: "HDFC Savings", kind: "DEBIT", currency: "INR", openingBalance: 180000 },
-  { name: "ICICI Credit", kind: "CREDIT", currency: "INR", openingBalance: 0 },
-  { name: "Cash (INR)", kind: "CASH", currency: "INR", openingBalance: 9000 },
-] as const;
-
 const CATEGORY_GROUPS: Record<string, string[]> = {
   "Food & dining": ["Groceries", "Restaurants", "Coffee"],
   Housing: ["Rent", "Utilities", "Home improvement"],
@@ -40,23 +30,39 @@ const CATEGORY_GROUPS: Record<string, string[]> = {
 };
 const INCOME_CATEGORIES = ["Paycheck", "Business income", "Interest", "Other income"];
 
-// month offset from the current month: 0 = this month, -1 = last month, -2 = two months back
 function dateIn(offset: number, day: number) {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, day));
 }
 
 export async function seedExpenses(prisma: PrismaClient, userId: string) {
-  const accountByName = new Map<string, string>();
-  for (const account of ACCOUNTS) {
-    const { icon, color } = styled(account.name);
-    const row = await prisma.expenseAccount.upsert({
-      where: { userId_name: { userId, name: account.name } },
-      update: {},
-      create: { userId, name: account.name, kind: account.kind as any, currency: account.currency as any, openingBalance: account.openingBalance, icon, color },
-    });
-    accountByName.set(account.name, row.id);
-  }
+  // Ensure Net Worth accounts exist for transactions
+  const chase = await prisma.bankAccount.findFirst({ where: { userId, accountName: "Chase Checking" } }) ??
+    await prisma.bankAccount.create({ data: { userId, accountName: "Chase Checking", currency: "USD", currentBalance: 4200, institution: "Chase" } });
+  
+  const amex = await prisma.creditCard.findFirst({ where: { userId, cardName: "Amex Gold" } }) ??
+    await prisma.creditCard.create({ data: { userId, cardName: "Amex Gold", currency: "USD", currentBalance: 850, issuer: "American Express" } });
+
+  const cashUsd = await prisma.cashHolding.findFirst({ where: { userId, name: "Cash (USD)" } }) ??
+    await prisma.cashHolding.create({ data: { userId, name: "Cash (USD)", currency: "USD", amount: 400 } });
+
+  const hdfc = await prisma.bankAccount.findFirst({ where: { userId, accountName: "HDFC Savings" } }) ??
+    await prisma.bankAccount.create({ data: { userId, accountName: "HDFC Savings", currency: "INR", currentBalance: 180000, institution: "HDFC" } });
+
+  const icici = await prisma.creditCard.findFirst({ where: { userId, cardName: "ICICI Credit" } }) ??
+    await prisma.creditCard.create({ data: { userId, cardName: "ICICI Credit", currency: "INR", currentBalance: 12000, issuer: "ICICI" } });
+
+  const cashInr = await prisma.cashHolding.findFirst({ where: { userId, name: "Cash (INR)" } }) ??
+    await prisma.cashHolding.create({ data: { userId, name: "Cash (INR)", currency: "INR", amount: 9000 } });
+
+  const accountMap = new Map<string, { ref: string; bankId?: string; cardId?: string; cashId?: string }>([
+    ["Chase Checking", { ref: `accounts:${chase.id}`, bankId: chase.id }],
+    ["Amex Gold", { ref: `cards:${amex.id}`, cardId: amex.id }],
+    ["Cash (USD)", { ref: `cash:${cashUsd.id}`, cashId: cashUsd.id }],
+    ["HDFC Savings", { ref: `accounts:${hdfc.id}`, bankId: hdfc.id }],
+    ["ICICI Credit", { ref: `cards:${icici.id}`, cardId: icici.id }],
+    ["Cash (INR)", { ref: `cash:${cashInr.id}`, cashId: cashInr.id }],
+  ]);
 
   const categoryByName = new Map<string, string>();
   for (const [group, names] of Object.entries(CATEGORY_GROUPS)) {
@@ -72,10 +78,9 @@ export async function seedExpenses(prisma: PrismaClient, userId: string) {
     categoryByName.set(name, row.id);
   }
 
-  // Idempotent guard: transactions have no natural unique key, so only seed them once per user.
+  // Idempotent guard: transactions seeded once per user
   if (await prisma.expenseTransaction.count({ where: { userId } }) > 0) return;
 
-  const acc = (name: string) => accountByName.get(name)!;
   const cat = (name: string) => categoryByName.get(name)!;
   const sample = [
     { type: "EXPENSE", description: "Charger cable", merchant: "Best Buy", category: "Electronics", currency: "USD", amount: 50.96, date: dateIn(0, 27), account: "Amex Gold" },
@@ -108,21 +113,58 @@ export async function seedExpenses(prisma: PrismaClient, userId: string) {
   ] as const;
 
   await prisma.expenseTransaction.createMany({
-    data: sample.map((row) => ({
-      userId, type: row.type as any, description: row.description, merchant: "merchant" in row ? row.merchant : null,
-      categoryId: row.category ? cat(row.category) : null, currency: row.currency as any, amount: row.amount, date: row.date,
-      accountId: acc(row.account), toAccountId: "toAccount" in row && row.toAccount ? acc(row.toAccount) : null,
-      tags: "tags" in row ? [...row.tags] : [], isRecurring: "isRecurring" in row ? row.isRecurring : false,
-      frequency: "frequency" in row ? (row.frequency as any) : null,
-    })),
+    data: sample.map((row) => {
+      const acct = accountMap.get(row.account);
+      const toAcct = "toAccount" in row && row.toAccount ? accountMap.get(row.toAccount) : undefined;
+      return {
+        userId,
+        type: row.type as any,
+        description: row.description,
+        merchant: "merchant" in row ? row.merchant : null,
+        categoryId: row.category ? cat(row.category) : null,
+        currency: row.currency,
+        amount: row.amount,
+        date: row.date,
+        accountRef: acct?.ref ?? null,
+        bankAccountId: acct?.bankId ?? null,
+        creditCardId: acct?.cardId ?? null,
+        cashHoldingId: acct?.cashId ?? null,
+        toAccountRef: toAcct?.ref ?? null,
+        tags: "tags" in row ? [...row.tags] : [],
+        isRecurring: "isRecurring" in row ? row.isRecurring : false,
+        frequency: "frequency" in row ? (row.frequency as any) : null,
+      };
+    }),
   });
 
-  // Sample budgets, one per currency's biggest recurring categories.
-  const budgets: [string, "USD" | "INR", number][] = [
-    ["Rent", "USD", 1200], ["Groceries", "USD", 450], ["Restaurants", "USD", 250], ["Fuel", "USD", 160],
-    ["Subscriptions", "USD", 60], ["Groceries", "INR", 8000], ["Fuel", "INR", 4000], ["Utilities", "INR", 3000],
+  // Seed sample Budgets
+  const sampleBudgets = [
+    { name: "Monthly Groceries", currency: "USD", amount: 450, period: "monthly", colour: "#4ade80", pinned: true, categoryIds: [cat("Groceries")] },
+    { name: "Dining & Coffee", currency: "USD", amount: 250, period: "monthly", colour: "#fb923c", categoryIds: [cat("Restaurants"), cat("Coffee")] },
+    { name: "Rent & Housing", currency: "USD", amount: 1200, period: "monthly", colour: "#60a5fa", pinned: true, categoryIds: [cat("Rent")] },
+    { name: "India Living", currency: "INR", amount: 35000, period: "monthly", colour: "#f59e0b", pinned: true, categoryIds: [] },
   ];
-  for (const [name, currency, amount] of budgets) {
-    await prisma.expenseBudget.upsert({ where: { userId_categoryId_currency: { userId, categoryId: cat(name), currency } }, update: {}, create: { userId, categoryId: cat(name), currency, amount } });
+  for (const b of sampleBudgets) {
+    const existing = await prisma.budget.findFirst({ where: { userId, name: b.name } });
+    if (!existing) {
+      await prisma.budget.create({
+        data: { userId, ...b },
+      });
+    }
+  }
+
+  // Seed sample Goals
+  const sampleGoals = [
+    { name: "Emergency Fund", currency: "USD", targetAmount: 10000, currentBalance: 4200, colour: "#34d399", icon: "piggy-bank", pinned: true },
+    { name: "Travel to Japan", currency: "USD", targetAmount: 4000, currentBalance: 1800, colour: "#f43f5e", icon: "plane", pinned: true },
+    { name: "MacBook Pro", currency: "USD", targetAmount: 2500, currentBalance: 1200, colour: "#38bdf8", icon: "laptop" },
+  ];
+  for (const g of sampleGoals) {
+    const existing = await prisma.goal.findFirst({ where: { userId, name: g.name } });
+    if (!existing) {
+      await prisma.goal.create({
+        data: { userId, ...g },
+      });
+    }
   }
 }

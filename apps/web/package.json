@@ -34,7 +34,7 @@
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
     "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../../.git/hooks/pre-push')\"",
-    "demo": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\",\"esModuleInterop\":true}' prisma/demoData.ts"
+    "demo": "ts-node -P scripts/tsconfig.node.json prisma/demoData.ts"
   },
   "dependencies": {
     "@material/material-color-utilities": "^0.3.0",
@@ -71,6 +71,6 @@
     "typescript": "^5.6.0"
   },
   "prisma": {
-    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\",\"moduleResolution\":\"node\"} prisma/seed.ts"
+    "seed": "npx ts-node -P scripts/tsconfig.node.json prisma/seed.ts"
   }
 }

@@ -30,14 +30,12 @@ export const delegates: Record<SectionKey, any> = {
   loans: prisma.loan,
   investments: prisma.investmentAccount,
   cash: prisma.cashHolding,
-  transactions: prisma.transaction,
-  cashflow: prisma.cashflowEntry,
+  transactions: prisma.expenseTransaction,
+  cashflow: prisma.loan,
 };
 
 // Extra relations a section's list and DTO need.
-export const SECTION_INCLUDE: Partial<Record<SectionKey, object>> = {
-  cashflow: { payments: { orderBy: { paidOn: "asc" } } },
-};
+export const SECTION_INCLUDE: Partial<Record<SectionKey, object>> = {};
 
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
 const isEmpty = (raw: unknown) => raw === null || raw === undefined || (typeof raw === "string" && raw.trim() === "");

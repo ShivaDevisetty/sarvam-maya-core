@@ -47,7 +47,6 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
 
   const [orphaned] = await prisma.$transaction([
     prisma.expenseTransaction.updateMany({ where: { userId, categoryId: id }, data: { categoryId: null } }),
-    prisma.expenseBudget.deleteMany({ where: { userId, categoryId: id } }),
     prisma.expenseCategory.delete({ where: { id } }),
   ]);
 

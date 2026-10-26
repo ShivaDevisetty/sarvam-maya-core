@@ -42,9 +42,30 @@ export const categorySchema = z.object({
 });
 
 export const budgetSchema = z.object({
-  categoryId: z.string().trim().min(1),
-  currency: z.enum(CURRENCIES),
+  name: z.string().trim().min(1, "Name is required").max(100).optional(),
+  categoryId: z.string().trim().min(1).optional(),
+  currency: z.string().trim().min(1).max(6),
   amount: z.number().finite().positive().max(1e12),
+  period: z.string().default("monthly"),
+  startDate: z.string().nullable().optional(),
+  endDate: z.string().nullable().optional(),
+  categoryIds: z.array(z.string()).default([]),
+  isIncome: z.boolean().default(false),
+  pinned: z.boolean().default(false),
+  colour: z.string().default("#5b6b7f"),
+  reoccur: z.boolean().default(true),
+});
+
+export const goalSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(100),
+  targetAmount: z.number().finite().positive().max(1e12),
+  currentBalance: z.number().finite().default(0),
+  currency: z.string().trim().min(1).max(6),
+  targetDate: z.string().nullable().optional(),
+  colour: z.string().default("#5b6b7f"),
+  icon: z.string().default("piggy-bank"),
+  pinned: z.boolean().default(false),
+  notes: z.string().nullable().optional(),
 });
 
 export const transactionSchema = z.object({
@@ -52,12 +73,14 @@ export const transactionSchema = z.object({
   description: z.string().trim().min(1, "Description is required").max(120),
   merchant: z.string().trim().max(80).nullable().optional(),
   categoryId: z.string().trim().min(1).nullable().optional(),
-  currency: z.enum(CURRENCIES),
+  currency: z.string().trim().min(1).max(6),
   amount: z.number().finite().positive("Amount must be greater than 0").max(1e12)
     .refine((value) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6, "Amount can have at most 2 decimal places"),
   date: dateOnly.refine((value) => new Date(value) <= oneYearOut, "Date cannot be more than a year in the future"),
-  accountId: z.string().trim().min(1, "Account is required"),
+  accountId: z.string().trim().min(1).optional().nullable(),
   toAccountId: z.string().trim().min(1).nullable().optional(),
+  accountRef: z.string().trim().min(1).optional().nullable(),
+  toAccountRef: z.string().trim().min(1).optional().nullable(),
   tags: z.array(z.string().trim().min(1).max(30)).max(15).default([]),
   notes: z.string().trim().max(500).nullable().optional(),
   isRecurring: z.boolean().default(false),
