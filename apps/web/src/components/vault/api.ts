@@ -4,7 +4,6 @@ import {
   deriveMasterKey,
   encryptData,
   getMasterKey,
-  hasMasterKey,
   setMasterKey,
 } from "@/lib/vault/crypto";
 import { hostOf, type Account, type DecryptedSecret } from "@/lib/vault/model";

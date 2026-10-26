@@ -4,7 +4,7 @@
 
 export async function downscaleReceipt(
   file: File | Blob,
-  fileName = "receipt.jpg",
+  _fileName = "receipt.jpg",
   maxWidth = 1200
 ): Promise<Blob> {
   let imageFile: Blob = file;
@@ -36,7 +36,7 @@ export async function downscaleReceipt(
   // 2. Downscale using HTML5 Canvas
   if (typeof window === "undefined") return imageFile;
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(imageFile);
     img.src = objectUrl;

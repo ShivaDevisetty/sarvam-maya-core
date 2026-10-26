@@ -1,13 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { DEFAULT_COLLECTIONS, POLICIES, TWOFA_TYPES, TYPES, type Account } from "./model";
-import { riskFor } from "./session";
+import { POLICIES, TWOFA_TYPES, TYPES, type Account } from "./model";
 
 export type Row = Account & {
   risk: { level: string; reasons: string[]; strength: string } | null;
   due: boolean;
 };
-
-const DAY = 86_400_000;
 
 export function matches(row: Row, query: string) {
   const hay = [row.name, row.username, row.uri, row.type, row.collection, row.notes].join(" ").toLowerCase();
