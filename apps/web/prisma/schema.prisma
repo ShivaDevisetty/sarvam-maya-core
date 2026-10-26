@@ -5,7 +5,7 @@
 
 generator client {
   provider      = "prisma-client-js"
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "rhel-openssl-3.0.x"]
 }
 
 // DATABASE_URL is Neon's pooled connection (the app); DIRECT_URL is the direct one (migrations). Locally both are
