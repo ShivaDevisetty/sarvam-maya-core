@@ -28,11 +28,14 @@ Gemini / Antigravity is currently working on:
 - Complete redesign of the Fitness / OpenGym module using Cashew's Material 3 card and token patterns.
 - Interactive category charts, workout logs, nutrition breakdowns, and downloadable training protocols.
 
-### E. Performance Optimization & Fast Module Navigation
+### D. Performance Optimization & Fast Module Navigation
 - **Root Cause Resolution for Slow Dev Server Module Loading:**
-  - Resolved 45-75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
+  - Diagnosed 45–75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
   - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.
-  - Refactored `apps/web/src/components/icons/lucide.tsx` to eliminate wildcard imports, dropping cold module compilation from 6,129 modules down to 2,455 modules (72s down to ~11s, with subsequent cached route transitions in 68-280ms).
+  - Refactored `apps/web/src/components/icons/lucide.tsx` to eliminate wildcard imports, dropping cold module compilation from 6,129 modules down to 2,455 modules (72s down to ~11s, with subsequent cached route transitions in 68–280ms).
+
+### E. Minimalist Architecture & Skill Tooling
+- Installation and maintenance of the Ponytail skill suite (`ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-update`) to eliminate code bloat across all pull requests.
 
 ---
 
@@ -78,14 +81,22 @@ Gemini / Antigravity is currently working on:
 - Fixed Flutter CI pipeline version tags and unused type parameters.
 - Configured Ponytail skills under `.agents/skills/` and synced instructions into [`AGENTS.md`](file:///d:/sarvam-maya-core/AGENTS.md) and [`GEMINI.md`](file:///d:/sarvam-maya-core/GEMINI.md).
 
+### 6. Performance Optimization & Fast Module Transitions
+- Diagnosed 45–75 second module loading freezes during dev navigation on Windows NTFS.
+- Added `experimental.optimizePackageImports` to [`apps/web/next.config.js`](file:///d:/sarvam-maya-core/apps/web/next.config.js).
+- Refactored [`apps/web/src/components/icons/lucide.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/icons/lucide.tsx) to drop wildcard `* as Lucide` import.
+- Slashed module graph from 6,129 to 2,455 modules and cold compile times by over 6x (~11s), with cached navigations responding in 68ms–280ms.
+
 ---
 
 ## 4. Complete Commit Ledger
 
-The following ledger tracks the commits delivered during Antigravity's sessions on branch `feat/sarvam-maya-core`:
+The following ledger tracks all commits delivered during Antigravity's sessions on branch `feat/sarvam-maya-core`:
 
 | Commit Hash | Date | Commit Message | Key Changes & Delivered Features |
 |---|---|---|---|
+| [`a902cf6`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/a902cf6) | 2026-10-26 | `perf: optimize package imports and remove wildcard icon bundle to fix slow module compilation` | Added `optimizePackageImports` in `next.config.js` and removed wildcard `* as Lucide` in `lucide.tsx`, slashing dev cold compilation from 72s (6,129 modules) down to 11s (2,455 modules), with cached routes in 68ms. |
+| [`e3f69d5`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/e3f69d5) | 2026-10-26 | `docs: add GEMINI-ANTIGRAVITY work log and complete commit ledger` | Created persistent tracking documentation `GEMINI-ANTIGRAVITY.md` with active tasks, delivered features, and commit history. |
 | [`8c8a833`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/8c8a833) | 2026-10-26 | `Add rich dummy data, reports, docs, and images across app with <$10K constraint` | Bounded portfolio assets to ~\$9.5k, liabilities to ~\$1.6k, net worth to ~\$7.9k. Generated 23 real files (PDF, DOCX, CSV, JPG, MP4, ZIP), linked Vault IDs, added Budget Dummy Data modal with sample CSV importer. |
 | [`7fa915e`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/7fa915e) | 2026-10-26 | `docs: align Cashew Pro feature descriptions with official upstream strings` | Aligned all Pro feature descriptions and modal text in `CashewFrame.tsx` directly with official Cashew upstream strings. |
 | [`7479916`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/7479916) | 2026-10-26 | `feat: display activated Cashew Pro settings in a horizontal line` | Rendered activated Cashew Pro settings in a horizontal line above the frame with interactive modal dialog. |
@@ -131,4 +142,3 @@ Before committing or pushing any work, Gemini / Antigravity runs the full suite 
    ```powershell
    git push https://github.com/ShivaDevisetty/sarvam-maya-core.git feat/sarvam-maya-core
    ```
-
