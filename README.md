@@ -9,7 +9,9 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Prisma 5](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
-![Flutter prototype](https://img.shields.io/badge/Flutter-3.47_prototype-02569B?logo=flutter&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.24_native-02569B?logo=flutter&logoColor=white)
+![Cloudflare R2](https://img.shields.io/badge/Storage-Cloudflare_R2-F38020?logo=cloudflare&logoColor=white)
+![WebAuthn Passkeys](https://img.shields.io/badge/Auth-WebAuthn_Passkeys-4285F4?logo=passkey&logoColor=white)
 ![Hosted on Vercel](https://img.shields.io/badge/hosted_on-Vercel_Hobby-000000?logo=vercel&logoColor=white)
 ![Costs](https://img.shields.io/badge/monthly_cost-%240-16a34a)
 ![Private](https://img.shields.io/badge/repo-private-004741)
@@ -66,14 +68,14 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **To-Do.** Smart lists (Today, Scheduled, Important, All, Completed) and your own lists. Type "pay rent by Oct 5 !" and the date and importance are worked out for you. Overdue tasks stay on Today until they're done.
 - **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.
 - **Fitness.** Weight with a trend chart, body fat, DEXA scans, blood reports, diet periods (kcal a day, from and to) and notes, on one timeline.
-- **Spending.** Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), budgets per category, top merchants, recurring payments, and a receipt scanner that reads the total from a photo in your browser. USD and INR are kept separate, or shown together.
+- **Spending.** Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), native Cashew-styled budget cards with fluid physics, top merchants, recurring payments, and receipt uploads via Cloudflare R2 direct pre-signed URLs with client-side canvas downscaling (<1200px WebP, automatic iOS HEIC conversion). USD and INR are kept separate, or shown together.
 - **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app with a small patch ([apps/web/cashew.patch](apps/web/cashew.patch)): accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions and scheduled transactions. Its pages (Home, Transactions, Budgets, Goals, Subscriptions, Scheduled, Loans, All Spending) are tabs along the top like Spending's, with an **Edit data** menu for accounts, budgets, categories, titles and goals. Cashew's own sidebar, clock, startup logo, login and About are gone; it follows the app's colours, language and display settings, and its remaining settings open from **Settings › Budget**. **Preview Demo** on its first screen fills it with sample data. For now it keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
 - **Net Worth.** Bank accounts, credit cards, loans, investments, cash, money you owe or have lent, and statements. Net worth, assets and liabilities over time. Account, routing and loan numbers are encrypted and only shown after you re-enter your password. Exchange rates come from the European Central Bank (Frankfurter, no key).
 - **Contacts.** Birthdays and anniversaries coming up, people you haven't been in touch with for 90 days, column filters, and vCard (.vcf) import and export.
-- **Travel.** Every place you've been, plan to go or dream of, on a map. Click the map to add a place; countries visited out of 195 and the regions you've covered.
+- **Travel.** Every place you've been, plan to go or dream of, on a map. Click the map to add a place; countries visited out of 195 and the regions you've covered. Reverse geocoding queries an internal PostgreSQL Geocache first, preventing rate limit errors.
 - **Files.** Photos, Videos, Documents and Zips, with folders, previews (including iPhone HEIC photos and videos that seek), hidden files, a Trash and duplicate finding. Every module's uploads land in **Records** (My IDs, Fitness, Net Worth, Spending), so nothing gets lost.
 - **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
-- **Vault.** A link to your Bitwarden vault. Passwords never enter this app.
+- **Vault.** Zero-knowledge client-encrypted password and secrets manager in Cashew design. Features native WebAuthn Passkeys biometric unlock (Touch ID, Face ID, Windows Hello), 2FA secret management, password strength meters, and client PBKDF2 + AES-256-GCM encryption.
 - **Settings.** Cashew's look: an accent colour (Cashew's nine, the 30 earlier two-tone palettes that also paint the sidebar, or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, and sidebar groups you can rename and rearrange. **Formatting** applies everywhere, Budget included: primary currency, number format (or follow the currency, so rupees keep lakh grouping), percentage decimals, first day of the week, and date and time format. **Accessibility & motion**: animations, counting numbers, more text contrast and compact page headers. Also a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), and two admin accounts that share the same data.
 - **Everywhere.** Cashew's style across every page: the Metropolis font, a big centred page header that pins as you scroll, a clock in the sidebar, filter pills and a floating add button. To-Do lists, Notes tags, contact relationships, ID types, file folders, trips, loans, investments and cash each take a picture or an emoji and a colour.
 
@@ -223,8 +225,9 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 ### Back it up and take it with you
 
-1. **Settings → Data & Storage → Export** downloads everything as one zip: money and dated tasks as CSV (each currency with its own subtotal), notes as Markdown, and every record as JSON. Tick **Include the files** for the files too.
-2. **Import** reads an export back and adds only what's missing.
+1. **Unified Offline JSON Backup:** [`/api/export`](/api/export) downloads all user transactions, budgets, categories, accounts, and encrypted zero-knowledge vault blobs as a single JSON file (`family-backup-YYYY-MM-DD.json`).
+2. **Settings → Data & Storage → Export** downloads everything as one zip: money and dated tasks as CSV (each currency with its own subtotal), notes as Markdown, and every record as JSON. Tick **Include the files** for the files too.
+3. **Import** reads an export back and adds only what's missing.
 3. There's no automatic database backup yet, so export now and then and keep the zip somewhere safe.
 
 ## Screenshots
@@ -244,17 +247,20 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 ```mermaid
 flowchart LR
-  P[Phone or laptop browser] -- "pages and API calls" --> V[Vercel functions<br/>Next.js app]
-  V -- "records" --> N[(Neon Postgres)]
+  P[Phone or laptop browser<br/>PWA standalone] -- "pages and API calls" --> V[Vercel functions<br/>Next.js app]
+  V -- "records & geocache" --> N[(Neon Postgres)]
+  P -- "receipt uploads" --> R2[(Cloudflare R2<br/>direct pre-signed PUT)]
   P -- "file uploads go straight<br/>to Drive (any size)" --> G[(Google Drive<br/>sarvam-maya-core folder)]
   V -- "downloads stream back,<br/>Range for videos" --> G
   C[Vercel cron, daily] --> V
-  P -. "link only" .-> B[Bitwarden]
+  P -- "WebAuthn / Passkeys<br/>biometric unlock" --> W[Local Secure Hardware<br/>Touch ID / Face ID / Hello]
 ```
 
 - **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in as an admin before it touches the database.
 - **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to a data owner; the backup admin works on the main admin's data.
+- **Receipts live in Cloudflare R2** via direct pre-signed PUT uploads after client-side HTML5 canvas downscaling (<1200px WebP, dynamic HEIC conversion).
 - **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
+- **Zero-knowledge vault storage** keeps encrypted secret blobs in Postgres, with client-side WebCrypto AES-256-GCM decryption and native WebAuthn Passkeys hardware authentication.
 - **Timed work** is a daily cron that empties old Trash and clears old sign-in attempts.
 - **Locally**, Docker Compose runs Postgres and the app, and files are saved in `./storage` until you connect Drive.
 
@@ -265,13 +271,14 @@ flowchart LR
 | Your records (tasks, notes, money, fitness, contacts, trips, IDs) | Your Neon database | Only the two admin accounts |
 | Locked banking numbers, the Google Drive connection | The same database, encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) | Shown only after you re-enter your password; the Drive token is never sent to the page |
 | Files and photos | Your Google Drive, in the app's own folder | You, and the app through its `drive.file` permission |
-| Passwords | Bitwarden | Never in this app |
+| Passwords & Vault items | Native zero-knowledge Postgres blobs (AES-256-GCM); decrypted in browser | Decrypted only by client with master password or WebAuthn Passkey |
 
 What leaves the app, and where to:
 
 | Feature | What's sent | To |
 |---|---|---|
-| Travel | A place name, once when you save it | OpenStreetMap Nominatim (map tiles load in your browser) |
+| Travel | A place name, once when you save it (cached in PostgreSQL Geocache) | OpenStreetMap Nominatim (map tiles load in your browser) |
+| Receipts | Downscaled receipt photos (<1200px WebP) | Cloudflare R2 direct pre-signed URL |
 | Net Worth currency | Nothing personal: a request for the day's rates | Frankfurter (ECB rates) |
 | Calendar holidays | The year | Nager.Date and Google's public holiday calendar |
 | Receipt scan, HEIC photos | Nothing: both run in your browser | — |
@@ -302,22 +309,18 @@ In your own Google Drive, in a folder called `sarvam-maya-core`, with `Files` an
 **What happens if I lose `FIELD_ENCRYPTION_KEY`?**
 The locked banking numbers and the Drive connection can't be read any more. Everything else is fine, and Drive can be connected again. Keep the key in Bitwarden.
 
-**Why is the Vault just a link?**
-Writing a password manager is a job for specialists. Bitwarden does it properly, and keeping passwords out of this app means nothing here can leak them.
+**How does the Vault protect my secrets?**
+It uses a zero-knowledge architecture: encrypted ciphertext blobs are stored in the database, but decryption happens strictly in your browser using WebCrypto (PBKDF2 + AES-256-GCM). The server never sees the master password or raw secrets. You can unlock with your master password or hardware biometrics via WebAuthn Passkeys (Touch ID, Face ID, Windows Hello).
 
 **Can I go back to self-hosting?**
 Yes. The local setup (Docker Compose with files in `./storage`) is the same code. [ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) records what changed when it moved from its home server to hosted services.
 
 **Is there a phone app?**
-Not yet. A Flutter version is being designed; see below.
+Yes. You can install the web app immediately as a PWA ("Add to Home Screen" on iOS and Android) for full-screen standalone usage with camera and offline caching support. Additionally, a dedicated native Flutter mobile app (Flutter 3.24+) lives in `apps/mobile/`.
 
-## Flutter app (prototype)
+## Flutter mobile app
 
-The next step is one app for a laptop browser, Android and iPhone, built in Flutter, with livelier animation than the web app. If it works out, the Next.js app stays on as the API behind it ([ADR 0006](docs/adr/0006-flutter-client.md), proposed).
-
-For now it's a **design prototype**: sample data, no server, and any email and password sign you in. It has Home, To-Do, Spending (with Cashew's categories and editor), Net Worth (the wallets fan out their cards on hover or tap) and Appearance, in Cashew's style like the web app: an accent colour, Material You, light and dark. Wide screens get Cashew's sidebar; phones get its navigation bar.
-
-> 📷 Will attach proof later.
+A dedicated native mobile application for iOS and Android modernized to work on Flutter 3.24+. It features Home, To-Do, Spending, Net Worth, and Appearance in Cashew's style with Material You tokens, responsive layout, and clean test coverage.
 
 ```
 cd apps/mobile
