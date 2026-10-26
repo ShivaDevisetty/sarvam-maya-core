@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
-import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
+import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
 
 export async function getBankingUser() {
   const session = await getServerSession(authOptions);
@@ -31,7 +31,6 @@ export const delegates: Record<SectionKey, any> = {
   investments: prisma.investmentAccount,
   cash: prisma.cashHolding,
   transactions: prisma.expenseTransaction,
-  cashflow: prisma.loan,
 };
 
 // Extra relations a section's list and DTO need.
@@ -142,11 +141,6 @@ export function toDto(cfg: SectionConfig<string>, row: Record<string, any>) {
     if (field.kind === "secret") { out[`has${cap(field.key)}`] = Boolean(row[`${field.key}Enc`]); continue; }
     const value = row[field.key];
     out[field.key] = value && typeof value === "object" && "toNumber" in value ? value.toNumber() : value ?? null;
-  }
-  if (cfg.key === "cashflow" && Array.isArray(row.payments)) {
-    const payments = row.payments.map((p: any) => ({ id: p.id, amount: Number(p.amount), paidOn: p.paidOn.toISOString().slice(0, 10), note: p.note }));
-    const dueDate = row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null;
-    Object.assign(out, { payments }, cashflowState(Number(row.amount), payments, dueDate, todayUtc()));
   }
   return out;
 }

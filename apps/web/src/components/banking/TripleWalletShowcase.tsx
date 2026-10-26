@@ -217,10 +217,10 @@ export function TripleWalletShowcase({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => onSelectTab?.("cashflow")}
+            onClick={() => onSelectTab?.("loans")}
             className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-600"
           >
-            <span>Owed &amp; Lent</span>
+            <span>Loans &amp; Debts</span>
           </button>
 
           <button

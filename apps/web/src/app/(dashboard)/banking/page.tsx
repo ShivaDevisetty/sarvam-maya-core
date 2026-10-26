@@ -10,7 +10,6 @@ import { FilterPills } from "@/components/ui/FilterPills";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useDisplay } from "@/components/DisplayProvider";
 import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
-import { CashflowView } from "@/components/banking/CashflowView";
 import { DocumentsPanel } from "@/components/banking/DocumentsPanel";
 import { SectionView } from "@/components/banking/SectionView";
 
@@ -24,7 +23,6 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "investments", label: "Investments", icon: <AppIcon name="investment" size={14} /> },
   { value: "cash", label: "Cash", icon: <AppIcon name="cash" size={14} /> },
   { value: "transactions", label: "Transactions", icon: <AppIcon name="transaction" size={14} /> },
-  { value: "cashflow", label: "Owed & Lent", icon: <AppIcon name="family" size={14} /> },
   { value: "documents", label: "Statements", icon: <AppIcon name="document" size={14} /> },
 ];
 
@@ -57,7 +55,7 @@ export default function BankingPage() {
         <PageHeader
           title="Net Worth"
           subtitle="Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password."
-          actions={(tab === "overview" || tab === "cashflow") && (
+          actions={tab === "overview" && (
             <CurrencySelect
               value={currency}
               onChange={(val) => setCurrency(val as CurrencyView)}
@@ -72,8 +70,6 @@ export default function BankingPage() {
 
         {tab === "overview" ? (
           <BankingOverview currency={currency} onGoto={setTab} />
-        ) : tab === "cashflow" ? (
-          <CashflowView currency={currency} />
         ) : tab === "documents" ? (
           <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)]">
             <DocumentsPanel defaultDocType="bank_statement" linkOptions={accountOptions} />

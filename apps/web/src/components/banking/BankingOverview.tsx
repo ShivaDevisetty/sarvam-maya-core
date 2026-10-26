@@ -3,20 +3,18 @@
 import { useEffect, useState } from "react";
 import { DOC_TYPES, formatMoney, type DocumentDto, type Row, type SectionKey } from "@/lib/bankingSections";
 import { rateNote, total, useFx } from "@/lib/useFx";
-import { BarGauge, Donut, G, gs, Panel, Stat, TimeSeries, TINT } from "@/components/grafana/Grafana";
+import { BarGauge, G, gs, Panel, Stat, TINT } from "@/components/grafana/Grafana";
+import { CategoryPieChart, SpendingLineChart } from "@/components/ui/charts";
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
 import { Segmented } from "@/components/ui/Segmented";
 import { Amount } from "@/components/ui/Amount";
 import { percent } from "@/lib/displayState";
 import { dateLocale } from "@/lib/displayState";
 
-// Net Worth › Overview: the three animated wallets (credit, debit, everything else) on top, then Grafana-style
-// panels drawn as the app's own cards. Currency comes from the page header; with "Both" the panels repeat per currency
-// (never converted), plus one converted "all currencies" row at the latest Frankfurter rate.
 export type CurrencyView = "USD" | "INR" | "ALL";
 type Tab = SectionKey | "overview" | "documents";
 type Snapshot = { month: string; assets: number; liabilities: number; net: number };
-type Data = { accounts: Row[]; cards: Row[]; loans: Row[]; investments: Row[]; cash: Row[]; cashflow: Row[]; documents: DocumentDto[]; snapshots: Record<string, Snapshot[]> };
+type Data = { accounts: Row[]; cards: Row[]; loans: Row[]; investments: Row[]; cash: Row[]; documents: DocumentDto[]; snapshots: Record<string, Snapshot[]> };
 
 const KIND_LABEL = { accounts: "Bank account", cards: "Credit card", loans: "Loan", investments: "Investment", cash: "Cash" } as const;
 const sum = (rows: Row[], key: string) => rows.reduce((t, r) => t + (Number(r[key]) || 0), 0);
@@ -24,11 +22,11 @@ const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateS
 
 async function load(): Promise<Data> {
   const get = async (url: string) => { const r = await fetch(url); return r.ok ? r.json() : null; };
-  const [accounts, cards, loans, investments, cash, cashflow, documents, snapshots] = await Promise.all([
+  const [accounts, cards, loans, investments, cash, documents, snapshots] = await Promise.all([
     get("/api/banking/accounts"), get("/api/banking/cards"), get("/api/banking/loans"), get("/api/banking/investments"),
-    get("/api/banking/cash"), get("/api/banking/cashflow"), get("/api/banking/documents"), get("/api/banking/snapshots?months=6&currency=ALL"),
+    get("/api/banking/cash"), get("/api/banking/documents"), get("/api/banking/snapshots?months=6&currency=ALL"),
   ]);
-  return { accounts: accounts ?? [], cards: cards ?? [], loans: loans ?? [], investments: investments ?? [], cash: cash ?? [], cashflow: cashflow ?? [], documents: documents ?? [], snapshots: snapshots?.currencies ?? {} };
+  return { accounts: accounts ?? [], cards: cards ?? [], loans: loans ?? [], investments: investments ?? [], cash: cash ?? [], documents: documents ?? [], snapshots: snapshots?.currencies ?? {} };
 }
 
 // Same rule as the snapshot roll-up: cards and loans are liabilities, everything else an asset.
@@ -41,18 +39,13 @@ function worth(data: Data, cu: string) {
   return { accounts, investments, cash, cards, loans, assets, liabilities, net: assets - liabilities, liquid };
 }
 
-function cashflowTotals(data: Data, direction: "RECEIVABLE" | "PAYABLE", cu: string) {
-  const rows = data.cashflow.filter((r) => r.direction === direction && r.currency === cu);
-  return { rows, outstanding: sum(rows, "outstanding"), open: rows.filter((r) => r.outstanding > 0).length, overdue: rows.filter((r) => r.status === "OVERDUE").length };
-}
-
 export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; onGoto: (tab: Tab) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [showIn, setShowIn] = useState<"INR" | "USD">("INR");
   const fx = useFx();
   useEffect(() => { load().then(setData); }, []);
 
-  const present = new Set(data ? [...data.accounts, ...data.cards, ...data.loans, ...data.investments, ...data.cash, ...data.cashflow].map((r) => r.currency as string) : []);
+  const present = new Set(data ? [...data.accounts, ...data.cards, ...data.loans, ...data.investments, ...data.cash].map((r) => r.currency as string) : []);
   const currencies = currency === "ALL" ? ["USD", "INR", ...[...present].filter((c) => c !== "USD" && c !== "INR").sort()].filter((c) => present.has(c)) : [currency];
   const today = new Date().toISOString().slice(0, 10);
 
@@ -62,11 +55,10 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
   const lockedCount = data.accounts.reduce((n, r) => n + (r.hasAccountNumber ? 1 : 0) + (r.hasRoutingNumber ? 1 : 0), 0) + data.cards.filter((r) => r.hasAccountNumber).length + data.loans.filter((r) => r.hasLoanNumber).length;
   const ownerLabel = (ref: string | null) => { if (!ref) return "General"; const [section, id] = ref.split(":"); const row = (data as unknown as Record<string, Row[]>)[section]?.find((r) => r.id === id); return row ? (row.accountName || row.cardName || row.lender || row.institution || row.name || "Record") : "Record"; };
 
-  // Coming up: card due days, loan instalment days, and payables to people.
+  // Coming up: card due days and loan instalment days.
   const coming = [
     ...data.cards.filter(inView).filter((r) => r.paymentDueDay && r.currentBalance > 0).map((r) => ({ key: `c${r.id}`, name: r.cardName, what: `Card payment${r.autopay && r.autopay !== "off" ? " (autopay)" : ""}`, day: r.paymentDueDay as number, amount: r.currentBalance as number, cu: r.currency as string, overdue: false })),
     ...data.loans.filter(inView).filter((r) => r.startDate && (!r.endDate || r.endDate.slice(0, 10) >= today)).map((r) => ({ key: `l${r.id}`, name: r.lender, what: `${String(r.loanType).replace(/_/g, " ")} instalment`, day: Number(r.startDate.slice(8, 10)), amount: (r.monthlyPayment ?? 0) as number, cu: r.currency as string, overdue: false })),
-    ...data.cashflow.filter(inView).filter((r) => r.direction === "PAYABLE" && r.outstanding > 0).map((r) => ({ key: `p${r.id}`, name: r.person, what: `You owe${r.description ? ` · ${r.description}` : ""}`, day: r.dueDate ? Number(String(r.dueDate).slice(8, 10)) : 99, amount: r.outstanding as number, cu: r.currency as string, overdue: r.status === "OVERDUE" })),
   ].sort((a, b) => a.day - b.day);
 
   const combined = currency === "ALL" && fx && currencies.length > 1 ? (["net", "assets", "liabilities"] as const).map((k) => total(currencies.map((cu) => ({ amount: worth(data, cu)[k], currency: cu })), showIn, fx)) : null;
@@ -106,7 +98,6 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
         const of = (rows: Row[]) => rows.filter((r) => r.currency === cu);
         const history = data.snapshots[cu] ?? [];
         const first = history[0]?.net, change = first !== undefined && history.length > 1 ? w.net - first : null;
-        const rec = cashflowTotals(data, "RECEIVABLE", cu), pay = cashflowTotals(data, "PAYABLE", cu);
         const records = (["accounts", "cards", "loans", "investments", "cash"] as const).flatMap((kind) => of(data[kind]).map((row) => ({ kind, row })));
         const value = (kind: keyof typeof KIND_LABEL, r: Row) => kind === "investments" ? r.currentValue : kind === "cash" ? r.amount : r.currentBalance;
         const detail = (kind: keyof typeof KIND_LABEL, r: Row) =>
@@ -123,31 +114,37 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             <Stat title="Investments" w={2} value={ms(w.investments)} bg={TINT.pink} sub={`${of(data.investments).length} accounts`} />
             <Stat title="Cash on hand" w={2} value={ms(w.liquid)} bg={TINT.yellow} sub="bank + cash" />
 
-            <Panel title="Net worth, assets and liabilities" w={8} hint={history.length ? `last ${history.length} months` : undefined}>
+            <Panel title="Net worth trend" w={8} hint={history.length ? `last ${history.length} months` : undefined}>
               {history.length >= 2 ? (
-                <TimeSeries labels={history.map((h) => short(h.month))} format={m} series={[
-                  { name: "Net worth", color: G.blue, values: history.map((h) => h.net), fill: true },
-                  { name: "Assets", color: G.green, values: history.map((h) => h.assets), dashed: true },
-                  { name: "Liabilities", color: G.red, values: history.map((h) => h.liabilities), dashed: true },
-                ]} />
+                <SpendingLineChart
+                  points={history.map((h) => ({
+                    label: short(h.month),
+                    amount: h.net,
+                  }))}
+                  currencySymbol={cu === "INR" ? "₹" : cu === "USD" ? "$" : cu}
+                  color="var(--accent)"
+                  height={190}
+                />
               ) : <p className={gs.empty}>The history builds up from monthly snapshots, taken automatically.</p>}
             </Panel>
             <Panel title="Where the money sits" w={4}>
-              <Donut format={m} slices={[{ name: "Bank accounts", value: Math.max(0, w.accounts), color: G.green }, { name: "Investments", value: w.investments, color: G.pink }, { name: "Cash", value: w.cash, color: G.yellow }].filter((x) => x.value > 0)} />
+              <CategoryPieChart
+                slices={[
+                  { id: "bank", name: "Bank accounts", amount: Math.max(0, w.accounts), color: "var(--income)" },
+                  { id: "invest", name: "Investments", amount: w.investments, color: "var(--accent)" },
+                  { id: "cash", name: "Cash", amount: w.cash, color: "var(--container)" },
+                ].filter((x) => x.amount > 0)}
+                currencySymbol={cu === "INR" ? "₹" : cu === "USD" ? "$" : cu}
+                currencyCode={cu}
+                size={180}
+              />
             </Panel>
 
-            <Panel title="Card utilization" w={4} hint="keep under 30%">
+            <Panel title="Card utilization" w={6} hint="keep under 30%">
               {of(data.cards).length ? <BarGauge rows={of(data.cards).map((r) => { const u = r.creditLimit ? r.currentBalance / r.creditLimit : 0; return { name: r.cardName, pct: u, value: r.creditLimit ? `${percent(u)}` : "—", color: u > 0.7 ? G.red : u > 0.3 ? G.yellow : G.green }; })} /> : <p className={gs.empty}>No cards</p>}
             </Panel>
-            <Panel title="Loans paid off" w={4}>
+            <Panel title="Loans paid off" w={6}>
               {of(data.loans).length ? <BarGauge rows={of(data.loans).map((r) => { const p = r.originalAmount ? Math.max(0, 1 - r.currentBalance / r.originalAmount) : 0; return { name: r.lender, pct: p, value: r.originalAmount ? `${percent(p)}` : "—", color: G.blue }; })} /> : <p className={gs.empty}>No loans</p>}
-            </Panel>
-            <Panel title="Owed & Lent" w={4} hint={<button type="button" className={gs.link} onClick={() => onGoto("cashflow")}>Open</button>}>
-              <table className={gs.table}><tbody>
-                <tr><td>Owed to me</td><td className={gs.num}><Amount direction="in">{m(rec.outstanding)}</Amount></td><td className={`${gs.num} ${gs.muted}`}>{rec.open} open</td></tr>
-                <tr><td>I owe</td><td className={gs.num}><Amount direction="out">{m(pay.outstanding)}</Amount></td><td className={`${gs.num} ${gs.muted}`}>{pay.open} open</td></tr>
-                <tr><td>Net</td><td className={gs.num}><Amount direction={rec.outstanding - pay.outstanding < 0 ? "out" : "in"}>{m(Math.abs(rec.outstanding - pay.outstanding))}</Amount></td><td className={gs.num}>{rec.overdue + pay.overdue ? <span className={gs.pill} style={{ background: G.red }}>{rec.overdue + pay.overdue} overdue</span> : ""}</td></tr>
-              </tbody></table>
             </Panel>
 
             <Panel title="Everything you track" w={12} hint={`${records.length} records, all entered by hand`}>
