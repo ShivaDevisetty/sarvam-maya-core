@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { gradientFor } from "@/lib/expenseIcons";
 import { formatMoney, type Currency } from "@/lib/expensesClient";
 import { percent } from "@/lib/displayState";
@@ -63,20 +64,76 @@ export function TrendChart({ rows, currency }: { rows: { month: string; income: 
   );
 }
 
-// Grouped income/expense bars for 6 months with an average line; a month above the average is red.
+// Grouped income/expense bars for 6 months with an average line in Cashew style; a month above average is highlighted.
 export function MonthlyBars({ rows, average, currency }: { rows: { month: string; income: number; expense: number }[]; average: number; currency: Currency }) {
+  const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
   const max = Math.max(1, average, ...rows.flatMap((row) => [row.income, row.expense]));
+
   return (
-    <div className="flex items-end gap-3 overflow-x-auto pb-1">
-      {rows.map((row) => (
-        <div key={row.month} className="flex min-w-[64px] flex-1 flex-col items-center gap-1">
-          <div className="flex h-28 w-full items-end justify-center gap-1">
-            <div className="w-3 rounded-t bg-emerald-500/80" style={{ height: `${(row.income / max) * 100}%` }} title={`Income ${formatMoney(row.income, currency)}`} />
-            <div className={`w-3 rounded-t ${row.expense > average ? "bg-red-500" : "bg-accent"}`} style={{ height: `${(row.expense / max) * 100}%` }} title={`Spent ${formatMoney(row.expense, currency)}`} />
+    <div className="relative flex flex-col gap-2">
+      {/* Bars container */}
+      <div className="relative flex h-36 items-end justify-between gap-3 overflow-x-auto pt-6 pb-1">
+        {/* Average line */}
+        {average > 0 && (
+          <div
+            className="pointer-events-none absolute left-0 right-0 z-0 border-b border-dashed border-accent/40"
+            style={{ bottom: `${(average / max) * 100}%` }}
+          >
+            <span className="absolute -top-3.5 right-0 rounded-full bg-container px-2 py-0.5 text-[10px] font-bold text-on-container">
+              Avg: {formatMoney(average, currency)}
+            </span>
           </div>
-          <span className="text-[11px] text-gray-500">{new Date(`${row.month}-01`).toLocaleDateString(dateLocale(), { month: "short" })}</span>
-        </div>
-      ))}
+        )}
+
+        {rows.map((row) => {
+          const isAboveAvg = row.expense > average;
+          const isHovered = hoveredMonth === row.month;
+
+          return (
+            <div
+              key={row.month}
+              className="relative flex min-w-[56px] flex-1 flex-col items-center gap-1.5 cursor-pointer"
+              onMouseEnter={() => setHoveredMonth(row.month)}
+              onMouseLeave={() => setHoveredMonth(null)}
+            >
+              {/* Floating Tooltip */}
+              {isHovered && (
+                <div className="absolute -top-10 z-20 whitespace-nowrap rounded-xl border border-line bg-surface px-2.5 py-1 text-[10px] font-semibold text-fg shadow-lg animate-in fade-in">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-income" />
+                    <span>Income: {formatMoney(row.income, currency)}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`h-2 w-2 rounded-full ${isAboveAvg ? "bg-expense" : "bg-accent"}`} />
+                    <span>Spent: {formatMoney(row.expense, currency)}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Bar track & fill */}
+              <div className="relative flex h-full w-full items-end justify-center gap-1.5">
+                {/* Income Bar */}
+                <div
+                  className="w-3.5 rounded-t-full bg-income/85 transition-all duration-200 hover:opacity-100"
+                  style={{ height: `${Math.max(4, (row.income / max) * 100)}%` }}
+                />
+                {/* Expense Bar */}
+                <div
+                  className={`w-3.5 rounded-t-full transition-all duration-200 hover:opacity-100 ${
+                    isAboveAvg ? "bg-expense shadow-sm" : "bg-accent"
+                  } ${isHovered ? "ring-2 ring-accent scale-x-110" : ""}`}
+                  style={{ height: `${Math.max(4, (row.expense / max) * 100)}%` }}
+                />
+              </div>
+
+              {/* Month Label */}
+              <span className={`text-[11px] font-medium transition-colors ${isHovered ? "font-bold text-fg" : "text-muted"}`}>
+                {new Date(`${row.month}-01`).toLocaleDateString(dateLocale(), { month: "short" })}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -294,9 +294,9 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             : "";
 
         const assetPieSlices: CategorySlice[] = [
-          { id: "accounts", name: "Bank accounts", amount: Math.max(0, w.accounts), color: "#22c55e" },
-          { id: "investments", name: "Investments", amount: w.investments, color: "#3b82f6" },
-          { id: "cash", name: "Cash on hand", amount: w.cash, color: "#eab308" },
+          { id: "accounts", name: "Bank accounts", amount: Math.max(0, w.accounts), color: "#22c55e", icon: "landmark" },
+          { id: "investments", name: "Investments", amount: w.investments, color: "#3b82f6", icon: "trending-up" },
+          { id: "cash", name: "Cash on hand", amount: w.cash, color: "#eab308", icon: "banknote" },
         ].filter((x) => x.amount > 0);
 
         const trendPoints: SpendingLinePoint[] = history.map((h) => ({
@@ -436,7 +436,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                       slices={assetPieSlices}
                       currencySymbol={cu === "INR" ? "₹" : "$"}
                       currencyCode={cu}
-                      size={220}
+                      size={260}
                     />
                   ) : (
                     <p className="py-12 text-center text-sm text-muted">No asset accounts in {cu}</p>

@@ -63,16 +63,17 @@ function CurrencyOverviewBlock({
 
   // Pie slices for Spending by Category
   const pieSlices: CategorySlice[] = useMemo(() => {
-    const top = byCategory.slice(0, 6);
-    const rest = byCategory.slice(6).reduce((t, c) => t + c.total, 0);
+    const top = byCategory.slice(0, 8);
+    const rest = byCategory.slice(8).reduce((t, c) => t + c.total, 0);
     return [
       ...top.map((c, i) => ({
         id: c.categoryId,
         name: c.name,
         amount: c.total,
         color: c.color || PALETTE[i % PALETTE.length],
+        icon: c.icon,
       })),
-      ...(rest > 0 ? [{ id: "other", name: "Other", amount: rest, color: "#94A3B8" }] : []),
+      ...(rest > 0 ? [{ id: "other", name: "Other", amount: rest, color: "#94A3B8", icon: "more-horizontal" }] : []),
     ];
   }, [byCategory]);
 
@@ -225,7 +226,7 @@ function CurrencyOverviewBlock({
                 slices={pieSlices}
                 currencySymbol={CURRENCY_SYMBOL[cu]}
                 currencyCode={cu}
-                size={220}
+                size={260}
               />
             ) : (
               <p className="py-12 text-center text-sm text-muted">No categorized expenses</p>

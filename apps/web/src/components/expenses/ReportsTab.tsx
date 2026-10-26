@@ -1,11 +1,28 @@
 "use client";
 
+import { useMemo } from "react";
 import { formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
-import { ExpenseIcon } from "@/lib/expenseIcons";
+import { ExpenseIcon, PALETTE } from "@/lib/expenseIcons";
 import { GradientBar, MonthlyBars, TrendChart } from "./charts";
+import { CategoryPieChart, type CategorySlice } from "@/components/ui/charts";
 
 export function ReportsTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
   const catTotal = summary.byCategory.reduce((sum, c) => sum + c.total, 0);
+
+  const pieSlices: CategorySlice[] = useMemo(() => {
+    const top = summary.byCategory.slice(0, 8);
+    const rest = summary.byCategory.slice(8).reduce((t, c) => t + c.total, 0);
+    return [
+      ...top.map((c, i) => ({
+        id: c.categoryId,
+        name: c.name,
+        amount: c.total,
+        color: c.color || PALETTE[i % PALETTE.length],
+        icon: c.icon,
+      })),
+      ...(rest > 0 ? [{ id: "other", name: "Other", amount: rest, color: "#94A3B8", icon: "more-horizontal" }] : []),
+    ];
+  }, [summary.byCategory]);
   return (
     <div className="flex flex-col gap-5">
       <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
@@ -22,9 +39,34 @@ export function ReportsTab({ currency, summary }: { currency: Currency; summary:
       <div className="grid gap-5 xl:grid-cols-2">
         <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
           <h2 className="mb-1 text-sm font-semibold">Category breakdown</h2>
-          {summary.byCategory.length === 0 ? <p className="text-sm text-gray-500">No spending yet.</p> : summary.byCategory.map((row) => (
-            <GradientBar key={row.categoryId} icon={<ExpenseIcon name={row.icon} size={14} />} color={row.color} label={row.name} value={row.total} pct={catTotal ? (row.total / catTotal) * 100 : 0} currency={currency} />
-          ))}
+          {summary.byCategory.length === 0 ? (
+            <p className="text-sm text-muted">No spending yet.</p>
+          ) : (
+            <div className="flex flex-col gap-6 pt-3">
+              <div className="flex justify-center">
+                <CategoryPieChart
+                  slices={pieSlices}
+                  currencySymbol={currency === "INR" ? "₹" : "$"}
+                  currencyCode={currency}
+                  size={260}
+                  showLegend={false}
+                />
+              </div>
+              <div className="pt-2">
+                {summary.byCategory.map((row) => (
+                  <GradientBar
+                    key={row.categoryId}
+                    icon={<ExpenseIcon name={row.icon} size={14} />}
+                    color={row.color}
+                    label={row.name}
+                    value={row.total}
+                    pct={catTotal ? (row.total / catTotal) * 100 : 0}
+                    currency={currency}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
           <h2 className="mb-3 text-sm font-semibold">Top merchants</h2>

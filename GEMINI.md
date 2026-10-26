@@ -11,7 +11,7 @@ How to work here:
 * Work through the whole task without stopping; ask only before commits, pushes, or anything run against Neon, Vercel or Google Drive.
 * Never search or read `node_modules/`, `.next/`, `apps/web/public/cashew/` (a large build), `graphify-out/`, `build/` or `.dart_tool/`.
 * Find code with the code map before searching files: `.graphify-venv/Scripts/graphify.exe query "<question>"` (also `explain "<concept>"`, `path "<A>" "<B>"`). Then read only the files it points to.
-* The project's skills are plain instructions in `.claude/skills/<name>/SKILL.md`. Read and follow the matching one: `plan-review` before a new module, schema change or a change across more than 3 files; `investigate` for bugs; `module-audit` after changing a module or API route; `design-review` after UI changes; `ship` when asked to commit; `break-ui` to test a screen with worst-case data.
+* The project's skills are plain instructions in `.claude/skills/<name>/SKILL.md` and `.agents/skills/<name>/SKILL.md`. Read and follow the matching one: `plan-review` before a new module, schema change or a change across more than 3 files; `investigate` for bugs; `module-audit` after changing a module or API route; `design-review` after UI changes; `ship` when asked to commit; `break-ui` to test a screen with worst-case data; `ponytail` / `ponytail-review` / `ponytail-audit` for lazy senior developer minimalism (YAGNI, anti-bloat, code deletion over addition per [`AGENTS.md`](AGENTS.md)).
 
 The rules that matter most:
 
