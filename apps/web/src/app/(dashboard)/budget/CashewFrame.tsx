@@ -7,6 +7,7 @@ import {
   Calendar,
   CalendarClock,
   ChevronDown,
+  DollarSign,
   FileText,
   HandCoins,
   Home,
@@ -14,6 +15,7 @@ import {
   Landmark,
   ListChecks,
   MoreHorizontal,
+  Palette,
   Pencil,
   PiggyBank,
   Receipt,
@@ -69,6 +71,40 @@ const EDIT = [
   ["14", "Goals"],
   ["17", "Loans"],
 ] as const;
+
+// Cashew Pro activated settings & capabilities (displayed in a horizontal line)
+const PRO_ACTIVATED_SETTINGS = [
+  {
+    title: "Unlimited Budgets",
+    icon: <Wallet size={18} />,
+    description: "Unlimited category & rollover envelope budgets (Free version caps at 2).",
+    setting: "Budgets & Envelopes",
+  },
+  {
+    title: "Past Budget Periods",
+    icon: <CalendarClock size={18} />,
+    description: "Time-travel to browse historical cycles, spending limits, and balance trends.",
+    setting: "Historical Cycles",
+  },
+  {
+    title: "Full Palette Picker",
+    icon: <Palette size={18} />,
+    description: "Custom hex color wheel, category colors, and dynamic Material 3 theming.",
+    setting: "Color Engine",
+  },
+  {
+    title: "Full CSV Engine",
+    icon: <HardDriveDownload size={18} />,
+    description: "Complete export and import of all transactions, categories, and accounts.",
+    setting: "Import & Export",
+  },
+  {
+    title: "Multi-Currency Engine",
+    icon: <DollarSign size={18} />,
+    description: "Track accounts in multiple currencies with real-time cached conversions.",
+    setting: "Currency Exchange",
+  },
+];
 
 type ModalKind = "pro" | "guide" | "feedback" | "calendar" | null;
 
@@ -279,65 +315,91 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
         </div>
       )}
 
-      {/* Cashew Pro Modal */}
+      {/* Cashew Pro Modal - Horizontal Line Layout */}
       {modal === "pro" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl border border-line flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-on-accent">
-                  <Sparkles size={16} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-4xl rounded-3xl bg-surface p-6 sm:p-8 shadow-2xl border border-line flex flex-col gap-5">
+            {/* Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-accent text-on-accent shadow-sm">
+                  <Sparkles size={20} />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-fg flex items-center gap-2">
-                    Cashew <span className="rounded-full bg-accent/20 px-2 py-0.5 text-xs font-bold text-accent">Pro</span>
+                  <h3 className="text-lg font-bold text-fg flex items-center gap-2">
+                    Cashew <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-xs font-bold text-accent">Pro</span>
                   </h3>
-                  <p className="text-xs text-muted">Budget like a pro with Cashew Pro</p>
+                  <p className="text-xs text-muted">Budget like a pro — All premium capabilities enabled in your workspace</p>
                 </div>
               </div>
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-income/15 px-3 py-1 text-xs font-semibold text-income">
+                  <Check size={14} /> All Activated
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setModal(null)}
+                  className="hit rounded-full p-1.5 text-muted hover:text-fg hover:bg-surface-muted transition-colors"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            {/* Activated Features in Horizontal Line */}
+            <div>
+              <p className="text-[11px] font-bold text-muted mb-3 uppercase tracking-wider">
+                Activated Pro Settings (Horizontal View)
+              </p>
+              <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-2 sm:grid sm:grid-cols-5">
+                {PRO_ACTIVATED_SETTINGS.map((feat) => (
+                  <div
+                    key={feat.title}
+                    className="flex flex-col justify-between rounded-2xl bg-surface-muted/60 p-4 border border-line min-w-[210px] sm:min-w-0 transition-transform hover:-translate-y-0.5"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="grid h-8 w-8 place-items-center rounded-xl bg-container text-on-container">
+                          {feat.icon}
+                        </span>
+                        <span className="rounded-full bg-income/20 px-2 py-0.5 text-[10px] font-bold text-income">
+                          Active
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-fg mb-1">{feat.title}</h4>
+                      <p className="text-[11px] leading-relaxed text-muted">{feat.description}</p>
+                    </div>
+                    <div className="mt-4 pt-2 border-t border-line/60">
+                      <span className="text-[10px] font-medium text-muted uppercase tracking-wider">
+                        {feat.setting}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setModal(null);
+                  open("settings");
+                }}
+                className="hit inline-flex items-center gap-2 rounded-full bg-surface-muted px-4 py-2 text-xs font-semibold text-fg hover:bg-container hover:text-on-container transition-colors"
+              >
+                <Settings size={14} />
+                Configure in Settings
+              </button>
               <button
                 type="button"
                 onClick={() => setModal(null)}
-                className="hit rounded-full p-1 text-muted hover:text-fg hover:bg-surface-muted"
+                className="hit rounded-full bg-accent px-6 py-2.5 text-xs font-bold text-on-accent hover:opacity-90 transition-opacity"
               >
-                <X size={18} />
+                Continue to Budget
               </button>
             </div>
-
-            <div className="rounded-2xl bg-surface-muted/60 p-4 text-xs space-y-2.5 text-fg">
-              <div className="flex items-start gap-2.5">
-                <Check size={16} className="text-accent shrink-0 mt-0.5" />
-                <span><strong>Unlimited Budgets & Envelopes:</strong> Create rolling, one-off, and multi-category limits.</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Check size={16} className="text-accent shrink-0 mt-0.5" />
-                <span><strong>Offline Encrypted Storage:</strong> Browser-isolated SQLite database with zero telemetry.</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Check size={16} className="text-accent shrink-0 mt-0.5" />
-                <span><strong>Dynamic Material 3 Color Schemes:</strong> Automatically harmonizes with your SMC accent color.</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Check size={16} className="text-accent shrink-0 mt-0.5" />
-                <span><strong>Full CSV Import & Export:</strong> Backup or restore all transaction histories with one click.</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Check size={16} className="text-accent shrink-0 mt-0.5" />
-                <span><strong>Multi-Currency Engine:</strong> Real-time conversion with automatic fallback cache.</span>
-              </div>
-            </div>
-
-            <div className="text-center pt-1">
-              <p className="text-xs font-semibold text-income">✓ All Pro features are unlocked and active in your workspace.</p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="hit w-full rounded-full bg-accent py-2.5 text-xs font-bold text-on-accent hover:opacity-90 transition-opacity"
-            >
-              Continue to Budget
-            </button>
           </div>
         </div>
       )}
