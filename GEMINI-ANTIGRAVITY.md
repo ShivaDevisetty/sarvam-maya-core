@@ -142,3 +142,12 @@ Before committing or pushing any work, Gemini / Antigravity runs the full suite 
    ```powershell
    git push https://github.com/ShivaDevisetty/sarvam-maya-core.git feat/sarvam-maya-core
    ```
+
+---
+
+## 6. Production Deployments (Live)
+
+| Pipeline Run | Trigger Date | Git Ref | Target Environment | Status & Notes |
+|---|---|---|---|---|
+| [`40421124340`](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/40421124340) | 2026-10-26 | `main` (`c656373`) | **PROD** (`sarvam-maya-core.vercel.app`) | **SUCCESS:** All stages passed (Guard, Web Stage 1 Checks, Web Stage 2 Build & Tests, Neon Migration `ep-floral-meadow-b8jdntby`, Vercel Production Deploy). |
+
