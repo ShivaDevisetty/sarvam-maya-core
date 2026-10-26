@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/copy-tesseract.cjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-tesseract.cjs && node scripts/prep-build.cjs",
+    "prebuild": "node scripts/copy-tesseract.cjs",
     "build": "prisma generate && next build",
     "start": "next start",
     "prisma:generate": "prisma generate",
@@ -24,10 +24,9 @@
     "check:fitness": "ts-node -P scripts/tsconfig.node.json src/lib/fitnessLog.check.ts",
     "check:notes": "ts-node -P scripts/tsconfig.node.json src/lib/notesFormat.check.ts",
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
+    "check:cashew": "ts-node -P scripts/tsconfig.node.json src/lib/cashewSettings.check.ts",
     "check:budget": "ts-node -P scripts/tsconfig.node.json src/lib/budgetSections.check.ts",
     "check:display": "ts-node -P scripts/tsconfig.node.json src/lib/display.check.ts",
-    "check:money": "ts-node -P scripts/tsconfig.node.json src/lib/moneyPreferences.check.ts",
-    "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
     "check:looks": "ts-node -P scripts/tsconfig.node.json src/lib/looks.check.ts",
     "check:categories": "ts-node -P scripts/tsconfig.node.json src/lib/cashewIcons.check.ts",
     "check:sidebar": "ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
@@ -71,6 +70,6 @@
     "typescript": "^5.6.0"
   },
   "prisma": {
-    "seed": "npx ts-node -P scripts/tsconfig.node.json prisma/seed.ts"
+    "seed": "ts-node -P scripts/tsconfig.node.json prisma/seed.ts"
   }
 }

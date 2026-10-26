@@ -3,9 +3,7 @@
 import { useMemo, useState } from "react";
 import { Check, Pencil, Receipt, Search, Trash2, X } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
-import { CategoryPicker } from "@/components/ui/CategoryPicker";
-import { CurrencySelect } from "@/components/ui/CurrencySelect";
-import { FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
+import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
 import { DigitalReceiptDrawer } from "./DigitalReceiptDrawer";
 import { Amount } from "@/components/ui/Amount";
@@ -154,25 +152,12 @@ function EditRow({ tx, accounts, categories, onCancel, onSaved }: { tx: Transact
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description" className={inputClass} />
         <input value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} placeholder="Merchant" className={inputClass} />
-        <div className="flex items-center gap-2">
-          <CurrencySelect
-            value={form.currency}
-            onChange={(c) => setForm({ ...form, currency: c as any })}
-            allowAll={false}
-            size="sm"
-          />
-          <input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Amount" className={inputClass} />
-        </div>
+        <div className="flex gap-2"><select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value as any })} className={inputClass}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</select><input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Amount" className={inputClass} /></div>
         <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={inputClass} />
         {isTransfer ? (
           <select value={form.toAccountId} onChange={(e) => setForm({ ...form, toAccountId: e.target.value })} className={inputClass}><option value="">To account</option>{accounts.filter((a) => a.id !== form.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
         ) : (
-          <CategoryPicker
-            value={form.categoryId}
-            onChange={(id) => setForm({ ...form, categoryId: id })}
-            categories={availableCategories}
-            placeholder="Category"
-          />
+          <select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} className={inputClass}><option value="">Category</option>{availableCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         )}
         <select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} className={inputClass}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
         <input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="Tags, comma separated" className={inputClass} />

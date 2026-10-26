@@ -6,7 +6,7 @@ import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, S
 import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
-import { ExpensesGrafana } from "./ExpensesGrafana";
+import { ExpensesCashewOverview } from "./ExpensesCashewOverview";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
 import { ReportsTab } from "./ReportsTab";
@@ -16,7 +16,7 @@ import { ExportTab } from "./ExportTab";
 import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
-import { CurrencySelect } from "@/components/ui/CurrencySelect";
+import { Segmented } from "@/components/ui/Segmented";
 import { Fab } from "@/components/ui/Fab";
 import { useDisplay } from "@/components/DisplayProvider";
 
@@ -39,8 +39,7 @@ export function ExpensesShell() {
   const [month, setMonth] = useState("");
   useEffect(() => setMonth(currentMonth()), []);
   // Opens on the primary currency (Settings > Preferences); Spending keeps USD and INR, so any other shows both.
-  const display = useDisplay();
-  const primary = display.currency;
+  const primary = useDisplay().currency;
   const [currency, setCurrency] = useState<CurrencyFilter>(primary === "USD" || primary === "INR" ? primary : "ALL");
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -86,12 +85,8 @@ export function ExpensesShell() {
         subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <CurrencySelect
-            value={currency}
-            onChange={(c) => setCurrency(c as CurrencyFilter)}
-            primaryCurrency={display.currency}
-            allowAll={true}
-          />
+          <Segmented<CurrencyFilter> label="Currency" value={currency} onChange={setCurrency}
+            options={(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => ({ value: c, label: c === "ALL" ? "Both" : `${CURRENCY_SYMBOL[c]} ${c}` }))} />
           <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
             <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
@@ -120,9 +115,9 @@ export function ExpensesShell() {
         </PerCurrency>
       )}
 
-      {/* Overview: a Grafana-style dashboard; currency and month are its variables. */}
+      {/* Overview: Cashew Material 3 dashboard */}
       {!loading && tab === "overview" && (
-        <ExpensesGrafana currencies={shownCurrencies} summaries={summaries} month={month} onGoto={setTab} />
+        <ExpensesCashewOverview currencies={shownCurrencies} summaries={summaries} month={month} onGoto={setTab} />
       )}
 
       {!loading && tab === "transactions" && (

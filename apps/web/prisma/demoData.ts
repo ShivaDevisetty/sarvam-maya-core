@@ -48,8 +48,9 @@ async function remove(userId: string) {
   const where = { userId, id: DEMO };
   // Children and link-holders first.
   await prisma.balanceSnapshot.deleteMany({ where: { userId, OR: [{ id: DEMO }, { recordRef: { contains: ":demo_" } }] } });
+  await prisma.transaction.updateMany({ where: { userId, accountRef: { contains: ":demo_" } }, data: { accountRef: null } });
   for (const table of ["calendarEvent", "task", "note", "fileRecord", "identityRecord", "workout", "bodyMeasurement", "dailyLog", "dexaScan", "fitnessGoal", "healthDocument",
-    "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "budget", "goal", "financialDocument", "trip", "contact"] as const) {
+    "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "transaction", "cashflowEntry", "financialDocument", "trip", "contact"] as const) {
     await (prisma[table] as any).deleteMany({ where });
   }
   for (const folder of ["", "banking", "fitness"]) {
@@ -184,17 +185,22 @@ async function add(userId: string) {
     { id: "demo_cash_1", userId, name: "Wallet", holdingType: "wallet", currency: "USD", amount: 120, location: "Everyday wallet" },
     { id: "demo_cash_2", userId, name: "Home safe", holdingType: "cash_at_home", currency: "INR", amount: 25000, location: "Bedroom cupboard" },
   ] });
-  await prisma.budget.createMany({ data: [
-    { id: "demo_bgt_1", userId, name: "Groceries & Food", amount: 650, currency: "USD", period: "monthly", colour: "#4ade80", pinned: true },
-    { id: "demo_bgt_2", userId, name: "Rent & Utilities", amount: 1850, currency: "USD", period: "monthly", colour: "#60a5fa", pinned: true },
-    { id: "demo_bgt_3", userId, name: "Entertainment", amount: 200, currency: "USD", period: "monthly", colour: "#f472b6" },
-    { id: "demo_bgt_4", userId, name: "Monthly Living", amount: 45000, currency: "INR", period: "monthly", colour: "#fbbf24", pinned: true },
+  await prisma.transaction.createMany({ data: [
+    { id: "demo_tx_1", userId, type: "income", amount: 6200, currency: "USD", merchant: "Employer payroll", category: "Salary", accountRef: "accounts:demo_acct_1", date: day(14) },
+    { id: "demo_tx_2", userId, type: "expense", amount: 1850, currency: "USD", merchant: "Parkview Apartments", category: "Rent", accountRef: "accounts:demo_acct_1", date: day(28) },
+    { id: "demo_tx_3", userId, type: "expense", amount: 142.37, currency: "USD", merchant: "Costco", category: "Groceries", accountRef: "cards:demo_card_1", date: day(3) },
+    { id: "demo_tx_4", userId, type: "transfer", amount: 1000, currency: "USD", merchant: "To savings", category: "Savings", accountRef: "accounts:demo_acct_2", date: day(13) },
+    { id: "demo_tx_5", userId, type: "expense", amount: 520, currency: "USD", merchant: "Toyota Financial", category: "Car loan", accountRef: "loans:demo_loan_1", date: day(10) },
+    { id: "demo_tx_6", userId, type: "income", amount: 185000, currency: "INR", merchant: "Rent received", category: "Rental income", accountRef: "accounts:demo_acct_3", date: day(8) },
+    { id: "demo_tx_7", userId, type: "expense", amount: 18650, currency: "INR", merchant: "HDFC car loan EMI", category: "Car loan", accountRef: "loans:demo_loan_2", date: day(5) },
+    { id: "demo_tx_8", userId, type: "expense", amount: 4299, currency: "INR", merchant: "BigBasket", category: "Groceries", accountRef: "cards:demo_card_2", date: day(2) },
+    { id: "demo_tx_9", userId, type: "refund", amount: 59.99, currency: "USD", merchant: "Amazon", category: "Shopping", accountRef: "cards:demo_card_1", date: day(6) },
+    { id: "demo_tx_10", userId, type: "deposit", amount: 10000, currency: "INR", merchant: "SIP top-up", category: "Investments", accountRef: "investments:demo_inv_3", date: day(20) },
   ] });
-  await prisma.goal.createMany({ data: [
-    { id: "demo_gl_1", userId, name: "Emergency Fund", targetAmount: 10000, currentBalance: 4500, currency: "USD", colour: "#34d399", icon: "piggy-bank", pinned: true },
-    { id: "demo_gl_2", userId, name: "New Laptop", targetAmount: 2000, currentBalance: 1200, currency: "USD", colour: "#818cf8", icon: "laptop" },
-    { id: "demo_gl_3", userId, name: "Vacation to Japan", targetAmount: 250000, currentBalance: 140000, currency: "INR", colour: "#f87171", icon: "plane", pinned: true },
-  ] });
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_1", userId, direction: "RECEIVABLE", person: "Ravi", description: "Concert tickets", amount: 180, currency: "USD", dueDate: day(-10), payments: { create: [{ id: "demo_cfp_1", amount: 80, paidOn: day(5), note: "Venmo" }] } } });
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_2", userId, direction: "RECEIVABLE", person: "Suresh", description: "Hand loan for his move", amount: 50000, currency: "INR", dueDate: day(7) } });
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_3", userId, direction: "PAYABLE", person: "Priya", description: "Goa villa share", amount: 12000, currency: "INR", dueDate: day(-3) } });
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_4", userId, direction: "PAYABLE", person: "Mark", description: "Dinner split", amount: 64.5, currency: "USD", payments: { create: [{ id: "demo_cfp_2", amount: 64.5, paidOn: day(1), note: "Zelle" }] } } });
   for (const [i, [docType, title, ownerRef]] of ([["bank_statement", "Chase statement (last month)", "accounts:demo_acct_1"], ["credit_card_statement", "Sapphire statement", "cards:demo_card_1"], ["loan_agreement", "Car loan agreement", "loans:demo_loan_2"], ["tax_document", "Form 16", null]] as const).entries()) {
     const saved = await saveFile(userId, "banking", `bank-${i + 1}.pdf`, pdf(title));
     await prisma.financialDocument.create({ data: { id: `demo_fdoc_${i + 1}`, userId, docType, title, docDate: day(20 + i * 10), ownerRef, fileName: `${title}.pdf`, mimeType: "application/pdf", ...saved } });

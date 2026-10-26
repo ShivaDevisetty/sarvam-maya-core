@@ -34,19 +34,7 @@ export function iconColorFor(name: string, icon?: string, color?: string) {
 }
 
 export async function ownsAccount(userId: string, accountId: string) {
-  if (!accountId) return false;
-  if (accountId.includes(":")) {
-    const [sec, id] = accountId.split(":");
-    if (sec === "accounts") return Boolean(await prisma.bankAccount.findFirst({ where: { id, userId }, select: { id: true } }));
-    if (sec === "cards") return Boolean(await prisma.creditCard.findFirst({ where: { id, userId }, select: { id: true } }));
-    if (sec === "cash") return Boolean(await prisma.cashHolding.findFirst({ where: { id, userId }, select: { id: true } }));
-  }
-  const [b, c, h] = await Promise.all([
-    prisma.bankAccount.findFirst({ where: { id: accountId, userId }, select: { id: true } }),
-    prisma.creditCard.findFirst({ where: { id: accountId, userId }, select: { id: true } }),
-    prisma.cashHolding.findFirst({ where: { id: accountId, userId }, select: { id: true } }),
-  ]);
-  return Boolean(b || c || h);
+  return Boolean(await prisma.expenseAccount.findFirst({ where: { id: accountId, userId }, select: { id: true } }));
 }
 
 export async function ownsCategory(userId: string, categoryId: string) {
@@ -54,7 +42,7 @@ export async function ownsCategory(userId: string, categoryId: string) {
 }
 
 export function accountDto(row: Record<string, any>, logoUrl: string | null): AccountDto {
-  return { id: row.id, name: row.name ?? row.cardName ?? row.institution ?? "Account", kind: row.kind ?? row.accountType ?? "account", currency: row.currency, openingBalance: money(row.openingBalance ?? row.currentBalance)!, icon: row.icon ?? "wallet", color: row.color ?? "#00b37e", logoUrl, sortOrder: row.sortOrder ?? 0, archived: row.archived ?? false };
+  return { id: row.id, name: row.name, kind: row.kind, currency: row.currency, openingBalance: money(row.openingBalance)!, icon: row.icon, color: row.color, logoUrl, sortOrder: row.sortOrder, archived: row.archived };
 }
 
 export function categoryDto(row: Record<string, any>): CategoryDto {
@@ -64,39 +52,24 @@ export function categoryDto(row: Record<string, any>): CategoryDto {
 const chip = (row: { id: string; name: string; icon: string; color: string } | null | undefined) => (row ? { id: row.id, name: row.name, icon: row.icon, color: row.color } : null);
 
 export function transactionDto(row: any): TransactionDto {
-  const acc = row.bankAccount || row.creditCard || row.cashHolding;
-  const chipAcc = acc ? { id: acc.id, name: acc.name ?? acc.cardName ?? acc.institution ?? "Account", icon: "wallet", color: "#00b37e" } : null;
   return {
     id: row.id, type: row.type, description: row.description, merchant: row.merchant, categoryId: row.categoryId,
     currency: row.currency, amount: money(row.amount)!, date: row.date.toISOString().slice(0, 10),
-    accountId: row.accountRef ?? row.bankAccountId ?? row.creditCardId ?? row.cashHoldingId ?? null,
-    toAccountId: row.toAccountRef ?? null,
-    tags: row.tags, notes: row.notes,
+    accountId: row.accountId, toAccountId: row.toAccountId, tags: row.tags, notes: row.notes,
     isRecurring: row.isRecurring, frequency: row.frequency, recurringEnds: row.recurringEnds?.toISOString().slice(0, 10) ?? null,
-    category: chip(row.category), account: chipAcc, toAccount: null,
+    category: chip(row.category), account: chip(row.account), toAccount: chip(row.toAccount),
   };
 }
 
 // The one place the account balance is computed: opening balance, plus INCOME on the account and TRANSFERs
 // landing on it, minus EXPENSE on the account and TRANSFERs leaving it. Only same-currency rows count.
-export async function accountBalance(userId: string, account: { id: string; currency: string; openingBalance?: unknown }) {
-  const accFilter = {
-    OR: [
-      { accountRef: account.id },
-      { bankAccountId: account.id },
-      { creditCardId: account.id },
-      { cashHoldingId: account.id },
-    ],
-  };
-  const toAccFilter = {
-    toAccountRef: account.id,
-  };
+export async function accountBalance(userId: string, account: { id: string; currency: string; openingBalance: unknown }) {
   const [inSum, outSum, transferIn, transferOut] = await Promise.all([
-    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency, type: "INCOME", ...accFilter }, _sum: { amount: true } }),
-    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency, type: "EXPENSE", ...accFilter }, _sum: { amount: true } }),
-    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency, type: "TRANSFER", ...toAccFilter }, _sum: { amount: true } }),
-    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency, type: "TRANSFER", ...accFilter }, _sum: { amount: true } }),
+    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency as any, accountId: account.id, type: "INCOME" }, _sum: { amount: true } }),
+    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency as any, accountId: account.id, type: "EXPENSE" }, _sum: { amount: true } }),
+    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency as any, toAccountId: account.id, type: "TRANSFER" }, _sum: { amount: true } }),
+    prisma.expenseTransaction.aggregate({ where: { userId, currency: account.currency as any, accountId: account.id, type: "TRANSFER" }, _sum: { amount: true } }),
   ]);
   const num = (value: unknown) => Number(value ?? 0);
-  return num(account.openingBalance ?? 0) + num(inSum._sum?.amount) - num(outSum._sum?.amount) + num(transferIn._sum?.amount) - num(transferOut._sum?.amount);
+  return num(account.openingBalance) + num(inSum._sum.amount) - num(outSum._sum.amount) + num(transferIn._sum.amount) - num(transferOut._sum.amount);
 }

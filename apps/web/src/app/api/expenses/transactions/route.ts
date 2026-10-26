@@ -3,20 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { transactionSchema } from "@/lib/expensesTypes";
 import { bad, getExpensesUser, log, ownsAccount, ownsCategory, transactionDto, zodMessage } from "@/lib/expensesServer";
 
-const include = {
-  category: { select: { id: true, name: true, icon: true, color: true } },
-  bankAccount: { select: { id: true, accountName: true } },
-  creditCard: { select: { id: true, cardName: true } },
-  cashHolding: { select: { id: true, name: true } },
-};
-
-function parseAccount(accountId?: string | null) {
-  if (!accountId) return {};
-  if (accountId.startsWith("accounts:")) return { accountRef: accountId, bankAccountId: accountId.replace("accounts:", "") };
-  if (accountId.startsWith("cards:")) return { accountRef: accountId, creditCardId: accountId.replace("cards:", "") };
-  if (accountId.startsWith("cash:")) return { accountRef: accountId, cashHoldingId: accountId.replace("cash:", "") };
-  return { accountRef: accountId };
-}
+const include = { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } };
 
 // GET /api/expenses/transactions?month=YYYY-MM&currency=USD|INR|ALL&categoryId=&accountId=&q=&take=&cursor=
 export async function GET(req: NextRequest) {
@@ -41,15 +28,7 @@ export async function GET(req: NextRequest) {
   }
   if (currency && currency !== "ALL") where.currency = currency;
   if (categoryId) where.categoryId = categoryId;
-  if (accountId) {
-    where.OR = [
-      { accountRef: accountId },
-      { toAccountRef: accountId },
-      { bankAccountId: accountId },
-      { creditCardId: accountId },
-      { cashHoldingId: accountId },
-    ];
-  }
+  if (accountId) where.OR = [{ accountId }, { toAccountId: accountId }];
   if (q) where.AND = [{ OR: [{ description: { contains: q, mode: "insensitive" } }, { merchant: { contains: q, mode: "insensitive" } }, { tags: { has: q } }] }];
 
   const rows = await prisma.expenseTransaction.findMany({
@@ -69,7 +48,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return bad(zodMessage(parsed.error));
   const data = parsed.data;
 
-  if (data.accountId && !(await ownsAccount(userId, data.accountId))) return bad("That account does not belong to you");
+  if (!(await ownsAccount(userId, data.accountId))) return bad("That account does not belong to you");
   if (data.toAccountId && !(await ownsAccount(userId, data.toAccountId))) return bad("That destination account does not belong to you");
   if (data.categoryId) {
     if (!(await ownsCategory(userId, data.categoryId))) return bad("That category does not belong to you");
@@ -78,14 +57,11 @@ export async function POST(req: NextRequest) {
     if (data.type === "EXPENSE" && category!.isIncome) return bad("An expense transaction needs a spending category, not an income one");
   }
 
-  const accFields = parseAccount(data.accountId);
-  const toAccRef = data.toAccountId || null;
-
   const row = await prisma.expenseTransaction.create({
     data: {
       userId, type: data.type, description: data.description, merchant: data.merchant || null,
       categoryId: data.categoryId || null, currency: data.currency, amount: data.amount, date: new Date(`${data.date}T00:00:00.000Z`),
-      ...accFields, toAccountRef: toAccRef, tags: data.tags, notes: data.notes || null,
+      accountId: data.accountId, toAccountId: data.toAccountId || null, tags: data.tags, notes: data.notes || null,
       isRecurring: data.isRecurring, frequency: data.isRecurring ? data.frequency : null,
       recurringEnds: data.isRecurring && data.recurringEnds ? new Date(`${data.recurringEnds}T00:00:00.000Z`) : null,
     },

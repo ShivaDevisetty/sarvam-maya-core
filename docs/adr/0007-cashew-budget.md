@@ -1,6 +1,6 @@
 # 0007. Money → Budget is the real Cashew app
 
-- Status: superseded by ADR 0010 (2026-10-26)
+- Status: accepted
 - Date: 2026-10-25
 
 ## Context

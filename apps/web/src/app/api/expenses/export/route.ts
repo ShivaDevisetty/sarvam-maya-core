@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { categoryDto, getExpensesUser, transactionDto } from "@/lib/expensesServer";
+import { accountDto, categoryDto, getExpensesUser, transactionDto } from "@/lib/expensesServer";
 
 // CSV field quoting: quote if it contains a comma, quote or newline; double any inner quotes.
 function csvField(value: string) {
@@ -24,51 +24,30 @@ export async function GET(req: NextRequest) {
   if (format === "csv") {
     const rows = await prisma.expenseTransaction.findMany({
       where: { userId, ...(dateFilter ? { date: dateFilter } : {}) },
-      include: {
-        category: { select: { name: true } },
-        bankAccount: { select: { accountName: true } },
-        creditCard: { select: { cardName: true } },
-        cashHolding: { select: { name: true } },
-      },
+      include: { category: { select: { name: true } }, account: { select: { name: true } } },
       orderBy: { date: "desc" },
     });
     const lines = [CSV_COLUMNS.join(",")];
     for (const row of rows) {
-      const accName = row.bankAccount?.accountName ?? row.creditCard?.cardName ?? row.cashHolding?.name ?? row.accountRef ?? "";
-      const fields = [row.id, row.type, row.date.toISOString().slice(0, 10), row.description, row.merchant ?? "", row.category?.name ?? "", row.currency, String(row.amount), accName, row.tags.join("|"), row.notes ?? "", row.isRecurring ? "yes" : "no", row.frequency ?? ""];
+      const fields = [row.id, row.type, row.date.toISOString().slice(0, 10), row.description, row.merchant ?? "", row.category?.name ?? "", row.currency, String(row.amount), row.account.name, row.tags.join("|"), row.notes ?? "", row.isRecurring ? "yes" : "no", row.frequency ?? ""];
       lines.push(fields.map((value) => csvField(String(value))).join(","));
     }
     const filename = month ? `expenses-${month}.csv` : `expenses-all-${stamp}.csv`;
     return new Response(lines.join("\n"), { headers: { "Content-Type": "text/csv", "Content-Disposition": `attachment; filename="${filename}"` } });
   }
 
-  const [banks, cards, cash, categories, budgets, transactions] = await Promise.all([
-    prisma.bankAccount.findMany({ where: { userId } }),
-    prisma.creditCard.findMany({ where: { userId } }),
-    prisma.cashHolding.findMany({ where: { userId } }),
+  const [accounts, categories, budgets, transactions] = await Promise.all([
+    prisma.expenseAccount.findMany({ where: { userId } }),
     prisma.expenseCategory.findMany({ where: { userId } }),
-    prisma.budget.findMany({ where: { userId } }),
-    prisma.expenseTransaction.findMany({
-      where: { userId, ...(dateFilter ? { date: dateFilter } : {}) },
-      include: {
-        category: { select: { id: true, name: true, icon: true, color: true } },
-        bankAccount: { select: { id: true, accountName: true } },
-        creditCard: { select: { id: true, cardName: true } },
-        cashHolding: { select: { id: true, name: true } },
-      },
-      orderBy: { date: "desc" },
-    }),
+    prisma.expenseBudget.findMany({ where: { userId } }),
+    prisma.expenseTransaction.findMany({ where: { userId, ...(dateFilter ? { date: dateFilter } : {}) }, include: { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } }, orderBy: { date: "desc" } }),
   ]);
 
   const body = JSON.stringify({
-    version: 2, exportedAt: new Date().toISOString(),
-    accounts: [
-      ...banks.map((b) => ({ id: `accounts:${b.id}`, name: b.accountName, kind: "DEBIT", currency: b.currency, openingBalance: Number(b.currentBalance) })),
-      ...cards.map((c) => ({ id: `cards:${c.id}`, name: c.cardName, kind: "CREDIT", currency: c.currency, openingBalance: Number(c.currentBalance) })),
-      ...cash.map((c) => ({ id: `cash:${c.id}`, name: c.name, kind: "CASH", currency: c.currency, openingBalance: Number(c.amount) })),
-    ],
+    version: 1, exportedAt: new Date().toISOString(),
+    accounts: accounts.map((row) => accountDto(row, null)),
     categories: categories.map(categoryDto),
-    budgets: budgets.map((row) => ({ id: row.id, name: row.name, currency: row.currency, amount: String(row.amount), period: row.period, categoryIds: row.categoryIds })),
+    budgets: budgets.map((row) => ({ id: row.id, categoryId: row.categoryId, currency: row.currency, amount: String(row.amount) })),
     transactions: transactions.map(transactionDto),
   }, null, 2);
   const filename = `expenses-backup-${stamp}.json`;

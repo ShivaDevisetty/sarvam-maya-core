@@ -65,6 +65,11 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   if (Object.keys(cleaned.data!).length === 0) return bad("Nothing to update");
   if (cfg.key === "accounts" && "currentBalance" in cleaned.data!) cleaned.data!.lastUpdated = new Date();
 
+  if (cfg.key === "cashflow" && "amount" in cleaned.data!) {
+    const settled = (existing.payments as { amount: unknown }[]).reduce((sum, p) => sum + Number(p.amount), 0);
+    if (Number(cleaned.data!.amount) < settled) return bad(`Full amount cannot be below the ${settled.toFixed(2)} already paid`);
+  }
+
   const row = await delegates[cfg.key].update({ where: { id: existing.id }, data: cleaned.data, include: SECTION_INCLUDE[cfg.key] });
   if (isSnapshotSection(cfg.key) && (BALANCE_KEY[cfg.key] in cleaned.data! || "currency" in cleaned.data!)) await snapshotRecord(userId, cfg.key, row);
   const dto = toDto(cfg, row);
@@ -88,7 +93,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
 
   const ref = `${cfg.key}:${id}`;
   await removeModuleDocs("financialDocument", userId, { ownerRef: ref }); // its files move to Files › Trash
-  if (cfg.key !== "transactions") await prisma.expenseTransaction.updateMany({ where: { userId, accountRef: ref }, data: { accountRef: null } });
+  if (cfg.key !== "transactions") await prisma.transaction.updateMany({ where: { userId, accountRef: ref }, data: { accountRef: null } });
   await delegates[cfg.key].delete({ where: { id } });
   if (isSnapshotSection(cfg.key)) await dropCurrentSnapshot(userId, cfg.key, id);
   await log(userId, "deleted", id, `Deleted ${cfg.singular} ${cfg.title(toDto(cfg, existing) as any)}`);

@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { accountSchema } from "@/lib/expensesTypes";
-import { bad, getExpensesUser, log, zodMessage } from "@/lib/expensesServer";
+import { accountDto, bad, getExpensesUser, iconColorFor, log, zodMessage } from "@/lib/expensesServer";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-function parseAccountId(rawId: string) {
-  if (rawId.startsWith("accounts:")) return { section: "accounts" as const, id: rawId.slice("accounts:".length) };
-  if (rawId.startsWith("cards:")) return { section: "cards" as const, id: rawId.slice("cards:".length) };
-  if (rawId.startsWith("cash:")) return { section: "cash" as const, id: rawId.slice("cash:".length) };
-  return { section: "accounts" as const, id: rawId };
+async function withLogo(row: any) {
+  const file = row.logoFileId ? await prisma.fileRecord.findFirst({ where: { id: row.logoFileId, deletedAt: null }, select: { id: true } }) : null;
+  return accountDto(row, file ? `/api/files/${file.id}` : null);
 }
 
 // PATCH /api/expenses/accounts/<id>
@@ -17,39 +15,38 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
-  const { id: rawId } = await params;
-  const { section, id } = parseAccountId(rawId);
+  const { id } = await params;
+
+  const existing = await prisma.expenseAccount.findFirst({ where: { id, userId } });
+  if (!existing) return bad("Not found", 404);
 
   const parsed = accountSchema.partial().safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad(zodMessage(parsed.error));
   const data = parsed.data;
 
-  if (section === "accounts") {
-    const existing = await prisma.bankAccount.findFirst({ where: { id, userId } });
-    if (!existing) return bad("Not found", 404);
-    const updated = await prisma.bankAccount.update({
-      where: { id },
-      data: {
-        ...(data.name ? { accountName: data.name, institution: data.name } : {}),
-        ...(data.currency ? { currency: data.currency } : {}),
-        ...(data.openingBalance !== undefined ? { currentBalance: data.openingBalance } : {}),
-      },
-    });
-    return NextResponse.json({
-      id: `accounts:${updated.id}`,
-      name: updated.accountName,
-      kind: "DEBIT",
-      currency: updated.currency,
-      openingBalance: Number(updated.currentBalance),
-      icon: "bank",
-      color: "#00b37e",
-      logoUrl: null,
-      sortOrder: 0,
-      archived: false,
-    });
+  if (data.logoFileId) {
+    const owns = await prisma.fileRecord.findFirst({ where: { id: data.logoFileId, userId, deletedAt: null }, select: { id: true } });
+    if (!owns) return bad("That uploaded file does not belong to you");
   }
 
-  return NextResponse.json({ ok: true });
+  const iconColor = data.name || data.icon || data.color ? iconColorFor(data.name ?? existing.name, data.icon ?? existing.icon, data.color ?? existing.color) : undefined;
+
+  const row = await prisma.expenseAccount.update({
+    where: { id },
+    data: {
+      ...(data.name !== undefined ? { name: data.name } : {}),
+      ...(data.kind !== undefined ? { kind: data.kind } : {}),
+      ...(data.currency !== undefined ? { currency: data.currency } : {}),
+      ...(data.openingBalance !== undefined ? { openingBalance: data.openingBalance } : {}),
+      ...(iconColor ?? {}),
+      ...(data.logoFileId !== undefined ? { logoFileId: data.logoFileId ?? null } : {}),
+      ...(data.archived !== undefined ? { archived: data.archived } : {}),
+    },
+  }).catch((error: any) => (error?.code === "P2002" ? null : Promise.reject(error)));
+  if (!row) return bad("You already have an account with that name", 409);
+
+  await log(userId, "updated", row.id, `Updated account ${row.name}`);
+  return NextResponse.json(await withLogo(row));
 }
 
 // DELETE /api/expenses/accounts/<id> - 409 if any transaction still references it, from either side
@@ -57,24 +54,15 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
-  const { id: rawId } = await params;
-  const { section, id } = parseAccountId(rawId);
+  const { id } = await params;
 
-  const inUse = await prisma.expenseTransaction.count({
-    where: {
-      userId,
-      OR: [
-        { accountRef: rawId }, { toAccountRef: rawId },
-        { bankAccountId: id }, { creditCardId: id }, { cashHoldingId: id },
-      ],
-    },
-  });
-  if (inUse > 0) return bad(`Can't delete account: ${inUse} transaction(s) still reference it.`, 409);
+  const existing = await prisma.expenseAccount.findFirst({ where: { id, userId } });
+  if (!existing) return bad("Not found", 404);
 
-  if (section === "accounts") await prisma.bankAccount.delete({ where: { id } });
-  else if (section === "cards") await prisma.creditCard.delete({ where: { id } });
-  else if (section === "cash") await prisma.cashHolding.delete({ where: { id } });
+  const inUse = await prisma.expenseTransaction.count({ where: { userId, OR: [{ accountId: id }, { toAccountId: id }] } });
+  if (inUse > 0) return bad(`Can't delete "${existing.name}": ${inUse} transaction${inUse === 1 ? "" : "s"} still reference it. Move or delete those first.`, 409);
 
-  await log(userId, "deleted", rawId, `Deleted account ${rawId}`);
+  await prisma.expenseAccount.delete({ where: { id } });
+  await log(userId, "deleted", id, `Deleted account ${existing.name}`);
   return NextResponse.json({ ok: true });
 }

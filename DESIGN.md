@@ -10,7 +10,7 @@ Design system for AI agents building UI in `apps/web/`. Source of truth for toke
 - **Sidebar:** a plain panel with a 3px edge; the selected item is a rounded pill. Phones get Cashew's bottom navigation bar.
 - **Titles and text:** big bold titles; text is pure black or white.
 
-Every module follows it, Files and Net Worth's Personal Digital Wallets included (the earlier `.legacy-theme` is gone). Budget is built natively in Cashew's style (ADR 0010).
+Every module follows it, Files and Net Worth's Personal Digital Wallets included (the earlier `.legacy-theme` is gone). Budget is Cashew itself (ADR 0007), its look set from the app's.
 
 ## 2. Color Palette & Roles
 `schemeVars(accent, style, mode)` in `palettes.ts` builds the variables. It uses a Material 3 scheme from `@material/material-color-utilities` (`Scheme.light/dark`, as Flutter 3.19's `ColorScheme.fromSeed`) plus Cashew's own mixes from its `lib/colors.dart`. `applyPalette()` sets them on `<html>`. Use the Tailwind names, never hex.
