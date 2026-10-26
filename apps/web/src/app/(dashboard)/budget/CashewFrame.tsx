@@ -77,32 +77,32 @@ const PRO_ACTIVATED_SETTINGS = [
   {
     title: "Unlimited Budgets",
     icon: <Wallet size={18} />,
-    description: "Unlimited category & rollover envelope budgets (Free version caps at 2).",
-    setting: "Budgets & Envelopes",
+    description: "Create more than 1 budget, goal, or loan without any free-tier restriction.",
+    setting: "Budgets, Goals & Loans",
   },
   {
     title: "Past Budget Periods",
     icon: <CalendarClock size={18} />,
-    description: "Time-travel to browse historical cycles, spending limits, and balance trends.",
+    description: "View spending breakdowns, rollover balances, and history of all past periods.",
     setting: "Historical Cycles",
   },
   {
-    title: "Full Palette Picker",
+    title: "Unlimited Color Picker",
     icon: <Palette size={18} />,
-    description: "Custom hex color wheel, category colors, and dynamic Material 3 theming.",
+    description: "Pick any color you want with full hex color wheel and custom palette engine.",
     setting: "Color Engine",
   },
   {
-    title: "Full CSV Engine",
+    title: "Offline Local Storage",
     icon: <HardDriveDownload size={18} />,
-    description: "Complete export and import of all transactions, categories, and accounts.",
-    setting: "Import & Export",
+    description: "Private browser-isolated SQLite database with zero telemetry or paywalls.",
+    setting: "Private Database",
   },
   {
-    title: "Multi-Currency Engine",
+    title: "Full CSV Engine",
     icon: <DollarSign size={18} />,
-    description: "Track accounts in multiple currencies with real-time cached conversions.",
-    setting: "Currency Exchange",
+    description: "One-click export and import of all transactions, categories, and accounts.",
+    setting: "Data Portability",
   },
 ];
 
