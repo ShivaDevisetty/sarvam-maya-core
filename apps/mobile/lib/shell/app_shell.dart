@@ -49,7 +49,7 @@ class _AppShellState extends State<AppShell> {
     final order = widget.appearance.order;
     if (order == null) return _all;
     final byLabel = {for (final d in _all) d.label: d};
-    final listed = [for (final l in order) ?byLabel[l]];
+    final listed = [for (final l in order) if (byLabel[l] != null) byLabel[l]!];
     return [...listed, ..._all.where((d) => !listed.contains(d))];
   }
 

@@ -79,7 +79,7 @@ class CountUp extends StatelessWidget {
     tween: Tween(begin: 0, end: value),
     duration: duration ?? Motion.slow,
     curve: Motion.ease,
-    builder: (_, v, _) =>
+    builder: (_, v, __) =>
         Text(format?.call(v) ?? v.round().toString(), style: style),
   );
 }

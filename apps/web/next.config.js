@@ -3,24 +3,36 @@ const fs = require("fs");
 // occasionally throw transient EPERM instead of EEXIST. Catch and handle gracefully.
 const origMkdir = fs.promises.mkdir;
 fs.promises.mkdir = async function (dir, options) {
-  try {
-    return await origMkdir.call(this, dir, options);
-  } catch (err) {
+  for (let i = 0; i < 5; i++) {
+    try {
+      return await origMkdir.call(this, dir, options);
+    } catch (err) {
+      if (err && (err.code === "EPERM" || err.code === "EEXIST") && fs.existsSync(dir)) return dir;
+      if (i === 4) throw err;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+};
+
+const origCbMkdir = fs.mkdir;
+fs.mkdir = function (dir, options, callback) {
+  const cb = typeof options === "function" ? options : callback;
+  const opts = typeof options === "function" ? undefined : options;
+  const wrappedCb = (err, result) => {
     if (err && (err.code === "EPERM" || err.code === "EEXIST") && fs.existsSync(dir)) {
-      return dir;
+      return cb(null, dir);
     }
-    if (err && err.code === "EPERM") {
-      await new Promise((r) => setTimeout(r, 50));
-      if (fs.existsSync(dir)) return dir;
-      try {
-        return await origMkdir.call(this, dir, options);
-      } catch (err2) {
-        if (err2 && (err2.code === "EPERM" || err2.code === "EEXIST") && fs.existsSync(dir)) {
-          return dir;
-        }
-        throw err2;
-      }
-    }
+    return cb(err, result);
+  };
+  return origCbMkdir.call(this, dir, opts, wrappedCb);
+};
+
+const origSyncMkdir = fs.mkdirSync;
+fs.mkdirSync = function (dir, options) {
+  try {
+    return origSyncMkdir.call(this, dir, options);
+  } catch (err) {
+    if (err && (err.code === "EPERM" || err.code === "EEXIST") && fs.existsSync(dir)) return dir;
     throw err;
   }
 };

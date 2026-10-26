@@ -181,7 +181,7 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
-              ?trailing,
+              if (trailing != null) trailing!,
             ],
           ),
           if (below != null) Padding(padding: const EdgeInsets.only(left: 40, top: 12), child: below),

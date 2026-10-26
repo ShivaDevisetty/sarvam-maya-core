@@ -6,6 +6,7 @@ import { expensesApi, formatMoney, type Currency, type CurrencySummary } from "@
 import type { CategoryDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
 import { BudgetRing } from "./charts";
+import { BudgetCard } from "./BudgetCard";
 
 export function BudgetTab({ currency, summary, categories, onChanged }: { currency: Currency; summary: CurrencySummary; categories: CategoryDto[]; onChanged: () => void }) {
   const { budgets, totals, average } = summary;
@@ -58,8 +59,24 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
           </div>
         </div>
 
+        {budgets.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {budgets.map((b) => (
+              <BudgetCard
+                key={b.categoryId}
+                category={b.name}
+                iconName={b.icon}
+                spent={b.spent}
+                limit={b.limit}
+                currency={currency}
+                color={b.color}
+              />
+            ))}
+          </div>
+        )}
+
         <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
-          <h2 className="mb-3 text-sm font-semibold">Budgets</h2>
+          <h2 className="mb-3 text-sm font-semibold">Budget Details &amp; Limits</h2>
           {budgets.length === 0 && <p className="mb-3 text-sm text-gray-500">No budgets yet.</p>}
           {budgets.map((b) => {
             const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;

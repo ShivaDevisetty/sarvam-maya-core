@@ -205,7 +205,7 @@ class _SpendingScreenState extends State<SpendingScreen> {
                         tween: Tween(begin: 0, end: _shown ? used : 0),
                         duration: Motion.chart,
                         curve: Motion.ease,
-                        builder: (_, v, _) => LinearProgressIndicator(
+                        builder: (_, v, __) => LinearProgressIndicator(
                           value: v,
                           minHeight: 10,
                           backgroundColor: c.surface2,
@@ -366,7 +366,7 @@ class _SavingsGauge extends StatelessWidget {
             tween: Tween(begin: 0, end: rate),
             duration: Motion.chart,
             curve: Motion.ease,
-            builder: (_, v, _) => SizedBox(
+            builder: (_, v, __) => SizedBox(
               height: 64,
               child: Stack(
                 alignment: Alignment.center,

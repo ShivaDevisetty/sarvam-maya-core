@@ -1,5 +1,7 @@
+import { prisma } from "@/lib/prisma";
+
 // Nominatim (OpenStreetMap) lookup, called from the server only. Policy: identify the app, about 1 request a second,
-// cache results (the trip row stores lat/lng, so a place is never looked up twice). See docs/free-resources.md.
+// cache results in PostgreSQL geocache table (so coordinates are never looked up twice). See docs/free-resources.md.
 const USER_AGENT = process.env.NOMINATIM_USER_AGENT || "sarvam-maya-core";
 
 export type Place = { lat: number; lng: number; name: string | null; country: string | null; countryCode: string | null };
@@ -34,8 +36,25 @@ export async function geocode(query: string): Promise<Place | null> {
 }
 
 // Map click -> the nearest named place (town or natural feature), for pre-filling the add form.
+// Uses PostgreSQL geocache first to prevent Nominatim rate-limits.
 export async function reverseGeocode(lat: number, lng: number): Promise<Place | null> {
+  const latRounded = Math.round(lat * 1000) / 1000;
+  const lngRounded = Math.round(lng * 1000) / 1000;
+  try {
+    const cached = await prisma.geocache.findFirst({ where: { latRounded, lngRounded } });
+    if (cached) {
+      return { lat, lng, name: cached.displayName, country: null, countryCode: null };
+    }
+  } catch {
+    // Continue if DB unavailable
+  }
+
   const hit = await nominatim(`reverse?format=jsonv2&zoom=10&addressdetails=1&lat=${lat}&lon=${lng}`);
   const place = hit && !hit.error ? toPlace(hit) : null;
+  if (place?.name) {
+    prisma.geocache.create({
+      data: { latRounded, lngRounded, displayName: place.name },
+    }).catch(() => undefined);
+  }
   return place ? { ...place, lat, lng } : null; // keep the exact spot that was clicked
 }

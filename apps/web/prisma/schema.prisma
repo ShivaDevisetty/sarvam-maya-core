@@ -89,6 +89,9 @@ model User {
   notificationPrefs NotificationPreference[]
   activityLogs      ActivityLog[]
   auditLogs         AuditLog[]               @relation("AuditActor")
+  vaultViewSecret   VaultViewSecret?         @relation("VaultViewSecret")
+  vaultActivity     VaultActivity[]          @relation("VaultActivity")
+  vaultItems        VaultItem[]              @relation("UserVaultItems")
 
   calendarEvents     CalendarEvent[]
   tasks              Task[]
@@ -704,18 +707,38 @@ model ExpenseTransaction {
   account       ExpenseAccount   @relation("ExpenseTxAccount", fields: [accountId], references: [id], onDelete: Restrict)
   toAccountId   String? // required for TRANSFER, null otherwise
   toAccount     ExpenseAccount?  @relation("ExpenseTxToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
-  tags          String[]         @default([])
-  notes         String?
-  isRecurring   Boolean          @default(false)
-  frequency     Frequency?
-  recurringEnds DateTime?        @db.Date
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  tags            String[]         @default([])
+  notes           String?
+  isRecurring     Boolean          @default(false)
+  frequency       Frequency?
+  recurringEnds   DateTime?        @db.Date
+  receiptUrl      String?
+  lat             Float?
+  lng             Float?
+  amountEncrypted String?
+  amountIv        String?
+  amountTag       String?
+  merchantBlind   String?
+  merchantEnc     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@index([userId, date])
   @@index([userId, categoryId])
   @@index([userId, accountId])
+  @@index([userId, merchantBlind])
   @@map("expense_transactions")
+}
+
+model Geocache {
+  id          String   @id @default(cuid())
+  latRounded  Float
+  lngRounded  Float
+  displayName String
+  createdAt   DateTime @default(now())
+
+  @@index([latRounded, lngRounded])
+  @@map("geocache")
 }
 
 model BankAccount {
@@ -999,8 +1022,67 @@ model FxRate {
   @@map("fx_rates")
 }
 
-// Note: the password vault is NOT modeled here. Passwords live in Bitwarden (bitwarden.com); the Vault page only
-// links to it. Nothing password-related touches this schema or this database (ADR 0005).
+// =========================================================
+// Password Vault (Native Zero-Knowledge in Postgres)
+// =========================================================
+
+// Native Zero-Knowledge Vault Items: server only stores ciphertext blobs & IVs
+model VaultItem {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("UserVaultItems", fields: [userId], references: [id], onDelete: Cascade)
+  titleEnc    String   // Encrypted title / service name
+  titleIv     String   // IV for title
+  secretEnc   String   // AES-256-GCM ciphertext payload
+  secretIv    String   // IV for secret payload
+  category    String   @default("Other") // e.g. Mail, Bank, Social, Dev, Shopping, Work, Other
+  collection  String?  // Personal, Finance, Brand, Dev, Home
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@map("vault_items")
+}
+
+// Every vault action with its reason (audit log for CyberArk Activities tab)
+model VaultActivity {
+  id        String   @id @default(cuid())
+  itemId    String?
+  userId    String
+  user      User     @relation("VaultActivity", fields: [userId], references: [id], onDelete: Cascade)
+  action    String   // unlock | lock | sync | show | copy | change | create | edit | open-file | show-version | copy-version | failed-view-password | failed-master-password
+  reason    String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([itemId, createdAt])
+  @@index([createdAt])
+  @@map("vault_activity")
+}
+
+// Who changed an item's password and when (for CyberArk Overview compliance ring)
+model VaultMeta {
+  itemId        String    @id
+  lastChangedBy String?
+  lastChangedAt DateTime?
+
+  @@map("vault_meta")
+}
+
+// Hash of each admin's view password & failed attempt counters
+model VaultViewSecret {
+  userId               String    @id
+  user                 User      @relation("VaultViewSecret", fields: [userId], references: [id], onDelete: Cascade)
+  viewPwHash           String?
+  masterPwHash         String?
+  failedAttempts       Int       @default(0)
+  lockedUntil          DateTime?
+  masterFailedAttempts Int       @default(0)
+  masterLockedUntil    DateTime?
+  updatedAt            DateTime  @updatedAt
+
+  @@map("vault_view_secrets")
+}
 
 // =========================================================
 // Data & Storage (docs/data-storage.md)

@@ -18,6 +18,7 @@
     "check:scan": "ts-node -P scripts/tsconfig.node.json src/lib/scan.check.ts",
     "check:photoframe": "ts-node -P scripts/tsconfig.node.json src/lib/photoFrame.check.ts",
     "check:buddy": "ts-node -P scripts/tsconfig.node.json src/lib/buddyOutfits.check.ts",
+    "check:vault": "ts-node -P scripts/tsconfig.node.json src/lib/vault/risk.check.ts",
     "check:identity": "ts-node -P scripts/tsconfig.node.json src/lib/identityFindings.check.ts",
     "check:vcard": "ts-node -P scripts/tsconfig.node.json src/lib/vcard.check.ts",
     "check:taskdates": "ts-node -P scripts/tsconfig.node.json src/lib/taskDates.check.ts",
@@ -36,6 +37,8 @@
     "demo": "ts-node -P scripts/tsconfig.node.json prisma/demoData.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1156.0",
+    "@aws-sdk/s3-request-presigner": "^3.1156.0",
     "@material/material-color-utilities": "^0.3.0",
     "@prisma/client": "^5.20.0",
     "@rive-app/canvas-lite": "2.43.1",

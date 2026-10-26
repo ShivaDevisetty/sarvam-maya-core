@@ -1,0 +1,445 @@
+/* Password Vault: Cashew Material 3 design system tokens and styling.
+   All tokens resolve from the active scheme palette and dark/light mode. */
+.root {
+  --pv-bg: var(--surface);
+  --pv-text: var(--text);
+  --pv-body: var(--text);
+  --pv-muted: var(--text-muted);
+  --pv-faint: var(--text-muted);
+  --pv-line: var(--border);
+  --pv-line-soft: color-mix(in oklab, var(--text) 6%, transparent);
+  --pv-field: var(--surface-muted);
+  --pv-head: var(--surface-muted);
+  --pv-tint: color-mix(in oklab, var(--text) 4%, transparent);
+  --pv-blue: var(--accent);
+  --pv-blue-hover: var(--accent);
+  --pv-on-blue: var(--on-accent);
+  --pv-link: var(--accent);
+  --pv-green: #1e6b3a;
+  --pv-green-bg: #e2f1e6;
+  --pv-red: #b42318;
+  --pv-high: #a3290f;
+  --pv-high-bg: #fde7e4;
+  --pv-med: #8a4309;
+  --pv-med-bg: #fbeedd;
+  --pv-orange: #c2410c;
+  --pv-amber: #d97706;
+  width: 100%;
+  color: var(--text);
+  font-size: 14px;
+}
+
+:global([data-mode="dark"]) .root {
+  --pv-green: #5fbf7f;
+  --pv-green-bg: #173322;
+  --pv-red: #f0857a;
+  --pv-high: #ffb4a6;
+  --pv-high-bg: #4a1d14;
+  --pv-med: #f5c08a;
+  --pv-med-bg: #3f2a12;
+  --pv-orange: #f59e5b;
+  --pv-amber: #f2b84b;
+}
+
+.root a { color: var(--pv-link); text-decoration: none; }
+.root a:hover { text-decoration: underline; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.muted { color: var(--pv-muted); }
+.body { color: var(--pv-body); }
+
+/* Buttons in Cashew pill style */
+.btn, .btnOutline, .btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform 160ms ease, background-color 160ms ease, opacity 160ms ease;
+}
+.btn:active:not(:disabled), .btnOutline:active:not(:disabled), .btnGhost:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.btn {
+  border: 0;
+  background: var(--btn-bg, var(--pv-blue));
+  color: var(--btn-fg, var(--pv-on-blue)) !important;
+}
+.btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+.btnOutline {
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--text) !important;
+}
+.btnOutline:hover:not(:disabled) {
+  background: var(--container);
+  color: var(--on-container) !important;
+}
+.btnGhost {
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--text) !important;
+  font-weight: 500;
+  font-size: 13px;
+}
+.btnGhost:hover:not(:disabled) {
+  background: var(--container);
+  color: var(--on-container) !important;
+}
+.btn:disabled, .btnOutline:disabled, .btnGhost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.link {
+  border: 0;
+  background: transparent;
+  color: var(--pv-link);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.link:disabled { opacity: 0.45; cursor: not-allowed; }
+.link:hover:not(:disabled) { text-decoration: underline; }
+
+/* Cashew TextInput: filled bg-surface-muted, rounded-[15px], no border */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--pv-muted);
+}
+.input {
+  height: 42px;
+  border: 0;
+  border-radius: 15px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  background: var(--surface-muted);
+  color: var(--pv-text);
+  min-width: 0;
+  transition: box-shadow 160ms ease;
+}
+textarea.input {
+  height: auto;
+  padding: 10px 16px;
+  resize: vertical;
+}
+.input:focus-visible, .input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.inputError {
+  box-shadow: 0 0 0 2px var(--pv-red) !important;
+}
+
+/* Cashew Cards: rounded-card (20px), soft shadow, no border */
+.box {
+  border-radius: 20px;
+  background: var(--pv-bg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card {
+  border-radius: 20px;
+  background: var(--pv-bg);
+  box-shadow: var(--shadow);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.thead {
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--pv-line);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pv-muted);
+}
+.row {
+  border-bottom: 1px solid var(--pv-line-soft);
+  transition: background-color 150ms ease;
+}
+.row:hover {
+  background: color-mix(in oklab, var(--text) 3%, transparent);
+}
+.rowButton {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pv-line-soft);
+  text-align: left;
+  font: inherit;
+  color: var(--pv-text);
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 150ms ease;
+}
+.rowButton:hover {
+  background: var(--pv-tint);
+}
+.selected, .selected:hover {
+  background: var(--container);
+  color: var(--on-container);
+}
+.selected span {
+  color: inherit !important;
+}
+.nameLink {
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  color: var(--pv-link);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nameLink:hover {
+  text-decoration: underline;
+}
+
+/* Status Badges */
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.High { background: var(--pv-high-bg); color: var(--pv-high); }
+.Medium { background: var(--pv-med-bg); color: var(--pv-med); }
+.Low { background: var(--pv-green-bg); color: var(--pv-green); }
+.unknown { background: var(--pv-head); color: var(--pv-muted); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-weight: 600;
+}
+.ok { color: var(--pv-green); background: var(--pv-green-bg); }
+.bad { color: var(--pv-high); background: var(--pv-high-bg); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.green { color: var(--pv-green); }
+.red { color: var(--pv-red); }
+.orange { color: var(--pv-orange); }
+
+.note {
+  font-size: 13px;
+  color: var(--pv-muted);
+  background: var(--surface-muted);
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+.warn {
+  background: var(--pv-high-bg);
+  color: var(--pv-high);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.error {
+  font-size: 13px;
+  color: var(--pv-red);
+  font-weight: 500;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  z-index: 30;
+  width: 200px;
+  border-radius: 16px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg, var(--shadow));
+  border: 1px solid var(--pv-line);
+}
+.menu button {
+  text-align: left;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--pv-text);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.menu button:hover:not(:disabled) {
+  background: var(--container);
+  color: var(--on-container);
+}
+.menu button:disabled {
+  color: var(--pv-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ring {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 5px solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.timeline {
+  border-left: 2px solid var(--border);
+  padding-left: 12px;
+}
+
+/* Cashew floating modal dialogs */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 60;
+  overflow-y: auto;
+}
+.dialog {
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border-radius: 24px;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 14px;
+  background: var(--surface);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--pv-line);
+}
+.wide { max-width: 760px; }
+.secret {
+  font-size: 20px;
+  padding: 14px 18px;
+  background: var(--surface-muted);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.suggestion {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+  border: 1px solid var(--pv-line);
+  font: inherit;
+  cursor: pointer;
+  color: var(--pv-text);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.suggestion:hover {
+  border-color: var(--accent);
+  background: var(--container);
+  color: var(--on-container);
+}
+.bar {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--surface-muted);
+}
+.toggle {
+  height: 38px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--text);
+  transition: all 160ms ease;
+}
+.toggleOn {
+  background: var(--container);
+  color: var(--on-container);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.check:hover {
+  background: color-mix(in oklab, var(--text) 7%, var(--surface-muted));
+}
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  position: relative;
+  background: var(--surface-muted);
+  transition: border-color 150ms ease;
+}
+.drop:hover {
+  border-color: var(--accent);
+}
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  padding: 10px 22px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border);
+}
