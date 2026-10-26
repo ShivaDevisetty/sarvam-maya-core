@@ -1,0 +1,130 @@
+# Gemini / Antigravity Work Log & Commit Ledger
+
+This document maintains a persistent, comprehensive record of what **Gemini / Antigravity** has built, what is actively in progress, and the exact commit history of all work delivered in this repository.
+
+---
+
+## 1. Executive Overview
+
+Antigravity operates in **Ponytail Ultra Mode** (Lazy Senior Developer minimalism: YAGNI, standard library over dependencies, shortest working diffs, boring over clever, root-cause fixes) while upholding Sarvam Maya Core's design tokens (Cashew Material 3 palette, Metropolis typography, Material rounded icons) and security standards (WebAuthn, zero telemetry, R2 storage, strict Prisma data scoping).
+
+---
+
+## 2. Active Focus & Current Work
+
+Gemini / Antigravity is currently working on:
+
+### A. Budget & Cashew Desktop UX Harmonization
+- **Horizontal Desktop Navigation:** Shifting Cashew's mobile-first bottom navigation and hidden nested menus into a desktop-friendly horizontal sub-navigation bar across the top of the Budget module.
+- **Restoration of Missing Options:** Reinstating all 12+ options from Cashew's "More" screen (`Settings & Customization`, `All Spending Summary`, `About Cashew`, `Feedback`, `Guide / FAQ`, `Backup`, `Calendar`, `Activity Log`, `Subscriptions`, `Scheduled`, `Goals`, `Loans`, `Accounts`, `Budgets`, `Edit Data`) with direct deep-linking into Cashew's Flutter Web engine via postMessage communication (`open("0")` through `open("14")`).
+- **Cashew Pro Transparency:** Surfacing active Cashew Pro features and settings in a horizontal, non-intrusive status row with interactive detail dialogs aligned with official upstream strings.
+
+### B. Full-App Realistic Dummy Data Ecosystem (Bounded < \$10,000)
+- **Financial Ceiling Compliance:** Strict \$10,000 portfolio constraint applied across all assets, liabilities, net worth history, transactions, and budgets (Net Worth ~\$7,915, Assets ~\$9,517, Liabilities ~\$1,601).
+- **Multi-Format Media Generation:** Seeding real, inspectable binary files across all four shelves (Documents, Spreadsheets, Word `.docx`, Photos, Videos, and ZIP archives).
+- **1-Click Budget Demo Reset & Sample CSV Importer:** Instant sample dataset download (`sample_budget_data.csv`) and one-click database reset for testing Budget flows.
+
+### C. Fitness (OpenGym) & Design System Unification
+- Complete redesign of the Fitness / OpenGym module using Cashew's Material 3 card and token patterns.
+- Interactive category charts, workout logs, nutrition breakdowns, and downloadable training protocols.
+
+### D. Minimalist Architecture & Skill Tooling
+- Installation and maintenance of the Ponytail skill suite (`ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-update`) to eliminate code bloat across all pull requests.
+
+---
+
+## 3. What Has Been Completed So Far
+
+### 1. Budget & Cashew Engine Integration
+- **Horizontal Action Row:** Built a responsive horizontal bar directly in [`apps/web/src/app/(dashboard)/budget/CashewFrame.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/(dashboard)/budget/CashewFrame.tsx) replacing the hidden drawer.
+- **Deep-Link Protocol:** Implemented bidirectional communication between Next.js shell and Cashew's Flutter WASM runtime via `window.postMessage`.
+- **Cashew Pro Activation Row:** Rendered a horizontal status pill row showcasing active features:
+  - *Unlimited Budgets & Envelopes*
+  - *Offline Encrypted Storage*
+  - *Dynamic Material 3 Color Schemes*
+  - *Full CSV Import & Export*
+  - *Multi-Currency Engine*
+- **Sample Budget CSV:** Created [`apps/web/public/sample_budget_data.csv`](file:///d:/sarvam-maya-core/apps/web/public/sample_budget_data.csv) featuring 60 realistic transactions mapped to Cashew categories, with salaries, rent, groceries, and transfers adhering to the < \$10k cap.
+
+### 2. Multi-Module Dummy Data & File Engine (< \$10k Cap)
+- **Database Seed Scripts:** Overhauled [`apps/web/prisma/demoData.ts`](file:///d:/sarvam-maya-core/apps/web/prisma/demoData.ts) and [`apps/web/prisma/expenseSeedData.ts`](file:///d:/sarvam-maya-core/apps/web/prisma/expenseSeedData.ts).
+- **Generated File Assets (23 Files):**
+  - **PDF Reports:** Quarterly Financial Review, Annual Health Checkup, Apartment Lease Agreement, Employment Offer Letter.
+  - **Word Documents (`.docx`):** Training Program & Diet Guidelines, Home Renovation Project Scope, Japan Autumn Travel Itinerary (built dynamically with valid ZIP/OpenXML headers).
+  - **Spreadsheets (`.csv`):** Monthly Spending Breakdown, Investment Asset Allocation.
+  - **Photos (`.jpg`):** Valid JPEG binary images generated with `sharp` (Goa Sunset, Tokyo Shinjuku, Mountain Trek, Home Workspace, Santorini Caldera).
+  - **Videos (`.mp4`):** Workout form checks and travel drone footage with valid ISO MP4 box headers.
+  - **ZIP Archives (`.zip`):** Tax records, receipts, and travel ticket bundles.
+- **Identity Records with Real File Links:** Vault identity entries for Passports, PAN Cards, Driver's Licenses, and Health Insurance linked to scanned mock documents under `My IDs`.
+- **Subscriptions & Bills:** Automated recurring bills (Electricity, Internet, Water, Rent) and digital subscriptions (Spotify, Netflix, GitHub, iCloud).
+
+### 3. Vault & Security Infrastructure
+- Implemented native Vault architecture documented in [`VAULT.md`](file:///d:/sarvam-maya-core/VAULT.md):
+  - WebAuthn passkey authentication support.
+  - Encrypted Cloudflare R2 receipt uploads.
+  - Zero-telemetry offline storage design.
+  - Geocache proxy and client-side JSON data portability.
+
+### 4. UI/UX Charts & Redesign
+- Standardized [`apps/web/src/components/ui/charts/CategoryPieChart.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/ui/charts/CategoryPieChart.tsx) and Cashew chart wrappers.
+- Redesigned [`apps/web/src/app/(dashboard)/fitness/page.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/(dashboard)/fitness/page.tsx) with native Material 3 theme harmony.
+- Validated all color tokens against WCAG AA requirements (`npm run check:colors`, `npm run check:palettes`).
+
+### 5. Developer Experience & CI/CD Stability
+- Enforced strict TypeScript linting and type-checking (`tsc --noEmit` clean across workspace).
+- Fixed Flutter CI pipeline version tags and unused type parameters.
+- Configured Ponytail skills under `.agents/skills/` and synced instructions into [`AGENTS.md`](file:///d:/sarvam-maya-core/AGENTS.md) and [`GEMINI.md`](file:///d:/sarvam-maya-core/GEMINI.md).
+
+---
+
+## 4. Complete Commit Ledger
+
+The following ledger tracks the commits delivered during Antigravity's sessions on branch `feat/sarvam-maya-core`:
+
+| Commit Hash | Date | Commit Message | Key Changes & Delivered Features |
+|---|---|---|---|
+| [`8c8a833`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/8c8a833) | 2026-10-26 | `Add rich dummy data, reports, docs, and images across app with <$10K constraint` | Bounded portfolio assets to ~\$9.5k, liabilities to ~\$1.6k, net worth to ~\$7.9k. Generated 23 real files (PDF, DOCX, CSV, JPG, MP4, ZIP), linked Vault IDs, added Budget Dummy Data modal with sample CSV importer. |
+| [`7fa915e`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/7fa915e) | 2026-10-26 | `docs: align Cashew Pro feature descriptions with official upstream strings` | Aligned all Pro feature descriptions and modal text in `CashewFrame.tsx` directly with official Cashew upstream strings. |
+| [`7479916`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/7479916) | 2026-10-26 | `feat: display activated Cashew Pro settings in a horizontal line` | Rendered activated Cashew Pro settings in a horizontal line above the frame with interactive modal dialog. |
+| [`f9a0712`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/f9a0712) | 2026-10-26 | `feat: restore all Cashew More options and pages in horizontal Budget bar` | Restored all 12 Cashew More menu items in a horizontal navigation bar with postMessage deep-linking and fallback modal routes. |
+| [`4ed548f`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/4ed548f) | 2026-10-26 | `feat: Cashew charts and fitness redesign, install Ponytail Antigravity skills` | Redesigned Fitness module in Cashew style, enhanced category charts, and installed Ponytail minimalist skills (`.agents/skills/ponytail*`). |
+| [`9e3b8b7`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/9e3b8b7) | 2026-10-26 | `docs: update README with native Vault, WebAuthn, R2 receipts, and Flutter 3.24` | Comprehensive README documentation update detailing new native modules, security mechanisms, and mobile architecture. |
+| [`e6b9d09`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/e6b9d09) | 2026-10-26 | `fix(ci): resolve strict type-check unused variables and Flutter CI version tag` | Resolved strict TypeScript unused variable warnings across Vault and image processing, fixed Flutter workflow CI version tag. |
+| [`d3b95b1`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/d3b95b1) | 2026-10-26 | `feat(vault,expenses,mobile): Cashew UI styling, WebAuthn passkeys, R2 uploads, geocache proxy, JSON export` | Implemented WebAuthn passkey authentication, Cloudflare R2 encrypted receipt storage, geocaching proxy, and client data export. |
+| [`09f560b`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/09f560b) | 2026-10-26 | `Restore Cashew to Budget; redesign Spending and Net Worth in Cashew style` | Reintroduced Cashew Flutter WASM runtime into Budget module, redesigned Spending and Net Worth modules with Cashew styling. |
+| [`b562aa1`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/b562aa1) | 2026-10-25 | `Money plan, Phase 6: Retire Cashew iframe, remove GPL-3.0 assets, update documentation` | Replaced legacy GPL-3.0 iframe wrappers with clean architecture. |
+| [`c9e8580`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/c9e8580) | 2026-10-25 | `Money plan, Phase 5: Settings › Money section with currency, exchange rates, and home preferences` | Added unified Money settings panel for currencies, exchange rates, and home display preferences. |
+| [`23a58cb`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/23a58cb) | 2026-10-25 | `Money plan, Phase 4: Trim Net Worth to balance sheet, remove cashflow view` | Refactored Net Worth into clean balance sheet view. |
+| [`6457d26`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/6457d26) | 2026-10-25 | `Money plan, Phase 3: Native Budget module with Cashew tabs, full-width corner-to-corner layout, /expenses redirect` | Full-width native Budget layout with Cashew tab navigation. |
+| [`17118d1`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/17118d1) | 2026-10-25 | `Money plan, Phase 2: Prisma models for Budget and Goal, account linkage, drop legacy models` | Prisma schema upgrade adding Budget, Goal, and Account relation models. |
+| [`99ee549`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/99ee549) | 2026-10-25 | `Money plan, Phase 1: ADR 0010, CurrencySelect, chart kit, CategoryPicker` | Created ADR 0010 and reusable chart kit components. |
+| [`a62937a`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/a62937a) | 2026-10-25 | `Budget: native full-width organized views for Loans, Subscriptions, and Scheduled bills` | Native organized sub-views for Loans, Subscriptions, and Scheduled transactions. |
+| [`e89e2d7`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/e89e2d7) | 2026-10-25 | `GEMINI.md: how to work here (no stopping, skip build folders, graphify first, project skills)` | Initialized Gemini/Antigravity operating rules and project guidance. |
+
+---
+
+## 5. Verification & Quality Assurance Runbook
+
+Before committing or pushing any work, Gemini / Antigravity runs the full suite of checks:
+
+1. **Type Checking:**
+   ```powershell
+   npm --prefix apps/web exec -- tsc -p apps/web/tsconfig.json --noEmit
+   ```
+2. **Palette & Color Token Compliance:**
+   ```powershell
+   npm run check:colors
+   npm run check:palettes
+   ```
+3. **Cashew Integrity Check:**
+   ```powershell
+   npm run check:cashew
+   ```
+4. **Demo Data Regeneration (with < \$10k cap):**
+   ```powershell
+   $env:DATABASE_URL="postgresql://postgres:test@localhost:55432/smc"; npm run demo
+   ```
+5. **Git Push Protocol (HTTPS only, untracked backup workflow preserved):**
+   ```powershell
+   git push https://github.com/ShivaDevisetty/sarvam-maya-core.git feat/sarvam-maya-core
+   ```
