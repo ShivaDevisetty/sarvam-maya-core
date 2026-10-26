@@ -54,6 +54,7 @@ jobs:
         run: |
           npm run check:palettes
           npm run check:colors
+          npm run check:currency
 
       - name: No secrets or build junk tracked in git
         working-directory: .

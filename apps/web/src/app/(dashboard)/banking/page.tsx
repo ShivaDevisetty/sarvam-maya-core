@@ -5,9 +5,9 @@ import { motion } from "framer-motion";
 import { pageEnter } from "@/lib/motion";
 import { ACCOUNT_SECTIONS, SECTIONS, type Option, type SectionKey } from "@/lib/bankingSections";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { CurrencySelect } from "@/components/ui/CurrencySelect";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Segmented } from "@/components/ui/Segmented";
 import { useDisplay } from "@/components/DisplayProvider";
 import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
 import { CashflowView } from "@/components/banking/CashflowView";
@@ -28,11 +28,7 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "documents", label: "Statements", icon: <AppIcon name="document" size={14} /> },
 ];
 
-const CURRENCIES: { value: CurrencyView; label: string }[] = [
-  { value: "USD", label: "$ USD" },
-  { value: "INR", label: "₹ INR" },
-  { value: "ALL", label: "Both" },
-];
+
 
 export default function BankingPage() {
   const [tab, setTab] = useState<Tab>("overview");
@@ -61,7 +57,14 @@ export default function BankingPage() {
         <PageHeader
           title="Net Worth"
           subtitle="Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password."
-          actions={(tab === "overview" || tab === "cashflow") && <Segmented<CurrencyView> label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES} />}
+          actions={(tab === "overview" || tab === "cashflow") && (
+            <CurrencySelect
+              value={currency}
+              onChange={(val) => setCurrency(val as CurrencyView)}
+              primaryCurrency={primary}
+              allowAll={true}
+            />
+          )}
         />
         <div className="flex flex-col gap-6 p-5 sm:p-8">
 
