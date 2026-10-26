@@ -99,7 +99,19 @@ function Secret({ apiBase, sectionKey, row, field }: { apiBase: string; sectionK
 }
 
 // apiBase and docs let Fitness and Contacts reuse this with their own routes; Banking uses the defaults. docs={null} hides documents.
-export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking", docs: docsApi }: { cfg: Cfg; accountOptions?: Option[]; apiBase?: string; docs?: { api: string; types: Option[] } | null }) {
+export function SectionView({
+  cfg,
+  accountOptions = [],
+  apiBase = "/api/banking",
+  docs: docsApi,
+  header,
+}: {
+  cfg: Cfg;
+  accountOptions?: Option[];
+  apiBase?: string;
+  docs?: { api: string; types: Option[] } | null;
+  header?: { title: string; subtitle: string };
+}) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -200,7 +212,13 @@ export function SectionView({ cfg, accountOptions = [], apiBase = "/api/banking"
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        {header ? (
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">{header.title}</h2>
+            <p className="text-xs text-muted">{header.subtitle}</p>
+          </div>
+        ) : <div />}
         <button onClick={openAdd} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90"><Plus size={16} /> Add {cfg.singular}</button>
       </div>
 

@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { CASHEW_SETTINGS_KEY, withAppLook, type AppLook } from "@/lib/cashewSettings";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { CalendarClock, ChevronDown, FileText, HandCoins, Home, Pencil, PiggyBank, Receipt, Repeat, Wallet } from "@/components/icons/lucide";
+import { SECTIONS } from "@/lib/bankingSections";
+import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION } from "@/lib/budgetSections";
+import { SectionView } from "@/components/banking/SectionView";
 
 // Cashew's pages by its own numbers (its navBarIconsData navigationIndexedStackIndex), as tabs like Spending's.
 const TABS = [
@@ -67,6 +70,7 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
 
   if (!src) return null;
   const editing = EDIT.some(([value]) => value === page);
+  const isNative = page === "5" || page === "16" || page === "17";
   return (
     <div className="flex h-[calc(100dvh-80px-env(safe-area-inset-bottom))] flex-col md:h-screen">
       <div className="relative z-20 flex items-center gap-2 px-5 pb-2 pt-4 sm:px-8">
@@ -86,7 +90,49 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
           )}
         </div>
       </div>
-      <iframe ref={frame} key={src} src={src} title="Budget (Cashew)" className="block min-h-0 w-full flex-1 border-0" />
+      <div className={isNative ? "hidden" : "block min-h-0 w-full flex-1"}>
+        <iframe ref={frame} key={src} src={src} title="Budget (Cashew)" className="block h-full w-full border-0" />
+      </div>
+      {isNative && (
+        <div className="flex-1 overflow-y-auto px-5 pb-12 pt-4 sm:px-8">
+          {page === "17" && (
+            <SectionView
+              key="loans"
+              cfg={SECTIONS.loans}
+              apiBase="/api/banking"
+              docs={null}
+              header={{
+                title: "Loans",
+                subtitle: "Track loan liabilities, terms, interest rates, and payoff progress.",
+              }}
+            />
+          )}
+          {page === "5" && (
+            <SectionView
+              key="subscriptions"
+              cfg={SUBSCRIPTION_SECTION}
+              apiBase="/api/budget"
+              docs={null}
+              header={{
+                title: "Subscriptions",
+                subtitle: "Manage recurring subscriptions, monthly commitments, and upcoming renewal dates.",
+              }}
+            />
+          )}
+          {page === "16" && (
+            <SectionView
+              key="scheduled"
+              cfg={SCHEDULED_SECTION}
+              apiBase="/api/budget"
+              docs={null}
+              header={{
+                title: "Scheduled Bills",
+                subtitle: "Manage upcoming bills, recurring dues, and scheduled payments.",
+              }}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
