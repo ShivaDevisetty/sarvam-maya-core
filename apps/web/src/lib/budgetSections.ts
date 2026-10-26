@@ -1,6 +1,6 @@
 import { formatAmount } from "./display";
 import { currentDisplay } from "./displayState";
-import type { Option, Row, SectionConfig, Tile } from "./bankingSections";
+import type { Option, Row, SectionConfig } from "./bankingSections";
 
 export type BudgetSectionKey = "subscriptions" | "scheduled";
 

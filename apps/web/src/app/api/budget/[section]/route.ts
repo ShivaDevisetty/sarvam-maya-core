@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { BUDGET_SECTIONS } from "@/lib/budgetSections";
 import { SECTIONS } from "@/lib/bankingSections";
 import { toDto as toBankingDto } from "@/lib/bankingServer";
 
