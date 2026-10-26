@@ -40,6 +40,16 @@ fs.mkdirSync = function (dir, options) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    optimizePackageImports: [
+      "lucide-react",
+      "@material/material-color-utilities",
+      "framer-motion",
+      "world-countries",
+      "date-fns",
+      "recharts",
+    ],
+  },
   // /api/flags reads the flag SVGs by a computed path, so the build's file tracing can't see them: ship them with
   // that route on Vercel.
   outputFileTracingIncludes: {

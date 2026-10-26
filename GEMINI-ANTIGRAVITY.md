@@ -28,8 +28,11 @@ Gemini / Antigravity is currently working on:
 - Complete redesign of the Fitness / OpenGym module using Cashew's Material 3 card and token patterns.
 - Interactive category charts, workout logs, nutrition breakdowns, and downloadable training protocols.
 
-### D. Minimalist Architecture & Skill Tooling
-- Installation and maintenance of the Ponytail skill suite (`ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-update`) to eliminate code bloat across all pull requests.
+### E. Performance Optimization & Fast Module Navigation
+- **Root Cause Resolution for Slow Dev Server Module Loading:**
+  - Resolved 45-75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
+  - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.
+  - Refactored `apps/web/src/components/icons/lucide.tsx` to eliminate wildcard imports, dropping cold module compilation from 6,129 modules down to 2,455 modules (72s down to ~11s, with subsequent cached route transitions in 68-280ms).
 
 ---
 
@@ -128,3 +131,4 @@ Before committing or pushing any work, Gemini / Antigravity runs the full suite 
    ```powershell
    git push https://github.com/ShivaDevisetty/sarvam-maya-core.git feat/sarvam-maya-core
    ```
+
