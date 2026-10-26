@@ -149,7 +149,6 @@ jobs:
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
           for page in dashboard calendar tasks notes fitness files identity banking trips contacts budget vault settings; do expect "$admin" "/$page" 200; done
-          for file in cashew/index.html cashew/main.dart.js cashew/canvaskit/canvaskit.wasm; do expect "$admin" "/$file" 200; done # Money > Budget (Cashew, apps/web/public/cashew)
           for page in deadlines used-repos expenses; do expect "$admin" "/$page" 307; done # moved: To-Do, Settings > Credits, Expenses > Budget
           for api in tasks notes fitness/workouts fitness/body fitness/daily fitness/dexa fitness/goals fitness/documents fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/snapshots budget/budgets budget/goals budget/subscriptions budget/scheduled budget/loans trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display preferences/money settings looks storage/overview storage/settings storage/drive storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200

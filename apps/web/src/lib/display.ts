@@ -1,6 +1,6 @@
 // How the whole app shows numbers, dates and motion, from Cashew's settings (Settings > Preferences and Appearance):
-// stored in User.preferences.display, next to User.currency / dateFormat / timeFormat, and sent into Budget too
-// (lib/cashewSettings.ts). No "@/" imports: display.check.ts runs it under plain ts-node.
+// stored in User.preferences.display, next to User.currency / dateFormat / timeFormat.
+// No "@/" imports: display.check.ts runs it under plain ts-node.
 
 // "auto" follows the currency (Indian lakh grouping for INR, 1,000.00 otherwise), as the app always did; the rest are
 // Cashew's number formats (setNumberFormat): thousands separator, decimal mark, and whether the symbol comes first.
