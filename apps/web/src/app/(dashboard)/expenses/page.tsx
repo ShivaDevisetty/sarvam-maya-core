@@ -1,5 +1,5 @@
-import { ExpensesShell } from "@/components/expenses/ExpensesShell";
+import { redirect } from "next/navigation";
 
 export default function ExpensesPage() {
-  return <ExpensesShell />;
+  redirect("/budget");
 }

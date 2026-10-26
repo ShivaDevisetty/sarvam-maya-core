@@ -47,6 +47,32 @@ function toDto(section: string, row: any) {
   if (section === "loans") {
     return toBankingDto(SECTIONS.loans, row);
   }
+  if (section === "budgets") {
+    return {
+      id: row.id,
+      name: row.name,
+      amount: Number(row.amount) || 0,
+      currency: row.currency || "USD",
+      period: row.period || "monthly",
+      categoryIds: row.categoryIds || [],
+      colour: row.colour || null,
+      pinned: Boolean(row.pinned),
+      isIncome: Boolean(row.isIncome),
+    };
+  }
+  if (section === "goals") {
+    return {
+      id: row.id,
+      name: row.name,
+      targetAmount: Number(row.targetAmount) || 0,
+      currentAmount: Number(row.currentBalance ?? row.currentAmount) || 0,
+      currency: row.currency || "USD",
+      targetDate: row.targetDate ? new Date(row.targetDate).toISOString().slice(0, 10) : null,
+      colour: row.colour || null,
+      notes: row.notes || null,
+      pinned: Boolean(row.pinned),
+    };
+  }
   return { ...row, id: row.id };
 }
 
@@ -82,6 +108,24 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
       take: 500,
     });
     return NextResponse.json(rows.map((r) => toDto("loans", r)));
+  }
+
+  if (section === "budgets") {
+    const rows = await prisma.budget.findMany({
+      where: { userId },
+      orderBy: [{ pinned: "desc" }, { name: "asc" }],
+      take: 500,
+    });
+    return NextResponse.json(rows.map((r) => toDto("budgets", r)));
+  }
+
+  if (section === "goals") {
+    const rows = await prisma.goal.findMany({
+      where: { userId },
+      orderBy: [{ pinned: "desc" }, { name: "asc" }],
+      take: 500,
+    });
+    return NextResponse.json(rows.map((r) => toDto("goals", r)));
   }
 
   return bad("Unknown budget section", 404);
@@ -137,6 +181,59 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       data: { userId, module: "BILLS", action: "created", entityId: row.id, summary: `Added scheduled bill ${row.name}` },
     });
     return NextResponse.json(toDto("scheduled", row), { status: 201 });
+  }
+
+  if (section === "loans") {
+    const lender = typeof body.lender === "string" ? body.lender.trim() : (body.name || "Loan");
+    const currentBalance = Number(body.currentBalance ?? body.amount);
+    if (!Number.isFinite(currentBalance) || currentBalance < 0) return bad("Valid positive balance is required");
+    const currency = typeof body.currency === "string" && /^[A-Z]{3}$/.test(body.currency.toUpperCase()) ? body.currency.toUpperCase() : "USD";
+    const loanType = typeof body.loanType === "string" ? body.loanType : (body.direction === "RECEIVABLE" ? "lent" : "borrowed");
+    const notes = typeof body.notes === "string" ? body.notes.trim() : null;
+
+    const row = await prisma.loan.create({
+      data: { userId, lender, loanType, currency, currentBalance, originalAmount: currentBalance, notes },
+    });
+    await prisma.activityLog.create({
+      data: { userId, module: "BANKING", action: "created", entityId: row.id, summary: `Added loan ${row.lender}` },
+    });
+    return NextResponse.json(toDto("loans", row), { status: 201 });
+  }
+
+  if (section === "budgets") {
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name) return bad("Name is required");
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) return bad("Valid positive amount is required");
+    const currency = typeof body.currency === "string" && /^[A-Z]{3}$/.test(body.currency.toUpperCase()) ? body.currency.toUpperCase() : "USD";
+    const period = typeof body.period === "string" ? body.period : "monthly";
+    const categoryIds = Array.isArray(body.categoryIds) ? body.categoryIds.filter((c: unknown) => typeof c === "string") : [];
+    const colour = typeof body.colour === "string" ? body.colour : null;
+    const pinned = Boolean(body.pinned);
+    const isIncome = Boolean(body.isIncome);
+
+    const row = await prisma.budget.create({
+      data: { userId, name, amount, currency, period, categoryIds, colour, pinned, isIncome },
+    });
+    return NextResponse.json(toDto("budgets", row), { status: 201 });
+  }
+
+  if (section === "goals") {
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name) return bad("Name is required");
+    const targetAmount = Number(body.targetAmount);
+    if (!Number.isFinite(targetAmount) || targetAmount <= 0) return bad("Valid positive target amount is required");
+    const currentBalance = Number(body.currentAmount ?? body.currentBalance) || 0;
+    const currency = typeof body.currency === "string" && /^[A-Z]{3}$/.test(body.currency.toUpperCase()) ? body.currency.toUpperCase() : "USD";
+    const targetDate = body.targetDate ? new Date(body.targetDate) : null;
+    const colour = typeof body.colour === "string" ? body.colour : "#5b6b7f";
+    const notes = typeof body.notes === "string" ? body.notes.trim() : null;
+    const pinned = Boolean(body.pinned);
+
+    const row = await prisma.goal.create({
+      data: { userId, name, targetAmount, currentBalance, currency, targetDate, colour, notes, pinned },
+    });
+    return NextResponse.json(toDto("goals", row), { status: 201 });
   }
 
   return bad("Unknown budget section", 404);
@@ -208,6 +305,63 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     return NextResponse.json(toDto("scheduled", row));
   }
 
+  if (section === "loans") {
+    const existing = await prisma.loan.findFirst({ where: { id: body.id, userId } });
+    if (!existing) return bad("Loan not found", 404);
+    const data: Record<string, any> = {};
+    if (body.lender !== undefined) data.lender = String(body.lender).trim();
+    if (body.currentBalance !== undefined) data.currentBalance = Number(body.currentBalance);
+    if (body.notes !== undefined) data.notes = body.notes;
+    if (body.loanType !== undefined) data.loanType = body.loanType;
+
+    const row = await prisma.loan.update({ where: { id: existing.id }, data });
+    return NextResponse.json(toDto("loans", row));
+  }
+
+  if (section === "budgets") {
+    const existing = await prisma.budget.findFirst({ where: { id: body.id, userId } });
+    if (!existing) return bad("Budget not found", 404);
+    const data: Record<string, any> = {};
+    if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
+    if (body.amount !== undefined) {
+      const amount = Number(body.amount);
+      if (!Number.isFinite(amount) || amount <= 0) return bad("Valid positive amount is required");
+      data.amount = amount;
+    }
+    if (typeof body.currency === "string" && /^[A-Z]{3}$/.test(body.currency.toUpperCase())) data.currency = body.currency.toUpperCase();
+    if (typeof body.period === "string") data.period = body.period;
+    if (Array.isArray(body.categoryIds)) data.categoryIds = body.categoryIds;
+    if (body.colour !== undefined) data.colour = body.colour;
+    if (body.pinned !== undefined) data.pinned = Boolean(body.pinned);
+    if (body.isIncome !== undefined) data.isIncome = Boolean(body.isIncome);
+
+    const row = await prisma.budget.update({ where: { id: existing.id }, data });
+    return NextResponse.json(toDto("budgets", row));
+  }
+
+  if (section === "goals") {
+    const existing = await prisma.goal.findFirst({ where: { id: body.id, userId } });
+    if (!existing) return bad("Goal not found", 404);
+    const data: Record<string, any> = {};
+    if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
+    if (body.targetAmount !== undefined) {
+      const targetAmount = Number(body.targetAmount);
+      if (!Number.isFinite(targetAmount) || targetAmount <= 0) return bad("Valid positive target amount is required");
+      data.targetAmount = targetAmount;
+    }
+    if (body.currentAmount !== undefined || body.currentBalance !== undefined) {
+      data.currentBalance = Number(body.currentAmount ?? body.currentBalance) || 0;
+    }
+    if (typeof body.currency === "string" && /^[A-Z]{3}$/.test(body.currency.toUpperCase())) data.currency = body.currency.toUpperCase();
+    if (body.targetDate !== undefined) data.targetDate = body.targetDate ? new Date(body.targetDate) : null;
+    if (body.colour !== undefined) data.colour = body.colour;
+    if (body.notes !== undefined) data.notes = body.notes;
+    if (body.pinned !== undefined) data.pinned = Boolean(body.pinned);
+
+    const row = await prisma.goal.update({ where: { id: existing.id }, data });
+    return NextResponse.json(toDto("goals", row));
+  }
+
   return bad("Unknown budget section", 404);
 }
 
@@ -238,6 +392,27 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
     await prisma.activityLog.create({
       data: { userId, module: "BILLS", action: "deleted", entityId: id, summary: `Deleted scheduled bill ${existing.name}` },
     });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (section === "loans") {
+    const existing = await prisma.loan.findFirst({ where: { id, userId } });
+    if (!existing) return bad("Loan not found", 404);
+    await prisma.loan.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (section === "budgets") {
+    const existing = await prisma.budget.findFirst({ where: { id, userId } });
+    if (!existing) return bad("Budget not found", 404);
+    await prisma.budget.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (section === "goals") {
+    const existing = await prisma.goal.findFirst({ where: { id, userId } });
+    if (!existing) return bad("Goal not found", 404);
+    await prisma.goal.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   }
 
