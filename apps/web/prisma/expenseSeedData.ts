@@ -21,12 +21,12 @@ function autoColor(name: string) { let hash = 0; for (let i = 0; i < name.length
 function styled(name: string) { return { icon: autoIcon(name), color: autoColor(name) }; }
 
 const ACCOUNTS = [
-  { name: "Chase Checking", kind: "DEBIT", currency: "USD", openingBalance: 4200 },
+  { name: "Chase Checking", kind: "DEBIT", currency: "USD", openingBalance: 1650 },
   { name: "Amex Gold", kind: "CREDIT", currency: "USD", openingBalance: 0 },
-  { name: "Cash (USD)", kind: "CASH", currency: "USD", openingBalance: 400 },
-  { name: "HDFC Savings", kind: "DEBIT", currency: "INR", openingBalance: 180000 },
+  { name: "Cash (USD)", kind: "CASH", currency: "USD", openingBalance: 85 },
+  { name: "HDFC Savings", kind: "DEBIT", currency: "INR", openingBalance: 65000 },
   { name: "ICICI Credit", kind: "CREDIT", currency: "INR", openingBalance: 0 },
-  { name: "Cash (INR)", kind: "CASH", currency: "INR", openingBalance: 9000 },
+  { name: "Cash (INR)", kind: "CASH", currency: "INR", openingBalance: 3500 },
 ] as const;
 
 const CATEGORY_GROUPS: Record<string, string[]> = {
@@ -78,33 +78,33 @@ export async function seedExpenses(prisma: PrismaClient, userId: string) {
   const acc = (name: string) => accountByName.get(name)!;
   const cat = (name: string) => categoryByName.get(name)!;
   const sample = [
-    { type: "EXPENSE", description: "Charger cable", merchant: "Best Buy", category: "Electronics", currency: "USD", amount: 50.96, date: dateIn(0, 27), account: "Amex Gold" },
-    { type: "EXPENSE", description: "Weekly shop", merchant: "Walmart", category: "Groceries", currency: "USD", amount: 112.4, date: dateIn(0, 27), account: "Chase Checking" },
-    { type: "EXPENSE", description: "Spotify", merchant: "Spotify", category: "Subscriptions", currency: "USD", amount: 16, date: dateIn(0, 26), account: "Amex Gold", isRecurring: true, frequency: "MONTH" },
-    { type: "EXPENSE", description: "Rent", merchant: "Landlord", category: "Rent", currency: "USD", amount: 1200, date: dateIn(0, 1), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
-    { type: "INCOME", description: "Salary", merchant: "Employer", category: "Paycheck", currency: "USD", amount: 4200, date: dateIn(0, 15), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
-    { type: "EXPENSE", description: "Dinner out", merchant: "Mezze", category: "Restaurants", currency: "USD", amount: 88.3, date: dateIn(0, 20), account: "Amex Gold", tags: ["date-night"] },
-    { type: "EXPENSE", description: "Coffee", merchant: "Starbucks", category: "Coffee", currency: "USD", amount: 6.75, date: dateIn(0, 24), account: "Cash (USD)" },
+    { type: "EXPENSE", description: "Charger cable", merchant: "Best Buy", category: "Electronics", currency: "USD", amount: 24.99, date: dateIn(0, 27), account: "Amex Gold" },
+    { type: "EXPENSE", description: "Weekly shop", merchant: "Walmart", category: "Groceries", currency: "USD", amount: 84.5, date: dateIn(0, 27), account: "Chase Checking" },
+    { type: "EXPENSE", description: "Spotify", merchant: "Spotify", category: "Subscriptions", currency: "USD", amount: 10.99, date: dateIn(0, 26), account: "Amex Gold", isRecurring: true, frequency: "MONTH" },
+    { type: "EXPENSE", description: "Rent", merchant: "Landlord", category: "Rent", currency: "USD", amount: 650, date: dateIn(0, 1), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
+    { type: "INCOME", description: "Salary", merchant: "Employer", category: "Paycheck", currency: "USD", amount: 2200, date: dateIn(0, 15), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
+    { type: "EXPENSE", description: "Dinner out", merchant: "Mezze", category: "Restaurants", currency: "USD", amount: 48.5, date: dateIn(0, 20), account: "Amex Gold", tags: ["date-night"] },
+    { type: "EXPENSE", description: "Coffee", merchant: "Starbucks", category: "Coffee", currency: "USD", amount: 5.25, date: dateIn(0, 24), account: "Cash (USD)" },
     { type: "EXPENSE", description: "Gym", merchant: "Planet Fitness", category: "Fitness", currency: "USD", amount: 24.99, date: dateIn(0, 5), account: "Amex Gold", isRecurring: true, frequency: "MONTH" },
-    { type: "EXPENSE", description: "Rent", merchant: "Landlord", category: "Rent", currency: "USD", amount: 1200, date: dateIn(-1, 1), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
-    { type: "EXPENSE", description: "Weekly shop", merchant: "Walmart", category: "Groceries", currency: "USD", amount: 395.1, date: dateIn(-1, 14), account: "Chase Checking" },
-    { type: "INCOME", description: "Salary", merchant: "Employer", category: "Paycheck", currency: "USD", amount: 4200, date: dateIn(-1, 15), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
-    { type: "EXPENSE", description: "Flights", merchant: "United", category: "Travel", currency: "USD", amount: 612, date: dateIn(-1, 9), account: "Amex Gold", tags: ["goa-trip"] },
-    { type: "EXPENSE", description: "Rent", merchant: "Landlord", category: "Rent", currency: "USD", amount: 1200, date: dateIn(-2, 1), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
-    { type: "INCOME", description: "Salary", merchant: "Employer", category: "Paycheck", currency: "USD", amount: 4200, date: dateIn(-2, 15), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
-    { type: "EXPENSE", description: "Groceries", merchant: "Walmart", category: "Groceries", currency: "USD", amount: 418, date: dateIn(-2, 11), account: "Chase Checking" },
+    { type: "EXPENSE", description: "Rent", merchant: "Landlord", category: "Rent", currency: "USD", amount: 650, date: dateIn(-1, 1), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
+    { type: "EXPENSE", description: "Weekly shop", merchant: "Walmart", category: "Groceries", currency: "USD", amount: 92.4, date: dateIn(-1, 14), account: "Chase Checking" },
+    { type: "INCOME", description: "Salary", merchant: "Employer", category: "Paycheck", currency: "USD", amount: 2200, date: dateIn(-1, 15), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
+    { type: "EXPENSE", description: "Flights", merchant: "United", category: "Travel", currency: "USD", amount: 260, date: dateIn(-1, 9), account: "Amex Gold", tags: ["goa-trip"] },
+    { type: "EXPENSE", description: "Rent", merchant: "Landlord", category: "Rent", currency: "USD", amount: 650, date: dateIn(-2, 1), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
+    { type: "INCOME", description: "Salary", merchant: "Employer", category: "Paycheck", currency: "USD", amount: 2200, date: dateIn(-2, 15), account: "Chase Checking", isRecurring: true, frequency: "MONTH" },
+    { type: "EXPENSE", description: "Groceries", merchant: "Walmart", category: "Groceries", currency: "USD", amount: 98.5, date: dateIn(-2, 11), account: "Chase Checking" },
 
-    { type: "EXPENSE", description: "Petrol", merchant: "Shell", category: "Fuel", currency: "INR", amount: 2400, date: dateIn(0, 25), account: "HDFC Savings" },
-    { type: "EXPENSE", description: "Groceries", merchant: "Reliance Fresh", category: "Groceries", currency: "INR", amount: 6100, date: dateIn(0, 12), account: "HDFC Savings" },
-    { type: "EXPENSE", description: "Family dinner", merchant: "Paradise", category: "Restaurants", currency: "INR", amount: 4200, date: dateIn(0, 8), account: "ICICI Credit" },
-    { type: "EXPENSE", description: "Electricity", merchant: "TSSPDCL", category: "Utilities", currency: "INR", amount: 3400, date: dateIn(0, 6), account: "HDFC Savings", isRecurring: true, frequency: "MONTH" },
-    { type: "INCOME", description: "Freelance", merchant: "Client", category: "Business income", currency: "INR", amount: 35000, date: dateIn(0, 10), account: "HDFC Savings" },
-    { type: "EXPENSE", description: "Groceries", merchant: "More", category: "Groceries", currency: "INR", amount: 7400, date: dateIn(-1, 11), account: "HDFC Savings" },
-    { type: "EXPENSE", description: "Petrol", merchant: "IOC", category: "Fuel", currency: "INR", amount: 3800, date: dateIn(-1, 19), account: "HDFC Savings" },
-    { type: "EXPENSE", description: "Groceries", merchant: "Reliance", category: "Groceries", currency: "INR", amount: 9200, date: dateIn(-2, 9), account: "HDFC Savings" },
-    { type: "EXPENSE", description: "Diwali gifts", merchant: "Local", category: "Gifts", currency: "INR", amount: 12000, date: dateIn(-2, 22), account: "Cash (INR)" },
+    { type: "EXPENSE", description: "Petrol", merchant: "Shell", category: "Fuel", currency: "INR", amount: 1800, date: dateIn(0, 25), account: "HDFC Savings" },
+    { type: "EXPENSE", description: "Groceries", merchant: "Reliance Fresh", category: "Groceries", currency: "INR", amount: 3200, date: dateIn(0, 12), account: "HDFC Savings" },
+    { type: "EXPENSE", description: "Family dinner", merchant: "Paradise", category: "Restaurants", currency: "INR", amount: 2400, date: dateIn(0, 8), account: "ICICI Credit" },
+    { type: "EXPENSE", description: "Electricity", merchant: "TSSPDCL", category: "Utilities", currency: "INR", amount: 1650, date: dateIn(0, 6), account: "HDFC Savings", isRecurring: true, frequency: "MONTH" },
+    { type: "INCOME", description: "Freelance", merchant: "Client", category: "Business income", currency: "INR", amount: 18000, date: dateIn(0, 10), account: "HDFC Savings" },
+    { type: "EXPENSE", description: "Groceries", merchant: "More", category: "Groceries", currency: "INR", amount: 2800, date: dateIn(-1, 11), account: "HDFC Savings" },
+    { type: "EXPENSE", description: "Petrol", merchant: "IOC", category: "Fuel", currency: "INR", amount: 1950, date: dateIn(-1, 19), account: "HDFC Savings" },
+    { type: "EXPENSE", description: "Groceries", merchant: "Reliance", category: "Groceries", currency: "INR", amount: 3400, date: dateIn(-2, 9), account: "HDFC Savings" },
+    { type: "EXPENSE", description: "Diwali gifts", merchant: "Local", category: "Gifts", currency: "INR", amount: 4500, date: dateIn(-2, 22), account: "Cash (INR)" },
 
-    { type: "TRANSFER", description: "Card payment", category: null, currency: "USD", amount: 400, date: dateIn(0, 18), account: "Chase Checking", toAccount: "Amex Gold" },
+    { type: "TRANSFER", description: "Card payment", category: null, currency: "USD", amount: 150, date: dateIn(0, 18), account: "Chase Checking", toAccount: "Amex Gold" },
   ] as const;
 
   await prisma.expenseTransaction.createMany({

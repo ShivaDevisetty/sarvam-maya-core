@@ -7,6 +7,7 @@ import { PrismaClient } from "@prisma/client";
 import { mkdir, readdir, rm, writeFile } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
+import { strToU8, zipSync } from "fflate";
 import { encryptField } from "../src/lib/fieldCrypto";
 
 const prisma = new PrismaClient();
@@ -26,16 +27,80 @@ const at = (n: number, hour: number, minute = 0) => { const wall = new Date(day(
 const monthStart = (back: number) => { const t = new Date(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - back, 1)); };
 const lockedOrNull = (value: string) => { try { return encryptField(value); } catch { return null; } }; // no key set: leave locked fields empty
 
-// A one-page PDF with a title line, so downloads open in a viewer.
-function pdf(text: string) {
-  const stream = `BT /F1 18 Tf 60 740 Td (${text.replace(/[()\\]/g, "")}) Tj ET BT /F1 11 Tf 60 715 Td (Demo document created by prisma/demoData.ts) Tj ET`;
-  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+// Multi-line styled PDF generator so downloads open cleanly in PDF viewers.
+function pdf(title: string, subtitle = "", bullets: string[] = []) {
+  let stream = `BT /F1 18 Tf 60 740 Td (${title.replace(/[()\\]/g, "")}) Tj ET`;
+  if (subtitle) {
+    stream += ` BT /F1 12 Tf 60 715 Td (${subtitle.replace(/[()\\]/g, "")}) Tj ET`;
+  }
+  let y = 680;
+  for (const b of bullets) {
+    stream += ` BT /F1 10 Tf 60 ${y} Td (${b.replace(/[()\\]/g, "")}) Tj ET`;
+    y -= 20;
+  }
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
   let out = "%PDF-1.4\n";
   const offsets = objects.map((body, i) => { const at = out.length; out += `${i + 1} 0 obj\n${body}\nendobj\n`; return at; });
   const xref = out.length;
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(out);
 }
+
+// Valid Word document (.docx) generator.
+function docx(title: string, paragraphs: string[]) {
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const bodyXml = [title, ...paragraphs].map((p) => `<w:p><w:r><w:t>${escape(p)}</w:t></w:r></w:p>`).join("");
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyXml}</w:body></w:document>`;
+  return Buffer.from(zipSync({
+    "[Content_Types].xml": strToU8(contentTypes),
+    "_rels/.rels": strToU8(rels),
+    "word/document.xml": strToU8(documentXml),
+  }));
+}
+
+// Valid ZIP archive generator.
+function zip(files: Record<string, string>) {
+  const entries: Record<string, Uint8Array> = {};
+  for (const [name, content] of Object.entries(files)) {
+    entries[name] = strToU8(content);
+  }
+  return Buffer.from(zipSync(entries));
+}
+
+// Clean generated JPEG image with SVG gradient and label.
+async function makePhoto(title: string, color1 = "#004741", color2 = "#5326e0") {
+  return sharp({ create: { width: 800, height: 500, channels: 3, background: color1 } })
+    .composite([{
+      input: Buffer.from(`<svg width="800" height="500">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color1}"/><stop offset="1" stop-color="${color2}"/></linearGradient></defs>
+        <rect width="800" height="500" fill="url(#g)"/>
+        <circle cx="400" cy="220" r="75" fill="white" opacity="0.15"/>
+        <text x="50%" y="52%" font-size="34" font-family="sans-serif" font-weight="bold" fill="white" text-anchor="middle">${title}</text>
+        <text x="50%" y="60%" font-size="16" font-family="sans-serif" fill="white" opacity="0.8" text-anchor="middle">Sarvam Maya Core Gallery</text>
+      </svg>`),
+      top: 0,
+      left: 0,
+    }])
+    .jpeg({ quality: 85 })
+    .toBuffer();
+}
+
+// Minimal valid MP4 container header.
+const minimalMp4 = Buffer.from([
+  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70,
+  0x69, 0x73, 0x6f, 0x6d, 0x00, 0x00, 0x02, 0x00,
+  0x69, 0x73, 0x6f, 0x6d, 0x69, 0x73, 0x6f, 0x32,
+  0x00, 0x00, 0x00, 0x08, 0x66, 0x72, 0x65, 0x65,
+  0x00, 0x00, 0x00, 0x08, 0x6d, 0x64, 0x61, 0x74,
+]);
 
 async function saveFile(userId: string, folder: string, name: string, content: Buffer) {
   const relative = path.join(userId, ...(folder ? [folder] : []), `demo_${name}`);
@@ -49,11 +114,14 @@ async function remove(userId: string) {
   // Children and link-holders first.
   await prisma.balanceSnapshot.deleteMany({ where: { userId, OR: [{ id: DEMO }, { recordRef: { contains: ":demo_" } }] } });
   await prisma.transaction.updateMany({ where: { userId, accountRef: { contains: ":demo_" } }, data: { accountRef: null } });
-  for (const table of ["calendarEvent", "task", "note", "fileRecord", "identityRecord", "workout", "bodyMeasurement", "dailyLog", "dexaScan", "fitnessGoal", "healthDocument",
-    "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "transaction", "cashflowEntry", "financialDocument", "trip", "contact"] as const) {
+  for (const table of [
+    "calendarEvent", "task", "note", "fileRecord", "identityRecord", "workout", "bodyMeasurement", "dailyLog", "dexaScan", "fitnessGoal", "healthDocument",
+    "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "transaction", "cashflowEntry", "financialDocument", "trip", "contact",
+    "subscription", "bill",
+  ] as const) {
     await (prisma[table] as any).deleteMany({ where });
   }
-  for (const folder of ["", "banking", "fitness"]) {
+  for (const folder of ["", "banking", "fitness", "My IDs"]) {
     const dir = path.join(storageRoot, userId, folder);
     const files = await readdir(dir).catch(() => [] as string[]);
     for (const name of files) if (name.startsWith("demo_")) await rm(path.join(dir, name), { force: true });
@@ -61,7 +129,7 @@ async function remove(userId: string) {
 }
 
 async function add(userId: string) {
-  // ---- Home: Calendar, To-Do, Notes, Files, Identity ----
+  // ---- Home: Calendar, To-Do, Notes ----
   await prisma.calendarEvent.createMany({ data: [
     { id: "demo_ev_1", userId, title: "Dentist check-up", startsAt: at(-2, 10), endsAt: at(-2, 11), location: "Smile Dental, Main St", color: "mint", icon: "activity", category: "Health", reminderEnabled: true },
     { id: "demo_ev_2", userId, title: "Team offsite planning", startsAt: at(-4, 14), endsAt: at(-4, 16), color: "periwinkle", icon: "briefcase", category: "Work", participants: ["Admin", "Priya", "Mark"] },
@@ -93,19 +161,150 @@ async function add(userId: string) {
     { id: "demo_note_5", userId, title: "Gift ideas", content: "Amma: silk saree, reading glasses\nRavi: running shoes", tags: ["family", "ideas"] },
   ] });
 
-  const photo = await sharp({ create: { width: 800, height: 500, channels: 3, background: "#004741" } })
-    .composite([{ input: Buffer.from(`<svg width="800" height="500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fe0a6"/><stop offset="1" stop-color="#5326e0"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><text x="50%" y="52%" font-size="42" font-family="sans-serif" fill="white" text-anchor="middle">Demo photo: Goa beach</text></svg>`), top: 0, left: 0 }]).jpeg().toBuffer();
-  const files: [string, "PHOTO" | "DOCUMENT" | "OTHER", string, Buffer][] = [
-    ["goa-beach.jpg", "PHOTO", "image/jpeg", photo],
-    ["rental-agreement.pdf", "DOCUMENT", "application/pdf", pdf("Rental agreement")],
-    ["packing-list.txt", "OTHER", "text/plain", Buffer.from("Passport\nChargers\nMedicines\nUmbrella\n")],
+  // ---- Documents: Files Module (Across all 4 shelves: Documents, Photos, Videos, Zips) ----
+  const photoGoa = await makePhoto("Goa Beach Sunset", "#ff5e62", "#ff9966");
+  const photoTokyo = await makePhoto("Tokyo Shinjuku Night", "#0f2027", "#2c5364");
+  const photoMountain = await makePhoto("Himalayan Sunrise Trek", "#11998e", "#38ef7d");
+  const photoWorkspace = await makePhoto("Minimalist Workspace Setup", "#2c3e50", "#3498db");
+  const photoSantorini = await makePhoto("Santorini Caldera View", "#0052d4", "#4364f7");
+
+  const financialReviewPdf = pdf(
+    "Q3 2026 Financial & Portfolio Review",
+    "Summary of Net Worth, Checking Reserves, and Asset Allocation",
+    [
+      "Everyday Checking Account (Chase): $1,650.00",
+      "High-Yield Savings Reserve (Ally): $2,800.00",
+      "Diversified Index ETF Holdings (Vanguard): $2,450.00",
+      "Active Liabilities (MacBook Pro Loan): $880.00",
+      "Total Combined Net Worth: $7,150.00 (within $10K limit)",
+    ]
+  );
+
+  const healthCheckupPdf = pdf(
+    "Comprehensive Annual Medical Physical 2026",
+    "Clinical Lab Summary & Metabolic Diagnostic Report",
+    [
+      "Resting Blood Pressure: 118 / 76 mmHg (Optimal Range)",
+      "Resting Heart Rate: 62 bpm",
+      "Fasting Blood Sugar: 88 mg/dL (Normal Range)",
+      "Total Cholesterol: 172 mg/dL | HDL: 58 mg/dL | Triglycerides: 92 mg/dL",
+      "Cardiovascular Status: Excellent aerobic capacity and low inflammation",
+    ]
+  );
+
+  const leaseAgreementPdf = pdf(
+    "Residential Apartment Lease Agreement",
+    "Skyline Heights Apartments - Residence Unit 408",
+    [
+      "Lease Term: 12 Months Rolling Agreement",
+      "Monthly Base Rent: $650.00",
+      "Security Deposit Paid: $650.00",
+      "Included Amenities: High-Speed Fiber Internet, Trash, and Water",
+    ]
+  );
+
+  const offerLetterPdf = pdf(
+    "Executive Employment Offer Letter & Agreement",
+    "Sarvam Maya Core Engineering & Research",
+    [
+      "Role: Senior Systems & Cloud Architect",
+      "Base Monthly Compensation: $2,250.00",
+      "Benefits: Comprehensive Health, Dental, Vision & 401(k) Matching",
+      "Work Arrangement: Hybrid Remote Architecture Protocol",
+    ]
+  );
+
+  const fitnessDocx = docx("Hypertrophy Training & Nutrition Protocol 2026", [
+    "Overview: 5-Day Push/Pull/Legs periodized training split designed for progressive overload and metabolic efficiency.",
+    "Macro Targets: Daily target 2,200 kcal | 188g Protein | 195g Carbohydrates | 58g Healthy Fats.",
+    "Cardio & Recovery: 20 minutes low-intensity steady state (LISS) walking post-workout; minimum 7.5 hours of sleep per night.",
+  ]);
+
+  const renovationDocx = docx("Home Workspace Renovation Project Scope", [
+    "Objective: Build an ergonomic, acoustic-treated workstation with dual monitor arms and ambient bias backlighting.",
+    "Key Deliverables: Solid walnut standing desk slab, Herman Miller chair calibration, cable raceway concealers.",
+    "Estimated Budget: $820.00 all-inclusive.",
+  ]);
+
+  const travelDocx = docx("Autumn in Tokyo & Kyoto Travel Itinerary", [
+    "Day 1-3: Arrival in Tokyo Haneda, Shinjuku hotel check-in, Shibuya Sky sunset deck, teamLab Planets museum.",
+    "Day 4-6: Shinkansen bullet train to Kyoto, Arashiyama bamboo forest dawn walk, Fushimi Inari shrine.",
+    "Day 7-9: Day trip to Nara deer park, Gion traditional tea ceremony, departure via Osaka Kansai.",
+  ]);
+
+  const spendingCsv = Buffer.from(
+    "Month,Category,Budgeted,Actual,Difference\n" +
+    "October 2026,Groceries,350.00,320.50,+29.50\n" +
+    "October 2026,Dining Out,180.00,165.20,+14.80\n" +
+    "October 2026,Rent,650.00,650.00,0.00\n" +
+    "October 2026,Utilities,140.00,123.00,+17.00\n" +
+    "October 2026,Transport,90.00,82.00,+8.00\n" +
+    "October 2026,Subscriptions,65.00,64.96,+0.04\n"
+  );
+
+  const allocationCsv = Buffer.from(
+    "Asset Class,Ticker,Account,Value USD,Weight %\n" +
+    "US Broad Market,VTI,Vanguard Brokerage,1850.00,46.8%\n" +
+    "International Equities,VXUS,Vanguard Brokerage,600.00,15.2%\n" +
+    "High Yield Cash,SPAXX,Ally Bank,1000.00,25.3%\n" +
+    "Tech Growth,AAPL,Robinhood,500.00,12.7%\n"
+  );
+
+  const goalsMarkdown = Buffer.from(
+    "# 2026 Annual Goals & Milestone Vision\n\n" +
+    "## 🏋️ Fitness & Longevity\n" +
+    "- [x] Reach target bodyweight of 78 kg with < 18% body fat\n" +
+    "- [x] Maintain 5 workouts per week habit consistently\n" +
+    "- [ ] Hit 100 kg clean bench press personal record\n\n" +
+    "## 💰 Financial Discipline (Target: < $10K Liquid Allocation)\n" +
+    "- [x] Maintain $2,800 emergency cash reserve in Ally HYS\n" +
+    "- [x] Keep total active revolving credit balance under $400\n" +
+    "- [x] Pay off MacBook Pro hardware financing on schedule ($95/mo)\n\n" +
+    "## ✈️ Travel & Experiences\n" +
+    "- [x] Completed Goa long weekend retreat\n" +
+    "- [ ] Tokyo & Kyoto autumn exploration (Flights booked!)\n"
+  );
+
+  const taxZip = zip({
+    "tax-filing-acknowledgement-2025.txt": "Form 1040 / ITR-1 Acknowledgement. Status: ACCEPTED by revenue authorities.",
+    "deductions-and-exemptions.csv": "Category,Amount USD\nRetirement Contribution,1200.00\nHealth Insurance,480.00\nCharity,150.00\n",
+    "donation-receipt-oxfam.txt": "Official Receipt for $150 Charitable Contribution to Oxfam International. Tax Exempt 501(c)(3).",
+  });
+
+  const tripZip = zip({
+    "japan-rail-pass-exchange-order.txt": "JR Pass 7-Day National Ordinary Car. Exchange Voucher Code: JRP-8849-2026.",
+    "hotel-reservation-shinjuku.txt": "Hotel Gracery Shinjuku. Check-in: Oct 20. Check-out: Oct 26. Booking Ref: HGS-99021.",
+    "shinkansen-train-timetable.txt": "Tokyo Station to Kyoto Station. Nozomi Shinkansen #43. Departure: 08:30 AM. Reserved Car 5.",
+  });
+
+  const allFiles: [string, "PHOTO" | "DOCUMENT" | "OTHER" | "VIDEO", string, Buffer][] = [
+    ["quarterly-financial-review.pdf", "DOCUMENT", "application/pdf", financialReviewPdf],
+    ["annual-health-checkup.pdf", "DOCUMENT", "application/pdf", healthCheckupPdf],
+    ["apartment-lease-agreement.pdf", "DOCUMENT", "application/pdf", leaseAgreementPdf],
+    ["employment-offer-letter.pdf", "DOCUMENT", "application/pdf", offerLetterPdf],
+    ["training-program-and-diet-guidelines.docx", "DOCUMENT", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fitnessDocx],
+    ["home-renovation-project-scope.docx", "DOCUMENT", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", renovationDocx],
+    ["japan-autumn-travel-itinerary.docx", "DOCUMENT", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", travelDocx],
+    ["monthly-spending-breakdown.csv", "DOCUMENT", "text/csv", spendingCsv],
+    ["investment-asset-allocation.csv", "DOCUMENT", "text/csv", allocationCsv],
+    ["annual-goals-and-vision.md", "DOCUMENT", "text/markdown", goalsMarkdown],
+    ["goa-beach-sunset.jpg", "PHOTO", "image/jpeg", photoGoa],
+    ["tokyo-shinjuku-night.jpg", "PHOTO", "image/jpeg", photoTokyo],
+    ["mountain-trek-view.jpg", "PHOTO", "image/jpeg", photoMountain],
+    ["home-workspace-setup.jpg", "PHOTO", "image/jpeg", photoWorkspace],
+    ["santorini-caldera.jpg", "PHOTO", "image/jpeg", photoSantorini],
+    ["workout-deadlift-form-check.mp4", "VIDEO", "video/mp4", minimalMp4],
+    ["drone-travel-clip-norway.mp4", "VIDEO", "video/mp4", minimalMp4],
+    ["tax-records-and-receipts.zip", "OTHER", "application/zip", taxZip],
+    ["trip-vouchers-and-tickets.zip", "OTHER", "application/zip", tripZip],
   ];
-  for (const [i, [name, category, mimeType, content]] of files.entries()) {
+
+  for (const [i, [name, category, mimeType, content]] of allFiles.entries()) {
     const saved = await saveFile(userId, "", name, content);
     await prisma.fileRecord.create({ data: { id: `demo_file_${i + 1}`, userId, fileName: name, category, mimeType, ...saved } });
   }
 
-  // Identity types are unique per user; skip any the user already has.
+  // ---- Identity: My IDs with linked Proof Documents in Files ----
   const have = new Set((await prisma.identityRecord.findMany({ where: { userId }, select: { identityType: true } })).map((r) => r.identityType.toLowerCase()));
   const identity = [
     { id: "demo_id_1", identityType: "Passport", idNumber: "Z0000000 (demo)", issueDate: day(1500), expiryDate: day(-2150), status: "Active" },
@@ -115,7 +314,35 @@ async function add(userId: string) {
   ].filter((r) => !have.has(r.identityType.toLowerCase()));
   await prisma.identityRecord.createMany({ data: identity.map((r, i) => ({ userId, sortOrder: 10 + i, ...r })) });
 
-  // ---- Health: Fitness ----
+  const passportProof = await makePhoto("Passport Document Scan", "#1a365d", "#2a4365");
+  const licenseProof = await makePhoto("Driver's License Card", "#2c5282", "#3182ce");
+  const panProof = pdf("National PAN Card Record (Copy)", "Tax Identification Authority of India", ["Cardholder: Shiva Devisetty", "Status: Active & Linked"]);
+  const insuranceProof = pdf("Health Insurance Card & Policy Schedule", "Comprehensive BlueShield Health Coverage", ["Member ID: HIC-000000", "Group Number: 98124", "Co-pay: $15 Primary Care"]);
+
+  const idProofs: [string, string, string, string, Buffer][] = [
+    ["demo_id_1", "passport-front-scan.jpg", "image/jpeg", "PHOTO", passportProof],
+    ["demo_id_2", "pan-card-copy.pdf", "application/pdf", "DOCUMENT", panProof],
+    ["demo_id_3", "driver-license-card.jpg", "image/jpeg", "PHOTO", licenseProof],
+    ["demo_id_4", "health-insurance-card.pdf", "application/pdf", "DOCUMENT", insuranceProof],
+  ];
+
+  for (const [i, [identityRecordId, name, mimeType, category, content]] of idProofs.entries()) {
+    const saved = await saveFile(userId, "My IDs", name, content);
+    await prisma.fileRecord.create({
+      data: {
+        id: `demo_id_proof_${i + 1}`,
+        userId,
+        fileName: name,
+        category: category as any,
+        mimeType,
+        folder: "My IDs",
+        identityRecordId,
+        ...saved,
+      },
+    });
+  }
+
+  // ---- Health: Fitness Workouts, Measurements, Daily Logs ----
   const plan: [number, string, number, string, number | null][] = [
     [0, "push", 60, "hard", null], [1, "walk", 40, "easy", 3.6], [2, "pull", 65, "hard", null], [3, "legs", 70, "hard", null], [5, "cardio", 35, "moderate", 6.2],
     [6, "push", 55, "moderate", null], [7, "yoga", 30, "easy", null], [8, "pull", 60, "hard", null], [9, "legs", 75, "hard", null], [11, "hiit", 25, "hard", null],
@@ -133,7 +360,6 @@ async function add(userId: string) {
     waistCm: 84 + Math.round(i * 0.5), chestCm: 101, hipsCm: 97, armsCm: 36.5, thighsCm: 58, restingHeartRate: 60 + Math.floor(i / 3),
   })) });
 
-  // One log per day is allowed; a day that already has a real log keeps it.
   for (let n = 0; n < 14; n++) {
     const exists = await prisma.dailyLog.findFirst({ where: { userId, date: day(n) }, select: { id: true } });
     if (!exists) await prisma.dailyLog.create({ data: { id: `demo_dlog_${n + 1}`, userId, date: day(n), caloriesIn: 2150 + ((n * 137) % 400), proteinG: 150 + ((n * 17) % 45), carbsG: 210 + ((n * 23) % 60), fatG: 60 + ((n * 7) % 20), waterLiters: 2.6 + ((n * 3) % 10) / 10, sleepHours: 6.5 + ((n * 5) % 15) / 10, steps: 6500 + ((n * 1379) % 5500), energy: String(3 + (n % 3)) } });
@@ -157,65 +383,157 @@ async function add(userId: string) {
     { id: "demo_goal_5", userId, title: "Sleep 7.5 h a night", metric: "sleep", targetValue: 7.5, status: "achieved" },
   ] });
 
-  for (const [i, [docType, title, ownerRef]] of ([["dexa_report", "DEXA report (baseline)", "dexa:demo_dexa_1"], ["dexa_report", "DEXA report (follow-up)", "dexa:demo_dexa_2"], ["blood_test", "Annual blood panel", null]] as const).entries()) {
-    const saved = await saveFile(userId, "fitness", `health-${i + 1}.pdf`, pdf(title));
-    await prisma.healthDocument.create({ data: { id: `demo_hdoc_${i + 1}`, userId, docType, title, docDate: day(i === 0 ? 110 : i === 1 ? 12 : 40), ownerRef, fileName: `${title}.pdf`, mimeType: "application/pdf", ...saved } });
-  }
-
-  // ---- Money: Banking & Accounts (Expenses & Spending already has its own seed) ----
-  await prisma.bankAccount.createMany({ data: [
-    { id: "demo_acct_1", userId, accountName: "Everyday checking", institution: "Chase", accountType: "checking", last4: "4821", currency: "USD", currentBalance: 4820.55, openedDate: day(2200), website: "https://www.chase.com", customerService: "1-800-935-9935", accountNumberEnc: lockedOrNull("000123454821"), routingNumberEnc: lockedOrNull("021000021") },
-    { id: "demo_acct_2", userId, accountName: "High-yield savings", institution: "Ally Bank", accountType: "savings", last4: "7730", currency: "USD", currentBalance: 12300, apy: 4.2, openedDate: day(900) },
-    { id: "demo_acct_3", userId, accountName: "HDFC salary account", institution: "HDFC Bank", accountType: "savings", last4: "0912", currency: "INR", currentBalance: 245000, apy: 3, accountNumberEnc: lockedOrNull("50100000000912") },
-  ] });
-  await prisma.creditCard.createMany({ data: [
-    { id: "demo_card_1", userId, cardName: "Sapphire Preferred", issuer: "Chase", last4: "1188", currency: "USD", creditLimit: 12000, currentBalance: 1840.32, apr: 21.49, expiration: "08/29", annualFee: 95, rewardsType: "Points", autopay: "statement", statementDay: 22, paymentDueDay: 15, accountNumberEnc: lockedOrNull("4147000000001188") },
-    { id: "demo_card_2", userId, cardName: "Regalia Gold", issuer: "HDFC Bank", last4: "5521", currency: "INR", creditLimit: 300000, currentBalance: 42500, apr: 43.2, expiration: "11/28", annualFee: 2500, rewardsType: "Reward points", autopay: "full", statementDay: 5, paymentDueDay: 25 },
-  ] });
-  await prisma.loan.createMany({ data: [
-    { id: "demo_loan_1", userId, lender: "Toyota Financial", loanType: "auto", currency: "USD", originalAmount: 28000, currentBalance: 17950, interestRate: 5.9, monthlyPayment: 520, startDate: day(760), endDate: day(-1065), loanNumberEnc: lockedOrNull("TF-000-9981") },
-    { id: "demo_loan_2", userId, lender: "HDFC Bank", loanType: "auto", currency: "INR", originalAmount: 900000, currentBalance: 420000, interestRate: 9.1, monthlyPayment: 18650, startDate: day(1100), endDate: day(-720) },
-  ] });
-  await prisma.investmentAccount.createMany({ data: [
-    { id: "demo_inv_1", userId, institution: "Fidelity", accountType: "401k", accountName: "Work 401(k)", last4: "3301", currency: "USD", currentValue: 58400, contributions: 46000, costBasis: 49000, beneficiary: "Spouse" },
-    { id: "demo_inv_2", userId, institution: "Robinhood", accountType: "brokerage", accountName: "Index funds", currency: "USD", currentValue: 9850, contributions: 8200, costBasis: 8200 },
-    { id: "demo_inv_3", userId, institution: "Zerodha", accountType: "brokerage", accountName: "Mutual funds (SIP)", currency: "INR", currentValue: 380000, contributions: 310000, costBasis: 310000 },
-  ] });
-  await prisma.cashHolding.createMany({ data: [
-    { id: "demo_cash_1", userId, name: "Wallet", holdingType: "wallet", currency: "USD", amount: 120, location: "Everyday wallet" },
-    { id: "demo_cash_2", userId, name: "Home safe", holdingType: "cash_at_home", currency: "INR", amount: 25000, location: "Bedroom cupboard" },
-  ] });
-  await prisma.transaction.createMany({ data: [
-    { id: "demo_tx_1", userId, type: "income", amount: 6200, currency: "USD", merchant: "Employer payroll", category: "Salary", accountRef: "accounts:demo_acct_1", date: day(14) },
-    { id: "demo_tx_2", userId, type: "expense", amount: 1850, currency: "USD", merchant: "Parkview Apartments", category: "Rent", accountRef: "accounts:demo_acct_1", date: day(28) },
-    { id: "demo_tx_3", userId, type: "expense", amount: 142.37, currency: "USD", merchant: "Costco", category: "Groceries", accountRef: "cards:demo_card_1", date: day(3) },
-    { id: "demo_tx_4", userId, type: "transfer", amount: 1000, currency: "USD", merchant: "To savings", category: "Savings", accountRef: "accounts:demo_acct_2", date: day(13) },
-    { id: "demo_tx_5", userId, type: "expense", amount: 520, currency: "USD", merchant: "Toyota Financial", category: "Car loan", accountRef: "loans:demo_loan_1", date: day(10) },
-    { id: "demo_tx_6", userId, type: "income", amount: 185000, currency: "INR", merchant: "Rent received", category: "Rental income", accountRef: "accounts:demo_acct_3", date: day(8) },
-    { id: "demo_tx_7", userId, type: "expense", amount: 18650, currency: "INR", merchant: "HDFC car loan EMI", category: "Car loan", accountRef: "loans:demo_loan_2", date: day(5) },
-    { id: "demo_tx_8", userId, type: "expense", amount: 4299, currency: "INR", merchant: "BigBasket", category: "Groceries", accountRef: "cards:demo_card_2", date: day(2) },
-    { id: "demo_tx_9", userId, type: "refund", amount: 59.99, currency: "USD", merchant: "Amazon", category: "Shopping", accountRef: "cards:demo_card_1", date: day(6) },
-    { id: "demo_tx_10", userId, type: "deposit", amount: 10000, currency: "INR", merchant: "SIP top-up", category: "Investments", accountRef: "investments:demo_inv_3", date: day(20) },
-  ] });
-  await prisma.cashflowEntry.create({ data: { id: "demo_cf_1", userId, direction: "RECEIVABLE", person: "Ravi", description: "Concert tickets", amount: 180, currency: "USD", dueDate: day(-10), payments: { create: [{ id: "demo_cfp_1", amount: 80, paidOn: day(5), note: "Venmo" }] } } });
-  await prisma.cashflowEntry.create({ data: { id: "demo_cf_2", userId, direction: "RECEIVABLE", person: "Suresh", description: "Hand loan for his move", amount: 50000, currency: "INR", dueDate: day(7) } });
-  await prisma.cashflowEntry.create({ data: { id: "demo_cf_3", userId, direction: "PAYABLE", person: "Priya", description: "Goa villa share", amount: 12000, currency: "INR", dueDate: day(-3) } });
-  await prisma.cashflowEntry.create({ data: { id: "demo_cf_4", userId, direction: "PAYABLE", person: "Mark", description: "Dinner split", amount: 64.5, currency: "USD", payments: { create: [{ id: "demo_cfp_2", amount: 64.5, paidOn: day(1), note: "Zelle" }] } } });
-  for (const [i, [docType, title, ownerRef]] of ([["bank_statement", "Chase statement (last month)", "accounts:demo_acct_1"], ["credit_card_statement", "Sapphire statement", "cards:demo_card_1"], ["loan_agreement", "Car loan agreement", "loans:demo_loan_2"], ["tax_document", "Form 16", null]] as const).entries()) {
-    const saved = await saveFile(userId, "banking", `bank-${i + 1}.pdf`, pdf(title));
-    await prisma.financialDocument.create({ data: { id: `demo_fdoc_${i + 1}`, userId, docType, title, docDate: day(20 + i * 10), ownerRef, fileName: `${title}.pdf`, mimeType: "application/pdf", ...saved } });
-  }
-  // Five months of balance history so the net-worth line has a shape; this month is captured from the live records.
-  const balances: [string, string, string, number, number][] = [
-    ["accounts", "demo_acct_1", "USD", 4820.55, -300], ["accounts", "demo_acct_2", "USD", 12300, -900], ["accounts", "demo_acct_3", "INR", 245000, -12000],
-    ["cards", "demo_card_1", "USD", 1840.32, 150], ["cards", "demo_card_2", "INR", 42500, 3000], ["loans", "demo_loan_1", "USD", 17950, 430], ["loans", "demo_loan_2", "INR", 420000, 15000],
-    ["investments", "demo_inv_1", "USD", 58400, -1400], ["investments", "demo_inv_2", "USD", 9850, -300], ["investments", "demo_inv_3", "INR", 380000, -9000], ["cash", "demo_cash_1", "USD", 120, 0], ["cash", "demo_cash_2", "INR", 25000, 0],
+  // Fitness Health Documents (Reports, PDFs, and Word document)
+  const healthDocs: [string, string, string | null, string, string, Buffer][] = [
+    ["dexa_report", "DEXA Body Composition Scan (Baseline)", "dexa:demo_dexa_1", "health-1.pdf", "application/pdf", pdf("DEXA Scan Baseline Report", "Facility: BodySpec Mobile", ["Total Mass: 84.0 kg", "Body Fat: 22.4%", "Bone Mineral Density: 1.24 g/cm2"])],
+    ["dexa_report", "DEXA Follow-up Scan (Post-Cut)", "dexa:demo_dexa_2", "health-2.pdf", "application/pdf", pdf("DEXA Follow-up Report", "Facility: BodySpec Mobile", ["Total Mass: 81.4 kg", "Body Fat: 20.3%", "Lean Mass Increase: +0.4 kg"])],
+    ["blood_test", "Comprehensive Metabolic Blood Panel", null, "health-3.pdf", "application/pdf", pdf("Annual Blood Chemistry Panel", "Quest Diagnostics Lab", ["Fasting Glucose: 88 mg/dL", "HbA1c: 5.1%", "Vitamin D3: 48 ng/mL", "Testosterone: 640 ng/dL"])],
+    ["cardio_test", "Cardio Stress Test & VO2 Max Report", null, "health-4.pdf", "application/pdf", pdf("Cardiorespiratory VO2 Max Assessment", "Austin Sports Medicine Clinic", ["VO2 Max Score: 48.2 mL/kg/min (Superior)", "Anaerobic Threshold: 164 bpm"])],
+    ["physician_summary", "Physician Preventive Health Summary 2026", null, "health-5.pdf", "application/pdf", pdf("Annual Physical Examination Summary", "Dr. Anjali Rao, MD", ["Overall Health Assessment: Excellent", "All vitals in optimal range; no prescription interventions needed."])],
+    ["diet_protocol", "Personalized Training & Diet Protocol", null, "health-6.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fitnessDocx],
   ];
-  await prisma.balanceSnapshot.createMany({ data: balances.flatMap(([section, id, currency, now, step]) => [1, 2, 3, 4, 5].map((back) => ({
-    id: `demo_snap_${id}_${back}`, userId, recordRef: `${section}:${id}`, section, currency, balance: Math.max(0, Math.round((now + step * back) * 100) / 100), capturedOn: monthStart(back),
-  }))) });
 
-  // ---- Family & Contacts: Trips (a lifetime bucket list) and Contacts ----
+  for (const [i, [docType, title, ownerRef, fileName, mimeType, content]] of healthDocs.entries()) {
+    const saved = await saveFile(userId, "fitness", fileName, content);
+    await prisma.healthDocument.create({
+      data: {
+        id: `demo_hdoc_${i + 1}`,
+        userId,
+        docType,
+        title,
+        docDate: day(i === 0 ? 110 : i === 1 ? 12 : 30 + i * 5),
+        ownerRef,
+        fileName,
+        mimeType,
+        ...saved,
+      },
+    });
+  }
+
+  // ---- Money: Net Worth / Banking (Bounded comfortably within $10,000) ----
+  await prisma.bankAccount.createMany({ data: [
+    { id: "demo_acct_1", userId, accountName: "Everyday checking", institution: "Chase", accountType: "checking", last4: "4821", currency: "USD", currentBalance: 1650.00, openedDate: day(1200), website: "https://www.chase.com", customerService: "1-800-935-9935", accountNumberEnc: lockedOrNull("000123454821"), routingNumberEnc: lockedOrNull("021000021") },
+    { id: "demo_acct_2", userId, accountName: "High-yield savings", institution: "Ally Bank", accountType: "savings", last4: "7730", currency: "USD", currentBalance: 2800.00, apy: 4.2, openedDate: day(600) },
+    { id: "demo_acct_3", userId, accountName: "HDFC salary account", institution: "HDFC Bank", accountType: "savings", last4: "0912", currency: "INR", currentBalance: 85000.00, apy: 3, accountNumberEnc: lockedOrNull("50100000000912") },
+  ] });
+
+  await prisma.creditCard.createMany({ data: [
+    { id: "demo_card_1", userId, cardName: "Sapphire Preferred", issuer: "Chase", last4: "1188", currency: "USD", creditLimit: 3000, currentBalance: 340.50, apr: 21.49, expiration: "08/29", annualFee: 95, rewardsType: "Points", autopay: "statement", statementDay: 22, paymentDueDay: 15, accountNumberEnc: lockedOrNull("4147000000001188") },
+    { id: "demo_card_2", userId, cardName: "Regalia Gold", issuer: "HDFC Bank", last4: "5521", currency: "INR", creditLimit: 150000, currentBalance: 16500.00, apr: 43.2, expiration: "11/28", annualFee: 2500, rewardsType: "Reward points", autopay: "full", statementDay: 5, paymentDueDay: 25 },
+  ] });
+
+  await prisma.loan.createMany({ data: [
+    { id: "demo_loan_1", userId, lender: "Apple Financial Services", loanType: "personal", currency: "USD", originalAmount: 2200, currentBalance: 880.00, interestRate: 0.0, monthlyPayment: 95, startDate: day(400), endDate: day(-320), loanNumberEnc: lockedOrNull("AP-000-8812") },
+    { id: "demo_loan_2", userId, lender: "HDFC Bank", loanType: "auto", currency: "INR", originalAmount: 95000, currentBalance: 32000.00, interestRate: 8.5, monthlyPayment: 3200, startDate: day(500), endDate: day(-220) },
+  ] });
+
+  await prisma.investmentAccount.createMany({ data: [
+    { id: "demo_inv_1", userId, institution: "Vanguard", accountType: "brokerage", accountName: "Total Stock Market (VTI)", last4: "3301", currency: "USD", currentValue: 2450.00, contributions: 2200, costBasis: 2200, beneficiary: "Spouse" },
+    { id: "demo_inv_2", userId, institution: "Robinhood", accountType: "brokerage", accountName: "Tech ETF Growth", currency: "USD", currentValue: 650.00, contributions: 550, costBasis: 550 },
+    { id: "demo_inv_3", userId, institution: "Zerodha", accountType: "brokerage", accountName: "Nifty 50 Index Fund", currency: "INR", currentValue: 68000.00, contributions: 60000, costBasis: 60000 },
+  ] });
+
+  await prisma.cashHolding.createMany({ data: [
+    { id: "demo_cash_1", userId, name: "Wallet", holdingType: "wallet", currency: "USD", amount: 75.00, location: "Everyday pocket wallet" },
+    { id: "demo_cash_2", userId, name: "Home safe", holdingType: "cash_at_home", currency: "INR", amount: 5000.00, location: "Bedroom cupboard" },
+  ] });
+
+  await prisma.transaction.createMany({ data: [
+    { id: "demo_tx_1", userId, type: "income", amount: 2200, currency: "USD", merchant: "Employer payroll", category: "Salary", accountRef: "accounts:demo_acct_1", date: day(14) },
+    { id: "demo_tx_2", userId, type: "expense", amount: 650, currency: "USD", merchant: "Parkview Apartments", category: "Rent", accountRef: "accounts:demo_acct_1", date: day(28) },
+    { id: "demo_tx_3", userId, type: "expense", amount: 82.50, currency: "USD", merchant: "Costco Wholesale", category: "Groceries", accountRef: "cards:demo_card_1", date: day(3) },
+    { id: "demo_tx_4", userId, type: "transfer", amount: 250, currency: "USD", merchant: "To savings", category: "Savings", accountRef: "accounts:demo_acct_2", date: day(13) },
+    { id: "demo_tx_5", userId, type: "expense", amount: 95, currency: "USD", merchant: "Apple Financial", category: "Laptop financing", accountRef: "loans:demo_loan_1", date: day(10) },
+    { id: "demo_tx_6", userId, type: "income", amount: 22000, currency: "INR", merchant: "Rent received", category: "Rental income", accountRef: "accounts:demo_acct_3", date: day(8) },
+    { id: "demo_tx_7", userId, type: "expense", amount: 3200, currency: "INR", merchant: "HDFC Two-wheeler EMI", category: "Vehicle loan", accountRef: "loans:demo_loan_2", date: day(5) },
+    { id: "demo_tx_8", userId, type: "expense", amount: 2450, currency: "INR", merchant: "BigBasket", category: "Groceries", accountRef: "cards:demo_card_2", date: day(2) },
+    { id: "demo_tx_9", userId, type: "refund", amount: 42.50, currency: "USD", merchant: "Amazon", category: "Shopping", accountRef: "cards:demo_card_1", date: day(6) },
+    { id: "demo_tx_10", userId, type: "deposit", amount: 3000, currency: "INR", merchant: "SIP index top-up", category: "Investments", accountRef: "investments:demo_inv_3", date: day(20) },
+  ] });
+
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_1", userId, direction: "RECEIVABLE", person: "Ravi", description: "Concert tickets share", amount: 45.00, currency: "USD", dueDate: day(-10), payments: { create: [{ id: "demo_cfp_1", amount: 20, paidOn: day(5), note: "Venmo" }] } } });
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_2", userId, direction: "RECEIVABLE", person: "Suresh", description: "Weekend trip fuel split", amount: 3500.00, currency: "INR", dueDate: day(7) } });
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_3", userId, direction: "PAYABLE", person: "Priya", description: "Dinner restaurant share", amount: 2200.00, currency: "INR", dueDate: day(-3) } });
+  await prisma.cashflowEntry.create({ data: { id: "demo_cf_4", userId, direction: "PAYABLE", person: "Mark", description: "Lunch split", amount: 32.00, currency: "USD", payments: { create: [{ id: "demo_cfp_2", amount: 32, paidOn: day(1), note: "Zelle" }] } } });
+
+  const financialDocs: [string, string, string | null, string, Buffer][] = [
+    ["bank_statement", "Chase Checking Monthly Statement", "accounts:demo_acct_1", "bank-1.pdf", pdf("Chase Bank Monthly Statement", "Checking Account Ending in 4821", ["Beginning Balance: $1,420.00", "Total Deposits: $2,200.00", "Total Withdrawals: $1,970.00", "Ending Balance: $1,650.00"])],
+    ["credit_card_statement", "Sapphire Preferred Card Statement", "cards:demo_card_1", "bank-2.pdf", pdf("Chase Sapphire Card Statement", "Account Ending in 1188", ["Credit Limit: $3,000.00", "Statement Balance: $340.50", "Payment Due: 15th of next month", "Status: Auto-pay enrolled"])],
+    ["loan_agreement", "MacBook Hardware Financing Agreement", "loans:demo_loan_1", "bank-3.pdf", pdf("Apple Financial Services Loan Agreement", "Loan Ref: AP-000-8812", ["Original Principal: $2,200.00", "Interest Rate: 0.0% APR", "Monthly Installment: $95.00", "Remaining Balance: $880.00"])],
+    ["tax_document", "Annual Form 16 / W-2 Wage Summary", null, "bank-4.pdf", pdf("Form 16 / W-2 Wage & Tax Statement", "Tax Year 2025", ["Gross Compensation: $27,000.00", "Federal Tax Withheld: $2,840.00", "State Tax Withheld: $980.00"])],
+    ["brokerage_statement", "Vanguard Total Stock Index Statement", "investments:demo_inv_1", "bank-5.pdf", pdf("Vanguard Brokerage Statement", "Account Ending in 3301", ["Total Portfolio Value: $2,450.00", "Unrealized Gain: +$250.00 (+11.4%)", "Asset: VTI Vanguard Total Stock Market ETF"])],
+  ];
+
+  for (const [i, [docType, title, ownerRef, fileName, content]] of financialDocs.entries()) {
+    const saved = await saveFile(userId, "banking", fileName, content);
+    await prisma.financialDocument.create({
+      data: {
+        id: `demo_fdoc_${i + 1}`,
+        userId,
+        docType,
+        title,
+        docDate: day(20 + i * 10),
+        ownerRef,
+        fileName,
+        mimeType: "application/pdf",
+        ...saved,
+      },
+    });
+  }
+
+  // Five months of net worth balance history (all safely tracking under $10K)
+  const balances: [string, string, string, number, number][] = [
+    ["accounts", "demo_acct_1", "USD", 1650.00, -80],
+    ["accounts", "demo_acct_2", "USD", 2800.00, -150],
+    ["accounts", "demo_acct_3", "INR", 85000.00, -4000],
+    ["cards", "demo_card_1", "USD", 340.50, 40],
+    ["cards", "demo_card_2", "INR", 16500.00, 1200],
+    ["loans", "demo_loan_1", "USD", 880.00, 95],
+    ["loans", "demo_loan_2", "INR", 32000.00, 3200],
+    ["investments", "demo_inv_1", "USD", 2450.00, -90],
+    ["investments", "demo_inv_2", "USD", 650.00, -30],
+    ["investments", "demo_inv_3", "INR", 68000.00, -2500],
+    ["cash", "demo_cash_1", "USD", 75.00, 0],
+    ["cash", "demo_cash_2", "INR", 5000.00, 0],
+  ];
+
+  await prisma.balanceSnapshot.createMany({
+    data: balances.flatMap(([section, id, currency, now, step]) =>
+      [1, 2, 3, 4, 5].map((back) => ({
+        id: `demo_snap_${id}_${back}`,
+        userId,
+        recordRef: `${section}:${id}`,
+        section,
+        currency,
+        balance: Math.max(0, Math.round((now + step * back) * 100) / 100),
+        capturedOn: monthStart(back),
+      }))
+    ),
+  });
+
+  // ---- Budget Subscriptions & Scheduled Bills ----
+  await prisma.subscription.createMany({
+    data: [
+      { id: "demo_sub_1", userId, name: "Netflix Standard", amount: 15.99, currency: "USD", billingCycle: "monthly", nextRenewal: day(-12), active: true, notes: "HD streaming 2 screens" },
+      { id: "demo_sub_2", userId, name: "Spotify Premium", amount: 10.99, currency: "USD", billingCycle: "monthly", nextRenewal: day(-5), active: true, notes: "Individual music streaming" },
+      { id: "demo_sub_3", userId, name: "Planet Fitness Gym", amount: 45.00, currency: "USD", billingCycle: "monthly", nextRenewal: day(-18), active: true, notes: "Black Card access" },
+      { id: "demo_sub_4", userId, name: "iCloud+ Storage 200GB", amount: 2.99, currency: "USD", billingCycle: "monthly", nextRenewal: day(-2), active: true, notes: "Cloud backup for photos & files" },
+      { id: "demo_sub_5", userId, name: "GitHub Copilot", amount: 10.00, currency: "USD", billingCycle: "monthly", nextRenewal: day(-15), active: true, notes: "AI pair programmer" },
+      { id: "demo_sub_6", userId, name: "ChatGPT Plus", amount: 20.00, currency: "USD", billingCycle: "monthly", nextRenewal: day(-8), active: true, notes: "OpenAI GPT-4o access" },
+      { id: "demo_sub_7", userId, name: "The New York Times", amount: 4.00, currency: "USD", billingCycle: "monthly", nextRenewal: day(-22), active: true, notes: "Digital news subscription" },
+    ],
+  });
+
+  await prisma.bill.createMany({
+    data: [
+      { id: "demo_bill_1", userId, name: "City Power & Electricity", amount: 58.50, currency: "USD", dueDate: day(-7), recurring: true, paid: false, shared: false },
+      { id: "demo_bill_2", userId, name: "High-Speed Fiber Internet", amount: 65.00, currency: "USD", dueDate: day(-11), recurring: true, paid: false, shared: false },
+      { id: "demo_bill_3", userId, name: "Mobile Postpaid Plan", amount: 42.00, currency: "USD", dueDate: day(-14), recurring: true, paid: false, shared: false },
+      { id: "demo_bill_4", userId, name: "Municipal Water & Trash", amount: 28.00, currency: "USD", dueDate: day(3), recurring: true, paid: true, shared: false },
+    ],
+  });
+
+  // ---- Family & Contacts: Trips and Contacts ----
   const wiki = (page: string) => `https://en.wikipedia.org/wiki/${page}`;
   await prisma.trip.createMany({ data: [
     { id: "demo_trip_1", userId, title: "Goa long weekend", destination: "Goa, India", country: "India", countryCode: "IN", status: "visited", category: "Beach", startDate: day(75), endDate: day(71), lat: 15.2993, lng: 74.124, geocodedFor: "Goa, India", notes: "Villa in Assagao with Priya and Ravi" },
@@ -240,7 +558,7 @@ async function add(userId: string) {
     { id: "demo_ct_3", userId, name: "Priya Sharma", relationship: "friend", phone: "+1 415 555 0103", email: "priya@example.com", birthday: bday(23, 32), company: "Google", city: "San Francisco", lastContacted: day(5) },
     { id: "demo_ct_4", userId, name: "Mark Johnson", relationship: "colleague", email: "mark@example.com", company: "Engineering manager", city: "Austin", lastContacted: day(2) },
     { id: "demo_ct_5", userId, name: "Dr. Anjali Rao", relationship: "professional", phone: "+1 512 555 0105", company: "Family doctor", city: "Austin", lastContacted: day(120) },
-    { id: "demo_ct_6", userId, name: "Suresh Reddy", relationship: "friend", phone: "+91 98480 00006", birthday: bday(150, 36), city: "Chennai", lastContacted: day(200), notes: "Owes me for the move (see Cashflow)" },
+    { id: "demo_ct_6", userId, name: "Suresh Reddy", relationship: "friend", phone: "+91 98480 00006", birthday: bday(150, 36), city: "Chennai", lastContacted: day(200), notes: "Weekend road trip fuel share (see Cashflow)" },
     { id: "demo_ct_7", userId, name: "Linda Park", relationship: "neighbour", phone: "+1 512 555 0107", city: "Austin", notes: "Has a spare key" },
     { id: "demo_ct_8", userId, name: "Karthik (CA)", relationship: "professional", email: "karthik.ca@example.com", company: "Chartered accountant", city: "Hyderabad", lastContacted: day(60) },
   ] });

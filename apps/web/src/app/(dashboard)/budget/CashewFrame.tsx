@@ -32,6 +32,11 @@ import {
   HardDriveDownload,
   Tags,
   Heading,
+  Download,
+  RefreshCw,
+  ExternalLink,
+  FileSpreadsheet,
+  Database,
 } from "lucide-react";
 import { SECTIONS } from "@/lib/bankingSections";
 import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION } from "@/lib/budgetSections";
@@ -44,6 +49,7 @@ const TABS = [
   { value: "1", label: "Transactions", icon: <FileText size={14} /> },
   { value: "2", label: "Budgets", icon: <Wallet size={14} /> },
   { value: "3", label: "More", icon: <MoreHorizontal size={14} /> },
+  { value: "demo", label: "Dummy Data", icon: <Sparkles size={14} /> },
   { value: "pro", label: "Cashew Pro", icon: <Sparkles size={14} /> },
   { value: "settings", label: "Settings", icon: <Settings size={14} /> },
   { value: "7", label: "All Spending", icon: <Receipt size={14} /> },
@@ -106,7 +112,7 @@ const PRO_ACTIVATED_SETTINGS = [
   },
 ];
 
-type ModalKind = "pro" | "guide" | "feedback" | "calendar" | null;
+type ModalKind = "pro" | "guide" | "feedback" | "calendar" | "demo" | null;
 
 export function CashewFrame({ look, openSettings }: { look: AppLook; openSettings: boolean }) {
   const [src, setSrc] = useState<string | null>(null);
@@ -117,6 +123,32 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
   const [useTableView, setUseTableView] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
   const frame = useRef<HTMLIFrameElement>(null);
+
+  async function resetAndOpenDemo() {
+    try {
+      localStorage.removeItem(CASHEW_SETTINGS_KEY);
+      if (typeof window !== "undefined" && window.indexedDB) {
+        if (window.indexedDB.databases) {
+          const dbs = await window.indexedDB.databases();
+          for (const db of dbs) {
+            if (db.name) {
+              window.indexedDB.deleteDatabase(db.name);
+            }
+          }
+        } else {
+          ["/budget", "cashew", "drift_db", "sqflite_databases"].forEach((name) => {
+            window.indexedDB.deleteDatabase(name);
+          });
+        }
+      }
+    } catch (err) {
+      console.warn("Storage reset:", err);
+    }
+    setModal(null);
+    setPage("0");
+    setSrc(`/cashew/index.html?embedded=1&fresh=${Date.now()}`);
+    setToast("Cashew reset! Click 'Preview Demo' on the startup screen to load sample data.");
+  }
 
   useEffect(() => {
     try {
@@ -166,7 +198,7 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
 
   function open(value: string) {
     setEditOpen(false);
-    if (value === "pro" || value === "guide" || value === "feedback" || value === "calendar") {
+    if (value === "pro" || value === "guide" || value === "feedback" || value === "calendar" || value === "demo") {
       setModal(value);
       return;
     }
@@ -219,6 +251,16 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
               </button>
             </div>
           )}
+
+          {/* Fill Dummy Data Button */}
+          <button
+            type="button"
+            onClick={() => setModal("demo")}
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-accent text-on-accent hover:opacity-90 transition-opacity shadow-sm"
+          >
+            <Sparkles size={13} />
+            <span>Fill Dummy Data</span>
+          </button>
 
           {/* Quick Edit Data Dropdown */}
           <div className="relative" onMouseDown={(e) => e.stopPropagation()}>
@@ -557,6 +599,150 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
                 className="hit flex-1 rounded-full bg-container py-2 text-xs font-semibold text-on-container hover:opacity-90"
               >
                 Open Scheduled
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dummy / Sample Data Modal */}
+      {modal === "demo" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-2xl rounded-3xl bg-surface p-6 sm:p-8 shadow-2xl border border-line flex flex-col gap-5 max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-line pb-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-accent text-on-accent shadow-sm">
+                  <Sparkles size={20} />
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold text-fg">Fill Dummy Data in Budget</h3>
+                  <p className="text-xs text-muted">
+                    Choose how you want to populate your Cashew Budget module with realistic financial records
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="hit rounded-full p-1.5 text-muted hover:text-fg hover:bg-surface-muted transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Methods */}
+            <div className="space-y-4">
+              {/* Option 1: Cashew Built-in Demo Mode */}
+              <div className="rounded-2xl border border-line bg-surface-muted/60 p-4 transition-all hover:bg-surface-muted">
+                <div className="flex items-start justify-between gap-3 mb-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-container text-on-container">
+                      <RefreshCw size={16} />
+                    </span>
+                    <div>
+                      <h4 className="text-xs font-bold text-fg">Option 1: Cashew Native &ldquo;Preview Demo&rdquo; Engine (Recommended)</h4>
+                      <span className="text-[10px] font-semibold text-income">Full-suite generator</span>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
+                    Instant
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-muted mb-3.5">
+                  Cashew features a built-in demo generator that creates complete sample accounts (Checking, Savings, Credit Card), custom category envelopes, monthly budgets with rollover, goals, recurring subscriptions, and recent transactions.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={resetAndOpenDemo}
+                    className="hit inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 shadow-sm transition-all"
+                  >
+                    <RefreshCw size={13} />
+                    Reset &amp; Open Preview Demo
+                  </button>
+                  <a
+                    href="/cashew/index.html"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hit inline-flex items-center gap-1.5 rounded-full bg-surface-muted border border-line px-3.5 py-2 text-xs font-semibold text-fg hover:bg-container hover:text-on-container transition-colors"
+                  >
+                    <ExternalLink size={13} />
+                    Open Standalone Cashew
+                  </a>
+                </div>
+                <p className="mt-2 text-[11px] text-muted italic">
+                  💡 Tip: When the startup screen appears, simply click &ldquo;Preview Demo&rdquo; to populate everything.
+                </p>
+              </div>
+
+              {/* Option 2: Pre-generated Sample CSV */}
+              <div className="rounded-2xl border border-line bg-surface-muted/60 p-4 transition-all hover:bg-surface-muted">
+                <div className="flex items-start justify-between gap-3 mb-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-container text-on-container">
+                      <FileSpreadsheet size={16} />
+                    </span>
+                    <div>
+                      <h4 className="text-xs font-bold text-fg">Option 2: Import Pre-made Sample CSV Ledger</h4>
+                      <span className="text-[10px] font-semibold text-muted">50+ categorized transactions</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed text-muted mb-3.5">
+                  A realistic, ready-to-import CSV ledger covering the last 3 months with Groceries (Whole Foods, Costco), Dining, Salary, Rent, Utilities, Flights, Tech gadgets, and Subscriptions.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="/sample_budget_data.csv"
+                    download="sample_budget_data.csv"
+                    className="hit inline-flex items-center gap-1.5 rounded-full bg-container px-4 py-2 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
+                  >
+                    <Download size={13} />
+                    Download Sample CSV
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModal(null);
+                      open("8"); // Open Backup / CSV import
+                    }}
+                    className="hit inline-flex items-center gap-1.5 rounded-full bg-surface-muted border border-line px-3.5 py-2 text-xs font-semibold text-fg hover:bg-container hover:text-on-container transition-colors"
+                  >
+                    <HardDriveDownload size={13} />
+                    Open Cashew CSV Importer
+                  </button>
+                </div>
+                <p className="mt-2 text-[11px] text-muted">
+                  How-to: Download the CSV &rarr; click <strong>Open Cashew CSV Importer</strong> &rarr; select the downloaded file to import!
+                </p>
+              </div>
+
+              {/* Option 3: Database Tables (Dual-View) */}
+              <div className="rounded-2xl border border-line bg-surface-muted/60 p-4">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-container text-on-container">
+                    <Database size={16} />
+                  </span>
+                  <div>
+                    <h4 className="text-xs font-bold text-fg">Option 3: Database Tables (Dual-View Active)</h4>
+                    <span className="text-[10px] font-semibold text-income">✓ Seeded in local PostgreSQL</span>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed text-muted">
+                  Your local PostgreSQL database has also been populated with demo data for <strong>Subscriptions</strong>, <strong>Scheduled Bills</strong>, and <strong>Loans</strong>. On those tabs, use the toggle in the top toolbar to switch between <strong>Cashew App</strong> and <strong>Database Table</strong>.
+                </p>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex justify-end pt-2 border-t border-line">
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="hit rounded-full bg-surface-muted px-5 py-2 text-xs font-semibold text-fg hover:bg-container hover:text-on-container transition-colors"
+              >
+                Close
               </button>
             </div>
           </div>
