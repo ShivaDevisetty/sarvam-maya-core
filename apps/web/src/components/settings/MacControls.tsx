@@ -160,10 +160,21 @@ export function MacSelect({
   );
 }
 
-export function MacSaveButton({ saving, label = "Save Changes" }: { saving: boolean; label?: string }) {
+export function MacSaveButton({
+  saving,
+  label = "Save Changes",
+  onClick,
+  type = "submit",
+}: {
+  saving: boolean;
+  label?: string;
+  onClick?: () => void;
+  type?: "button" | "submit";
+}) {
   return (
     <button
-      type="submit"
+      type={type}
+      onClick={onClick}
       disabled={saving}
       className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition disabled:opacity-50"
     >

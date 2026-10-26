@@ -2,10 +2,16 @@ import { prisma } from "@/lib/prisma";
 import { DASHBOARD_DEFAULTS, toDashboardPrefs, type DashboardPrefs } from "@/components/mood/prefs";
 import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
+import { toMoneyPrefs, type MoneyPrefs } from "@/lib/moneyPrefs";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
-type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown> };
+type Stored = {
+  dashboard?: Record<string, unknown>;
+  sidebar?: NavLayout;
+  display?: Record<string, unknown>;
+  money?: Record<string, unknown>;
+};
 
 const asObject = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
@@ -53,6 +59,26 @@ export async function updateDisplayPrefs(userId: string, patch: unknown): Promis
   const prefs = await read(userId);
   const next = toDisplayPrefs(asObject(patch), toDisplayPrefs(prefs.display));
   await write(userId, { ...prefs, display: next });
+  return next;
+}
+
+// Settings › Money preferences (primary currency, exchange rates, Edit Home layout)
+export async function getMoneyPrefs(userId: string): Promise<MoneyPrefs> {
+  return toMoneyPrefs((await read(userId)).money);
+}
+
+// Merge a partial update for money preferences
+export async function updateMoneyPrefs(userId: string, patch: unknown): Promise<MoneyPrefs> {
+  const prefs = await read(userId);
+  const current = toMoneyPrefs(prefs.money);
+  const next = toMoneyPrefs(asObject(patch), current);
+  await write(userId, { ...prefs, money: next });
+  if (patch && typeof patch === "object" && "primaryCurrency" in patch && typeof (patch as any).primaryCurrency === "string") {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { currency: next.primaryCurrency },
+    });
+  }
   return next;
 }
 

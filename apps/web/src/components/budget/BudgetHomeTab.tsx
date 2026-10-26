@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { formatMoney } from "@/lib/bankingSections";
+import { DEFAULT_MONEY_PREFS, type HomeSectionId, type MoneyPrefs } from "@/lib/moneyPrefs";
 
 type Props = {
   currency: string;
@@ -29,6 +31,21 @@ export function BudgetHomeTab({
   onOpenAdd,
 }: Props) {
   const [filterType, setFilterType] = useState<"ALL" | "EXPENSE" | "INCOME">("ALL");
+  const [moneyPrefs, setMoneyPrefs] = useState<MoneyPrefs>(DEFAULT_MONEY_PREFS);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/preferences/money")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setMoneyPrefs(data);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isVisible = (id: HomeSectionId) => !moneyPrefs.homeHidden.includes(id);
 
   const activeCurrency = currency === "ALL" ? "USD" : currency;
 
@@ -91,48 +108,64 @@ export function BudgetHomeTab({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Connected Accounts Horizontal Reel */}
-      <div className="flex items-center gap-3 overflow-x-auto pb-2">
-        {accounts.map((acc) => {
-          const accTxCount = transactions.filter(
-            (t) => t.accountId === acc.id || t.account?.id === acc.id
-          ).length;
-          return (
-            <div
-              key={acc.id}
-              onClick={() => onSelectTab("transactions")}
-              className="group flex min-w-[170px] cursor-pointer flex-col justify-between rounded-card bg-surface p-4 shadow-[var(--shadow)] transition hover:shadow-md"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm text-fg truncate">{acc.name}</span>
-                <span className="h-2.5 w-2.5 rounded-full bg-accent" />
-              </div>
-              <div className="mt-3">
-                <div className="text-lg font-bold text-fg">
-                  {formatMoney(acc.openingBalance ?? 0, acc.currency || activeCurrency)}
-                </div>
-                <div className="text-xs text-muted">
-                  {accTxCount} transaction{accTxCount === 1 ? "" : "s"}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={onOpenAdd}
-          className="flex min-w-[140px] flex-col items-center justify-center gap-1.5 rounded-card border-2 border-dashed border-surface-muted bg-surface/50 p-4 text-muted transition hover:border-accent hover:text-accent"
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-fg">Home</h2>
+        <Link
+          href="/settings?section=money"
+          className="flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1.5 text-xs font-semibold text-muted hover:text-fg hover:bg-surface-strong transition"
+          title="Edit Home layout and money settings"
         >
-          <AppIcon name="add" size={18} />
-          <span className="text-xs font-semibold">Account / Add</span>
-        </button>
+          <AppIcon name="edit" size={13} />
+          <span>Edit Home</span>
+        </Link>
       </div>
 
+      {/* 1. Connected Accounts Horizontal Reel */}
+      {isVisible("accounts") && (
+        <div className="flex items-center gap-3 overflow-x-auto pb-2">
+          {accounts.map((acc) => {
+            const accTxCount = transactions.filter(
+              (t) => t.accountId === acc.id || t.account?.id === acc.id
+            ).length;
+            return (
+              <div
+                key={acc.id}
+                onClick={() => onSelectTab("transactions")}
+                className="group flex min-w-[170px] cursor-pointer flex-col justify-between rounded-card bg-surface p-4 shadow-[var(--shadow)] transition hover:shadow-md"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-fg truncate">{acc.name}</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-accent" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-lg font-bold text-fg">
+                    {formatMoney(acc.openingBalance ?? 0, acc.currency || activeCurrency)}
+                  </div>
+                  <div className="text-xs text-muted">
+                    {accTxCount} transaction{accTxCount === 1 ? "" : "s"}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={onOpenAdd}
+            className="flex min-w-[140px] flex-col items-center justify-center gap-1.5 rounded-card border-2 border-dashed border-surface-muted bg-surface/50 p-4 text-muted transition hover:border-accent hover:text-accent"
+          >
+            <AppIcon name="add" size={18} />
+            <span className="text-xs font-semibold">Account / Add</span>
+          </button>
+        </div>
+      )}
+
       {/* 2. Main Budget & Goal Cards */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Active Budget Card */}
-        <div className="relative flex flex-col justify-between rounded-card bg-surface p-6 shadow-[var(--shadow)]">
+      {(isVisible("budgets") || isVisible("goals")) && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Active Budget Card */}
+          {isVisible("budgets") && (
+            <div className="relative flex flex-col justify-between rounded-card bg-surface p-6 shadow-[var(--shadow)]">
           <div>
             <div className="flex items-center justify-between">
               <div>
@@ -199,126 +232,141 @@ export function BudgetHomeTab({
               </button>
             )}
           </div>
-        </div>
-
-        {/* Primary Goal Card */}
-        <div className="flex flex-col justify-between rounded-card bg-surface p-6 shadow-[var(--shadow)]">
-          <div>
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-xl font-bold text-fg">Savings Goal</h3>
-                <p className="mt-1 text-sm font-semibold text-fg">
-                  {primaryGoal ? primaryGoal.name : "No active savings goal"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onSelectTab("goals")}
-                className="rounded-full p-2.5 bg-surface-muted text-muted hover:text-fg hover:bg-surface-strong transition"
-                title="View Goals"
-              >
-                <AppIcon name="target" size={18} />
-              </button>
             </div>
+          )}
 
-            {primaryGoal ? (
-              <div className="mt-6">
-                <div className="flex justify-between text-sm mb-1.5 font-bold">
-                  <span>{formatMoney(primaryGoal.currentAmount, primaryGoal.currency || activeCurrency)}</span>
-                  <span className="text-muted">Target: {formatMoney(primaryGoal.targetAmount, primaryGoal.currency || activeCurrency)}</span>
+          {/* Primary Goal Card */}
+          {isVisible("goals") && (
+            <div className="flex flex-col justify-between rounded-card bg-surface p-6 shadow-[var(--shadow)]">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xl font-bold text-fg">Savings Goal</h3>
+                    <p className="mt-1 text-sm font-semibold text-fg">
+                      {primaryGoal ? primaryGoal.name : "No active savings goal"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab("goals")}
+                    className="rounded-full p-2.5 bg-surface-muted text-muted hover:text-fg hover:bg-surface-strong transition"
+                    title="View Goals"
+                  >
+                    <AppIcon name="target" size={18} />
+                  </button>
                 </div>
-                <div className="h-3 w-full rounded-full bg-surface-muted overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-income transition-all"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        Math.round((primaryGoal.currentAmount / primaryGoal.targetAmount) * 100)
-                      )}%`,
-                    }}
-                  />
-                </div>
-                <div className="mt-2 text-xs text-muted">
-                  {Math.round((primaryGoal.currentAmount / primaryGoal.targetAmount) * 100)}% achieved
-                  {primaryGoal.targetDate ? ` · Target date: ${primaryGoal.targetDate}` : ""}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-6 flex flex-col items-center justify-center py-6 text-center text-muted">
-                <AppIcon name="target" size={28} className="opacity-40 mb-2" />
-                <p className="text-xs">Track a down payment, emergency fund, or vacation</p>
-              </div>
-            )}
-          </div>
 
-          <div className="mt-4 pt-3 border-t border-surface-muted text-xs text-muted">
-            <button
-              type="button"
-              onClick={() => onSelectTab("goals")}
-              className="font-semibold text-accent hover:underline"
-            >
-              Manage all goals →
-            </button>
-          </div>
+                {primaryGoal ? (
+                  <div className="mt-6">
+                    <div className="flex justify-between text-sm mb-1.5 font-bold">
+                      <span>{formatMoney(primaryGoal.currentBalance ?? primaryGoal.currentAmount ?? 0, primaryGoal.currency || activeCurrency)}</span>
+                      <span className="text-muted">Target: {formatMoney(primaryGoal.targetAmount, primaryGoal.currency || activeCurrency)}</span>
+                    </div>
+                    <div className="h-3 w-full rounded-full bg-surface-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-income transition-all"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(((primaryGoal.currentBalance ?? primaryGoal.currentAmount ?? 0) / primaryGoal.targetAmount) * 100)
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2 text-xs text-muted">
+                      {Math.round(((primaryGoal.currentBalance ?? primaryGoal.currentAmount ?? 0) / primaryGoal.targetAmount) * 100)}% achieved
+                      {primaryGoal.targetDate ? ` · Target date: ${primaryGoal.targetDate}` : ""}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-6 flex flex-col items-center justify-center py-6 text-center text-muted">
+                    <AppIcon name="target" size={28} className="opacity-40 mb-2" />
+                    <p className="text-xs">Track a down payment, emergency fund, or vacation</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-surface-muted text-xs text-muted">
+                <button
+                  type="button"
+                  onClick={() => onSelectTab("goals")}
+                  className="font-semibold text-accent hover:underline"
+                >
+                  Manage all goals →
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* 3. Four Quick Summary Cards (Upcoming, Overdue, Lent, Borrowed) */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {/* Upcoming */}
-        <div
-          onClick={() => onSelectTab("scheduled")}
-          className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
-        >
-          <div className="text-xs font-semibold text-muted">Upcoming</div>
-          <div className="mt-1 text-xl font-bold text-accent">
-            {formatMoney(upcomingTotal, activeCurrency)}
-          </div>
-          <div className="mt-1 text-xs text-muted">
-            {upcomingBills.length} transaction{upcomingBills.length === 1 ? "" : "s"}
-          </div>
-        </div>
+      {(isVisible("overdueUpcoming") || isVisible("loans")) && (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {isVisible("overdueUpcoming") && (
+          <>
+            {/* Upcoming */}
+            <div
+              onClick={() => onSelectTab("scheduled")}
+              className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
+            >
+              <div className="text-xs font-semibold text-muted">Upcoming</div>
+              <div className="mt-1 text-xl font-bold text-accent">
+                {formatMoney(upcomingTotal, activeCurrency)}
+              </div>
+              <div className="mt-1 text-xs text-muted">
+                {upcomingBills.length} transaction{upcomingBills.length === 1 ? "" : "s"}
+              </div>
+            </div>
 
-        {/* Overdue */}
-        <div
-          onClick={() => onSelectTab("scheduled")}
-          className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
-        >
-          <div className="text-xs font-semibold text-muted">Overdue</div>
-          <div className="mt-1 text-xl font-bold text-danger">
-            {formatMoney(overdueTotal, activeCurrency)}
-          </div>
-          <div className="mt-1 text-xs text-muted">
-            {overdueBills.length} transaction{overdueBills.length === 1 ? "" : "s"}
-          </div>
-        </div>
+            {/* Overdue */}
+            <div
+              onClick={() => onSelectTab("scheduled")}
+              className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
+            >
+              <div className="text-xs font-semibold text-muted">Overdue</div>
+              <div className="mt-1 text-xl font-bold text-danger">
+                {formatMoney(overdueTotal, activeCurrency)}
+              </div>
+              <div className="mt-1 text-xs text-muted">
+                {overdueBills.length} transaction{overdueBills.length === 1 ? "" : "s"}
+              </div>
+            </div>
+          </>
+        )}
 
-        {/* Lent */}
-        <div
-          onClick={() => onSelectTab("loans")}
-          className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
-        >
-          <div className="text-xs font-semibold text-muted">Lent (Owed to me)</div>
-          <div className="mt-1 text-xl font-bold text-income">
-            {formatMoney(lentTotal, activeCurrency)}
-          </div>
-          <div className="mt-1 text-xs text-muted">Money to receive</div>
-        </div>
+        {isVisible("loans") && (
+          <>
+            {/* Lent */}
+            <div
+              onClick={() => onSelectTab("loans")}
+              className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
+            >
+              <div className="text-xs font-semibold text-muted">Lent (Owed to me)</div>
+              <div className="mt-1 text-xl font-bold text-income">
+                {formatMoney(lentTotal, activeCurrency)}
+              </div>
+              <div className="mt-1 text-xs text-muted">Money to receive</div>
+            </div>
 
-        {/* Borrowed */}
-        <div
-          onClick={() => onSelectTab("loans")}
-          className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
-        >
-          <div className="text-xs font-semibold text-muted">Borrowed (I owe)</div>
-          <div className="mt-1 text-xl font-bold text-expense">
-            {formatMoney(borrowedTotal, activeCurrency)}
-          </div>
-          <div className="mt-1 text-xs text-muted">Total outstanding debt</div>
-        </div>
+            {/* Borrowed */}
+            <div
+              onClick={() => onSelectTab("loans")}
+              className="group cursor-pointer rounded-card bg-surface p-5 shadow-[var(--shadow)] transition hover:shadow-md"
+            >
+              <div className="text-xs font-semibold text-muted">Borrowed (I owe)</div>
+              <div className="mt-1 text-xl font-bold text-expense">
+                {formatMoney(borrowedTotal, activeCurrency)}
+              </div>
+              <div className="mt-1 text-xs text-muted">Total outstanding debt</div>
+            </div>
+          </>
+        )}
       </div>
+      )}
 
       {/* 4. Recent Transactions Overview */}
+      {isVisible("transactions") && (
       <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-surface-muted">
           <div className="flex items-center gap-2">
@@ -405,6 +453,7 @@ export function BudgetHomeTab({
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

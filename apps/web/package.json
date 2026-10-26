@@ -27,6 +27,7 @@
     "check:cashew": "ts-node -P scripts/tsconfig.node.json src/lib/cashewSettings.check.ts",
     "check:budget": "ts-node -P scripts/tsconfig.node.json src/lib/budgetSections.check.ts",
     "check:display": "ts-node -P scripts/tsconfig.node.json src/lib/display.check.ts",
+    "check:money": "ts-node -P scripts/tsconfig.node.json src/lib/moneyPreferences.check.ts",
     "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
     "check:looks": "ts-node -P scripts/tsconfig.node.json src/lib/looks.check.ts",
     "check:categories": "ts-node -P scripts/tsconfig.node.json src/lib/cashewIcons.check.ts",

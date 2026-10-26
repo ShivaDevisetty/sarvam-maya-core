@@ -19,6 +19,7 @@ import {
   UsersRound,
   Sliders,
   CheckCircle2,
+  Wallet,
 } from "@/components/icons/lucide";
 import { signOut } from "next-auth/react";
 import { AppIcon } from "@/components/icons/AppIcon";
@@ -33,6 +34,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { PhotoPicker } from "@/components/settings/PhotoPicker";
 import { BuddyPicker } from "@/components/settings/BuddyPicker";
 import { DataStorage } from "@/components/storage/DataStorage";
+import { MoneyPanel } from "@/components/settings/MoneyPanel";
 import { ResetAdmin } from "@/components/settings/ResetAdmin";
 import { UsedReposView } from "@/components/UsedReposView";
 import {
@@ -100,6 +102,7 @@ type Section =
   | "appearance"
   | "security"
   | "data"
+  | "money"
   | "budget"
   | "admin"
   | "credits";
@@ -115,6 +118,7 @@ const sections: {
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "security", label: "Privacy & Security", icon: ShieldCheck },
   { id: "data", label: "Data & Storage", icon: HardDrive },
+  { id: "money", label: "Money", icon: Wallet },
   { id: "budget", label: "Budget", icon: PiggyBank },
   { id: "admin", label: "Users & Access", icon: UsersRound },
   { id: "credits", label: "Credits", icon: GitFork },
@@ -333,6 +337,9 @@ export default function SettingsPage() {
 
               {/* Tab: Data & Storage */}
               {section === "data" && <DataStorage />}
+
+              {/* Tab: Money */}
+              {section === "money" && <MoneyPanel />}
 
               {/* Tab: Budget (Cashew) */}
               {section === "budget" && <BudgetPanel />}
@@ -739,7 +746,7 @@ function PreferencesPanel({
     >
       <MacCard
         title="Language & region"
-        description="Your primary currency opens Spending and Net Worth; the date and time formats apply on every page and in Budget."
+        description="Country, timezone, and date/time formats apply on every page. Primary currency and exchange rates are managed in Settings › Money."
       >
         <div className="grid gap-3.5 p-4 sm:grid-cols-2">
           <MacField
@@ -759,12 +766,6 @@ function PreferencesPanel({
               "Europe/London",
               "Asia/Singapore",
             ]}
-          />
-          <MacSelect
-            label="Primary currency"
-            name="currency"
-            value={profile.currency}
-            options={["INR", "USD", "EUR", "GBP", "AUD"]}
           />
           <MacSelect
             label="Date format"
