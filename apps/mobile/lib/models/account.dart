@@ -50,3 +50,4 @@ class ExpenseAccount {
     'archived': archived,
   };
 }
+
