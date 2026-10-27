@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScanButton } from "@/components/ui/ScanButton";
 import { dayFirstLocale, parseReceipt } from "@/lib/scan";
 import { expensesApi } from "@/lib/expensesClient";
+import { matchCategoryRule } from "@/lib/categoryRules";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TxType } from "@/lib/expensesTypes";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
@@ -53,8 +54,29 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
     if (r.amount !== null) setAmount(r.amount.toFixed(2));
     if (r.date) setDate(r.date);
     if (r.currency) setCurrency(r.currency);
-    if (r.merchant) { setMerchant(r.merchant); setDescription((current) => current || r.merchant!); }
+    if (r.merchant) {
+      setMerchant(r.merchant);
+      setDescription((current) => current || r.merchant!);
+      const matched = matchCategoryRule(r.merchant, availableCategories);
+      if (matched) setCategoryId(matched.categoryId);
+    }
     return `Read: ${[r.merchant, r.amount !== null && `${r.currency === "INR" ? "₹" : r.currency === "USD" ? "$" : ""}${r.amount.toFixed(2)}`, r.date].filter(Boolean).join(" · ")}. Check before saving.`;
+  }
+
+  function onDescChange(val: string) {
+    setDescription(val);
+    if (!categoryId) {
+      const matched = matchCategoryRule(val, availableCategories);
+      if (matched) setCategoryId(matched.categoryId);
+    }
+  }
+
+  function onMerchantChange(val: string) {
+    setMerchant(val);
+    if (!categoryId) {
+      const matched = matchCategoryRule(val, availableCategories);
+      if (matched) setCategoryId(matched.categoryId);
+    }
   }
 
   if (accounts.length === 0) return <p className="rounded-card border border-dashed border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Add an account first, from the Accounts tab.</p>;
@@ -72,7 +94,7 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
           ))}
         </div>
 
-        <Field label="Description"><input required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Charger cable" className={inputClass} /></Field>
+        <Field label="Description"><input required value={description} onChange={(e) => onDescChange(e.target.value)} placeholder="Charger cable" className={inputClass} /></Field>
 
         {isTransfer ? (
           <Field label="To account"><select required value={toAccountId} onChange={(e) => setToAccountId(e.target.value)} className={inputClass}><option value="">Choose an account</option>{accounts.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
@@ -87,7 +109,7 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
 
         <Field label="Date"><input required type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} /></Field>
         <Field label="Account"><select required value={accountId} onChange={(e) => setAccountId(e.target.value)} className={inputClass}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
-        {!isTransfer && <Field label="Merchant (optional)"><input value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="Best Buy" className={inputClass} /></Field>}
+        {!isTransfer && <Field label="Merchant (optional)"><input value={merchant} onChange={(e) => onMerchantChange(e.target.value)} placeholder="Best Buy" className={inputClass} /></Field>}
         <Field label="Tags (optional)"><input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="goa-trip, reimbursable" className={inputClass} /></Field>
         <Field label="Notes (optional)"><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} /></Field>
 

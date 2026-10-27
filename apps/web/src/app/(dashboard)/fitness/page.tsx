@@ -13,7 +13,6 @@ import {
   Paperclip,
   Scale,
   ScanLine,
-  TrendingUp,
   TriangleAlert,
   Utensils,
 } from "@/components/icons/lucide";
@@ -40,7 +39,7 @@ import {
   type ReportKind,
   type WeightFields,
 } from "@/components/fitness/LogForms";
-import { HealthTrendCard } from "@/components/fitness/HealthTrendCard";
+import { BIOMARKER_RANGES, getBiomarkerBadgeTokens } from "@/components/fitness/BiomarkerRanges";
 import { dateLocale } from "@/lib/displayState";
 
 // Fitness: Cashew Material 3 health OS. Weight trajectory, DEXA scans, blood reports,
@@ -97,7 +96,6 @@ export default function FitnessPage() {
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState("");
   const [filter, setFilter] = useState<TimelineFilter>("all");
-  const [showTrends, setShowTrends] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState("");
 
@@ -124,6 +122,18 @@ export default function FitnessPage() {
   useEffect(() => {
     setToday(localYmd());
     load();
+
+    function handleWeight() { setDialog({ kind: "weight" }); }
+    function handleNote() { setDialog({ kind: "note" }); }
+    window.addEventListener("fitness:weight", handleWeight);
+    window.addEventListener("fitness:note", handleNote);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("action") === "weight") handleWeight();
+    if (params.get("action") === "note") handleNote();
+    return () => {
+      window.removeEventListener("fitness:weight", handleWeight);
+      window.removeEventListener("fitness:note", handleNote);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -137,7 +147,6 @@ export default function FitnessPage() {
     [body]
   );
   const suspect = useMemo(() => suspectWeighIns(weighIns), [weighIns]);
-  const trusted = weighIns.filter((w) => !suspect.has(w.id)).sort((a, b) => a.day.localeCompare(b.day));
   const current = today ? currentPhase(phases, today) : null;
   const filesOf = (ref: string) => docs.filter((d) => d.ownerRef === ref);
 
@@ -287,6 +296,37 @@ export default function FitnessPage() {
     }
     for (const d of docs.filter((d) => !d.ownerRef || !/^(dexa|diet):/.test(d.ownerRef))) {
       const isBlood = d.docType === "blood_test";
+      const bloodBiomarkers = (() => {
+        if (!isBlood || !d.ownerRef?.startsWith("biomarkers:")) return null;
+        try {
+          return JSON.parse(d.ownerRef.slice(11)) as Record<string, number>;
+        } catch {
+          return null;
+        }
+      })();
+
+      const biomarkerChips = bloodBiomarkers ? (
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {Object.entries(bloodBiomarkers).map(([k, val]) => {
+            const def = BIOMARKER_RANGES[k];
+            if (!def) return null;
+            const res = def.evaluate(val);
+            const tok = getBiomarkerBadgeTokens(res.status);
+            return (
+              <span
+                key={k}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${tok.badgeClass}`}
+                title={`${def.name}: ${val} ${def.unit} (${res.note})`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${tok.dotClass}`} />
+                <span>{def.name}: {val} {def.unit}</span>
+                <span className="opacity-80">· {res.badgeLabel}</span>
+              </span>
+            );
+          })}
+        </div>
+      ) : null;
+
       list.push({
         key: `d${d.id}`,
         day: day(d.docDate) || day(d.createdAt),
@@ -298,6 +338,7 @@ export default function FitnessPage() {
             iconTone={isBlood ? "expense" : "accent"}
             title={d.title}
             subtitle={`${nice(day(d.docDate) || day(d.createdAt))} · ${docLabel(d.docType)} · ${d.fileName.split(".").pop()?.toUpperCase()}`}
+            chips={biomarkerChips}
             href={docUrl(d.id)}
             action={
               <button
@@ -436,19 +477,9 @@ export default function FitnessPage() {
               </a>
             </div>
 
-            {/* Health Visual Trend Charts (toggleable via Trends button in header, clean layout by default) */}
-            {showTrends && (
-              <HealthTrendCard
-                weighIns={trusted}
-                dexaScans={dexa}
-                totalLogs={items.length}
-                today={today}
-              />
-            )}
-
-            {/* Activity Timeline Section with Cashew Filter Pills */}
+            {/* Activity Timeline Section with Cashew Filter Pills Matching Screenshot */}
             <section className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
+              <div className="flex flex-col gap-4 pb-5">
                 <div>
                   <h2 className="text-lg font-bold text-fg">Activity & Records</h2>
                   <p className="text-xs text-muted">Chronological timeline of all logged weigh-ins, scans and lab tests.</p>
@@ -467,19 +498,10 @@ export default function FitnessPage() {
                       { value: "notes", label: "Notes", icon: <NotebookPen size={14} /> },
                     ]}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowTrends((v) => !v)}
-                    className="hit inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-2 text-xs font-semibold text-muted hover:text-fg hover:bg-tint-peach/40 transition-colors"
-                    title="Toggle Health Visual Trend Charts"
-                  >
-                    <TrendingUp size={14} />
-                    <span>{showTrends ? "Hide Trends" : "Trends"}</span>
-                  </button>
                 </div>
               </div>
 
-              <div className="divide-y divide-line">
+              <div className="space-y-1">
                 {filteredItems.length === 0 ? (
                   <div className="py-12 text-center text-sm text-muted">
                     No records found for this filter. Start logging above.
@@ -618,6 +640,7 @@ function TimelineRow({
   subtitle,
   text,
   badge,
+  chips,
   files,
   onClick,
   href,
@@ -629,6 +652,7 @@ function TimelineRow({
   subtitle: string;
   text?: string;
   badge?: React.ReactNode;
+  chips?: React.ReactNode;
   files?: { id: string; title: string }[];
   onClick?: () => void;
   href?: string;
@@ -649,6 +673,7 @@ function TimelineRow({
       <span className="min-w-0 flex-1">
         <b className="block text-[15px] font-semibold text-fg">{title}</b>
         <span className="block text-xs text-muted">{subtitle}</span>
+        {chips}
         {text && <span className="mt-1 block whitespace-pre-wrap text-sm text-fg/90">{text}</span>}
       </span>
       {badge && <span className="shrink-0">{badge}</span>}

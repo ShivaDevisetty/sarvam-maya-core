@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Paperclip, Trash2, X } from "@/components/icons/lucide";
+import { BIOMARKER_RANGES, getBiomarkerBadgeTokens } from "./BiomarkerRanges";
 
 // The small forms behind Fitness' buttons: log a weigh-in, upload a DEXA or blood report, start or edit a diet,
 // write a note. Each returns an error message (or null) from onSubmit; Escape or a click outside closes.
@@ -80,18 +81,108 @@ export function UploadForm({ kind, today, onSubmit, onClose }: { kind: ReportKin
   const [title, setTitle] = useState(kind === "dexa_report" ? "DEXA report" : "Blood report");
   const [date, setDate] = useState(today);
   const [file, setFile] = useState<File | null>(null);
+  const [showBiomarkers, setShowBiomarkers] = useState(false);
+  const [biomarkers, setBiomarkers] = useState<Record<string, string>>({
+    vitamin_d: "",
+    hba1c: "",
+    fasting_glucose: "",
+    total_cholesterol: "",
+    ldl_cholesterol: "",
+    hdl_cholesterol: "",
+    triglycerides: "",
+    testosterone: "",
+  });
   const { busy, error, setError, run } = useSubmit();
+
+  const isBlood = kind === "blood_test";
+
   return (
     <Modal title={kind === "dexa_report" ? "Upload a DEXA report" : "Upload a blood report"} onClose={onClose}>
       <form className="flex flex-col gap-3" onSubmit={(e) => run(e, async () => {
         if (!file) { setError("Choose the PDF or photo first."); return null; }
         const form = new FormData();
-        form.append("file", file); form.append("docType", kind); form.append("title", title.trim() || file.name); form.append("docDate", date);
+        form.append("file", file);
+        form.append("docType", kind);
+
+        // Serialize biomarker tags if entered
+        const parsedBiomarkers: Record<string, number> = {};
+        for (const [k, v] of Object.entries(biomarkers)) {
+          const num = Number(v.trim());
+          if (v.trim() && !Number.isNaN(num)) parsedBiomarkers[k] = num;
+        }
+
+        let finalTitle = title.trim() || file.name;
+        if (isBlood && Object.keys(parsedBiomarkers).length > 0) {
+          form.append("ownerRef", `biomarkers:${JSON.stringify(parsedBiomarkers)}`);
+        }
+
+        form.append("title", finalTitle);
+        form.append("docDate", date);
         return onSubmit(form);
       })}>
         <FilePick file={file} onFile={setFile} label="Choose the PDF or photo" />
         <label className={LABEL}>Title<input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} /></label>
         <label className={LABEL}>Date of the report<input className={INPUT} type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+
+        {isBlood && (
+          <div className="mt-1 rounded-2xl border border-line bg-surface-muted/40 p-3.5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-fg">Clinical Biomarkers (Optional)</p>
+                <p className="text-[11px] text-muted">Log key blood test values for instant range analysis</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBiomarkers((s) => !s)}
+                className="hit rounded-full bg-container px-3 py-1 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
+              >
+                {showBiomarkers ? "Hide" : "Add Values"}
+              </button>
+            </div>
+
+            {showBiomarkers && (
+              <div className="mt-3 space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                {Object.values(BIOMARKER_RANGES).map((bm) => {
+                  const val = biomarkers[bm.id] ?? "";
+                  const num = Number(val);
+                  const evalResult = val && !Number.isNaN(num) ? bm.evaluate(num) : null;
+                  const tokens = evalResult ? getBiomarkerBadgeTokens(evalResult.status) : null;
+
+                  return (
+                    <div key={bm.id} className="flex flex-col gap-1 rounded-xl bg-surface p-2.5 border border-line/60">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-fg">{bm.name}</span>
+                        <span className="text-[10px] text-muted">{bm.referenceRangeText}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="number"
+                            step="any"
+                            placeholder="Reading"
+                            value={val}
+                            onChange={(e) => setBiomarkers({ ...biomarkers, [bm.id]: e.target.value })}
+                            className="w-full rounded-lg border border-line bg-surface px-2.5 py-1 text-xs outline-none focus:border-accent"
+                          />
+                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted pointer-events-none">
+                            {bm.unit}
+                          </span>
+                        </div>
+                        {evalResult && tokens && (
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${tokens.badgeClass}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${tokens.dotClass}`} />
+                            {evalResult.badgeLabel}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         <Err text={error} />
         <Buttons busy={busy} label="Upload" onCancel={onClose} />
       </form>

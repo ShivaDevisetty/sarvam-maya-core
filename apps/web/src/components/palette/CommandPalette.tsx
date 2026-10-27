@@ -12,11 +12,15 @@ import {
   Download,
   FileText,
   Folder,
+  HardDrive,
+  Info,
   Key,
   LayoutDashboard,
   Moon,
+  NotebookPen,
   Plane,
   RotateCcw,
+  Scale,
   Search,
   Settings,
   Shield,
@@ -38,20 +42,29 @@ interface CommandItem {
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
+  const [showCheatSheet, setShowCheatSheet] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  // Listen for Cmd+K / Ctrl+K and custom trigger event
+  // Listen for Cmd+K / Ctrl+K, '?' cheat sheet, and custom trigger event
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((prev) => !prev);
-      } else if (e.key === "Escape" && open) {
-        setOpen(false);
+      } else if (e.key === "Escape") {
+        if (showCheatSheet) {
+          setShowCheatSheet(false);
+        } else if (open) {
+          setOpen(false);
+        }
+      } else if (e.key === "?" && !["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName)) {
+        e.preventDefault();
+        setOpen(true);
+        setShowCheatSheet((s) => !s);
       }
     }
 
@@ -65,7 +78,7 @@ export function CommandPalette() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("palette:open", handleCustomOpen);
     };
-  }, [open]);
+  }, [open, showCheatSheet]);
 
   // Focus input on open
   useEffect(() => {
@@ -112,10 +125,89 @@ export function CommandPalette() {
       navItem("Files", "/files", <Folder size={16} />, ["drive", "uploads", "photos", "documents"]),
       navItem("My IDs", "/identity", <Shield size={16} />, ["identity & legal", "identity", "passport", "visa", "ids"]),
       navItem("Password Vault", "/vault", <Key size={16} />, ["vault", "passwords", "credentials", "cyberark"]),
+      navItem("Data Migration Hub", "/settings?section=data#migration", <HardDrive size={16} />, ["migration", "data", "csv", "import", "statement", "export", "backup"]),
       navItem("Settings", "/settings", <Settings size={16} />, ["preferences", "theme", "profile", "users", "access", "icons", "export"]),
       navItem("Credits", "/settings?section=credits", <Folder size={16} />, ["used repos", "open source", "attribution"]),
 
-      // Quick Actions
+      // Global Action Shortcuts
+      {
+        id: "act-new-expense",
+        title: "> New Expense",
+        category: "Quick Actions",
+        icon: <DollarSign size={16} />,
+        shortcut: "E",
+        keywords: ["expense", "transaction", "add", "money", "spending", "receipt"],
+        perform: () => {
+          router.push("/expenses?action=new");
+          window.dispatchEvent(new CustomEvent("expense:new"));
+          setOpen(false);
+        },
+      },
+      {
+        id: "act-new-vault",
+        title: "> Add Password",
+        category: "Quick Actions",
+        icon: <Key size={16} />,
+        shortcut: "P",
+        keywords: ["password", "vault", "credential", "secret", "login"],
+        perform: () => {
+          router.push("/vault?action=new");
+          window.dispatchEvent(new CustomEvent("vault:new"));
+          setOpen(false);
+        },
+      },
+      {
+        id: "act-new-weight",
+        title: "> Log Weigh-in",
+        category: "Quick Actions",
+        icon: <Scale size={16} />,
+        shortcut: "W",
+        keywords: ["weight", "fitness", "weigh-in", "body fat", "scale"],
+        perform: () => {
+          router.push("/fitness?action=weight");
+          window.dispatchEvent(new CustomEvent("fitness:weight"));
+          setOpen(false);
+        },
+      },
+      {
+        id: "act-new-note",
+        title: "> Add Note",
+        category: "Quick Actions",
+        icon: <NotebookPen size={16} />,
+        shortcut: "N",
+        keywords: ["note", "fitness note", "workout", "journal", "memo"],
+        perform: () => {
+          router.push("/fitness?action=note");
+          window.dispatchEvent(new CustomEvent("fitness:note"));
+          setOpen(false);
+        },
+      },
+      {
+        id: "act-new-trip",
+        title: "> Plan Trip",
+        category: "Quick Actions",
+        icon: <Plane size={16} />,
+        shortcut: "R",
+        keywords: ["plan trip", "travel", "vacation", "flight", "destination", "itinerary"],
+        perform: () => {
+          router.push("/trips?action=plan");
+          window.dispatchEvent(new CustomEvent("trip:plan"));
+          setOpen(false);
+        },
+      },
+      {
+        id: "act-cheat-sheet",
+        title: "Keyboard Shortcuts Cheat Sheet",
+        category: "Quick Actions",
+        icon: <Info size={16} />,
+        shortcut: "?",
+        keywords: ["keyboard", "shortcuts", "hotkeys", "cheat sheet", "help"],
+        perform: () => {
+          setShowCheatSheet(true);
+        },
+      },
+
+      // Other Quick Actions
       {
         id: "act-theme",
         title: "Toggle Light / Dark Theme",
@@ -263,54 +355,107 @@ export function CommandPalette() {
 
           {notice && <p role="status" className={`border-b border-white/15 px-4 py-2 text-xs font-medium ${notice.ok ? "text-emerald-700 dark:text-emerald-300" : "text-danger"}`}>{notice.text}</p>}
 
-          {/* Results List */}
-          <div className="max-h-[55vh] overflow-y-auto p-2 scrollbar-thin">
-            {filtered.length === 0 ? (
-              <p className="p-8 text-center text-xs text-gray-400">No results found for &ldquo;{query}&rdquo;</p>
-            ) : (
-              grouped.map((group) => (
-                <div key={group.category} className="mb-2">
-                  <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    {group.category}
-                  </p>
-                  <div className="space-y-0.5">
-                    {group.items.map((item) => {
-                      flatIndex++;
-                      const isCurrent = flatIndex === activeIndex;
-                      const itemIdx = flatIndex;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={item.perform}
-                          onMouseEnter={() => setActiveIndex(itemIdx)}
-                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
-                            isCurrent
-                              ? "bg-accent text-on-accent shadow-sm"
-                              : "text-gray-700 hover:bg-white/15 dark:text-fg"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className={isCurrent ? "text-white" : "text-gray-400"}>{item.icon}</span>
-                            <span className="truncate">{item.title}</span>
-                          </div>
-                          {item.shortcut && (
-                            <kbd
-                              className={`rounded px-1.5 py-0.5 text-[9px] font-mono ${
-                                isCurrent ? "bg-white/20 text-white" : "border border-white/20 bg-white/10 text-gray-400"
-                              }`}
-                            >
-                              {item.shortcut}
-                            </kbd>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+          {/* Results List or Cheat Sheet */}
+          {showCheatSheet ? (
+            <div className="p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-fg">Keyboard Shortcuts & Launcher</h3>
+                  <p className="text-[11px] text-muted">Universal shortcuts accessible anywhere in Sarvam Maya</p>
                 </div>
-              ))
-            )}
-          </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCheatSheet(false)}
+                  className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-muted hover:text-fg hover:bg-white/20 transition-colors"
+                >
+                  Back to search
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">Command Palette</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">⌘K / Ctrl+K</kbd>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">Shortcuts Cheat Sheet</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">?</kbd>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">New Expense</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">E</kbd>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">Add Password</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">P</kbd>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">Log Weigh-in</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">W</kbd>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">Add Fitness Note</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">N</kbd>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">Plan Trip</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">R</kbd>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-muted font-medium">Toggle Theme</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">T</kbd>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="max-h-[55vh] overflow-y-auto p-2 scrollbar-thin">
+              {filtered.length === 0 ? (
+                <p className="p-8 text-center text-xs text-gray-400">No results found for &ldquo;{query}&rdquo;</p>
+              ) : (
+                grouped.map((group) => (
+                  <div key={group.category} className="mb-2">
+                    <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      {group.category}
+                    </p>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => {
+                        flatIndex++;
+                        const isCurrent = flatIndex === activeIndex;
+                        const itemIdx = flatIndex;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={item.perform}
+                            onMouseEnter={() => setActiveIndex(itemIdx)}
+                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
+                              isCurrent
+                                ? "bg-accent text-on-accent shadow-sm"
+                                : "text-gray-700 hover:bg-white/15 dark:text-fg"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className={isCurrent ? "text-white" : "text-gray-400"}>{item.icon}</span>
+                              <span className="truncate">{item.title}</span>
+                            </div>
+                            {item.shortcut && (
+                              <kbd
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-mono ${
+                                  isCurrent ? "bg-white/20 text-white" : "border border-white/20 bg-white/10 text-gray-400"
+                                }`}
+                              >
+                                {item.shortcut}
+                              </kbd>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
 
           {/* Footer hints */}
           <div className="flex items-center justify-between border-t border-white/15 px-4 py-2.5 text-[11px] text-gray-400">
@@ -318,7 +463,14 @@ export function CommandPalette() {
               <span>Use <kbd className="rounded border border-white/20 px-1 font-mono">↑</kbd> <kbd className="rounded border border-white/20 px-1 font-mono">↓</kbd> to navigate</span>
               <span><kbd className="rounded border border-white/20 px-1 font-mono">↵</kbd> to select</span>
             </span>
-            <span className="font-mono text-[10px]">Personal Dashboard OS</span>
+            <button
+              type="button"
+              onClick={() => setShowCheatSheet((s) => !s)}
+              className="hover:text-fg transition-colors flex items-center gap-1 font-mono text-[10px]"
+            >
+              <kbd className="rounded border border-white/20 px-1 font-mono">?</kbd>
+              <span>{showCheatSheet ? "hide cheat sheet" : "cheat sheet"}</span>
+            </button>
           </div>
         </motion.div>
       </div>

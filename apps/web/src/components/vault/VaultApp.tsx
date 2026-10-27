@@ -57,6 +57,16 @@ export function VaultApp() {
     if (saved && ["5", "15", "30"].includes(saved)) {
       setAutoLockMinutes(Number(saved));
     }
+
+    function handleNewVault() {
+      setView({ name: "add" });
+    }
+    window.addEventListener("vault:new", handleNewVault);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("action") === "new") {
+      handleNewVault();
+    }
+    return () => window.removeEventListener("vault:new", handleNewVault);
   }, []);
 
   const handleAutoLockChange = (mins: number) => {

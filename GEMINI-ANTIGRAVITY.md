@@ -81,11 +81,20 @@ Gemini / Antigravity is currently working on:
 - **Documentation Alignment:** Updated `CLAUDE.md`, `README.md`, `GEMINI.md`, `VAULT.md`, `docs/deploy.md`, `docs/data-storage.md`, `docs/free-resources.md`, `docs/ai-reference.md`, `docs/launch-checklist.md`, and `.github/copilot-instructions.md`.
 
 ### L. Fitness Health OS Mockup Alignment
-- **Quick Action Toolbar Harmonization:** Preserved the clean Cashew Material 3 action bar with uniform `bg-container text-on-container` pill buttons (`Log weight`, `Upload DEXA`, `Upload blood report`, `Diet`, `Add note`, and `Files › Records › Fitness`).
+- **Quick Action Toolbar Harmonization:** Preserved the clean Cashew Material 3 action bar with authentic peach `bg-tint-peach text-fg` pill buttons (`Log weight`, `Upload DEXA`, `Upload blood report`, `Diet`, `Add note`, and `Files › Records › Fitness` on the right) matching user screenshots.
 - **Icon Accuracy:** Aligned Diet actions and timeline filter pills to use the authentic fork & knife icon (`Utensils`) matching previous visual mockups and removed legacy OpenGym clutter.
-- **Activity & Records Timeline:** Supported full chronological history with filter pills (`All Activity`, `Weigh-Ins`, `Body Scans`, `Blood Reports`, `Diets`, `Notes`) and direct document opening.
+- **Activity & Records Timeline:** Supported full chronological history with filter pills (`All Activity`, `Weigh-Ins`, `Body Scans`, `Blood Reports`, `Diets`, `Notes`) stacked cleanly below the header, clean timeline spacing without harsh dividers, and direct document opening.
 
-### E. Minimalist Architecture & Skill Tooling
+### M. Centralized In-App Data Migration Hub & Power-User Tools
+- **Data Migration Hub (`DataHub.tsx`):** Complete browser-side statement importer and data portability tool mounted at `/settings?section=data#migration`:
+  - **Bank Statement CSV Importer:** Parses bank/card statements (Chase, Amex, Capital One, Wells Fargo, HDFC, SBI) with column mapping, 5-row live preview, duplicate detection, and batch insertion into `/api/expenses/transactions`.
+  - **Health & Weight CSV Importer:** Parses weigh-ins with auto-detection of lbs vs. kg, body fat %, and atomic commits to `/api/fitness/body`.
+  - **Universal 1-Click Backup Exporter:** Bundles all transactions, accounts, categories, health logs, DEXA scans, fitness notes, and trips into a single unencrypted JSON archive.
+- **Global Command Palette Deep Integration (`CommandPalette.tsx`):** Power-user launcher (`Cmd+K` / `Ctrl+K`) with 1-click action shortcuts (`> New Expense`, `> Add Password`, `> Log Weigh-in`, `> Add Note`, `> Plan Trip`), fuzzy navigation, and `?` cheat sheet toggle.
+- **Smart Merchant Auto-Categorization Engine (`categoryRules.ts`):** Client-evaluated rule engine matching descriptions against regex/substring patterns to auto-assign categories during manual entry, OCR scans, and statement imports. Verified with `npm run check:categoryrules`.
+- **Biomarker Clinical Reference Ranges (`BiomarkerRanges.ts`):** Clinical reference standards for Vitamin D, HbA1c, Fasting Glucose, Lipids, and Testosterone, evaluating readings with Cashew M3 tags (**Optimal**, **Borderline**, **Out of Range**). Verified with `npm run check:biomarkers`.
+
+### N. Minimalist Architecture & Skill Tooling
 - Installation and maintenance of the Ponytail skill suite (`ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-update`) to eliminate code bloat across all pull requests.
 
 ---

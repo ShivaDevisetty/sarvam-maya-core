@@ -39,6 +39,18 @@ export function ExpensesShell() {
   // month end it would render next month and the page would fail to hydrate. "" until then.
   const [month, setMonth] = useState("");
   useEffect(() => setMonth(currentMonth()), []);
+
+  useEffect(() => {
+    function handleNewExpense() {
+      setTab("add");
+    }
+    window.addEventListener("expense:new", handleNewExpense);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("action") === "new") {
+      handleNewExpense();
+    }
+    return () => window.removeEventListener("expense:new", handleNewExpense);
+  }, []);
   // Opens on the primary currency (Settings > Preferences); Spending keeps USD and INR, so any other shows both.
   const [primary] = useState(useDisplay().currency);
   const [currency, setCurrency] = useState<CurrencyFilter>(primary === "USD" || primary === "INR" ? primary : "ALL");

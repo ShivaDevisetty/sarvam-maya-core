@@ -48,6 +48,19 @@ export default function TripsPage() {
   }
   useEffect(() => { load(); }, []);
 
+  useEffect(() => {
+    function handlePlan() {
+      setEditingId(null);
+      setForm(emptyForm);
+    }
+    window.addEventListener("trip:plan", handlePlan);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("action") === "plan") {
+      handlePlan();
+    }
+    return () => window.removeEventListener("trip:plan", handlePlan);
+  }, []);
+
   // Lifetime progress: visited places, countries and world regions.
   const stats = useMemo(() => {
     const visited = trips.filter((t) => t.status === "visited");
