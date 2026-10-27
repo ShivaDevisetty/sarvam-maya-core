@@ -122,6 +122,7 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
   const [toast, setToast] = useState("");
   const [useTableView, setUseTableView] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
+  const [showDemoBanner, setShowDemoBanner] = useState(true);
   const frame = useRef<HTMLIFrameElement>(null);
 
   async function resetAndOpenDemo() {
@@ -304,6 +305,35 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
           </div>
         </div>
       </div>
+
+      {/* Demo Data Notification Banner */}
+      {showDemoBanner && (
+        <div className="flex items-center justify-between gap-3 bg-container/30 border-b border-line px-4 py-2 text-xs sm:px-8">
+          <div className="flex items-center gap-2 text-fg">
+            <Sparkles size={14} className="text-accent shrink-0" />
+            <span>
+              <strong>Budget Demo Data:</strong> Click <strong>Fill Dummy Data</strong> to populate 50+ sample transactions, accounts, and budgets in Cashew!
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModal("demo")}
+              className="rounded-full bg-accent px-3 py-1 text-[11px] font-bold text-on-accent hover:opacity-90 transition-opacity"
+            >
+              Populate Now
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDemoBanner(false)}
+              className="hit p-1 text-muted hover:text-fg"
+              aria-label="Dismiss banner"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main View Area */}
       <div className={useTableView ? "hidden" : "block min-h-0 w-full flex-1"}>

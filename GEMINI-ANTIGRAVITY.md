@@ -25,10 +25,17 @@ Gemini / Antigravity is currently working on:
 - **1-Click Budget Demo Reset & Sample CSV Importer:** Instant sample dataset download (`sample_budget_data.csv`) and one-click database reset for testing Budget flows.
 
 ### C. Fitness (OpenGym) & Design System Unification
-- Complete redesign of the Fitness / OpenGym module using Cashew's Material 3 card and token patterns.
-- Interactive category charts, workout logs, nutrition breakdowns, and downloadable training protocols.
+- Complete implementation of the Fitness / OpenGym module using Cashew's Material 3 card and token patterns.
+- Interactive segmented navigation (`Overview & Health`, `Workouts`, `Routines`, `Exercises & 1RM`).
+- Active workout logger modal (`WorkoutLoggerModal.tsx`) with set tables (warmup, normal, drop, failure), live volume metrics, Epley 1RM estimation, and floating countdown rest timer (30s, 60s, 90s, 120s).
+- 100+ standard exercise database and routine splits (Push, Pull, Legs, Upper Power, Full Body) launching straight into the logger.
+- Workout history cards displaying all 22 production workout sessions with volume, duration, and exercise breakdown.
 
-### D. Performance Optimization & Fast Module Navigation
+### D. 1-Click Demo Access & Budget Demo Guidance
+- Added 1-Click Demo Sign In on `/login` preloaded with `admin@dashboard.local` / `changeme-admin`, redirecting straight to `/fitness`.
+- Added prominent dismissible Budget Demo Data banner on `/budget` guiding visitors to populate Cashew WASM sample data or toggle native database tables.
+
+### E. Performance Optimization & Fast Module Navigation
 - **Root Cause Resolution for Slow Dev Server Module Loading:**
   - Diagnosed 45–75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
   - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.
@@ -71,7 +78,19 @@ Gemini / Antigravity is currently working on:
   - Zero-telemetry offline storage design.
   - Geocache proxy and client-side JSON data portability.
 
-### 4. UI/UX Charts & Redesign
+### 4. OpenGym Workout Tracking & Fitness Module
+- **OpenGym Exercise Catalog & Splits:** Created [`apps/web/src/components/fitness/openGymData.ts`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/openGymData.ts) containing 100+ standard gym exercises across 6 muscle groups and 5 equipment types, plus routine templates (Push, Pull, Legs, Upper Body, Full Body 5x5).
+- **Active Workout Logger Modal:** Created [`apps/web/src/components/fitness/WorkoutLoggerModal.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/WorkoutLoggerModal.tsx) with set-by-set logging, set types (Normal, Warmup, Drop, Failure), live total volume counter, 1RM estimate, and floating countdown rest timer (30s, 60s, 90s, 120s) with audio chimes.
+- **Segmented M3 Fitness Navigation:** Added Cashew segmented pill tabs to [`apps/web/src/app/(dashboard)/fitness/page.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/(dashboard)/fitness/page.tsx) (`Overview & Health`, `Workouts (22)`, `Routines`, `Exercises & 1RM`).
+- **Workout History & Deletion:** Built [`apps/web/src/components/fitness/WorkoutsHistoryTab.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/WorkoutsHistoryTab.tsx) displaying 22 workout sessions with volume, duration, and exercise chips.
+- **Routines Tab:** Built [`apps/web/src/components/fitness/RoutinesTab.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/RoutinesTab.tsx) with "Start Routine" 1-click logger launch.
+- **Exercises & 1RM Calculator Tab:** Built [`apps/web/src/components/fitness/ExercisesTab.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/ExercisesTab.tsx) featuring a real-time Epley formula 1RM calculator widget.
+
+### 5. 1-Click Demo Login & Budget Guidance
+- **1-Click Demo Sign-In:** Overhauled [`apps/web/src/app/login/page.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/login/page.tsx) with pre-filled inputs and a prominent "1-Click Demo Sign In" button that signs in as `admin@dashboard.local` / `changeme-admin` and redirects straight to `/fitness`.
+- **Cashew Budget Demo Banner:** Added a dismissible banner in [`apps/web/src/app/(dashboard)/budget/CashewFrame.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/(dashboard)/budget/CashewFrame.tsx) guiding visitors to click "Fill Dummy Data" to populate Cashew's client-side IndexedDB or switch to native database tables.
+
+### 6. UI/UX Charts & Redesign
 - Standardized [`apps/web/src/components/ui/charts/CategoryPieChart.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/ui/charts/CategoryPieChart.tsx) and Cashew chart wrappers.
 - Redesigned [`apps/web/src/app/(dashboard)/fitness/page.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/(dashboard)/fitness/page.tsx) with native Material 3 theme harmony.
 - Validated all color tokens against WCAG AA requirements (`npm run check:colors`, `npm run check:palettes`).
