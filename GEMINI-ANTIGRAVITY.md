@@ -47,7 +47,15 @@ Gemini / Antigravity is currently working on:
 - **Full Expense Pipeline Integration:** Replaced legacy uninstalled imports in `imageProcessing.ts` and `uploadReceipt.ts`, accelerated browser OCR in `ocr.ts`, and integrated direct receipt photo capture/scanning into `CashewQuickAdd.tsx`.
 - **Unit Assertion Suite:** Created `apps/web/src/lib/imageOptimizer.check.ts` verifying API structure and SSR/Node fallback stability.
 
-### G. Performance Optimization & Fast Module Navigation
+### G. Native Prisma Vault Store (`vaultActions.ts`)
+- **Lightweight Schema Model:** Added native `VaultItem` model in `prisma/schema.prisma` with `id`, `userId`, `title`, `username`, `ciphertext`, `iv`, `authTag`, `category`, `favorite`, `createdAt`, `updatedAt`.
+- **Neon Database Migration:** Added `20261027000000_vault_native_store/migration.sql` to cleanly create/alter columns on production PostgreSQL.
+- **Server Actions Suite (`vaultActions.ts`):** Implemented `"use server"` actions for `listVaultItems()`, `createVaultItem()`, `updateVaultItem()`, `deleteVaultItem()`, `getVaultItem()`, and `toggleVaultFavorite()`.
+- **AES-256-GCM Encryption:** Encrypts sensitive secrets (passwords, notes, URIs, card details) using WebCrypto & Node `fieldCrypto` before persisting to Prisma.
+- **UI & API Integration:** Updated `/api/vault/accounts`, `/api/vault/accounts/[id]`, and `components/vault/api.ts` to read and write directly through `vaultActions`, keeping all Material 3 styling and tokens intact.
+- **Unit Assertion Suite:** Created `apps/web/src/lib/vaultActions.check.ts` testing AES-256-GCM encryption/decryption cycles.
+
+### H. Performance Optimization & Fast Module Navigation
 - **Root Cause Resolution for Slow Dev Server Module Loading:**
   - Diagnosed 45–75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
   - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.

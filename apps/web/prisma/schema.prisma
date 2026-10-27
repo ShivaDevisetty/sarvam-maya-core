@@ -1026,19 +1026,20 @@ model FxRate {
 // Password Vault (Native Zero-Knowledge in Postgres)
 // =========================================================
 
-// Native Zero-Knowledge Vault Items: server only stores ciphertext blobs & IVs
+// Native Zero-Knowledge Vault Items: AES-256-GCM encrypted payload
 model VaultItem {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation("UserVaultItems", fields: [userId], references: [id], onDelete: Cascade)
-  titleEnc    String   // Encrypted title / service name
-  titleIv     String   // IV for title
-  secretEnc   String   // AES-256-GCM ciphertext payload
-  secretIv    String   // IV for secret payload
-  category    String   @default("Other") // e.g. Mail, Bank, Social, Dev, Shopping, Work, Other
-  collection  String?  // Personal, Finance, Brand, Dev, Home
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation("UserVaultItems", fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  username   String?
+  ciphertext String   // AES-256-GCM encrypted payload of password/notes/fields
+  iv         String
+  authTag    String
+  category   String   @default("Logins")
+  favorite   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([userId])
   @@map("vault_items")

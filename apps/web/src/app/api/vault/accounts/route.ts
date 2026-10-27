@@ -1,71 +1,63 @@
-import { prisma } from "@/lib/prisma";
-import { json, logVault, vaultUser } from "@/lib/vault/guard";
+import { json, vaultUser } from "@/lib/vault/guard";
 import { DEFAULT_COLLECTIONS } from "@/lib/vault/model";
+import { listVaultItems, createVaultItem } from "@/lib/vaultActions";
 
-// GET /api/vault/accounts -> returns all encrypted vault items and collections.
+// GET /api/vault/accounts -> returns all vault items and collections.
 export async function GET(request: Request) {
   const auth = await vaultUser();
   if (auth.error) return auth.error;
 
   const url = new URL(request.url);
-  const collection = url.searchParams.get("collection");
+  const categoryParam = url.searchParams.get("category") || url.searchParams.get("collection") || undefined;
 
-  const where: { userId: string; collection?: string } = { userId: auth.ownerId };
-  if (collection) where.collection = collection;
+  const result = await listVaultItems(categoryParam);
+  if (!result.success) {
+    return json({ error: result.error }, 500);
+  }
 
-  const items = await prisma.vaultItem.findMany({
-    where,
-    orderBy: { updatedAt: "desc" },
-  });
+  const items = result.items || [];
 
   return json({
     items: items.map((i) => ({
       id: i.id,
+      title: i.title,
+      username: i.username,
       category: i.category,
-      collection: i.collection,
-      titleEnc: i.titleEnc,
-      titleIv: i.titleIv,
-      secretEnc: i.secretEnc,
-      secretIv: i.secretIv,
-      createdAt: i.createdAt.toISOString(),
-      updatedAt: i.updatedAt.toISOString(),
+      collection: i.category,
+      favorite: i.favorite,
+      password: i.password,
+      notes: i.notes,
+      uri: i.uri,
+      createdAt: i.createdAt,
+      updatedAt: i.updatedAt,
     })),
     collections: DEFAULT_COLLECTIONS,
     total: items.length,
   });
 }
 
-// POST /api/vault/accounts -> creates a new encrypted vault item.
+// POST /api/vault/accounts -> creates a new encrypted vault item via vaultActions.
 export async function POST(request: Request) {
   const auth = await vaultUser();
   if (auth.error) return auth.error;
 
   const body = await request.json().catch(() => ({}));
-  const { titleEnc, titleIv, secretEnc, secretIv, category, collection } = body;
+  const title = String(body.title || body.name || "Account");
+  const category = String(body.category || body.type || "Logins");
 
-  if (!secretEnc || !secretIv) {
-    return json({ error: "Missing encrypted payload" }, 400);
+  const result = await createVaultItem({
+    title,
+    username: body.username ? String(body.username) : null,
+    password: body.password ? String(body.password) : undefined,
+    notes: body.notes ? String(body.notes) : undefined,
+    uri: body.uri ? String(body.uri) : undefined,
+    category,
+    favorite: !!body.favorite,
+  });
+
+  if (!result.success || !result.item) {
+    return json({ error: result.error || "Failed to create vault item" }, 400);
   }
 
-  const item = await prisma.vaultItem.create({
-    data: {
-      userId: auth.ownerId,
-      titleEnc: String(titleEnc || ""),
-      titleIv: String(titleIv || ""),
-      secretEnc: String(secretEnc),
-      secretIv: String(secretIv),
-      category: String(category || "Other"),
-      collection: collection ? String(collection) : null,
-    },
-  });
-
-  const now = new Date();
-  await prisma.vaultMeta.upsert({
-    where: { itemId: item.id },
-    create: { itemId: item.id, lastChangedBy: auth.userId, lastChangedAt: now },
-    update: { lastChangedBy: auth.userId, lastChangedAt: now },
-  });
-
-  await logVault(auth.userId, item.id, "create");
-  return json({ id: item.id }, 201);
+  return json({ id: result.item.id }, 201);
 }

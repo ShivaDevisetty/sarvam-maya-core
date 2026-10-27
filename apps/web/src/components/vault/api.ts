@@ -2,7 +2,6 @@ import {
   clearMasterKey,
   decryptData,
   deriveMasterKey,
-  encryptData,
   getMasterKey,
   setMasterKey,
 } from "@/lib/vault/crypto";
@@ -51,38 +50,56 @@ function computeRowRisk(sec: DecryptedSecret, updatedAtIso: string) {
 type RawVaultItem = {
   id: string;
   category: string;
-  collection: string | null;
-  titleEnc: string;
-  titleIv: string;
-  secretEnc: string;
-  secretIv: string;
+  collection?: string | null;
+  title?: string;
+  username?: string | null;
+  password?: string;
+  notes?: string | null;
+  uri?: string | null;
+  favorite?: boolean;
+  titleEnc?: string;
+  titleIv?: string;
+  secretEnc?: string;
+  secretIv?: string;
   createdAt: string;
   updatedAt: string;
 };
 
-async function parseDecryptedRow(key: CryptoKey, item: RawVaultItem): Promise<Row> {
+async function parseDecryptedRow(key: CryptoKey | null, item: RawVaultItem): Promise<Row> {
   let sec: DecryptedSecret = {};
-  let name = "";
-  try {
-    sec = await decryptData<DecryptedSecret>(key, item.secretEnc, item.secretIv);
-    if (item.titleEnc && item.titleIv) {
-      name = await decryptData<string>(key, item.titleEnc, item.titleIv);
+  let name = item.title || "";
+
+  if (item.title !== undefined) {
+    name = item.title;
+    sec = {
+      username: item.username || "",
+      password: item.password || "",
+      notes: item.notes || null,
+      uri: item.uri || null,
+    };
+  } else if (key && item.secretEnc && item.secretIv) {
+    try {
+      sec = await decryptData<DecryptedSecret>(key, item.secretEnc, item.secretIv);
+      if (item.titleEnc && item.titleIv) {
+        name = await decryptData<string>(key, item.titleEnc, item.titleIv);
+      }
+    } catch {
+      sec = {};
     }
-  } catch {
-    sec = {};
   }
+
   const accName = name || sec.username || item.category || "Account";
   const uri = sec.uri || null;
   return {
     id: item.id,
     name: accName,
-    username: sec.username || "",
+    username: sec.username || item.username || "",
     uri,
     host: hostOf(uri),
-    notes: sec.notes || null,
+    notes: sec.notes || item.notes || null,
     type: item.category || "Other",
     collectionId: item.collection || null,
-    collection: item.collection ? item.collection.charAt(0).toUpperCase() + item.collection.slice(1) : null,
+    collection: item.collection ? item.collection.charAt(0).toUpperCase() + item.collection.slice(1) : (item.category || "Logins"),
     twofaEnabled: !!sec.twofaEnabled,
     twofaTypes: sec.twofaTypes || [],
     policy: sec.policy || "never",
@@ -149,11 +166,8 @@ export async function vaultApi<T = Record<string, unknown>>(
     } as unknown as T;
   }
 
-  // Intercept /accounts (POST) to encrypt payload with WebCrypto before sending
+  // Intercept /accounts (POST) to save via native Prisma Vault store
   if (path === "/accounts" && method === "POST") {
-    const key = getMasterKey();
-    if (!key) throw new Locked("Vault is locked");
-
     let payload: Record<string, unknown> = {};
     if (init.body instanceof FormData) {
       const fd = init.body;
@@ -167,17 +181,14 @@ export async function vaultApi<T = Record<string, unknown>>(
       payload = init.body as Record<string, unknown>;
     }
 
-    const name = String(payload.name || "Account");
-    const secretEncResult = await encryptData(key, payload);
-    const titleEncResult = await encryptData(key, name);
-
     const wireBody = {
-      titleEnc: titleEncResult.ciphertext,
-      titleIv: titleEncResult.iv,
-      secretEnc: secretEncResult.ciphertext,
-      secretIv: secretEncResult.iv,
-      category: payload.type || "Other",
-      collection: payload.collectionId || null,
+      title: String(payload.name || payload.title || "Account"),
+      username: payload.username ? String(payload.username) : null,
+      password: payload.password ? String(payload.password) : "",
+      notes: payload.notes ? String(payload.notes) : "",
+      uri: payload.uri ? String(payload.uri) : "",
+      category: String(payload.type || payload.category || "Logins"),
+      favorite: !!payload.favorite,
     };
 
     const res = await fetch("/api/vault/accounts", {
@@ -192,7 +203,7 @@ export async function vaultApi<T = Record<string, unknown>>(
     return data as T;
   }
 
-  // Intercept /accounts/:id (GET) to decrypt details
+  // Intercept /accounts/:id (GET) to retrieve details
   const matchDetails = /^\/accounts\/([^/?]+)$/.exec(path);
   if (matchDetails && method === "GET") {
     const id = decodeURIComponent(matchDetails[1]);
@@ -202,8 +213,6 @@ export async function vaultApi<T = Record<string, unknown>>(
     if (!res.ok) throw new Error(data.error || "Account not found");
 
     const key = getMasterKey();
-    if (!key) throw new Locked("Vault key not found");
-
     const row = await parseDecryptedRow(key, data.item);
     return {
       account: row,
@@ -214,22 +223,17 @@ export async function vaultApi<T = Record<string, unknown>>(
     } as unknown as T;
   }
 
-  // Intercept /accounts/:id (PUT) to encrypt updated payload
+  // Intercept /accounts/:id (PUT) to update via native store
   if (matchDetails && method === "PUT") {
-    const key = getMasterKey();
-    if (!key) throw new Locked("Vault is locked");
     const payload = (init.body || {}) as Record<string, unknown>;
-    const name = String(payload.name || "Account");
-    const secretEncResult = await encryptData(key, payload);
-    const titleEncResult = await encryptData(key, name);
-
     const wireBody = {
-      titleEnc: titleEncResult.ciphertext,
-      titleIv: titleEncResult.iv,
-      secretEnc: secretEncResult.ciphertext,
-      secretIv: secretEncResult.iv,
-      category: payload.type || "Other",
-      collection: payload.collectionId || null,
+      title: payload.name || payload.title,
+      username: payload.username !== undefined ? payload.username : undefined,
+      password: payload.password !== undefined ? payload.password : undefined,
+      notes: payload.notes !== undefined ? payload.notes : undefined,
+      uri: payload.uri !== undefined ? payload.uri : undefined,
+      category: payload.type || payload.category,
+      favorite: payload.favorite,
     };
 
     const res = await fetch(`/api/vault${path}`, {
@@ -257,6 +261,10 @@ export async function vaultApi<T = Record<string, unknown>>(
     if (res.status === 423) throw new Locked(data.error || "Vault is locked");
     if (!res.ok) throw new Error(data.error || "Failed to reveal secret");
 
+    if (data.password !== undefined) {
+      return { password: data.password || "" } as unknown as T;
+    }
+
     const key = getMasterKey();
     if (!key) throw new Locked("Vault is locked");
 
@@ -269,44 +277,11 @@ export async function vaultApi<T = Record<string, unknown>>(
   // Intercept /accounts/:id/change (POST)
   const matchChange = /^\/accounts\/([^/?]+)\/change$/.exec(path);
   if (matchChange && method === "POST") {
-    const key = getMasterKey();
-    if (!key) throw new Locked("Vault is locked");
-
-    const id = decodeURIComponent(matchChange[1]);
-    // Fetch current item to update password history
-    const detailRes = await fetch(`/api/vault/accounts/${encodeURIComponent(id)}`, { method: "GET", cache: "no-store" });
-    const detailData = await detailRes.json().catch(() => ({}));
-    if (!detailRes.ok) throw new Error(detailData.error || "Account not found");
-
-    const sec = await decryptData<DecryptedSecret>(key, detailData.item.secretEnc, detailData.item.secretIv);
     const reqBody = (init.body || {}) as { password?: string; reason?: string; note?: string; viewPassword?: string };
-
-    const oldPw = sec.password || "";
-    const history = sec.passwordHistory ? [...sec.passwordHistory] : [];
-    if (oldPw) {
-      history.unshift({ password: oldPw, lastUsedDate: new Date().toISOString() });
-      if (history.length > 5) history.pop();
-    }
-
-    const updatedSec: DecryptedSecret = {
-      ...sec,
-      password: reqBody.password || "",
-      passwordHistory: history,
-    };
-
-    const encResult = await encryptData(key, updatedSec);
-    const wireBody = {
-      reason: reqBody.reason,
-      note: reqBody.note,
-      viewPassword: reqBody.viewPassword,
-      secretEnc: encResult.ciphertext,
-      secretIv: encResult.iv,
-    };
-
     const res = await fetch(`/api/vault${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(wireBody),
+      body: JSON.stringify(reqBody),
       cache: "no-store",
     });
     const data = await res.json().catch(() => ({}));

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { json, logVault, secretGate, vaultUser } from "@/lib/vault/guard";
+import { getVaultItem } from "@/lib/vaultActions";
 
 // POST /api/vault/accounts/:id/reveal { reason, note?, viewPassword, mode: "show"|"copy", version?: string }
-// -> validates reason and viewPassword, logs activity, returns encrypted payload for client-side WebCrypto decryption.
+// -> validates reason and viewPassword, logs activity, returns secret for the requested account.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await vaultUser();
   if (auth.error) return auth.error;
@@ -15,17 +15,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const gate = await secretGate(auth.userId, id, body);
   if (gate instanceof NextResponse) return gate;
 
-  const item = await prisma.vaultItem.findFirst({
-    where: { id, userId: auth.ownerId },
-  });
-  if (!item) return json({ error: "Account not found" }, 404);
+  const result = await getVaultItem(id);
+  if (!result.success || !result.item) return json({ error: "Account not found" }, 404);
 
   await logVault(auth.userId, id, version === "current" ? mode : `${mode}-version`, gate.reason, gate.note);
 
   return json({
     ok: true,
-    secretEnc: item.secretEnc,
-    secretIv: item.secretIv,
+    password: result.item.password,
+    notes: result.item.notes,
+    uri: result.item.uri,
+    secretEnc: result.item.password,
     version,
   });
 }

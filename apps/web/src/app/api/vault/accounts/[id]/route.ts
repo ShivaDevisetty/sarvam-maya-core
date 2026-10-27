@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { json, logVault, vaultUser } from "@/lib/vault/guard";
+import { json, vaultUser } from "@/lib/vault/guard";
 import { versions } from "@/lib/vault/data";
+import { getVaultItem, updateVaultItem, deleteVaultItem } from "@/lib/vaultActions";
 
 type Params = { params: Promise<{ id: string }> };
 const ACCESS = ["show", "copy", "open-file", "show-version", "copy-version"];
@@ -11,10 +12,11 @@ export async function GET(_request: Request, { params }: Params) {
   if (auth.error) return auth.error;
   const { id } = await params;
 
-  const item = await prisma.vaultItem.findFirst({
-    where: { id, userId: auth.ownerId },
-  });
-  if (!item) return json({ error: "Account not found" }, 404);
+  const result = await getVaultItem(id);
+  if (!result.success || !result.item) {
+    return json({ error: "Account not found" }, 404);
+  }
+  const item = result.item;
 
   const [meta, activities, vers, users] = await Promise.all([
     prisma.vaultMeta.findUnique({ where: { itemId: id } }),
@@ -24,7 +26,7 @@ export async function GET(_request: Request, { params }: Params) {
       orderBy: { createdAt: "desc" },
       take: 200,
     }),
-    versions(id, item.createdAt),
+    versions(id, new Date(item.createdAt)),
     prisma.user.findMany({ select: { id: true, name: true } }),
   ]);
 
@@ -34,14 +36,16 @@ export async function GET(_request: Request, { params }: Params) {
   return json({
     item: {
       id: item.id,
+      title: item.title,
+      username: item.username,
       category: item.category,
-      collection: item.collection,
-      titleEnc: item.titleEnc,
-      titleIv: item.titleIv,
-      secretEnc: item.secretEnc,
-      secretIv: item.secretIv,
-      createdAt: item.createdAt.toISOString(),
-      updatedAt: item.updatedAt.toISOString(),
+      collection: item.category,
+      favorite: item.favorite,
+      password: item.password,
+      notes: item.notes,
+      uri: item.uri,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
     },
     changedBy: meta?.lastChangedBy ? names.get(meta.lastChangedBy) ?? null : null,
     lastAccess: access
@@ -66,26 +70,17 @@ export async function PUT(request: Request, { params }: Params) {
   const { id } = await params;
 
   const body = await request.json().catch(() => ({}));
-  const { titleEnc, titleIv, secretEnc, secretIv, category, collection } = body;
-
-  const existing = await prisma.vaultItem.findFirst({
-    where: { id, userId: auth.ownerId },
-  });
-  if (!existing) return json({ error: "Account not found" }, 404);
-
-  await prisma.vaultItem.update({
-    where: { id },
-    data: {
-      ...(titleEnc ? { titleEnc: String(titleEnc) } : {}),
-      ...(titleIv ? { titleIv: String(titleIv) } : {}),
-      ...(secretEnc ? { secretEnc: String(secretEnc) } : {}),
-      ...(secretIv ? { secretIv: String(secretIv) } : {}),
-      ...(category ? { category: String(category) } : {}),
-      ...(collection !== undefined ? { collection: collection ? String(collection) : null } : {}),
-    },
+  const result = await updateVaultItem(id, {
+    title: body.title || body.name,
+    username: body.username,
+    category: body.category || body.type,
+    favorite: body.favorite,
+    password: body.password,
+    notes: body.notes,
+    uri: body.uri,
   });
 
-  await logVault(auth.userId, id, "edit");
+  if (!result.success) return json({ error: result.error }, 400);
   return json({ ok: true });
 }
 
@@ -95,13 +90,8 @@ export async function DELETE(_request: Request, { params }: Params) {
   if (auth.error) return auth.error;
   const { id } = await params;
 
-  const existing = await prisma.vaultItem.findFirst({
-    where: { id, userId: auth.ownerId },
-  });
-  if (!existing) return json({ error: "Account not found" }, 404);
-
-  await prisma.vaultItem.delete({ where: { id } });
-  await logVault(auth.userId, id, "delete");
+  const result = await deleteVaultItem(id);
+  if (!result.success) return json({ error: result.error }, 400);
   return json({ ok: true });
 }
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { json, logVault, secretGate, vaultUser } from "@/lib/vault/guard";
+import { getVaultItem } from "@/lib/vaultActions";
 
 // POST /api/vault/accounts/:id/attachment/open { attachmentId, reason, note?, viewPassword }
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -12,16 +12,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const gate = await secretGate(auth.userId, id, body);
   if (gate instanceof NextResponse) return gate;
 
-  const item = await prisma.vaultItem.findFirst({
-    where: { id, userId: auth.ownerId },
-  });
-  if (!item) return json({ error: "File not found" }, 404);
+  const result = await getVaultItem(id);
+  if (!result.success || !result.item) return json({ error: "File not found" }, 404);
 
   await logVault(auth.userId, id, "open-file", gate.reason, gate.note);
   return json({
     ok: true,
-    secretEnc: item.secretEnc,
-    secretIv: item.secretIv,
+    password: result.item.password,
+    notes: result.item.notes,
   });
 }
 
