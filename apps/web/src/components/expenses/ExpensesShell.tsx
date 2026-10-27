@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, ShoppingBag, TrendingUp, Wallet } from "@/components/icons/lucide";
+import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, ShoppingBag, Sparkles, TrendingUp, Wallet } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
@@ -17,7 +17,7 @@ import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Segmented } from "@/components/ui/Segmented";
-import { Fab } from "@/components/ui/Fab";
+import { CashewQuickAdd } from "@/components/CashewQuickAdd";
 import { useDisplay } from "@/components/DisplayProvider";
 
 type Tab = "overview" | "transactions" | "budget" | "reports" | "accounts" | "categories" | "export" | "add";
@@ -39,8 +39,9 @@ export function ExpensesShell() {
   const [month, setMonth] = useState("");
   useEffect(() => setMonth(currentMonth()), []);
   // Opens on the primary currency (Settings > Preferences); Spending keeps USD and INR, so any other shows both.
-  const primary = useDisplay().currency;
+  const [primary] = useState(useDisplay().currency);
   const [currency, setCurrency] = useState<CurrencyFilter>(primary === "USD" || primary === "INR" ? primary : "ALL");
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [summaries, setSummaries] = useState<Record<string, CurrencySummary>>({});
@@ -92,6 +93,17 @@ export function ExpensesShell() {
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
             <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronRight size={16} /></button>
           </div>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => setQuickAddOpen(true)}
+              className="hit inline-flex items-center gap-1.5 rounded-[15px] bg-accent px-3 py-2 text-xs font-bold text-on-accent hover:opacity-90 transition-opacity shadow-sm"
+              title="Natural language quick expense entry"
+            >
+              <Sparkles size={14} />
+              <span>Quick Add</span>
+            </button>
+          )}
         </div>
         }
       />
@@ -137,7 +149,13 @@ export function ExpensesShell() {
       )}
       {readOnly && tab === "add" && <p className="rounded-card border border-surface-muted bg-surface p-6 text-sm text-gray-500">You have read-only access to Spending.</p>}
       </div>
-      {!readOnly && tab !== "add" && <Fab label="Add expense" onClick={() => setTab("add")} />}
+      {!readOnly && (
+        <CashewQuickAdd
+          isOpenExternal={quickAddOpen}
+          onCloseExternal={() => setQuickAddOpen(false)}
+          onSaved={refreshAll}
+        />
+      )}
     </motion.div>
   );
 }

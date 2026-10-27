@@ -35,7 +35,12 @@ Gemini / Antigravity is currently working on:
 - Added 1-Click Demo Sign In on `/login` preloaded with `admin@dashboard.local` / `changeme-admin`, redirecting straight to `/fitness`.
 - Added prominent dismissible Budget Demo Data banner on `/budget` guiding visitors to populate Cashew WASM sample data or toggle native database tables.
 
-### E. Performance Optimization & Fast Module Navigation
+### E. Zero-API Natural Language Expense Parser & Cashew Quick-Entry
+- **Self-Contained Parser Engine (`inAppParser.ts`):** 100% offline TypeScript extraction of amount, date (relative/explicit), category (matching Cashew's default categories), and clean merchant titles. Also detects and parses currency conversion intent (`convert 100 EUR to USD`).
+- **Authentic Cashew Material 3 Quick-Entry (`CashewQuickAdd.tsx`):** Material 3 bottom sheet on mobile (`rounded-t-3xl`) and dialog on desktop (`rounded-3xl`), triggered via Cashew's iconic FAB or header button, featuring real-time preview chips (Category, Amount, Date, Merchant) and live Frankfurter FX conversion calculation.
+- **Direct Prisma Server Action (`expenseActions.ts`):** `"use server"` action persisting parsed expenses directly to Prisma with session and ownership validation.
+
+### F. Performance Optimization & Fast Module Navigation
 - **Root Cause Resolution for Slow Dev Server Module Loading:**
   - Diagnosed 45–75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
   - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.
