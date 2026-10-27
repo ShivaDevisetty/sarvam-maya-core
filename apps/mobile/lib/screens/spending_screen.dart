@@ -176,7 +176,7 @@ class _SpendingScreenState extends State<SpendingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle('Income vs spending', trailing: 'last 6 months'),
+          const _CardTitle('Income vs spending', trailing: 'last 6 months'),
           const SizedBox(height: 16),
           SizedBox(
             height: 220,
@@ -329,7 +329,7 @@ class _SpendingScreenState extends State<SpendingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle('Budgets', trailing: '0 over'),
+          const _CardTitle('Budgets', trailing: '0 over'),
           const SizedBox(height: 12),
           for (final (name, used) in budgets)
             Padding(
@@ -429,7 +429,7 @@ class _SpendingScreenState extends State<SpendingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _CardTitle('Categories', trailing: 'tap one to edit'),
+            const _CardTitle('Categories', trailing: 'tap one to edit'),
             const SizedBox(height: 8),
             for (final cat in _categories)
               ListTile(
