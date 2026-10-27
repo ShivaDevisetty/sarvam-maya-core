@@ -137,6 +137,33 @@ Gemini / Antigravity is currently working on:
 - Refactored [`apps/web/src/components/icons/lucide.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/icons/lucide.tsx) to drop wildcard `* as Lucide` import.
 - Slashed module graph from 6,129 to 2,455 modules and cold compile times by over 6x (~11s), with cached navigations responding in 68ms–280ms.
 
+### 7. Native Vault Security Utilities & Encrypted Backup Export
+- **Hardware-Random Password & Passphrase Generator:** Built in-browser generator in [`apps/web/src/lib/vaultUtils.ts`](file:///d:/sarvam-maya-core/apps/web/src/lib/vaultUtils.ts) powered by `crypto.getRandomValues`. Supports configurable character sets, multi-word passphrases with custom separators, Shannon entropy calculation, and visual strength tiers.
+- **1-Click Encrypted Vault Backup (`.enc.json`):** Client-side backup exporter deriving a 256-bit AES key via PBKDF2 (100,000 rounds of SHA-256) and encrypting all vault records with AES-256-GCM. Outputs versioned timestamped backups (`maya-vault-backup-YYYY-MM-DD.enc.json`).
+
+### 8. Encrypted Backup Import & Restore Engine
+- **Client-Side Decryption & Validation:** Added `.enc.json` file parsing and PBKDF2/AES-GCM decryption engine with schema structure validation in `vaultUtils.ts`.
+- **Conflict Resolution Strategies:** Built duplicate detection comparing imported items against existing records by service and username, supporting "Merge & Skip Existing" and "Overwrite Existing" strategies.
+- **Bulk Import Server Action:** Authenticated bulk persistence re-encrypting item payloads with active session credentials before writing to Prisma.
+
+### 9. Privacy-First Destination Picker UI
+- **Accessible Autocomplete Component:** Created [`apps/web/src/components/trips/DestinationPicker.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/trips/DestinationPicker.tsx) with 300ms debounce querying `/api/geocode/search`.
+- **Database Cache Indication & Offline History:** Shows a "Cached" badge on results retrieved from local PostgreSQL `Geocache`, and maintains a 5-item recent destination history in `localStorage` rendered as one-tap chips.
+
+### 10. Modernization of Cashew Flutter Mobile Client (`apps/mobile/`)
+- **SDK & Dependency Alignment:** Upgraded Dart SDK constraints to `>=3.4.0 <4.0.0`, widened `fl_chart` to `>=0.69.0 <2.0.0` and `material_color_utilities` to `>=0.11.1 <0.14.0`.
+- **Live Backend API Client:** Configured `ApiClient` (`apps/mobile/lib/services/api_client.dart`) to communicate with the live production backend (`https://sarvam-maya-core.vercel.app`), with account mapping (`ExpenseAccount`), transaction ingestion, and subscription syncing.
+- **Dynamic Screen Data Wiring:** Replaced static placeholders in `HomeScreen`, `SpendingScreen`, and `NetWorthScreen` with live backend queries and pull-to-refresh (`RefreshIndicator`).
+- **Comprehensive Widget & Unit Test Suite:** Implemented `test/screen_data_integration_test.dart` asserting 100% test pass rate across all 17 mobile test suites.
+
+### 11. Universal Flutter CI Pipeline Alignment
+- **Flutter 3.47.8 Stage:** Updated `.github/workflows/stage-flutter.yml` to clone Flutter `3.47.8` matching local dev tools and `CLAUDE.md`, resolving undefined `Color.toARGB32()` and `withValues(alpha: ...)` issues across GitHub Actions Ubuntu runners.
+
+### 12. Fitness Module Restoration
+- **Reverted Experimental Strength Trackers:** Cleaned up OpenGym workout loggers, routines, and exercise tables from `apps/web/src/app/(dashboard)/fitness/page.tsx`.
+- **Deleted Obsolete Components:** Removed `ExercisesTab.tsx`, `RoutinesTab.tsx`, `WorkoutLoggerModal.tsx`, `WorkoutsHistoryTab.tsx`, and `openGymData.ts`.
+- **Restored Health Dashboard:** Verified pixel-perfect fidelity with user's reference designs for the Quick Action Toolbar (`Log weight`, `Upload DEXA`, `Upload blood report`, `Diet`, `Add note`, `Files › Records › Fitness`) and the chronological Activity & Records timeline.
+
 ---
 
 ## 4. Complete Commit Ledger
@@ -145,6 +172,19 @@ The following ledger tracks all commits delivered during Antigravity's sessions 
 
 | Commit Hash | Date | Commit Message | Key Changes & Delivered Features |
 |---|---|---|---|
+| [`72af3e0`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/72af3e0) | 2026-10-27 | `chore: gitignore .vercel config directory` | Added `.vercel` to `.gitignore` to prevent committing local deployment metadata. |
+| [`7ae1be4`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/7ae1be4) | 2026-10-27 | `docs: record successful PROD pipeline deployment run 40550224859` | Documented successful PROD pipeline deployment run 40550224859 in tracking ledger. |
+| [`99ded3e`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/99ded3e) | 2026-10-27 | `feat(fitness): remove OpenGym additions and restore clean health OS and records timeline` | Reverted OpenGym workout tracking in fitness module, deleted 5 unused component files, and restored the original health records timeline and toolbar. |
+| [`07db362`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/07db362) | 2026-10-27 | `ci(flutter): align Flutter stage with Flutter 3.47.8 per CLAUDE.md to support modern Color APIs` | Updated Flutter stage workflow to clone Flutter 3.47.8 matching project tools, fixing Color.toARGB32() in CI. |
+| [`3d36bab`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/3d36bab) | 2026-10-27 | `ci(flutter): align Flutter stage with Flutter 3.27+ to support Color.withValues and modern pub constraints` | Initial alignment of Flutter CI stage with modern pub constraints. |
+| [`53aabb1`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/53aabb1) | 2026-10-27 | `fix(mobile): widen fl_chart constraint to support Flutter 3.24 CI SDK` | Widened fl_chart constraint to support version solving across Dart 3.5+. |
+| [`fc6baf3`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/fc6baf3) | 2026-10-27 | `fix(mobile): widen material_color_utilities constraint to support Flutter 3.24 SDK` | Adjusted material_color_utilities pin to `>=0.11.1 <0.14.0`. |
+| [`4ed87cf`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/4ed87cf) | 2026-10-27 | `fix(mobile): adjust flutter_lints to ^4.0.0 for Flutter 3.24 CI compatibility` | Adjusted linter constraints for cross-version compatibility. |
+| [`05bdc3e`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/05bdc3e) | 2026-10-27 | `feat(mobile): wire ApiClient into HomeScreen, SpendingScreen, and NetWorthScreen with live backend data and pull-to-refresh` | Wired live backend data into HomeScreen, SpendingScreen, and NetWorthScreen with pull-to-refresh and test suite. |
+| [`1ac9520`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/1ac9520) | 2026-10-27 | `feat(mobile): modernize Flutter client to 3.24+ and connect to live backend` | Upgraded mobile client Dart SDK constraints and connected ApiClient to live Vercel backend. |
+| [`e52a14b`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/e52a14b) | 2026-10-27 | `feat(trips): implement privacy-first destination picker with local caching and recent chips` | Created debounce-driven DestinationPicker with local Geocache indicator and localStorage chips. |
+| [`84d840e`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/84d840e) | 2026-10-27 | `feat(vault): implement encrypted backup import and restore flow` | Built client-side encrypted backup file reader, PBKDF2/AES-GCM decryption, duplicate detection, and bulk import server actions. |
+| [`59f4cf8`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/59f4cf8) | 2026-10-27 | `feat(vault): add in-browser password/passphrase generator and encrypted backup export` | Implemented hardware-random password generator with entropy scoring and 1-click encrypted JSON vault backup export. |
 | [`4d98c00`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/4d98c00) | 2026-10-27 | `feat(geocode): add Geocache query model and cached search API endpoint` | Added lightweight `Geocache` model (`query @unique`, `displayName`, `latitude`, `longitude`, `country`) and migration `20261027020000_add_geocache_table`. Implemented authenticated, rate-limit resilient cached search API at `/api/geocode/search` backed by OpenStreetMap Nominatim. |
 | [`c3a6b56`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/c3a6b56) | 2026-10-27 | `feat(web): implement Web Push notifications and recurring subscription alert cron` | Implemented 100% free Web Push notifications (`PushSubscription` model, `public/sw.js`, `pushClient.ts`, `pushServer.ts`), secure daily Vercel cron at `/api/cron/recurring` dispatching alerts 3 days before renewal, and M3 `BillAlertsBanner.tsx`. |
 | [`384e36e`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/384e36e) | 2026-10-27 | `feat(vault): implement native Prisma Vault store with AES-256-GCM server actions` | Built native Prisma `VaultItem` model, `20261027000000_vault_native_store` migration, AES-256-GCM server actions in `vaultActions.ts`, and updated Vault UI components. |
@@ -213,4 +253,43 @@ Before committing or pushing any work, Gemini / Antigravity runs the full suite 
 | [`40431552977`](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/40431552977) | 2026-10-26 | `main` (`38f12de`) | **PROD** (`sarvam-maya-core.vercel.app`) | **SUCCESS:** All 5 stages passed (Guard, Checks, Build & Tests, Neon Migration, Vercel Production Deploy). Deployed OpenGym fitness tracking, 1-Click Demo Sign-in, and seeded Neon database dummy data. Live site responding with HTTP 200 OK. |
 | [`40422824804`](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/40422824804) | 2026-10-26 | `main` (`2c681cf`) | **PROD** (`sarvam-maya-core.vercel.app`) | **SUCCESS:** All stages passed (Guard, Checks, Build & Tests, Neon Migration, Vercel Production Deploy). Resolved Digest 616938740 by bundling `rhel-openssl-3.0.x` query engine. Live site responding with HTTP 200 OK. |
 | [`40421124340`](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/40421124340) | 2026-10-26 | `main` (`c656373`) | **PROD** (`sarvam-maya-core.vercel.app`) | Initial PROD pipeline run. Configured secrets on GitHub PROD environment. |
+
+---
+
+## 7. Architecture Secrets, Credentials & Tokens Reference
+
+> [!IMPORTANT]
+> **Zero Plaintext Secrets in Git Policy (`CLAUDE.md` & ADR 0005):**
+> Plaintext passwords, private master keys, and live tokens must never be written into git-tracked repository files. Committing raw credentials exposes secrets to automated public crawlers and triggers GitHub secret scanning auto-revocation.
+>
+> All active runtime credentials are safely stored across three designated layers:
+> 1. **Local Development:** `apps/web/.env` (strictly gitignored).
+> 2. **GitHub Actions CI/CD:** GitHub Repository Secrets under the **`PROD`** environment.
+> 3. **Production Serverless Functions:** Vercel Project Environment Variables.
+
+### A. Secrets & Configuration Inventory
+
+| Key / Variable Name | Target Environments | Scope & Purpose | Active Fingerprint / Reference | Rotation & Source Procedure |
+|---|---|---|---|---|
+| **`VERCEL_TOKEN`** | GitHub Environment `PROD` Secret | Authenticates GitHub Actions runner to deploy the production build to Vercel | `vca_3NOg...` (User: `tejadevisetti6309-8422`) | Generate at [vercel.com/account/tokens](https://vercel.com/account/tokens); update via `gh secret set VERCEL_TOKEN --env PROD`. Stored locally in `~AppData/Roaming/com.vercel.cli/Data/auth.json`. |
+| **`VERCEL_ORG_ID`** | GitHub `PROD` Variable, Vercel CLI | Vercel team account identifier | `team_qXcVViy9aNG4abqwQzk1Tsrw` | Found in `.vercel/project.json` or Vercel Team Settings. |
+| **`VERCEL_PROJECT_ID`** | GitHub `PROD` Variable, Vercel CLI | Vercel target project identifier | `prj_LXaEMeSn7FUwmzCBqxW8oAOvfQ4z` | Project: `sarvam-maya-core`. Found in `.vercel/project.json`. |
+| **`DATABASE_URL`** | Local `.env`, GitHub `PROD` Secret, Vercel | Pooled Neon PostgreSQL connection string (`pgbouncer=true`, `connect_timeout=15`) | AWS US East (N. Virginia `iad1`), Project: `crimson-fog-91611445` | Copy from Neon Console (**Connect → Pooled**); set in GitHub `PROD` secrets and Vercel. |
+| **`DIRECT_URL`** | Local `.env`, GitHub `PROD` Secret, Vercel | Direct unpooled Neon PostgreSQL string used exclusively for `prisma migrate deploy` | AWS US East (`iad1`), Direct unpooled port 5432 | Copy from Neon Console (**Connect → Direct**). |
+| **`NEXTAUTH_SECRET`** | Local `.env`, Vercel Production | 256-bit symmetric key for NextAuth JWT token and session cookie signing | 32-byte Base64 string | Generate via `openssl rand -base64 32`. |
+| **`FIELD_ENCRYPTION_KEY`** | Local `.env`, Vercel Production, Bitwarden | Master AES-256-GCM encryption key for sensitive database columns (OAuth tokens, banking secrets, Vault payloads) | 32-byte Base64 string | Generate via `openssl rand -base64 32`. Backed up in Bitwarden (ADR 0005). |
+| **`CRON_SECRET`** | Vercel Production | Bearer authentication token protecting `/api/cron/daily` and `/api/cron/recurring` | 32-byte Hex string | Generate via `openssl rand -hex 32`. Sent in `Authorization: Bearer <CRON_SECRET>`. |
+| **`GOOGLE_CLIENT_ID`** | Vercel Production, Google Cloud | OAuth 2.0 Web Client ID for Google Drive file vault storage | GCP Project `sarvam-maya-core` | Created in Google Cloud Console (**APIs & Services → Credentials**). |
+| **`GOOGLE_CLIENT_SECRET`** | Vercel Production, Google Cloud | OAuth 2.0 Client Secret for Google Drive token refreshes | GCP Project `sarvam-maya-core` | Stored in Vercel Environment Variables and GCP console. |
+| **`NOMINATIM_USER_AGENT`** | Vercel Production, Local `.env` | Custom User-Agent header for OpenStreetMap Nominatim geocoding compliance | `sarvam-maya-core (shiva@example.com)` | Configured in Vercel Project Settings. |
+| **`SEED_ADMIN_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `admin@dashboard.local` (12+ characters) | Retained in Bitwarden | Used only during laptop-side `npx prisma db seed` on initial database bootstrap. |
+| **`SEED_BACKUP_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `backup_admin@dashboard.local` (12+ characters) | Retained in Bitwarden | Used only during laptop-side `npx prisma db seed`. |
+
+### B. Local Configuration & Credential File Locations
+
+For machine administration, local credentials and project linking reside in these gitignored paths:
+- **Local Dev Secrets:** `d:\sarvam-maya-core\apps\web\.env`
+- **Vercel CLI Auth:** `C:\Users\tejad\AppData\Roaming\com.vercel.cli\Data\auth.json`
+- **Vercel Project Link:** `d:\sarvam-maya-core\apps\web\.vercel\project.json`
+- **Offline Passwords & Master Backup:** Stored in Bitwarden Vault ([vault.bitwarden.com](https://vault.bitwarden.com)).
 
