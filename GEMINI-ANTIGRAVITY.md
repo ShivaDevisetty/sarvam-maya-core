@@ -74,6 +74,17 @@ Gemini / Antigravity is currently working on:
   - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.
   - Refactored `apps/web/src/components/icons/lucide.tsx` to eliminate wildcard imports, dropping cold module compilation from 6,129 modules down to 2,455 modules (72s down to ~11s, with subsequent cached route transitions in 68–280ms).
 
+### K. Complete Bitwarden Removal & Native CyberArk-Style Vault Consolidation
+- **Zero External Password Manager Dependency:** Completely removed all remaining links, documentation, environment references (`BITWARDEN_URL`), Docker definitions, and guidance pointing to external Bitwarden/Vaultwarden services.
+- **Native CyberArk-Style Vault Module (`/vault`):** All credentials, master backups, and secrets now reside strictly in the zero-knowledge native Vault store (`VaultItem` in PostgreSQL/Neon, encrypted with AES-256-GCM).
+- **Client-Side Security Utilities (`vaultUtils.ts`):** In-browser hardware-backed password/passphrase generation via `crypto.getRandomValues`, entropy tiering, and 1-click PBKDF2 (100,000 iterations, SHA-256) + AES-256-GCM encrypted `.enc.json` backup export and restore.
+- **Documentation Alignment:** Updated `CLAUDE.md`, `README.md`, `GEMINI.md`, `VAULT.md`, `docs/deploy.md`, `docs/data-storage.md`, `docs/free-resources.md`, `docs/ai-reference.md`, `docs/launch-checklist.md`, and `.github/copilot-instructions.md`.
+
+### L. Fitness Health OS Mockup Alignment
+- **Quick Action Toolbar Harmonization:** Preserved the clean Cashew Material 3 action bar with uniform `bg-container text-on-container` pill buttons (`Log weight`, `Upload DEXA`, `Upload blood report`, `Diet`, `Add note`, and `Files › Records › Fitness`).
+- **Icon Accuracy:** Aligned Diet actions and timeline filter pills to use the authentic fork & knife icon (`Utensils`) matching previous visual mockups and removed legacy OpenGym clutter.
+- **Activity & Records Timeline:** Supported full chronological history with filter pills (`All Activity`, `Weigh-Ins`, `Body Scans`, `Blood Reports`, `Diets`, `Notes`) and direct document opening.
+
 ### E. Minimalist Architecture & Skill Tooling
 - Installation and maintenance of the Ponytail skill suite (`ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-update`) to eliminate code bloat across all pull requests.
 
@@ -277,13 +288,13 @@ Before committing or pushing any work, Gemini / Antigravity runs the full suite 
 | **`DATABASE_URL`** | Local `.env`, GitHub `PROD` Secret, Vercel | Pooled Neon PostgreSQL connection string (`pgbouncer=true`, `connect_timeout=15`) | AWS US East (N. Virginia `iad1`), Project: `crimson-fog-91611445` | Copy from Neon Console (**Connect → Pooled**); set in GitHub `PROD` secrets and Vercel. |
 | **`DIRECT_URL`** | Local `.env`, GitHub `PROD` Secret, Vercel | Direct unpooled Neon PostgreSQL string used exclusively for `prisma migrate deploy` | AWS US East (`iad1`), Direct unpooled port 5432 | Copy from Neon Console (**Connect → Direct**). |
 | **`NEXTAUTH_SECRET`** | Local `.env`, Vercel Production | 256-bit symmetric key for NextAuth JWT token and session cookie signing | 32-byte Base64 string | Generate via `openssl rand -base64 32`. |
-| **`FIELD_ENCRYPTION_KEY`** | Local `.env`, Vercel Production, Bitwarden | Master AES-256-GCM encryption key for sensitive database columns (OAuth tokens, banking secrets, Vault payloads) | 32-byte Base64 string | Generate via `openssl rand -base64 32`. Backed up in Bitwarden (ADR 0005). |
+| **`FIELD_ENCRYPTION_KEY`** | Local `.env`, Vercel Production, Native Encrypted Backup | Master AES-256-GCM encryption key for sensitive database columns (OAuth tokens, banking secrets, Vault payloads) | 32-byte Base64 string | Generate via `openssl rand -base64 32`. Keep a secure offline copy. |
 | **`CRON_SECRET`** | Vercel Production | Bearer authentication token protecting `/api/cron/daily` and `/api/cron/recurring` | 32-byte Hex string | Generate via `openssl rand -hex 32`. Sent in `Authorization: Bearer <CRON_SECRET>`. |
 | **`GOOGLE_CLIENT_ID`** | Vercel Production, Google Cloud | OAuth 2.0 Web Client ID for Google Drive file vault storage | GCP Project `sarvam-maya-core` | Created in Google Cloud Console (**APIs & Services → Credentials**). |
 | **`GOOGLE_CLIENT_SECRET`** | Vercel Production, Google Cloud | OAuth 2.0 Client Secret for Google Drive token refreshes | GCP Project `sarvam-maya-core` | Stored in Vercel Environment Variables and GCP console. |
 | **`NOMINATIM_USER_AGENT`** | Vercel Production, Local `.env` | Custom User-Agent header for OpenStreetMap Nominatim geocoding compliance | `sarvam-maya-core (shiva@example.com)` | Configured in Vercel Project Settings. |
-| **`SEED_ADMIN_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `admin@dashboard.local` (12+ characters) | Retained in Bitwarden | Used only during laptop-side `npx prisma db seed` on initial database bootstrap. |
-| **`SEED_BACKUP_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `backup_admin@dashboard.local` (12+ characters) | Retained in Bitwarden | Used only during laptop-side `npx prisma db seed`. |
+| **`SEED_ADMIN_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `admin@dashboard.local` (12+ characters) | Managed in native Vault | Used only during laptop-side `npx prisma db seed` on initial database bootstrap. |
+| **`SEED_BACKUP_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `backup_admin@dashboard.local` (12+ characters) | Managed in native Vault | Used only during laptop-side `npx prisma db seed`. |
 
 ### B. Local Configuration & Credential File Locations
 
@@ -291,5 +302,5 @@ For machine administration, local credentials and project linking reside in thes
 - **Local Dev Secrets:** `d:\sarvam-maya-core\apps\web\.env`
 - **Vercel CLI Auth:** `C:\Users\tejad\AppData\Roaming\com.vercel.cli\Data\auth.json`
 - **Vercel Project Link:** `d:\sarvam-maya-core\apps\web\.vercel\project.json`
-- **Offline Passwords & Master Backup:** Stored in Bitwarden Vault ([vault.bitwarden.com](https://vault.bitwarden.com)).
+- **Encrypted Master Backup & Credential Store:** Secured in native CyberArk-style Vault module (/vault) with client-side 1-click AES-256-GCM / PBKDF2 encrypted backup export and restore.
 

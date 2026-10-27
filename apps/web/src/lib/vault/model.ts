@@ -1,5 +1,5 @@
 // Native Password Vault model and constants.
-// No Bitwarden / bw dependencies; types align with client-side zero-knowledge encrypted items.
+// Native CyberArk-style Vault store; types align with client-side zero-knowledge encrypted items.
 
 export const TYPES = ["Mail", "Bank", "Social", "Dev", "Wi-Fi", "Shopping", "Work", "Other"] as const;
 export const TWOFA_TYPES = ["Authenticator app", "SMS code", "OTP on SMS", "Email code", "Security key", "Push notification"] as const;

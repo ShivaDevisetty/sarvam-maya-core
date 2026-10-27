@@ -14,7 +14,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Make the smallest complete change that satisfies the request.
 - Do not add speculative features, abstractions, dependencies, or configuration.
 - Keep UI components focused and reuse existing Tailwind, Framer Motion, Prisma, and NextAuth patterns. Icons render through `<AppIcon>` (`apps/web/src/components/icons/`).
-- Keep the hosting free: Vercel Hobby, Neon free, Google Drive, Bitwarden free (see `docs/deploy.md`). No paid services.
+- Keep the hosting free: Vercel Hobby, Neon free, Google Drive, Native Vault (see `docs/deploy.md`). No paid services.
 
 ## Surgical Changes
 
@@ -23,7 +23,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Use the existing Prisma singleton at `apps/web/src/lib/prisma.ts`.
 - Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
 - Scope records to the data owner, `dataOwnerOf(session user id)` (the backup admin shares the main admin's data); per-account settings use the signed-in account's own id.
-- Passwords live only in Bitwarden. Never add password data to Prisma models or API responses.
+- Credentials in the native Vault are AES-256-GCM encrypted in `VaultItem` with strict session authentication; never expose raw master keys or unencrypted passwords.
 - Preserve the existing `apps/web/src/app/(dashboard)` routing structure.
 - Do not commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/`, or local storage data.
 - Commit or push only when asked. The live site changes only through the PROD pipeline (`.github/workflows/prod.yml`, run by hand, disabled for now); pushing `main` never deploys. The DEV pipeline (`dev.yml`) runs on pushes to `feat/sarvam-maya-core`.

@@ -10,7 +10,7 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 | Every module's records | Postgres: Neon in production, the local container in development |
 | Uploaded files | Google Drive, in the app's `sarvam-maya-core` folder (`Files`, and `Banking` for Net Worth documents). In development without Drive, a local folder (`LOCAL_STORAGE_PATH`, default `./storage`) |
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |
-| Passwords | Bitwarden, never here |
+| Passwords | Native Vault (`/vault`), AES-256-GCM encrypted |
 
 `FileRecord.provider` says where a file's bytes are (`GOOGLE_DRIVE` or `LOCAL`) and `providerPath` is the Drive file
 id or the local path. All reads and writes go through `lib/storage/backends.ts`; Drive itself is `lib/storage/googleDrive.ts`

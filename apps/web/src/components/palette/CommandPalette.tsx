@@ -111,7 +111,7 @@ export function CommandPalette() {
       navItem("Travel", "/trips", <Plane size={16} />, ["trips", "bucket list", "map", "vacation", "flights"]),
       navItem("Files", "/files", <Folder size={16} />, ["drive", "uploads", "photos", "documents"]),
       navItem("My IDs", "/identity", <Shield size={16} />, ["identity & legal", "identity", "passport", "visa", "ids"]),
-      navItem("Password Vault", "/vault", <Key size={16} />, ["bitwarden", "passwords", "credentials"]),
+      navItem("Password Vault", "/vault", <Key size={16} />, ["vault", "passwords", "credentials", "cyberark"]),
       navItem("Settings", "/settings", <Settings size={16} />, ["preferences", "theme", "profile", "users", "access", "icons", "export"]),
       navItem("Credits", "/settings?section=credits", <Folder size={16} />, ["used repos", "open source", "attribution"]),
 

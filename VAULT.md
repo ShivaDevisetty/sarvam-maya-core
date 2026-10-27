@@ -1,6 +1,8 @@
-﻿# Password Vault
+# Password Vault
 
-The dashboard's Password Vault is a macOS-window-style front end on **Vaultwarden**. Vaultwarden stores and encrypts every
+> **Architecture Update (2026-10-27):** Bitwarden and Vaultwarden have been completely removed. The app now features a fully native, zero-knowledge CyberArk-style Vault (`/vault`, `apps/web/src/lib/vault/`, `apps/web/src/components/vault/`, `vaultActions.ts`, `vaultUtils.ts`). All credentials are saved in PostgreSQL via Prisma's `VaultItem` model, encrypted with AES-256-GCM. Features include client-side password/passphrase generation (`crypto.getRandomValues`), WebAuthn biometric unlock, and 1-click encrypted JSON backup export and import (`.enc.json` with PBKDF2 100,000 rounds + AES-256-GCM). The notes below document the legacy prototype architecture for historical reference.
+
+The dashboard's Password Vault was originally a macOS-window-style front end on **Vaultwarden**. Vaultwarden stores and encrypts every
 password, password history and attachment. The dashboard keeps only what Vaultwarden doesn't have: reasons, the
 activity log and who changed a password.
 

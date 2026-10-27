@@ -11,7 +11,7 @@ import { driveStream, localPathOf, putBytes } from "./backends";
 //   notes/     every note as Markdown
 //   json/      every module's records as JSON (this is what Import reads back)
 //   files/     the files themselves, when "Include files" is ticked
-// Accounts, sessions, logs, storage credentials and thumbnails are not in it, and passwords live in Bitwarden.
+// Accounts, sessions, logs, storage credentials and thumbnails are not in it, and passwords live in the native Vault module (/vault).
 // Locked banking fields stay encrypted: they only open on a dashboard with the same FIELD_ENCRYPTION_KEY.
 // Both run inside one request (no disk to keep a zip on): the export streams out as it is built.
 
@@ -97,7 +97,7 @@ async function writeExport(zip: Zip, includeFiles: boolean) {
     }
   }
   text("manifest.json", JSON.stringify({ app: "sarvam-maya-core", version: 1, exportedAt: new Date().toISOString(), includeFiles, counts, files: fileCount }, null, 2));
-  text("README.txt", "Sarvam Maya Core export.\r\ncsv/: money and deadlines (each currency kept separate, with subtotals). notes/: Markdown.\r\njson/: every record (Settings > Data & Storage > Import reads these). files/: the files, if included.\r\nLocked banking fields stay encrypted and only open on a dashboard with the same FIELD_ENCRYPTION_KEY.\r\nPasswords are not included: they live in Bitwarden.\r\n");
+  text("README.txt", "Sarvam Maya Core export.\r\ncsv/: money and deadlines (each currency kept separate, with subtotals). notes/: Markdown.\r\njson/: every record (Settings > Data & Storage > Import reads these). files/: the files, if included.\r\nLocked banking fields stay encrypted and only open on a dashboard with the same FIELD_ENCRYPTION_KEY.\r\nPasswords are not included: they are managed in the native Vault module (/vault), which has its own encrypted backup export.\r\n");
   zip.end();
 }
 

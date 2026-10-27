@@ -46,7 +46,6 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}         # optional locally: without Drive, uploads go to ./storage
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       CRON_SECRET: ${CRON_SECRET:-}
-      BITWARDEN_URL: ${BITWARDEN_URL:-}
       DASHBOARD_TZ: ${DASHBOARD_TZ:-America/Chicago}  # demo data dates
       STORAGE_LOCAL_PATH: /data/files
     volumes:

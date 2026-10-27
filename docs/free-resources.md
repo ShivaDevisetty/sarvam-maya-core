@@ -2,7 +2,7 @@
 
 A short, checked list drawn from [public-apis](https://github.com/public-apis/public-apis) and [free-for-dev](https://github.com/ripienaar/free-for-dev) (READMEs read 2026-09-18). Free tiers and terms change, so re-check a service's own page before depending on it.
 
-Rules from `CLAUDE.md`: free only, no key where possible, call from the server, never send passwords or private personal data, and prefer what the app already uses (Vercel, Neon, Google Drive, Bitwarden).
+Rules from `CLAUDE.md`: free only, no key where possible, call from the server, never send passwords or private personal data, and prefer what the app already uses (Vercel, Neon, Google Drive, Native Vault).
 
 ## APIs the modules could use
 
@@ -29,7 +29,7 @@ Nothing suitable found in these lists for Banking, Subscriptions or Bills (perso
 | Hosting | [Vercel](https://vercel.com) Hobby | Personal, non-commercial | **In use** (ADR 0005). 4.5 MB body and 300 s per function, cron once a day. |
 | Database | [Neon](https://neon.com) | Free plan | **In use**. Pauses when idle; check its page for the storage and compute allowances. |
 | Files | Google Drive API | Free with a Google account | **In use** (`drive.file` scope). Files are not encrypted by the app. |
-| Passwords | [Bitwarden](https://bitwarden.com) | Free personal account | **In use**; the Vault page links to it. |
+| Passwords | Native Vault (`/vault`) | Built-in zero-knowledge vault | **In use**; native CyberArk-style AES-256-GCM vault with password generator and encrypted backups. |
 | Off-site backups (extra) | [Backblaze B2](https://www.backblaze.com/b2/) | 10 GB free | Encrypt before upload. The weekly database dump already goes to Drive encrypted. |
 | Cron/backup job monitoring | [healthchecks.io](https://healthchecks.io) | 20 checks | Only sends a ping, no personal data. |
 | CI | GitHub Actions | Free for the repo | Already the natural home for `.github/`. |

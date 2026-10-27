@@ -1,6 +1,6 @@
 # Deploying sarvam-maya-core
 
-Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive** (files) + **Bitwarden** (passwords). All free for personal, non-commercial use, no card needed. Why: [ADR 0005](adr/0005-hosted-on-vercel-neon-drive.md). Keep this file in step with any change to services, env vars, data locations or limits.
+Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive** (files) + **Native Vault** (passwords). All free for personal, non-commercial use, no card needed. Why: [ADR 0005](adr/0005-hosted-on-vercel-neon-drive.md). Keep this file in step with any change to services, env vars, data locations or limits.
 
 Docker Compose is for local development only (see the end).
 
@@ -47,7 +47,6 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
    | `CRON_SECRET` | `openssl rand -hex 32` |
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
-   | `BITWARDEN_URL` | optional; default `https://vault.bitwarden.com` |
 
 4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` stops Vercel deploying `main` by itself.
 5. The daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone.
@@ -77,9 +76,9 @@ set as PROD variables.
 **Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and the preview updates → check it →
 move `main` to the same commit → run the PROD pipeline.
 
-## 4. Bitwarden (passwords)
+## 4. Native Vault (passwords)
 
-Make a free account at bitwarden.com and keep passwords there. The app's Vault page only links to it; no password data enters this app. Old Vaultwarden data was test data and was not moved.
+All credentials and passwords are encrypted and managed directly in the native Vault module (`/vault`) using in-browser password/passphrase generation (`crypto.getRandomValues`), zero-knowledge AES-256-GCM encryption in Prisma (`VaultItem`), and 1-click encrypted JSON backup export and import (`.enc.json`). No external password manager dependency is required.
 
 ## 5. Database backup (removed for now)
 
@@ -95,8 +94,8 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 |---|---|---|
 | Database | Neon | Neon's own history; Settings → Export (no automatic backup yet, see section 5) |
 | Files | Google Drive, `sarvam-maya-core/` | Google; Settings → Export with files |
-| Passwords | Bitwarden | Bitwarden's own export |
-| Secrets | Vercel env vars | Keep `FIELD_ENCRYPTION_KEY` in Bitwarden too |
+| Passwords | Native Vault (`/vault`) | 1-click AES-256-GCM encrypted backup (`.enc.json`) |
+| Secrets | Vercel env vars | Store master keys safely offline or in your encrypted vault export |
 
 ## 7. Limits to design around (Vercel Hobby, checked 2026-10-23)
 

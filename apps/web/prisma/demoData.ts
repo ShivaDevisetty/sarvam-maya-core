@@ -2,7 +2,7 @@
 //   Add (replaces any earlier demo rows):  docker exec sarvam-maya-core-app npm run demo
 //   Remove all of it:                      docker exec sarvam-maya-core-app npm run demo -- --remove
 // Every row gets an id starting "demo_", so removing never touches real data. Dates are relative to today.
-// Local development only: demo files are written to the local storage folder. Passwords live in Bitwarden, not here.
+// Local development only: demo files are written to the local storage folder. Passwords live in the native Vault module (/vault), not here.
 import { PrismaClient } from "@prisma/client";
 import { mkdir, readdir, rm, writeFile } from "fs/promises";
 import path from "path";

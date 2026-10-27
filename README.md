@@ -44,7 +44,7 @@
 
 **https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline; DEV is the preview of `feat/sarvam-maya-core` ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
 
-> **Temporary logins.** These are the first passwords, kept here only while the app is being built. Anyone who can read this file can sign in, so change both in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Bitwarden and in Vercel.
+> **Temporary logins.** These are the first passwords, kept here only while the app is being built. Anyone who can read this file can sign in, so change both in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Vercel and secure environment variables.
 
 | Account | Email | Password |
 |---|---|---|
@@ -57,7 +57,7 @@ Sign-in fails on any other address (preview links like `sarvam-maya-core-xxxx.ve
 
 My life admin was spread over too many places: a calendar app, a to-do app, a notes app, a fitness tracker, a spreadsheet for spending, another one for net worth, a folder of scanned IDs with expiry dates I kept forgetting, and a password manager on the side. Each one had its own login, its own idea of what my data was, and its own reason to show me ads or sell me a plan.
 
-sarvam-maya-core puts all of it in one place that I own. It has my rules: no ads, no tracking, no bank connections, no AI reading my records, and nothing paid. The code is mine, the data sits in my own database and my own Google Drive, and passwords stay in Bitwarden, where they belong.
+sarvam-maya-core puts all of it in one place that I own. It has my rules: no ads, no tracking, no bank connections, no AI reading my records, and nothing paid. The code is mine, the data sits in my own database and my own Google Drive, and passwords stay in my own CyberArk-style native Vault, where they belong.
 
 It started life as a home server. It now runs on free hosted services, so it works from any country on a laptop or a phone ([ADR 0005](docs/adr/0005-hosted-on-vercel-neon-drive.md) explains why).
 
@@ -124,7 +124,7 @@ cp .env.example .env
 Open `.env` and set at least these two. Each one is any long random value; `openssl rand -base64 32` makes one:
 
 - `NEXTAUTH_SECRET`: signs your sign-in sessions
-- `FIELD_ENCRYPTION_KEY`: encrypts the locked banking numbers and the Google Drive connection. **Keep a copy somewhere safe** (Bitwarden is a good place). Without this exact key, those values can't be read again.
+- `FIELD_ENCRYPTION_KEY`: encrypts the locked banking numbers and the Google Drive connection. **Keep a copy somewhere safe** (such as an encrypted export of your Vault). Without this exact key, those values can't be read again.
 
 Everything else has a sensible default for local use. [.env.example](.env.example) explains every variable.
 
@@ -184,7 +184,7 @@ docker exec sarvam-maya-core-app npx prisma migrate deploy
 
 ## Deploying it online
 
-Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive** (files) + **Bitwarden** (passwords). All free for personal use, with no card needed. The full guide is [docs/deploy.md](docs/deploy.md). In short:
+Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive** (files) + **Native Vault** (passwords). All free for personal use, with no card needed. The full guide is [docs/deploy.md](docs/deploy.md). In short:
 
 1. **Neon:** create a Postgres 16 project in US East and copy the pooled and direct connection strings.
 2. **Google Cloud:** enable the Drive API, create an OAuth client (Web application) with the redirect URI `https://<your-app>.vercel.app/api/storage/drive/callback`, and set the consent screen to **In production**.
@@ -298,7 +298,7 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 ## FAQ
 
 **Does it cost anything?**
-No. Vercel Hobby, Neon's free plan, Google Drive and Bitwarden's free plan cost nothing for personal, non-commercial use, and none of them asks for a card.
+No. Vercel Hobby, Neon's free plan, Google Drive and the native Vault cost nothing for personal, non-commercial use, and none of them asks for a card.
 
 **Can anyone find it on the internet?**
 They can reach the sign-in page if they know the address, but nothing else. There's no sign-up, and every page and API route needs one of the two admin accounts.
@@ -307,7 +307,7 @@ They can reach the sign-in page if they know the address, but nothing else. Ther
 In your own Google Drive, in a folder called `sarvam-maya-core`, with `Files` and `Banking` inside. You can see them in Drive, but leave them there: the app keeps track of each file by its Drive id.
 
 **What happens if I lose `FIELD_ENCRYPTION_KEY`?**
-The locked banking numbers and the Drive connection can't be read any more. Everything else is fine, and Drive can be connected again. Keep the key in Bitwarden.
+The locked banking numbers and the Drive connection can't be read any more. Everything else is fine, and Drive can be connected again. Keep your master encryption key stored in the native Vault (/vault) or in an encrypted JSON backup.
 
 **How does the Vault protect my secrets?**
 It uses a zero-knowledge architecture: encrypted ciphertext blobs are stored in the database, but decryption happens strictly in your browser using WebCrypto (PBKDF2 + AES-256-GCM). The server never sees the master password or raw secrets. You can unlock with your master password or hardware biometrics via WebAuthn Passkeys (Touch ID, Face ID, Windows Hello).

@@ -11,10 +11,10 @@ import {
   FolderOpen,
   NotebookPen,
   Paperclip,
-  Salad,
   Scale,
   ScanLine,
   TriangleAlert,
+  Utensils,
 } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -342,7 +342,7 @@ export default function FitnessPage() {
         kind: "diets",
         node: (
           <TimelineRow
-            icon={<Salad size={18} />}
+            icon={<Utensils size={18} />}
             iconTone="peach"
             title={`Diet started · ${p.kcalPerDay.toLocaleString()} kcal/day`}
             subtitle={`${nice(p.startDate)} · ${p.endDate ? `until ${nice(p.endDate)}` : "no end date"}${p.notes ? ` · ${p.notes}` : ""}`}
@@ -362,7 +362,7 @@ export default function FitnessPage() {
           kind: "diets",
           node: (
             <TimelineRow
-              icon={<Salad size={18} />}
+              icon={<Utensils size={18} />}
               iconTone="muted"
               title={`Diet ended · ${p.kcalPerDay.toLocaleString()} kcal/day`}
               subtitle={`${nice(p.endDate)} · ran ${len} days${a && b ? ` · ${kg(a.kg)} → ${kg(b.kg)} kg` : ""}`}
@@ -494,7 +494,7 @@ export default function FitnessPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted">NUTRITION & DIET</span>
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-tint-peach text-fg">
-                    <Salad size={16} />
+                    <Utensils size={16} />
                   </span>
                 </div>
                 {current ? (
@@ -558,7 +558,7 @@ export default function FitnessPage() {
                       onClick={() => setDialog({ kind: "diet" })}
                       className="hit mt-3 inline-flex items-center gap-1.5 rounded-full bg-container px-3.5 py-1.5 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
                     >
-                      <Salad size={14} /> Start a diet
+                      <Utensils size={14} /> Start a diet
                     </button>
                   </div>
                 )}
@@ -616,8 +616,7 @@ export default function FitnessPage() {
               </ActionButton>
               <ActionButton
                 onClick={() => setDialog({ kind: "diet", phase: current ?? undefined })}
-                icon={<Salad size={16} />}
-                highlight
+                icon={<Utensils size={16} />}
               >
                 Diet
               </ActionButton>
@@ -653,7 +652,7 @@ export default function FitnessPage() {
                     { value: "weight", label: "Weigh-Ins", icon: <Scale size={14} /> },
                     { value: "scans", label: "Body Scans", icon: <ScanLine size={14} /> },
                     { value: "blood", label: "Blood Reports", icon: <Droplet size={14} /> },
-                    { value: "diets", label: "Diets", icon: <Salad size={14} /> },
+                    { value: "diets", label: "Diets", icon: <Utensils size={14} /> },
                     { value: "notes", label: "Notes", icon: <NotebookPen size={14} /> },
                   ]}
                 />
@@ -770,7 +769,6 @@ export default function FitnessPage() {
 function ActionButton({
   onClick,
   icon,
-  highlight = false,
   children,
 }: {
   onClick: () => void;
@@ -783,11 +781,7 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`hit inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-150 active:scale-95 ${
-        highlight
-          ? "bg-tint-peach text-[#7c3f00] dark:text-[#ffb77d] hover:opacity-90"
-          : "bg-container text-on-container hover:opacity-90"
-      }`}
+      className="hit inline-flex items-center gap-2 rounded-full bg-container px-4 py-2 text-[13px] font-medium text-on-container transition-all duration-150 hover:opacity-90 active:scale-95"
     >
       <span className="shrink-0">{icon}</span>
       <span>{children}</span>

@@ -1,6 +1,6 @@
 # sarvam-maya-core
 
-Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files and Bitwarden for passwords (ADR 0005); Docker Compose is for local development only. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
+Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files and native CyberArk-style Vault for passwords; Docker Compose is for local development only. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
 
 **Tradeoff:** bias toward caution over speed. For trivial tasks, use judgment.
 
@@ -34,10 +34,10 @@ The app is on the public internet and runs as serverless functions. Before addin
 
 - **No lasting disk or process:** don't write files to disk, and don't add in-process timers or background queues. Files go through `lib/storage/backends.ts`. Timed work is the once-a-day Vercel cron or a GitHub Actions schedule.
 - **Function limits:** at most 4.5 MB per request or response body (uploads go browser → Drive; large responses stream) and 300 s per function. Say how a new feature stays inside both.
-- **Free tiers only:** Vercel Hobby (personal, non-commercial), Neon free (pauses when idle, monthly compute allowance), Google Drive, Bitwarden free. No paid services. Say what a new feature costs against them.
+- **Free tiers only:** Vercel Hobby (personal, non-commercial), Neon free (pauses when idle, monthly compute allowance), Google Drive. No paid services. Say what a new feature costs against them.
 - **No hard-coded hosts:** no `localhost` URLs, Windows paths or fixed ports. Config goes through env vars listed in `.env.example`.
 - **Keep it in sync:** a change to services, env vars, data locations, cron jobs or limits also updates `docs/deploy.md` and `.env.example` in the same task.
-- **State outside git** (Neon data, Drive files, Bitwarden, Vercel and GitHub secrets) doesn't move with `git clone`; `docs/deploy.md` says how each is kept and backed up.
+- **State outside git** (Neon data, Drive files, Vercel and GitHub secrets) doesn't move with `git clone`; `docs/deploy.md` says how each is kept and backed up.
 - **Schema changes** reach Neon only by running `prisma migrate deploy` against it on purpose, never from a Vercel build.
 
 ## 1. Think before coding
@@ -94,7 +94,7 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 **Security (non-negotiable)**
 - API routes call `getServerSession(authOptions)` and check `isAdmin(role)` before any DB access. The one exception is `/api/cron/*`: it checks `Authorization: Bearer <CRON_SECRET>` in constant time and refuses everyone when `CRON_SECRET` is unset.
 - Scope records to the data owner, `dataOwnerOf(session user id)` (Admin_Backup shares Administrator's data). Access checks and per-account things (profile, password, preferences) use the signed-in account's own id.
-- Passwords live only in Bitwarden: never in Prisma models or API responses. Secrets the app does hold (Drive token, locked Banking fields) are encrypted with `lib/fieldCrypto.ts` and never sent to the page.
+- Passwords and credentials live in the native Vault module (`/vault`), encrypted with WebCrypto/fieldCrypto AES-256-GCM. Plaintext secrets are never stored in database columns or exposed unencrypted in API responses. Secrets the app holds (Drive token, locked Banking fields) are encrypted with `lib/fieldCrypto.ts` and never sent to the page.
 - Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/` or `storage/` data.
 
 **Structure**
@@ -131,7 +131,7 @@ Read `docs/free-resources.md` before adding an outside API or service. Prefer wh
 
 - **graphify** (code graph in `graphify-out/`, gitignored): `graphify query "<question>"` before raw searches, `path "<A>" "<B>"` for relationships, `explain "<concept>"` for one concept, `graphify-out/GRAPH_REPORT.md` only for broad architecture review, `graphify update .` after code changes (local AST only). Run it as `.graphify-venv/Scripts/graphify.exe` (gitignored venv; recreate: `python -m venv .graphify-venv`, then `.graphify-venv/Scripts/python.exe -m pip install graphifyy==0.9.69`).
 - **Library docs** (Next.js 15, Prisma 5, NextAuth v4, Tailwind 3, Framer Motion, Vercel, Neon, Google Drive API): use Context7 when its MCP is connected (it isn't in `.mcp.json`); otherwise the official docs. Never answer version-specific API questions from memory.
-- **chrome-devtools** MCP (`.mcp.json`): verify UI in a real browser against the local dev app, signed in as the seeded dev users only. It reads everything in that browser, so never point it at Bitwarden, Google, a real account or the production site.
+- **chrome-devtools** MCP (`.mcp.json`): verify UI in a real browser against the local dev app, signed in as the seeded dev users only. It reads everything in that browser, so never point it at Google, a real account or the production site.
 - **Neon**: skills `neon` and `neon-postgres`; refresh with `npx neon@latest skills -s neon -s neon-postgres --agent claude-code -y` (a bare `skills update -y` also upgrades unrelated skills such as taste-skill). The `Neon` MCP server in `.mcp.json` uses OAuth, pinned to project `crimson-fog-91611445`. Prisma: pooled `DATABASE_URL` for queries, direct `DIRECT_URL` for migrations. Never run `neon init`, `neon link` or `neon env pull`: they write the production database URL into a local `.env`.
 - **Cashew** (Money → Budget, ADR 0007): `apps/web/public/cashew/` is Cashew's web build with our small patch (`apps/web/cashew.patch`); never edit it by hand. Rebuild it from a Cashew checkout with the patch applied with Flutter **3.19.6** at `D:\dev\flutter-3.19.6` (newer Flutter can't build it) using the command in `apps/web/public/cashew/SOURCE.md`, then replace the folder. In Git Bash, prefix the build with `MSYS_NO_PATHCONV=1` so `--base-href /cashew/` isn't turned into a Windows path.
 - **Flutter** (3.47 / Dart 3.13, on PATH, analytics off): the client for web, Android and iPhone in `apps/mobile/`, a design prototype on sample data (ADR 0006). Run there: `flutter analyze`, `flutter test`, `flutter run -d chrome`, `flutter build web`. Android needs Android Studio (`flutter doctor`); iPhone needs a Mac. The `dart-flutter` plugin adds Flutter skills and the Dart MCP server (hot reload/restart, widget inspector, runtime errors, pub.dev). While the app runs, after editing `lib/`: hot reload for widget and `build` changes, hot restart for `main()`, `initState` or global state; nothing for comment-only edits.

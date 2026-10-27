@@ -41,7 +41,7 @@ export function ExportImport() {
             <h3 className="mb-2 text-sm font-semibold">Export everything</h3>
             <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={includeFiles} onChange={(e) => setIncludeFiles(e.target.checked)} />Include the files themselves (photos, videos, documents: can be large)</label>
             <a className={primary} href={`/api/storage/export${includeFiles ? "?files=1" : ""}`}>Download export</a>
-            <p className="mt-3 text-xs text-muted">The zip is built while it downloads. Passwords aren&apos;t in it: they live in Bitwarden, which has its own export.</p>
+            <p className="mt-3 text-xs text-muted">The zip is built while it downloads. Passwords and credentials aren&apos;t in it: they are secured in the native Vault module (/vault), which has its own 1-click encrypted backup export.</p>
           </section>
 
           <section>
