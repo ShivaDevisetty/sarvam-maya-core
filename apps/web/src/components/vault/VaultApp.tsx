@@ -9,6 +9,7 @@ import { AccountDetails } from "./AccountDetails";
 import { AccountForm } from "./AccountForm";
 import { ActionDialog, type Action } from "./ActionDialog";
 import { ExportDialog } from "./ExportDialog";
+import { ImportBackupDialog } from "./ImportBackupDialog";
 import { ago, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
 import {
   isBiometricSupported,
@@ -43,6 +44,7 @@ export function VaultApp() {
   const [toastText, setToastText] = useState("");
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [exportDue, setExportDue] = useState(false);
   const openExport = useRef(false);
   const toastTimer = useRef<number>(undefined);
@@ -236,6 +238,15 @@ export function VaultApp() {
                 >
                   <AppIcon name="download" size={14} />
                   <span>Export Backup</span>
+                </button>
+                <button
+                  type="button"
+                  className={s.btnGhost}
+                  onClick={() => setImporting(true)}
+                  title="Import encrypted vault backup (.enc.json)"
+                >
+                  <AppIcon name="upload" size={14} />
+                  <span>Import Backup</span>
                 </button>
                 <button
                   type="button"
@@ -493,6 +504,15 @@ export function VaultApp() {
       </div>
 
       {exporting && <ExportDialog onClose={() => setExporting(false)} onLocked={locked} toast={toast} />}
+      {importing && (
+        <ImportBackupDialog
+          onClose={() => setImporting(false)}
+          onRestored={loadRows}
+          onLocked={locked}
+          toast={toast}
+          existingItems={rows}
+        />
+      )}
       {action && (
         <ActionDialog
           action={action}

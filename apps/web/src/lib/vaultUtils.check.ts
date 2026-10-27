@@ -1,5 +1,6 @@
 // Verification script for Native Vault Security Utilities
-// Tests password generation, passphrase generation, entropy calculation, and PBKDF2/AES-256-GCM backup encryption/decryption roundtrip.
+// Tests password generation, passphrase generation, entropy calculation, PBKDF2/AES-256-GCM backup encryption/decryption,
+// and encrypted backup file import and conflict resolution (merge vs overwrite).
 // Run via: npm run check:vault
 
 import assert from "node:assert/strict";
@@ -11,7 +12,10 @@ import {
   hexToBytes,
   encryptVaultBackup,
   decryptVaultBackup,
+  readAndDecryptVaultBackup,
+  resolveVaultImportConflicts,
   PASSPHRASE_WORDS,
+  type DecryptedVaultItem,
 } from "./vaultUtils";
 
 async function runChecks() {
@@ -143,6 +147,98 @@ async function runChecks() {
   const invalidFormat = await decryptVaultBackup({ format: "unknown" }, backupPassphrase);
   assert.equal(invalidFormat.success, false);
   assert.equal(invalidFormat.error, "Invalid vault backup format.");
+
+  // 6. Encrypted Backup File Reading & Decryption Handler checks
+  const jsonString = JSON.stringify(encryptedBackup, null, 2);
+  const readSuccess = await readAndDecryptVaultBackup(jsonString, backupPassphrase);
+  assert.equal(readSuccess.success, true);
+  assert.equal(readSuccess.itemCount, 2);
+  assert.equal(readSuccess.items?.[0].title, "GitHub Personal Access Token");
+  assert.equal(readSuccess.items?.[0].username, "octocat");
+  assert.equal(readSuccess.items?.[1].title, "Cloud Database Master");
+
+  // Mock File-like object with .text() method
+  const mockFile = { text: async () => jsonString };
+  const fileReadSuccess = await readAndDecryptVaultBackup(mockFile, backupPassphrase);
+  assert.equal(fileReadSuccess.success, true);
+  assert.equal(fileReadSuccess.itemCount, 2);
+
+  // Rejection checks
+  const emptyRead = await readAndDecryptVaultBackup("", backupPassphrase);
+  assert.equal(emptyRead.success, false);
+  assert.equal(emptyRead.error, "Backup file is empty.");
+
+  const badJsonRead = await readAndDecryptVaultBackup("not a valid json {", backupPassphrase);
+  assert.equal(badJsonRead.success, false);
+  assert.equal(badJsonRead.error, "Invalid JSON file format.");
+
+  const wrongPassRead = await readAndDecryptVaultBackup(jsonString, "incorrect-passphrase");
+  assert.equal(wrongPassRead.success, false);
+
+  const corruptedJson = JSON.stringify({ ...encryptedBackup, format: "corrupted-format" });
+  const corruptedFormatRead = await readAndDecryptVaultBackup(corruptedJson, backupPassphrase);
+  assert.equal(corruptedFormatRead.success, false);
+  assert.equal(corruptedFormatRead.error, "Unrecognized or corrupted vault backup structure.");
+
+  // 7. Duplicate Detection & Conflict Strategy checks (Merge vs Overwrite)
+  const existingVaultItems = [
+    { title: "GitHub Personal Access Token", username: "octocat" },
+    { title: "Amazon AWS Console", username: "admin@company.com" },
+  ];
+
+  const incomingDecryptedItems: DecryptedVaultItem[] = [
+    {
+      title: "GitHub Personal Access Token",
+      username: "octocat",
+      password: "NEW_OVERWRITTEN_TOKEN_2026",
+      category: "Logins",
+    },
+    {
+      title: "Google Cloud Platform",
+      username: "gcp-dev@company.com",
+      password: "GcpSecurePassword2026!",
+      category: "Cloud",
+    },
+    {
+      title: "Stripe Dashboard",
+      username: "billing@company.com",
+      password: "StripeSecurePassword2026!",
+      category: "Finance",
+    },
+  ];
+
+  // Test Strategy: "merge" (Skip Existing)
+  const mergeResult = resolveVaultImportConflicts(
+    incomingDecryptedItems,
+    existingVaultItems,
+    "merge"
+  );
+  assert.equal(mergeResult.totalCount, 3);
+  assert.equal(mergeResult.duplicatesCount, 1, "Should identify GitHub as duplicate");
+  assert.equal(mergeResult.newCount, 2, "Should identify GCP and Stripe as new");
+  assert.equal(mergeResult.itemsToImport.length, 2, "Merge strategy should only import non-duplicates");
+  assert.equal(mergeResult.itemsToImport[0].title, "Google Cloud Platform");
+  assert.equal(mergeResult.itemsToImport[1].title, "Stripe Dashboard");
+
+  // Test Strategy: "overwrite" (Overwrite Existing)
+  const overwriteResult = resolveVaultImportConflicts(
+    incomingDecryptedItems,
+    existingVaultItems,
+    "overwrite"
+  );
+  assert.equal(overwriteResult.totalCount, 3);
+  assert.equal(overwriteResult.duplicatesCount, 1);
+  assert.equal(overwriteResult.newCount, 2);
+  assert.equal(overwriteResult.itemsToImport.length, 3, "Overwrite strategy should import all 3 items");
+  assert.equal(overwriteResult.itemsToImport[0].password, "NEW_OVERWRITTEN_TOKEN_2026");
+
+  // Test Case-insensitivity & trimming in duplicate detection
+  const caseInsensitiveItems: DecryptedVaultItem[] = [
+    { title: "  github personal access token  ", username: "OCTOCAT" },
+  ];
+  const caseResult = resolveVaultImportConflicts(caseInsensitiveItems, existingVaultItems, "merge");
+  assert.equal(caseResult.duplicatesCount, 1);
+  assert.equal(caseResult.itemsToImport.length, 0);
 
   console.log("✓ Native vault utilities checks passed (100% assertions satisfied)");
 }

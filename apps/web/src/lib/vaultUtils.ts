@@ -383,3 +383,176 @@ export function downloadVaultBackupFile(backup: EncryptedVaultBackup, customFile
 
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+// ---------------------------------------------------------------------------
+// Decrypted Item Structure & Conflict Resolution
+// ---------------------------------------------------------------------------
+
+export interface DecryptedVaultItem {
+  id?: string;
+  title: string;
+  username?: string | null;
+  category?: string;
+  favorite?: boolean;
+  password?: string;
+  notes?: string;
+  uri?: string;
+  extraFields?: Record<string, unknown>;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type RestoreStrategy = "merge" | "overwrite";
+
+export interface ImportResolutionResult {
+  itemsToImport: DecryptedVaultItem[];
+  duplicatesCount: number;
+  newCount: number;
+  totalCount: number;
+}
+
+export async function readAndDecryptVaultBackup(
+  contentOrFile: string | { text: () => Promise<string> },
+  passphrase: string
+): Promise<{
+  success: boolean;
+  items?: DecryptedVaultItem[];
+  itemCount?: number;
+  error?: string;
+}> {
+  try {
+    const rawText = typeof contentOrFile === "string"
+      ? contentOrFile
+      : await contentOrFile.text();
+
+    if (!rawText || !rawText.trim()) {
+      return { success: false, error: "Backup file is empty." };
+    }
+
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(rawText);
+    } catch {
+      return { success: false, error: "Invalid JSON file format." };
+    }
+
+    const backup = parsedJson as EncryptedVaultBackup;
+    if (
+      !backup ||
+      backup.format !== "maya-vault-backup" ||
+      backup.version !== 1 ||
+      !backup.kdf?.salt ||
+      !backup.cipher?.iv ||
+      !backup.cipher?.authTag ||
+      !backup.cipher?.ciphertext
+    ) {
+      return {
+        success: false,
+        error: "Unrecognized or corrupted vault backup structure.",
+      };
+    }
+
+    const decryptResult = await decryptVaultBackup<unknown[]>(backup, passphrase);
+    if (!decryptResult.success || !decryptResult.data) {
+      return {
+        success: false,
+        error: decryptResult.error || "Failed to decrypt backup.",
+      };
+    }
+
+    const rawList = Array.isArray(decryptResult.data) ? decryptResult.data : [];
+    const normalizedItems: DecryptedVaultItem[] = [];
+
+    for (const raw of rawList) {
+      if (!raw || typeof raw !== "object") continue;
+      const r = raw as Record<string, unknown>;
+      const title = String(r.title || r.name || r.service || "").trim();
+      if (!title) continue;
+
+      normalizedItems.push({
+        id: typeof r.id === "string" ? r.id : undefined,
+        title,
+        username: r.username !== undefined && r.username !== null ? String(r.username).trim() : null,
+        password: typeof r.password === "string" ? r.password : "",
+        notes: typeof r.notes === "string" ? r.notes : "",
+        uri: typeof r.uri === "string" ? r.uri : typeof r.url === "string" ? r.url : "",
+        category: typeof r.category === "string" && r.category ? r.category : "Logins",
+        favorite: Boolean(r.favorite),
+        extraFields: typeof r.extraFields === "object" && r.extraFields ? (r.extraFields as Record<string, unknown>) : undefined,
+        createdAt: typeof r.createdAt === "string" ? r.createdAt : undefined,
+        updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : undefined,
+      });
+    }
+
+    return {
+      success: true,
+      items: normalizedItems,
+      itemCount: normalizedItems.length,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Error reading backup file.",
+    };
+  }
+}
+
+export function resolveVaultImportConflicts(
+  importedItems: DecryptedVaultItem[],
+  existingItems: { title?: string; name?: string; username?: string | null }[],
+  strategy: RestoreStrategy
+): ImportResolutionResult {
+  const existingSet = new Set<string>();
+  for (const ex of existingItems) {
+    const title = String(ex.title || ex.name || "").trim().toLowerCase();
+    const username = (ex.username || "").trim().toLowerCase();
+    existingSet.add(`${title}:::${username}`);
+  }
+
+  const seenInImport = new Set<string>();
+  const itemsToImport: DecryptedVaultItem[] = [];
+  let duplicatesCount = 0;
+  let newCount = 0;
+
+  for (const item of importedItems) {
+    const titleKey = item.title.trim().toLowerCase();
+    const userKey = (item.username || "").trim().toLowerCase();
+    const compositeKey = `${titleKey}:::${userKey}`;
+
+    const isDuplicate = existingSet.has(compositeKey);
+
+    if (isDuplicate) {
+      duplicatesCount++;
+      if (strategy === "overwrite") {
+        if (!seenInImport.has(compositeKey)) {
+          seenInImport.add(compositeKey);
+          itemsToImport.push(item);
+        } else {
+          const idx = itemsToImport.findIndex(
+            (it) => it.title.trim().toLowerCase() === titleKey && (it.username || "").trim().toLowerCase() === userKey
+          );
+          if (idx !== -1) itemsToImport[idx] = item;
+        }
+      }
+    } else {
+      newCount++;
+      if (!seenInImport.has(compositeKey)) {
+        seenInImport.add(compositeKey);
+        itemsToImport.push(item);
+      } else {
+        const idx = itemsToImport.findIndex(
+          (it) => it.title.trim().toLowerCase() === titleKey && (it.username || "").trim().toLowerCase() === userKey
+        );
+        if (idx !== -1) itemsToImport[idx] = item;
+      }
+    }
+  }
+
+  return {
+    itemsToImport,
+    duplicatesCount,
+    newCount,
+    totalCount: importedItems.length,
+  };
+}
+

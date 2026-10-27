@@ -398,3 +398,125 @@ export async function toggleVaultFavorite(
   }
 }
 
+export interface ImportVaultItemsInput {
+  items: CreateVaultItemInput[];
+  strategy: "merge" | "overwrite";
+}
+
+export interface ImportVaultResult {
+  success: boolean;
+  importedCount?: number;
+  updatedCount?: number;
+  skippedCount?: number;
+  totalProcessed?: number;
+  error?: string;
+}
+
+/**
+ * Bulk imports decrypted vault items into native Prisma Vault store.
+ * Re-encrypts each item with server-side AES-256-GCM and wraps writes in a transaction.
+ */
+export async function importVaultItems(
+  input: ImportVaultItemsInput
+): Promise<ImportVaultResult> {
+  const session = await getServerSession(authOptions);
+  const user = session?.user as { id: string; role: string } | undefined;
+  if (!user || !isAdmin(user.role)) {
+    return { success: false, error: "Unauthorized" };
+  }
+  const ownerId = await dataOwnerOf(user.id);
+
+  if (!input || !Array.isArray(input.items) || input.items.length === 0) {
+    return { success: false, error: "No items provided for import" };
+  }
+
+  const strategy = input.strategy === "overwrite" ? "overwrite" : "merge";
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const existingRecords = await tx.vaultItem.findMany({
+        where: { userId: ownerId },
+      });
+
+      const existingMap = new Map<string, typeof existingRecords[0]>();
+      for (const rec of existingRecords) {
+        const key = `${rec.title.trim().toLowerCase()}:::${(rec.username || "").trim().toLowerCase()}`;
+        existingMap.set(key, rec);
+      }
+
+      let importedCount = 0;
+      let updatedCount = 0;
+      let skippedCount = 0;
+
+      for (const item of input.items) {
+        const cleanTitle = (item.title || "").trim();
+        if (!cleanTitle) continue;
+
+        const cleanUsername = item.username ? item.username.trim() : null;
+        const key = `${cleanTitle.toLowerCase()}:::${(cleanUsername || "").toLowerCase()}`;
+
+        const secretObj: VaultSecretPayload = {
+          password: item.password || "",
+          notes: item.notes || "",
+          uri: item.uri || "",
+          extraFields: item.extraFields || {},
+        };
+
+        const encrypted = encryptPayload(JSON.stringify(secretObj));
+        const match = existingMap.get(key);
+
+        if (match) {
+          if (strategy === "overwrite") {
+            await tx.vaultItem.update({
+              where: { id: match.id },
+              data: {
+                title: cleanTitle,
+                username: cleanUsername,
+                ciphertext: encrypted.ciphertext,
+                iv: encrypted.iv,
+                authTag: encrypted.tag,
+                category: item.category || match.category || "Logins",
+                favorite: item.favorite !== undefined ? item.favorite : match.favorite,
+              },
+            });
+            updatedCount++;
+          } else {
+            skippedCount++;
+          }
+        } else {
+          const created = await tx.vaultItem.create({
+            data: {
+              userId: ownerId,
+              title: cleanTitle,
+              username: cleanUsername,
+              ciphertext: encrypted.ciphertext,
+              iv: encrypted.iv,
+              authTag: encrypted.tag,
+              category: item.category || "Logins",
+              favorite: Boolean(item.favorite),
+            },
+          });
+          existingMap.set(key, created);
+          importedCount++;
+        }
+      }
+
+      await logVault(user.id, "bulk-import", "import");
+      return { importedCount, updatedCount, skippedCount };
+    });
+
+    revalidatePath("/vault");
+    return {
+      success: true,
+      importedCount: result.importedCount,
+      updatedCount: result.updatedCount,
+      skippedCount: result.skippedCount,
+      totalProcessed: input.items.length,
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Failed to import vault items";
+    return { success: false, error: msg };
+  }
+}
+
+
