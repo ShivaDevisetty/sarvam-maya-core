@@ -13,6 +13,7 @@ import {
   Paperclip,
   Scale,
   ScanLine,
+  TrendingUp,
   TriangleAlert,
   Utensils,
 } from "@/components/icons/lucide";
@@ -20,12 +21,10 @@ import { pageEnter } from "@/lib/motion";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Fab } from "@/components/ui/Fab";
-import { CountUp } from "@/components/ui/CountUp";
-import { daysBetween, localYmd, addDays } from "@/lib/taskDates";
+import { daysBetween, localYmd } from "@/lib/taskDates";
 import {
   currentPhase,
   FITNESS_FOLDER,
-  phaseProgress,
   suspectWeighIns,
   weightOn,
   type Phase,
@@ -98,6 +97,7 @@ export default function FitnessPage() {
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState("");
   const [filter, setFilter] = useState<TimelineFilter>("all");
+  const [showTrends, setShowTrends] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState("");
 
@@ -211,15 +211,6 @@ export default function FitnessPage() {
     return null;
   }
 
-  async function endDiet(p: Phase) {
-    const yesterday = addDays(today, -1);
-    if (p.startDate > yesterday) return remove(`/api/fitness/phases?id=${p.id}`, "this diet (it started today) and its files");
-    const r = await send("/api/fitness/phases", "PATCH", { id: p.id, endDate: yesterday });
-    if (!r.ok) return setToast(r.error);
-    setToast("Diet ended. It stays in the timeline as history.");
-    load();
-  }
-
   async function saveNote(f: { date: string; text: string }, note?: Note) {
     const r = await send("/api/fitness/notes", note ? "PATCH" : "POST", note ? { id: note.id, ...f } : f);
     if (!r.ok) return r.error;
@@ -254,7 +245,7 @@ export default function FitnessPage() {
         node: (
           <TimelineRow
             icon={off ? <TriangleAlert size={18} /> : <Scale size={18} />}
-            iconTone={off ? "warn" : "accent"}
+            iconTone={off ? "warn" : "peach"}
             title={off ? "Weigh-in looks off" : "Weigh-in"}
             subtitle={
               off
@@ -262,7 +253,7 @@ export default function FitnessPage() {
                 : `${nice(w.day)}${w.fatPct != null ? ` · body fat ${w.fatPct}%` : ""}`
             }
             onClick={() => setDialog({ kind: "weight", row })}
-            badge={<span className="text-base font-bold text-fg">{kg(w.kg)} <small className="text-xs font-normal text-muted">kg</small></span>}
+            badge={<span className="text-base font-bold text-fg">{kg(w.kg)} kg</span>}
           />
         ),
       });
@@ -445,71 +436,15 @@ export default function FitnessPage() {
               </a>
             </div>
 
-            {/* Active Nutrition & Diet Phase (if ongoing) */}
-            {current && (
-              <div className="rounded-card bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-tint-peach text-fg">
-                      <Utensils size={16} />
-                    </span>
-                    <div>
-                      <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted">CURRENT NUTRITION PLAN</span>
-                      <p className="text-xl font-extrabold text-fg sm:text-2xl">
-                        <CountUp value={current.kcalPerDay} format={(v) => Number(v).toLocaleString()} />{" "}
-                        <small className="text-xs font-normal text-muted">kcal / day</small>
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ kind: "diet", phase: current })}
-                      className="hit rounded-full bg-container px-3 py-1 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => endDiet(current)}
-                      className="hit rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-fg hover:bg-container hover:text-on-container transition-colors"
-                    >
-                      End
-                    </button>
-                  </div>
-                </div>
-                {(() => {
-                  const pr = phaseProgress(current, today);
-                  return (
-                    <div className="mt-3 space-y-1.5">
-                      <div className="flex justify-between text-xs text-muted">
-                        <span>
-                          Day {pr.day}
-                          {pr.total ? ` of ${pr.total}` : ""}
-                        </span>
-                        <span>{pr.left != null ? (pr.left === 0 ? "Final day" : `${pr.left} days left`) : "Ongoing"}</span>
-                      </div>
-                      {pr.pct != null && (
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                          <div
-                            className="h-full rounded-full bg-accent transition-all duration-500"
-                            style={{ width: `${Math.round(pr.pct * 100)}%` }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
+            {/* Health Visual Trend Charts (toggleable via Trends button in header, clean layout by default) */}
+            {showTrends && (
+              <HealthTrendCard
+                weighIns={trusted}
+                dexaScans={dexa}
+                totalLogs={items.length}
+                today={today}
+              />
             )}
-
-            {/* Health Visual Trend & 7-Day Moving Average Card (Directly above Activity & Records) */}
-            <HealthTrendCard
-              weighIns={trusted}
-              dexaScans={dexa}
-              totalLogs={items.length}
-              today={today}
-            />
 
             {/* Activity Timeline Section with Cashew Filter Pills */}
             <section className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
@@ -518,18 +453,30 @@ export default function FitnessPage() {
                   <h2 className="text-lg font-bold text-fg">Activity & Records</h2>
                   <p className="text-xs text-muted">Chronological timeline of all logged weigh-ins, scans and lab tests.</p>
                 </div>
-                <FilterPills<TimelineFilter>
-                  value={filter}
-                  onChange={(f) => setFilter(f)}
-                  options={[
-                    { value: "all", label: "All Activity", icon: <Calendar size={14} /> },
-                    { value: "weight", label: "Weigh-Ins", icon: <Scale size={14} /> },
-                    { value: "scans", label: "Body Scans", icon: <ScanLine size={14} /> },
-                    { value: "blood", label: "Blood Reports", icon: <Droplet size={14} /> },
-                    { value: "diets", label: "Diets", icon: <Utensils size={14} /> },
-                    { value: "notes", label: "Notes", icon: <NotebookPen size={14} /> },
-                  ]}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <FilterPills<TimelineFilter>
+                    value={filter}
+                    onChange={(f) => setFilter(f)}
+                    activeTone="peach"
+                    options={[
+                      { value: "all", label: "All Activity", icon: <Calendar size={14} /> },
+                      { value: "weight", label: "Weigh-Ins", icon: <Scale size={14} /> },
+                      { value: "scans", label: "Body Scans", icon: <ScanLine size={14} /> },
+                      { value: "blood", label: "Blood Reports", icon: <Droplet size={14} /> },
+                      { value: "diets", label: "Diets", icon: <Utensils size={14} /> },
+                      { value: "notes", label: "Notes", icon: <NotebookPen size={14} /> },
+                    ]}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowTrends((v) => !v)}
+                    className="hit inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-2 text-xs font-semibold text-muted hover:text-fg hover:bg-tint-peach/40 transition-colors"
+                    title="Toggle Health Visual Trend Charts"
+                  >
+                    <TrendingUp size={14} />
+                    <span>{showTrends ? "Hide Trends" : "Trends"}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="divide-y divide-line">
@@ -655,7 +602,7 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className="hit inline-flex items-center gap-2 rounded-full bg-container px-4 py-2 text-[13px] font-medium text-on-container transition-all duration-150 hover:opacity-90 active:scale-95"
+      className="hit inline-flex items-center gap-2 rounded-full bg-tint-peach px-4 py-2 text-[13px] font-medium text-fg transition-all duration-150 hover:opacity-90 active:scale-95"
     >
       <span className="shrink-0">{icon}</span>
       <span>{children}</span>
@@ -688,7 +635,7 @@ function TimelineRow({
   action?: React.ReactNode;
 }) {
   const toneBg = {
-    accent: "bg-container text-on-container",
+    accent: "bg-tint-peach text-fg",
     peach: "bg-tint-peach text-fg",
     yellow: "bg-tint-yellow text-fg",
     expense: "bg-expense/10 text-expense",
