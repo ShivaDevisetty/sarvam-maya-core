@@ -2,11 +2,14 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../data/sample.dart';
+import '../models/account.dart';
+import '../models/transaction.dart';
+import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 
-/// Net Worth: three wallets whose cards fan out on hover (or tap on a phone), stat cards that count up, and a
-/// donut that grows in.
+/// Net Worth: personal wallets whose cards fan out on hover/tap, stat cards that count up, and a donut breakdown.
+/// Connected to live accounts and cash flow via ApiClient with graceful offline fallback.
 class NetWorthScreen extends StatefulWidget {
   const NetWorthScreen({super.key});
 
@@ -16,6 +19,17 @@ class NetWorthScreen extends StatefulWidget {
 
 class _NetWorthScreenState extends State<NetWorthScreen> {
   bool _shown = false;
+  bool _loading = false;
+
+  double _netWorth = netWorth.netWorth;
+  double _assets = netWorth.assets;
+  double _liabilities = netWorth.liabilities;
+  double _investments = netWorth.investments;
+  double _cash = netWorth.cash;
+  double _change = netWorth.change;
+
+  List<Wallet> _wallets = wallets;
+  List<(String, double)> _moneySplit = moneySplit;
 
   @override
   void initState() {
@@ -23,6 +37,139 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => mounted ? setState(() => _shown = true) : null,
     );
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    if (!mounted) return;
+    setState(() => _loading = true);
+    try {
+      final accountsFuture = ApiClient.instance.getAccounts();
+      final txsFuture = ApiClient.instance.getTransactions(limit: 50);
+
+      final results = await Future.wait([
+        accountsFuture.catchError((_) => <ExpenseAccount>[]),
+        txsFuture.catchError((_) => <ExpenseTransaction>[]),
+      ]);
+
+      final accounts = results[0] as List<ExpenseAccount>;
+      final txs = results[1] as List<ExpenseTransaction>;
+
+      if (accounts.isNotEmpty && mounted) {
+        _computeNetWorth(accounts, txs);
+      }
+    } catch (_) {
+      // Graceful fallback to initial values
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Color _parseColor(String? hex, Color fallback) {
+    if (hex == null || hex.isEmpty) return fallback;
+    final clean = hex.replaceAll('#', '');
+    if (clean.length == 6) {
+      final v = int.tryParse('FF$clean', radix: 16);
+      if (v != null) return Color(v);
+    }
+    return fallback;
+  }
+
+  void _computeNetWorth(
+      List<ExpenseAccount> accounts, List<ExpenseTransaction> txs) {
+    var bankTotal = 0.0;
+    var investTotal = 0.0;
+    var cashTotal = 0.0;
+    var debtTotal = 0.0;
+    var otherTotal = 0.0;
+
+    final creditCards = <WalletCard>[];
+    final bankCards = <WalletCard>[];
+    final otherCards = <WalletCard>[];
+
+    for (final a in accounts) {
+      final last4 =
+          a.id.length >= 4 ? a.id.substring(a.id.length - 4) : '0000';
+      if (a.kind == 'CREDIT' || a.kind == 'LOAN') {
+        final bal = a.balance.abs();
+        debtTotal += bal;
+        creditCards.add(WalletCard(a.name, last4, bal,
+            _parseColor(a.color, const Color(0xFF2563EB)).toARGB32()));
+      } else if (a.kind == 'INVESTMENT') {
+        investTotal += a.balance;
+        otherCards.add(WalletCard(a.name, last4, a.balance,
+            _parseColor(a.color, const Color(0xFF1D4ED8)).toARGB32()));
+      } else if (a.kind == 'CASH') {
+        cashTotal += a.balance;
+        bankCards.add(WalletCard(a.name, last4, a.balance,
+            _parseColor(a.color, const Color(0xFF14B8A6)).toARGB32()));
+      } else if (a.kind == 'SAVINGS' || a.kind == 'DEBIT') {
+        bankTotal += a.balance;
+        bankCards.add(WalletCard(a.name, last4, a.balance,
+            _parseColor(a.color, const Color(0xFF30A46C)).toARGB32()));
+      } else {
+        otherTotal += a.balance;
+        otherCards.add(WalletCard(a.name, last4, a.balance,
+            _parseColor(a.color, const Color(0xFF0E7C66)).toARGB32()));
+      }
+    }
+
+    final assets = bankTotal + investTotal + cashTotal + otherTotal;
+    final liabilities = debtTotal;
+    final net = assets - liabilities;
+
+    var change = 0.0;
+    if (txs.isNotEmpty) {
+      for (final t in txs) {
+        if (t.type == 'INCOME') change += t.amount;
+        if (t.type == 'EXPENSE') change -= t.amount;
+      }
+    } else {
+      change = netWorth.change;
+    }
+
+    final totalAssetsForSplit = assets > 0 ? assets : 1.0;
+    final liveSplit = [
+      (
+        'Bank accounts',
+        (bankTotal / totalAssetsForSplit * 100).clamp(0.0, 100.0)
+      ),
+      (
+        'Investments',
+        (investTotal / totalAssetsForSplit * 100).clamp(0.0, 100.0)
+      ),
+      ('Cash', (cashTotal / totalAssetsForSplit * 100).clamp(0.0, 100.0)),
+      ('Other', (otherTotal / totalAssetsForSplit * 100).clamp(0.0, 100.0)),
+    ];
+
+    final liveWallets = <Wallet>[
+      Wallet(
+          'Credit cards',
+          'Total balance owed',
+          creditCards.isNotEmpty ? creditCards : wallets[0].cards,
+          0xFF1B1F27),
+      Wallet(
+          'Debit & bank',
+          'Total bank balance',
+          bankCards.isNotEmpty ? bankCards : wallets[1].cards,
+          0xFF1E3326),
+      Wallet(
+          'Everything else',
+          'Total other balance',
+          otherCards.isNotEmpty ? otherCards : wallets[2].cards,
+          0xFF3A2418),
+    ];
+
+    setState(() {
+      _netWorth = net;
+      _assets = assets;
+      _liabilities = liabilities;
+      _investments = investTotal;
+      _cash = cashTotal;
+      _change = change;
+      _wallets = liveWallets;
+      _moneySplit = liveSplit;
+    });
   }
 
   @override
@@ -31,18 +178,22 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
     final stats = [
       (
         'Net worth',
-        netWorth.netWorth,
-        'in 5 months',
+        _netWorth,
+        'calculated live',
         c.tintMint,
       ),
-      ('Assets', netWorth.assets, '77% is yours after debts', c.tintSky),
-      ('Liabilities', netWorth.liabilities, 'cards · loans', c.tintPink),
-      ('Investments', netWorth.investments, '2 accounts', c.tintPeach),
-      ('Cash on hand', netWorth.cash, 'bank + cash', c.tintYellow),
+      ('Assets', _assets, 'total across accounts', c.tintSky),
+      ('Liabilities', _liabilities, 'cards · loans', c.tintPink),
+      ('Investments', _investments, 'active portfolio', c.tintPeach),
+      ('Cash on hand', _cash, 'bank + cash', c.tintYellow),
     ];
+
     return PageFrame(
       title: 'Net Worth',
-      subtitle: 'Everything is entered by hand. Hover or tap a wallet to fan out its cards.',
+      subtitle: _loading
+          ? 'Refreshing from server…'
+          : 'Computed dynamically from live account balances and cash flow',
+      onRefresh: _loadData,
       children: [
         SurfaceCard(
           child: Column(
@@ -65,8 +216,8 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
                   runSpacing: 22,
                   alignment: WrapAlignment.spaceEvenly,
                   children: [
-                    for (var i = 0; i < wallets.length; i++)
-                      _WalletView(wallet: wallets[i]).enter(i + 1),
+                    for (var i = 0; i < _wallets.length; i++)
+                      _WalletView(wallet: _wallets[i]).enter(i + 1),
                   ],
                 ),
               ),
@@ -101,13 +252,16 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    // The net worth's change is money in, with Cashew's arrow (i == 0).
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 4,
                       children: [
-                        if (i == 0) Amount(money(netWorth.change), incoming: netWorth.change >= 0, style: const TextStyle(fontSize: 13)),
-                        Text(stats[i].$3, style: Theme.of(context).textTheme.bodySmall),
+                        if (i == 0)
+                          Amount(money(_change),
+                              incoming: _change >= 0,
+                              style: const TextStyle(fontSize: 13)),
+                        Text(stats[i].$3,
+                            style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
                   ],
@@ -130,10 +284,10 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
                     sectionsSpace: 2,
                     startDegreeOffset: -90,
                     sections: [
-                      for (var i = 0; i < moneySplit.length; i++)
+                      for (var i = 0; i < _moneySplit.length; i++)
                         PieChartSectionData(
                           value: _shown
-                              ? moneySplit[i].$2
+                              ? _moneySplit[i].$2
                               : (i == 0 ? 1 : .0001),
                           color: AppColors.chart[[1, 0, 2, 5][i]],
                           radius: _shown ? 28 : 8,
@@ -153,7 +307,7 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 10),
-                    for (var i = 0; i < moneySplit.length; i++)
+                    for (var i = 0; i < _moneySplit.length; i++)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
@@ -167,9 +321,9 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(moneySplit[i].$1)),
+                            Expanded(child: Text(_moneySplit[i].$1)),
                             Text(
-                              '${moneySplit[i].$2.round()}%',
+                              '${_moneySplit[i].$2.round()}%',
                               style: TextStyle(color: c.muted),
                             ),
                           ],

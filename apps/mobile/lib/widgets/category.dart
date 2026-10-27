@@ -27,7 +27,14 @@ class CategoryTile extends StatelessWidget {
       ),
       child: icon.startsWith('emoji:')
           ? Text(icon.substring(6), style: TextStyle(fontSize: inner * .9, height: 1))
-          : Image.asset('assets/categories/$icon.png', width: inner, height: inner, excludeFromSemantics: true),
+          : Image.asset(
+              'assets/categories/$icon.png',
+              width: inner,
+              height: inner,
+              excludeFromSemantics: true,
+              errorBuilder: (_, __, ___) =>
+                  Icon(Icons.category_rounded, size: inner, color: colour),
+            ),
     );
   }
 }

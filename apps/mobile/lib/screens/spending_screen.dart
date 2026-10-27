@@ -1,13 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../data/sample.dart';
+import '../models/transaction.dart';
+import '../services/api_client.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
 import '../widgets/common.dart';
 
 /// Spending: stat cards count up, the income/spending lines draw in, the category donut grows, budget bars fill.
+/// Wired to live backend data with pull-to-refresh and graceful offline fallback.
 class SpendingScreen extends StatefulWidget {
   const SpendingScreen({super.key});
 
@@ -16,39 +21,156 @@ class SpendingScreen extends StatefulWidget {
 }
 
 class _SpendingScreenState extends State<SpendingScreen> {
-  bool _shown =
-      false; // charts start empty and animate to the data on the first frame
-  final _categories = sampleCategories(); // same order as spendByCategory
+  bool _shown = false;
+  bool _loading = false;
+  late List<Category> _categories;
+  List<Spend> _spendByCategory = spendByCategory;
+  List<double> _incomeByMonth = incomeByMonth;
+  List<double> _spendingByMonth = spendingByMonth;
+  List<String> _sixMonths = sixMonths;
+  double _spent = spendMonth.spent;
+  double _income = spendMonth.income;
+  double _saved = spendMonth.saved;
+  double _rate = spendMonth.rate;
+  final double _vsAverage = spendMonth.vsAverage;
+  int _txCount = 9;
 
   @override
   void initState() {
     super.initState();
+    _categories = sampleCategories();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => mounted ? setState(() => _shown = true) : null,
     );
+    _loadData();
   }
+
+  Future<void> _loadData() async {
+    if (!mounted) return;
+    setState(() => _loading = true);
+    try {
+      final List<ExpenseTransaction> txs =
+          await ApiClient.instance.getTransactions();
+      if (txs.isNotEmpty && mounted) {
+        final expenseTxs = txs.where((t) => t.type == 'EXPENSE').toList();
+        final incomeTxs = txs.where((t) => t.type == 'INCOME').toList();
+
+        final spent = expenseTxs.fold(0.0, (s, t) => s + t.amount);
+        final income = incomeTxs.fold(0.0, (s, t) => s + t.amount);
+        final saved = income - spent;
+        final rate = income > 0 ? (saved / income).clamp(0.0, 1.0) : 0.0;
+
+        // Dynamic categories from transactions
+        final Map<String, double> catTotals = {};
+        for (final t in expenseTxs) {
+          final catName = (t.categoryName != null && t.categoryName!.isNotEmpty)
+              ? t.categoryName!
+              : (t.description.isNotEmpty ? t.description : 'Other');
+          catTotals[catName] = (catTotals[catName] ?? 0.0) + t.amount;
+        }
+
+        if (catTotals.isNotEmpty) {
+          final sorted = catTotals.entries.toList()
+            ..sort((a, b) => b.value.compareTo(a.value));
+          _spendByCategory =
+              sorted.map((e) => Spend(e.key, e.value)).toList();
+
+          for (final e in sorted) {
+            if (!_categories
+                .any((c) => c.name.toLowerCase() == e.key.toLowerCase())) {
+              final look = listLook(e.key);
+              _categories.add(Category(e.key, look.icon, look.colour));
+            }
+          }
+        }
+
+        // Monthly trend (last 6 months)
+        final now = DateTime.now();
+        const mNames = [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec'
+        ];
+        final labels = <String>[];
+        final incList = <double>[];
+        final spdList = <double>[];
+        for (var i = 5; i >= 0; i--) {
+          final d = DateTime(now.year, now.month - i, 1);
+          labels.add(mNames[d.month - 1]);
+          final mInc = txs
+              .where((t) =>
+                  t.type == 'INCOME' &&
+                  t.date.year == d.year &&
+                  t.date.month == d.month)
+              .fold(0.0, (s, t) => s + t.amount);
+          final mSpd = txs
+              .where((t) =>
+                  t.type == 'EXPENSE' &&
+                  t.date.year == d.year &&
+                  t.date.month == d.month)
+              .fold(0.0, (s, t) => s + t.amount);
+          incList.add(mInc);
+          spdList.add(mSpd);
+        }
+        if (incList.any((v) => v > 0) || spdList.any((v) => v > 0)) {
+          _sixMonths = labels;
+          _incomeByMonth = incList;
+          _spendingByMonth = spdList;
+        }
+
+        setState(() {
+          _spent = spent;
+          _income = income;
+          _saved = saved;
+          _rate = rate;
+          _txCount = txs.length;
+        });
+      }
+    } catch (_) {
+      // Graceful fallback to initial values
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Category _categoryFor(String name) => _categories.firstWhere(
+        (c) => c.name.toLowerCase() == name.toLowerCase(),
+        orElse: () => listLook(name),
+      );
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final wide = MediaQuery.sizeOf(context).width >= 1100;
-    final total = spendByCategory.fold<double>(0, (s, x) => s + x.amount);
+    final total = _spendByCategory.fold<double>(0, (s, x) => s + x.amount);
 
     final stats = [
       _Stat(
-        'Spent · Oct',
-        spendMonth.spent,
-        '▼ ${(spendMonth.vsAverage.abs() * 100).round()}% vs your average',
+        'Spent · Total',
+        _spent,
+        '▼ ${(_vsAverage.abs() * 100).round()}% vs your average',
         c.tintMint,
       ),
       _Stat(
         'Income',
-        spendMonth.income,
-        '9 transactions · 4 recurring',
+        _income,
+        '$_txCount transactions logged',
         c.tintSky,
       ),
-      _Stat('Net saved', spendMonth.saved, 'income minus spending', c.tintMint),
+      _Stat('Net saved', _saved, 'income minus spending', c.tintMint),
     ];
+
+    final maxVal = [..._incomeByMonth, ..._spendingByMonth].fold(0.0, math.max);
+    final maxY = maxVal > 0 ? (maxVal * 1.25).clamp(1000.0, 100000.0) : 5000.0;
 
     final lines = SurfaceCard(
       child: Column(
@@ -63,10 +185,10 @@ class _SpendingScreenState extends State<SpendingScreen> {
               curve: Motion.ease,
               LineChartData(
                 minY: 0,
-                maxY: 5000,
+                maxY: maxY,
                 gridData: FlGridData(
                   drawVerticalLine: false,
-                  horizontalInterval: 1000,
+                  horizontalInterval: maxY / 5,
                   getDrawingHorizontalLine: (_) =>
                       FlLine(color: c.line, strokeWidth: 1),
                 ),
@@ -78,9 +200,9 @@ class _SpendingScreenState extends State<SpendingScreen> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 34,
-                      interval: 2000,
+                      interval: maxY / 2.5,
                       getTitlesWidget: (v, _) => Text(
-                        '${(v / 1000).round()}K',
+                        v >= 1000 ? '${(v / 1000).round()}K' : '${v.round()}',
                         style: TextStyle(fontSize: 11, color: c.muted),
                       ),
                     ),
@@ -89,19 +211,25 @@ class _SpendingScreenState extends State<SpendingScreen> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       interval: 1,
-                      getTitlesWidget: (v, _) => Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          sixMonths[v.toInt()],
-                          style: TextStyle(fontSize: 11, color: c.muted),
-                        ),
-                      ),
+                      getTitlesWidget: (v, _) {
+                        final idx = v.toInt();
+                        if (idx >= 0 && idx < _sixMonths.length) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              _sixMonths[idx],
+                              style: TextStyle(fontSize: 11, color: c.muted),
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
                     ),
                   ),
                 ),
                 lineBarsData: [
-                  _line(incomeByMonth, AppColors.chart[1], filled: false),
-                  _line(spendingByMonth, AppColors.chart[3], filled: true),
+                  _line(_incomeByMonth, AppColors.chart[1], filled: false),
+                  _line(_spendingByMonth, AppColors.chart[3], filled: true),
                 ],
               ),
             ),
@@ -137,12 +265,14 @@ class _SpendingScreenState extends State<SpendingScreen> {
                     sectionsSpace: 2,
                     startDegreeOffset: -90,
                     sections: [
-                      for (var i = 0; i < spendByCategory.length; i++)
+                      for (var i = 0; i < _spendByCategory.length; i++)
                         PieChartSectionData(
                           value: _shown
-                              ? spendByCategory[i].amount
+                              ? _spendByCategory[i].amount
                               : (i == 0 ? 1 : 0.0001),
-                          color: Color(_categories[i].colour),
+                          color: Color(
+                              _categoryFor(_spendByCategory[i].category)
+                                  .colour),
                           radius: _shown ? 26 : 8,
                           showTitle: false,
                         ),
@@ -154,22 +284,34 @@ class _SpendingScreenState extends State<SpendingScreen> {
               Expanded(
                 child: Column(
                   children: [
-                    for (var i = 0; i < spendByCategory.length; i++)
+                    for (var i = 0;
+                        i < math.min(_spendByCategory.length, 6);
+                        i++)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Row(
                           children: [
-                            CategoryTile(icon: _categories[i].icon, colour: Color(_categories[i].colour), size: 26),
+                            CategoryTile(
+                              icon: _categoryFor(_spendByCategory[i].category)
+                                  .icon,
+                              colour: Color(_categoryFor(
+                                      _spendByCategory[i].category)
+                                  .colour),
+                              size: 26,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                _categories[i].name,
+                                _spendByCategory[i].category,
                                 style: const TextStyle(fontSize: 13),
                               ),
                             ),
                             Text(
-                              '${(spendByCategory[i].amount / total * 100).round()}%',
-                              style: TextStyle(fontSize: 12.5, color: c.muted),
+                              total > 0
+                                  ? '${(_spendByCategory[i].amount / total * 100).round()}%'
+                                  : '0%',
+                              style:
+                                  TextStyle(fontSize: 12.5, color: c.muted),
                             ),
                           ],
                         ),
@@ -239,15 +381,18 @@ class _SpendingScreenState extends State<SpendingScreen> {
 
     return PageFrame(
       title: 'Spending',
-      subtitle: '9 transactions logged by hand for October 2026',
+      subtitle: _loading
+          ? 'Refreshing from server…'
+          : '$_txCount transactions logged',
       fab: Fab(label: 'Add category', onPressed: _addCategory),
+      onRefresh: _loadData,
       children: [
         Tiles(
           minWidth: 230,
           children: [
             for (var i = 0; i < stats.length; i++)
               stats[i].card(context).enter(i + 1),
-            _SavingsGauge(rate: _shown ? spendMonth.rate : 0).enter(4),
+            _SavingsGauge(rate: _shown ? _rate : 0).enter(4),
           ],
         ),
         const SizedBox(height: 14),
@@ -273,54 +418,58 @@ class _SpendingScreenState extends State<SpendingScreen> {
     );
   }
 
-  // The add button: a new category through Cashew's editor (in memory, like the rest of the prototype).
   Future<void> _addCategory() async {
     final cat = Category('', 'box', categoryColours.first.toARGB32());
-    if (await editCategory(context, cat, title: 'Add category') == true) setState(() => _categories.add(cat));
+    if (await editCategory(context, cat, title: 'Add category') == true) {
+      setState(() => _categories.add(cat));
+    }
   }
 
-  // Cashew's category list: tap one to open its editor.
   Widget _categoriesCard(BuildContext context) => SurfaceCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _CardTitle('Categories', trailing: 'tap one to edit'),
-        const SizedBox(height: 8),
-        for (final cat in _categories)
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.chip)),
-            leading: CategoryTile(icon: cat.icon, colour: Color(cat.colour)),
-            title: Text(cat.name, style: const TextStyle(fontSize: 16)),
-            trailing: Icon(Icons.chevron_right_rounded, color: context.colors.muted),
-            onTap: () async {
-              if (await editCategory(context, cat) == true) setState(() {});
-            },
-          ),
-      ],
-    ),
-  );
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _CardTitle('Categories', trailing: 'tap one to edit'),
+            const SizedBox(height: 8),
+            for (final cat in _categories)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.chip)),
+                leading: CategoryTile(
+                    icon: cat.icon, colour: Color(cat.colour)),
+                title: Text(cat.name, style: const TextStyle(fontSize: 16)),
+                trailing: Icon(Icons.chevron_right_rounded,
+                    color: context.colors.muted),
+                onTap: () async {
+                  if (await editCategory(context, cat) == true) setState(() {});
+                },
+              ),
+          ],
+        ),
+      );
 
   LineChartBarData _line(
     List<double> values,
     Color color, {
     required bool filled,
-  }) => LineChartBarData(
-    spots: [
-      for (var i = 0; i < values.length; i++)
-        FlSpot(i.toDouble(), _shown ? values[i] : 0),
-    ],
-    isCurved: true,
-    curveSmoothness: .25,
-    preventCurveOverShooting: true,
-    color: color,
-    barWidth: 2.6,
-    dotData: const FlDotData(show: false),
-    belowBarData: BarAreaData(
-      show: filled,
-      color: color.withValues(alpha: .12),
-    ),
-  );
+  }) =>
+      LineChartBarData(
+        spots: [
+          for (var i = 0; i < values.length; i++)
+            FlSpot(i.toDouble(), _shown ? values[i] : 0),
+        ],
+        isCurved: true,
+        curveSmoothness: .25,
+        preventCurveOverShooting: true,
+        color: color,
+        barWidth: 2.6,
+        dotData: const FlDotData(show: false),
+        belowBarData: BarAreaData(
+          show: filled,
+          color: color.withValues(alpha: .12),
+        ),
+      );
 }
 
 class _Stat {
@@ -330,23 +479,23 @@ class _Stat {
   final Color tint;
 
   Widget card(BuildContext context) => SurfaceCard(
-    color: tint,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 10),
-        CountUp(
-          value,
-          format: money,
-          duration: Motion.chart,
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        color: tint,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 10),
+            CountUp(
+              value,
+              format: money,
+              duration: Motion.chart,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Text(sub, style: Theme.of(context).textTheme.bodySmall),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(sub, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    ),
-  );
+      );
 }
 
 class _SavingsGauge extends StatelessWidget {
@@ -405,13 +554,13 @@ class _CardTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      ),
-      Text(trailing, style: Theme.of(context).textTheme.bodySmall),
-    ],
-  );
+        children: [
+          Expanded(
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          Text(trailing, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      );
 }
 
 class _Legend extends StatelessWidget {
@@ -421,17 +570,17 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    children: [
-      Container(
-        width: 14,
-        height: 3,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
-      const SizedBox(width: 6),
-      Text(label, style: const TextStyle(fontSize: 12.5)),
-    ],
-  );
+        children: [
+          Container(
+            width: 14,
+            height: 3,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 12.5)),
+        ],
+      );
 }

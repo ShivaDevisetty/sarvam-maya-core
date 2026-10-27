@@ -138,11 +138,13 @@ class PageFrame extends StatefulWidget {
     this.subtitle,
     this.actions,
     this.fab,
+    this.onRefresh,
     required this.children,
   });
   final String title;
   final String? subtitle;
   final Widget? actions, fab;
+  final Future<void> Function()? onRefresh;
   final List<Widget> children;
 
   @override
@@ -181,6 +183,22 @@ class _PageFrameState extends State<PageFrame> {
         ],
       ),
     ).enter(0);
+
+    final listView = ListView(
+      physics: widget.onRefresh != null ? const AlwaysScrollableScrollPhysics() : null,
+      padding: EdgeInsets.fromLTRB(20, 20, 20, widget.fab == null ? 20 : 110),
+      children: [header, ...widget.children],
+    );
+
+    final scrollable = widget.onRefresh != null
+        ? RefreshIndicator(
+            onRefresh: widget.onRefresh!,
+            color: c.accent,
+            backgroundColor: c.surface,
+            child: listView,
+          )
+        : listView;
+
     return Stack(
       children: [
         NotificationListener<ScrollNotification>(
@@ -189,10 +207,7 @@ class _PageFrameState extends State<PageFrame> {
             if (n.depth == 0 && pinned != _pinned) setState(() => _pinned = pinned);
             return false;
           },
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(20, 20, 20, widget.fab == null ? 20 : 110),
-            children: [header, ...widget.children],
-          ),
+          child: scrollable,
         ),
         Positioned(
           top: 0,

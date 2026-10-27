@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import '../models/account.dart';
 import '../models/subscription.dart';
 import '../models/transaction.dart';
 
@@ -131,13 +132,15 @@ class ApiClient {
     String? categoryId,
     String? q,
     int? take,
+    int? limit,
   }) async {
+    final effectiveTake = take ?? limit;
     final queryParams = <String, String>{
       if (month != null) 'month': month,
       if (currency != null) 'currency': currency,
       if (categoryId != null) 'categoryId': categoryId,
       if (q != null) 'q': q,
-      if (take != null) 'take': take.toString(),
+      if (effectiveTake != null) 'take': effectiveTake.toString(),
     };
 
     final uri = Uri.parse('$baseUrl/api/expenses/transactions')
@@ -155,6 +158,23 @@ class ApiClient {
     }
     throw HttpException(
         'Failed to load transactions: ${res.statusCode} ${res.body}');
+  }
+
+  /// Fetch user expense accounts.
+  Future<List<ExpenseAccount>> getAccounts() async {
+    final uri = Uri.parse('$baseUrl/api/expenses/accounts');
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+
+    if (res.statusCode == 200) {
+      final list = jsonDecode(res.body) as List<dynamic>;
+      return list
+          .map((item) =>
+              ExpenseAccount.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
+    throw HttpException(
+        'Failed to load accounts: ${res.statusCode} ${res.body}');
   }
 
   /// Create a new transaction adhering to the transactionSchema.
