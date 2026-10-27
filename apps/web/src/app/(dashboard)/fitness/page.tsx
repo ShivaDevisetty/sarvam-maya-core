@@ -18,7 +18,6 @@ import {
 } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Segmented } from "@/components/ui/Segmented";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Fab } from "@/components/ui/Fab";
 import { CountUp } from "@/components/ui/CountUp";
@@ -139,15 +138,8 @@ export default function FitnessPage() {
   );
   const suspect = useMemo(() => suspectWeighIns(weighIns), [weighIns]);
   const trusted = weighIns.filter((w) => !suspect.has(w.id)).sort((a, b) => a.day.localeCompare(b.day));
-  const latest = trusted[trusted.length - 1] ?? null;
   const current = today ? currentPhase(phases, today) : null;
   const filesOf = (ref: string) => docs.filter((d) => d.ownerRef === ref);
-
-  // Latest DEXA scan record
-  const latestDexa = useMemo(() => {
-    if (!dexa.length) return null;
-    return [...dexa].sort((a, b) => b.scanDate.localeCompare(a.scanDate))[0];
-  }, [dexa]);
 
   // Saving helpers
   const send = async (url: string, method: string, data?: unknown) => {

@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import { Segmented } from "@/components/ui/Segmented";
-import { CountUp } from "@/components/ui/CountUp";
 import { Activity, TrendingDown, TrendingUp, Wallet } from "@/components/icons/lucide";
 
 type ForecastHorizon = "30D" | "60D" | "90D";

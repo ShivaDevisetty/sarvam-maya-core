@@ -5,14 +5,12 @@ import { motion } from "framer-motion";
 import {
   Calendar,
   Check,
-  ChevronRight,
   DollarSign,
   MapPin,
   Plus,
   Trash2,
   X,
 } from "@/components/icons/lucide";
-import { AppIcon } from "@/components/icons/AppIcon";
 import { DestinationPicker, type DestinationItem } from "./DestinationPicker";
 import {
   parseTripMetadata,
@@ -36,7 +34,7 @@ export function TripEnvelopeModal({
   onSave,
 }: TripEnvelopeModalProps) {
   const parsed = parseTripMetadata(trip.notes);
-  const [userNotes, setUserNotes] = useState(parsed.userNotes);
+  const userNotes = parsed.userNotes;
   const [envelope, setEnvelope] = useState<TripEnvelopeData>(parsed.envelope);
   const [spent, setSpent] = useState<number>(0);
   const [loadingExpenses, setLoadingExpenses] = useState(true);
