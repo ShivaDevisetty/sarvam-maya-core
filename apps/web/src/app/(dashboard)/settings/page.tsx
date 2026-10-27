@@ -33,6 +33,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { PhotoPicker } from "@/components/settings/PhotoPicker";
 import { BuddyPicker } from "@/components/settings/BuddyPicker";
 import { DataStorage } from "@/components/storage/DataStorage";
+import { SystemTelemetry } from "@/components/settings/SystemTelemetry";
 import { ResetAdmin } from "@/components/settings/ResetAdmin";
 import { UsedReposView } from "@/components/UsedReposView";
 import {
@@ -102,6 +103,7 @@ type Section =
   | "data"
   | "budget"
   | "admin"
+  | "telemetry"
   | "credits";
 
 const sections: {
@@ -117,6 +119,7 @@ const sections: {
   { id: "data", label: "Data & Storage", icon: HardDrive },
   { id: "budget", label: "Budget", icon: PiggyBank },
   { id: "admin", label: "Users & Access", icon: UsersRound },
+  { id: "telemetry", label: "System Telemetry", icon: HardDrive },
   { id: "credits", label: "Credits", icon: GitFork },
 ];
 
@@ -183,7 +186,7 @@ export default function SettingsPage() {
   const visibleSections =
     data.profile.role === "ADMIN"
       ? sections
-      : sections.filter((item) => item.id !== "admin");
+      : sections.filter((item) => item.id !== "admin" && item.id !== "telemetry");
 
   return (
     <motion.div
@@ -339,6 +342,9 @@ export default function SettingsPage() {
 
               {/* Tab: Admin */}
               {section === "admin" && <AdminPanel data={data} />}
+
+              {/* Tab: System Telemetry */}
+              {section === "telemetry" && <SystemTelemetry />}
 
               {/* Tab: Credits */}
               {section === "credits" && <UsedReposView />}
@@ -1066,6 +1072,21 @@ function SecurityPanel({
 function AdminPanel({ data }: { data: SettingsData }) {
   return (
     <div className="space-y-6">
+      {/* Multi-Tenant Control Hub Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow)]">
+        <div>
+          <h3 className="text-sm font-bold text-fg">Multi-Tenant User Management</h3>
+          <p className="text-xs text-muted">Generate 1-time invite links, manage tenant accounts, and monitor soft quotas.</p>
+        </div>
+        <a
+          href="/settings/users"
+          className="hit inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 transition-all shadow-sm"
+        >
+          <span>Manage Tenants & Invites</span>
+          <ChevronRight size={14} />
+        </a>
+      </div>
+
       {/* Administrator Accounts */}
       <MacCard
         title="Administrator accounts"

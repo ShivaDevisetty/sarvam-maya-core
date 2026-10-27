@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { bad, cleanBody, toDto } from "@/lib/bankingServer";
 import { fitnessDelegates, getFitnessSection, getFitnessUser, logFitness, removeHealthDocs } from "@/lib/fitnessApi";
+import { checkHealthQuota } from "@/lib/quotas";
 
 type Ctx = { params: Promise<{ section: string }> };
 
@@ -27,6 +28,9 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const auth = await getFitnessUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
+
+  const quota = await checkHealthQuota(userId);
+  if (!quota.allowed) return bad(quota.error, 403);
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return bad("Invalid request");

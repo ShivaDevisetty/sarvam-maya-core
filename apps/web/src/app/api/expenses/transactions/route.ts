@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { transactionSchema } from "@/lib/expensesTypes";
 import { bad, getExpensesUser, log, ownsAccount, ownsCategory, transactionDto, zodMessage } from "@/lib/expensesServer";
+import { checkExpenseQuota } from "@/lib/quotas";
 
 const include = { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } };
 
@@ -43,6 +44,9 @@ export async function POST(req: NextRequest) {
   const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
+
+  const quota = await checkExpenseQuota(userId);
+  if (!quota.allowed) return bad(quota.error, 403);
 
   const parsed = transactionSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad(zodMessage(parsed.error));

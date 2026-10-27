@@ -1,0 +1,203 @@
+"use client";
+
+import { useEffect, useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { CheckCircle2, ShieldCheck, TriangleAlert } from "@/components/icons/lucide";
+
+function RegisterForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const inviteParam = searchParams.get("invite") || "";
+
+  const [inviteToken, setInviteToken] = useState(inviteParam);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (inviteParam) {
+      setInviteToken(inviteParam);
+    }
+  }, [inviteParam]);
+
+  async function handleRegister(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if (!inviteToken.trim()) {
+      setError("An invite token is strictly required to join. Public signups are closed.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match. Please verify both fields.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          inviteToken: inviteToken.trim(),
+          name,
+          email,
+          password,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Registration failed");
+      }
+
+      setSuccess("Account successfully provisioned! Redirecting to login…");
+      setTimeout(() => {
+        router.push("/login");
+      }, 2000);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Registration failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const field =
+    "mt-3 w-full rounded-[15px] bg-surface-muted px-5 py-4 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
+
+  return (
+    <div className="flex min-h-screen items-center justify-center px-6 py-10">
+      <div className="w-full max-w-[420px]">
+        {/* Header Branding */}
+        <div className="text-center">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-tint-peach text-fg">
+            <ShieldCheck size={28} />
+          </div>
+          <h1 className="text-[28px] font-bold leading-tight text-fg">Join Sarvam Maya</h1>
+          <p className="mt-1 text-sm text-muted">Invite-Only Multi-Tenant Personal OS</p>
+        </div>
+
+        {!inviteParam && !inviteToken ? (
+          <div className="mt-8 rounded-2xl border border-line bg-surface p-6 text-center shadow-[var(--shadow)]">
+            <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-tint-yellow text-fg">
+              <TriangleAlert size={20} />
+            </div>
+            <h2 className="text-base font-bold text-fg">Invitation Required</h2>
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              Registration on this instance is strictly by invitation only to guarantee permanent 0-cost free tier operation and strict multi-tenant isolation.
+            </p>
+            <p className="mt-2 text-xs text-muted">
+              Please contact your administrator to receive a secure 1-time invite link.
+            </p>
+            <div className="mt-5">
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center rounded-full bg-container px-6 py-2.5 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
+              >
+                Return to Sign In
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleRegister} className="mt-6 flex flex-col">
+            <div className="rounded-xl border border-line/60 bg-surface-muted/50 p-3 text-xs text-muted">
+              <span className="font-semibold text-fg">1-Time Token Attached:</span>{" "}
+              <span className="font-mono text-[11px] opacity-80">{inviteToken.slice(0, 16)}…</span>
+            </div>
+
+            <input
+              required
+              type="text"
+              placeholder="Full Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={field}
+            />
+
+            <input
+              required
+              type="email"
+              placeholder="Email Address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={field}
+            />
+
+            <input
+              required
+              type="password"
+              placeholder="Master Password (min 8 chars)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={field}
+            />
+
+            <input
+              required
+              type="password"
+              placeholder="Confirm Password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className={field}
+            />
+
+            {error && (
+              <p role="alert" className="mt-4 text-center text-xs font-medium text-danger">
+                {error}
+              </p>
+            )}
+
+            {success && (
+              <div className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-fg">
+                <CheckCircle2 size={16} className="text-accent" />
+                <span>{success}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-6 block w-full rounded-[20px] bg-accent py-4 text-base font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 shadow-sm"
+            >
+              {loading ? "Creating Account…" : "Accept Invite & Create Account"}
+            </button>
+
+            <div className="mt-5 text-center">
+              <Link href="/login" className="text-xs font-medium text-muted hover:text-accent transition-colors">
+                Already have an account? Sign In
+              </Link>
+            </div>
+          </form>
+        )}
+
+        <span className="mt-8 block text-center text-xs text-muted">Personal Dashboard · Multi-Tenant</span>
+      </div>
+    </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <p className="text-sm font-medium text-muted animate-pulse">Loading registration…</p>
+        </div>
+      }
+    >
+      <RegisterForm />
+    </Suspense>
+  );
+}

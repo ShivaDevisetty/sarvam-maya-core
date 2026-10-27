@@ -97,6 +97,23 @@ Gemini / Antigravity is currently working on:
 ### N. Minimalist Architecture & Skill Tooling
 - Installation and maintenance of the Ponytail skill suite (`ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-update`) to eliminate code bloat across all pull requests.
 
+### O. Multi-Tenant Architecture & Production Readiness (0-Cost Cloudflare R2, Neon, Vercel)
+- **Invite-Only Onboarding & Admin Control Center (`/settings/users`):**
+  - Cryptographic 1-time invite token generator (`InviteToken` model: `token`, `role`, `expiresAt`, `usedAt`, `createdById`). Public registration without a valid token is strictly blocked.
+  - User Management Dashboard with role assignments (`ADMIN` vs `MEMBER`), active tenant quotas, account status toggles (`isActive`), and instant session revocation.
+- **Neon Serverless Free-Tier Soft Quotas (`quotas.ts`):**
+  - Enforced per-tenant guardrails preventing exhaustion of Neon's 512 MB free tier: Max 2,000 transactions, 500 health records, and 200 vault records per user.
+  - Verified with automated tests in `quotas.check.ts`.
+- **Multi-Tenant Cryptographic Boundaries & Vault Break-Glass Recovery Kit:**
+  - Strict zero-knowledge data isolation: raw Neon Postgres queries reveal only unintelligible AES-256-GCM ciphertext.
+  - Emergency Vault Recovery Kit dialog in `/vault`: generates offline 12-word mnemonic phrase and derivation parameters with 1-click `.txt` kit export.
+- **User-Partitioned Free File Storage (Cloudflare R2 / S3-Compatible):**
+  - Zero-cost architecture via permanent 10 GB free tier with zero egress fees (`storage.ts`).
+  - Presigned upload & authenticated download endpoints (`/api/storage/presigned`): uploads partitioned strictly as `uploads/{userId}/health/{recordId}-{filename}`; downloads enforce `session.user.id === resource.ownerId`.
+  - Direct R2 integration for DEXA scans and blood test PDFs in `/fitness`, bypassing Vercel body limits and saving Neon database space.
+- **Instance Telemetry Dashboard (`SystemTelemetry.tsx`):**
+  - Admin-only capacity meter measuring database size via `pg_database_size()` against the 512 MB limit, live row breakdown across all tables, and Neon serverless connection pooler status (`-pooler.neon.tech`).
+
 ---
 
 ## 3. What Has Been Completed So Far
@@ -183,6 +200,13 @@ Gemini / Antigravity is currently working on:
 - **Reverted Experimental Strength Trackers:** Cleaned up OpenGym workout loggers, routines, and exercise tables from `apps/web/src/app/(dashboard)/fitness/page.tsx`.
 - **Deleted Obsolete Components:** Removed `ExercisesTab.tsx`, `RoutinesTab.tsx`, `WorkoutLoggerModal.tsx`, `WorkoutsHistoryTab.tsx`, and `openGymData.ts`.
 - **Restored Health Dashboard:** Verified pixel-perfect fidelity with user's reference designs for the Quick Action Toolbar (`Log weight`, `Upload DEXA`, `Upload blood report`, `Diet`, `Add note`, `Files › Records › Fitness`) and the chronological Activity & Records timeline.
+
+### 13. Production Multi-Tenant Architecture & Storage
+- **Admin Control Center & 1-Time Invites:** Implemented `/settings/users` admin console for managing tenants and generating 1-time invite tokens (`InviteToken`). Prohibited open public registration.
+- **Neon Free-Tier Soft Quotas:** Integrated per-tenant soft limits (2k transactions, 500 health records, 200 vault items) with test verification (`npm run check:quotas`).
+- **Zero-Knowledge Recovery Kit:** Added 12-word emergency mnemonic generator and derivation export in `/vault`.
+- **Cloudflare R2 Presigned Direct Storage:** Client-side presigned uploads for DEXA scans and blood test PDFs directly to R2 (`uploads/{userId}/...`), bypassing Vercel request body limits and Neon DB disk space.
+- **System Telemetry:** Real-time database capacity gauge (`pg_database_size()` vs 512 MB) and Neon connection pooler health monitor in Settings.
 
 ---
 
@@ -310,6 +334,11 @@ Before committing or pushing any work, Gemini / Antigravity runs the full suite 
 | **`NOMINATIM_USER_AGENT`** | Vercel Production, Local `.env` | Custom User-Agent header for OpenStreetMap Nominatim geocoding compliance | `sarvam-maya-core (shiva@example.com)` | Configured in Vercel Project Settings. |
 | **`SEED_ADMIN_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `admin@dashboard.local` (12+ characters) | Managed in native Vault | Used only during laptop-side `npx prisma db seed` on initial database bootstrap. |
 | **`SEED_BACKUP_PASSWORD`** | Neon Seed / Initial Setup | Initial password for `backup_admin@dashboard.local` (12+ characters) | Managed in native Vault | Used only during laptop-side `npx prisma db seed`. |
+| **`R2_BUCKET_NAME`** | Local `.env`, Vercel Production | Cloudflare R2 bucket name for user-partitioned presigned direct uploads | `sarvam-maya-storage` | Cloudflare Dashboard → R2 Object Storage. |
+| **`R2_ACCOUNT_ID`** | Local `.env`, Vercel Production | Cloudflare Account ID for S3-compatible R2 endpoint | Cloudflare Account Hash | Cloudflare Dashboard → R2 → Overview. |
+| **`R2_ACCESS_KEY_ID`** | Local `.env`, Vercel Production | Cloudflare R2 API Token Access Key ID | 32-character hex ID | Cloudflare Dashboard → R2 → Manage R2 API Tokens. |
+| **`R2_SECRET_ACCESS_KEY`** | Local `.env`, Vercel Production | Cloudflare R2 API Token Secret Access Key | 64-character hex secret | Cloudflare Dashboard → R2 → Manage R2 API Tokens. |
+| **`R2_PUBLIC_URL`** | Local `.env`, Vercel Production | Optional custom domain or R2 dev subdomain for public/signed asset delivery | `https://cdn.example.com` | Cloudflare Dashboard → R2 → Custom Domains. |
 
 ### B. Local Configuration & Credential File Locations
 

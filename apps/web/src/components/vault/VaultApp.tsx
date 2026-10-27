@@ -10,6 +10,7 @@ import { AccountForm } from "./AccountForm";
 import { ActionDialog, type Action } from "./ActionDialog";
 import { ExportDialog } from "./ExportDialog";
 import { ImportBackupDialog } from "./ImportBackupDialog";
+import { RecoveryKitDialog } from "./RecoveryKitDialog";
 import { ago, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
 import {
   isBiometricSupported,
@@ -45,6 +46,7 @@ export function VaultApp() {
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [recoveryKitOpen, setRecoveryKitOpen] = useState(false);
   const [exportDue, setExportDue] = useState(false);
   const [autoLockMinutes, setAutoLockMinutes] = useState<number>(15);
   const openExport = useRef(false);
@@ -326,6 +328,15 @@ export function VaultApp() {
                 <button
                   type="button"
                   className={s.btnGhost}
+                  onClick={() => setRecoveryKitOpen(true)}
+                  title="Download Emergency Vault Recovery Kit"
+                >
+                  <AppIcon name="security" size={14} />
+                  <span>Recovery Kit</span>
+                </button>
+                <button
+                  type="button"
+                  className={s.btnGhost}
                   onClick={sync}
                   disabled={busy}
                   title="Synchronize records"
@@ -579,6 +590,7 @@ export function VaultApp() {
       </div>
 
       {exporting && <ExportDialog onClose={() => setExporting(false)} onLocked={locked} toast={toast} />}
+      {recoveryKitOpen && <RecoveryKitDialog onClose={() => setRecoveryKitOpen(false)} toast={toast} />}
       {importing && (
         <ImportBackupDialog
           onClose={() => setImporting(false)}

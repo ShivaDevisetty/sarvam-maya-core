@@ -2,10 +2,11 @@
 
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
-import { authOptions, dataOwnerOf, isAdmin } from "@/lib/auth";
+import { authOptions, dataOwnerOf, isAuthorizedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptPayload, decryptPayload } from "@/lib/fieldCrypto";
 import { logVault } from "@/lib/vault/guard";
+import { checkVaultQuota } from "@/lib/quotas";
 
 export interface VaultSecretPayload {
   password?: string;
@@ -63,7 +64,7 @@ export async function listVaultItems(
 ): Promise<{ success: boolean; items?: VaultItemDto[]; error?: string }> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isAuthorizedUser(user.role)) {
     return { success: false, error: "Unauthorized" };
   }
   const ownerId = await dataOwnerOf(user.id);
@@ -126,7 +127,7 @@ export async function getVaultItem(
 ): Promise<{ success: boolean; item?: VaultItemDto; error?: string }> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isAuthorizedUser(user.role)) {
     return { success: false, error: "Unauthorized" };
   }
   const ownerId = await dataOwnerOf(user.id);
@@ -186,13 +187,18 @@ export async function createVaultItem(
 ): Promise<{ success: boolean; item?: VaultItemDto; error?: string }> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isAuthorizedUser(user.role)) {
     return { success: false, error: "Unauthorized" };
   }
   const ownerId = await dataOwnerOf(user.id);
 
   if (!input.title || !input.title.trim()) {
     return { success: false, error: "Title is required" };
+  }
+
+  const quota = await checkVaultQuota(ownerId);
+  if (!quota.allowed) {
+    return { success: false, error: quota.error };
   }
 
   try {
@@ -252,7 +258,7 @@ export async function updateVaultItem(
 ): Promise<{ success: boolean; item?: VaultItemDto; error?: string }> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isAuthorizedUser(user.role)) {
     return { success: false, error: "Unauthorized" };
   }
   const ownerId = await dataOwnerOf(user.id);
@@ -336,7 +342,7 @@ export async function deleteVaultItem(
 ): Promise<{ success: boolean; error?: string }> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isAuthorizedUser(user.role)) {
     return { success: false, error: "Unauthorized" };
   }
   const ownerId = await dataOwnerOf(user.id);
@@ -369,7 +375,7 @@ export async function toggleVaultFavorite(
 ): Promise<{ success: boolean; favorite?: boolean; error?: string }> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isAuthorizedUser(user.role)) {
     return { success: false, error: "Unauthorized" };
   }
   const ownerId = await dataOwnerOf(user.id);
@@ -421,7 +427,7 @@ export async function importVaultItems(
 ): Promise<ImportVaultResult> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isAuthorizedUser(user.role)) {
     return { success: false, error: "Unauthorized" };
   }
   const ownerId = await dataOwnerOf(user.id);

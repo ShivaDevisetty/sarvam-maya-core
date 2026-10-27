@@ -20,9 +20,10 @@ datasource db {
 // Users & Access Control
 // =========================================================
 
-// Both accounts (Administrator, Admin_Backup) are full admins; there is no other role.
+// Multi-tenant roles: full ADMIN or independent tenant MEMBER.
 enum Role {
   ADMIN
+  MEMBER
 }
 
 enum ModuleName {
@@ -79,13 +80,15 @@ model User {
   iconTheme   String  @default("default") // default | 3d | rive; see components/icons/iconThemes.ts
   preferences Json    @default("{}") // the one per-user UI store: { dashboard: {...} }; see lib/preferences.ts
 
-  // Security
+  // Security & Account Status
+  isActive    Boolean @default(true) // primary admin can deactivate an account
   pinHash     String? // step-up re-auth PIN for Vault/Banking/Finance/Visa
   twoFactorOn Boolean @default(false)
 
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @updatedAt
   sessions          Session[]
+  inviteTokens      InviteToken[]            @relation("UserInviteTokens")
   notificationPrefs NotificationPreference[]
   activityLogs      ActivityLog[]
   auditLogs         AuditLog[]               @relation("AuditActor")
@@ -144,6 +147,22 @@ model Session {
   expiresAt    DateTime
 
   @@map("sessions")
+}
+
+// 1-time invite tokens generated exclusively by ADMIN users for invite-only onboarding.
+model InviteToken {
+  id          String    @id @default(cuid())
+  token       String    @unique
+  role        Role      @default(MEMBER)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String
+  createdBy   User      @relation("UserInviteTokens", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([token])
+  @@index([createdById])
+  @@map("invite_tokens")
 }
 
 model NotificationPreference {

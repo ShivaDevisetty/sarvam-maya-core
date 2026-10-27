@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { bad } from "@/lib/bankingServer";
 import { getFitnessUser, logFitness, removeHealthDocs } from "@/lib/fitnessApi";
 import { moveToTrash } from "@/lib/storage/trash";
+import { createPresignedStorageDownload } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -15,6 +16,20 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
   const doc = await prisma.healthDocument.findFirst({ where: { id: (await params).id, userId: auth.userId } });
   if (!doc) return bad("Not found", 404);
+
+  // If stored in Cloudflare R2 / S3 storage, redirect to authenticated presigned download URL
+  if (doc.providerPath && doc.providerPath.startsWith("uploads/")) {
+    try {
+      const { downloadUrl } = await createPresignedStorageDownload({
+        userId: auth.userId!,
+        key: doc.providerPath,
+      });
+      return NextResponse.redirect(downloadUrl, 307);
+    } catch {
+      return bad("Unable to generate storage download link", 403);
+    }
+  }
+
   // Saved in Files › Fitness: Files serves it (same inline rules as the Files viewer). A relative Location works
   // behind any proxy.
   if (!doc.fileId) return bad("The file is missing from storage", 404);

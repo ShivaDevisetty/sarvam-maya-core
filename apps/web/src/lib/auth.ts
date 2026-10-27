@@ -48,13 +48,18 @@ export const authOptions: NextAuthOptions = {
           await prisma.loginAttempt.create({ data: { email, ip } });
           return null;
         }
+
+        if (user.isActive === false) {
+          throw new Error("Your account has been deactivated. Please contact an administrator.");
+        }
+
         await prisma.loginAttempt.deleteMany({ where: { email } });
 
         return {
           id: user.id,
           name: user.name,
           email: user.email,
-          role: user.role, // always "ADMIN" (two admin accounts) - carried into the session
+          role: user.role, // "ADMIN" | "MEMBER"
         };
       },
     }),
@@ -77,10 +82,19 @@ export const authOptions: NextAuthOptions = {
   },
 };
 
-// The app has exactly two accounts, both full admins (Administrator and Admin_Backup); there are no
-// per-module permissions. Every API route and page checks for a signed-in admin with this.
+// Multi-tenant roles: full ADMIN or independent tenant MEMBER.
+export type UserRole = "ADMIN" | "MEMBER";
+
 export function isAdmin(role: unknown): role is "ADMIN" {
   return role === "ADMIN";
+}
+
+export function isMember(role: unknown): role is "MEMBER" {
+  return role === "MEMBER";
+}
+
+export function isAuthorizedUser(role: unknown): boolean {
+  return role === "ADMIN" || role === "MEMBER";
 }
 
 // Whose records an account works on. Admin_Backup shares Administrator's data (User.dataOwnerId); any other

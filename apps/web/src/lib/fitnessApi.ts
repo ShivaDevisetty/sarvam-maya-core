@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { FITNESS_SECTIONS, type FitnessKey } from "@/lib/fitnessSections";
 import { removeModuleDocs } from "@/lib/moduleDocs";
@@ -13,7 +13,7 @@ export async function getFitnessUser() {
   const userId = (session.user as any).id as string;
   const role = (session.user as any).role;
 
-  const allowed = isAdmin(role);
+  const allowed = isAuthorizedUser(role);
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { userId: await dataOwnerOf(userId) };
 }

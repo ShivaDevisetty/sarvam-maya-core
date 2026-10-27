@@ -1,0 +1,33 @@
+import { prisma } from "@/lib/prisma";
+import { USER_QUOTAS, evaluateQuota, type QuotaCheckResult } from "./quotasCore";
+
+export { USER_QUOTAS, evaluateQuota, type QuotaCheckResult };
+
+/**
+ * Checks whether user can create an additional expense transaction.
+ */
+export async function checkExpenseQuota(userId: string): Promise<QuotaCheckResult> {
+  const current = await prisma.expenseTransaction.count({ where: { userId } });
+  return evaluateQuota(current, USER_QUOTAS.MAX_EXPENSES, "expense transactions");
+}
+
+/**
+ * Checks whether user can create an additional health record (weigh-in, scan, or report).
+ */
+export async function checkHealthQuota(userId: string): Promise<QuotaCheckResult> {
+  const [weighIns, dexa, docs] = await Promise.all([
+    prisma.bodyMeasurement.count({ where: { userId } }),
+    prisma.dexaScan.count({ where: { userId } }),
+    prisma.healthDocument.count({ where: { userId } }),
+  ]);
+  const current = weighIns + dexa + docs;
+  return evaluateQuota(current, USER_QUOTAS.MAX_HEALTH_RECORDS, "health logs");
+}
+
+/**
+ * Checks whether user can store an additional credential or secret in the zero-knowledge vault.
+ */
+export async function checkVaultQuota(userId: string): Promise<QuotaCheckResult> {
+  const current = await prisma.vaultItem.count({ where: { userId } });
+  return evaluateQuota(current, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items");
+}
