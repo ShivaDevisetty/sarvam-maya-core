@@ -55,7 +55,21 @@ Gemini / Antigravity is currently working on:
 - **UI & API Integration:** Updated `/api/vault/accounts`, `/api/vault/accounts/[id]`, and `components/vault/api.ts` to read and write directly through `vaultActions`, keeping all Material 3 styling and tokens intact.
 - **Unit Assertion Suite:** Created `apps/web/src/lib/vaultActions.check.ts` testing AES-256-GCM encryption/decryption cycles.
 
-### H. Performance Optimization & Fast Module Navigation
+### H. 100% Free Web Push Notifications & Recurring Bill Alerts
+- **Database Schema Models:** Added `PushSubscription` model in `prisma/schema.prisma` (`endpoint @unique`, `p256dh`, `auth`, `userId` cascade relation to `User`) and updated `Subscription` model with `nextBillingDate`, `autoRenew`, default `"USD"`, and `"MONTHLY"`.
+- **Neon Database Migration:** Generated and applied `20261027010000_push_and_subscriptions/migration.sql`.
+- **Service Worker & Push Client:** Implemented `public/sw.js` and `src/lib/pushClient.ts` for permission handling, service worker registration, and base64url-to-Uint8Array conversions.
+- **Push Server Engine (`pushServer.ts`):** `web-push` delivery engine with VAPID credentials and automatic 410/404 stale subscription pruning.
+- **Secure Cron & Alert Dispatcher (`/api/cron/recurring`):** Constant-time `timingSafeEqual` authorization with `CRON_SECRET`, scanning subscriptions due in the next 3 days and dispatching native push notifications (`"Maya Alert: [Name] ($[Amount]) is due [in X days/tomorrow/today]."`).
+- **Cashew Material 3 UI Banner (`BillAlertsBanner.tsx`):** Mounted in `ExpensesShell.tsx` with one-tap activation and instant test push.
+
+### I. Backend-Only Geocache & Cached Search API (`/api/geocode/search`)
+- **Lightweight Geocache Model:** Added `query @unique`, `displayName`, `latitude`, `longitude`, `country` to `Geocache` in `prisma/schema.prisma`.
+- **Neon Database Migration:** Applied `20261027020000_add_geocache_table/migration.sql` with safe `IF NOT EXISTS` guards.
+- **Cached Search API Route (`route.ts`):** Authenticated with `getServerSession(authOptions)` and `isAdmin(role)`. Checks database first, falls back to OpenStreetMap Nominatim search API with custom `User-Agent`, saves top result to `Geocache`, and handles upstream rate limits gracefully.
+- **Unit Assertion Suite:** Created `apps/web/src/lib/geocache.check.ts` verifying query normalization and hit parsing.
+
+### J. Performance Optimization & Fast Module Navigation
 - **Root Cause Resolution for Slow Dev Server Module Loading:**
   - Diagnosed 45–75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
   - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.
@@ -134,6 +148,10 @@ The following ledger tracks all commits delivered during Antigravity's sessions 
 
 | Commit Hash | Date | Commit Message | Key Changes & Delivered Features |
 |---|---|---|---|
+| [`4d98c00`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/4d98c00) | 2026-10-27 | `feat(geocode): add Geocache query model and cached search API endpoint` | Added lightweight `Geocache` model (`query @unique`, `displayName`, `latitude`, `longitude`, `country`) and migration `20261027020000_add_geocache_table`. Implemented authenticated, rate-limit resilient cached search API at `/api/geocode/search` backed by OpenStreetMap Nominatim. |
+| [`c3a6b56`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/c3a6b56) | 2026-10-27 | `feat(web): implement Web Push notifications and recurring subscription alert cron` | Implemented 100% free Web Push notifications (`PushSubscription` model, `public/sw.js`, `pushClient.ts`, `pushServer.ts`), secure daily Vercel cron at `/api/cron/recurring` dispatching alerts 3 days before renewal, and M3 `BillAlertsBanner.tsx`. |
+| [`384e36e`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/384e36e) | 2026-10-27 | `feat(vault): implement native Prisma Vault store with AES-256-GCM server actions` | Built native Prisma `VaultItem` model, `20261027000000_vault_native_store` migration, AES-256-GCM server actions in `vaultActions.ts`, and updated Vault UI components. |
+| [`203fd40`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/203fd40) | 2026-10-27 | `feat(expenses): implement client-side receipt downscaler and HEIC optimizer` | Implemented client-side receipt optimizer (`imageOptimizer.ts`) with HTML5 canvas proportional downscaling (max 1200px), `heic-to` dynamic conversion, and 0.82 quality WebP compression. |
 | [`16a4a82`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/16a4a82) | 2026-10-26 | `feat: implement zero-API natural language expense parser and Cashew M3 Quick-Entry UI` | Implemented 100% offline natural language expense parser (`inAppParser.ts`) with amount, relative date, Cashew category keywords, merchant extraction, and currency conversion intent. Built authentic Cashew M3 Quick-Entry UI (`CashewQuickAdd.tsx`) with real-time chips, FAB, bottom sheet/dialog, and Prisma Server Action (`expenseActions.ts`). |
 | [`13c181c`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/13c181c) | 2026-10-26 | `docs: record successful PROD pipeline deployment run 40431552977` | Recorded latest production deployment run in `GEMINI-ANTIGRAVITY.md`. |
 | [`8bf4a23`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/8bf4a23) | 2026-10-26 | `feat: integrate OpenGym workout tracking in fitness module, 1-click demo login, and seeded dummy data guidance` | Integrated OpenGym strength tracking in Fitness (`openGymData.ts`, `WorkoutLoggerModal.tsx`, `WorkoutsHistoryTab.tsx`, `RoutinesTab.tsx`, `ExercisesTab.tsx`). Added 1-Click Demo Login button to `/login`, and added Budget Demo Data banner to `/budget`. |
