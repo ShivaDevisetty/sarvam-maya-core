@@ -7,6 +7,8 @@ import { Heart, Link2, MapPin, Plus, Search, Sparkles, X } from "@/components/ic
 import { listContainer, listItem, pageEnter } from "@/lib/motion";
 import { CATEGORIES, cleanLink, MAX_LINKS, STATUS, STATUSES, type TripDto, type TripStatus } from "@/lib/trips";
 import { DestinationCard } from "@/components/trips/DestinationCard";
+import { DestinationPicker } from "@/components/trips/DestinationPicker";
+import { TripPlannerCard } from "@/components/trips/TripPlannerCard";
 import { CountUp } from "@/components/ui/CountUp";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
@@ -155,6 +157,20 @@ export default function TripsPage() {
         {locating && <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full liquid-glass px-3 py-1.5 text-xs font-medium">Finding that place…</div>}
       </div>
 
+      {!readOnly && (
+        <TripPlannerCard
+          onPlanTrip={(dest) => {
+            const primaryName = dest.displayName.split(",")[0]?.trim() || dest.displayName;
+            openAdd({
+              destination: primaryName,
+              country: dest.country ?? "",
+              lat: dest.lat,
+              lng: dest.lng,
+            });
+          }}
+        />
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <Segmented<Filter> label="Filter places" wrap value={filter} onChange={setFilter}
@@ -206,7 +222,25 @@ export default function TripsPage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Place *"><input required autoFocus maxLength={120} value={form.destination} onChange={(e) => set("destination", e.target.value)} placeholder="Santorini, Northern lights in Tromsø…" className={inputClass} /></Field>
+                <Field label="Place *" group>
+                  <DestinationPicker
+                    value={form.destination}
+                    onSelect={(dest) => {
+                      const primaryName = dest.displayName.split(",")[0]?.trim() || dest.displayName;
+                      setForm((prev) => {
+                        if (!prev) return null;
+                        return {
+                          ...prev,
+                          destination: primaryName,
+                          country: dest.country || prev.country,
+                          lat: dest.lat !== undefined ? dest.lat : prev.lat,
+                          lng: dest.lng !== undefined ? dest.lng : prev.lng,
+                        };
+                      });
+                    }}
+                    placeholder="Santorini, Kyoto, Yosemite…"
+                  />
+                </Field>
                 <Field label="Country (found automatically if blank)"><input maxLength={80} value={form.country} onChange={(e) => set("country", e.target.value)} placeholder="Greece" className={inputClass} /></Field>
 
                 <Field label="Status" group>
