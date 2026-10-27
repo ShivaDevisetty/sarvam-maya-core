@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Dumbbell, Plus, Trash2, Calendar, CheckCircle2 } from "@/components/icons/lucide";
-import { Timer, Flame, Trophy } from "lucide-react";
+import { Dumbbell, Plus, Trash2 } from "@/components/icons/lucide";
 import { dateLocale } from "@/lib/displayState";
 
 export interface WorkoutRecord {

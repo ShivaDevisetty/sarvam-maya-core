@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Dumbbell, Play, Plus, ChevronDown } from "@/components/icons/lucide";
+import { Dumbbell, Play } from "@/components/icons/lucide";
 import { DEFAULT_ROUTINES, EXERCISE_CATALOG, type RoutineDef } from "./openGymData";
 
 export function RoutinesTab({

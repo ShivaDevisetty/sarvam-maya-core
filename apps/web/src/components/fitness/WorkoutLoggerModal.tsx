@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, Dumbbell, Play, Plus, Trash2, X, ChevronDown, CheckCircle2 } from "@/components/icons/lucide";
-import { Timer, Flame, Trophy, Pause, RotateCcw } from "lucide-react";
-import { EXERCISE_CATALOG, calcOneRepMax, type ExerciseDef, type RoutineDef } from "./openGymData";
+import { useEffect, useState } from "react";
+import { Check, Dumbbell, Plus, Trash2, X } from "@/components/icons/lucide";
+import { Timer } from "lucide-react";
+import { EXERCISE_CATALOG, calcOneRepMax, type RoutineDef } from "./openGymData";
 
 export interface LoggedSet {
   id: string;
@@ -32,7 +32,7 @@ export function WorkoutLoggerModal({
     notes: string;
   }) => Promise<void>;
 }) {
-  const [workoutType, setWorkoutType] = useState(initialRoutine?.split.toLowerCase() || "strength");
+  const [workoutType] = useState(initialRoutine?.split.toLowerCase() || "strength");
   const [title, setTitle] = useState(initialRoutine?.name || "Strength Workout");
   const [startTime] = useState(Date.now());
   const [elapsedSeconds, setElapsedSeconds] = useState(0);

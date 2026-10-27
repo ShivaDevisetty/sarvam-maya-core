@@ -12,8 +12,6 @@ import {
   FolderOpen,
   NotebookPen,
   Paperclip,
-  Play,
-  Plus,
   Salad,
   Scale,
   ScanLine,

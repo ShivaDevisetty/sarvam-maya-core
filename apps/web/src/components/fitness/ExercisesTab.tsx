@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Dumbbell, Search } from "@/components/icons/lucide";
+import { Search } from "@/components/icons/lucide";
 import { Trophy } from "lucide-react";
-import { EXERCISE_CATALOG, calcOneRepMax, type ExerciseDef } from "./openGymData";
+import { EXERCISE_CATALOG, calcOneRepMax } from "./openGymData";
 
 export function ExercisesTab() {
   const [search, setSearch] = useState("");
   const [selectedMuscle, setSelectedMuscle] = useState<string>("All");
-  const [selectedEquipment, setSelectedEquipment] = useState<string>("All");
 
   // 1RM Calculator State
   const [calcWeight, setCalcWeight] = useState(100);
@@ -20,8 +19,7 @@ export function ExercisesTab() {
       ex.name.toLowerCase().includes(search.toLowerCase()) ||
       ex.description.toLowerCase().includes(search.toLowerCase());
     const matchesMuscle = selectedMuscle === "All" || ex.muscle === selectedMuscle;
-    const matchesEquipment = selectedEquipment === "All" || ex.equipment === selectedEquipment;
-    return matchesSearch && matchesMuscle && matchesEquipment;
+    return matchesSearch && matchesMuscle;
   });
 
   return (
