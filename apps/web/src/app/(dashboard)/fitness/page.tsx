@@ -42,6 +42,7 @@ import {
   type ReportKind,
   type WeightFields,
 } from "@/components/fitness/LogForms";
+import { HealthTrendCard } from "@/components/fitness/HealthTrendCard";
 import { dateLocale } from "@/lib/displayState";
 
 // Fitness: Cashew Material 3 health OS. Weight trajectory, DEXA scans, blood reports,
@@ -66,7 +67,6 @@ type Doc = {
   createdAt: string;
 };
 type Note = { id: string; date: string; text: string };
-type Range = "1M" | "3M" | "1Y" | "All";
 type TimelineFilter = "all" | "weight" | "scans" | "blood" | "diets" | "notes";
 
 type Dialog =
@@ -75,8 +75,6 @@ type Dialog =
   | { kind: "diet"; phase?: Phase }
   | { kind: "note"; note?: Note }
   | null;
-
-const RANGE_DAYS: Record<Range, number | null> = { "1M": 30, "3M": 91, "1Y": 365, All: null };
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 const nice = (d: string, year = false) =>
   new Date(`${d}T00:00:00Z`)
@@ -100,7 +98,6 @@ export default function FitnessPage() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState("");
-  const [range, setRange] = useState<Range>("3M");
   const [filter, setFilter] = useState<TimelineFilter>("all");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState("");
@@ -399,15 +396,6 @@ export default function FitnessPage() {
     return items.filter((it) => it.kind === filter);
   }, [items, filter]);
 
-  // ---- Graph Calculations ----
-  const rangeDays = RANGE_DAYS[range];
-  const from = !today ? "" : rangeDays ? addDays(today, -rangeDays) : trusted[0]?.day ?? today;
-  const shown = trusted.filter((w) => w.day >= from && w.day <= today);
-  const first = shown[0];
-  const sinceDiet = current && latest ? weightOn(weighIns, current.startDate, suspect) : null;
-  const delta = latest && (sinceDiet ? latest.kg - sinceDiet.kg : first ? latest.kg - first.kg : null);
-  const latestFat = [...weighIns].filter((w) => w.fatPct != null && !suspect.has(w.id)).sort((a, b) => b.day.localeCompare(a.day))[0]?.fatPct ?? null;
-
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col pb-16">
       <PageHeader
@@ -422,183 +410,11 @@ export default function FitnessPage() {
           </div>
         ) : (
           <>
-            {/* Top Stat Cards Grid (Cashew Cards with soft shadow and Metropolis typography) */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {/* Card 1: Current Weight & Change */}
-              <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted">CURRENT WEIGHT</span>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-container text-on-container">
-                    <Scale size={16} />
-                  </span>
-                </div>
-                <div className="my-3">
-                  <p className="text-4xl font-extrabold tracking-tight text-fg sm:text-5xl">
-                    {latest ? <CountUp value={latest.kg} format={(v) => Number(v).toFixed(1)} /> : "—"}{" "}
-                    <small className="text-lg font-medium text-muted">kg</small>
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {delta != null ? (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        delta <= 0 ? "bg-income/10 text-income" : "bg-expense/10 text-expense"
-                      }`}
-                    >
-                      {delta <= 0 ? "▼" : "▲"} {kg(Math.abs(delta))} kg
-                    </span>
-                  ) : null}
-                  <span className="text-xs text-muted">
-                    {sinceDiet ? "since current diet started" : `over the last ${range === "All" ? "all time" : range}`}
-                  </span>
-                </div>
-              </div>
-
-              {/* Card 2: Body Composition */}
-              <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted">BODY COMPOSITION</span>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-muted text-fg">
-                    <ScanLine size={16} />
-                  </span>
-                </div>
-                <div className="my-3">
-                  <p className="text-4xl font-extrabold tracking-tight text-fg sm:text-5xl">
-                    {latestFat != null ? <CountUp value={latestFat} format={(v) => Number(v).toFixed(1)} /> : "—"}{" "}
-                    <small className="text-lg font-medium text-muted">% fat</small>
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                  {latestDexa ? (
-                    <>
-                      {latestDexa.leanMassKg != null && (
-                        <span className="rounded-full bg-surface-muted px-2.5 py-0.5 font-medium text-fg">
-                          Lean {latestDexa.leanMassKg} kg
-                        </span>
-                      )}
-                      {latestDexa.visceralFatMassKg != null && (
-                        <span className="rounded-full bg-surface-muted px-2.5 py-0.5 font-medium text-fg">
-                          Visceral {latestDexa.visceralFatMassKg} kg
-                        </span>
-                      )}
-                      <span>DEXA {nice(day(latestDexa.scanDate))}</span>
-                    </>
-                  ) : (
-                    <span>Add a DEXA scan or body fat reading</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Card 3: Active Nutrition */}
-              <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] flex flex-col justify-between sm:col-span-2 lg:col-span-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted">NUTRITION & DIET</span>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-tint-peach text-fg">
-                    <Utensils size={16} />
-                  </span>
-                </div>
-                {current ? (
-                  <>
-                    <div className="my-2">
-                      <p className="text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">
-                        <CountUp value={current.kcalPerDay} format={(v) => Number(v).toLocaleString()} />{" "}
-                        <small className="text-base font-normal text-muted">kcal / day</small>
-                      </p>
-                    </div>
-                    {(() => {
-                      const pr = phaseProgress(current, today);
-                      return (
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-xs text-muted">
-                            <span>
-                              Day {pr.day}
-                              {pr.total ? ` of ${pr.total}` : ""}
-                            </span>
-                            <span>{pr.left != null ? (pr.left === 0 ? "Final day" : `${pr.left} days left`) : "Ongoing"}</span>
-                          </div>
-                          {pr.pct != null && (
-                            <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                              <div
-                                className="h-full rounded-full bg-accent transition-all duration-500"
-                                style={{ width: `${Math.round(pr.pct * 100)}%` }}
-                              />
-                            </div>
-                          )}
-                          <div className="flex items-center justify-between pt-1">
-                            <span className="text-xs text-muted">
-                              {current.startDate} → {current.endDate || "ongoing"}
-                            </span>
-                            <div className="flex gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setDialog({ kind: "diet", phase: current })}
-                                className="hit rounded-full bg-container px-2.5 py-1 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => endDiet(current)}
-                                className="hit rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-fg hover:bg-container hover:text-on-container transition-colors"
-                              >
-                                End
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </>
-                ) : (
-                  <div className="my-auto py-2">
-                    <p className="text-base font-semibold text-fg">No active diet running</p>
-                    <p className="mt-1 text-xs text-muted">Set target calories and visualize diet phases on your weight chart.</p>
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ kind: "diet" })}
-                      className="hit mt-3 inline-flex items-center gap-1.5 rounded-full bg-container px-3.5 py-1.5 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
-                    >
-                      <Utensils size={14} /> Start a diet
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Weight Chart Section (Cashew Elevated Card with Segmented Range Control) */}
-            <section className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-fg">Weight Trajectory</h2>
-                  <p className="text-xs text-muted">
-                    {from ? `${nice(from)} to ${nice(today)}` : "Weight trend over time"}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Segmented<Range>
-                    label="Chart time range"
-                    value={range}
-                    onChange={(r) => setRange(r)}
-                    options={[
-                      { value: "1M", label: "1M" },
-                      { value: "3M", label: "3M" },
-                      { value: "1Y", label: "1Y" },
-                      { value: "All", label: "All" },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              {/* Cashew Interactive SVG Weight Graph */}
-              <CashewWeightGraph points={shown} from={from} to={today} phases={phases} />
-            </section>
-
             {/* Quick Action Toolbar (Pill Actions Matching Cashew M3 Style) */}
             <div className="flex flex-wrap items-center gap-2.5 rounded-card bg-surface p-3.5 shadow-[var(--shadow)]">
               <ActionButton
                 onClick={() => setDialog({ kind: "weight" })}
                 icon={<Scale size={16} />}
-                primary
               >
                 Log weight
               </ActionButton>
@@ -636,6 +452,72 @@ export default function FitnessPage() {
                 Files › Records › Fitness
               </a>
             </div>
+
+            {/* Active Nutrition & Diet Phase (if ongoing) */}
+            {current && (
+              <div className="rounded-card bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-tint-peach text-fg">
+                      <Utensils size={16} />
+                    </span>
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted">CURRENT NUTRITION PLAN</span>
+                      <p className="text-xl font-extrabold text-fg sm:text-2xl">
+                        <CountUp value={current.kcalPerDay} format={(v) => Number(v).toLocaleString()} />{" "}
+                        <small className="text-xs font-normal text-muted">kcal / day</small>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDialog({ kind: "diet", phase: current })}
+                      className="hit rounded-full bg-container px-3 py-1 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => endDiet(current)}
+                      className="hit rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-fg hover:bg-container hover:text-on-container transition-colors"
+                    >
+                      End
+                    </button>
+                  </div>
+                </div>
+                {(() => {
+                  const pr = phaseProgress(current, today);
+                  return (
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex justify-between text-xs text-muted">
+                        <span>
+                          Day {pr.day}
+                          {pr.total ? ` of ${pr.total}` : ""}
+                        </span>
+                        <span>{pr.left != null ? (pr.left === 0 ? "Final day" : `${pr.left} days left`) : "Ongoing"}</span>
+                      </div>
+                      {pr.pct != null && (
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                          <div
+                            className="h-full rounded-full bg-accent transition-all duration-500"
+                            style={{ width: `${Math.round(pr.pct * 100)}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* Health Visual Trend & 7-Day Moving Average Card (Directly above Activity & Records) */}
+            <HealthTrendCard
+              weighIns={trusted}
+              dexaScans={dexa}
+              totalLogs={items.length}
+              today={today}
+            />
 
             {/* Activity Timeline Section with Cashew Filter Pills */}
             <section className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
@@ -868,141 +750,6 @@ function TimelineRow({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-// Cashew Styled Interactive Weight Graph
-function CashewWeightGraph({
-  points,
-  from,
-  to,
-  phases,
-}: {
-  points: WeighIn[];
-  from: string;
-  to: string;
-  phases: Phase[];
-}) {
-  const [hoveredPoint, setHoveredPoint] = useState<WeighIn | null>(null);
-
-  if (!points.length) {
-    return (
-      <div className="mt-4 rounded-[16px] bg-surface-muted p-10 text-center text-sm font-medium text-muted">
-        No weigh-ins in this time range yet. Tap "Log weight" above to add your first reading.
-      </div>
-    );
-  }
-
-  const span = Math.max(1, daysBetween(from, to));
-  const x = (d: string) => Math.min(100, Math.max(0, (daysBetween(from, d) / span) * 100));
-
-  const minKg = Math.min(...points.map((p) => p.kg));
-  const maxKg = Math.max(...points.map((p) => p.kg));
-  const lo = Math.floor(minKg - 0.5);
-  const hi = Math.ceil(maxKg + 0.5);
-  const y = (v: number) => 12 + ((hi - v) / Math.max(1, hi - lo)) * 74;
-
-  const pts = points.map((p) => `${x(p.day)},${y(p.kg)}`).join(" ");
-
-  const bands = phases
-    .filter((p) => p.startDate <= to && (!p.endDate || p.endDate >= from))
-    .map((p) => ({
-      p,
-      a: x(p.startDate < from ? from : p.startDate),
-      b: x(!p.endDate || p.endDate > to ? to : p.endDate),
-    }));
-
-  return (
-    <div className="relative mt-4 flex flex-col">
-      {/* Tooltip Header if a point is hovered */}
-      <div className="h-6 text-right">
-        {hoveredPoint ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-container px-3 py-0.5 text-xs font-bold text-on-container animate-in fade-in">
-            {nice(hoveredPoint.day)}: {kg(hoveredPoint.kg)} kg
-            {hoveredPoint.fatPct != null ? ` · ${hoveredPoint.fatPct}% fat` : ""}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="relative h-48 w-full" aria-label={`Weight trend from ${nice(from)} to ${nice(to)}`} role="img">
-        {/* Diet Phase Bands */}
-        {bands.map(({ p, a, b }) => (
-          <div
-            key={p.id}
-            className="absolute inset-y-0 rounded-lg bg-tint-peach/40 border-l border-r border-dashed border-accent/40 transition-opacity"
-            style={{ left: `${a}%`, width: `${Math.max(1, b - a)}%` }}
-            title={`Diet: ${p.kcalPerDay.toLocaleString()} kcal/day`}
-          >
-            <span className="absolute left-2 top-2 whitespace-nowrap rounded-md bg-surface/90 px-1.5 py-0.5 text-[10px] font-bold text-fg shadow-sm backdrop-blur-sm">
-              🥗 {p.kcalPerDay.toLocaleString()} kcal
-            </span>
-          </div>
-        ))}
-
-        {/* SVG Curve with Accent Fill and Smooth Stroke */}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
-          <defs>
-            <linearGradient id="cashewWeightGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
-            </linearGradient>
-          </defs>
-
-          {/* Area under curve */}
-          {points.length > 1 && (
-            <polygon
-              points={`${x(points[0].day)},100 ${pts} ${x(points[points.length - 1].day)},100`}
-              fill="url(#cashewWeightGrad)"
-            />
-          )}
-
-          {/* Line */}
-          <polyline
-            points={pts}
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth="3"
-            vectorEffect="non-scaling-stroke"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-
-        {/* Interactive Dots */}
-        {points.map((p, idx) => {
-          const isLatest = idx === points.length - 1;
-          const isHovered = hoveredPoint?.id === p.id;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              aria-label={`${nice(p.day)}: ${kg(p.kg)} kg`}
-              onMouseEnter={() => setHoveredPoint(p)}
-              onMouseLeave={() => setHoveredPoint(null)}
-              onClick={() => setHoveredPoint(p)}
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 focus:outline-none"
-              style={{ left: `${x(p.day)}%`, top: `${y(p.kg)}%` }}
-            >
-              <span
-                className={`block rounded-full transition-transform ${
-                  isHovered
-                    ? "h-4 w-4 bg-accent ring-4 ring-container shadow-md scale-125"
-                    : isLatest
-                    ? "h-3.5 w-3.5 bg-accent ring-2 ring-surface shadow"
-                    : "h-2.5 w-2.5 bg-surface border-2 border-accent shadow-sm"
-                }`}
-              />
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Axis Labels */}
-      <div className="mt-2 flex justify-between border-t border-line pt-2 text-[11px] font-semibold text-muted">
-        <span>{nice(from)}</span>
-        <span>{nice(to)}</span>
-      </div>
     </div>
   );
 }

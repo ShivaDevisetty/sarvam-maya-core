@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { OTHER_REASON, REASONS } from "@/lib/vault/model";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { checkPasswordBreach, type BreachAuditResult } from "@/lib/vaultUtils";
 import { isHighRisk, PasswordField } from "./PasswordMeter";
 import { Locked, type Row } from "./api";
 import s from "./vault.module.css";
@@ -45,10 +46,18 @@ export function ActionDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
+  const [breachResult, setBreachResult] = useState<BreachAuditResult | null>(null);
   const [file, setFile] = useState<{ url: string; type: string; text?: string } | null>(null);
   const [changed, setChanged] = useState(false);
   const [left, setLeft] = useState(SECONDS);
   const first = useRef<HTMLSelectElement>(null);
+
+  useEffect(() => {
+    if (!secret) return;
+    checkPasswordBreach(secret)
+      .then(setBreachResult)
+      .catch(() => setBreachResult(null));
+  }, [secret]);
 
   useEffect(() => {
     first.current?.focus();
@@ -259,6 +268,21 @@ export function ActionDialog({
               <div className="text-xs text-muted">{action.versionLabel}</div>
             )}
             <div className={`${s.secret} ${s.mono}`}>{secret}</div>
+            {breachResult && (
+              <div>
+                {breachResult.breached ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-expense/10 px-3 py-1 text-xs font-semibold text-expense">
+                    <AppIcon name="alert" size={13} />
+                    <span>Breach detected: Found in {breachResult.count.toLocaleString()} known data leaks (HIBP)</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-income/10 px-3 py-1 text-xs font-semibold text-income">
+                    <AppIcon name="check" size={13} />
+                    <span>Safe credential: Zero known public breaches (k-anonymity verified)</span>
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs text-muted">Closes automatically in {left} seconds</span>
               <button

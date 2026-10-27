@@ -17,13 +17,35 @@ export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const format = params.get("format") === "csv" ? "csv" : "json";
   const month = params.get("month");
+  const tag = params.get("tag");
+  const from = params.get("from");
+  const to = params.get("to");
+  const category = params.get("category");
   const stamp = new Date().toISOString().slice(0, 10);
 
-  const dateFilter = month && /^\d{4}-\d{2}$/.test(month) ? (() => { const start = new Date(`${month}-01T00:00:00.000Z`); const end = new Date(start); end.setUTCMonth(end.getUTCMonth() + 1); return { gte: start, lt: end }; })() : undefined;
+  let dateFilter: { gte?: Date; lte?: Date; lt?: Date } | undefined = undefined;
+  if (from || to) {
+    dateFilter = {
+      ...(from ? { gte: new Date(from) } : {}),
+      ...(to ? { lte: new Date(to) } : {}),
+    };
+  } else if (month && /^\d{4}-\d{2}$/.test(month)) {
+    const start = new Date(`${month}-01T00:00:00.000Z`);
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    dateFilter = { gte: start, lt: end };
+  }
+
+  const whereClause = {
+    userId,
+    ...(dateFilter ? { date: dateFilter } : {}),
+    ...(tag ? { tags: { has: tag } } : {}),
+    ...(category ? { category: { name: { equals: category, mode: "insensitive" as const } } } : {}),
+  };
 
   if (format === "csv") {
     const rows = await prisma.expenseTransaction.findMany({
-      where: { userId, ...(dateFilter ? { date: dateFilter } : {}) },
+      where: whereClause,
       include: { category: { select: { name: true } }, account: { select: { name: true } } },
       orderBy: { date: "desc" },
     });
@@ -32,7 +54,8 @@ export async function GET(req: NextRequest) {
       const fields = [row.id, row.type, row.date.toISOString().slice(0, 10), row.description, row.merchant ?? "", row.category?.name ?? "", row.currency, String(row.amount), row.account.name, row.tags.join("|"), row.notes ?? "", row.isRecurring ? "yes" : "no", row.frequency ?? ""];
       lines.push(fields.map((value) => csvField(String(value))).join(","));
     }
-    const filename = month ? `expenses-${month}.csv` : `expenses-all-${stamp}.csv`;
+    const tagLabel = tag ? `-${tag.replace(/[^a-zA-Z0-9_-]/g, "")}` : "";
+    const filename = month ? `expenses-${month}${tagLabel}.csv` : `expenses-export-${stamp}${tagLabel}.csv`;
     return new Response(lines.join("\n"), { headers: { "Content-Type": "text/csv", "Content-Disposition": `attachment; filename="${filename}"` } });
   }
 
@@ -40,7 +63,7 @@ export async function GET(req: NextRequest) {
     prisma.expenseAccount.findMany({ where: { userId } }),
     prisma.expenseCategory.findMany({ where: { userId } }),
     prisma.expenseBudget.findMany({ where: { userId } }),
-    prisma.expenseTransaction.findMany({ where: { userId, ...(dateFilter ? { date: dateFilter } : {}) }, include: { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } }, orderBy: { date: "desc" } }),
+    prisma.expenseTransaction.findMany({ where: whereClause, include: { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } }, orderBy: { date: "desc" } }),
   ]);
 
   const body = JSON.stringify({

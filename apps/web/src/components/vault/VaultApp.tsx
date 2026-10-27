@@ -46,9 +46,25 @@ export function VaultApp() {
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [exportDue, setExportDue] = useState(false);
+  const [autoLockMinutes, setAutoLockMinutes] = useState<number>(15);
   const openExport = useRef(false);
   const toastTimer = useRef<number>(undefined);
   const pending = useRef<{ item: string; file: string | null } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("maya_vault_autolock");
+    if (saved && ["5", "15", "30"].includes(saved)) {
+      setAutoLockMinutes(Number(saved));
+    }
+  }, []);
+
+  const handleAutoLockChange = (mins: number) => {
+    setAutoLockMinutes(mins);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("maya_vault_autolock", String(mins));
+    }
+  };
 
   const toast = useCallback((t: string) => {
     setToastText(t);
@@ -193,6 +209,41 @@ export function VaultApp() {
       locked();
     });
 
+  // Inactivity auto-lock guard & tab visibility change listener
+  useEffect(() => {
+    if (!unlocked) return;
+
+    let lastActive = Date.now();
+    const markActive = () => {
+      lastActive = Date.now();
+    };
+
+    const events = ["mousedown", "mousemove", "keydown", "touchstart", "scroll"] as const;
+    events.forEach((ev) => window.addEventListener(ev, markActive, { passive: true }));
+
+    const checkInterval = window.setInterval(() => {
+      const idleMs = Date.now() - lastActive;
+      const limitMs = autoLockMinutes * 60_000;
+      if (idleMs >= limitMs) {
+        lock();
+      }
+    }, 10_000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        // Tab hidden / minimized - secure vault immediately
+        lock();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, markActive));
+      window.clearInterval(checkInterval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [unlocked, autoLockMinutes]);
+
   const collectionPillOptions = [
     { value: "", label: "All Collections" },
     ...collections.map((c) => ({ value: c.id, label: c.name })),
@@ -230,6 +281,20 @@ export function VaultApp() {
             )}
             {unlocked && (
               <>
+                <div className="flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted">
+                  <AppIcon name="security" size={13} />
+                  <span>Lock:</span>
+                  <select
+                    value={autoLockMinutes}
+                    onChange={(e) => handleAutoLockChange(Number(e.target.value))}
+                    className="bg-transparent font-semibold text-fg outline-none cursor-pointer"
+                    title="Inactivity auto-lock duration"
+                  >
+                    <option value={5}>5m</option>
+                    <option value={15}>15m</option>
+                    <option value={30}>30m</option>
+                  </select>
+                </div>
                 <button
                   type="button"
                   className={s.btnGhost}

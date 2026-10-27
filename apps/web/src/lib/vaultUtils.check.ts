@@ -14,6 +14,8 @@ import {
   decryptVaultBackup,
   readAndDecryptVaultBackup,
   resolveVaultImportConflicts,
+  sha1Hex,
+  checkPasswordBreach,
   PASSPHRASE_WORDS,
   type DecryptedVaultItem,
 } from "./vaultUtils";
@@ -239,6 +241,17 @@ async function runChecks() {
   const caseResult = resolveVaultImportConflicts(caseInsensitiveItems, existingVaultItems, "merge");
   assert.equal(caseResult.duplicatesCount, 1);
   assert.equal(caseResult.itemsToImport.length, 0);
+
+  // 8. K-Anonymity SHA-1 and Breach Audit checks
+  const sha1Result = await sha1Hex("password");
+  assert.equal(sha1Result, "5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8");
+  const emptySha1 = await sha1Hex("");
+  assert.equal(emptySha1, "DA39A3EE5E6B4B0D3255BFEF95601890AFD80709");
+
+  // Empty password returns clean result without network call
+  const emptyBreach = await checkPasswordBreach("");
+  assert.equal(emptyBreach.breached, false);
+  assert.equal(emptyBreach.count, 0);
 
   console.log("✓ Native vault utilities checks passed (100% assertions satisfied)");
 }

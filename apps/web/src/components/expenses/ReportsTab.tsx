@@ -5,6 +5,7 @@ import { formatMoney, type Currency, type CurrencySummary } from "@/lib/expenses
 import { ExpenseIcon, PALETTE } from "@/lib/expenseIcons";
 import { GradientBar, MonthlyBars, TrendChart } from "./charts";
 import { CategoryPieChart, type CategorySlice } from "@/components/ui/charts";
+import { CashFlowForecastCard } from "./CashFlowForecastCard";
 
 export function ReportsTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
   const catTotal = summary.byCategory.reduce((sum, c) => sum + c.total, 0);
@@ -25,6 +26,8 @@ export function ReportsTab({ currency, summary }: { currency: Currency; summary:
   }, [summary.byCategory]);
   return (
     <div className="flex flex-col gap-5">
+      <CashFlowForecastCard currency={currency} summary={summary} />
+
       <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
         <h2 className="mb-1 text-sm font-semibold">Income vs spending, last 6 months</h2>
         <p className="mb-3 text-xs text-gray-500">Average monthly spend: {formatMoney(summary.average.average, currency)}. Months above average are red.</p>

@@ -65,3 +65,76 @@ export const localToday = () => new Date().toLocaleDateString("en-CA");
 // "12 Oct 2026" from a date-only ISO string, without timezone drift.
 export const formatDay = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const formatRange = (start: string | null, end: string | null) => (!start ? "" : end && end.slice(0, 10) !== start.slice(0, 10) ? `${formatDay(start)} – ${formatDay(end)}` : formatDay(start));
+
+// ---------------------------------------------------------------------------
+// Trip Envelope & Itinerary Metadata
+// ---------------------------------------------------------------------------
+
+export interface ItineraryStop {
+  id: string;
+  dayNumber: number;
+  date?: string;
+  title: string;
+  destination: string;
+  lat?: number;
+  lng?: number;
+  notes?: string;
+}
+
+export interface TripEnvelopeData {
+  targetBudget?: number;
+  currency?: string;
+  itinerary: ItineraryStop[];
+}
+
+const METADATA_PREFIX = "<!-- MAYA_TRIP_METADATA:";
+const METADATA_SUFFIX = "-->";
+
+export function parseTripMetadata(rawNotes: string | null): {
+  userNotes: string;
+  envelope: TripEnvelopeData;
+} {
+  const defaultEnvelope: TripEnvelopeData = {
+    targetBudget: undefined,
+    currency: "USD",
+    itinerary: [],
+  };
+
+  if (!rawNotes) {
+    return { userNotes: "", envelope: defaultEnvelope };
+  }
+
+  const startIdx = rawNotes.indexOf(METADATA_PREFIX);
+  if (startIdx === -1) {
+    return { userNotes: rawNotes, envelope: defaultEnvelope };
+  }
+
+  const endIdx = rawNotes.indexOf(METADATA_SUFFIX, startIdx);
+  if (endIdx === -1) {
+    return { userNotes: rawNotes, envelope: defaultEnvelope };
+  }
+
+  const userNotes = (rawNotes.slice(0, startIdx) + rawNotes.slice(endIdx + METADATA_SUFFIX.length)).trim();
+  const jsonStr = rawNotes.slice(startIdx + METADATA_PREFIX.length, endIdx).trim();
+
+  try {
+    const parsed = JSON.parse(jsonStr);
+    return {
+      userNotes,
+      envelope: {
+        targetBudget: typeof parsed.targetBudget === "number" ? parsed.targetBudget : undefined,
+        currency: typeof parsed.currency === "string" ? parsed.currency : "USD",
+        itinerary: Array.isArray(parsed.itinerary) ? parsed.itinerary : [],
+      },
+    };
+  } catch {
+    return { userNotes: rawNotes, envelope: defaultEnvelope };
+  }
+}
+
+export function serializeTripNotes(userNotes: string, envelope: TripEnvelopeData): string {
+  const cleanUser = userNotes.trim();
+  const jsonStr = JSON.stringify(envelope);
+  const metaBlock = `${METADATA_PREFIX} ${jsonStr} ${METADATA_SUFFIX}`;
+  return cleanUser ? `${cleanUser}\n\n${metaBlock}` : metaBlock;
+}

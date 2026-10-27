@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { scorePassword, type Strength } from "@/lib/vault/risk";
+import { checkPasswordBreach, type BreachAuditResult } from "@/lib/vaultUtils";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { PasswordGeneratorModal } from "./PasswordGeneratorModal";
 import { vaultApi } from "./api";
@@ -23,6 +24,8 @@ export function PasswordField({
   label?: string;
 }) {
   const [server, setServer] = useState<(Strength & { reused: boolean; for: string }) | null>(null);
+  const [breach, setBreach] = useState<BreachAuditResult | null>(null);
+  const [auditing, setAuditing] = useState(false);
   const [suggestions, setSuggestions] = useState<{ password: string; kind: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [showGenerator, setShowGenerator] = useState(false);
@@ -38,11 +41,22 @@ export function PasswordField({
   useEffect(more, []);
 
   useEffect(() => {
-    if (!value) return;
+    if (!value) {
+      setBreach(null);
+      return;
+    }
     const t = window.setTimeout(() => {
       vaultApi<Strength & { reused: boolean }>("/password-strength", { body: { password: value, itemId } })
         .then((d) => setServer({ ...d, for: value }))
         .catch(() => undefined);
+
+      if (value.length >= 4) {
+        setAuditing(true);
+        checkPasswordBreach(value)
+          .then((res) => setBreach(res))
+          .catch(() => setBreach(null))
+          .finally(() => setAuditing(false));
+      }
     }, 350);
     return () => window.clearTimeout(t);
   }, [value, itemId]);
@@ -89,6 +103,26 @@ export function PasswordField({
         <span>{value ? m.label : "Enter a password"}</span>
         <span>{value ? `${m.risk} risk` : ""}</span>
       </div>
+
+      {value && breach && (
+        <div className="mt-1">
+          {breach.breached ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-expense/10 px-2.5 py-1 text-xs font-semibold text-expense">
+              <AppIcon name="alert" size={13} />
+              <span>Breach detected: Found in {breach.count.toLocaleString()} public breaches (k-anonymity HIBP audit)</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-income/10 px-2.5 py-1 text-xs font-semibold text-income">
+              <AppIcon name="check" size={13} />
+              <span>Breach audit passed: Zero known leaks (k-anonymity verified)</span>
+            </span>
+          )}
+        </div>
+      )}
+
+      {value && auditing && !breach && (
+        <span className="text-xs text-muted animate-pulse">Auditing password breach status…</span>
+      )}
 
       {value && m.tips.map((tip) => (
         <div key={tip} className={`text-[13px] ${s.body}`}>

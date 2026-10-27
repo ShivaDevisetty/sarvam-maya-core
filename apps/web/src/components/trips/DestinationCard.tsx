@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Check, ChevronDown, Heart, MapPinOff, Navigation, Pencil, Plane, Trash2 } from "@/components/icons/lucide";
-import { formatRange, linkLabel, mapLinks, STATUS, type TripDto, type TripStatus } from "@/lib/trips";
+import { ArrowUpRight, Check, ChevronDown, DollarSign, Heart, MapPinOff, Navigation, Pencil, Plane, Trash2 } from "@/components/icons/lucide";
+import { formatRange, linkLabel, mapLinks, parseTripMetadata, STATUS, type TripDto, type TripStatus } from "@/lib/trips";
 import { LookBadge } from "@/components/ui/LookBadge";
+import { TripEnvelopeModal } from "./TripEnvelopeModal";
 
 // A postcard for one place on the bucket list: its picture (tap to change), flag and country, status, must-see heart, why you want to go,
 // your saved links, and a fold-out with the country's facts.
@@ -13,10 +14,13 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
   onSelect: () => void; onEdit: () => void; onDelete: () => void; onRetry: () => void; onPatch: (data: Partial<TripDto>) => void;
 }) {
   const [factsOpen, setFactsOpen] = useState(false);
+  const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const links = mapLinks(trip.destination);
   const s = STATUS[trip.status];
   const next: TripStatus | null = trip.status === "dream" ? "planned" : trip.status === "planned" ? "visited" : null;
   const dates = formatRange(trip.startDate, trip.endDate);
+  const meta = parseTripMetadata(trip.notes);
+  const hasEnvelope = meta.envelope.targetBudget != null || meta.envelope.itinerary.length > 0;
 
   return (
     <motion.article layout onClick={onSelect}
@@ -43,12 +47,32 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
 
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className={`rounded-full px-2.5 py-0.5 font-semibold ${s.pill}`}>{s.label}</span>
+          {hasEnvelope && (
+            <span
+              onClick={(e) => {
+                e.stopPropagation();
+                setEnvelopeOpen(true);
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-container px-2.5 py-0.5 font-semibold text-on-container hover:opacity-90"
+              title="View Envelope Budget & Itinerary"
+            >
+              <DollarSign size={11} />
+              <span>
+                {meta.envelope.targetBudget != null
+                  ? `${meta.envelope.currency === "INR" ? "₹" : "$"}${meta.envelope.targetBudget.toLocaleString()}`
+                  : "Envelope"}
+              </span>
+              {meta.envelope.itinerary.length > 0 && (
+                <span>· {meta.envelope.itinerary.length} stops</span>
+              )}
+            </span>
+          )}
           {trip.category && <span className="rounded-full bg-surface-muted px-2.5 py-0.5 font-medium text-gray-600">{trip.category}</span>}
           {dates && <span className="font-medium text-gray-500">{trip.status === "visited" ? "Went " : ""}{dates}</span>}
           {trip.title !== trip.destination && <span className="truncate text-gray-500">“{trip.title}”</span>}
         </div>
 
-        {trip.notes && <p className="line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-gray-600">{trip.notes}</p>}
+        {meta.userNotes && <p className="line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-gray-600">{meta.userNotes}</p>}
 
         {trip.links.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -88,6 +112,14 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
       <div className="flex items-center gap-1 border-t border-surface-muted px-3 py-2" onClick={(event) => event.stopPropagation()}>
         <a href={links.google} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-accent hover:bg-surface-muted">Maps <ArrowUpRight size={12} /></a>
         <a href={links.directions} target="_blank" rel="noreferrer" aria-label={`Directions to ${trip.destination}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent"><Navigation size={15} /></a>
+        <button
+          type="button"
+          onClick={() => setEnvelopeOpen(true)}
+          className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-accent hover:bg-surface-muted transition-colors"
+          title="Trip Envelope Budget & Itinerary Planner"
+        >
+          <DollarSign size={14} /> Itinerary
+        </button>
         <span className="flex-1" />
         {!readOnly && next && (
           <button type="button" onClick={() => onPatch(next === "visited" && !trip.startDate ? { status: next, startDate: new Date().toLocaleDateString("en-CA") } : { status: next })}
@@ -102,6 +134,15 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
           </>
         )}
       </div>
+
+      {envelopeOpen && (
+        <TripEnvelopeModal
+          trip={trip}
+          readOnly={readOnly}
+          onClose={() => setEnvelopeOpen(false)}
+          onSave={async (notes) => onPatch({ notes })}
+        />
+      )}
     </motion.article>
   );
 }

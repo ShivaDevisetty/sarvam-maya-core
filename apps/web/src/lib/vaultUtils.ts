@@ -556,3 +556,87 @@ export function resolveVaultImportConflicts(
   };
 }
 
+// ---------------------------------------------------------------------------
+// K-Anonymity Password Breach Auditor (HaveIBeenPwned range API)
+// ---------------------------------------------------------------------------
+
+export interface BreachAuditResult {
+  breached: boolean;
+  count: number;
+  hashPrefix: string;
+}
+
+/**
+ * Computes SHA-1 hash of a string using WebCrypto (browser) or Node crypto.
+ */
+export async function sha1Hex(input: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(input);
+
+  let subtle: SubtleCrypto;
+  if (typeof window !== "undefined" && window.crypto?.subtle) {
+    subtle = window.crypto.subtle;
+  } else {
+    // Node.js environment
+    const nodeCrypto = await import("crypto");
+    subtle = (nodeCrypto.webcrypto as unknown as { subtle: SubtleCrypto }).subtle;
+  }
+
+  const hashBuf = await subtle.digest("SHA-1", data);
+  const arr = new Uint8Array(hashBuf);
+  let hex = "";
+  for (let i = 0; i < arr.length; i++) {
+    hex += arr[i].toString(16).padStart(2, "0");
+  }
+  return hex.toUpperCase();
+}
+
+/**
+ * Checks if a password has appeared in public data breaches using k-anonymity.
+ * Only the first 5 characters of the SHA-1 hash are sent to the HIBP range API.
+ * The password itself NEVER leaves the client.
+ */
+export async function checkPasswordBreach(password: string): Promise<BreachAuditResult> {
+  if (!password || password.length === 0) {
+    return { breached: false, count: 0, hashPrefix: "" };
+  }
+
+  try {
+    const hash = await sha1Hex(password);
+    const prefix = hash.slice(0, 5);
+    const suffix = hash.slice(5);
+
+    const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
+      method: "GET",
+      headers: {
+        "Add-Padding": "true",
+      },
+    });
+
+    if (!res.ok) {
+      return { breached: false, count: 0, hashPrefix: prefix };
+    }
+
+    const text = await res.text();
+    const lines = text.split("\n");
+
+    for (const line of lines) {
+      const parts = line.trim().split(":");
+      if (parts[0] && parts[0].toUpperCase() === suffix) {
+        const count = parseInt(parts[1], 10) || 0;
+        return {
+          breached: count > 0,
+          count,
+          hashPrefix: prefix,
+        };
+      }
+    }
+
+    return { breached: false, count: 0, hashPrefix: prefix };
+  } catch {
+    // Fail safely on network errors / offline / adblockers
+    return { breached: false, count: 0, hashPrefix: "" };
+  }
+}
+
+
