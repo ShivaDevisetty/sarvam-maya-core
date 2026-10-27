@@ -31,6 +31,7 @@
     "check:looks": "ts-node -P scripts/tsconfig.node.json src/lib/looks.check.ts",
     "check:categories": "ts-node -P scripts/tsconfig.node.json src/lib/cashewIcons.check.ts",
     "check:push": "ts-node -P scripts/tsconfig.node.json src/lib/push.check.ts",
+    "check:geocache": "ts-node -P scripts/tsconfig.node.json src/lib/geocache.check.ts",
     "check:sidebar": "ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",

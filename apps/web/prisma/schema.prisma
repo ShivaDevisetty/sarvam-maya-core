@@ -733,9 +733,13 @@ model ExpenseTransaction {
 
 model Geocache {
   id          String   @id @default(cuid())
-  latRounded  Float
-  lngRounded  Float
-  displayName String
+  query       String?  @unique // Normalized search query (e.g., "tokyo", "yosemite")
+  displayName String   // Full readable name (e.g., "Tokyo, Japan")
+  latitude    Float?
+  longitude   Float?
+  country     String?
+  latRounded  Float?
+  lngRounded  Float?
   createdAt   DateTime @default(now())
 
   @@index([latRounded, lngRounded])
