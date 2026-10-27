@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Segmented } from "@/components/ui/Segmented";
 import { CashewQuickAdd } from "@/components/CashewQuickAdd";
+import { BillAlertsBanner } from "@/components/notifications/BillAlertsBanner";
 import { useDisplay } from "@/components/DisplayProvider";
 
 type Tab = "overview" | "transactions" | "budget" | "reports" | "accounts" | "categories" | "export" | "add";
@@ -108,6 +109,8 @@ export function ExpensesShell() {
         }
       />
       <div className="flex flex-col gap-5 p-5 sm:p-8">
+
+      <BillAlertsBanner />
 
       <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
 

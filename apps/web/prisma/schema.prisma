@@ -92,6 +92,7 @@ model User {
   vaultViewSecret   VaultViewSecret?         @relation("VaultViewSecret")
   vaultActivity     VaultActivity[]          @relation("VaultActivity")
   vaultItems        VaultItem[]              @relation("UserVaultItems")
+  pushSubscriptions PushSubscription[]       @relation("UserPushSubscriptions")
 
   calendarEvents     CalendarEvent[]
   tasks              Task[]
@@ -932,18 +933,37 @@ model CashflowPayment {
 }
 
 model Subscription {
-  id           String   @id @default(cuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name         String
-  amount       Decimal  @db.Decimal(10, 2)
-  currency     String
-  billingCycle String // "monthly" | "yearly" | "weekly"
-  nextRenewal  DateTime
-  active       Boolean  @default(true)
-  notes        String?
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  amount          Decimal   @db.Decimal(10, 2)
+  currency        String    @default("USD")
+  billingCycle    String    @default("MONTHLY") // "MONTHLY" | "YEARLY" | "WEEKLY"
+  nextRenewal     DateTime?
+  nextBillingDate DateTime?
+  active          Boolean   @default(true)
+  autoRenew       Boolean   @default(true)
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
+  @@index([userId])
+  @@index([nextBillingDate])
   @@map("subscriptions")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("UserPushSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 model Bill {
