@@ -21,3 +21,4 @@ export function evaluateQuota(current: number, max: number, resourceName: string
   }
   return { allowed: true, current, max };
 }
+

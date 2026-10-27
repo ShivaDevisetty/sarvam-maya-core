@@ -31,3 +31,4 @@ export async function checkVaultQuota(userId: string): Promise<QuotaCheckResult>
   const current = await prisma.vaultItem.count({ where: { userId } });
   return evaluateQuota(current, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items");
 }
+

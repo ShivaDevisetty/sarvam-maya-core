@@ -22,3 +22,4 @@ export function validateInviteTokenState(token: {
 
   return { valid: true };
 }
+

@@ -19,3 +19,4 @@ assert.strictEqual(evaluateQuota(199, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items"
 assert.strictEqual(evaluateQuota(200, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items").allowed, false);
 
 console.log("All multi-tenant soft quota checks passed!");
+

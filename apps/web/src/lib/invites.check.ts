@@ -35,3 +35,4 @@ assert.strictEqual(expired.valid, false);
 assert.strictEqual(expired.error, "This invite token has expired. Please ask an administrator for a fresh invite link.");
 
 console.log("All invite token validation checks passed!");
+
