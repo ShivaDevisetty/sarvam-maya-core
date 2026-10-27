@@ -40,7 +40,14 @@ Gemini / Antigravity is currently working on:
 - **Authentic Cashew Material 3 Quick-Entry (`CashewQuickAdd.tsx`):** Material 3 bottom sheet on mobile (`rounded-t-3xl`) and dialog on desktop (`rounded-3xl`), triggered via Cashew's iconic FAB or header button, featuring real-time preview chips (Category, Amount, Date, Merchant) and live Frankfurter FX conversion calculation.
 - **Direct Prisma Server Action (`expenseActions.ts`):** `"use server"` action persisting parsed expenses directly to Prisma with session and ownership validation.
 
-### F. Performance Optimization & Fast Module Navigation
+### F. Client-Side Receipt Downscaling & Image Optimizer (`imageOptimizer.ts`)
+- **Proportional Dimension Downscaling:** Canvas-based client downscaler proportionally scaling both width and height to max 1200px while maintaining the original aspect ratio (`Math.min(maxWidth / targetWidth, maxHeight / targetHeight)`).
+- **Format Conversion:** Dynamic import of `heic-to/next` to convert Apple iOS HEIC/HEIF photos to standard format before processing.
+- **Compressed Export:** Encodes to `image/webp` (with `image/jpeg` fallback) at 0.82 quality, guaranteeing upload payloads stay well below 500 KB for Cloudflare R2 and server uploads.
+- **Full Expense Pipeline Integration:** Replaced legacy uninstalled imports in `imageProcessing.ts` and `uploadReceipt.ts`, accelerated browser OCR in `ocr.ts`, and integrated direct receipt photo capture/scanning into `CashewQuickAdd.tsx`.
+- **Unit Assertion Suite:** Created `apps/web/src/lib/imageOptimizer.check.ts` verifying API structure and SSR/Node fallback stability.
+
+### G. Performance Optimization & Fast Module Navigation
 - **Root Cause Resolution for Slow Dev Server Module Loading:**
   - Diagnosed 45–75s initial compilation freezes caused by `import * as Lucide from "lucide-react"` loading 1,500+ icon components on every route on Windows NTFS.
   - Enabled `experimental.optimizePackageImports` in `apps/web/next.config.js` for `lucide-react`, `@material/material-color-utilities`, `framer-motion`, `world-countries`, `date-fns`, and `recharts`.

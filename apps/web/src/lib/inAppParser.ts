@@ -369,3 +369,4 @@ export function parseExpenseInput(text: string, referenceDate: Date = new Date()
     confidence: Math.min(1, Math.round(confidence * 100) / 100),
   };
 }
+

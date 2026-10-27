@@ -1,4 +1,4 @@
-import { downscaleReceipt } from "./imageProcessing";
+import { optimizeReceiptImage } from "./imageOptimizer";
 
 export interface ReceiptUploadResult {
   publicUrl: string;
@@ -8,16 +8,23 @@ export interface ReceiptUploadResult {
 // Client-side utility: downscales the receipt image on an HTML5 canvas (<1200px WebP)
 // and executes a direct HTTP PUT to Cloudflare R2 via pre-signed URL.
 export async function uploadReceiptDirect(file: File): Promise<ReceiptUploadResult> {
-  // 1. Client-side downscale & HEIC conversion
-  const processedBlob = await downscaleReceipt(file, file.name, 1200);
+  // 1. Client-side downscale & HEIC conversion (<1200px WebP/JPEG @ 0.82)
+  const { blob: processedBlob, format } = await optimizeReceiptImage(file, {
+    maxWidth: 1200,
+    maxHeight: 1200,
+    quality: 0.82,
+    preferredFormat: "image/webp",
+  });
+
+  const ext = format === "image/webp" ? "webp" : "jpg";
 
   // 2. Request pre-signed upload URL
   const res = await fetch("/api/receipts/upload-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      filename: file.name.replace(/\.[^/.]+$/, "") + ".webp",
-      contentType: "image/webp",
+      filename: file.name.replace(/\.[^/.]+$/, "") + `.${ext}`,
+      contentType: format,
     }),
   });
 
@@ -33,7 +40,7 @@ export async function uploadReceiptDirect(file: File): Promise<ReceiptUploadResu
     const uploadRes = await fetch(uploadUrl, {
       method: "PUT",
       headers: {
-        "Content-Type": "image/webp",
+        "Content-Type": format,
       },
       body: processedBlob,
     });
@@ -47,7 +54,7 @@ export async function uploadReceiptDirect(file: File): Promise<ReceiptUploadResu
 
   // Fallback: standard multipart form upload if R2 not configured
   const fd = new FormData();
-  fd.append("file", processedBlob, "receipt.webp");
+  fd.append("file", processedBlob, `receipt.${ext}`);
   fd.append("folder", "receipts");
 
   const fallbackRes = await fetch("/api/files/uploads", {

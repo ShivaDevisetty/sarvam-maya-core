@@ -4,15 +4,15 @@
 // from /tesseract (copied by scripts/copy-tesseract.cjs), so the image never leaves the device and no CDN is involved.
 // The library (~70 KB) loads only when someone scans.
 
-const HEIC = /\.(heic|heif)$/i;
-
 export async function recognize(image: File, onProgress?: (fraction: number) => void): Promise<string> {
-  // iPhone photos: convert HEIC to JPEG first (heic-to, already used by Files).
-  let input: Blob = image;
-  if (HEIC.test(image.name) || /heic|heif/i.test(image.type)) {
-    const { heicTo } = await import("heic-to/next");
-    input = await heicTo({ blob: image, type: "image/jpeg", quality: 0.92 });
-  }
+  // Pre-process: downscale (<1600px) and convert iPhone HEIC/HEIF before feeding to Tesseract OCR
+  const { optimizeReceiptImage } = await import("./imageOptimizer");
+  const optimized = await optimizeReceiptImage(image, {
+    maxWidth: 1600,
+    maxHeight: 1600,
+    quality: 0.85,
+  });
+  const input: Blob = optimized.blob;
   const { createWorker, OEM } = await import("tesseract.js");
   const worker = await createWorker("eng", OEM.LSTM_ONLY, {
     workerPath: "/tesseract/worker.min.js",

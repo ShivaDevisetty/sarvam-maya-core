@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
+  Camera,
   Car,
   Check,
   DollarSign,
   Film,
+  Loader2,
   Plus,
   RefreshCw,
   ShoppingBag,
@@ -57,7 +59,56 @@ export function CashewQuickAdd({
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [fxRates, setFxRates] = useState<Record<string, number>>({});
+  const [scanProgress, setScanProgress] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleReceiptScan(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setScanProgress(0);
+    setErrorMessage("");
+    try {
+      // 1. Client-side receipt downscale & HEIC conversion (<1200px WebP/JPEG @ 0.82)
+      const { optimizeReceiptImage } = await import("@/lib/imageOptimizer");
+      const { blob: optimizedBlob } = await optimizeReceiptImage(file, {
+        maxWidth: 1200,
+        maxHeight: 1200,
+        quality: 0.82,
+      });
+
+      // 2. Client-side OCR via Tesseract using downscaled image
+      const { recognize } = await import("@/lib/ocr");
+      const optimizedFile = new File([optimizedBlob], file.name.replace(/\.[^/.]+$/, ".jpg"), {
+        type: "image/jpeg",
+      });
+      const text = await recognize(optimizedFile, (p) => setScanProgress(p));
+
+      // 3. Extract transaction details
+      const { parseReceipt, dayFirstLocale } = await import("@/lib/scan");
+      const r = parseReceipt(text, dayFirstLocale());
+
+      if (r.amount !== null || r.merchant) {
+        const parts: string[] = [];
+        if (r.amount !== null) parts.push(`$${r.amount.toFixed(2)}`);
+        if (r.merchant) parts.push(`at ${r.merchant}`);
+        if (r.date) parts.push(`on ${r.date}`);
+        setInput(parts.join(" "));
+      } else if (text.trim()) {
+        const firstLine = text.split("\n").map((l) => l.trim()).filter(Boolean)[0];
+        if (firstLine) setInput(firstLine.slice(0, 50));
+      } else {
+        setErrorMessage("Couldn't read receipt text. Please enter expense manually.");
+      }
+    } catch (err: unknown) {
+      console.warn("Receipt scan failed:", err);
+      setErrorMessage("Could not read receipt image. Try a clearer photo.");
+    } finally {
+      setScanProgress(null);
+    }
+  }
 
   // Focus input automatically when modal opens
   useEffect(() => {
@@ -220,7 +271,7 @@ export function CashewQuickAdd({
                 </button>
               </div>
 
-              {/* Natural Language Input Box */}
+              {/* Natural Language Input Box with Receipt Scanner */}
               <div className="mt-3">
                 <div className="relative rounded-2xl bg-surface-muted border border-line focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 transition-all">
                   <input
@@ -230,19 +281,51 @@ export function CashewQuickAdd({
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="e.g. Spent $14 at Chipotle for lunch"
-                    className="w-full bg-transparent px-4 py-3.5 text-sm font-medium text-fg placeholder:text-muted outline-none"
+                    className="w-full bg-transparent px-4 py-3.5 pr-20 text-sm font-medium text-fg placeholder:text-muted outline-none"
                   />
-                  {input && (
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {input && (
+                      <button
+                        type="button"
+                        onClick={() => setInput("")}
+                        className="text-muted hover:text-fg p-1.5"
+                        aria-label="Clear input"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setInput("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-fg p-1"
-                      aria-label="Clear input"
+                      disabled={scanProgress !== null}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="rounded-xl p-1.5 text-muted hover:bg-surface hover:text-accent transition-colors disabled:opacity-50"
+                      title="Scan receipt photo"
+                      aria-label="Scan receipt photo"
                     >
-                      <X size={14} />
+                      {scanProgress !== null ? (
+                        <Loader2 size={16} className="animate-spin text-accent" />
+                      ) : (
+                        <Camera size={16} />
+                      )}
                     </button>
-                  )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*,.heic,.heif"
+                      capture="environment"
+                      className="hidden"
+                      onChange={handleReceiptScan}
+                    />
+                  </div>
                 </div>
+
+                {/* Progress bar during receipt scan */}
+                {scanProgress !== null && (
+                  <div className="mt-2 flex items-center gap-2 rounded-xl bg-container px-3 py-1.5 text-xs text-on-container">
+                    <Loader2 size={13} className="animate-spin text-accent" />
+                    <span>Downscaling & reading receipt photo… {Math.round(scanProgress * 100)}%</span>
+                  </div>
+                )}
 
                 {/* Example Suggestions */}
                 {!input && (
@@ -414,3 +497,4 @@ function CategoryPillIcon({ category }: { category: CashewCategory }) {
       return <ShoppingBag size={13} className="text-accent" />;
   }
 }
+

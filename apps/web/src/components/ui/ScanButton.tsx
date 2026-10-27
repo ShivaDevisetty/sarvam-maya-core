@@ -34,7 +34,7 @@ export function ScanButton({ label = "Scan", onText, className = "" }: { label?:
       </button>
       <input ref={input} type="file" accept="image/*,.heic,.heif" capture="environment" className="hidden" aria-hidden="true" tabIndex={-1}
         onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) read(file); }} />
-      {message && <span role="status" className="max-w-xs text-xs text-gray-500">{message}</span>}
+      {message && <span role="status" className="max-w-xs text-xs text-muted">{message}</span>}
     </span>
   );
 }
