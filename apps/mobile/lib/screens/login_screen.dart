@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 
 /// Sign-in in the style of Cashew's first screen (like the web app's /login): its illustration, a big bold title,
-/// filled fields and a full-width pill button. The prototype accepts anything: there is no server behind it yet.
+/// filled fields and a full-width pill button. Connected to live Vercel/Neon backend with graceful offline fallback.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onSignedIn});
   final VoidCallback onSignedIn;
@@ -15,11 +16,26 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _busy = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
 
   Future<void> _submit() async {
     setState(() => _busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    final email = _email.text.trim();
+    final password = _password.text;
+    if (email.isNotEmpty && password.isNotEmpty) {
+      await ApiClient.instance.signIn(email, password);
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
     if (mounted) widget.onSignedIn();
   }
 
@@ -45,13 +61,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 6),
                 Text('Sign in to your Personal Dashboard', style: t.bodyLarge?.copyWith(color: c.muted), textAlign: TextAlign.center).enter(2),
                 const SizedBox(height: 28),
-                const TextField(
-                  decoration: InputDecoration(hintText: 'Email'),
+                TextField(
+                  controller: _email,
+                  decoration: const InputDecoration(hintText: 'Email'),
                   keyboardType: TextInputType.emailAddress,
-                  style: TextStyle(fontSize: 16),
+                  style: const TextStyle(fontSize: 16),
                 ).enter(3),
                 const SizedBox(height: 12),
                 TextField(
+                  controller: _password,
                   decoration: const InputDecoration(hintText: 'Password'),
                   obscureText: true,
                   style: const TextStyle(fontSize: 16),

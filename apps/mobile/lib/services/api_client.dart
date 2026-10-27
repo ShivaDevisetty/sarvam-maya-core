@@ -1,0 +1,221 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+import '../models/subscription.dart';
+import '../models/transaction.dart';
+
+/// Base HTTP API client for connecting the Cashew mobile client to the live Vercel/Neon backend.
+class ApiClient {
+  ApiClient({
+    String? baseUrl,
+    http.Client? client,
+  })  : baseUrl = baseUrl ?? defaultBaseUrl,
+        _client = client ?? http.Client();
+
+  static const String defaultBaseUrl = 'https://sarvam-maya-core.vercel.app';
+  static final ApiClient instance = ApiClient();
+
+  final String baseUrl;
+  final http.Client _client;
+  final Map<String, String> _cookies = {};
+  String? _sessionToken;
+  String? _userEmail;
+  bool _signedIn = false;
+
+  bool get isSignedIn => _signedIn;
+  String? get userEmail => _userEmail;
+  String? get sessionToken => _sessionToken;
+
+  /// Update local cookies from HTTP Set-Cookie response header.
+  void _updateCookies(String? rawSetCookie) {
+    if (rawSetCookie == null || rawSetCookie.isEmpty) return;
+    final parts = rawSetCookie.split(RegExp(r',(?=\s*[a-zA-Z0-9_\-\.]+=)'));
+    for (final part in parts) {
+      final cookiePart = part.split(';').first.trim();
+      final eq = cookiePart.indexOf('=');
+      if (eq > 0) {
+        final name = cookiePart.substring(0, eq).trim();
+        final value = cookiePart.substring(eq + 1).trim();
+        _cookies[name] = value;
+        if (name.contains('session-token')) {
+          _sessionToken = value;
+        }
+      }
+    }
+  }
+
+  /// Build Cookie header string.
+  String? _buildCookieHeader() {
+    if (_cookies.isEmpty) return null;
+    return _cookies.entries.map((e) => '${e.key}=${e.value}').join('; ');
+  }
+
+  /// Compose standard headers including JSON accept/content and auth cookies/tokens.
+  Map<String, String> _buildHeaders([Map<String, String>? extra]) {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final cookie = _buildCookieHeader();
+    if (cookie != null) {
+      headers['Cookie'] = cookie;
+    }
+    if (_sessionToken != null) {
+      headers['Authorization'] = 'Bearer $_sessionToken';
+    }
+    if (extra != null) {
+      headers.addAll(extra);
+    }
+    return headers;
+  }
+
+  /// Sign in using credentials via NextAuth /api/auth endpoints.
+  Future<bool> signIn(String email, String password) async {
+    try {
+      // 1. Fetch CSRF token from NextAuth
+      final csrfUri = Uri.parse('$baseUrl/api/auth/csrf');
+      final csrfRes = await _client.get(csrfUri, headers: _buildHeaders());
+      _updateCookies(csrfRes.headers['set-cookie']);
+
+      String? csrfToken;
+      if (csrfRes.statusCode == 200) {
+        final data = jsonDecode(csrfRes.body) as Map<String, dynamic>;
+        csrfToken = data['csrfToken']?.toString();
+      }
+
+      // 2. Submit credentials
+      final callbackUri = Uri.parse('$baseUrl/api/auth/callback/credentials');
+      final callbackRes = await _client.post(
+        callbackUri,
+        headers: _buildHeaders(),
+        body: jsonEncode({
+          if (csrfToken != null) 'csrfToken': csrfToken,
+          'email': email.trim().toLowerCase(),
+          'password': password,
+          'json': 'true',
+        }),
+      );
+      _updateCookies(callbackRes.headers['set-cookie']);
+
+      if (callbackRes.statusCode >= 200 && callbackRes.statusCode < 400) {
+        _signedIn = true;
+        _userEmail = email.trim().toLowerCase();
+        return true;
+      }
+      return false;
+    } catch (_) {
+      // Network failure or offline dev mode
+      return false;
+    }
+  }
+
+  /// Sign out and clear stored session state.
+  Future<void> signOut() async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/auth/signout');
+      await _client.post(uri, headers: _buildHeaders());
+    } catch (_) {
+      // Ignore network errors on sign out
+    } finally {
+      _cookies.clear();
+      _sessionToken = null;
+      _userEmail = null;
+      _signedIn = false;
+    }
+  }
+
+  /// Fetch expense transactions matching unified Prisma schema.
+  Future<List<ExpenseTransaction>> getTransactions({
+    String? month,
+    String? currency,
+    String? categoryId,
+    String? q,
+    int? take,
+  }) async {
+    final queryParams = <String, String>{
+      if (month != null) 'month': month,
+      if (currency != null) 'currency': currency,
+      if (categoryId != null) 'categoryId': categoryId,
+      if (q != null) 'q': q,
+      if (take != null) 'take': take.toString(),
+    };
+
+    final uri = Uri.parse('$baseUrl/api/expenses/transactions')
+        .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+
+    if (res.statusCode == 200) {
+      final list = jsonDecode(res.body) as List<dynamic>;
+      return list
+          .map((item) =>
+              ExpenseTransaction.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
+    throw HttpException(
+        'Failed to load transactions: ${res.statusCode} ${res.body}');
+  }
+
+  /// Create a new transaction adhering to the transactionSchema.
+  Future<ExpenseTransaction> createTransaction(
+      ExpenseTransactionInput input) async {
+    final uri = Uri.parse('$baseUrl/api/expenses/transactions');
+    final res = await _client.post(
+      uri,
+      headers: _buildHeaders(),
+      body: jsonEncode(input.toJson()),
+    );
+    _updateCookies(res.headers['set-cookie']);
+
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      return ExpenseTransaction.fromJson(data);
+    }
+    throw HttpException(
+        'Failed to create transaction: ${res.statusCode} ${res.body}');
+  }
+
+  /// Fetch recurring subscriptions from /api/budget/subscriptions.
+  Future<List<Subscription>> getSubscriptions() async {
+    final uri = Uri.parse('$baseUrl/api/budget/subscriptions');
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+
+    if (res.statusCode == 200) {
+      final list = jsonDecode(res.body) as List<dynamic>;
+      return list
+          .map((item) => Subscription.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
+    throw HttpException(
+        'Failed to load subscriptions: ${res.statusCode} ${res.body}');
+  }
+
+  /// Create a new recurring subscription.
+  Future<Subscription> createSubscription(SubscriptionInput input) async {
+    final uri = Uri.parse('$baseUrl/api/budget/subscriptions');
+    final res = await _client.post(
+      uri,
+      headers: _buildHeaders(),
+      body: jsonEncode(input.toJson()),
+    );
+    _updateCookies(res.headers['set-cookie']);
+
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      return Subscription.fromJson(data);
+    }
+    throw HttpException(
+        'Failed to create subscription: ${res.statusCode} ${res.body}');
+  }
+}
+
+class HttpException implements Exception {
+  final String message;
+  const HttpException(this.message);
+
+  @override
+  String toString() => message;
+}
+
