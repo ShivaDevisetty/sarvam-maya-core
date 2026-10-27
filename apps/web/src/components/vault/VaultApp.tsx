@@ -232,10 +232,10 @@ export function VaultApp() {
                   type="button"
                   className={s.btnGhost}
                   onClick={() => setExporting(true)}
-                  title="Generate monthly encrypted export"
+                  title="Export encrypted vault backup or archive"
                 >
                   <AppIcon name="download" size={14} />
-                  <span>Monthly export</span>
+                  <span>Export Backup</span>
                 </button>
                 <button
                   type="button"

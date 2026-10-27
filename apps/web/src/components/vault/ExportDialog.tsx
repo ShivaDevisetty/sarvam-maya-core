@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { Segmented } from "@/components/ui/Segmented";
+import { encryptVaultBackup, downloadVaultBackupFile, calculateEntropy } from "@/lib/vaultUtils";
 import { Locked, shortDate, vaultApi } from "./api";
 import s from "./vault.module.css";
 
@@ -23,11 +25,19 @@ export function ExportDialog({
   onLocked: () => void;
   toast: (t: string) => void;
 }) {
+  const [exportType, setExportType] = useState<"backup" | "excel">("backup");
   const [info, setInfo] = useState<Info | null>(null);
+
+  // JSON Encrypted Backup state
+  const [backupPassphrase, setBackupPassphrase] = useState("");
+  const [confirmPassphrase, setConfirmPassphrase] = useState("");
+
+  // Excel Archive state
   const [sendEmail, setSendEmail] = useState(false);
   const [email, setEmail] = useState("");
   const [backendId, setBackendId] = useState("");
   const [viewPassword, setViewPassword] = useState("");
+
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -48,7 +58,39 @@ export function ExportDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function go(e: React.FormEvent) {
+  async function handleBackupExport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!backupPassphrase || backupPassphrase.length < 6) {
+      setError("Master backup passphrase must be at least 6 characters.");
+      return;
+    }
+    if (backupPassphrase !== confirmPassphrase) {
+      setError("Passphrases do not match.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+
+    try {
+      const data = await vaultApi<{ items?: unknown[]; accounts?: unknown[] }>("/accounts");
+      const items = data.items || data.accounts || [];
+      const backup = await encryptVaultBackup(items, backupPassphrase);
+      downloadVaultBackupFile(backup);
+      toast(`Exported ${backup.itemCount} vault items into encrypted backup (.enc.json).`);
+      onClose();
+    } catch (err) {
+      if (err instanceof Locked) {
+        onLocked();
+        return;
+      }
+      setError(err instanceof Error ? err.message : "Encrypted backup export failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleExcelExport(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
@@ -86,6 +128,8 @@ export function ExportDialog({
     }
   }
 
+  const passphraseEntropy = calculateEntropy(backupPassphrase);
+
   return (
     <div
       className={s.overlay}
@@ -93,17 +137,16 @@ export function ExportDialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <form
-        onSubmit={go}
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="pv-export-title"
-        className={s.dialog}
+        className={`${s.dialog} max-w-[520px]`}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="pv-export-title" className="text-xl font-bold tracking-tight text-fg">
-              Monthly Encrypted Export
+              Vault Export &amp; Backup
             </h2>
             <div className="mt-1 text-xs text-muted">
               {info?.last ? `Last export: ${shortDate(info.last.at)} by ${info.last.by}` : "No exports created yet"}
@@ -120,83 +163,167 @@ export function ExportDialog({
           </button>
         </div>
 
-        <div className={s.note}>
-          Generates an Excel spreadsheet of all stored credentials and audit history. Encrypted with your view password: Excel, Numbers, and LibreOffice require the password to open.
-        </div>
-
-        <label className={s.check}>
-          <input type="checkbox" checked readOnly disabled className="h-4 w-4 accent-accent" />
-          <span className="text-sm font-medium text-fg">Download encrypted Excel to this device</span>
-        </label>
-
-        {info?.mailConfigured ? (
-          <>
-            <label className={s.check}>
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-accent"
-                checked={sendEmail}
-                onChange={(e) => setSendEmail(e.target.checked)}
-              />
-              <span className="text-sm font-medium text-fg">Email encrypted file</span>
-            </label>
-            {sendEmail && (
-              <label className={s.field}>
-                Destination Email
-                <input
-                  className={s.input}
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="you@example.com"
-                />
-              </label>
-            )}
-          </>
-        ) : (
-          <div className="text-xs text-muted">
-            Email delivery not configured. (Configure SMTP settings to enable delivery).
-          </div>
-        )}
-
-        <label className={s.field}>
-          Storage Destination
-          <select className={s.input} value={backendId} onChange={(e) => setBackendId(e.target.value)}>
-            <option value="">Local download only</option>
-            {info?.backends.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className={s.field}>
-          View Password
-          <input
-            className={`${s.input} ${error ? s.inputError : ""}`}
-            type="password"
-            value={viewPassword}
-            onChange={(e) => setViewPassword(e.target.value)}
-            autoComplete="off"
-            required
-            autoFocus
-            placeholder="Enter view password to encrypt archive…"
+        {/* Tab switch */}
+        <div className="pt-1">
+          <Segmented<"backup" | "excel">
+            label="Export Format"
+            value={exportType}
+            onChange={(t) => {
+              setExportType(t);
+              setError("");
+            }}
+            options={[
+              { value: "backup", label: "Encrypted Backup (.enc.json)" },
+              { value: "excel", label: "Monthly Excel (.xlsx)" },
+            ]}
           />
-        </label>
-
-        {error && <div className="text-xs font-semibold text-danger" role="alert">{error}</div>}
-
-        <div className="flex justify-end gap-3 pt-2">
-          <button type="button" className={s.btnOutline} onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className={s.btn} disabled={busy || !viewPassword}>
-            {busy ? "Generating…" : "Create Export"}
-          </button>
         </div>
-      </form>
+
+        {exportType === "backup" ? (
+          <form onSubmit={handleBackupExport} className="flex flex-col gap-4">
+            <div className={s.note}>
+              Hardware-backed AES-256-GCM encrypted backup of all vault credentials. Key derived via PBKDF2 (100,000 iterations, SHA-256, 16-byte random salt). You can restore this backup on any device using your passphrase.
+            </div>
+
+            <label className={s.field}>
+              <div className="flex items-center justify-between">
+                <span>Master Backup Passphrase</span>
+                {backupPassphrase && (
+                  <span className="text-xs font-semibold text-accent">
+                    {passphraseEntropy.strength} ({passphraseEntropy.entropy} bits)
+                  </span>
+                )}
+              </div>
+              <input
+                className={`${s.input} ${error ? s.inputError : ""}`}
+                type="password"
+                value={backupPassphrase}
+                onChange={(e) => setBackupPassphrase(e.target.value)}
+                autoComplete="new-password"
+                required
+                autoFocus
+                placeholder="Enter strong backup passphrase (min 6 chars)…"
+              />
+            </label>
+
+            <label className={s.field}>
+              Confirm Backup Passphrase
+              <input
+                className={`${s.input} ${error ? s.inputError : ""}`}
+                type="password"
+                value={confirmPassphrase}
+                onChange={(e) => setConfirmPassphrase(e.target.value)}
+                autoComplete="new-password"
+                required
+                placeholder="Re-enter backup passphrase…"
+              />
+            </label>
+
+            {error && (
+              <div className="text-xs font-semibold text-danger" role="alert">
+                {error}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" className={s.btnOutline} onClick={onClose}>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={s.btn}
+                disabled={busy || !backupPassphrase || !confirmPassphrase}
+              >
+                <AppIcon name="download" size={16} />
+                <span>{busy ? "Encrypting & Exporting…" : "Export Encrypted Backup"}</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleExcelExport} className="flex flex-col gap-4">
+            <div className={s.note}>
+              Generates an Excel spreadsheet of all stored credentials and audit history. Encrypted with your view password: Excel, Numbers, and LibreOffice require the password to open.
+            </div>
+
+            <label className={s.check}>
+              <input type="checkbox" checked readOnly disabled className="h-4 w-4 accent-accent" />
+              <span className="text-sm font-medium text-fg">Download encrypted Excel to this device</span>
+            </label>
+
+            {info?.mailConfigured ? (
+              <>
+                <label className={s.check}>
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-accent"
+                    checked={sendEmail}
+                    onChange={(e) => setSendEmail(e.target.checked)}
+                  />
+                  <span className="text-sm font-medium text-fg">Email encrypted file</span>
+                </label>
+                {sendEmail && (
+                  <label className={s.field}>
+                    Destination Email
+                    <input
+                      className={s.input}
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      placeholder="you@example.com"
+                    />
+                  </label>
+                )}
+              </>
+            ) : (
+              <div className="text-xs text-muted">
+                Email delivery not configured. (Configure SMTP settings to enable delivery).
+              </div>
+            )}
+
+            <label className={s.field}>
+              Storage Destination
+              <select className={s.input} value={backendId} onChange={(e) => setBackendId(e.target.value)}>
+                <option value="">Local download only</option>
+                {info?.backends.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className={s.field}>
+              View Password
+              <input
+                className={`${s.input} ${error ? s.inputError : ""}`}
+                type="password"
+                value={viewPassword}
+                onChange={(e) => setViewPassword(e.target.value)}
+                autoComplete="off"
+                required
+                autoFocus
+                placeholder="Enter view password to encrypt archive…"
+              />
+            </label>
+
+            {error && (
+              <div className="text-xs font-semibold text-danger" role="alert">
+                {error}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" className={s.btnOutline} onClick={onClose}>
+                Cancel
+              </button>
+              <button type="submit" className={s.btn} disabled={busy || !viewPassword}>
+                {busy ? "Generating…" : "Create Export"}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   );
 }

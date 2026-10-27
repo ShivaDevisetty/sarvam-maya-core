@@ -1,0 +1,385 @@
+// Native Vault Security Utilities
+// Pure in-browser password/passphrase generator and AES-256-GCM encrypted backup engine.
+
+export const PASSPHRASE_WORDS: readonly string[] = [
+  "acoustic", "action", "active", "alpine", "anchor", "anthem", "apex", "apple", "apron", "arch",
+  "arctic", "arena", "arrow", "aspect", "atlas", "atom", "audio", "aura", "aurora", "autumn",
+  "beacon", "binary", "bird", "bloom", "blossom", "boulder", "breeze", "bridge", "bright", "bronze",
+  "brook", "bubble", "bullet", "cabin", "cable", "cactus", "canyon", "castle", "cedar", "celestial",
+  "center", "chalk", "champion", "chapter", "charge", "chart", "chimney", "circle", "citadel", "citizen",
+  "cliff", "cloud", "clover", "cobalt", "coffee", "colony", "comet", "compass", "copper", "coral",
+  "corner", "cosmic", "cradle", "crater", "creek", "crest", "crystal", "cube", "current", "dawn",
+  "delta", "desert", "diamond", "diver", "dolphin", "dragon", "drift", "dune", "eagle", "earth",
+  "echo", "eclipse", "element", "emerald", "ember", "energy", "epoch", "equator", "falcon", "feather",
+  "fable", "fern", "fiber", "field", "flame", "flash", "flight", "flora", "flower", "focus",
+  "forest", "forge", "fossil", "fountain", "fox", "frost", "galaxy", "garden", "garnet", "gateway",
+  "geyser", "glacier", "glade", "glow", "granite", "grove", "gulf", "harbor", "haven", "hawk",
+  "header", "horizon", "humming", "iceberg", "icon", "impact", "indigo", "island", "isotope", "jade",
+  "jungle", "jupiter", "karma", "kayak", "kernel", "kinetic", "kite", "lagoon", "lantern", "laser",
+  "launch", "lava", "leaf", "legend", "lemur", "lens", "leopard", "level", "liberty", "lichen",
+  "light", "lightning", "lily", "linear", "lion", "lizard", "logic", "lotus", "lunar", "lynx",
+  "magnet", "magma", "maple", "marble", "matrix", "meadow", "meteor", "metro", "mineral", "mirage",
+  "monarch", "moon", "moss", "mountain", "nebula", "nectar", "neon", "nest", "network", "nexus",
+  "ninja", "nitro", "north", "nova", "oasis", "ocean", "olive", "onyx", "opal", "orbit",
+  "orchid", "origin", "otter", "oxygen", "pacific", "packet", "palace", "panther", "parrot", "pathway",
+  "peak", "pearl", "pebble", "penguin", "petal", "phoenix", "photon", "pillar", "pilot", "pine",
+  "pioneer", "pixel", "planet", "plasma", "plateau", "polar", "polaris", "prism", "pulse", "pyramid",
+  "quasar", "quest", "quartz", "radar", "radiant", "rainbow", "ranger", "raptor", "raven", "reef",
+  "relic", "resonance", "ridge", "river", "rocket", "ruby", "safari", "sailor", "sapphire", "saturn",
+  "scalar", "scarlet", "sector", "shadow", "shimmer", "signal", "silver", "siren", "solstice", "sonic",
+  "spark", "spectrum", "sphere", "spiral", "spring", "spruce", "star", "summit", "sunflower", "sunrise",
+  "sunset", "super", "surge", "swift", "symphony", "tempo", "terra", "thunder", "tiger", "timber",
+  "titan", "topaz", "tornado", "torrent", "trace", "trail", "tropic", "tulip", "tundra", "twilight",
+  "valley", "vector", "velocity", "venture", "vessel", "vibrant", "violet", "viper", "volcano", "vortex",
+  "voyage", "wave", "whisper", "willow", "winter", "wizard", "zenith", "zephyr", "zodiac"
+];
+
+export type StrengthTier = "Weak" | "Moderate" | "Strong" | "Very Strong";
+
+export interface PasswordGeneratorOptions {
+  length?: number;
+  uppercase?: boolean;
+  lowercase?: boolean;
+  numbers?: boolean;
+  symbols?: boolean;
+  avoidAmbiguous?: boolean;
+}
+
+export interface PassphraseGeneratorOptions {
+  wordCount?: number;
+  separator?: string;
+  capitalize?: boolean;
+  includeNumber?: boolean;
+}
+
+export interface PasswordResult {
+  value: string;
+  entropy: number;
+  strength: StrengthTier;
+}
+
+export interface EncryptedVaultBackup {
+  version: 1;
+  format: "maya-vault-backup";
+  createdAt: string;
+  itemCount: number;
+  kdf: {
+    algorithm: "PBKDF2";
+    iterations: number;
+    hash: "SHA-256";
+    salt: string; // hex
+  };
+  cipher: {
+    algorithm: "AES-256-GCM";
+    iv: string; // hex
+    authTag: string; // hex
+    ciphertext: string; // hex
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Entropy & Strength Estimation
+// ---------------------------------------------------------------------------
+
+export function calculateEntropy(password: string): { entropy: number; strength: StrengthTier } {
+  if (!password) {
+    return { entropy: 0, strength: "Weak" };
+  }
+
+  let poolSize = 0;
+  if (/[a-z]/.test(password)) poolSize += 26;
+  if (/[A-Z]/.test(password)) poolSize += 26;
+  if (/[0-9]/.test(password)) poolSize += 10;
+  if (/[^a-zA-Z0-9]/.test(password)) poolSize += 32;
+
+  const pool = Math.max(poolSize, 2);
+  const entropy = Math.round(password.length * Math.log2(pool));
+
+  let strength: StrengthTier = "Weak";
+  if (entropy >= 80) strength = "Very Strong";
+  else if (entropy >= 60) strength = "Strong";
+  else if (entropy >= 36) strength = "Moderate";
+
+  return { entropy, strength };
+}
+
+// ---------------------------------------------------------------------------
+// Hardware-Backed In-Browser Password Generator
+// ---------------------------------------------------------------------------
+
+function getRandomInt(max: number): number {
+  const cryptoObj = globalThis.crypto;
+  const buffer = new Uint32Array(1);
+  cryptoObj.getRandomValues(buffer);
+  return buffer[0] % max;
+}
+
+export function generatePassword(options: PasswordGeneratorOptions = {}): PasswordResult {
+  const length = Math.max(8, Math.min(128, options.length ?? 20));
+  const hasUpper = options.uppercase ?? true;
+  const hasLower = options.lowercase ?? true;
+  const hasNumbers = options.numbers ?? true;
+  const hasSymbols = options.symbols ?? true;
+  const avoidAmbiguous = options.avoidAmbiguous ?? false;
+
+  let upperChars = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  let lowerChars = "abcdefghijkmnopqrstuvwxyz";
+  let numberChars = "23456789";
+  let symbolChars = "!@#$%^&*()-_=+[]{}|;:,.<>?";
+
+  if (!avoidAmbiguous) {
+    upperChars += "IO";
+    lowerChars += "l";
+    numberChars += "01";
+  }
+
+  const enabledSets: string[] = [];
+  if (hasUpper) enabledSets.push(upperChars);
+  if (hasLower) enabledSets.push(lowerChars);
+  if (hasNumbers) enabledSets.push(numberChars);
+  if (hasSymbols) enabledSets.push(symbolChars);
+
+  if (enabledSets.length === 0) {
+    enabledSets.push(lowerChars);
+  }
+
+  const allPool = enabledSets.join("");
+  const passwordChars: string[] = [];
+
+  // Guarantee at least one character from each selected set
+  for (const set of enabledSets) {
+    passwordChars.push(set[getRandomInt(set.length)]);
+  }
+
+  // Fill remaining length from combined pool
+  while (passwordChars.length < length) {
+    passwordChars.push(allPool[getRandomInt(allPool.length)]);
+  }
+
+  // Shuffle using Fisher-Yates with crypto random values
+  for (let i = passwordChars.length - 1; i > 0; i--) {
+    const j = getRandomInt(i + 1);
+    const temp = passwordChars[i];
+    passwordChars[i] = passwordChars[j];
+    passwordChars[j] = temp;
+  }
+
+  const value = passwordChars.join("");
+  const { entropy, strength } = calculateEntropy(value);
+
+  return { value, entropy, strength };
+}
+
+// ---------------------------------------------------------------------------
+// Curated Multi-Word Passphrase Generator
+// ---------------------------------------------------------------------------
+
+export function generatePassphrase(options: PassphraseGeneratorOptions = {}): PasswordResult {
+  const wordCount = Math.max(3, Math.min(8, options.wordCount ?? 4));
+  const separator = options.separator ?? "-";
+  const capitalize = options.capitalize ?? true;
+  const includeNumber = options.includeNumber ?? true;
+
+  const chosenWords: string[] = [];
+  for (let i = 0; i < wordCount; i++) {
+    const word = PASSPHRASE_WORDS[getRandomInt(PASSPHRASE_WORDS.length)];
+    chosenWords.push(capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word);
+  }
+
+  if (includeNumber) {
+    const num = getRandomInt(100);
+    chosenWords.push(num.toString());
+  }
+
+  const value = chosenWords.join(separator);
+  // Calculate passphrase entropy: wordCount * log2(250) + (includeNumber ? log2(100) : 0)
+  const wordEntropy = wordCount * Math.log2(PASSPHRASE_WORDS.length);
+  const numEntropy = includeNumber ? Math.log2(100) : 0;
+  const entropy = Math.round(wordEntropy + numEntropy);
+
+  let strength: StrengthTier = "Weak";
+  if (entropy >= 70) strength = "Very Strong";
+  else if (entropy >= 50) strength = "Strong";
+  else if (entropy >= 35) strength = "Moderate";
+
+  return { value, entropy, strength };
+}
+
+// ---------------------------------------------------------------------------
+// Hex / Binary Converters
+// ---------------------------------------------------------------------------
+
+export function bytesToHex(bytes: Uint8Array): string {
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+export function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.replace(/[^0-9a-fA-F]/g, "");
+  const bytes = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+// ---------------------------------------------------------------------------
+// Encrypted Vault Backup Export (PBKDF2 + AES-256-GCM)
+// ---------------------------------------------------------------------------
+
+export async function encryptVaultBackup(
+  items: unknown[],
+  passphrase: string
+): Promise<EncryptedVaultBackup> {
+  if (!passphrase || passphrase.length < 4) {
+    throw new Error("Master backup passphrase must be at least 4 characters.");
+  }
+
+  const cryptoObj = globalThis.crypto;
+  const salt = new Uint8Array(16);
+  const iv = new Uint8Array(12);
+  cryptoObj.getRandomValues(salt);
+  cryptoObj.getRandomValues(iv);
+
+  const enc = new TextEncoder();
+  const keyMaterial = await cryptoObj.subtle.importKey(
+    "raw",
+    enc.encode(passphrase),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+
+  const key = await cryptoObj.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: salt as unknown as BufferSource,
+      iterations: 100000,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+
+  const payload = JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    count: items.length,
+    items,
+  });
+
+  const cipherBuffer = await cryptoObj.subtle.encrypt(
+    { name: "AES-GCM", iv: iv as unknown as BufferSource, tagLength: 128 },
+    key,
+    enc.encode(payload)
+  );
+
+  const fullBytes = new Uint8Array(cipherBuffer);
+  const ciphertextBytes = fullBytes.slice(0, fullBytes.length - 16);
+  const authTagBytes = fullBytes.slice(fullBytes.length - 16);
+
+  return {
+    version: 1,
+    format: "maya-vault-backup",
+    createdAt: new Date().toISOString(),
+    itemCount: items.length,
+    kdf: {
+      algorithm: "PBKDF2",
+      iterations: 100000,
+      hash: "SHA-256",
+      salt: bytesToHex(salt),
+    },
+    cipher: {
+      algorithm: "AES-256-GCM",
+      iv: bytesToHex(iv),
+      authTag: bytesToHex(authTagBytes),
+      ciphertext: bytesToHex(ciphertextBytes),
+    },
+  };
+}
+
+export async function decryptVaultBackup<T = unknown>(
+  backup: EncryptedVaultBackup,
+  passphrase: string
+): Promise<{ success: boolean; data?: T; itemCount?: number; error?: string }> {
+  try {
+    if (!backup || backup.format !== "maya-vault-backup") {
+      return { success: false, error: "Invalid vault backup format." };
+    }
+
+    const cryptoObj = globalThis.crypto;
+    const salt = hexToBytes(backup.kdf.salt);
+    const iv = hexToBytes(backup.cipher.iv);
+    const authTag = hexToBytes(backup.cipher.authTag);
+    const ciphertext = hexToBytes(backup.cipher.ciphertext);
+
+    const enc = new TextEncoder();
+    const keyMaterial = await cryptoObj.subtle.importKey(
+      "raw",
+      enc.encode(passphrase),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+
+    const key = await cryptoObj.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: salt as unknown as BufferSource,
+        iterations: backup.kdf.iterations || 100000,
+        hash: backup.kdf.hash || "SHA-256",
+      },
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["decrypt"]
+    );
+
+    // Recombine ciphertext and 16-byte authTag
+    const combined = new Uint8Array(ciphertext.length + authTag.length);
+    combined.set(ciphertext, 0);
+    combined.set(authTag, ciphertext.length);
+
+    const decryptedBuffer = await cryptoObj.subtle.decrypt(
+      { name: "AES-GCM", iv: iv as unknown as BufferSource, tagLength: 128 },
+      key,
+      combined as unknown as BufferSource
+    );
+
+    const jsonString = new TextDecoder().decode(decryptedBuffer);
+    const parsed = JSON.parse(jsonString);
+
+    return {
+      success: true,
+      data: (parsed.items ?? parsed) as T,
+      itemCount: parsed.count ?? (Array.isArray(parsed) ? parsed.length : 0),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? "Incorrect passphrase or corrupted backup." : "Decryption failed.",
+    };
+  }
+}
+
+export function downloadVaultBackupFile(backup: EncryptedVaultBackup, customFilename?: string): void {
+  if (typeof window === "undefined") return;
+
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const filename = customFilename || `maya-vault-backup-${dateStr}.enc.json`;
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
