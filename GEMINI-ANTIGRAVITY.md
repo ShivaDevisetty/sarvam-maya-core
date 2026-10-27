@@ -24,12 +24,11 @@ Gemini / Antigravity is currently working on:
 - **Multi-Format Media Generation:** Seeding real, inspectable binary files across all four shelves (Documents, Spreadsheets, Word `.docx`, Photos, Videos, and ZIP archives).
 - **1-Click Budget Demo Reset & Sample CSV Importer:** Instant sample dataset download (`sample_budget_data.csv`) and one-click database reset for testing Budget flows.
 
-### C. Fitness (OpenGym) & Design System Unification
-- Complete implementation of the Fitness / OpenGym module using Cashew's Material 3 card and token patterns.
-- Interactive segmented navigation (`Overview & Health`, `Workouts`, `Routines`, `Exercises & 1RM`).
-- Active workout logger modal (`WorkoutLoggerModal.tsx`) with set tables (warmup, normal, drop, failure), live volume metrics, Epley 1RM estimation, and floating countdown rest timer (30s, 60s, 90s, 120s).
-- 100+ standard exercise database and routine splits (Push, Pull, Legs, Upper Power, Full Body) launching straight into the logger.
-- Workout history cards displaying all 22 production workout sessions with volume, duration, and exercise breakdown.
+### C. Fitness Health OS & Design System Unification
+- Complete implementation of the Fitness module using Cashew's Material 3 card and token patterns.
+- Interactive weight trajectory with custom SVG area curve, diet phase overlays, and range selector (1M, 3M, 1Y, All).
+- Integrated health records management for DEXA scans, blood reports, diet nutrition plans, and workout/training notes.
+- Chronological Activity & Records timeline with filter pills and direct document vault integration (Files › Records › Fitness).
 
 ### D. 1-Click Demo Access & Budget Demo Guidance
 - Added 1-Click Demo Sign In on `/login` preloaded with `admin@dashboard.local` / `changeme-admin`, redirecting straight to `/fitness`.
@@ -112,13 +111,11 @@ Gemini / Antigravity is currently working on:
   - Zero-telemetry offline storage design.
   - Geocache proxy and client-side JSON data portability.
 
-### 4. OpenGym Workout Tracking & Fitness Module
-- **OpenGym Exercise Catalog & Splits:** Created [`apps/web/src/components/fitness/openGymData.ts`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/openGymData.ts) containing 100+ standard gym exercises across 6 muscle groups and 5 equipment types, plus routine templates (Push, Pull, Legs, Upper Body, Full Body 5x5).
-- **Active Workout Logger Modal:** Created [`apps/web/src/components/fitness/WorkoutLoggerModal.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/WorkoutLoggerModal.tsx) with set-by-set logging, set types (Normal, Warmup, Drop, Failure), live total volume counter, 1RM estimate, and floating countdown rest timer (30s, 60s, 90s, 120s) with audio chimes.
-- **Segmented M3 Fitness Navigation:** Added Cashew segmented pill tabs to [`apps/web/src/app/(dashboard)/fitness/page.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/(dashboard)/fitness/page.tsx) (`Overview & Health`, `Workouts (22)`, `Routines`, `Exercises & 1RM`).
-- **Workout History & Deletion:** Built [`apps/web/src/components/fitness/WorkoutsHistoryTab.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/WorkoutsHistoryTab.tsx) displaying 22 workout sessions with volume, duration, and exercise chips.
-- **Routines Tab:** Built [`apps/web/src/components/fitness/RoutinesTab.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/RoutinesTab.tsx) with "Start Routine" 1-click logger launch.
-- **Exercises & 1RM Calculator Tab:** Built [`apps/web/src/components/fitness/ExercisesTab.tsx`](file:///d:/sarvam-maya-core/apps/web/src/components/fitness/ExercisesTab.tsx) featuring a real-time Epley formula 1RM calculator widget.
+### 4. Fitness Module & Health Records
+- **Health Records & Trajectory:** Restored the clean, focused Fitness module (`apps/web/src/app/(dashboard)/fitness/page.tsx`) with weigh-in tracking, DEXA body composition scans, blood reports, diet nutrition tracking, and training notes.
+- **Quick Action Toolbar:** Cashew M3 pill actions (`Log weight`, `Upload DEXA`, `Upload blood report`, `Diet`, `Add note`, and `Files › Records › Fitness`).
+- **Activity & Records Timeline:** Chronological timeline with filter pills (`All Activity`, `Weigh-Ins`, `Body Scans`, `Blood Reports`, `Diets`, `Notes`).
+- **Weight Trajectory Chart:** Interactive SVG chart with diet phase overlays and time range switching (1M, 3M, 1Y, All).
 
 ### 5. 1-Click Demo Login & Budget Guidance
 - **1-Click Demo Sign-In:** Overhauled [`apps/web/src/app/login/page.tsx`](file:///d:/sarvam-maya-core/apps/web/src/app/login/page.tsx) with pre-filled inputs and a prominent "1-Click Demo Sign In" button that signs in as `admin@dashboard.local` / `changeme-admin` and redirects straight to `/fitness`.

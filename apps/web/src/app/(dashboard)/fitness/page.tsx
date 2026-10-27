@@ -7,7 +7,6 @@ import { motion } from "framer-motion";
 import {
   Calendar,
   Droplet,
-  Dumbbell,
   FileText,
   FolderOpen,
   NotebookPen,
@@ -44,11 +43,6 @@ import {
   type WeightFields,
 } from "@/components/fitness/LogForms";
 import { dateLocale } from "@/lib/displayState";
-import { WorkoutLoggerModal } from "@/components/fitness/WorkoutLoggerModal";
-import { WorkoutsHistoryTab, type WorkoutRecord } from "@/components/fitness/WorkoutsHistoryTab";
-import { RoutinesTab } from "@/components/fitness/RoutinesTab";
-import { ExercisesTab } from "@/components/fitness/ExercisesTab";
-import type { RoutineDef } from "@/components/fitness/openGymData";
 
 // Fitness: Cashew Material 3 health OS. Weight trajectory, DEXA scans, blood reports,
 // diet nutrition tracking, and fitness notes with Cashew typography, shadows, and scheme tokens.
@@ -98,17 +92,12 @@ const kg = (n: number) => `${Number(n.toFixed(1))}`;
 const docUrl = (id: string) => `/api/fitness/documents/${id}?inline=1`;
 const docLabel = (t: string) => HEALTH_DOC_TYPES.find((o) => o.value === t)?.label ?? "Document";
 
-type FitnessMainTab = "overview" | "workouts" | "routines" | "exercises";
-
 export default function FitnessPage() {
-  const [mainTab, setMainTab] = useState<FitnessMainTab>("overview");
   const [body, setBody] = useState<Body[]>([]);
   const [dexa, setDexa] = useState<Dexa[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [phases, setPhases] = useState<Phase[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
-  const [workouts, setWorkouts] = useState<WorkoutRecord[]>([]);
-  const [openGymLogger, setOpenGymLogger] = useState<{ active: boolean; routine?: RoutineDef | null }>({ active: false });
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState("");
   const [range, setRange] = useState<Range>("3M");
@@ -121,20 +110,18 @@ export default function FitnessPage() {
       const r = await fetch(url);
       return r.ok ? r.json() : [];
     };
-    const [b, x, d, p, n, w] = await Promise.all([
+    const [b, x, d, p, n] = await Promise.all([
       get("/api/fitness/body"),
       get("/api/fitness/dexa"),
       get("/api/fitness/documents"),
       get("/api/fitness/phases"),
       get("/api/fitness/notes"),
-      get("/api/fitness/workouts"),
     ]);
     setBody(b);
     setDexa(x);
     setDocs(d);
     setPhases(p);
     setNotes(n);
-    setWorkouts(w);
     setLoading(false);
   }, []);
 
@@ -251,27 +238,6 @@ export default function FitnessPage() {
     setToast(note ? "Note updated." : "Note added.");
     load();
     return null;
-  }
-
-  async function saveWorkout(payload: { type: string; durationMin: number; intensity: string; notes: string }) {
-    const res = await send("/api/fitness/workouts", "POST", { ...payload, date: localYmd() });
-    if (!res.ok) {
-      setToast(res.error);
-      return;
-    }
-    setToast("Workout logged to OpenGym history!");
-    load();
-  }
-
-  async function deleteWorkout(id: string) {
-    if (!window.confirm("Delete this workout record? This cannot be undone.")) return;
-    const res = await send(`/api/fitness/workouts?id=${id}`, "DELETE");
-    if (!res.ok) {
-      setToast(res.error);
-      return;
-    }
-    setToast("Workout deleted.");
-    load();
   }
 
   async function remove(url: string, what: string, trash = false) {
@@ -450,54 +416,11 @@ export default function FitnessPage() {
       />
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-5 sm:p-8">
-        {/* OpenGym Cashew Segmented Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Segmented<FitnessMainTab>
-            label="Fitness module tabs"
-            value={mainTab}
-            onChange={(tab) => setMainTab(tab)}
-            options={[
-              { value: "overview", label: "Overview & Health" },
-              { value: "workouts", label: `Workouts (${workouts.length})` },
-              { value: "routines", label: "Routines" },
-              { value: "exercises", label: "Exercises & 1RM" },
-            ]}
-          />
-
-          <button
-            type="button"
-            onClick={() => setOpenGymLogger({ active: true })}
-            className="hit inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-xs font-bold text-on-accent hover:opacity-90 shadow-sm transition-all"
-          >
-            <Dumbbell size={15} />
-            <span>Start Workout (OpenGym)</span>
-          </button>
-        </div>
-
-        {mainTab === "workouts" && (
-          <WorkoutsHistoryTab
-            workouts={workouts}
-            onStartWorkout={() => setOpenGymLogger({ active: true })}
-            onDeleteWorkout={deleteWorkout}
-          />
-        )}
-
-        {mainTab === "routines" && (
-          <RoutinesTab
-            onStartRoutine={(r) => setOpenGymLogger({ active: true, routine: r })}
-          />
-        )}
-
-        {mainTab === "exercises" && (
-          <ExercisesTab />
-        )}
-
-        {mainTab === "overview" && (
-          loading || !today ? (
-              <div className="rounded-card bg-surface p-12 text-center shadow-[var(--shadow)]">
-                <p className="text-sm font-medium text-muted animate-pulse">Loading fitness data…</p>
-              </div>
-            ) : (
+        {loading || !today ? (
+          <div className="rounded-card bg-surface p-12 text-center shadow-[var(--shadow)]">
+            <p className="text-sm font-medium text-muted animate-pulse">Loading fitness data…</p>
+          </div>
+        ) : (
           <>
             {/* Top Stat Cards Grid (Cashew Cards with soft shadow and Metropolis typography) */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -673,13 +596,6 @@ export default function FitnessPage() {
             {/* Quick Action Toolbar (Pill Actions Matching Cashew M3 Style) */}
             <div className="flex flex-wrap items-center gap-2.5 rounded-card bg-surface p-3.5 shadow-[var(--shadow)]">
               <ActionButton
-                onClick={() => setOpenGymLogger({ active: true })}
-                icon={<Dumbbell size={16} />}
-                highlight
-              >
-                Start Workout
-              </ActionButton>
-              <ActionButton
                 onClick={() => setDialog({ kind: "weight" })}
                 icon={<Scale size={16} />}
                 primary
@@ -778,8 +694,7 @@ export default function FitnessPage() {
               </div>
             </section>
           </>
-        )
-      )}
+        )}
 
         {/* Dialogs */}
         {dialog?.kind === "weight" && (
@@ -834,15 +749,6 @@ export default function FitnessPage() {
             onSubmit={(f) => saveNote(f, dialog.note)}
             onDelete={dialog.note ? () => remove(`/api/fitness/notes?id=${dialog.note!.id}`, "this note") : undefined}
             onClose={() => setDialog(null)}
-          />
-        )}
-
-        {/* OpenGym Active Workout Logger Modal */}
-        {openGymLogger.active && (
-          <WorkoutLoggerModal
-            initialRoutine={openGymLogger.routine}
-            onClose={() => setOpenGymLogger({ active: false })}
-            onSave={saveWorkout}
           />
         )}
 
