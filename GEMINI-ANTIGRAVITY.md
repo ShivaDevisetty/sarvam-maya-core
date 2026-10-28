@@ -264,6 +264,14 @@ Gemini / Antigravity is currently working on:
 - **Purged 116 Stale Preview Deployments:** Executed `vercel rm --safe -y` to immediately reclaim ~9.5 GB of function storage.
 - **Disabled Automatic Git Deployments:** Configured `"git": { "deploymentEnabled": false }` in `apps/web/vercel.json`, restricting production deployments exclusively to manual GitHub Actions PROD pipeline dispatches.
 
+### 18. Dynamic Cashew Multi-Currency Dropdown Selector & Global Context
+- **Cashew Currency Registry & Dictionary (`currencies.ts`):** Complete Cashew dictionary mapping 100+ standard world currencies with flags, symbols, localized display names, and `formatCurrency(amount, currencyCode, opts)` supporting standard symbol placement, Indian lakhs notation for INR, and short notation (`$100K`). Verified with automated unit tests in `currency.check.ts` (`npm run check:currency`).
+- **Global Reactive Currency Context (`CurrencyContext.tsx`):** Added `CurrencyProvider` and `useCurrency()` hook mounted in `layout.tsx`, persisting user selection in `localStorage` (`smc_selected_currency`) and broadcasting `currency:change` custom events.
+- **Searchable M3 Currency Picker (`CurrencyPickerDropdown.tsx`):** Compact Material 3 trigger pill showing active flag, symbol, and code (`₹ INR ▾`). Dropdown popover styled with Cashew M3 tokens (`bg-container`, `border-line`, `rounded-2xl`, shadow) featuring real-time search filtering across country name, code, or symbol, a curated Popular Currencies section (`USD`, `INR`, `EUR`, `GBP`, `CAD`, `AUD`, `JPY`, etc.), and a scrollable All Currencies list with active item checkmarks (`✓`).
+- **Universal PageHeader Integration (`PageHeader.tsx`):** Mounted in both compact and regular headers beside actions and notification center.
+- **Spending & Net Worth Synchronization:** Removed obsolete static 3-pill toggles (`$ USD | ₹ INR | Both`) from `ExpensesShell.tsx` and `banking/page.tsx`, wiring views, forecast cards, transaction feeds, and budget widgets to format seamlessly against the active global currency.
+- **Dynamic Currency Proxies (`expensesTypes.ts` & `expensesClient.ts`):** `CURRENCY_SYMBOL`, `CURRENCY_DECIMALS`, and `formatMoney` dynamically resolve any currency code with accurate symbols and decimals.
+
 ---
 
 ## 4. Complete Commit Ledger
@@ -272,6 +280,7 @@ The following ledger tracks all commits delivered during Antigravity's sessions 
 
 | Commit Hash | Date | Commit Message | Key Changes & Delivered Features |
 |---|---|---|---|
+| [`eb3fd20`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/eb3fd20) | 2026-10-27 | `feat(web): replace static currency toggle with dynamic searchable Cashew currency dropdown` | Replaced static USD/INR/Both toggle with dynamic searchable Cashew currency dropdown selector (`CurrencyPickerDropdown.tsx`), global currency context (`CurrencyContext.tsx`), 100+ currency dictionary with formatting rules (`currencies.ts`), and synchronized Spending and Banking views. |
 | [`87f9a1a`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/87f9a1a) | 2026-10-27 | `docs: record successful PROD pipeline deployment run 40619717062` | Recorded successful PROD pipeline run 40619717062 in tracking ledger. |
 | [`4164b85`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/4164b85) | 2026-10-27 | `feat(web): finalize in-app notifications, client-side receipt OCR, and WebAuthn biometric unlock` | Implemented In-App Notification Center (`NotificationCenter.tsx`, `/api/notifications`), Client-Side Receipt OCR (`ReceiptScannerModal.tsx`), and WebAuthn Biometric Vault Unlock (`webauthnVault.ts`, `VaultApp.tsx`). |
 | [`eb40166`](https://github.com/ShivaDevisetty/sarvam-maya-core/commit/eb40166) | 2026-10-27 | `fix(vercel): disable automatic git deployments to prevent function storage exhaustion` | Set `"git": { "deploymentEnabled": false }` in `apps/web/vercel.json` to prevent branch pushes from creating redundant preview deployments that exhaust the 10 GB Vercel function storage cap. |
