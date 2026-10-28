@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { ScanButton } from "@/components/ui/ScanButton";
+import { AppIcon } from "@/components/icons/AppIcon";
+import { ReceiptScannerModal } from "./ReceiptScannerModal";
 import { dayFirstLocale, parseReceipt } from "@/lib/scan";
 import { expensesApi } from "@/lib/expensesClient";
 import { matchCategoryRule } from "@/lib/categoryRules";
@@ -27,6 +29,7 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
   const [recurringEnds, setRecurringEnds] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [ocrModalOpen, setOcrModalOpen] = useState(false);
 
   const isTransfer = type === "TRANSFER";
   const availableCategories = categories.filter((c) => (type === "INCOME" ? c.isIncome : !c.isIncome));
@@ -79,14 +82,45 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
     }
   }
 
+  function handleOcrApply(parsed: {
+    amount: string;
+    date: string;
+    merchant: string;
+    currency: "USD" | "INR";
+    categoryId?: string;
+  }) {
+    setType("EXPENSE");
+    if (parsed.amount) setAmount(parsed.amount);
+    if (parsed.date) setDate(parsed.date);
+    if (parsed.currency) setCurrency(parsed.currency);
+    if (parsed.merchant) {
+      setMerchant(parsed.merchant);
+      setDescription((current) => current || parsed.merchant);
+    }
+    if (parsed.categoryId) {
+      setCategoryId(parsed.categoryId);
+    }
+  }
+
   if (accounts.length === 0) return <p className="rounded-card border border-dashed border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Add an account first, from the Accounts tab.</p>;
 
   return (
     <div className="max-w-lg">
       <form onSubmit={save} className="rounded-card border border-surface-muted bg-surface p-6 shadow-[var(--shadow)]">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Add transaction</h2>
-          <ScanButton label="Scan receipt" onText={applyReceipt} className="py-1.5 text-xs" />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOcrModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-full border border-line bg-container px-3 py-1.5 text-xs font-semibold text-on-container shadow-sm transition hover:opacity-90"
+              title="Open full in-browser WebAssembly OCR scanner"
+            >
+              <AppIcon name="scan" size={14} />
+              <span>OCR Scan Receipt</span>
+            </button>
+            <ScanButton label="Quick Scan" onText={applyReceipt} className="py-1 text-xs" />
+          </div>
         </div>
         <div className="mb-4 flex rounded-xl border border-surface-muted p-1">
           {(["EXPENSE", "INCOME", "TRANSFER"] as TxType[]).map((t) => (
@@ -124,6 +158,14 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
         {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={saving} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save transaction"}</button>
       </form>
+
+      {ocrModalOpen && (
+        <ReceiptScannerModal
+          categories={categories}
+          onClose={() => setOcrModalOpen(false)}
+          onApply={handleOcrApply}
+        />
+      )}
     </div>
   );
 }

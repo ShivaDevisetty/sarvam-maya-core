@@ -114,6 +114,27 @@ Gemini / Antigravity is currently working on:
 - **Instance Telemetry Dashboard (`SystemTelemetry.tsx`):**
   - Admin-only capacity meter measuring database size via `pg_database_size()` against the 512 MB limit, live row breakdown across all tables, and Neon serverless connection pooler status (`-pooler.neon.tech`).
 
+### P. 100% In-App Autonomous Alerting, Client-Side Receipt OCR & WebAuthn Biometrics
+- **In-App Notification Center (`NotificationCenter.tsx` & `/api/notifications`):**
+  - Notification bell mounted in global `PageHeader.tsx` with unread badge counter.
+  - Cashew M3 flyout menu displaying active in-app alerts categorized by module:
+    - Subscriptions: renewals in next 3 days (`nextBillingDate` or `nextRenewal`).
+    - Budget: category spending reaching >= 80% or >= 100% of defined envelopes.
+    - Health: morning weigh-in pending prompt (`bodyMeasurement`).
+    - System: soft quota warnings when approaching Neon 80% limits (expenses >= 1600/2000, health >= 400/500, vault >= 160/200).
+  - Native browser desktop push alerts via `Notification.requestPermission()`, evaluated on periodic interval and tab visibility.
+- **Client-Side Receipt & Invoice OCR Scanner (`ReceiptScannerModal.tsx`):**
+  - Pure in-browser WebAssembly OCR using `tesseract.js` loaded via dynamic import.
+  - Image drag-and-drop or file upload (PNG, JPEG, WebP, HEIC).
+  - Image preview thumbnail, real-time progress indicator, and regex extraction for Total Amount, Date, and Merchant.
+  - Automatically runs smart merchant categorization rules (`matchCategoryRule`) and populates `AddTransactionTab`.
+- **WebAuthn / Passkeys Biometric Vault Unlock (`webauthnVault.ts` & `VaultApp.tsx`):**
+  - Hardware-backed biometric authentication via native browser WebAuthn API (`navigator.credentials.create()` & `navigator.credentials.get()`).
+  - Supports Touch ID, Face ID, Windows Hello, and hardware security keys.
+  - Wraps master password locally using AES-256-GCM and PBKDF2 derivation; zero plaintexts or keys leave the device.
+  - Prominent "Unlock with Biometrics" button in lock screen.
+  - Verified with `npm run check:webauthn`.
+
 ---
 
 ## 3. What Has Been Completed So Far

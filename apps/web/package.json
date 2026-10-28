@@ -36,6 +36,7 @@
     "check:biomarkers": "ts-node -P scripts/tsconfig.node.json src/components/fitness/BiomarkerRanges.check.ts",
     "check:quotas": "ts-node -P scripts/tsconfig.node.json src/lib/quotas.check.ts",
     "check:invites": "ts-node -P scripts/tsconfig.node.json src/lib/invites.check.ts",
+    "check:webauthn": "ts-node -P scripts/tsconfig.node.json src/lib/webauthnVault.check.ts",
     "check:sidebar": "ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",

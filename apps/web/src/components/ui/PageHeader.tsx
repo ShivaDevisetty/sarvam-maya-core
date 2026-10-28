@@ -5,6 +5,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { ArrowLeft } from "@/components/icons/lucide";
 import { useDisplay } from "@/components/DisplayProvider";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 
 // Cashew's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
 // the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
@@ -36,7 +37,10 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
         <div className="sticky top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
           <span>{backLink}</span>
           <h1 className="min-w-0 truncate text-center text-2xl font-bold">{title}</h1>
-          <div className="flex min-w-0 justify-end gap-2">{actions}</div>
+          <div className="flex min-w-0 items-center justify-end gap-2">
+            {actions}
+            <NotificationCenter />
+          </div>
         </div>
         {subtitle && <p className="px-5 pt-3 text-center text-sm text-muted sm:px-8">{subtitle}</p>}
       </>
@@ -59,7 +63,10 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
       <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pb-1 pt-7 sm:px-8 sm:pt-9">
         <span>{backLink}</span>
         <h1 className="min-w-0 text-center text-[32px] font-bold leading-tight sm:text-[38px]">{title}</h1>
-        <div className="flex min-w-0 justify-end gap-2">{actions}</div>
+        <div className="flex min-w-0 items-center justify-end gap-2">
+          {actions}
+          <NotificationCenter />
+        </div>
       </div>
       {subtitle && <p className="px-5 text-center text-sm text-muted sm:px-8">{subtitle}</p>}
     </>

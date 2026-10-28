@@ -804,6 +804,44 @@ function NotificationsPanel({
   onSave: (payload: Record<string, unknown>) => void;
   saving: boolean;
 }) {
+  const [desktopAlerts, setDesktopAlerts] = useState(false);
+  const [permission, setPermission] = useState<NotificationPermission>("default");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setDesktopAlerts(localStorage.getItem("smc_desktop_notifications_enabled") === "true");
+      if ("Notification" in window) {
+        setPermission(Notification.permission);
+      }
+    }
+  }, []);
+
+  const toggleDesktopAlerts = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      alert("Browser push notifications are not supported in this browser.");
+      return;
+    }
+
+    if (Notification.permission === "granted") {
+      const next = !desktopAlerts;
+      setDesktopAlerts(next);
+      localStorage.setItem("smc_desktop_notifications_enabled", String(next));
+    } else if (Notification.permission !== "denied") {
+      const result = await Notification.requestPermission();
+      setPermission(result);
+      if (result === "granted") {
+        setDesktopAlerts(true);
+        localStorage.setItem("smc_desktop_notifications_enabled", "true");
+        new Notification("Desktop Push Alerts Enabled", {
+          body: "Maya will alert you when billing renewals or budget limits trigger.",
+          icon: "/apple-icon.png",
+        });
+      }
+    } else {
+      alert("Notification permissions are blocked in your browser settings.");
+    }
+  };
+
   const values = data.notificationModules.map(
     (module) =>
       data.notifications.find((item) => item.module === module) || {
@@ -830,6 +868,36 @@ function NotificationsPanel({
       }
       className="space-y-6"
     >
+      <MacCard
+        title="Desktop push alerts"
+        description="Receive instant native browser notifications for upcoming bills, budget threshold alerts, and morning weigh-ins."
+      >
+        <MacRow
+          label="Enable Desktop Push Alerts"
+          sub={
+            desktopAlerts && permission === "granted"
+              ? "Browser permission active. Alerts fire when notifications trigger."
+              : permission === "denied"
+              ? "Blocked by browser. Allow notifications in site settings to enable."
+              : "Click to request native desktop notification permissions."
+          }
+        >
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleDesktopAlerts}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                desktopAlerts && permission === "granted"
+                  ? "border border-line bg-surface-muted text-muted hover:text-fg"
+                  : "bg-container text-on-container hover:opacity-90"
+              }`}
+            >
+              {desktopAlerts && permission === "granted" ? "Disable" : "Enable Push Alerts"}
+            </button>
+          </div>
+        </MacRow>
+      </MacCard>
+
       <MacCard
         title="Module notifications"
         description="Choose which shared modules generate banner badges and chime reminders."

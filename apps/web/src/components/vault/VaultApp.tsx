@@ -18,7 +18,7 @@ import {
   registerBiometricUnlock,
   verifyBiometricUnlock,
   clearBiometric,
-} from "@/lib/vault/webauthn";
+} from "@/lib/webauthnVault";
 import s from "./vault.module.css";
 
 type Status = {
@@ -49,6 +49,11 @@ export function VaultApp() {
   const [recoveryKitOpen, setRecoveryKitOpen] = useState(false);
   const [exportDue, setExportDue] = useState(false);
   const [autoLockMinutes, setAutoLockMinutes] = useState<number>(15);
+  const [bioSupported, setBioSupported] = useState(false);
+  const [bioRegistered, setBioRegistered] = useState(false);
+  const [enrollBioOpen, setEnrollBioOpen] = useState(false);
+  const [enrollPassword, setEnrollPassword] = useState("");
+  const [enrolling, setEnrolling] = useState(false);
   const openExport = useRef(false);
   const toastTimer = useRef<number>(undefined);
   const pending = useRef<{ item: string; file: string | null } | null>(null);
@@ -59,6 +64,13 @@ export function VaultApp() {
     if (saved && ["5", "15", "30"].includes(saved)) {
       setAutoLockMinutes(Number(saved));
     }
+
+    isBiometricSupported().then((supported) => {
+      setBioSupported(supported);
+      if (supported && hasBiometricRegistered()) {
+        setBioRegistered(true);
+      }
+    });
 
     function handleNewVault() {
       setView({ name: "add" });
@@ -334,6 +346,25 @@ export function VaultApp() {
                   <AppIcon name="security" size={14} />
                   <span>Recovery Kit</span>
                 </button>
+                {bioSupported && (
+                  <button
+                    type="button"
+                    className={s.btnGhost}
+                    onClick={() => {
+                      if (bioRegistered) {
+                        clearBiometric();
+                        setBioRegistered(false);
+                        toast("Biometric unlock disabled");
+                      } else {
+                        setEnrollBioOpen(true);
+                      }
+                    }}
+                    title={bioRegistered ? "Biometric unlock active. Click to disable." : "Enable 1-tap Biometric unlock"}
+                  >
+                    <AppIcon name="privacy" size={14} />
+                    <span>{bioRegistered ? "Biometrics: Active" : "Enable Biometrics"}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className={s.btnGhost}
@@ -591,6 +622,69 @@ export function VaultApp() {
 
       {exporting && <ExportDialog onClose={() => setExporting(false)} onLocked={locked} toast={toast} />}
       {recoveryKitOpen && <RecoveryKitDialog onClose={() => setRecoveryKitOpen(false)} toast={toast} />}
+      {enrollBioOpen && (
+        <div className={s.modalBackdrop} onClick={() => setEnrollBioOpen(false)}>
+          <div className={`${s.modal} max-w-[420px] p-6`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2.5 pb-3 border-b border-line">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-container text-on-container">
+                <AppIcon name="privacy" size={18} />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-fg">Enable Biometric Unlock</h3>
+                <p className="text-xs text-muted">Touch ID, Face ID, or Windows Hello</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-muted leading-relaxed">
+              Enter your master password once to register your device hardware authenticator. Your password will be wrapped locally with AES-256-GCM.
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!enrollPassword || enrolling) return;
+                setEnrolling(true);
+                try {
+                  const ok = await registerBiometricUnlock(
+                    status?.account || "admin",
+                    status?.account || "admin@dashboard.local",
+                    enrollPassword
+                  );
+                  if (ok) {
+                    setBioRegistered(true);
+                    setEnrollBioOpen(false);
+                    setEnrollPassword("");
+                    toast("Biometric unlock enabled!");
+                  } else {
+                    toast("Biometric registration cancelled");
+                  }
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : "Failed to register biometrics");
+                } finally {
+                  setEnrolling(false);
+                }
+              }}
+              className="mt-4 space-y-4"
+            >
+              <input
+                type="password"
+                className={s.input}
+                placeholder="Enter master password..."
+                value={enrollPassword}
+                onChange={(e) => setEnrollPassword(e.target.value)}
+                autoFocus
+                required
+              />
+              <div className="flex justify-end gap-2">
+                <button type="button" className={s.btnGhost} onClick={() => setEnrollBioOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className={s.btn} disabled={enrolling}>
+                  {enrolling ? "Enrolling…" : "Enroll Biometrics"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       {importing && (
         <ImportBackupDialog
           onClose={() => setImporting(false)}
@@ -750,7 +844,7 @@ function LockScreen({ status, onUnlocked }: { status: Status; onUnlocked: () => 
               className="flex w-full items-center justify-center gap-2 rounded-full border border-line bg-container py-2.5 text-sm font-semibold text-on-container shadow-sm transition-transform active:scale-95 disabled:opacity-50"
             >
               <AppIcon name="privacy" size={18} />
-              <span>{busy ? "Verifying Passkey…" : "Unlock with Passkey / Biometrics"}</span>
+              <span>{busy ? "Verifying Passkey…" : "Unlock with Biometrics"}</span>
             </button>
             <div className="relative my-1 w-full text-center">
               <div className="absolute inset-0 flex items-center">
