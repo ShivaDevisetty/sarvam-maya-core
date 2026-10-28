@@ -2,6 +2,9 @@
 // Generated from world-countries dataset with curated popular currencies on top.
 // No "@/" imports: currency.check.ts runs it under plain ts-node.
 
+import { formatAmount } from "./display";
+import { currentDisplay } from "./displayState";
+
 export type CurrencyInfo = {
   code: string;
   name: string;
@@ -990,10 +993,38 @@ export const CURRENCY_MAP: Record<string, CurrencyInfo> = Object.fromEntries(
   ALL_CURRENCIES.map((c) => [c.code, c])
 );
 
+export const CURRENCY_DICT: Record<string, CurrencyInfo> = CURRENCY_MAP;
+
 export function getCurrency(code: string): CurrencyInfo | undefined {
   return CURRENCY_MAP[code.toUpperCase()];
 }
 
 export function getCurrencySymbol(code: string): string {
   return CURRENCY_MAP[code.toUpperCase()]?.symbol ?? code;
+}
+
+export function formatCurrency(
+  amount: number,
+  currencyCode: string = "USD",
+  opts: { short?: boolean; decimals?: number } = {}
+): string {
+  const code = (currencyCode || "USD").toUpperCase();
+  const symbol = getCurrencySymbol(code);
+  const display = currentDisplay();
+  const prefs = opts.short ? { ...display, shortNumbers: true } : display;
+  try {
+    return formatAmount(amount, symbol, prefs, {
+      currency: code,
+      decimals: opts.decimals ?? (code === "JPY" || code === "KRW" ? 0 : 2),
+      short: opts.short,
+    });
+  } catch {
+    const decimals = opts.decimals ?? (code === "JPY" || code === "KRW" ? 0 : 2);
+    const formatted = Math.abs(amount).toLocaleString("en-US", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    const sign = amount < 0 ? "-" : "";
+    return `${sign}${symbol}${formatted}`;
+  }
 }

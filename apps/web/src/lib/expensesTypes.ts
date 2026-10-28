@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isCategoryIcon } from "./cashewIcons";
+import { getCurrencySymbol } from "./currencies";
 
 export const TX_TYPES = ["EXPENSE", "INCOME", "TRANSFER"] as const;
 export type TxType = (typeof TX_TYPES)[number];
@@ -7,8 +8,26 @@ export const CURRENCIES = ["USD", "INR"] as const;
 export const ACCOUNT_KINDS = ["DEBIT", "CREDIT", "CASH", "SAVINGS", "INVESTMENT", "LOAN"] as const;
 export const FREQUENCIES = ["WEEK", "MONTH", "QUARTER", "YEAR"] as const;
 
-export const CURRENCY_SYMBOL: Record<(typeof CURRENCIES)[number], string> = { USD: "$", INR: "₹" };
-export const CURRENCY_DECIMALS: Record<(typeof CURRENCIES)[number], number> = { USD: 2, INR: 0 };
+export const CURRENCY_SYMBOL: Record<string, string> = new Proxy(
+  { USD: "$", INR: "₹" } as Record<string, string>,
+  {
+    get(target, prop: string) {
+      if (typeof prop === "string" && prop in target) return target[prop];
+      if (typeof prop === "string") return getCurrencySymbol(prop);
+      return "$";
+    },
+  }
+);
+export const CURRENCY_DECIMALS: Record<string, number> = new Proxy(
+  { USD: 2, INR: 0 } as Record<string, number>,
+  {
+    get(target, prop: string) {
+      if (typeof prop === "string" && prop in target) return target[prop];
+      if (typeof prop === "string") return prop === "JPY" || prop === "KRW" ? 0 : 2;
+      return 2;
+    },
+  }
+);
 export const ACCOUNT_KIND_LABEL: Record<(typeof ACCOUNT_KINDS)[number], string> = {
   DEBIT: "Debit", CREDIT: "Credit", CASH: "Cash", SAVINGS: "Savings", INVESTMENT: "Investment", LOAN: "Loan",
 };

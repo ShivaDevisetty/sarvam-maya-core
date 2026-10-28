@@ -5,13 +5,15 @@ import { formatAmount } from "@/lib/display";
 import { currentDisplay } from "@/lib/displayState";
 import { dateLocale } from "./displayState";
 
-export type Currency = "USD" | "INR";
+export type Currency = string;
 export type CurrencyFilter = Currency | "ALL";
 
 // An amount without its sign, in the account's number format (Settings > Preferences > Formatting). `short` lets a
 // headline total show as 12.3K when Short numbers is on.
-export function formatMoney(amount: number, currency: Currency, opts: { short?: boolean } = {}) {
-  return formatAmount(Math.abs(amount), CURRENCY_SYMBOL[currency], currentDisplay(), { currency, decimals: CURRENCY_DECIMALS[currency], ...opts });
+export function formatMoney(amount: number, currency: string = "USD", opts: { short?: boolean } = {}) {
+  const symbol = CURRENCY_SYMBOL[currency] ?? "$";
+  const decimals = CURRENCY_DECIMALS[currency] ?? (currency === "JPY" || currency === "KRW" ? 0 : 2);
+  return formatAmount(Math.abs(amount), symbol, currentDisplay(), { currency, decimals, ...opts });
 }
 
 export function monthLabel(month: string) {

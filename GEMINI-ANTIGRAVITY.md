@@ -135,6 +135,14 @@ Gemini / Antigravity is currently working on:
   - Prominent "Unlock with Biometrics" button in lock screen.
   - Verified with `npm run check:webauthn`.
 
+### Q. Dynamic Cashew Multi-Currency Dropdown Selector & Global Currency Context
+- **Global Currency Registry (`currencies.ts`):** Complete Cashew dictionary mapping 100+ standard world currencies, country flags, currency symbols, and `formatCurrency(amount, currencyCode, opts)`.
+- **Global Currency Context (`CurrencyContext.tsx`):** Reactive React Context provider with `localStorage` persistence (`smc_selected_currency`) and event dispatch (`currency:change`).
+- **Dynamic Searchable M3 Selector (`CurrencyPickerDropdown.tsx`):** Compact Material 3 pill trigger (`flag + symbol + code + ▾`), search input filtering across country name, currency code, and symbol, curated Popular Currencies section, and scrollable All Currencies section.
+- **Header Mounting (`PageHeader.tsx`):** Integrated into regular and compact headers beside actions and notification center.
+- **Universal Spending & Banking Synchronization:** Removed obsolete static 3-pill toggles (`$ USD | ₹ INR | Both`) from `ExpensesShell.tsx` and `banking/page.tsx`, wiring views, forecast cards, transaction feeds, and budget widgets to format seamlessly against the active global currency.
+- **Verification Suite:** Added automated tests in `currency.check.ts` (`npm run check:currency`).
+
 ---
 
 ## 3. What Has Been Completed So Far

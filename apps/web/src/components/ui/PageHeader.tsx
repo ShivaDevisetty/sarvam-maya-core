@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { ArrowLeft } from "@/components/icons/lucide";
 import { useDisplay } from "@/components/DisplayProvider";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { CurrencyPickerDropdown } from "@/components/ui/CurrencyPickerDropdown";
 
 // Cashew's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
 // the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
@@ -38,6 +39,7 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
           <span>{backLink}</span>
           <h1 className="min-w-0 truncate text-center text-2xl font-bold">{title}</h1>
           <div className="flex min-w-0 items-center justify-end gap-2">
+            <CurrencyPickerDropdown />
             {actions}
             <NotificationCenter />
           </div>
@@ -64,6 +66,7 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
         <span>{backLink}</span>
         <h1 className="min-w-0 text-center text-[32px] font-bold leading-tight sm:text-[38px]">{title}</h1>
         <div className="flex min-w-0 items-center justify-end gap-2">
+          <CurrencyPickerDropdown />
           {actions}
           <NotificationCenter />
         </div>

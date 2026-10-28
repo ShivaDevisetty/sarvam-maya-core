@@ -10,6 +10,7 @@ import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
 import { DisplayProvider } from "@/components/DisplayProvider";
+import { CurrencyProvider } from "@/context/CurrencyContext";
 import { toDisplayPrefs } from "@/lib/display";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -32,6 +33,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <IconProvider initialTheme={iconTheme}>
       <MotionProvider animations={display.animations}>
         <DisplayProvider value={display}>
+          <CurrencyProvider defaultCurrency={currency || "USD"}>
           {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
           <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
           <PaletteSync palette={palette} theme={theme} accent={accentColor} />
@@ -41,6 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
             <CommandPalette />
           </div>
+          </CurrencyProvider>
         </DisplayProvider>
       </MotionProvider>
     </IconProvider>

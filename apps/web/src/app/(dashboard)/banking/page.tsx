@@ -7,8 +7,7 @@ import { ACCOUNT_SECTIONS, SECTIONS, type Option, type SectionKey } from "@/lib/
 import { AppIcon } from "@/components/icons/AppIcon";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Segmented } from "@/components/ui/Segmented";
-import { useDisplay } from "@/components/DisplayProvider";
+import { useCurrency } from "@/context/CurrencyContext";
 import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
 import { CashflowView } from "@/components/banking/CashflowView";
 import { DocumentsPanel } from "@/components/banking/DocumentsPanel";
@@ -28,17 +27,20 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "documents", label: "Statements", icon: <AppIcon name="document" size={14} /> },
 ];
 
-const CURRENCIES: { value: CurrencyView; label: string }[] = [
-  { value: "USD", label: "$ USD" },
-  { value: "INR", label: "₹ INR" },
-  { value: "ALL", label: "Both" },
-];
-
 export default function BankingPage() {
   const [tab, setTab] = useState<Tab>("overview");
-  // Opens on the primary currency (Settings > Preferences); Net Worth keeps USD and INR, so any other shows both.
-  const primary = useDisplay().currency;
-  const [currency, setCurrency] = useState<CurrencyView>(primary === "USD" || primary === "INR" ? primary : "ALL");
+  const { selectedCurrency } = useCurrency();
+  const [currency, setCurrency] = useState<CurrencyView>(
+    selectedCurrency === "USD" || selectedCurrency === "INR" ? (selectedCurrency as CurrencyView) : "ALL"
+  );
+
+  useEffect(() => {
+    if (selectedCurrency === "USD" || selectedCurrency === "INR") {
+      setCurrency(selectedCurrency as CurrencyView);
+    } else {
+      setCurrency("ALL");
+    }
+  }, [selectedCurrency]);
   const [accountOptions, setAccountOptions] = useState<Option[]>([]);
 
   // Records a transaction or document can point at. Only those two tabs use the list, so only they fetch it.
@@ -61,7 +63,6 @@ export default function BankingPage() {
         <PageHeader
           title="Net Worth"
           subtitle="Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password."
-          actions={(tab === "overview" || tab === "cashflow") && <Segmented<CurrencyView> label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES} />}
         />
         <div className="flex flex-col gap-6 p-5 sm:p-8">
 

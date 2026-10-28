@@ -16,10 +16,9 @@ import { ExportTab } from "./ExportTab";
 import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
-import { Segmented } from "@/components/ui/Segmented";
 import { CashewQuickAdd } from "@/components/CashewQuickAdd";
 import { BillAlertsBanner } from "@/components/notifications/BillAlertsBanner";
-import { useDisplay } from "@/components/DisplayProvider";
+import { useCurrency } from "@/context/CurrencyContext";
 
 type Tab = "overview" | "transactions" | "budget" | "reports" | "accounts" | "categories" | "export" | "add";
 // "add" (the expense form) opens from the add button, not a tab.
@@ -51,9 +50,19 @@ export function ExpensesShell() {
     }
     return () => window.removeEventListener("expense:new", handleNewExpense);
   }, []);
-  // Opens on the primary currency (Settings > Preferences); Spending keeps USD and INR, so any other shows both.
-  const [primary] = useState(useDisplay().currency);
-  const [currency, setCurrency] = useState<CurrencyFilter>(primary === "USD" || primary === "INR" ? primary : "ALL");
+  // Global currency context: defaults to selected currency (USD, INR, or ALL if other currency).
+  const { selectedCurrency } = useCurrency();
+  const [currency, setCurrency] = useState<CurrencyFilter>(
+    selectedCurrency === "USD" || selectedCurrency === "INR" ? selectedCurrency : "ALL"
+  );
+
+  useEffect(() => {
+    if (selectedCurrency === "USD" || selectedCurrency === "INR") {
+      setCurrency(selectedCurrency);
+    } else {
+      setCurrency("ALL");
+    }
+  }, [selectedCurrency]);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -99,8 +108,6 @@ export function ExpensesShell() {
         subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Segmented<CurrencyFilter> label="Currency" value={currency} onChange={setCurrency}
-            options={(["USD", "INR", "ALL"] as CurrencyFilter[]).map((c) => ({ value: c, label: c === "ALL" ? "Both" : `${CURRENCY_SYMBOL[c]} ${c}` }))} />
           <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
             <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>

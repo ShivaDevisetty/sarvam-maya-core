@@ -1,6 +1,6 @@
 // Currency conversion and fallback assertions: run with npm run check:currency
 import assert from "node:assert/strict";
-import { ALL_CURRENCIES, getCurrency, getCurrencySymbol, POPULAR_CURRENCIES } from "./currencies";
+import { ALL_CURRENCIES, CURRENCY_DICT, formatCurrency, getCurrency, getCurrencySymbol, POPULAR_CURRENCIES } from "./currencies";
 import { convertCurrency } from "./fx";
 
 // 1. Currency registry checks
@@ -24,6 +24,16 @@ assert.equal(eur?.flag, "🇪🇺");
 
 assert.equal(getCurrencySymbol("JPY"), "¥");
 assert.equal(getCurrencySymbol("UNKNOWN"), "UNKNOWN");
+
+assert.ok(CURRENCY_DICT["USD"] !== undefined);
+assert.equal(CURRENCY_DICT["EUR"].symbol, "€");
+assert.equal(CURRENCY_DICT["GBP"].symbol, "£");
+
+// formatCurrency helper checks
+assert.equal(formatCurrency(1250.5, "USD"), "$1,250.50");
+assert.equal(formatCurrency(50000, "INR"), "₹50,000.00");
+assert.equal(formatCurrency(1500, "EUR"), "€1,500.00");
+assert.equal(formatCurrency(100000, "USD", { short: true }), "$100K");
 
 // 2. Conversion and Fallback Order Checks
 // Fallback order:
