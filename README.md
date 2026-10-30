@@ -73,6 +73,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **Files.** Photos, Videos, Documents and Zips, with folders, previews (including iPhone HEIC photos and videos that seek), hidden files, a Trash and duplicate finding. Every module's uploads land in **Records** (My IDs, Fitness, Net Worth, Spending), so nothing gets lost.
 - **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
 - **Vault.** Password and secrets manager in Cashew design, encrypted on the server with AES-256-GCM. A master password opens it, a view password and a reason are asked before any password is shown, and it has a password generator, breach checks and encrypted backups you can restore. Biometric unlock (Touch ID, Face ID, Windows Hello) works on devices that support the WebAuthn PRF extension.
+- **Help.** Members open tickets from a Help button: questions, problems or a request for more storage. Admins answer in the Support inbox under Settings › Users. It all stays in your own database, with no outside service.
 - **Settings.** Cashew's look: an accent colour (Cashew's nine, the 30 earlier two-tone palettes that also paint the sidebar, or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, and sidebar groups you can rename and rearrange. **Formatting** applies everywhere, Budget included: primary currency, number format (or follow the currency, so rupees keep lakh grouping), percentage decimals, first day of the week, and date and time format. **Accessibility & motion**: animations, counting numbers, more text contrast and compact page headers. Also a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), two admin accounts that share the same data, and invited members with their own Spending and Fitness.
 - **Everywhere.** Cashew's style across every page: the Metropolis font, a big centred page header that pins as you scroll, a clock in the sidebar, filter pills and a floating add button. To-Do lists, Notes tags, contact relationships, ID types, file folders, trips, loans, investments and cash each take a picture or an emoji and a colour.
 
@@ -196,8 +197,8 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 
 ## Limitations
 
-- **Members get Spending and Fitness only.** The two admins share one set of data; an invited member has their own Spending and Fitness, the other modules refuse them, and there's no sharing between accounts.
-- **Online only.** Adding the app to your home screen still needs a connection and a sign-in; there's no offline mode.
+- **Members get Spending and Fitness only.** The two admins share one set of data; an invited member has their own Spending and Fitness and a Help button to message the admins, and there's no sharing between accounts. A member can't change their own password in the app yet.
+- **Online only.** The home-screen app needs a connection and a sign-in. Offline it shows a message, not your records.
 - **No automatic database backup yet.** It comes back when the app is finished ([launch checklist](docs/launch-checklist.md)). Until then, use Settings → Export; Neon also keeps a short restore history.
 - **Notifications need setting up.** The bell shows alerts in the app. Push to your phone stays off until the VAPID keys are set ([deploy guide](docs/deploy.md#3b-optional-services)), and the Vercel cron sends them once a day.
 - **Free-tier limits.** Imports are at most 4.5 MB (an export without files), a long job such as an export with files gets 5 minutes, the cron runs once a day, and Neon takes a moment to wake up after a quiet spell.
@@ -222,7 +223,7 @@ The locked banking numbers, the Vault's passwords and the Drive connection can't
 Passwords are encrypted on the server with AES-256-GCM and stored in the database. It isn't zero-knowledge: the server holds the key, so `FIELD_ENCRYPTION_KEY` must stay secret. You open the Vault with your master password, or with biometrics on devices that support it, and a view password is asked before any password is shown.
 
 **Is there a phone app?**
-Add the web app to your home screen for a full-screen icon; it needs a connection. A Flutter app is in `apps/mobile/`, but it isn't published in any app store.
+Add the web app to your home screen for a full-screen icon. It needs a connection; without one it shows an offline page, and no private records are stored on the device. A Flutter app is in `apps/mobile/`, but it isn't published in any app store.
 
 ## Flutter mobile app
 

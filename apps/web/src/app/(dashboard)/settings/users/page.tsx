@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
+import { AdminSupportInbox } from "@/components/settings/AdminSupportInbox";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { pageEnter } from "@/lib/motion";
 import {
@@ -465,6 +466,10 @@ export default function UserManagementPage() {
           </div>
         </div>
       )}
+
+      <div className="px-5 pb-8 sm:px-8">
+        <AdminSupportInbox />
+      </div>
 
       {/* Toast Notification */}
       {toast && (

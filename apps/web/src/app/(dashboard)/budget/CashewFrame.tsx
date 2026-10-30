@@ -223,7 +223,7 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
   return (
     <div className="flex h-[calc(100dvh-80px-env(safe-area-inset-bottom))] flex-col md:h-screen">
       {/* Top Horizontal Toolbar */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/80 px-4 py-2.5 backdrop-blur-md sm:px-8">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/80 px-4 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)].5 backdrop-blur-md sm:px-8">
         <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar py-0.5">
           <FilterPills<string> value={page} onChange={open} options={TABS} />
         </div>

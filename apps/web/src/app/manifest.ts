@@ -1,20 +1,22 @@
 import type { MetadataRoute } from "next";
 
-// Web app manifest (/manifest.webmanifest): "Add to Home screen" opens the dashboard full-screen like an app.
-// Colours are the default palette (Cyprus × Sand). No service worker: the app needs the network and a sign-in anyway.
+// Web app manifest (/manifest.webmanifest): "Add to Home Screen" opens the app full-screen. public/sw.js adds the offline page.
+const sizes = [192, 384, 512];
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Sarvam Maya Core",
-    short_name: "Sarvam",
+    short_name: "Maya Core",
     description: "Private personal dashboard",
-    start_url: "/dashboard",
+    start_url: "/",
+    scope: "/",
     display: "standalone",
-    background_color: "#F0EDE4",
-    theme_color: "#004741",
+    orientation: "portrait",
+    background_color: "#12140e",
+    theme_color: "#12140e",
     icons: [
-      { src: "/icons/app-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/app-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/app-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ...sizes.map((size) => ({ src: `/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" as const })),
+      ...sizes.map((size) => ({ src: `/icons/maskable-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "maskable" as const })),
     ],
   };
 }

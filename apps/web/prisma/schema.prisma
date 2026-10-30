@@ -96,6 +96,8 @@ model User {
   vaultActivity     VaultActivity[]          @relation("VaultActivity")
   vaultItems        VaultItem[]              @relation("UserVaultItems")
   pushSubscriptions PushSubscription[]       @relation("UserPushSubscriptions")
+  supportTickets    SupportTicket[]          @relation("UserSupportTickets")
+  supportMessages   SupportMessage[]         @relation("UserSupportMessages")
 
   calendarEvents     CalendarEvent[]
   tasks              Task[]
@@ -1159,4 +1161,48 @@ model ItemLook {
 
   @@unique([userId, kind, key])
   @@map("item_looks")
+}
+
+enum SupportStatus {
+  OPEN
+  RESOLVED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+// The in-app helpdesk: a member's ticket and its thread (app/api/support).
+model SupportTicket {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation("UserSupportTickets", fields: [userId], references: [id], onDelete: Cascade)
+  subject     String
+  status      SupportStatus    @default(OPEN)
+  priority    SupportPriority  @default(NORMAL)
+  userReadAt  DateTime         @default(now())
+  adminReadAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  messages    SupportMessage[]
+
+  @@index([userId, updatedAt])
+  @@index([status, updatedAt])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id         String        @id @default(cuid())
+  ticketId   String
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId   String
+  sender     User          @relation("UserSupportMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  senderRole Role
+  content    String
+  createdAt  DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
 }

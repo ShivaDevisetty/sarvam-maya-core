@@ -1,0 +1,39 @@
+// Helpdesk rules and who may open which pages: run with npm run check:support
+import assert from "node:assert/strict";
+import { memberCanOpen } from "./admins";
+import { canSeeTicket, isUnread, newTicketSchema, patchSchema, replySchema } from "./support";
+
+// Tickets: an admin sees all, a member only their own.
+assert.equal(canSeeTicket({ userId: "a" }, "a", false), true);
+assert.equal(canSeeTicket({ userId: "a" }, "b", false), false);
+assert.equal(canSeeTicket({ userId: "a" }, "b", true), true);
+
+// Unread needs a newer message from the other side.
+const at = (time: string) => new Date(`2026-10-30T${time}:00Z`);
+const ticket = { userReadAt: at("10:00"), adminReadAt: at("10:00") };
+assert.equal(isUnread(ticket, undefined, true), false);
+assert.equal(isUnread(ticket, { senderRole: "MEMBER", createdAt: at("11:00") }, true), true, "a new member message is unread for admins");
+assert.equal(isUnread(ticket, { senderRole: "MEMBER", createdAt: at("11:00") }, false), false, "your own message is never unread");
+assert.equal(isUnread(ticket, { senderRole: "ADMIN", createdAt: at("11:00") }, false), true, "an admin reply is unread for the member");
+assert.equal(isUnread(ticket, { senderRole: "ADMIN", createdAt: at("09:00") }, false), false, "opened after the reply");
+assert.equal(isUnread({ ...ticket, adminReadAt: null }, { senderRole: "MEMBER", createdAt: at("09:00") }, true), true, "never opened by an admin");
+
+// Input.
+assert.equal(newTicketSchema.safeParse({ subject: "  ", content: "hi" }).success, false);
+assert.equal(newTicketSchema.safeParse({ subject: "Help", content: "  " }).success, false);
+assert.equal(newTicketSchema.parse({ subject: "Help", content: "hi" }).priority, "NORMAL");
+assert.equal(newTicketSchema.safeParse({ subject: "Help", content: "hi", priority: "URGENT" }).success, false);
+assert.equal(replySchema.safeParse({ ticketId: "t", content: "x".repeat(2001) }).success, false);
+assert.equal(patchSchema.safeParse({ ticketId: "t" }).success, false, "a patch must change something");
+assert.equal(patchSchema.safeParse({ ticketId: "t", status: "CLOSED" }).success, false);
+assert.equal(patchSchema.safeParse({ ticketId: "t", read: true }).success, true);
+
+// Pages a member may open.
+assert.equal(memberCanOpen("/expenses"), true);
+assert.equal(memberCanOpen("/fitness"), true);
+assert.equal(memberCanOpen("/vault"), false);
+assert.equal(memberCanOpen("/dashboard"), false);
+assert.equal(memberCanOpen("/settings/users"), false);
+assert.equal(memberCanOpen("/fitnessplus"), false, "a prefix of the name is not the page");
+
+console.log("support: all checks pass");

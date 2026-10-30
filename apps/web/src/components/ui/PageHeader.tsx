@@ -35,7 +35,7 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
   if (compactHeader) {
     return (
       <>
-        <div className="sticky top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
+        <div className="sticky top-0 z-30 grid h-[calc(4rem+env(safe-area-inset-top))] grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 pt-[env(safe-area-inset-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
           <span>{backLink}</span>
           <h1 className="min-w-0 truncate text-center text-2xl font-bold">{title}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -55,14 +55,14 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
         <div
           aria-hidden
           className={clsx(
-            "absolute inset-x-0 top-0 flex h-16 items-center justify-center bg-container px-16 text-on-container shadow-[0_2px_10px_var(--shadow-color)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+            "absolute inset-x-0 top-0 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-center bg-container px-16 pt-[env(safe-area-inset-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
             pinned ? "opacity-100" : "pointer-events-none -translate-y-2 opacity-0",
           )}
         >
           <span className="truncate text-2xl font-bold">{title}</span>
         </div>
       </div>
-      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pb-1 pt-7 sm:px-8 sm:pt-9">
+      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)]">
         <span>{backLink}</span>
         <h1 className="min-w-0 text-center text-[32px] font-bold leading-tight sm:text-[38px]">{title}</h1>
         <div className="flex flex-wrap items-center justify-end gap-2">

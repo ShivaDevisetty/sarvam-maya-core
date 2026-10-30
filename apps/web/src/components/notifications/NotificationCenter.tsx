@@ -65,7 +65,7 @@ export function NotificationCenter() {
           try {
             new Notification(`Maya: ${a.title}`, {
               body: a.message,
-              icon: "/apple-icon.png",
+              icon: "/icons/apple-touch-icon.png",
             });
           } catch {
             // Ignore notification constructor errors
@@ -153,7 +153,7 @@ export function NotificationCenter() {
       if (next) {
         new Notification("Desktop Alerts Active", {
           body: "You will receive in-app alerts for billing, budget, and health prompts.",
-          icon: "/apple-icon.png",
+          icon: "/icons/apple-touch-icon.png",
         });
       }
     } else if (Notification.permission !== "denied") {
@@ -164,7 +164,7 @@ export function NotificationCenter() {
         localStorage.setItem(DESKTOP_NOTIFS_KEY, "true");
         new Notification("Desktop Alerts Enabled", {
           body: "Maya will notify you of upcoming subscription renewals and budget caps.",
-          icon: "/apple-icon.png",
+          icon: "/icons/apple-touch-icon.png",
         });
       }
     } else {

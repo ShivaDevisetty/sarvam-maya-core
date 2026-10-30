@@ -79,6 +79,10 @@ set as PROD variables.
 **Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and deploys the DEV site → check it there →
 move `main` to the same commit → run the PROD pipeline.
 
+## 3a-1. Home-screen app
+
+`app/manifest.ts` and `public/sw.js` make the site installable. The service worker stores only `offline.html`, the manifest and icons. It never stores pages or API data, because they hold private records, and it leaves `/api`, the Vault and Budget alone. If you change the stored list, bump `SHELL` in `sw.js` so old copies are removed.
+
 ## 3b. Optional services
 
 Both are free, and the app works without them.

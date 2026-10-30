@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12140e">
+  <title>You're offline</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --fg: #000; --muted: #5f5f5f; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #12140e; --fg: #fff; --muted: #b5b5b5; } }
+    body {
+      margin: 0; min-height: 100dvh; display: grid; place-items: center; text-align: center;
+      padding: max(env(safe-area-inset-top), 1rem) 1.5rem max(env(safe-area-inset-bottom), 1rem);
+      box-sizing: border-box; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif;
+    }
+    img { width: 72px; height: 72px; border-radius: 18px; }
+    h1 { font-size: 1.5rem; margin: 1rem 0 .25rem; }
+    p { color: var(--muted); margin: 0 0 1.25rem; }
+    button { font: inherit; font-weight: 600; padding: .6rem 1.4rem; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icons/icon-192.png" alt="">
+    <h1>You're offline</h1>
+    <p>Sarvam Maya Core needs a connection to open your records.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>

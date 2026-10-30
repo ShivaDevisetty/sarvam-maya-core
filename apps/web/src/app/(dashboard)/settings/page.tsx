@@ -834,7 +834,7 @@ function NotificationsPanel({
         localStorage.setItem("smc_desktop_notifications_enabled", "true");
         new Notification("Desktop Push Alerts Enabled", {
           body: "Maya will alert you when billing renewals or budget limits trigger.",
-          icon: "/apple-icon.png",
+          icon: "/icons/apple-touch-icon.png",
         });
       }
     } else {

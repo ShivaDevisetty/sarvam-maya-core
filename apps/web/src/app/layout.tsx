@@ -1,14 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { paletteBootScript } from "@/theme/applyPalette";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 export const metadata: Metadata = {
   title: "Personal Dashboard",
   description: "Private personal dashboard (sarvam-maya-core)",
-  // iPhone "Add to Home Screen": opens full-screen with this name; the icon is app/apple-icon.png.
-  appleWebApp: { capable: true, title: "Sarvam", statusBarStyle: "default" },
+  // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
+  appleWebApp: { capable: true, title: "Maya Core", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
+
+// Edge to edge in standalone mode: PageHeader, the sidebar and the phone bar pad themselves with env(safe-area-inset-*).
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 // Metropolis (public domain, fonts/METROPOLIS-LICENSE.txt), one of Cashew's fonts, also set in Budget. Served from this app.
 const metropolis = localFont({
@@ -33,7 +38,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="theme-color" content="#FFFFFF" />
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <ServiceWorkerRegister />
+        {children}
+      </body>
     </html>
   );
 }

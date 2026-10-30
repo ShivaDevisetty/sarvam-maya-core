@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { MEMBER_HOME, memberCanOpen } from "@/lib/admins";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
@@ -17,7 +18,7 @@ import { Buddy } from "@/components/buddy/Buddy";
 import { SidebarClock } from "@/components/sidebar/SidebarClock";
 
 interface SidebarProps {
-  role: "ADMIN";
+  role: "ADMIN" | "MEMBER";
   userName?: string | null;
   avatarUrl?: string | null; // User.profilePhotoUrl; the initial shows when there is none
   brandUrl?: string | null; // User.brandPhotoUrl: the top badge; the letter P shows when there is none
@@ -94,8 +95,21 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
   const closeTimer = useRef<number | undefined>(undefined);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Both accounts are full admins, so every item shows, in this account's groups; the filter applies the search box.
-  const nav = useMemo(() => filterNav(navFromLayout(navLayout), query), [navLayout, query]);
+  // Admins see every item, in this account's groups; a member sees their pages. The filter applies the search box.
+  const member = role === "MEMBER";
+  const memberNav = (nodes: NavNode[]) => nodes.filter((node, i) => {
+    if (!member) return true;
+    if (!node.heading) return memberCanOpen(node.route);
+    const nextHeading = nodes.findIndex((other, j) => j > i && other.heading);
+    return nodes.slice(i + 1, nextHeading < 0 ? undefined : nextHeading).some((other) => !other.heading && memberCanOpen(other.route));
+  });
+  const nav = useMemo(() => filterNav(memberNav(navFromLayout(navLayout)), query), [navLayout, query, member]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A member who lands on another page (Home, a bookmark) goes to their own. The pages' APIs refuse them anyway.
+  const router = useRouter();
+  useEffect(() => {
+    if (member && !memberCanOpen(pathname)) router.replace(MEMBER_HOME);
+  }, [member, pathname, router]);
 
   const displayName = userName?.trim() || "Admin";
   const roleLabel = role === "ADMIN" ? "Administrator" : "User";
@@ -184,7 +198,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
       );
 
     return (
-      <div className={clsx("sb-glass flex h-full flex-col overflow-hidden text-sb", isDrawer && "rounded-r-[16px] border-r-0")}>
+      <div className={clsx("sb-glass flex h-full flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sb", isDrawer && "rounded-r-[16px] border-r-0")}>
         {/* Cashew's clock and date at the top; the brand picture when collapsed */}
         <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4")}>
           {isCollapsed ? (
@@ -256,7 +270,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
 
           {/* Vault, Settings and Sign out */}
           <ul className="flex flex-col gap-0.5 px-1.5 py-2">
-            {BOTTOM_NAV.map(renderNode)}
+            {memberNav(BOTTOM_NAV).map(renderNode)}
             <li>
               <button
                 type="button"
@@ -296,7 +310,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
     );
   };
 
-  const barLinks = PHONE_BAR.map((id) => NAV.find((node): node is NavLink => node.id === id && !node.heading)).filter((node): node is NavLink => Boolean(node));
+  const barLinks = PHONE_BAR.map((id) => NAV.find((node): node is NavLink => node.id === id && !node.heading)).filter((node): node is NavLink => Boolean(node) && (!member || memberCanOpen(node!.route)));
   const onBarPage = barLinks.some((node) => isRouteActive(node.route, pathname));
 
   return (

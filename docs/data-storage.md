@@ -11,6 +11,7 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 | Uploaded files | Google Drive, in the app's `sarvam-maya-core` folder (`Files`, and `Banking` for Net Worth documents). The pipeline's test stage uses a temporary folder instead (`STORAGE_LOCAL_PATH`) |
 | Receipts and health files | Cloudflare R2 when it's set up (`lib/storage.ts`, `docs/deploy.md` §3b), under `uploads/<userId>/` |
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |
+| Help tickets and messages | Neon (`support_tickets`, `support_messages`). They aren't in the Export zip |
 | Passwords | Native Vault (`/vault`), encrypted on the server with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) |
 
 `FileRecord.provider` says where a file's bytes are (`GOOGLE_DRIVE` or `LOCAL`) and `providerPath` is the Drive file

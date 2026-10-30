@@ -1,11 +1,12 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions, isAdmin } from "@/lib/auth";
+import { authOptions, isAuthorizedUser, isMember } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { IconProvider } from "@/components/icons/IconProvider";
 import { MotionProvider } from "@/components/MotionProvider";
 import { CommandPalette } from "@/components/palette/CommandPalette";
+import { SupportDrawer } from "@/components/support/SupportDrawer";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
@@ -19,8 +20,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const userId = (session.user as any).id;
   const role = (session.user as any).role;
-  // Both accounts are full admins; anything else (an old token) signs in again.
-  if (!isAdmin(role)) redirect("/login");
+  // Admins and invited members (the sidebar keeps a member on their pages); anything else, like an old token, signs in again.
+  if (!isAuthorizedUser(role)) redirect("/login");
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
   const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, brandPhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, brandPhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h" };
@@ -42,6 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
             <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
             <CommandPalette />
+            {isMember(role) && <SupportDrawer />}
           </div>
           </CurrencyProvider>
         </DisplayProvider>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
+import { isUnread } from "@/lib/support";
 import { prisma } from "@/lib/prisma";
 import { USER_QUOTAS } from "@/lib/quotasCore";
 
@@ -183,6 +184,26 @@ export async function GET() {
         title: "Vault Storage Warning",
         message: `You have stored ${vaultCount} of ${USER_QUOTAS.MAX_VAULT_ITEMS} credentials.`,
         link: "/settings",
+        timestamp: now.toISOString(),
+      });
+    }
+
+    // 5. Help: tickets waiting for an answer or for you to read one
+    const staffed = isAdmin(role);
+    const tickets = await prisma.supportTicket.findMany({
+      where: staffed ? { status: "OPEN" } : { userId },
+      take: 200,
+      select: { userReadAt: true, adminReadAt: true, messages: { orderBy: { createdAt: "desc" }, take: 1, select: { senderRole: true, createdAt: true } } },
+    });
+    const unreadTickets = tickets.filter((ticket) => isUnread(ticket, ticket.messages[0], staffed)).length;
+    if (unreadTickets > 0) {
+      alerts.push({
+        id: `support-${unreadTickets}-${tickets.length}`,
+        module: "system",
+        level: "info",
+        title: staffed ? "Support tickets waiting" : "New reply from support",
+        message: staffed ? `${unreadTickets} ticket${unreadTickets === 1 ? "" : "s"} need a reply.` : `You have ${unreadTickets} new ${unreadTickets === 1 ? "reply" : "replies"}. Open Help to read.`,
+        link: staffed ? "/settings/users" : "/expenses",
         timestamp: now.toISOString(),
       });
     }
