@@ -1,16 +1,17 @@
 # Data & Storage
 
-Settings › Data & Storage (`components/storage/*`, API `api/storage/*`). Both admins see and change everything; every
+Settings › Data & Storage (`components/storage/*`, API `api/storage/*`). Both admins see and change everything; members can't open it. Every
 change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 
 ## Where data lives
 
 | Data | Where |
 |---|---|
-| Every module's records | Postgres: Neon in production, the local container in development |
-| Uploaded files | Google Drive, in the app's `sarvam-maya-core` folder (`Files`, and `Banking` for Net Worth documents). In development without Drive, a local folder (`LOCAL_STORAGE_PATH`, default `./storage`) |
+| Every module's records | Neon Postgres: branch `production` for the live site, `dev` for the DEV site |
+| Uploaded files | Google Drive, in the app's `sarvam-maya-core` folder (`Files`, and `Banking` for Net Worth documents). The pipeline's test stage uses a temporary folder instead (`STORAGE_LOCAL_PATH`) |
+| Receipts and health files | Cloudflare R2 when it's set up (`lib/storage.ts`, `docs/deploy.md` §3b), under `uploads/<userId>/` |
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |
-| Passwords | Native Vault (`/vault`), AES-256-GCM encrypted |
+| Passwords | Native Vault (`/vault`), encrypted on the server with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) |
 
 `FileRecord.provider` says where a file's bytes are (`GOOGLE_DRIVE` or `LOCAL`) and `providerPath` is the Drive file
 id or the local path. All reads and writes go through `lib/storage/backends.ts`; Drive itself is `lib/storage/googleDrive.ts`
@@ -24,15 +25,14 @@ The browser asks `/api/files/uploads` where to send the bytes (`lib/uploadClient
 2. With Drive connected it opens one resumable upload per file, tagged with the owner, folder and shelf; the browser
    PUTs the file straight to Google (a Vercel function takes at most 4.5 MB), then `/api/files/uploads/finish`
    records it using Drive's own name, size and type.
-3. Without Drive (development), the files are POSTed to `/api/files` as before. On Vercel uploads are refused until
-   Drive is connected.
+3. On Vercel, uploads are refused until Drive is connected.
 
 Module documents (My IDs proofs, Fitness reports, Net Worth statements, Spending logos) are uploaded into their
 Records folder the same way; the module then links the file by id. A file the module refuses goes to the Trash.
 
 Settings: maximum size per file, allowed extensions, and thumbnails on or off.
 
-Downloads stream through `/api/files/<id>` from Drive or disk, with Range support so videos seek.
+Downloads stream through `/api/files/<id>` from Drive, with Range support so videos seek.
 
 ## Google Drive
 
@@ -73,19 +73,20 @@ Who changed what (Data & Storage, accounts), filtered by admin and by action. Th
 
 ## Accounts
 
-There are exactly two accounts, both full admins: Administrator and Admin_Backup. **Reset the other admin's
-password** (Settings › Admin & system) needs your own password and their name typed exactly; your own password is
+Administrator and Admin_Backup are full admins and share one set of data. Admins can invite more accounts at
+`/settings/users`: a member has their own Spending and Fitness data, within the limits in `lib/quotas.ts`, and every
+other module refuses them. **Reset the other admin's password** (Settings › Admin & system) needs your own password and their name typed exactly; your own password is
 changed in Profile & Security. There must always be at least one working admin (`lib/admins.ts`). Sign-in is
 rate-limited: 5 failures per email or 20 per address within 15 minutes (`login_attempts`).
 
 ## Configuration
 
-`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET`, `LOCAL_STORAGE_PATH`. Every
-variable is listed in `.env.example`.
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET`. Every variable is listed in
+`.env.example`.
 
 ## Checks
 
 ```sh
 npm run check:storage       # last-admin rule and the sign-in rate limit
-npm run check:storage-api   # against the running app: 401s, cron secret, admin reset refusals, settings, export
+AUDIT_URL=<DEV site> npm run check:storage-api   # 401s, cron secret, admin reset refusals, settings, export
 ```

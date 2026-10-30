@@ -9,8 +9,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Prisma 5](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
-![Flutter](https://img.shields.io/badge/Flutter-3.24_native-02569B?logo=flutter&logoColor=white)
-![Cloudflare R2](https://img.shields.io/badge/Storage-Cloudflare_R2-F38020?logo=cloudflare&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![WebAuthn Passkeys](https://img.shields.io/badge/Auth-WebAuthn_Passkeys-4285F4?logo=passkey&logoColor=white)
 ![Hosted on Vercel](https://img.shields.io/badge/hosted_on-Vercel_Hobby-000000?logo=vercel&logoColor=white)
 ![Costs](https://img.shields.io/badge/monthly_cost-%240-16a34a)
@@ -34,13 +33,13 @@
 - [Privacy and security](#privacy-and-security)
 - [Limitations](#limitations)
 - [FAQ](#faq)
-- [Flutter app (prototype)](#flutter-app-prototype)
+- [Flutter mobile app](#flutter-mobile-app)
 - [Development](#development)
 - [Licence](#licence)
 
 ## Live site
 
-**https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline; DEV is the preview of `feat/sarvam-maya-core` ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
+**https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline; DEV is https://sarvam-maya-core-dev.vercel.app ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
 
 > **Temporary logins.** These are the first passwords, kept here only while the app is being built. Anyone who can read this file can sign in, so change both in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Vercel and secure environment variables.
 
@@ -49,7 +48,7 @@
 | Main admin | `admin@dashboard.local` | `PfsPqHiRzZETFVWpL4x8NeUu` |
 | Backup admin (same data) | `backup_admin@dashboard.local` | `Pf-i4bZSf3zRv8zPE3wC33oc` |
 
-Sign-in fails on any other address (preview links like `sarvam-maya-core-xxxx.vercel.app` have no database), and five wrong passwords block that email for 15 minutes.
+These logins work only on this address. The DEV site has its own database and passwords. Five wrong passwords block an email for 15 minutes.
 
 ## Why this exists
 
@@ -67,7 +66,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.
 - **Fitness.** Weight with a trend chart, body fat, DEXA scans, blood reports, diet periods (kcal a day, from and to) and notes, on one timeline.
 - **Spending.** Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), native Cashew-styled budget cards with fluid physics, top merchants, recurring payments, and receipt uploads via Cloudflare R2 direct pre-signed URLs with client-side canvas downscaling (<1200px WebP, automatic iOS HEIC conversion). The currency dropdown in the page header filters to USD or INR, or converts every amount to any other currency at the day's rate.
-- **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app with a small patch ([apps/web/cashew.patch](apps/web/cashew.patch)): accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions and scheduled transactions. Its pages (Home, Transactions, Budgets, Goals, Subscriptions, Scheduled, Loans, All Spending) are tabs along the top like Spending's, with an **Edit data** menu for accounts, budgets, categories, titles and goals. Cashew's own sidebar, clock, startup logo, login and About are gone; it follows the app's colours, language and display settings, and its remaining settings open from **Settings › Budget**. **Preview Demo** on its first screen fills it with sample data. For now it keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
+- **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app with a small patch ([apps/web/cashew.patch](apps/web/cashew.patch)): accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions and scheduled transactions. Its pages are tabs along the top like Spending's, with an **Edit data** menu, and Subscriptions, Scheduled and Loans have full-width lists. It follows the app's colours, language and display settings. **Dummy Data** resets it and **Preview Demo** fills it with sample data. It keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
 - **Net Worth.** Bank accounts, credit cards, loans, investments, cash, money you owe or have lent, and statements. Net worth, assets and liabilities over time. Account, routing and loan numbers are encrypted and only shown after you re-enter your password. Exchange rates come from the European Central Bank (Frankfurter, no key).
 - **Contacts.** Birthdays and anniversaries coming up, people you haven't been in touch with for 90 days, column filters, and vCard (.vcf) import and export.
 - **Travel.** Every place you've been, plan to go or dream of, on a map. Click the map to add a place; countries visited out of 195 and the regions you've covered. Reverse geocoding queries an internal PostgreSQL Geocache first, preventing rate limit errors.
@@ -120,7 +119,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 1. In **Spending**, add expenses and income, set a budget per category, and use **Scan receipt** to read a total from a photo.
 2. In **Net Worth**, add your accounts, cards, loans, investments and cash. Each record can have statements attached; they're kept in Files › Records › Net Worth.
-3. Switch between **$ USD**, **₹ INR** and **Both** at the top. Amounts are never mixed: each currency keeps its own totals unless you ask for one converted figure.
+3. Use the currency dropdown at the top of the page. **USD** or **INR** shows only that currency's records; any other currency shows every amount converted at the day's rate. Records keep their own currency.
 
 ### Keep documents safe
 
@@ -135,10 +134,10 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 ### Back it up and take it with you
 
-1. **Unified Offline JSON Backup:** [`/api/export`](/api/export) downloads all user transactions, budgets, categories, accounts, and server-encrypted vault blobs as a single JSON file (`family-backup-YYYY-MM-DD.json`).
-2. **Settings → Data & Storage → Export** downloads everything as one zip: money and dated tasks as CSV (each currency with its own subtotal), notes as Markdown, and every record as JSON. Tick **Include the files** for the files too.
-3. **Import** reads an export back and adds only what's missing.
-3. There's no automatic database backup yet, so export now and then and keep the zip somewhere safe.
+1. **Settings → Data & Storage → Export** downloads everything as one zip: money and dated tasks as CSV (each currency with its own subtotal), notes as Markdown, and every record as JSON. Tick **Include the files** for the files too.
+2. **Import** reads an export back and adds only what's missing.
+3. **Vault → Export Backup** makes an encrypted `.enc.json` of your passwords, protected by a passphrase you choose. The zip doesn't replace it.
+4. There's no automatic database backup yet, so export now and then and keep the zip somewhere safe.
 
 ## Screenshots
 
@@ -166,12 +165,12 @@ flowchart LR
   P -- "WebAuthn / Passkeys<br/>biometric unlock" --> W[Local Secure Hardware<br/>Touch ID / Face ID / Hello]
 ```
 
-- **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in as an admin before it touches the database.
-- **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to a data owner; the backup admin works on the main admin's data.
-- **Receipts live in Cloudflare R2** via direct pre-signed PUT uploads after client-side HTML5 canvas downscaling (<1200px WebP, dynamic HEIC conversion).
+- **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in before it touches the database. Most need an admin; Spending and Fitness also admit invited members, on their own data.
+- **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to a data owner: the backup admin works on the main admin's data, and a member on their own.
+- **Receipts and health files can use Cloudflare R2** (optional, [deploy guide](docs/deploy.md#3b-optional-services)): the browser downscales receipts, then uploads with a pre-signed URL.
 - **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
 - **Vault storage** keeps secrets encrypted in Postgres with AES-256-GCM. The server does the encrypting, with `FIELD_ENCRYPTION_KEY`, so this is not zero-knowledge.
-- **Timed work** is a daily cron that empties old Trash and clears old sign-in attempts.
+- **Timed work** is two daily crons: one empties old Trash and clears old sign-in attempts, the other sends bill alerts.
 
 ## Privacy and security
 
@@ -187,18 +186,18 @@ What leaves the app, and where to:
 | Feature | What's sent | To |
 |---|---|---|
 | Travel | A place name, once when you save it (cached in PostgreSQL Geocache) | OpenStreetMap Nominatim (map tiles load in your browser) |
-| Receipts | Downscaled receipt photos (<1200px WebP) | Cloudflare R2 direct pre-signed URL |
+| Receipts and health files, if R2 is set up | The file itself | Your Cloudflare R2 bucket, through a pre-signed URL |
 | Net Worth currency | Nothing personal: a request for the day's rates | Frankfurter (ECB rates), and currency-api through jsDelivr for the currencies it doesn't cover |
 | Vault breach check | The first 5 characters of the password's SHA-1 hash, never the password | Have I Been Pwned |
 | Calendar holidays | The year | Nager.Date and Google's public holiday calendar |
 | Receipt scan, HEIC photos | Nothing: both run in your browser | — |
 
-Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15 minutes), session cookies are Secure on https, and there's no public sign-up.
+Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15 minutes), session cookies are Secure on https, and sign-up needs a one-time invite.
 
 ## Limitations
 
 - **Members get Spending and Fitness only.** The two admins share one set of data; an invited member has their own Spending and Fitness, the other modules refuse them, and there's no sharing between accounts.
-- **Online only.** The phone app needs a connection and a sign-in; there's no offline mode.
+- **Online only.** Adding the app to your home screen still needs a connection and a sign-in; there's no offline mode.
 - **No automatic database backup yet.** It comes back when the app is finished ([launch checklist](docs/launch-checklist.md)). Until then, use Settings → Export; Neon also keeps a short restore history.
 - **Notifications need setting up.** The bell shows alerts in the app. Push to your phone stays off until the VAPID keys are set ([deploy guide](docs/deploy.md#3b-optional-services)), and the Vercel cron sends them once a day.
 - **Free-tier limits.** Imports are at most 4.5 MB (an export without files), a long job such as an export with files gets 5 minutes, the cron runs once a day, and Neon takes a moment to wake up after a quiet spell.
@@ -208,7 +207,7 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 ## FAQ
 
 **Does it cost anything?**
-No. Vercel Hobby, Neon's free plan, Google Drive and the native Vault cost nothing for personal, non-commercial use, and none of them asks for a card.
+No. Vercel Hobby, Neon's free plan and Google Drive cost nothing for personal, non-commercial use, none of them asks for a card, and the Vault is part of the app.
 
 **Can anyone find it on the internet?**
 They can reach the sign-in page if they know the address, but nothing else. Sign-up needs a one-time invite from an admin, and every page and API route needs a signed-in account.
@@ -217,17 +216,17 @@ They can reach the sign-in page if they know the address, but nothing else. Sign
 In your own Google Drive, in a folder called `sarvam-maya-core`, with `Files` and `Banking` inside. You can see them in Drive, but leave them there: the app keeps track of each file by its Drive id.
 
 **What happens if I lose `FIELD_ENCRYPTION_KEY`?**
-The locked banking numbers and the Drive connection can't be read any more. Everything else is fine, and Drive can be connected again. Keep your master encryption key stored in the native Vault (/vault) or in an encrypted JSON backup.
+The locked banking numbers, the Vault's passwords and the Drive connection can't be read any more. Drive can be connected again, and passwords can be restored from an encrypted backup (`.enc.json`). Keep the key offline, not in the Vault: the Vault can't open without it.
 
 **How does the Vault protect my secrets?**
 Passwords are encrypted on the server with AES-256-GCM and stored in the database. It isn't zero-knowledge: the server holds the key, so `FIELD_ENCRYPTION_KEY` must stay secret. You open the Vault with your master password, or with biometrics on devices that support it, and a view password is asked before any password is shown.
 
 **Is there a phone app?**
-Yes. You can install the web app immediately as a PWA ("Add to Home Screen" on iOS and Android) for full-screen standalone usage with camera and offline caching support. Additionally, a dedicated native Flutter mobile app (Flutter 3.24+) lives in `apps/mobile/`.
+Add the web app to your home screen for a full-screen icon; it needs a connection. A Flutter app is in `apps/mobile/`, but it isn't published in any app store.
 
 ## Flutter mobile app
 
-A dedicated native mobile application for iOS and Android modernized to work on Flutter 3.24+. It features Home, To-Do, Spending, Net Worth, and Appearance in Cashew's style with Material You tokens, responsive layout, and clean test coverage.
+A separate client for the web, Android and iPhone, in Cashew's style. It signs in to the live site: Home, Spending and Net Worth read live data, while To-Do and Appearance stay on the device ([ADR 0006](docs/adr/0006-flutter-client.md)).
 
 ```
 cd apps/mobile
@@ -246,8 +245,9 @@ npx tsc --noEmit              # type-check
 npm run build                 # production build (runs prisma generate first)
 npx prisma validate           # schema check
 npm run check:storage         # one of the logic checks; also calendar, quickadd, scan, photoframe,
-                              # buddy, identity, vcard, taskdates, fitness, notes, categories, cashew, looks, display,
-                              # sidebar, palettes, colors
+                              # buddy, identity, vcard, taskdates, fitness, notes, categories, categoryrules, biomarkers,
+                              # cashew, looks, display, sidebar, vault, webauthn, push, geocache, quotas, invites,
+                              # currency, palettes, colors
 AUDIT_URL=<DEV site> npm run check:storage-api   # against the DEV site: sign-in refusals, cron secret, settings, export
 AUDIT_URL=<DEV site> npm run audit:ui            # accessibility and performance, in headless Chrome
 ```
@@ -260,20 +260,20 @@ Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as
 apps/web/                       the app (Next.js)
   prisma/                  schema, migrations, seed and demo data
   src/app/(dashboard)/     one folder per module page
-  src/app/api/             API routes, one folder per module; cron/daily
+  src/app/api/             API routes, one folder per module; cron/daily and cron/recurring
   src/lib/                 auth, storage (Google Drive), uploads, encryption, module logic and checks
   src/components/          the interface, by module
   src/theme/               the colour scheme (Cashew's style, made from one accent) and the palettes
   public/cashew/           Money → Budget: Cashew's web build, made from cashew.patch
   scripts/                 checks and the UI audit
-  vercel.json              region and the daily cron
-apps/mobile/  the Flutter design prototype (web, Android, iPhone)
+  vercel.json              region, the daily crons, automatic deploys off
+apps/mobile/               the Flutter client (web, Android, iPhone)
 docs/                      index: docs/README.md
   deploy.md                Vercel, Neon, Google Drive, secrets
   data-storage.md          files, Drive, trash, export and import
   ai-reference.md          module-by-module notes and runbooks
   adr/                     architecture decisions
-  screenshots/             screenshots (to be refreshed)
+  screenshots/             older screenshots, to be refreshed
 .github/workflows/         DEV and PROD pipelines and their stages (ADR 0009)
 ```
 

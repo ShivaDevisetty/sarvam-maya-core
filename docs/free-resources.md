@@ -37,6 +37,3 @@ Nothing suitable found in these lists for Banking, Subscriptions or Bills (perso
 | CI | GitHub Actions | Free for the repo | Already the natural home for `.github/`. |
 
 Not used any more (ADR 0005): ntfy, Caddy, Vaultwarden, Tailscale.
-
-## Design Systems & UI Craft
-- [**Awesome Design MD**](https://github.com/VoltAgent/awesome-design-md) — Curated collection of production `DESIGN.md` tokens (Linear, Stripe, Apple, Raycast, Revolut, Airbnb, Notion) stored in `docs/design-systems/` to guide module-level craftsmanship, telemetry widgets, and tactile interactions.

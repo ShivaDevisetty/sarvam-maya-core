@@ -119,16 +119,5 @@ Tailwind breakpoints; the main breakpoint is `md`.
 
 Cards stack single-column on small screens. Touch targets are at least 44px.
 
-## 9. Module Design Craft (via VoltAgent/awesome-design-md)
-The repository integrates curated brand DESIGN.md files in `docs/design-systems/` to govern component aesthetics and micro-interactions across modules (being moved to Cashew's patterns, ADR 0008 phase 2):
-- **Main Dashboard (`/dashboard`)**: Linear + Raycast HUD — Command search, quick-action pills, high-density glass cards with hairline borders.
-- **Expenses & Spending (`/expenses`)**: Stripe Financial Suite — Mesh gradient cards, slide-over interactive digital receipt drawers, animated spend meters.
-- **Banking & Accounts (`/banking`)**: Revolut & Stripe — Triple leather wallets, 3D flip card, quick-action chips (Transfer, Statements, Freeze), spending limit controls.
-- **To-Do (`/tasks`, deadlines included)**: Reminders-style sidebar (smart tiles, My Lists, Cashew colours) with Notion-style tables grouped by when; see docs/ai-reference.md.
-- **Health & Fitness (`/fitness`)**: Apple Health & Fitness — Concentric SVG activity rings (Move, Exercise, Stand), fluid hydration wave widget, SF-style metrics.
-- **Trips & Travel (`/trips`)**: Airbnb + Apple Boarding Pass — Notched tear-off boarding pass ticket cards, day-by-day travel timeline, packing checklists.
-- **Notes & Ideas (`/notes`)**: Notion — Distraction-free canvas, structured callouts, sticky note pinboards.
-- **Files & Storage (`/files`)**: Apple Finder — Tactile 3D physical widgets (Folder, Photos, Videos, ZIP), floating view toolbars, animated storage meters.
-
-## 10. Agent Prompt Guide
-"Build this as a Cashew card (`bg-surface rounded-card`), use a `bg-accent` button for the primary action (it renders as Cashew's pill) and a `tint-*` background for category emphasis. Follow DESIGN.md and the module's corresponding docs/design-systems/ guide; verify light, dark and Material You."
+## 9. Agent Prompt Guide
+"Build this as a Cashew card (`bg-surface rounded-card`), use a `bg-accent` button for the primary action (it renders as Cashew's pill) and a `tint-*` background for category emphasis. Follow DESIGN.md; verify light, dark and Material You."

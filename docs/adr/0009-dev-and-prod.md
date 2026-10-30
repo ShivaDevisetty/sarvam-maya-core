@@ -36,3 +36,9 @@ not before it. The owner wanted changes tried somewhere first, and the workflows
 - The pipeline needs, in the PROD environment, secrets `DATABASE_URL`, `DIRECT_URL` and `VERCEL_TOKEN` (the
   variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are set). Previews need the Neon `dev` branch's strings in
   Vercel's Preview environment (docs/deploy.md).
+
+## Updates
+
+- **2026-10-26:** the PROD pipeline was enabled, and it is how the site goes live.
+- **2026-10-27:** Vercel's automatic deploys were turned off for every branch (`git.deploymentEnabled: false`), because previews filled the free function storage.
+- **2026-10-30:** nothing runs locally. DEV is https://sarvam-maya-core-dev.vercel.app: the DEV pipeline migrates the Neon `dev` branch, deploys a preview and keeps the newest three. Its setup is in `docs/deploy.md` §3a.

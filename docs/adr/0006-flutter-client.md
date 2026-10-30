@@ -1,6 +1,6 @@
 # 0006. Flutter client for web, Android and iPhone
 
-- Status: proposed
+- Status: accepted in part (the client exists; Next.js stays the main UI)
 - Date: 2026-10-24
 
 ## Context
@@ -28,3 +28,4 @@ curves). The web app keeps 3/10 until it is retired.
   Flutter web build, and a host for that build. Each goes through its own plan and ADR.
 - Android builds need Android Studio; iPhone builds need a Mac or a cloud build service, which must be free (CLAUDE.md).
 - Two UIs exist until one is retired, so a module change has to land in both or be marked web-only.
+- **Update 2026-10-27:** the client signs in to the live site with the same session cookie as the web app. Home, Spending and Net Worth read live data; To-Do and Appearance stay on the device.

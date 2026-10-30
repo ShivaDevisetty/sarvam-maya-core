@@ -1,6 +1,6 @@
 # sarvam-maya-core
 
-Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files and native CyberArk-style Vault for passwords. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
+Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files (Cloudflare R2, optional, for receipts and health files) and a native CyberArk-style Vault for passwords. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
 
 **Tradeoff:** bias toward caution over speed. For trivial tasks, use judgment.
 
@@ -23,7 +23,7 @@ Known traps:
 ## Where things are
 
 - Auth, roles, data owner, sign-in rate limit: `src/lib/auth.ts`, `src/lib/admins.ts`; Data & Storage guard: `src/lib/storage/guard.ts`
-- Files: `src/lib/storage/backends.ts` (Drive or local), `googleDrive.ts`, `src/lib/uploadClient.ts` (browser uploads), `src/lib/fileStore.ts`, `src/lib/moduleDocs.ts` (module files claimed by id)
+- Files: `src/lib/storage/backends.ts` (Drive or local), `googleDrive.ts`, `src/lib/uploadClient.ts` (browser uploads), `src/lib/fileStore.ts`, `src/lib/moduleDocs.ts` (module files claimed by id), `src/lib/storage.ts` (R2)
 - Prisma singleton `src/lib/prisma.ts`; encryption `src/lib/fieldCrypto.ts`; daily cron `src/app/api/cron/daily`
 - UI: `src/components/ui/`, `src/components/icons/` (`AppIcon`), `src/lib/motion.ts`, `src/theme/palettes.ts`, `src/app/globals.css`, sidebar list `src/components/sidebar/nav-config.ts`
 - Docs: `DESIGN.md` (design system); in `docs/`: `ai-reference.md` (per-module notes), `data-storage.md`, `deploy.md`, `adr/` (index: `docs/README.md`)
@@ -35,7 +35,7 @@ The app is on the public internet and runs as serverless functions. Before addin
 - **Nothing runs locally:** no Docker, local Postgres or local dev server, by anyone. Changes are tested on the DEV site (Vercel preview + Neon `dev` branch, `docs/deploy.md` §3a) after the DEV pipeline, and only then go live. The pipeline's throwaway Postgres runs on GitHub's servers, so test users never reach Neon. Type-checks, `check:*` scripts and `npm run build` need no database and may run on the laptop.
 - **No lasting disk or process:** don't write files to disk, and don't add in-process timers or background queues. Files go through `lib/storage/backends.ts`. Timed work is the once-a-day Vercel cron or a GitHub Actions schedule.
 - **Function limits:** at most 4.5 MB per request or response body (uploads go browser → Drive; large responses stream) and 300 s per function. Say how a new feature stays inside both.
-- **Free tiers only:** Vercel Hobby (personal, non-commercial), Neon free (pauses when idle, monthly compute allowance), Google Drive. No paid services. Say what a new feature costs against them.
+- **Free tiers only:** Vercel Hobby (personal, non-commercial), Neon free (pauses when idle, monthly compute allowance), Google Drive, Cloudflare R2 free. No paid services. Say what a new feature costs against them.
 - **No hard-coded hosts:** no `localhost` URLs, Windows paths or fixed ports. Config goes through env vars listed in `.env.example`.
 - **Keep it in sync:** a change to services, env vars, data locations, cron jobs or limits also updates `docs/deploy.md` and `.env.example` in the same task.
 - **State outside git** (Neon data, Drive files, Vercel and GitHub secrets) doesn't move with `git clone`; `docs/deploy.md` says how each is kept and backed up.
@@ -135,7 +135,7 @@ Read `docs/free-resources.md` before adding an outside API or service. Prefer wh
 - **chrome-devtools** MCP (`.mcp.json`): verify UI in a real browser against the DEV site, signed in as the seeded DEV users only. It reads everything in that browser, so never point it at Google, a real account or the production site.
 - **Neon**: skills `neon` and `neon-postgres`; refresh with `npx neon@latest skills -s neon -s neon-postgres --agent claude-code -y` (a bare `skills update -y` also upgrades unrelated skills such as taste-skill). The `Neon` MCP server in `.mcp.json` uses OAuth, pinned to project `crimson-fog-91611445`. Prisma: pooled `DATABASE_URL` for queries, direct `DIRECT_URL` for migrations. Never run `neon init`, `neon link` or `neon env pull`: they write the production database URL into a local `.env`.
 - **Cashew** (Money → Budget, ADR 0007): `apps/web/public/cashew/` is Cashew's web build with our small patch (`apps/web/cashew.patch`); never edit it by hand. Rebuild it from a Cashew checkout with the patch applied with Flutter **3.19.6** at `D:\dev\flutter-3.19.6` (newer Flutter can't build it) using the command in `apps/web/public/cashew/SOURCE.md`, then replace the folder. In Git Bash, prefix the build with `MSYS_NO_PATHCONV=1` so `--base-href /cashew/` isn't turned into a Windows path.
-- **Flutter** (3.47 / Dart 3.13, on PATH, analytics off): the client for web, Android and iPhone in `apps/mobile/`, a design prototype on sample data (ADR 0006). Run there: `flutter analyze`, `flutter test`, `flutter run -d chrome`, `flutter build web`. Android needs Android Studio (`flutter doctor`); iPhone needs a Mac. The `dart-flutter` plugin adds Flutter skills and the Dart MCP server (hot reload/restart, widget inspector, runtime errors, pub.dev). While the app runs, after editing `lib/`: hot reload for widget and `build` changes, hot restart for `main()`, `initState` or global state; nothing for comment-only edits.
+- **Flutter** (3.47 / Dart 3.13, on PATH, analytics off): the client for web, Android and iPhone in `apps/mobile/`: it signs in to the live site, and Home, Spending and Net Worth read live data (ADR 0006). Run there: `flutter analyze`, `flutter test`, `flutter run -d chrome`, `flutter build web`. Android needs Android Studio (`flutter doctor`); iPhone needs a Mac. The `dart-flutter` plugin adds Flutter skills and the Dart MCP server (hot reload/restart, widget inspector, runtime errors, pub.dev). While the app runs, after editing `lib/`: hot reload for widget and `build` changes, hot restart for `main()`, `initState` or global state; nothing for comment-only edits.
 - Keep diffs reviewable; comment only where the code is otherwise hard to follow. Finish implementation, focused checks and runtime verification in the same task when feasible.
 
 ---

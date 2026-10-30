@@ -70,3 +70,4 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   `postMessage` both ways. The startup logo is gone. Opening `/cashew/` directly still shows Cashew as it was.
 - **Native apps:** Cashew can also be built as an Android app (needs Android Studio and the Android SDK) or an iPhone
   app (needs a Mac); not done yet.
+- **More pages (2026-10-26):** the owner asked for Cashew's More pages back, so the Budget tabs now also carry Cashew's Settings, About, Backup, Activity Log and more, plus a Dummy Data reset, and Subscriptions, Scheduled and Loans have native full-width lists on the app's data. A merge of Spending and Net Worth into Cashew-style native pages was built on 2026-10-25 and undone on 2026-10-26 at the owner's request, so this decision stands.

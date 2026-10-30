@@ -1,7 +1,8 @@
-# sarvam-maya-core: Flutter client (design prototype)
+# sarvam-maya-core: Flutter client
 
-One app for a laptop browser, Android and iPhone. For now it runs on sample data with no server and no real sign-in
-(any email and password work). See [ADR 0006](../../docs/adr/0006-flutter-client.md).
+One app for a laptop browser, Android and iPhone. It signs in to the live site with a real account: Home, Spending and
+Net Worth read live data through `lib/services/api_client.dart`, with sample data until they load, and To-Do and
+Appearance stay on the device. See [ADR 0006](../../docs/adr/0006-flutter-client.md).
 
 It uses Cashew's style, like the web app ([ADR 0008](../../docs/adr/0008-cashew-style.md)): Material 3 colours from one accent
 colour, Metropolis, Material rounded icons and Cashew's category pictures.
@@ -13,7 +14,7 @@ and the sidebar's order). Wide screens get Cashew's sidebar; phones get its navi
 
 ## Run
 
-Flutter stable 3.47 / Dart 3.13.
+Flutter 3.47 / Dart 3.13 (the pipeline uses 3.47.8).
 
 ```sh
 flutter pub get
@@ -33,7 +34,8 @@ Android needs Android Studio (`flutter doctor`); iPhone builds need a Mac.
 - `lib/widgets/category.dart`: `CategoryTile` and Cashew's category editor sheet
 - `lib/shell/app_shell.dart`: Cashew's sidebar (with its clock) and navigation bar
 - `lib/screens/`: one file per screen
-- `lib/data/sample.dart`: all sample data; `lib/data/cashew_icons.dart`: Cashew's category pictures and search words
+- `lib/services/api_client.dart`: sign-in and live data; `lib/models/`: its records
+- `lib/data/sample.dart`: sample data; `lib/data/cashew_icons.dart`: Cashew's category pictures and search words
 - `assets/`: Cashew's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Metropolis (public domain, its
   licence in `assets/fonts/`)
 

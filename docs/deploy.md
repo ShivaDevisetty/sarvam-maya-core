@@ -10,14 +10,14 @@ Nothing runs locally: DEV and PROD are both on Vercel and Neon (section 3a).
 2. From **Connect**, copy two strings:
    - **Pooled** (host contains `-pooler`): add `&pgbouncer=true&connect_timeout=15` → `DATABASE_URL`
    - **Direct** (unpooled) → `DIRECT_URL`
-3. Build the schema and the two accounts from the laptop (PowerShell, in `apps/web/`):
+3. First setup only: build the schema and the two accounts (PowerShell, in `apps/web/`):
    ```powershell
    $env:DATABASE_URL = "<pooled>"; $env:DIRECT_URL = "<direct>"
    npx prisma migrate deploy
    $env:SEED_ADMIN_PASSWORD = "<12+ chars>"; $env:SEED_BACKUP_PASSWORD = "<12+ chars>"
    npx prisma db seed
    ```
-   The seed refuses to put the `changeme-*` placeholders into a database that isn't local. Later schema changes: run `npx prisma migrate deploy` the same way before the deploy that needs them. Migrations never run from Vercel builds, so a preview branch can't change the production database. `20261025150000_item_looks` (the pictures and emojis on module items) is safe to deploy before it is applied: until then the badges show their default pictures and saving says the database needs its update.
+   The seed refuses to put the `changeme-*` placeholders into a database that isn't local. After that, the pipelines apply schema changes.
 
 Neon's free plan pauses the database when idle: the first request after a quiet spell takes a moment longer. Check neon.com/pricing for the current storage and compute allowances.
 
@@ -36,7 +36,7 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 1. vercel.com → **Add New → Project** → import `ShivaDevisetty/sarvam-maya-core` (a personal-account repo; Hobby can't deploy repos owned by an organization). If Vercel says to "add a Login Connection" first, connect GitHub under **Account Settings → Authentication**; until then pushes don't redeploy.
 2. **Root Directory: `apps/web`**. Framework: Next.js (detected). Build command stays `npm run build` (it runs `prisma generate` first, since Vercel caches `node_modules`).
-3. **Environment Variables** (Production; Preview only if you use previews, with its own database):
+3. **Environment Variables** (Production; Preview for the DEV site, section 3a):
 
    | Variable | Value |
    |---|---|
@@ -48,8 +48,8 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
    | `CRON_SECRET` | `openssl rand -hex 32` |
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
 
-4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` stops Vercel deploying `main` by itself.
-5. The daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone.
+4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` turns off Vercel's automatic deploys for every branch.
+5. The first daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone.
 
 ## 3a. DEV and PROD (ADR 0009)
 
