@@ -21,7 +21,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, RebuildsOnAmountsHidden {
   late final _drift = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 18),
@@ -245,9 +245,12 @@ class _HomeScreenState extends State<HomeScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Glass(
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    const HideAmountsButton(),
+                    const SizedBox(width: 8),
+                    Glass(
                     radius: Radii.pill,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -293,6 +296,7 @@ class _HomeScreenState extends State<HomeScreen>
                       .animate()
                       .fadeIn(duration: Motion.slow)
                       .slideX(begin: .1, end: 0, curve: Motion.ease),
+                  ],
                 ),
                 const SizedBox(height: 28),
                 Text(

@@ -1,8 +1,15 @@
 import assert from "assert";
-import { evaluateQuota, USER_QUOTAS } from "./quotasCore";
+import { evaluateBatchQuota, evaluateQuota, USER_QUOTAS } from "./quotasCore";
 
 // Unit tests for multi-tenant soft quotas
 console.log("Checking multi-tenant user soft quotas...");
+
+// A batch must fit whole, or none of it is added.
+assert.strictEqual(evaluateBatchQuota(1990, 10, USER_QUOTAS.MAX_EXPENSES, "x").allowed, true);
+assert.strictEqual(evaluateBatchQuota(1990, 11, USER_QUOTAS.MAX_EXPENSES, "x").allowed, false);
+const refused = evaluateBatchQuota(1990, 11, USER_QUOTAS.MAX_EXPENSES, "expense transactions");
+assert.ok(!refused.allowed && refused.error.includes("only 10 more"), "says how many still fit");
+assert.strictEqual(evaluateBatchQuota(2500, 1, USER_QUOTAS.MAX_EXPENSES, "x").allowed, false);
 
 // 1. Expense quota
 assert.strictEqual(evaluateQuota(0, USER_QUOTAS.MAX_EXPENSES, "expense transactions").allowed, true);

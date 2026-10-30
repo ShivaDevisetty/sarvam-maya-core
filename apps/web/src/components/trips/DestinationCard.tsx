@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, DollarSign, Heart, MapPinOff, Navigation, Pencil, Plane, Trash2 } from "@/components/icons/lucide";
 import { formatRange, linkLabel, mapLinks, parseTripMetadata, STATUS, type TripDto, type TripStatus } from "@/lib/trips";
 import { LookBadge } from "@/components/ui/LookBadge";
+import { useCurrency } from "@/context/CurrencyContext";
+import { formatMoney } from "@/lib/expensesClient";
 import { TripEnvelopeModal } from "./TripEnvelopeModal";
 
 // A postcard for one place on the bucket list: its picture (tap to change), flag and country, status, must-see heart, why you want to go,
@@ -13,6 +15,7 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
   trip: TripDto; readOnly: boolean; selected: boolean;
   onSelect: () => void; onEdit: () => void; onDelete: () => void; onRetry: () => void; onPatch: (data: Partial<TripDto>) => void;
 }) {
+  useCurrency(); // redraw the budget when the header's currency changes
   const [factsOpen, setFactsOpen] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
   const links = mapLinks(trip.destination);
@@ -59,7 +62,7 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
               <DollarSign size={11} />
               <span>
                 {meta.envelope.targetBudget != null
-                  ? `${meta.envelope.currency === "INR" ? "₹" : "$"}${meta.envelope.targetBudget.toLocaleString()}`
+                  ? formatMoney(meta.envelope.targetBudget, meta.envelope.currency || "USD")
                   : "Envelope"}
               </span>
               {meta.envelope.itinerary.length > 0 && (

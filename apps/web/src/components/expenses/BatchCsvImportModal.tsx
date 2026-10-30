@@ -1,0 +1,306 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { AppIcon } from "@/components/icons/AppIcon";
+import { matchCategoryRule } from "@/lib/categoryRules";
+import { formatAmount } from "@/lib/display";
+import { currentDisplay } from "@/lib/displayState";
+import { expensesApi } from "@/lib/expensesClient";
+import { CURRENCY_SYMBOL, MAX_IMPORT_ROWS, type AccountDto, type CategoryDto } from "@/lib/expensesTypes";
+import {
+  buildRows, detectColumns, detectDateOrder, guessMoneyOut, isDuplicate, parseCsv,
+  type ColumnMap, type DateOrder, type MoneyOut,
+} from "@/lib/statementCsv";
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const fieldClass = "w-full rounded-xl border border-line bg-surface px-2.5 py-2 text-sm text-fg outline-none focus:border-accent";
+const latestDate = () => {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() + 1);
+  return date.toISOString().slice(0, 10);
+};
+
+type Existing = { date: string; amount: number; description: string };
+
+function Select({ label, value, onChange, options, children }: { label: string; value: string; onChange: (value: string) => void; options?: string[]; children?: React.ReactNode }) {
+  return (
+    <label className="block text-xs font-semibold text-muted">
+      <span className="mb-1 block">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={fieldClass}>
+        {children}
+        {options?.map((option) => <option key={option} value={option}>{option}</option>)}
+      </select>
+    </label>
+  );
+}
+
+// Everything is read in the browser. Only the rows you tick are sent, together, to /api/expenses/batch.
+export function BatchCsvImportModal({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
+  const [accounts, setAccounts] = useState<AccountDto[]>([]);
+  const [categories, setCategories] = useState<CategoryDto[]>([]);
+  const [accountId, setAccountId] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [cells, setCells] = useState<string[][]>([]);
+  const [map, setMap] = useState<ColumnMap>({ date: "", description: "", amount: "", credit: "", category: "" });
+  const [dateOrder, setDateOrder] = useState<DateOrder | "">("");
+  const [moneyOut, setMoneyOut] = useState<MoneyOut>("negative");
+  const [fallbackOut, setFallbackOut] = useState("");
+  const [fallbackIn, setFallbackIn] = useState("");
+  const [existing, setExisting] = useState<Existing[]>([]);
+  const [changed, setChanged] = useState<Set<number>>(new Set()); // rows ticked or unticked by hand
+  const [importing, setImporting] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  useEffect(() => {
+    Promise.all([expensesApi.accounts(), expensesApi.categories()]).then(([acc, cat]) => {
+      if (acc.data) { setAccounts(acc.data); setAccountId(acc.data[0]?.id ?? ""); }
+      if (cat.data) {
+        setCategories(cat.data);
+        setFallbackOut(cat.data.find((c) => !c.isIncome)?.id ?? "");
+        setFallbackIn(cat.data.find((c) => c.isIncome)?.id ?? "");
+      }
+    });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const account = accounts.find((a) => a.id === accountId);
+  // Unclear dates follow the account's country: day first for rupees, month first for dollars.
+  const order: DateOrder = dateOrder || (account?.currency === "INR" ? "DMY" : "MDY");
+  const spending = useMemo(() => categories.filter((c) => !c.isIncome), [categories]);
+  const income = useMemo(() => categories.filter((c) => c.isIncome), [categories]);
+
+  const rows = useMemo(() => {
+    if (!map.date || !map.description || !map.amount) return [];
+    return buildRows(headers, cells, map, { dateOrder: order, moneyOut, latestDate: latestDate() }).map((row) => {
+      const allowed = row.type === "INCOME" ? income : spending;
+      const named = allowed.find((c) => c.name.toLowerCase() === row.category.toLowerCase());
+      const rule = matchCategoryRule(row.description, allowed);
+      const fallback = row.type === "INCOME" ? fallbackIn : fallbackOut;
+      const categoryId = named?.id ?? rule?.categoryId ?? fallback;
+      const duplicate = !row.problem && isDuplicate(row, existing);
+      return { ...row, categoryId, categoryName: categories.find((c) => c.id === categoryId)?.name ?? "—", duplicate };
+    });
+  }, [headers, cells, map, order, moneyOut, spending, income, categories, fallbackIn, fallbackOut, existing]);
+
+  // Which days to compare with what the account already holds.
+  const days = useMemo(() => rows.flatMap((row) => (row.date ? [row.date] : [])).sort(), [rows]);
+  const first = days[0];
+  const last = days[days.length - 1];
+  useEffect(() => {
+    if (!accountId || !first || !last) return;
+    let cancelled = false;
+    fetch(`/api/expenses/batch?accountId=${encodeURIComponent(accountId)}&from=${first}&to=${last}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .catch(() => [])
+      .then((list: Existing[]) => { if (!cancelled) setExisting(list); });
+    return () => { cancelled = true; };
+  }, [accountId, first, last]);
+
+  const tickedByDefault = (row: (typeof rows)[number]) => !row.problem && !row.duplicate;
+  const isTicked = (row: (typeof rows)[number]) => !row.problem && tickedByDefault(row) !== changed.has(row.index);
+  const ticked = rows.filter(isTicked);
+  const canSelect = rows.filter((row) => !row.problem);
+  const toggle = (index: number) => setChanged((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(index)) next.add(index);
+    return next;
+  });
+  // Tick all, or clear all when everything is already ticked.
+  const toggleAll = () => {
+    const tickAll = ticked.length < canSelect.length;
+    setChanged(new Set(canSelect.filter((row) => tickedByDefault(row) !== tickAll).map((row) => row.index)));
+  };
+
+  async function readFile(file: File) {
+    setError("");
+    setDone("");
+    if (file.size > MAX_FILE_BYTES) return setError("That file is over 5 MB. Export a shorter date range.");
+    const [head, ...body] = parseCsv(await file.text());
+    if (!head || !body.length) return setError("That file has no rows to read.");
+    if (body.length > MAX_IMPORT_ROWS) return setError(`That file has ${body.length.toLocaleString()} rows. Import at most ${MAX_IMPORT_ROWS.toLocaleString()} at a time.`);
+    const detected = detectColumns(head);
+    const at = (column: string) => body.map((row) => row[head.indexOf(column)] ?? "");
+    setFileName(file.name);
+    setHeaders(head);
+    setCells(body);
+    setMap(detected);
+    setChanged(new Set());
+    setExisting([]);
+    setDateOrder(detected.date ? detectDateOrder(at(detected.date)) ?? "" : "");
+    setMoneyOut(detected.amount ? guessMoneyOut(at(detected.amount)) : "negative");
+  }
+
+  async function importRows() {
+    setImporting(true);
+    setError("");
+    const res = await fetch("/api/expenses/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accountId,
+        rows: ticked.map(({ type, description, amount, date, categoryId }) => ({ type, description, amount, date, categoryId })),
+      }),
+    }).catch(() => null);
+    setImporting(false);
+    const data = await res?.json().catch(() => null);
+    if (!res?.ok) return setError(data?.error ?? "The import failed, and nothing was added.");
+    setDone(`Added ${data.inserted} transaction${data.inserted === 1 ? "" : "s"}.`);
+    setHeaders([]);
+    setCells([]);
+    onImported();
+  }
+
+  const setColumn = (key: keyof ColumnMap) => (value: string) => {
+    setMap((prev) => ({ ...prev, [key]: value }));
+    setChanged(new Set());
+  };
+  const amountText = (amount: number | null) =>
+    amount === null || !account ? "—" : formatAmount(amount, CURRENCY_SYMBOL[account.currency], currentDisplay(), { currency: account.currency });
+  const missingCategory = ticked.some((row) => !row.categoryId);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Import a CSV statement"
+        className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tint-peach text-fg"><AppIcon name="upload" size={16} /></span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-fg">Import a CSV statement</h2>
+              <p className="truncate text-xs text-muted">{fileName || "Your file is read in this browser. Only the rows you tick are saved."}</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted"><AppIcon name="close" size={16} /></button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+          {done && <p role="status" className="flex items-center gap-2 rounded-2xl bg-container p-3 text-sm font-semibold text-on-container"><AppIcon name="success" size={16} />{done}</p>}
+
+          {!headers.length && (
+            <label
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const file = e.dataTransfer.files[0];
+                if (file) readFile(file);
+              }}
+              className={`flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed p-10 text-center transition-colors focus-within:border-accent hover:border-accent ${dragging ? "border-accent bg-container" : "border-line"}`}
+            >
+              <AppIcon name="upload" size={28} className="mb-2 text-muted" />
+              <span className="text-sm font-semibold text-fg">Drop a bank or card statement here, or browse</span>
+              <span className="mt-1 text-xs text-muted">A .csv file from your bank, up to 5 MB</span>
+              <input
+                type="file"
+                accept=".csv,.txt,text/csv"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) readFile(file);
+                }}
+              />
+            </label>
+          )}
+
+          {headers.length > 0 && (
+            <>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <Select label="Date column *" value={map.date} onChange={setColumn("date")} options={headers}><option value="">Choose…</option></Select>
+                <Select label="Merchant / description *" value={map.description} onChange={setColumn("description")} options={headers}><option value="">Choose…</option></Select>
+                <Select label={map.credit ? "Money out column *" : "Amount column *"} value={map.amount} onChange={setColumn("amount")} options={headers}><option value="">Choose…</option></Select>
+                <Select label="Money in column (if separate)" value={map.credit} onChange={setColumn("credit")} options={headers}><option value="">None</option></Select>
+                <Select label="Category column" value={map.category} onChange={setColumn("category")} options={headers}><option value="">Auto-assign</option></Select>
+                <Select label="Add to account" value={accountId} onChange={setAccountId}>
+                  {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}
+                </Select>
+                <Select label="Dates are written" value={order} onChange={(value) => setDateOrder(value as DateOrder)}>
+                  <option value="DMY">Day first (31/01/2026)</option>
+                  <option value="MDY">Month first (01/31/2026)</option>
+                </Select>
+                {!map.credit && (
+                  <Select label="Money out is shown as" value={moneyOut} onChange={(value) => setMoneyOut(value as MoneyOut)}>
+                    <option value="negative">Negative (-45.00)</option>
+                    <option value="positive">Positive (45.00)</option>
+                  </Select>
+                )}
+                <Select label="Other spending goes to" value={fallbackOut} onChange={setFallbackOut}>
+                  {spending.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
+                <Select label="Other income goes to" value={fallbackIn} onChange={setFallbackIn}>
+                  {income.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
+              </div>
+
+              {rows.length > 0 && (
+                <div className="rounded-2xl border border-line">
+                  <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2 text-xs text-muted">
+                    <label className="flex items-center gap-2 font-semibold text-fg">
+                      <input type="checkbox" checked={canSelect.length > 0 && ticked.length === canSelect.length} onChange={toggleAll} className="h-4 w-4 accent-accent" />
+                      {ticked.length} of {rows.length} selected
+                    </label>
+                    <span>{rows.filter((r) => r.duplicate).length} possible duplicates · {rows.filter((r) => r.problem).length} can&apos;t be read</span>
+                  </div>
+                  <div className="max-h-72 overflow-auto">
+                    <table className="w-full min-w-[620px] text-left text-xs">
+                      <thead className="sticky top-0 bg-surface text-muted">
+                        <tr>
+                          <th className="w-9 p-2"><span className="sr-only">Selected</span></th>
+                          <th className="p-2 font-semibold">Date</th>
+                          <th className="p-2 font-semibold">Description</th>
+                          <th className="p-2 text-right font-semibold">Amount</th>
+                          <th className="p-2 font-semibold">Category</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {rows.map((row) => (
+                          <tr key={row.index} className={row.problem ? "text-muted" : "text-fg"}>
+                            <td className="p-2">
+                              <input type="checkbox" aria-label={`Include ${row.description || `row ${row.index + 1}`}`} disabled={!!row.problem} checked={isTicked(row)} onChange={() => toggle(row.index)} className="h-4 w-4 accent-accent" />
+                            </td>
+                            <td className="whitespace-nowrap p-2 tabular-nums">{row.date ?? "—"}</td>
+                            <td className="max-w-[260px] p-2">
+                              <span className="block truncate">{row.description || "—"}</span>
+                              {row.problem && <span className="font-semibold text-expense">{row.problem}</span>}
+                              {row.duplicate && <span className="font-semibold text-muted">Already added? Tick it to add it anyway.</span>}
+                            </td>
+                            <td className={`whitespace-nowrap p-2 text-right font-semibold tabular-nums ${row.type === "INCOME" ? "text-income" : ""}`}>
+                              {row.type === "INCOME" ? "+" : ""}{amountText(row.amount)}
+                            </td>
+                            <td className="p-2"><span className="rounded-full bg-container px-2 py-0.5 font-semibold text-on-container">{row.problem ? "—" : row.categoryName}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {error && <p role="alert" className="flex items-center gap-2 rounded-2xl bg-expense/10 p-3 text-sm font-semibold text-expense"><AppIcon name="warning" size={16} />{error}</p>}
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+          <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-muted">{done ? "Close" : "Cancel"}</button>
+          {headers.length > 0 && (
+            <button type="button" onClick={importRows} disabled={importing || !ticked.length || !accountId || missingCategory} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent disabled:opacity-50">
+              {importing ? "Importing…" : `Import ${ticked.length} row${ticked.length === 1 ? "" : "s"}`}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

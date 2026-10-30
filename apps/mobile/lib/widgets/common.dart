@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/tokens.dart';
 
@@ -84,7 +85,66 @@ class CountUp extends StatelessWidget {
   );
 }
 
+/// The eye button's choice: every amount shows as [hiddenAmount], remembered on this device.
+class AmountsHidden extends ValueNotifier<bool> {
+  AmountsHidden() : super(false);
+  static const _key = 'hide_amounts';
+
+  Future<void> load() async {
+    try {
+      value = (await SharedPreferences.getInstance()).getBool(_key) ?? false;
+    } catch (_) {
+      // No saved choice available: amounts show.
+    }
+  }
+
+  Future<void> toggle() async {
+    value = !value;
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_key, value);
+    } catch (_) {
+      // Not saved: the choice lasts until the app closes.
+    }
+  }
+}
+
+final amountsHidden = AmountsHidden();
+const hiddenAmount = '••••';
+
+/// Rebuilds a screen when amounts are hidden or shown, because [money] is a plain function.
+mixin RebuildsOnAmountsHidden<T extends StatefulWidget> on State<T> {
+  void _rebuild() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    amountsHidden.addListener(_rebuild);
+  }
+
+  @override
+  void dispose() {
+    amountsHidden.removeListener(_rebuild);
+    super.dispose();
+  }
+}
+
+/// The eye that hides or shows every amount.
+class HideAmountsButton extends StatelessWidget {
+  const HideAmountsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: amountsHidden,
+    builder: (_, hidden, __) => IconButton(
+      tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+      icon: Icon(hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+      onPressed: amountsHidden.toggle,
+    ),
+  );
+}
+
 String money(double v, {String symbol = r'$'}) {
+  if (amountsHidden.value) return hiddenAmount;
   final whole = v.abs().truncate().toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
     (_) => ',',

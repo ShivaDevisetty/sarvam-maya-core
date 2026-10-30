@@ -167,7 +167,7 @@ export function ExpensesShell() {
         <ExportTab month={month} transactionCountAll={Object.values(summaries).reduce((sum, s) => sum + s.totals.transactionCount, 0) || transactions.length} transactionCountMonth={transactionCountMonth} />
       )}
       {!loading && tab === "add" && !readOnly && (
-        <AddTransactionTab accounts={accounts} categories={categories} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
+        <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
       )}
       {readOnly && tab === "add" && <p className="rounded-card border border-surface-muted bg-surface p-6 text-sm text-gray-500">You have read-only access to Spending.</p>}
       </div>

@@ -4,10 +4,15 @@ import 'screens/login_screen.dart';
 import 'shell/app_shell.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
+import 'widgets/common.dart';
 
-void main() => runApp(const SarvamApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await amountsHidden.load();
+  runApp(const SarvamApp());
+}
 
-/// sarvam-maya-core Flutter client, design prototype: sample data only, no server connection yet.
+/// sarvam-maya-core Flutter client. It signs in to the live site (ADR 0006).
 class SarvamApp extends StatefulWidget {
   const SarvamApp({super.key});
 

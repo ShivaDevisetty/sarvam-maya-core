@@ -33,7 +33,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <IconProvider initialTheme={iconTheme}>
       <MotionProvider animations={display.animations}>
         <DisplayProvider value={display}>
-          <CurrencyProvider defaultCurrency={currency || "USD"}>
+          <CurrencyProvider defaultCurrency={currency || "INR"}>
           {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
           <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
           <PaletteSync palette={palette} theme={theme} accent={accentColor} />

@@ -20,7 +20,8 @@ class SpendingScreen extends StatefulWidget {
   State<SpendingScreen> createState() => _SpendingScreenState();
 }
 
-class _SpendingScreenState extends State<SpendingScreen> {
+class _SpendingScreenState extends State<SpendingScreen>
+    with RebuildsOnAmountsHidden {
   bool _shown = false;
   bool _loading = false;
   late List<Category> _categories;
@@ -193,6 +194,7 @@ class _SpendingScreenState extends State<SpendingScreen> {
                       FlLine(color: c.line, strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
+                lineTouchData: LineTouchData(enabled: !amountsHidden.value),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(),
                   rightTitles: const AxisTitles(),
@@ -202,7 +204,11 @@ class _SpendingScreenState extends State<SpendingScreen> {
                       reservedSize: 34,
                       interval: maxY / 2.5,
                       getTitlesWidget: (v, _) => Text(
-                        v >= 1000 ? '${(v / 1000).round()}K' : '${v.round()}',
+                        amountsHidden.value
+                            ? ''
+                            : v >= 1000
+                                ? '${(v / 1000).round()}K'
+                                : '${v.round()}',
                         style: TextStyle(fontSize: 11, color: c.muted),
                       ),
                     ),
@@ -381,6 +387,7 @@ class _SpendingScreenState extends State<SpendingScreen> {
 
     return PageFrame(
       title: 'Spending',
+      actions: const HideAmountsButton(),
       subtitle: _loading
           ? 'Refreshing from server…'
           : '$_txCount transactions logged',

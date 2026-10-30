@@ -160,6 +160,7 @@ jobs:
           expect /dev/null "/api/cron/daily" 401
           expect /dev/null "/api/cron/recurring" 401
           expect /dev/null "/api/notifications" 401
+          expect /dev/null "/api/expenses/batch" 401
           expect /dev/null "/api/vault/accounts" 401
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
 

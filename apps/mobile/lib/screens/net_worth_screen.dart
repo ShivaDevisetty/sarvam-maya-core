@@ -17,7 +17,8 @@ class NetWorthScreen extends StatefulWidget {
   State<NetWorthScreen> createState() => _NetWorthScreenState();
 }
 
-class _NetWorthScreenState extends State<NetWorthScreen> {
+class _NetWorthScreenState extends State<NetWorthScreen>
+    with RebuildsOnAmountsHidden {
   bool _shown = false;
   bool _loading = false;
 
@@ -190,6 +191,7 @@ class _NetWorthScreenState extends State<NetWorthScreen> {
 
     return PageFrame(
       title: 'Net Worth',
+      actions: const HideAmountsButton(),
       subtitle: _loading
           ? 'Refreshing from server…'
           : 'Computed dynamically from live account balances and cash flow',

@@ -39,4 +39,7 @@ Android needs Android Studio (`flutter doctor`); iPhone builds need a Mac.
 - `assets/`: Cashew's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Metropolis (public domain, its
   licence in `assets/fonts/`)
 
+The eye button on Home, Spending and Net Worth hides every amount and is remembered on the device (`amountsHidden` in
+`lib/widgets/common.dart`). Show amounts through `money()`, so they hide with the rest.
+
 Screens use `context.colors` tokens only, never raw colours, so every accent, Material You and dark mode work.

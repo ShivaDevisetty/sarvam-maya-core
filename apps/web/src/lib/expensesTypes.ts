@@ -66,15 +66,19 @@ export const budgetSchema = z.object({
   amount: z.number().finite().positive().max(1e12),
 });
 
+const descriptionSchema = z.string().trim().min(1, "Description is required").max(120);
+const amountSchema = z.number().finite().positive("Amount must be greater than 0").max(1e12)
+  .refine((value) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6, "Amount can have at most 2 decimal places");
+const notFarAhead = dateOnly.refine((value) => new Date(value) <= oneYearOut, "Date cannot be more than a year in the future");
+
 export const transactionSchema = z.object({
   type: z.enum(TX_TYPES),
-  description: z.string().trim().min(1, "Description is required").max(120),
+  description: descriptionSchema,
   merchant: z.string().trim().max(80).nullable().optional(),
   categoryId: z.string().trim().min(1).nullable().optional(),
   currency: z.enum(CURRENCIES),
-  amount: z.number().finite().positive("Amount must be greater than 0").max(1e12)
-    .refine((value) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6, "Amount can have at most 2 decimal places"),
-  date: dateOnly.refine((value) => new Date(value) <= oneYearOut, "Date cannot be more than a year in the future"),
+  amount: amountSchema,
+  date: notFarAhead,
   accountId: z.string().trim().min(1, "Account is required"),
   toAccountId: z.string().trim().min(1).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(15).default([]),
@@ -91,6 +95,20 @@ export const transactionSchema = z.object({
   .refine((data) => !data.isRecurring || Boolean(data.frequency), { message: "A recurring transaction needs a frequency", path: ["frequency"] });
 
 export type TransactionInput = z.infer<typeof transactionSchema>;
+
+// A statement import (/api/expenses/batch): every row goes to one account and needs a category. The limit keeps the
+// request far under Vercel's 4.5 MB.
+export const MAX_IMPORT_ROWS = 2000;
+export const batchSchema = z.object({
+  accountId: z.string().trim().min(1, "Account is required"),
+  rows: z.array(z.object({
+    type: z.enum(["EXPENSE", "INCOME"]),
+    description: descriptionSchema,
+    amount: amountSchema,
+    date: notFarAhead,
+    categoryId: z.string().trim().min(1, "Category is required"),
+  })).min(1, "Choose at least one row").max(MAX_IMPORT_ROWS),
+});
 
 // Money always leaves the server as a string (Prisma Decimal never reaches JSON.stringify as an object).
 export const money = (value: unknown) => (value === null || value === undefined ? null : String(value));

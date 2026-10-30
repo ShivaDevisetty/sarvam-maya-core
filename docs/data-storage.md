@@ -56,6 +56,13 @@ another account is refused while files are stored in the first one.
   results first; ticked files go to the Trash only after you confirm. For duplicates the oldest copy is kept unless
   you change the ticks.
 
+## Statement import
+
+**Import CSV** on Spending's Add tab, and **Data Hub** in Data & Storage, open `BatchCsvImportModal`. The file is parsed in
+the browser (`lib/statementCsv.ts`); you map columns, set the date order and how money out is written, and tick rows.
+Possible duplicates start unticked, and unreadable rows can't be ticked. `/api/expenses/batch` adds the ticked rows with one
+`createMany`, so all of them or none, in the account's currency, within the 2,000-transaction quota.
+
 ## Export & import
 
 - **Export** (a download link; the zip is built while it downloads): Finance, Expenses, Cashflow, Bills,

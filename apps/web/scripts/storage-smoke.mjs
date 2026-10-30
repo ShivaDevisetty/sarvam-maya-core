@@ -53,5 +53,26 @@ check("drive status answers", typeof drive?.connected === "boolean", JSON.string
 const exp = await fetch(`${BASE}/api/storage/export`, { headers: { Cookie: cookie } });
 check("export streams a zip", exp.status === 200 && exp.headers.get("content-type") === "application/zip" && (await exp.arrayBuffer()).byteLength > 100);
 
+// 4. Statement import: every row or none, on the signed-in owner's data.
+check("import refuses without sign-in", (await call("/api/expenses/batch", { json: { accountId: "x", rows: [] } })).status === 401);
+const accounts = (await call("/api/expenses/accounts", { cookie })).body;
+const expCategories = (await call("/api/expenses/categories", { cookie })).body;
+const accountId = accounts[0]?.id, out = expCategories.find((c) => !c.isIncome)?.id, into = expCategories.find((c) => c.isIncome)?.id;
+const day = "2021-03-04", stamp = `Import check ${Date.now()}`;
+const importRow = (over = {}) => ({ type: "EXPENSE", description: stamp, amount: 12.5, date: day, categoryId: out, ...over });
+const batch = (rows, account = accountId) => call("/api/expenses/batch", { json: { accountId: account, rows }, cookie });
+const stored = async () => (await call(`/api/expenses/transactions?month=2021-03&q=${encodeURIComponent(stamp)}`, { cookie })).body.length;
+check("import refuses an empty list", (await batch([])).status === 400);
+check("import refuses someone else's account", (await batch([importRow()], "nope")).status === 400);
+check("import refuses an income row in a spending category", (await batch([importRow({ type: "INCOME" })])).status === 400);
+check("a bad row adds nothing", (await batch([importRow(), importRow({ categoryId: "nope" })])).status === 400 && (await stored()) === 0);
+const added = await batch([importRow(), importRow({ type: "INCOME", categoryId: into, amount: 99 })]);
+check("import adds every row", added.status === 201 && added.body.inserted === 2 && (await stored()) === 2, JSON.stringify(added.body));
+const seen = (await call(`/api/expenses/batch?accountId=${accountId}&from=${day}&to=${day}`, { cookie })).body;
+check("import lists what's already there for duplicates", seen.filter((row) => row.description === stamp).length === 2);
+check("import needs real dates to compare", (await call(`/api/expenses/batch?accountId=${accountId}&from=x&to=y`, { cookie })).status === 400);
+const tooMany = Array.from({ length: 2001 }, () => importRow());
+check("import refuses more rows than the limit", (await batch(tooMany)).status === 400);
+
 console.log(failed ? `\n${failed} check(s) failed` : "\nall storage API checks passed");
 process.exit(failed ? 1 : 0);

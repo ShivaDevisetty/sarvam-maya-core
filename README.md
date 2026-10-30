@@ -117,7 +117,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 ### Track money
 
-1. In **Spending**, add expenses and income, set a budget per category, and use **Scan receipt** to read a total from a photo.
+1. In **Spending**, add expenses and income, set a budget per category, use **Scan receipt** to read a total from a photo, and **Import CSV** to bring in a bank or card statement. You map the columns, review every row, and only the rows you tick are added, all together or not at all. The file is read in your browser.
 2. In **Net Worth**, add your accounts, cards, loans, investments and cash. Each record can have statements attached; they're kept in Files › Records › Net Worth.
 3. Use the currency dropdown at the top of the page. **USD** or **INR** shows only that currency's records; any other currency shows every amount converted at the day's rate. Records keep their own currency.
 
@@ -247,7 +247,7 @@ npx prisma validate           # schema check
 npm run check:storage         # one of the logic checks; also calendar, quickadd, scan, photoframe,
                               # buddy, identity, vcard, taskdates, fitness, notes, categories, categoryrules, biomarkers,
                               # cashew, looks, display, sidebar, vault, webauthn, push, geocache, quotas, invites,
-                              # currency, palettes, colors
+                              # currency, statement, palettes, colors
 AUDIT_URL=<DEV site> npm run check:storage-api   # against the DEV site: sign-in refusals, cron secret, settings, export
 AUDIT_URL=<DEV site> npm run audit:ui            # accessibility and performance, in headless Chrome
 ```
@@ -284,3 +284,5 @@ This is a private project. There is no open-source licence, so all rights are re
 **If I ever make the repository public,** the plan was the [MIT licence](https://choosealicense.com/licenses/mit/), but Money → Budget is [Cashew](https://github.com/jameskokoska/Cashew), which is GPL-3.0, so the app as a whole would have to be released under the [GPL-3.0](https://choosealicense.com/licenses/gpl-3.0/), or Cashew taken out first ([ADR 0007](docs/adr/0007-cashew-budget.md)). Before that, the seed data needs going through, since it holds personal details.
 
 It's built on open-source work, used under their own licences: [Next.js](https://github.com/vercel/next.js), [React](https://github.com/facebook/react), [Prisma](https://github.com/prisma/prisma), [NextAuth](https://github.com/nextauthjs/next-auth), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Framer Motion](https://github.com/motiondivision/motion), [Leaflet](https://github.com/Leaflet/Leaflet), [Tesseract.js](https://github.com/naptha/tesseract.js), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono), [fflate](https://github.com/101arrowz/fflate), [sharp](https://github.com/lovell/sharp), [lucide](https://github.com/lucide-icons/lucide) and [world-countries](https://github.com/mledoze/countries) (ODbL), [Cashew](https://github.com/jameskokoska/Cashew) (GPL-3.0, Money → Budget with a small patch, and the style of the whole app), Cashew's category pictures by [Freepik](https://www.flaticon.com/authors/freepik) and its sign-in picture by [pch.vector](https://www.freepik.com/author/pch-vector), Google's [Material icons](https://github.com/marella/material-design-icons) and [Material Color Utilities](https://github.com/material-foundation/material-color-utilities) (Apache-2.0), the [Metropolis](https://github.com/dw5/Metropolis) font (public domain), and for the Flutter prototype [Flutter](https://github.com/flutter/flutter), [flutter_animate](https://github.com/gskinner/flutter_animate) and [fl_chart](https://github.com/imaNNeo/fl_chart). **Settings → Credits** in the app lists every library and reference repo with what it's used for, and [docs/icon-sources.md](docs/icon-sources.md) covers the icon sets.
+
+

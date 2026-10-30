@@ -18,7 +18,7 @@ const STORAGE_KEY = "smc_selected_currency";
 
 export function CurrencyProvider({
   children,
-  defaultCurrency = "USD",
+  defaultCurrency = "INR",
 }: {
   children: React.ReactNode;
   defaultCurrency?: string;

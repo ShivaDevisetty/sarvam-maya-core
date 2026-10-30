@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScanButton } from "@/components/ui/ScanButton";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { ReceiptScannerModal } from "./ReceiptScannerModal";
+import { BatchCsvImportModal } from "./BatchCsvImportModal";
 import { dayFirstLocale, parseReceipt } from "@/lib/scan";
 import { expensesApi } from "@/lib/expensesClient";
 import { matchCategoryRule } from "@/lib/categoryRules";
@@ -12,7 +13,7 @@ import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type Categor
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function AddTransactionTab({ accounts, categories, onSaved }: { accounts: AccountDto[]; categories: CategoryDto[]; onSaved: (month: string, currency: "USD" | "INR") => void }) {
+export function AddTransactionTab({ accounts, categories, onSaved, onImported }: { accounts: AccountDto[]; categories: CategoryDto[]; onImported: () => void; onSaved: (month: string, currency: "USD" | "INR") => void }) {
   const [type, setType] = useState<TxType>("EXPENSE");
   const [description, setDescription] = useState("");
   const [merchant, setMerchant] = useState("");
@@ -28,6 +29,7 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
   const [frequency, setFrequency] = useState<(typeof FREQUENCIES)[number]>("MONTH");
   const [recurringEnds, setRecurringEnds] = useState("");
   const [error, setError] = useState("");
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [ocrModalOpen, setOcrModalOpen] = useState(false);
 
@@ -120,6 +122,15 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
               <span>OCR Scan Receipt</span>
             </button>
             <ScanButton label="Quick Scan" onText={applyReceipt} className="py-1 text-xs" />
+            <button
+              type="button"
+              onClick={() => setCsvModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-full border border-line bg-container px-3 py-1.5 text-xs font-semibold text-on-container"
+              title="Import a bank or card statement"
+            >
+              <AppIcon name="upload" size={14} />
+              <span>Import CSV</span>
+            </button>
           </div>
         </div>
         <div className="mb-4 flex rounded-xl border border-surface-muted p-1">
@@ -158,6 +169,8 @@ export function AddTransactionTab({ accounts, categories, onSaved }: { accounts:
         {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={saving} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save transaction"}</button>
       </form>
+
+      {csvModalOpen && <BatchCsvImportModal onClose={() => setCsvModalOpen(false)} onImported={onImported} />}
 
       {ocrModalOpen && (
         <ReceiptScannerModal

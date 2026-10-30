@@ -1,7 +1,15 @@
 import { prisma } from "@/lib/prisma";
-import { USER_QUOTAS, evaluateQuota, type QuotaCheckResult } from "./quotasCore";
+import { USER_QUOTAS, evaluateBatchQuota, evaluateQuota, type QuotaCheckResult } from "./quotasCore";
 
 export { USER_QUOTAS, evaluateQuota, type QuotaCheckResult };
+
+/**
+ * Checks whether a whole statement import fits within the user's expense quota.
+ */
+export async function checkExpenseBatchQuota(userId: string, adding: number): Promise<QuotaCheckResult> {
+  const current = await prisma.expenseTransaction.count({ where: { userId } });
+  return evaluateBatchQuota(current, adding, USER_QUOTAS.MAX_EXPENSES, "expense transactions");
+}
 
 /**
  * Checks whether user can create an additional expense transaction.

@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { batchSchema } from "@/lib/expensesTypes";
+import { bad, getExpensesUser, log, ownsAccount, zodMessage } from "@/lib/expensesServer";
+import { checkExpenseBatchQuota } from "@/lib/quotas";
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+// GET /api/expenses/batch?accountId=&from=YYYY-MM-DD&to=YYYY-MM-DD - what the account already holds in those days, so
+// the import preview can flag duplicates.
+export async function GET(req: NextRequest) {
+  const auth = await getExpensesUser();
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+  const params = req.nextUrl.searchParams;
+  const accountId = params.get("accountId") ?? "";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
+  if (!DAY.test(from) || !DAY.test(to)) return bad("from and to must be dates");
+  if (!(await ownsAccount(userId, accountId))) return bad("That account does not belong to you");
+
+  const rows = await prisma.expenseTransaction.findMany({
+    where: { userId, accountId, date: { gte: new Date(`${from}T00:00:00.000Z`), lte: new Date(`${to}T00:00:00.000Z`) } },
+    select: { date: true, amount: true, description: true },
+  });
+  return NextResponse.json(rows.map((row) => ({ date: row.date.toISOString().slice(0, 10), amount: Number(row.amount), description: row.description })));
+}
+
+// POST /api/expenses/batch { accountId, rows } - adds every row or none (one createMany).
+export async function POST(req: NextRequest) {
+  const auth = await getExpensesUser();
+  if (auth.error) return auth.error;
+  const userId = auth.userId!;
+
+  const parsed = batchSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return bad(zodMessage(parsed.error));
+  const { accountId, rows } = parsed.data;
+
+  // Transactions take the account's currency: its balance only counts rows in that currency.
+  const account = await prisma.expenseAccount.findFirst({ where: { id: accountId, userId }, select: { currency: true } });
+  if (!account) return bad("That account does not belong to you");
+
+  const categories = await prisma.expenseCategory.findMany({
+    where: { userId, id: { in: [...new Set(rows.map((row) => row.categoryId))] } },
+    select: { id: true, isIncome: true },
+  });
+  const isIncome = new Map(categories.map((category) => [category.id, category.isIncome]));
+  for (const row of rows) {
+    if (!isIncome.has(row.categoryId)) return bad("That category does not belong to you");
+    if (isIncome.get(row.categoryId) !== (row.type === "INCOME")) return bad(`"${row.description}" has the wrong kind of category`);
+  }
+
+  const quota = await checkExpenseBatchQuota(userId, rows.length);
+  if (!quota.allowed) return bad(quota.error, 403);
+
+  const { count } = await prisma.expenseTransaction.createMany({
+    data: rows.map((row) => ({
+      userId, accountId, currency: account.currency, type: row.type, description: row.description, categoryId: row.categoryId,
+      amount: row.amount, date: new Date(`${row.date}T00:00:00.000Z`), tags: ["imported-statement"],
+    })),
+  });
+  await log(userId, "imported", accountId, `Imported ${count} statement transaction${count === 1 ? "" : "s"}`);
+  return NextResponse.json({ inserted: count }, { status: 201 });
+}

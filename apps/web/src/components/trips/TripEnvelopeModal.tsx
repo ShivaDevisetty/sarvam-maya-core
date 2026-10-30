@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { getCurrencySymbol } from "@/lib/currencies";
+import { formatMoney } from "@/lib/expensesClient";
 import {
   Calendar,
   Check,
@@ -85,7 +87,7 @@ export function TripEnvelopeModal({
 
   const targetBudget = envelope.targetBudget ?? 0;
   const currency = envelope.currency || "USD";
-  const currencySymbol = currency === "INR" ? "₹" : currency === "EUR" ? "€" : "$";
+  const currencySymbol = getCurrencySymbol(currency);
   const remaining = targetBudget > 0 ? targetBudget - spent : null;
   const pctSpent = targetBudget > 0 ? Math.min(100, Math.round((spent / targetBudget) * 100)) : 0;
 
@@ -235,7 +237,7 @@ export function TripEnvelopeModal({
                 <div className="flex items-center justify-between text-xs font-semibold pb-1">
                   <span className="text-muted">Spent so far:</span>
                   <span className="text-fg font-bold">
-                    {loadingExpenses ? "Calculating…" : `${currencySymbol}${spent.toLocaleString()}`}
+                    {loadingExpenses ? "Calculating…" : formatMoney(spent, currency)}
                   </span>
                 </div>
                 {targetBudget > 0 && remaining != null && (
@@ -251,8 +253,8 @@ export function TripEnvelopeModal({
                     <div className="flex justify-between text-[11px] pt-1">
                       <span className={remaining < 0 ? "text-expense font-bold" : "text-muted"}>
                         {remaining < 0
-                          ? `Over budget by ${currencySymbol}${Math.abs(remaining).toLocaleString()}`
-                          : `${currencySymbol}${remaining.toLocaleString()} left`}
+                          ? `Over budget by ${formatMoney(remaining, currency)}`
+                          : `${formatMoney(remaining, currency)} left`}
                       </span>
                       <span className="text-muted font-mono">{pctSpent}%</span>
                     </div>

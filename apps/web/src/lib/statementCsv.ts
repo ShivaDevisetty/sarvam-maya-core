@@ -1,0 +1,160 @@
+// Reads a bank or card statement CSV in the browser (BatchCsvImportModal). Plain logic with no imports, checked by
+// npm run check:statement. An unreadable date or amount becomes a `problem` on its row, never a guess.
+
+export type DateOrder = "DMY" | "MDY";
+export type MoneyOut = "negative" | "positive"; // how this statement writes money leaving the account
+export type ColumnMap = { date: string; description: string; amount: string; credit: string; category: string };
+export type StatementRow = {
+  index: number;
+  date: string | null;
+  description: string;
+  amount: number | null;
+  type: "EXPENSE" | "INCOME" | null;
+  category: string;
+  problem: string | null;
+};
+
+// The whole file at once, so a quoted field can hold a comma or a line break.
+export function parseCsv(text: string): string[][] {
+  const source = text.replace(/^﻿/, "");
+  const firstLine = source.split(/\r?\n/, 1)[0] ?? "";
+  const delimiter = [",", ";", "\t"].reduce((best, d) => (firstLine.split(d).length > firstLine.split(best).length ? d : best), ",");
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const endRow = () => {
+    row.push(cell.trim());
+    if (row.some(Boolean)) rows.push(row);
+    row = [];
+    cell = "";
+  };
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (quoted) {
+      if (c === '"' && source[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === delimiter) { row.push(cell.trim()); cell = ""; }
+    else if (c === "\n") endRow();
+    else if (c !== "\r") cell += c;
+  }
+  endRow();
+  return rows;
+}
+
+export function detectColumns(headers: string[]): ColumnMap {
+  const find = (...words: string[]) => headers.find((h) => words.some((w) => h.toLowerCase().includes(w))) ?? "";
+  const credit = find("credit", "deposit", "paid in", "money in");
+  const debit = find("debit", "withdrawal", "paid out", "money out");
+  return {
+    date: find("date", "posted", "time"),
+    description: find("desc", "narration", "particular", "merchant", "payee", "memo", "details"),
+    // Two columns only when both exist: a lone "Credit" column isn't the whole statement.
+    amount: credit && debit ? debit : find("amount", "total", "charge", "debit", "value"),
+    credit: credit && debit ? credit : "",
+    category: find("category"),
+  };
+}
+
+// A signed amount from "$1,234.50", "(45.00)", "-₹90" or "1,200.00 Cr". `marked` says the text itself named the
+// direction with Cr or Dr, which no sign setting should flip.
+export function parseAmount(raw: string): { value: number; marked: boolean } | null {
+  let text = raw.trim();
+  if (!text) return null;
+  const mark = /\b(cr|dr)\.?$/i.exec(text)?.[1]?.toLowerCase();
+  const negative = /^\(.*\)$/.test(text) || /^[^\d]*-/.test(text) || /-$/.test(text);
+  text = text.replace(/[^\d.,]/g, "");
+  if (text.lastIndexOf(",") > text.lastIndexOf(".") && text.includes(".")) return null; // 1.234,56: not a format we can read safely
+  text = text.replace(/,/g, "");
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(text)) return null;
+  const amount = Math.round(Number(text) * 100) / 100;
+  if (mark) return { value: mark === "cr" ? amount : -amount, marked: true };
+  return { value: negative ? -amount : amount, marked: false };
+}
+
+// A statement with no negative amounts at all lists charges as plain numbers (most card statements).
+export function guessMoneyOut(amounts: string[]): MoneyOut {
+  return amounts.some((a) => (parseAmount(a)?.value ?? 0) < 0) ? "negative" : "positive";
+}
+
+const NUMERIC_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})\b/;
+
+// null when every date reads both ways, as 01/02/2026 does.
+export function detectDateOrder(dates: string[]): DateOrder | null {
+  for (const date of dates) {
+    const m = NUMERIC_DATE.exec(date.trim());
+    if (m && Number(m[1]) > 12) return "DMY";
+    if (m && Number(m[2]) > 12) return "MDY";
+  }
+  return null;
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+function isoDate(year: number, month: number, day: number): string | null {
+  const full = year < 100 ? 2000 + year : year;
+  const date = new Date(Date.UTC(full, month - 1, day));
+  if (date.getUTCFullYear() !== full || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+export function parseStatementDate(raw: string, order: DateOrder): string | null {
+  const text = raw.trim();
+  let m = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})/.exec(text);
+  if (m) return isoDate(Number(m[1]), Number(m[2]), Number(m[3]));
+  m = NUMERIC_DATE.exec(text);
+  if (m) {
+    const [day, month] = order === "DMY" ? [m[1], m[2]] : [m[2], m[1]];
+    return isoDate(Number(m[3]), Number(month), Number(day));
+  }
+  m = /^(\d{1,2})[\s-]+([a-z]{3})[a-z]*[\s,-]+(\d{2}|\d{4})\b/i.exec(text); // 12 Jan 2026, 12-Jan-26
+  if (m && MONTHS.includes(m[2].toLowerCase())) return isoDate(Number(m[3]), MONTHS.indexOf(m[2].toLowerCase()) + 1, Number(m[1]));
+  m = /^([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{2}|\d{4})\b/i.exec(text); // Jan 12, 2026
+  if (m && MONTHS.includes(m[1].toLowerCase())) return isoDate(Number(m[3]), MONTHS.indexOf(m[1].toLowerCase()) + 1, Number(m[2]));
+  return null;
+}
+
+export function buildRows(
+  headers: string[],
+  cells: string[][],
+  map: ColumnMap,
+  options: { dateOrder: DateOrder; moneyOut: MoneyOut; latestDate: string },
+): StatementRow[] {
+  const at = (row: string[], column: string) => (column ? row[headers.indexOf(column)] ?? "" : "");
+  return cells.map((row, index) => {
+    const date = parseStatementDate(at(row, map.date), options.dateOrder);
+    const description = at(row, map.description).replace(/\s+/g, " ").trim().slice(0, 120);
+    const debit = parseAmount(at(row, map.amount));
+    const credit = map.credit ? parseAmount(at(row, map.credit)) : null;
+
+    let amount: number | null = null;
+    let type: StatementRow["type"] = null;
+    if (map.credit) {
+      // Two columns: which one is filled gives the direction.
+      if (credit && credit.value !== 0) { amount = Math.abs(credit.value); type = "INCOME"; }
+      else if (debit && debit.value !== 0) { amount = Math.abs(debit.value); type = "EXPENSE"; }
+    } else if (debit && debit.value !== 0) {
+      amount = Math.abs(debit.value);
+      const out = debit.marked || options.moneyOut === "negative" ? debit.value < 0 : debit.value > 0;
+      type = out ? "EXPENSE" : "INCOME";
+    }
+
+    const problem = !date ? "Can't read the date"
+      : date > options.latestDate ? "Date is too far ahead"
+      : !description ? "No description"
+      : amount === null ? "Can't read the amount"
+      : null;
+    return { index, date, description, amount, type, category: at(row, map.category), problem };
+  });
+}
+
+// Same day and amount, and one description starts like the other: banks shorten descriptions differently.
+export function isDuplicate(
+  row: { date: string | null; amount: number | null; description: string },
+  existing: { date: string; amount: number; description: string }[],
+) {
+  const start = (text: string) => text.toLowerCase().trim().slice(0, 8);
+  return existing.some((tx) => tx.date === row.date && Math.abs(tx.amount - (row.amount ?? 0)) < 0.005 && start(tx.description) === start(row.description));
+}
