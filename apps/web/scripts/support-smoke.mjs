@@ -37,7 +37,7 @@ for (const method of ["GET", "POST", "PATCH"]) {
 const admin = await signIn(adminEmail, adminPassword);
 const stamp = Date.now();
 async function member(name) {
-  const { token } = (await call("/api/settings/users/invites", { json: { role: "MEMBER" }, cookie: admin })).body;
+  const { token } = (await call("/api/settings/users/invites", { json: { role: "MEMBER" }, cookie: admin })).body.invite;
   const email = `${name}${stamp}@test.local`, password = "member-pass-123456";
   const made = await call("/api/auth/register", { json: { inviteToken: token, name, email, password } });
   if (made.status !== 201) throw new Error(`register failed: ${JSON.stringify(made.body)}`);
@@ -77,6 +77,10 @@ check("admin sees every ticket with its account", seen?.user?.email === alice.em
 check("a new ticket is unread for admins", seen?.unread === true);
 check("member can't resolve a ticket", (await call("/api/support", { method: "PATCH", json: { ticketId, status: "RESOLVED" }, cookie: alice.cookie })).status === 403);
 
+// The bell: reaching this alert means the whole route ran, because a failure anywhere in it returns an empty list with a 200.
+const bell = (await call("/api/notifications", { cookie: admin })).body.alerts;
+check("the admin's bell shows the waiting ticket", bell.some((alert) => alert.title === "Support tickets waiting"), `${bell.length} alerts`);
+
 // A conversation.
 check("admin replies", (await call("/api/support", { json: { ticketId, content: "Raised to 3,000" }, cookie: admin })).status === 201);
 check("the reply is unread for the member", (await call("/api/support", { cookie: alice.cookie })).body.tickets[0].unread === true);
@@ -86,6 +90,7 @@ check("the thread holds both messages in order", thread.messages.map((m) => m.se
 check("messages carry no sender ids", !("senderId" in thread.messages[0]));
 check("member marks it read", (await call("/api/support", { method: "PATCH", json: { ticketId, read: true }, cookie: alice.cookie })).status === 200);
 check("then it isn't unread", (await call("/api/support", { cookie: alice.cookie })).body.tickets[0].unread === false);
+check("the member's bell works", Array.isArray((await call("/api/notifications", { cookie: alice.cookie })).body.alerts));
 
 // Status.
 check("admin resolves", (await call("/api/support", { method: "PATCH", json: { ticketId, status: "RESOLVED" }, cookie: admin })).status === 200);

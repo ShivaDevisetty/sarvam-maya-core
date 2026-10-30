@@ -67,13 +67,14 @@ export async function GET() {
     });
 
     if (budgets.length > 0) {
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      const startOfMonth = monthStart.toISOString().slice(0, 10);
       const categorySpend = await prisma.expenseTransaction.groupBy({
         by: ["categoryId"],
         where: {
           userId: ownerId,
           type: "EXPENSE",
-          date: { gte: startOfMonth },
+          date: { gte: monthStart },
           categoryId: { not: null },
         },
         _sum: {
