@@ -87,22 +87,31 @@ export async function POST(req: NextRequest) {
     // 3. Hash password and create isolated user
     const passwordHash = await bcrypt.hash(cleanPassword, 12);
 
-    const newUser = await prisma.user.create({
-      data: {
-        name: cleanName,
-        email: cleanEmail,
-        passwordHash,
-        role: tokenRecord.role, // Assigned from invite token (MEMBER or ADMIN)
-        createdById: tokenRecord.createdById,
-        isActive: true,
-      },
+    // 4. Claim the token and create the user together: a second use of the token claims nothing
+    const newUser = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.inviteToken.updateMany({
+        where: { id: tokenRecord.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (claimed.count === 0) return null;
+      return tx.user.create({
+        data: {
+          name: cleanName,
+          email: cleanEmail,
+          passwordHash,
+          role: tokenRecord.role, // Assigned from invite token (MEMBER or ADMIN)
+          createdById: tokenRecord.createdById,
+          isActive: true,
+        },
+      });
     });
 
-    // 4. Invalidate token atomically
-    await prisma.inviteToken.update({
-      where: { id: tokenRecord.id },
-      data: { usedAt: new Date() },
-    });
+    if (!newUser) {
+      return NextResponse.json(
+        { error: "This 1-time invite token has already been claimed." },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json(
       {
@@ -113,8 +122,8 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Registration failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Registration failed", err);
+    return NextResponse.json({ error: "Registration failed" }, { status: 500 });
   }
 }
 

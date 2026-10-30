@@ -6,7 +6,7 @@ import { ALL_CURRENCIES, POPULAR_CURRENCIES, getCurrency } from "@/lib/currencie
 import { AppIcon } from "@/components/icons/AppIcon";
 
 export function CurrencyPickerDropdown() {
-  const { selectedCurrency, setSelectedCurrency, currencyInfo } = useCurrency();
+  const { selectedCurrency, setSelectedCurrency, currencyInfo, rateNote } = useCurrency();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ export function CurrencyPickerDropdown() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 rounded-full bg-container px-3 py-1.5 text-xs font-bold text-on-container shadow-sm transition hover:opacity-90 focus:outline-none"
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-container px-3 py-1.5 text-xs font-bold text-on-container shadow-sm transition hover:opacity-90 focus:outline-none"
         aria-label="Select currency"
         aria-expanded={isOpen}
       >
@@ -87,6 +87,8 @@ export function CurrencyPickerDropdown() {
               className="w-full rounded-xl border border-line bg-surface-muted/60 pl-8 pr-3 py-1.5 text-xs text-fg placeholder:text-muted outline-none focus:border-accent"
             />
           </div>
+
+          {rateNote && <p className="mb-2 px-1 text-[11px] text-muted">{rateNote}</p>}
 
           {/* Currency List */}
           <div className="max-h-60 overflow-y-auto space-y-1 pr-1 text-xs">

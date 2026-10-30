@@ -279,117 +279,115 @@ export function VaultApp() {
         title="Vault"
         subtitle={
           unlocked
-            ? `${rows.length} credential${rows.length === 1 ? "" : "s"} stored · Zero-knowledge encrypted with WebCrypto & PostgreSQL`
-            : "Zero-knowledge encrypted client credential store"
-        }
-        actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {status && (
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                  status.connected ? (unlocked ? "bg-container text-on-container" : "bg-surface-muted text-muted") : "bg-surface-muted text-danger"
-                }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    status.connected ? (unlocked ? "bg-accent" : "bg-muted") : "bg-danger"
-                  }`}
-                />
-                {status.connected ? (unlocked ? "Vault Unlocked" : "Vault Secured") : "Database Offline"}
-              </span>
-            )}
-            {status?.lastSync && (
-              <span className="hidden text-xs text-muted sm:inline-block" suppressHydrationWarning>
-                Sync {ago(status.lastSync)}
-              </span>
-            )}
-            {unlocked && (
-              <>
-                <div className="flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted">
-                  <AppIcon name="security" size={13} />
-                  <span>Lock:</span>
-                  <select
-                    value={autoLockMinutes}
-                    onChange={(e) => handleAutoLockChange(Number(e.target.value))}
-                    className="bg-transparent font-semibold text-fg outline-none cursor-pointer"
-                    title="Inactivity auto-lock duration"
-                  >
-                    <option value={5}>5m</option>
-                    <option value={15}>15m</option>
-                    <option value={30}>30m</option>
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  className={s.btnGhost}
-                  onClick={() => setExporting(true)}
-                  title="Export encrypted vault backup or archive"
-                >
-                  <AppIcon name="download" size={14} />
-                  <span>Export Backup</span>
-                </button>
-                <button
-                  type="button"
-                  className={s.btnGhost}
-                  onClick={() => setImporting(true)}
-                  title="Import encrypted vault backup (.enc.json)"
-                >
-                  <AppIcon name="upload" size={14} />
-                  <span>Import Backup</span>
-                </button>
-                <button
-                  type="button"
-                  className={s.btnGhost}
-                  onClick={() => setRecoveryKitOpen(true)}
-                  title="Download Emergency Vault Recovery Kit"
-                >
-                  <AppIcon name="security" size={14} />
-                  <span>Recovery Kit</span>
-                </button>
-                {bioSupported && (
-                  <button
-                    type="button"
-                    className={s.btnGhost}
-                    onClick={() => {
-                      if (bioRegistered) {
-                        clearBiometric();
-                        setBioRegistered(false);
-                        toast("Biometric unlock disabled");
-                      } else {
-                        setEnrollBioOpen(true);
-                      }
-                    }}
-                    title={bioRegistered ? "Biometric unlock active. Click to disable." : "Enable 1-tap Biometric unlock"}
-                  >
-                    <AppIcon name="privacy" size={14} />
-                    <span>{bioRegistered ? "Biometrics: Active" : "Enable Biometrics"}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={s.btnGhost}
-                  onClick={sync}
-                  disabled={busy}
-                  title="Synchronize records"
-                >
-                  <AppIcon name="refresh" size={14} />
-                  <span>Sync</span>
-                </button>
-                <button
-                  type="button"
-                  className={s.btn}
-                  onClick={lock}
-                  disabled={busy}
-                  title="Lock vault immediately"
-                >
-                  <AppIcon name="lock" size={14} />
-                  <span>Lock vault</span>
-                </button>
-              </>
-            )}
-          </div>
+            ? `${rows.length} credential${rows.length === 1 ? "" : "s"} stored · Encrypted on the server with AES-256-GCM`
+            : "Encrypted credential store"
         }
       />
+      <div className="flex flex-wrap items-center justify-center gap-2 px-5 pt-3 sm:px-8">
+        {status && (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+              status.connected ? (unlocked ? "bg-container text-on-container" : "bg-surface-muted text-muted") : "bg-surface-muted text-danger"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                status.connected ? (unlocked ? "bg-accent" : "bg-muted") : "bg-danger"
+              }`}
+            />
+            {status.connected ? (unlocked ? "Vault Unlocked" : "Vault Secured") : "Database Offline"}
+          </span>
+        )}
+        {status?.lastSync && (
+          <span className="hidden text-xs text-muted sm:inline-block" suppressHydrationWarning>
+            Sync {ago(status.lastSync)}
+          </span>
+        )}
+        {unlocked && (
+          <>
+            <div className="flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted">
+              <AppIcon name="security" size={13} />
+              <span>Lock:</span>
+              <select
+                value={autoLockMinutes}
+                onChange={(e) => handleAutoLockChange(Number(e.target.value))}
+                className="bg-transparent font-semibold text-fg outline-none cursor-pointer"
+                title="Inactivity auto-lock duration"
+              >
+                <option value={5}>5m</option>
+                <option value={15}>15m</option>
+                <option value={30}>30m</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              className={s.btnGhost}
+              onClick={() => setExporting(true)}
+              title="Export encrypted vault backup or archive"
+            >
+              <AppIcon name="download" size={14} />
+              <span>Export Backup</span>
+            </button>
+            <button
+              type="button"
+              className={s.btnGhost}
+              onClick={() => setImporting(true)}
+              title="Import encrypted vault backup (.enc.json)"
+            >
+              <AppIcon name="upload" size={14} />
+              <span>Import Backup</span>
+            </button>
+            <button
+              type="button"
+              className={s.btnGhost}
+              onClick={() => setRecoveryKitOpen(true)}
+              title="Make a passphrase for encrypted backups"
+            >
+              <AppIcon name="security" size={14} />
+              <span>Passphrase Kit</span>
+            </button>
+            {bioSupported && (
+              <button
+                type="button"
+                className={s.btnGhost}
+                onClick={() => {
+                  if (bioRegistered) {
+                    clearBiometric();
+                    setBioRegistered(false);
+                    toast("Biometric unlock disabled");
+                  } else {
+                    setEnrollBioOpen(true);
+                  }
+                }}
+                title={bioRegistered ? "Biometric unlock active. Click to disable." : "Enable 1-tap Biometric unlock"}
+              >
+                <AppIcon name="privacy" size={14} />
+                <span>{bioRegistered ? "Biometrics: Active" : "Enable Biometrics"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={s.btnGhost}
+              onClick={sync}
+              disabled={busy}
+              title="Synchronize records"
+            >
+              <AppIcon name="refresh" size={14} />
+              <span>Sync</span>
+            </button>
+            <button
+              type="button"
+              className={s.btn}
+              onClick={lock}
+              disabled={busy}
+              title="Lock vault immediately"
+            >
+              <AppIcon name="lock" size={14} />
+              <span>Lock vault</span>
+            </button>
+          </>
+        )}
+      </div>
 
       <div className="flex flex-col gap-6 p-5 sm:p-8">
         {!status ? (
@@ -501,7 +499,7 @@ export function VaultApp() {
 
             {view.name === "list" ? (
               <div className={`${s.box} overflow-visible`}>
-                <div className={`${s.thead} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] gap-3 px-5 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,0.7fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_100px]`}>
+                <div className={`${s.thead} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] gap-3 px-5 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_100px]`}>
                   <span>Username</span>
                   <span>Address</span>
                   <span className="max-lg:hidden">Type</span>
@@ -514,7 +512,7 @@ export function VaultApp() {
                 {rows.map((r) => (
                   <div
                     key={r.id}
-                    className={`${s.row} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] items-center gap-3 px-5 py-3.5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,0.7fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_100px]`}>
+                    className={`${s.row} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] items-center gap-3 px-5 py-3.5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_100px]`}>
                     <button
                       type="button"
                       className={s.nameLink}
@@ -831,7 +829,7 @@ function LockScreen({ status, onUnlocked }: { status: Status; onUnlocked: () => 
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-fg">Vault Locked</h2>
           <p className="mt-1 text-sm text-muted">
-            Zero-knowledge encrypted client storage (PBKDF2 + AES-256-GCM). Enter your master password to decrypt.
+            Passwords are encrypted on the server with AES-256-GCM. Enter your master password to open the Vault.
           </p>
         </div>
 

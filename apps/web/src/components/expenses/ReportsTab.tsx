@@ -49,7 +49,6 @@ export function ReportsTab({ currency, summary }: { currency: Currency; summary:
               <div className="flex justify-center">
                 <CategoryPieChart
                   slices={pieSlices}
-                  currencySymbol={currency === "INR" ? "₹" : "$"}
                   currencyCode={currency}
                   size={260}
                   showLegend={false}

@@ -411,7 +411,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   {trendPoints.length >= 2 ? (
                     <SpendingLineChart
                       points={trendPoints}
-                      currencySymbol={cu === "INR" ? "₹" : "$"}
+                      currencyCode={cu}
                       height={240}
                     />
                   ) : (
@@ -434,7 +434,6 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   {assetPieSlices.length > 0 ? (
                     <CategoryPieChart
                       slices={assetPieSlices}
-                      currencySymbol={cu === "INR" ? "₹" : "$"}
                       currencyCode={cu}
                       size={260}
                     />

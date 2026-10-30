@@ -12,7 +12,6 @@ interface RecoveryKitDialogProps {
 
 export function RecoveryKitDialog({ onClose, toast }: RecoveryKitDialogProps) {
   const [mnemonic, setMnemonic] = useState<string[]>([]);
-  const [salt, setSalt] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -23,14 +22,6 @@ export function RecoveryKitDialog({ onClose, toast }: RecoveryKitDialogProps) {
       (n) => PASSPHRASE_WORDS[n % PASSPHRASE_WORDS.length]
     );
     setMnemonic(words);
-
-    // Generate 32-byte derivation salt
-    const saltBuffer = new Uint8Array(16);
-    window.crypto.getRandomValues(saltBuffer);
-    const saltHex = Array.from(saltBuffer)
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    setSalt(saltHex);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -44,16 +35,13 @@ export function RecoveryKitDialog({ onClose, toast }: RecoveryKitDialogProps) {
   const buildDocument = () => {
     const timestamp = new Date().toISOString();
     return `================================================================================
-SARVAM MAYA CORE — EMERGENCY ZERO-KNOWLEDGE VAULT RECOVERY KIT
+SARVAM MAYA CORE — VAULT BACKUP PASSPHRASE KIT
 ================================================================================
 
 Generated At:      ${timestamp}
-Cryptographic Std: AES-256-GCM (Zero-Knowledge Authenticated Encryption)
-Key Derivation:    PBKDF2-HMAC-SHA256 (100,000 Iterations)
-Derivation Salt:   ${salt}
 
 --------------------------------------------------------------------------------
-EMERGENCY MNEMONIC PASSPHRASE (12 WORDS):
+BACKUP PASSPHRASE (12 WORDS):
 --------------------------------------------------------------------------------
 ${mnemonic
   .map((w, i) => `${String(i + 1).padStart(2, " ")}. ${w.padEnd(14, " ")}`)
@@ -63,17 +51,16 @@ Full Passphrase:
 ${fullPhrase}
 
 --------------------------------------------------------------------------------
-CRITICAL BREAK-GLASS INSTRUCTIONS:
+HOW TO USE IT:
 --------------------------------------------------------------------------------
-1. This recovery kit enables you to decrypt your exported vault backups (.enc.json)
-   if you ever forget your master password.
-2. Store this document offline in a safe physical location (e.g. printed or on an
-   offline hardware drive). Never upload or email this document in plaintext.
-3. The server administrator and database host do NOT possess your private master
-   keys. If both your master password and this recovery kit are lost, your vault
-   data cannot be recovered by anyone.
-4. To restore: In the Vault, click "Import Backup", select your .enc.json backup,
-   and provide this emergency recovery passphrase.
+1. These words are not linked to your Vault until you use them. In the Vault, click
+   "Export Backup" and enter this phrase as the Master Backup Passphrase.
+2. Only backups made with this phrase open with it. It does not unlock the Vault
+   and does not replace your master password.
+3. Store this document offline (printed or on an offline drive). Never upload or
+   email it. Anyone with this phrase and a backup can read your passwords.
+4. To restore: in the Vault, click "Import Backup", select your .enc.json backup,
+   and enter this phrase. Without the phrase, that backup can't be opened.
 ================================================================================
 `;
   };
@@ -84,19 +71,19 @@ CRITICAL BREAK-GLASS INSTRUCTIONS:
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `sarvam-vault-recovery-kit-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `sarvam-vault-passphrase-kit-${new Date().toISOString().slice(0, 10)}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast("Emergency Vault Recovery Kit downloaded!");
+    toast("Backup passphrase kit downloaded");
   };
 
   const handleCopy = () => {
     navigator.clipboard.writeText(fullPhrase);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast("Emergency mnemonic phrase copied to clipboard!");
+    toast("Backup passphrase copied");
   };
 
   return (
@@ -111,8 +98,8 @@ CRITICAL BREAK-GLASS INSTRUCTIONS:
               <AppIcon name="security" size={18} />
             </span>
             <div>
-              <h2 className="text-base font-bold text-fg">Emergency Vault Recovery Kit</h2>
-              <p className="text-xs text-muted">Zero-knowledge offline break-glass kit</p>
+              <h2 className="text-base font-bold text-fg">Backup Passphrase Kit</h2>
+              <p className="text-xs text-muted">A strong passphrase for encrypted backups, to keep offline</p>
             </div>
           </div>
           <button type="button" className={s.btnGhost} onClick={onClose}>
@@ -122,11 +109,11 @@ CRITICAL BREAK-GLASS INSTRUCTIONS:
 
         <div className="mt-4 space-y-4">
           <div className="rounded-2xl border border-line bg-surface-muted/40 p-4 text-xs leading-relaxed text-muted">
-            <span className="font-semibold text-fg">Zero-Knowledge Isolation:</span> Even an administrator with raw database access sees only unintelligible AES-256-GCM ciphertext. This recovery kit gives you an offline failsafe to restore your vault without admin intervention.
+            <span className="font-semibold text-fg">How to use it:</span> enter this phrase as the passphrase in Export Backup. Only backups made with it open with it. It doesn&apos;t unlock the Vault or replace your master password.
           </div>
 
           <div>
-            <div className="text-xs font-semibold text-fg mb-2">12-Word Emergency Mnemonic:</div>
+            <div className="text-xs font-semibold text-fg mb-2">12-word backup passphrase:</div>
             <div className="grid grid-cols-3 gap-2 rounded-2xl border border-line bg-surface p-4 font-mono text-xs">
               {mnemonic.map((word, i) => (
                 <div key={i} className="flex items-center gap-1.5 text-muted">
@@ -137,8 +124,7 @@ CRITICAL BREAK-GLASS INSTRUCTIONS:
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>Derivation Salt: <code className="font-mono text-[11px] opacity-80">{salt}</code></span>
+          <div className="flex items-center justify-end text-xs text-muted">
             <button
               type="button"
               onClick={handleCopy}
@@ -163,7 +149,7 @@ CRITICAL BREAK-GLASS INSTRUCTIONS:
               onClick={handleDownload}
             >
               <AppIcon name="download" size={14} />
-              <span>Download Recovery Kit (.txt)</span>
+              <span>Download kit (.txt)</span>
             </button>
           </div>
         </div>

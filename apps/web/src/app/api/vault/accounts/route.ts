@@ -1,5 +1,6 @@
 import { json, vaultUser } from "@/lib/vault/guard";
 import { DEFAULT_COLLECTIONS } from "@/lib/vault/model";
+import { passwordRisk } from "@/lib/vault/risk";
 import { listVaultItems, createVaultItem } from "@/lib/vaultActions";
 
 // GET /api/vault/accounts -> returns all vault items and collections.
@@ -15,7 +16,8 @@ export async function GET(request: Request) {
     return json({ error: result.error }, 500);
   }
 
-  const items = result.items || [];
+  const q = url.searchParams.get("q")?.trim().toLowerCase();
+  const items = (result.items || []).filter((i) => !q || [i.title, i.username, i.uri].some((text) => text?.toLowerCase().includes(q)));
 
   return json({
     items: items.map((i) => ({
@@ -25,7 +27,7 @@ export async function GET(request: Request) {
       category: i.category,
       collection: i.category,
       favorite: i.favorite,
-      password: i.password,
+      risk: passwordRisk(i.password ?? "", i.updatedAt),
       notes: i.notes,
       uri: i.uri,
       createdAt: i.createdAt,

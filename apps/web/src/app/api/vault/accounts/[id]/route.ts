@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { json, vaultUser } from "@/lib/vault/guard";
 import { versions } from "@/lib/vault/data";
+import { passwordRisk } from "@/lib/vault/risk";
 import { getVaultItem, updateVaultItem, deleteVaultItem } from "@/lib/vaultActions";
 
 type Params = { params: Promise<{ id: string }> };
@@ -41,7 +42,7 @@ export async function GET(_request: Request, { params }: Params) {
       category: item.category,
       collection: item.category,
       favorite: item.favorite,
-      password: item.password,
+      risk: passwordRisk(item.password ?? "", item.updatedAt),
       notes: item.notes,
       uri: item.uri,
       createdAt: item.createdAt,

@@ -235,7 +235,7 @@ export function AccountForm({
                         {file ? file.name : "Attach backup codes file"}
                       </span>
                       <span className="text-xs text-muted">
-                        PDF, image or text · encrypted with your zero-knowledge master key
+                        PDF, image or text · encrypted on the server
                       </span>
                     </span>
                     <input

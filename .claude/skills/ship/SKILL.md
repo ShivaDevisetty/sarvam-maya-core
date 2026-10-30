@@ -13,7 +13,6 @@ Invoking this skill is the user's request to commit. Pushing and opening a PR ha
 2. **Validate**, running only what applies to the changed files, from `apps/web/` where relevant:
    - TypeScript/React/API: `npm run build`
    - Prisma schema: `npx prisma validate`, `npx prisma generate`, and confirm a migration exists under `apps/web/prisma/migrations/` for any schema change
-   - Docker/compose: `docker compose config`
 3. **Secrets check:** confirm no `.env`, `exit`, `exit.pub`, `storage/` data, `node_modules`, or `.next` is staged.
 4. **Review** the staged diff for leftover debug code, unrelated edits, and drive-by formatting. Suggest `/module-audit` if a module or API route changed and hasn't been audited.
 5. **Docs:** if behavior, setup steps, env vars, or the module list changed, update `README.md` and `.env.example` to match.

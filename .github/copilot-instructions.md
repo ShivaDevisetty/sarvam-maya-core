@@ -21,12 +21,12 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Do not modify unrelated files, APIs, schemas, permissions, or authentication behavior.
 - Preserve user changes already present in the worktree.
 - Use the existing Prisma singleton at `apps/web/src/lib/prisma.ts`.
-- Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
+- Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` (`isAuthorizedUser(role)` on Spending and Fitness, which admits invited members) before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
 - Scope records to the data owner, `dataOwnerOf(session user id)` (the backup admin shares the main admin's data); per-account settings use the signed-in account's own id.
 - Credentials in the native Vault are AES-256-GCM encrypted in `VaultItem` with strict session authentication; never expose raw master keys or unencrypted passwords.
 - Preserve the existing `apps/web/src/app/(dashboard)` routing structure.
 - Do not commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/`, or local storage data.
-- Commit or push only when asked. The live site changes only through the PROD pipeline (`.github/workflows/prod.yml`, run by hand, disabled for now); pushing `main` never deploys. The DEV pipeline (`dev.yml`) runs on pushes to `feat/sarvam-maya-core`.
+- Commit or push only when asked. The live site changes only through the PROD pipeline (`.github/workflows/prod.yml`, run by hand from `main`); pushing `main` never deploys. The DEV pipeline (`dev.yml`) runs on pushes to `feat/sarvam-maya-core`.
 
 ## Goal-Driven Execution
 
@@ -34,8 +34,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - After the first substantive edit, run the narrowest available validation immediately.
 - For TypeScript/React changes, use diagnostics and then `npm run build` from `apps/web` when practical.
 - For Prisma changes, run `npx prisma validate` and `npx prisma generate`; run migrations only when the task requires a schema change.
-- For Docker changes, run `docker compose config` and verify the affected service or route.
-- Recheck the actual runtime route after restarting Docker when a change affects the container.
+- Nothing runs locally. Recheck the actual route on the DEV site (https://sarvam-maya-core-dev.vercel.app: Vercel preview + Neon `dev` branch) after the DEV pipeline.
 - Report failures honestly, including unrelated pre-existing failures and environment limitations.
 
 ## Project Conventions

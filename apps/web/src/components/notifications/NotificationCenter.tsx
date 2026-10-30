@@ -7,6 +7,8 @@ import type { IconName } from "@/components/icons/iconRegistry";
 import type { InAppAlert } from "@/app/api/notifications/route";
 
 const DISMISSED_KEY = "smc_dismissed_notifications";
+const NOTIFIED_KEY = "smc_notified_alerts";
+const POLL_MS = 15 * 60_000; // alerts change daily at most; slow enough for Neon to sleep behind an open tab
 const DESKTOP_NOTIFS_KEY = "smc_desktop_notifications_enabled";
 
 export function NotificationCenter() {
@@ -54,7 +56,9 @@ export function NotificationCenter() {
         localStorage.getItem(DESKTOP_NOTIFS_KEY) === "true"
       ) {
         const storedDismissed = JSON.parse(localStorage.getItem(DISMISSED_KEY) || "[]") as string[];
-        const unread = freshAlerts.filter((a) => !storedDismissed.includes(a.id));
+        const notified = JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "[]") as string[];
+        const unread = freshAlerts.filter((a) => !storedDismissed.includes(a.id) && !notified.includes(a.id));
+        localStorage.setItem(NOTIFIED_KEY, JSON.stringify(freshAlerts.map((a) => a.id)));
 
         // Fire native notifications for top alerts
         unread.slice(0, 2).forEach((a) => {
@@ -76,7 +80,9 @@ export function NotificationCenter() {
   // Fetch on mount and periodically
   useEffect(() => {
     fetchAlerts();
-    const interval = setInterval(fetchAlerts, 60_000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") fetchAlerts();
+    }, POLL_MS);
     const onVisibility = () => {
       if (document.visibilityState === "visible") fetchAlerts();
     };

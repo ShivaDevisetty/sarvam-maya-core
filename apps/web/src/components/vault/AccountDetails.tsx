@@ -231,7 +231,7 @@ export function AccountDetails({
               <div className="text-xs text-muted">No backup codes or files attached.</div>
             )}
             <div className="text-xs text-muted">
-              Attachments are encrypted with your zero-knowledge master key and stored in the database.
+              Attachments are encrypted on the server and stored in the database.
             </div>
           </div>
         </div>

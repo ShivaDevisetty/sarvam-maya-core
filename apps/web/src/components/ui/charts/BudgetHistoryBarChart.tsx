@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatAmount } from "@/lib/display";
-import { useDisplay } from "@/components/DisplayProvider";
+import { formatMoney } from "@/lib/expensesClient";
 
 export interface PeriodBudgetBar {
   period: string; // e.g. "May", "Jun", "Jul" or "Week 1"
@@ -13,7 +12,6 @@ export interface PeriodBudgetBar {
 
 export interface BudgetHistoryBarChartProps {
   data: PeriodBudgetBar[];
-  currencySymbol?: string;
   currencyCode?: string;
   averageSpent?: number;
   height?: number;
@@ -22,14 +20,12 @@ export interface BudgetHistoryBarChartProps {
 
 export function BudgetHistoryBarChart({
   data,
-  currencySymbol = "$",
   currencyCode = "USD",
   averageSpent,
   height = 160,
   className = "",
 }: BudgetHistoryBarChartProps) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const display = useDisplay();
 
   if (!data || data.length === 0) {
     return (
@@ -58,7 +54,7 @@ export function BudgetHistoryBarChart({
             style={{ bottom: `${(avg / maxVal) * 100}%` }}
           >
             <span className="absolute -top-4 right-0 rounded bg-surface px-1 text-[9px] font-medium text-accent">
-              Avg: {formatAmount(avg, currencySymbol, display, { currency: currencyCode, short: true })}
+              Avg: {formatMoney(avg, currencyCode, { short: true })}
             </span>
           </div>
         )}
@@ -78,10 +74,10 @@ export function BudgetHistoryBarChart({
               {/* Tooltip */}
               {isHovered && (
                 <div className="absolute -top-7 z-20 whitespace-nowrap rounded-lg border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold text-fg shadow-md">
-                  {formatAmount(item.spent, currencySymbol, display, { currency: currencyCode })}
+                  {formatMoney(item.spent, currencyCode)}
                   {item.budget !== undefined && (
                     <span className="text-muted ml-1">
-                      / {formatAmount(item.budget, currencySymbol, display, { currency: currencyCode, short: true })}
+                      / {formatMoney(item.budget, currencyCode, { short: true })}
                     </span>
                   )}
                 </div>

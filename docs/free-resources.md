@@ -12,7 +12,8 @@ Columns are Auth / HTTPS / CORS as listed in public-apis. CORS "No" means server
 |---|---|---|---|---|---|
 | Dashboard (weather) | [Open-Meteo](https://open-meteo.com/) | No | Yes | Yes | Non-commercial use. Checked: returns current temperature for a lat/lon. |
 | Finance (currency) | [Frankfurter](https://frankfurter.dev) | No | Yes | Yes | **In use** for net worth (`apps/web/src/lib/fx.ts`, `api.frankfurter.dev/v1/latest?base=USD`); the last rates are stored in the database for when it's unreachable. |
-| Finance (currency, alt) | [Currency-api](https://github.com/fawazahmed0/currency-api#readme) | No | Yes | Yes | 150+ currencies, no rate limits. |
+| Finance (currency, alt) | [Currency-api](https://github.com/fawazahmed0/currency-api#readme) | No | Yes | Yes | **In use** (`lib/fx.ts`), for the currencies Frankfurter lacks. 150+ currencies, no rate limits, through jsDelivr. |
+| Vault (breach check) | [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords) | No | Yes | Yes | **In use** from the browser. Sends only the first 5 characters of the SHA-1 hash. |
 | Travel (geocoding) | [Nominatim](https://nominatim.org/release-docs/latest/api/Overview/) | No | Yes | Yes | Has a usage policy (identify your app, about 1 request/second). Cache results. |
 | Travel (countries) | [REST Countries](https://restcountries.com) | **Now needs a key** | Yes | Yes | Checked 2026-10-01: v3.1 is retired and v5 needs an API key. Trips uses its source data instead, bundled: [mledoze/countries](https://github.com/mledoze/countries) (npm `world-countries`, ODbL). |
 | Travel (airports) | [airportsapi](https://airport-web.appspot.com/api/docs/) | No | Yes | Unknown | Airport name and website by ICAO code. |
@@ -29,7 +30,8 @@ Nothing suitable found in these lists for Banking, Subscriptions or Bills (perso
 | Hosting | [Vercel](https://vercel.com) Hobby | Personal, non-commercial | **In use** (ADR 0005). 4.5 MB body and 300 s per function, cron once a day. |
 | Database | [Neon](https://neon.com) | Free plan | **In use**. Pauses when idle; check its page for the storage and compute allowances. |
 | Files | Google Drive API | Free with a Google account | **In use** (`drive.file` scope). Files are not encrypted by the app. |
-| Passwords | Native Vault (`/vault`) | Built-in zero-knowledge vault | **In use**; native CyberArk-style AES-256-GCM vault with password generator and encrypted backups. |
+| Passwords | Native Vault (`/vault`) | Built in | **In use**; CyberArk-style vault, encrypted on the server with AES-256-GCM, with a password generator and encrypted backups. |
+| Receipts and health files | [Cloudflare R2](https://developers.cloudflare.com/r2/) | 10 GB, no egress fees | **Optional** (`lib/storage.ts`, `docs/deploy.md` §3b). S3-compatible, used with pre-signed URLs. |
 | Off-site backups (extra) | [Backblaze B2](https://www.backblaze.com/b2/) | 10 GB free | Encrypt before upload. The weekly database dump already goes to Drive encrypted. |
 | Cron/backup job monitoring | [healthchecks.io](https://healthchecks.io) | 20 checks | Only sends a ping, no personal data. |
 | CI | GitHub Actions | Free for the repo | Already the natural home for `.github/`. |

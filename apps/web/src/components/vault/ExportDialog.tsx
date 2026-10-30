@@ -73,8 +73,15 @@ export function ExportDialog({
     setError("");
 
     try {
-      const data = await vaultApi<{ items?: unknown[]; accounts?: unknown[] }>("/accounts");
-      const items = data.items || data.accounts || [];
+      const res = await fetch("/api/vault/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewPassword, backup: true }),
+      });
+      if (res.status === 423) throw new Locked();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Encrypted backup export failed.");
+      const items: unknown[] = data.items ?? [];
       const backup = await encryptVaultBackup(items, backupPassphrase);
       downloadVaultBackupFile(backup);
       toast(`Exported ${backup.itemCount} vault items into encrypted backup (.enc.json).`);
@@ -85,6 +92,7 @@ export function ExportDialog({
         return;
       }
       setError(err instanceof Error ? err.message : "Encrypted backup export failed.");
+      setViewPassword("");
     } finally {
       setBusy(false);
     }
@@ -102,7 +110,7 @@ export function ExportDialog({
       });
       if (res.status === 423) throw new Locked();
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Export failed");
-      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "vault-export.xlsx";
+      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "vault-export.json";
       const url = URL.createObjectURL(await res.blob());
       Object.assign(document.createElement("a"), { href: url, download: name }).click();
       window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
@@ -113,7 +121,7 @@ export function ExportDialog({
       toast(
         delivery.failed?.length
           ? `Downloaded. Not delivered: ${delivery.failed.join("; ")}`
-          : `Downloaded${delivery.sent?.length ? ` and sent to ${delivery.sent.join(", ")}` : ""}. Open it with your view password.`
+          : `Downloaded${delivery.sent?.length ? ` and sent to ${delivery.sent.join(", ")}` : ""}.`
       );
       onClose();
     } catch (err) {
@@ -174,7 +182,7 @@ export function ExportDialog({
             }}
             options={[
               { value: "backup", label: "Encrypted Backup (.enc.json)" },
-              { value: "excel", label: "Monthly Excel (.xlsx)" },
+              { value: "excel", label: "Server-encrypted archive (.json)" },
             ]}
           />
         </div>
@@ -182,8 +190,22 @@ export function ExportDialog({
         {exportType === "backup" ? (
           <form onSubmit={handleBackupExport} className="flex flex-col gap-4">
             <div className={s.note}>
-              Hardware-backed AES-256-GCM encrypted backup of all vault credentials. Key derived via PBKDF2 (100,000 iterations, SHA-256, 16-byte random salt). You can restore this backup on any device using your passphrase.
+              AES-256-GCM encrypted backup of all vault credentials. Key derived via PBKDF2 (100,000 iterations, SHA-256, 16-byte random salt). You can restore this backup on any device using your passphrase.
             </div>
+
+            <label className={s.field}>
+              View Password
+              <input
+                className={`${s.input} ${error ? s.inputError : ""}`}
+                type="password"
+                value={viewPassword}
+                onChange={(e) => setViewPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+                autoFocus
+                placeholder="Needed to read the passwords for the backup…"
+              />
+            </label>
 
             <label className={s.field}>
               <div className="flex items-center justify-between">
@@ -201,7 +223,6 @@ export function ExportDialog({
                 onChange={(e) => setBackupPassphrase(e.target.value)}
                 autoComplete="new-password"
                 required
-                autoFocus
                 placeholder="Enter strong backup passphrase (min 6 chars)…"
               />
             </label>
@@ -232,7 +253,7 @@ export function ExportDialog({
               <button
                 type="submit"
                 className={s.btn}
-                disabled={busy || !backupPassphrase || !confirmPassphrase}
+                disabled={busy || !viewPassword || !backupPassphrase || !confirmPassphrase}
               >
                 <AppIcon name="download" size={16} />
                 <span>{busy ? "Encrypting & Exporting…" : "Export Encrypted Backup"}</span>
@@ -242,12 +263,12 @@ export function ExportDialog({
         ) : (
           <form onSubmit={handleExcelExport} className="flex flex-col gap-4">
             <div className={s.note}>
-              Generates an Excel spreadsheet of all stored credentials and audit history. Encrypted with your view password: Excel, Numbers, and LibreOffice require the password to open.
+              Downloads a JSON archive of your Vault with the passwords still encrypted by this app&apos;s server key (FIELD_ENCRYPTION_KEY). It can only be read with that key; to keep a backup you can restore yourself, use Encrypted Backup.
             </div>
 
             <label className={s.check}>
               <input type="checkbox" checked readOnly disabled className="h-4 w-4 accent-accent" />
-              <span className="text-sm font-medium text-fg">Download encrypted Excel to this device</span>
+              <span className="text-sm font-medium text-fg">Download the archive to this device</span>
             </label>
 
             {info?.mailConfigured ? (

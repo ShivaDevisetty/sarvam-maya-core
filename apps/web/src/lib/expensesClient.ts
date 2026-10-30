@@ -2,7 +2,7 @@
 
 import { CURRENCY_DECIMALS, CURRENCY_SYMBOL, type AccountDto, type BudgetDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { formatAmount } from "@/lib/display";
-import { currentDisplay } from "@/lib/displayState";
+import { currentDisplay, inViewCurrency } from "@/lib/displayState";
 import { dateLocale } from "./displayState";
 
 export type Currency = string;
@@ -10,7 +10,8 @@ export type CurrencyFilter = Currency | "ALL";
 
 // An amount without its sign, in the account's number format (Settings > Preferences > Formatting). `short` lets a
 // headline total show as 12.3K when Short numbers is on.
-export function formatMoney(amount: number, currency: string = "USD", opts: { short?: boolean } = {}) {
+export function formatMoney(value: number, from: string = "USD", opts: { short?: boolean } = {}) {
+  const { amount, currency } = inViewCurrency(value, from);
   const symbol = CURRENCY_SYMBOL[currency] ?? "$";
   const decimals = CURRENCY_DECIMALS[currency] ?? (currency === "JPY" || currency === "KRW" ? 0 : 2);
   return formatAmount(Math.abs(amount), symbol, currentDisplay(), { currency, decimals, ...opts });

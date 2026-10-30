@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions, dataOwnerOf, isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { anyoneUnlocked, isIdle, isOpenFor, lockVault, touch } from "./session";
+import { isOpenFor, touch } from "./session";
 import { OTHER_REASON, REASONS } from "./model";
 import { checkViewPassword } from "./secrets";
 
@@ -20,12 +20,8 @@ export async function vaultUser({ unlocked = true } = {}): Promise<Ok | Err> {
   const ownerId = await dataOwnerOf(user.id);
   if (!unlocked) return { userId: user.id, ownerId };
 
-  if (isIdle() || !anyoneUnlocked()) {
-    await lockVault(user.id, "idle");
-    return { error: json({ error: "Vault locked after 10 minutes without use", locked: true }, 423) };
-  }
-  if (!isOpenFor(user.id)) return { error: json({ error: "Vault is locked", locked: true }, 423) };
-  touch(user.id);
+  if (!(await isOpenFor(user.id))) return { error: json({ error: "Vault is locked", locked: true }, 423) };
+  await touch(user.id);
   return { userId: user.id, ownerId };
 }
 

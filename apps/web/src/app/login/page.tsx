@@ -4,6 +4,9 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
+// The seeded local user, for development only: production builds drop this, so no password reaches the public page.
+const DEV_LOGIN = process.env.NODE_ENV === "development" ? { email: "admin@dashboard.local", password: "changeme-admin" } : null;
+
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -34,11 +37,7 @@ export default function LoginPage() {
   async function handleDemoSignIn() {
     setLoading(true);
     setError("");
-    const res = await signIn("credentials", {
-      email: "admin@dashboard.local",
-      password: "changeme-admin",
-      redirect: false,
-    });
+    const res = await signIn("credentials", { ...DEV_LOGIN, redirect: false });
     setLoading(false);
     if (res?.error) {
       setError(res.error.startsWith("Too many") ? res.error : "Invalid email or password");
@@ -58,23 +57,24 @@ export default function LoginPage() {
         <h1 className="text-center text-[32px] font-bold leading-tight text-fg">Welcome back</h1>
         <p className="mt-2 text-center text-base text-muted">Sign in to your Personal Dashboard</p>
 
-        {/* 1-Click Demo Sign-in Banner */}
-        <div className="mt-6 rounded-2xl border border-line bg-surface-muted/70 p-4 text-center">
-          <p className="text-xs font-semibold text-fg">Exploring the Live Demo?</p>
-          <p className="mt-0.5 text-[11px] text-muted">Preloaded with full dummy data across all modules</p>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleDemoSignIn}
-            className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-container py-2.5 text-xs font-bold text-on-container hover:opacity-90 transition-all shadow-sm"
-          >
-            {loading ? "Signing in..." : "1-Click Demo Sign In"}
-          </button>
-        </div>
+        {DEV_LOGIN && (
+          <div className="mt-6 rounded-2xl border border-line bg-surface-muted/70 p-4 text-center">
+            <p className="text-xs font-semibold text-fg">Local development</p>
+            <p className="mt-0.5 text-[11px] text-muted">Signs in as the seeded admin</p>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleDemoSignIn}
+              className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-container py-2.5 text-xs font-bold text-on-container hover:opacity-90 transition-all shadow-sm"
+            >
+              {loading ? "Signing in..." : "1-Click Demo Sign In"}
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-5 flex flex-col">
-          <input required name="email" type="email" placeholder="Email" defaultValue="admin@dashboard.local" autoComplete="email" aria-label="Email" className={field} />
-          <input required name="password" type="password" placeholder="Password" defaultValue="changeme-admin" autoComplete="current-password" aria-label="Password" className={field} />
+          <input required name="email" type="email" placeholder="Email" defaultValue={DEV_LOGIN?.email} autoComplete="email" aria-label="Email" className={field} />
+          <input required name="password" type="password" placeholder="Password" defaultValue={DEV_LOGIN?.password} autoComplete="current-password" aria-label="Password" className={field} />
 
           <span className="ml-2 mt-3 block text-sm text-accent">Forgot password?</span>
 

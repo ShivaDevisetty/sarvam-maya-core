@@ -1,6 +1,6 @@
 # sarvam-maya-core
 
-Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files and native CyberArk-style Vault for passwords; Docker Compose is for local development only. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
+Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files and native CyberArk-style Vault for passwords. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
 
 **Tradeoff:** bias toward caution over speed. For trivial tasks, use judgment.
 
@@ -8,12 +8,12 @@ Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + Po
 
 | Task | Command |
 |---|---|
-| Local stack | repo root: `docker compose up -d` (Postgres + app on :3000) |
+| DEV site | https://sarvam-maya-core-dev.vercel.app: a push to `feat/sarvam-maya-core` migrates the Neon `dev` branch and deploys it. There is no local stack |
 | Type-check | `npx tsc --noEmit`. CI adds `--noUnusedLocals --noUnusedParameters` and has pre-existing failures: save that output before editing and compare after |
 | Build | `npm run build` (runs `prisma generate` first) |
 | Schema | `npx prisma validate`, `npx prisma generate`. New migration without a database: `npx prisma migrate diff --from-schema-datamodel <copy of old schema> --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<timestamp>_<name>/migration.sql` |
-| Logic checks (no DB) | `npm run check:<storage\|calendar\|quickadd\|scan\|photoframe\|buddy\|identity\|vcard\|taskdates\|fitness\|notes\|categories\|cashew\|looks\|display\|sidebar\|palettes\|colors>` |
-| Against a running app | `npm run check:storage-api`, `npm run audit:ui`; the CI smoke test is the "Smoke test as both admins" step in `.github/workflows/stage-web.yml` |
+| Logic checks (no DB) | `npm run check:<storage\|calendar\|quickadd\|scan\|photoframe\|buddy\|identity\|vcard\|taskdates\|fitness\|notes\|categories\|categoryrules\|biomarkers\|cashew\|looks\|display\|sidebar\|vault\|webauthn\|push\|geocache\|quotas\|invites\|currency\|palettes\|colors>` |
+| Against the DEV site | `AUDIT_URL=<DEV site> npm run check:storage-api`, `AUDIT_URL=<DEV site> npm run audit:ui`; the CI smoke test is the "Smoke test as both admins" step in `.github/workflows/stage-web.yml` |
 
 Known traps:
 - The VS Code Prisma extension applies Prisma 7 rules and flags `url`/`directUrl`. The project is on Prisma 5: trust `npx prisma validate`.
@@ -32,6 +32,7 @@ Known traps:
 
 The app is on the public internet and runs as serverless functions. Before adding anything, ask "does this work on Vercel's free plan?"
 
+- **Nothing runs locally:** no Docker, local Postgres or local dev server, by anyone. Changes are tested on the DEV site (Vercel preview + Neon `dev` branch, `docs/deploy.md` §3a) after the DEV pipeline, and only then go live. The pipeline's throwaway Postgres runs on GitHub's servers, so test users never reach Neon. Type-checks, `check:*` scripts and `npm run build` need no database and may run on the laptop.
 - **No lasting disk or process:** don't write files to disk, and don't add in-process timers or background queues. Files go through `lib/storage/backends.ts`. Timed work is the once-a-day Vercel cron or a GitHub Actions schedule.
 - **Function limits:** at most 4.5 MB per request or response body (uploads go browser → Drive; large responses stream) and 300 s per function. Say how a new feature stays inside both.
 - **Free tiers only:** Vercel Hobby (personal, non-commercial), Neon free (pauses when idle, monthly compute allowance), Google Drive. No paid services. Say what a new feature costs against them.
@@ -71,9 +72,9 @@ The app is on the public internet and runs as serverless functions. Before addin
 
 **Define success criteria. Loop until verified.**
 
-- Turn the task into a check: "fix the bug" → reproduce it first (a failing assert in the module's `*.check.ts`, or a request against the dev app), then make it pass. New logic with branches gets an assert in a `*.check.ts` script; no test framework.
+- Turn the task into a check: "fix the bug" → reproduce it first (a failing assert in the module's `*.check.ts`, or a request against the DEV site), then make it pass. New logic with branches gets an assert in a `*.check.ts` script; no test framework.
 - For multi-step work, write the plan as `step → verify: check`, and run the narrowest check right after the first substantive edit.
-- TypeScript: diagnostics, then `npm run build`. Prisma: validate + generate. UI: the dev app in the browser (Tools). Docker: `docker compose config`.
+- TypeScript: diagnostics, then `npm run build`. Prisma: validate + generate. UI: the DEV site in the browser (Tools).
 - Report honestly, including pre-existing failures and environment limits. Never claim a check passed that you didn't run.
 
 ## Workflow
@@ -85,16 +86,16 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 - **Record lasting decisions** (new service, schema shape, auth model, storage location) as an ADR in `docs/adr/` from `0000-template.md`. Check existing ADRs before contradicting one.
 - **Debug by hypothesis:** reproduce, hypothesize, test, fix the root cause (`/investigate`). Debugging one module, don't edit files outside it.
 - **Review:** `/module-audit` for any new or changed module or API route; `/code-review` for general bugs. On request, the reviewer agents in `.claude/agents/` (`security-`, `database-`, `typescript-`, `react-`, `flutter-reviewer`, `silent-failure-hunter`, `performance-optimizer`; from ECC, MIT: `.claude/ECC-LICENSE.txt`).
-- **Pipelines** (ADR 0009, `docs/deploy.md` §3a): **DEV** (`.github/workflows/dev.yml`, on pushes to `feat/sarvam-maya-core` and PRs) runs the stages a change needs: web Checks, then Build & test (`stage-web.yml`: fresh migrate + seed, build, smoke test of every page and API, storage API checks) and Flutter (`stage-flutter.yml`). **PROD** (`prod.yml`) is the only way the live site changes: by hand from `main`, migrate Neon, deploy; it is disabled until the owner enables it, and Vercel doesn't deploy `main` by itself. Pushing `main` never changes the live site. Adding or renaming a route, changing seeded users or a script means updating the smoke test in the same task.
+- **Pipelines** (ADR 0009, `docs/deploy.md` §3a): **DEV** (`.github/workflows/dev.yml`, on pushes to `feat/sarvam-maya-core` and PRs) runs the stages a change needs: web Checks, then Build & test (`stage-web.yml`: fresh migrate + seed, build, smoke test of every page and API, storage API checks) and Flutter (`stage-flutter.yml`). **PROD** (`prod.yml`) is the only way the live site changes: by hand from `main`, migrate Neon, deploy; Vercel doesn't deploy any branch by itself. Pushing `main` never changes the live site. Adding or renaming a route, changing seeded users or a script means updating the smoke test in the same task.
 - **Ship deliberately** with `/ship`. Never commit, push or open a PR unless asked.
-- **Destructive actions:** confirm before `rm -rf`, `DROP`/`TRUNCATE`, `prisma migrate reset`, `docker compose down -v`, `git reset --hard`, force-push, or anything run against Neon or Drive.
+- **Destructive actions:** confirm before `rm -rf`, `DROP`/`TRUNCATE`, `prisma migrate reset`, `git reset --hard`, force-push, or anything run against Neon or Drive.
 
 ## Project rules
 
 **Security (non-negotiable)**
-- API routes call `getServerSession(authOptions)` and check `isAdmin(role)` before any DB access. The one exception is `/api/cron/*`: it checks `Authorization: Bearer <CRON_SECRET>` in constant time and refuses everyone when `CRON_SECRET` is unset.
+- API routes call `getServerSession(authOptions)` and check `isAdmin(role)` before any DB access; Spending and Fitness routes (and `/api/notifications`, `/api/storage/presigned`) use `isAuthorizedUser(role)`, which also admits invited members, on their own data. The one exception is `/api/cron/*`: it checks `Authorization: Bearer <CRON_SECRET>` in constant time and refuses everyone when `CRON_SECRET` is unset.
 - Scope records to the data owner, `dataOwnerOf(session user id)` (Admin_Backup shares Administrator's data). Access checks and per-account things (profile, password, preferences) use the signed-in account's own id.
-- Passwords and credentials live in the native Vault module (`/vault`), encrypted with WebCrypto/fieldCrypto AES-256-GCM. Plaintext secrets are never stored in database columns or exposed unencrypted in API responses. Secrets the app holds (Drive token, locked Banking fields) are encrypted with `lib/fieldCrypto.ts` and never sent to the page.
+- Passwords and credentials live in the native Vault module (`/vault`), encrypted on the server with `lib/fieldCrypto.ts` (AES-256-GCM), so it is not zero-knowledge; don't describe it that way. A password reaches the browser only through a route that checks the view password; list and detail responses never carry one. Plaintext secrets are never stored in database columns. No credential, private key or `"use server"` function that returns secrets in the code: seeded passwords stay out of production builds and out of the login page. Secrets the app holds (Drive token, locked Banking fields) are encrypted with `lib/fieldCrypto.ts` and never sent to the page.
 - Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/` or `storage/` data.
 
 **Structure**
@@ -131,7 +132,7 @@ Read `docs/free-resources.md` before adding an outside API or service. Prefer wh
 
 - **graphify** (code graph in `graphify-out/`, gitignored): `graphify query "<question>"` before raw searches, `path "<A>" "<B>"` for relationships, `explain "<concept>"` for one concept, `graphify-out/GRAPH_REPORT.md` only for broad architecture review, `graphify update .` after code changes (local AST only). Run it as `.graphify-venv/Scripts/graphify.exe` (gitignored venv; recreate: `python -m venv .graphify-venv`, then `.graphify-venv/Scripts/python.exe -m pip install graphifyy==0.9.69`).
 - **Library docs** (Next.js 15, Prisma 5, NextAuth v4, Tailwind 3, Framer Motion, Vercel, Neon, Google Drive API): use Context7 when its MCP is connected (it isn't in `.mcp.json`); otherwise the official docs. Never answer version-specific API questions from memory.
-- **chrome-devtools** MCP (`.mcp.json`): verify UI in a real browser against the local dev app, signed in as the seeded dev users only. It reads everything in that browser, so never point it at Google, a real account or the production site.
+- **chrome-devtools** MCP (`.mcp.json`): verify UI in a real browser against the DEV site, signed in as the seeded DEV users only. It reads everything in that browser, so never point it at Google, a real account or the production site.
 - **Neon**: skills `neon` and `neon-postgres`; refresh with `npx neon@latest skills -s neon -s neon-postgres --agent claude-code -y` (a bare `skills update -y` also upgrades unrelated skills such as taste-skill). The `Neon` MCP server in `.mcp.json` uses OAuth, pinned to project `crimson-fog-91611445`. Prisma: pooled `DATABASE_URL` for queries, direct `DIRECT_URL` for migrations. Never run `neon init`, `neon link` or `neon env pull`: they write the production database URL into a local `.env`.
 - **Cashew** (Money → Budget, ADR 0007): `apps/web/public/cashew/` is Cashew's web build with our small patch (`apps/web/cashew.patch`); never edit it by hand. Rebuild it from a Cashew checkout with the patch applied with Flutter **3.19.6** at `D:\dev\flutter-3.19.6` (newer Flutter can't build it) using the command in `apps/web/public/cashew/SOURCE.md`, then replace the folder. In Git Bash, prefix the build with `MSYS_NO_PATHCONV=1` so `--base-href /cashew/` isn't turned into a Windows path.
 - **Flutter** (3.47 / Dart 3.13, on PATH, analytics off): the client for web, Android and iPhone in `apps/mobile/`, a design prototype on sample data (ADR 0006). Run there: `flutter analyze`, `flutter test`, `flutter run -d chrome`, `flutter build web`. Android needs Android Studio (`flutter doctor`); iPhone needs a Mac. The `dart-flutter` plugin adds Flutter skills and the Dart MCP server (hot reload/restart, widget inspector, runtime errors, pub.dev). While the app runs, after editing `lib/`: hot reload for widget and `build` changes, hot restart for `main()`, `initState` or global state; nothing for comment-only edits.

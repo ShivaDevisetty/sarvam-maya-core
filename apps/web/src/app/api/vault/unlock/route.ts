@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   await recordMasterResult(auth.userId, ok);
   if (!ok) return json({ error: "Wrong master password." }, 403);
 
-  touch(auth.userId);
+  await touch(auth.userId);
   await logVault(auth.userId, null, "unlock");
   return json({ ok: true });
 }

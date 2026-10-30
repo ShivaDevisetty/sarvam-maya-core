@@ -13,6 +13,19 @@ export function setCurrentDisplay(value: Display) {
   if (typeof window !== "undefined") current = value;
 }
 
+// The header's currency picker, for a currency the app doesn't hold: amounts keep their own currency in the database
+// and convert for display only. Rates are per 1 USD (lib/fx.ts). Without a rate an amount stays as it is.
+let view: { code: string; rates: Record<string, number> } | null = null;
+export function setViewCurrency(code: string | null, rates: Record<string, number> = {}) {
+  view = code ? { code, rates } : null;
+}
+export function inViewCurrency(amount: number, from: string) {
+  const fromRate = view?.rates[from];
+  const toRate = view?.rates[view.code];
+  if (!view || from === view.code || !fromRate || !toRate) return { amount, currency: from };
+  return { amount: (amount / fromRate) * toRate, currency: view.code };
+}
+
 // The language whose day-month order the date format uses, and the 12/24-hour choice, for toLocale*String calls.
 export const dateLocale = () => DATE_LOCALE[current.dateFormat as keyof typeof DATE_LOCALE] ?? DATE_LOCALE["DD/MM/YYYY"];
 export const hour12 = () => current.timeFormat === "12h";

@@ -8,8 +8,7 @@ import {
   type DecryptedVaultItem,
   type RestoreStrategy,
 } from "@/lib/vaultUtils";
-import { importVaultItems } from "@/lib/vaultActions";
-import { Locked } from "./api";
+import { vaultApi, Locked } from "./api";
 import s from "./vault.module.css";
 
 export interface ImportBackupDialogProps {
@@ -114,9 +113,8 @@ export function ImportBackupDialog({
         extraFields: item.extraFields,
       }));
 
-      const res = await importVaultItems({
-        items: payloadItems,
-        strategy,
+      const res = await vaultApi<{ success: boolean; error?: string; importedCount?: number; updatedCount?: number }>("/import", {
+        body: { items: payloadItems, strategy },
       });
 
       if (!res.success) {

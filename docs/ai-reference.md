@@ -9,9 +9,9 @@
 * **Application:** Private personal life operating system and dashboard.
 * **Stack:** Next.js 15 (App Router) + TypeScript + Tailwind CSS + Framer Motion + Prisma 5 + PostgreSQL 16 + NextAuth v4.
 * **Hosting (2026-10-23, ADR 0005):** **Vercel Hobby** (serverless; 4.5 MB request/response body, 300 s per function, daily cron) + **Neon** Postgres + **Google Drive** for files + **Native Vault** for passwords. Setup: `docs/deploy.md`.
-* **Development Environment:** Windows 11 (amd64) with Docker Desktop (`docker-compose.yml`: Postgres + the app, local only).
+* **Environments:** nothing runs locally. DEV is https://sarvam-maya-core-dev.vercel.app (Vercel preview + Neon branch `dev`); live is the Vercel production site + Neon `production` (`docs/deploy.md` §3a).
 * **Primary Git Branch:** `feat/sarvam-maya-core`.
-* **Application Directory:** `apps/web/` (Vercel Root Directory; mounted into Docker container `sarvam-maya-core-app` as `./apps/web:/app`).
+* **Application Directory:** `apps/web/` (Vercel Root Directory).
 
 ---
 
@@ -108,7 +108,6 @@ sarvam-maya-core/
 ├── CLAUDE.md                 <- Rules for Claude Code (and every assistant)
 ├── GEMINI.md                 <- Pointer file for Gemini
 ├── DESIGN.md                 <- Master design system documentation & tokens
-├── docker-compose.yml        <- Local development only: postgres, app
 ├── .env.example              <- Every environment variable, without values
 ├── docs/
 │   ├── README.md             <- Index of everything in docs/
@@ -150,7 +149,7 @@ sarvam-maya-core/
 
 **Data & Storage (2026-10-23, docs/data-storage.md).** Settings › Data & Storage (`components/storage/*`, API `api/storage/*`, guard `lib/storage/guard.ts`: `storageUser()`, `passwordMatches()` for re-entry; every change goes to `audit()`). Files live where `FileRecord.provider` says: `GOOGLE_DRIVE` (`providerPath` = Drive file id; `lib/storage/googleDrive.ts`, REST + `drive.file`, one app-wide connection encrypted in `storage_settings.driveConfigEnc`) or `LOCAL` (development/CI folder); everything goes through `lib/storage/backends.ts`. Uploads: `lib/uploadClient.ts` → `POST /api/files/uploads` (checks, resumable Drive sessions tagged with appProperties owner/folder/shelf) → browser PUTs to Drive → `POST /api/files/uploads/finish`; module routes (banking/fitness documents, identity proofs) take a `fileId` and claim it (`claimModuleFile` in `lib/moduleDocs.ts`). Downloads stream from Drive with Range. Thumbnails in `file_thumbs`, made on first `?thumb=1`. Cleanup (`lib/storage/trash.ts`): Files DELETE sets `FileRecord.deletedAt` (every file query must filter `deletedAt: null`), the daily cron empties after `trashDays`; duplicate finder hashes into `sha256` inside the request. Export (`GET /api/storage/export[?files=1]`, streamed) / import (`POST /api/storage/import[?apply=1]`, ≤ 4.5 MB on Vercel), `lib/storage/exportImport.ts`: CSV (per-currency subtotals) + Markdown notes + JSON per model from Prisma DMMF. Audit log card (`api/storage/audit`). `POST /api/admins/reset` resets the OTHER admin (password re-entry + typed name). Checks: `npm run check:storage`, `npm run check:storage-api`.
 
-**Password Vault (/vault).** Native CyberArk-style credential vault with client-side password/passphrase generation (`crypto.getRandomValues`), zero-knowledge AES-256-GCM encryption in Prisma (`VaultItem`), and 1-click encrypted JSON backup export and import (`.enc.json`). All credentials are fully self-contained in the app's native database; no external password manager dependency is used.
+**Password Vault (/vault).** Native CyberArk-style credential vault. Passwords are encrypted on the server (AES-256-GCM with `FIELD_ENCRYPTION_KEY`, `lib/fieldCrypto.ts`), so it is not zero-knowledge: whoever holds that key and the database can read them. The master password (bcrypt hash) opens the Vault for 10 idle minutes through a signed httpOnly cookie (`lib/vault/session.ts`), and a password leaves the server only through the routes that check the view password (`/reveal`, `/export`). Biometric unlock wraps the master password with a key only the authenticator can produce (WebAuthn PRF, `lib/webauthnVault.ts`); devices without PRF use the master password. Encrypted backups (`.enc.json`, PBKDF2 + AES-256-GCM in the browser) restore through `/api/vault/import`.
 
 1. **Hosting & Resource Limits**:
    * Vercel Hobby: no lasting disk or process, 4.5 MB request/response body (stream large responses), 300 s per function, cron at most daily. Neon free pauses when idle.
@@ -165,14 +164,13 @@ sarvam-maya-core/
 
 3. **Shell & PowerShell Quirks on Windows**:
    * Wrap paths with parentheses in double quotes when running commands (e.g. `git add "apps/web/src/app/(dashboard)/tasks/page.tsx"`).
-   * Docker bind-mounts `./apps/web:/app`. Always stage modified files with `git add` right after modifying to prevent uncommitted work from being overwritten during container syncs.
 
 ---
 
 ## 5. Development Runbook
 
 ### Typechecking & Build Verification
-Always verify changes locally before committing:
+Run these before committing (they need no database), then check the change on the DEV site:
 
 ```bash
 # 1. Typecheck (0 errors required)
@@ -189,37 +187,14 @@ npm run check:calendar   # holiday feed parser + overlap layout
 npm run check:quickadd   # plain-English dates
 npm run check:scan       # OCR text parsers (IDs, receipts)
 
-# 4. Whole-app UI + performance check (needs the app running; also the git pre-push hook)
-npm run audit:ui
+# 4. Whole-app UI + performance check, against the DEV site
+AUDIT_URL=<DEV site> npm run audit:ui
 ```
 
 ### Database changes
-```bash
-# Generate SQL for a schema change, save it as a new folder in apps/web/prisma/migrations/, then apply it
-docker exec sarvam-maya-core-app sh -c 'npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script'
-docker exec sarvam-maya-core-app npx prisma migrate deploy
-docker exec sarvam-maya-core-app npx prisma generate   # and `npx prisma generate` on the host for the IDE
-```
-Never run `prisma migrate reset`, `DROP`/`TRUNCATE` or `docker compose down -v` without asking the user.
+Write the SQL with `npx prisma migrate diff` (`CLAUDE.md`, Commands) and save it as a new folder in `apps/web/prisma/migrations/`. The DEV pipeline applies it to the Neon `dev` branch and the PROD pipeline to `production`; never by hand from a laptop.
 
-### Demo data
-```bash
-docker exec sarvam-maya-core-app npm run demo              # add (replaces earlier demo rows; local only)
-docker exec sarvam-maya-core-app npm run demo -- --remove  # remove all of it; real data is untouched
-```
-
-### Docker Container Operations (local development)
-```bash
-# View active stack
-docker ps
-
-# Restart the Next.js application container. With APP_MODE=production it rebuilds on start
-# (about 1-2 minutes), and code changes only show after a restart.
-docker restart sarvam-maya-core-app
-
-# Inspect live container logs
-docker logs --tail 30 -f sarvam-maya-core-app
-```
+Never run `prisma migrate reset` or `DROP`/`TRUNCATE` without asking the user.
 
 Production logs and deploys are in the Vercel dashboard; see `docs/deploy.md`.
 

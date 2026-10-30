@@ -9,7 +9,7 @@ export async function GET() {
 
   const viewPasswordSet = await hasViewPassword(auth.userId);
   const blockedMinutes = await masterBlocked(auth.userId);
-  const unlocked = isOpenFor(auth.userId);
+  const unlocked = await isOpenFor(auth.userId);
 
   return json({
     connected: true,

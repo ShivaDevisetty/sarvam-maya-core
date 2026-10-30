@@ -199,7 +199,7 @@ function CurrencyOverviewBlock({
           <div className="h-64 w-full">
             <SpendingLineChart
               points={trendPoints}
-              currencySymbol={CURRENCY_SYMBOL[cu]}
+              currencyCode={cu}
               height={240}
             />
           </div>
@@ -224,7 +224,6 @@ function CurrencyOverviewBlock({
             {pieSlices.length > 0 && catTotal > 0 ? (
               <CategoryPieChart
                 slices={pieSlices}
-                currencySymbol={CURRENCY_SYMBOL[cu]}
                 currencyCode={cu}
                 size={260}
               />

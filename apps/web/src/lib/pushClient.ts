@@ -61,10 +61,7 @@ export async function subscribeToPush(
       }
     }
 
-    if (!vapidKey) {
-      vapidKey =
-        "BDIwlWaQ7Zyi1UhCs3dU7k-0t6R8FAaqDoeGbEAKHQhQIt-rKViV3GBpNHiAmtULTpvjAMBTM-Qk0jEP1UcFTBA";
-    }
+    if (!vapidKey) throw new Error("Web push isn't configured on this site");
 
     let subscription = await registration.pushManager.getSubscription();
 

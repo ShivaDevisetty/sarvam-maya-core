@@ -1,7 +1,7 @@
 // One config drives the Banking (and Fitness) forms, lists and server-side validation for every section.
 // Pure data and small pure helpers only: imported by both the browser and the API routes.
 import { formatAmount } from "@/lib/display";
-import { currentDisplay } from "@/lib/displayState";
+import { currentDisplay, inViewCurrency } from "@/lib/displayState";
 
 export type SectionKey = "accounts" | "cards" | "loans" | "investments" | "cash" | "transactions" | "cashflow";
 
@@ -54,7 +54,8 @@ const last4: Field = { key: "last4", label: "Last 4 digits", kind: "last4", plac
 
 // An amount in its own currency, in the account's number format (Settings > Preferences > Formatting). `short` lets a
 // headline total show as 12.3K when Short numbers is on.
-export function formatMoney(amount: number, code = "USD", opts: { short?: boolean } = {}) {
+export function formatMoney(value: number, from = "USD", opts: { short?: boolean } = {}) {
+  const { amount, currency: code } = inViewCurrency(value, from);
   try {
     const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: code });
     const symbol = currency.formatToParts(0).find((part) => part.type === "currency")?.value ?? code;
@@ -64,7 +65,7 @@ export function formatMoney(amount: number, code = "USD", opts: { short?: boolea
   }
 }
 
-// Totals stay grouped by currency; there is no conversion.
+// Totals stay grouped by currency, never added across currencies.
 function sumByCurrency(rows: Row[], pick: (row: Row) => number | null) {
   const totals = new Map<string, { total: number; count: number }>();
   for (const row of rows) {

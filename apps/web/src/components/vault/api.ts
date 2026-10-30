@@ -6,7 +6,6 @@ import {
   setMasterKey,
 } from "@/lib/vault/crypto";
 import { hostOf, type Account, type DecryptedSecret } from "@/lib/vault/model";
-import { accountRisk, policyDays, scorePassword } from "@/lib/vault/risk";
 
 export type Row = Account & {
   risk: { level: "High" | "Medium" | "Low"; reasons: string[]; strength: string } | null;
@@ -32,31 +31,16 @@ function isDue(updatedAtIso: string, policy: string | null | undefined): boolean
   return Date.now() - Date.parse(updatedAtIso) > days * DAY;
 }
 
-function computeRowRisk(sec: DecryptedSecret, updatedAtIso: string) {
-  const pw = sec.password || "";
-  const str = scorePassword(pw);
-  const ageDays = Math.max(0, Math.floor((Date.now() - Date.parse(updatedAtIso)) / DAY));
-  const pol = policyDays(sec.policy);
-  const r = accountRisk({
-    strength: str,
-    reused: false,
-    twofaEnabled: !!sec.twofaEnabled,
-    ageDays,
-    policyDays: pol,
-  });
-  return { ...r, strength: str.label };
-}
-
 type RawVaultItem = {
   id: string;
   category: string;
   collection?: string | null;
   title?: string;
   username?: string | null;
-  password?: string;
   notes?: string | null;
   uri?: string | null;
   favorite?: boolean;
+  risk?: Row["risk"];
   titleEnc?: string;
   titleIv?: string;
   secretEnc?: string;
@@ -73,7 +57,6 @@ async function parseDecryptedRow(key: CryptoKey | null, item: RawVaultItem): Pro
     name = item.title;
     sec = {
       username: item.username || "",
-      password: item.password || "",
       notes: item.notes || null,
       uri: item.uri || null,
     };
@@ -107,7 +90,7 @@ async function parseDecryptedRow(key: CryptoKey | null, item: RawVaultItem): Pro
     created: item.createdAt,
     historyCount: sec.passwordHistory?.length || 0,
     attachments: sec.attachments || [],
-    risk: computeRowRisk(sec, item.updatedAt),
+    risk: item.risk ?? null,
     due: isDue(item.updatedAt, sec.policy),
   };
 }
@@ -155,8 +138,6 @@ export async function vaultApi<T = Record<string, unknown>>(
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
 
     const key = getMasterKey();
-    if (!key) throw new Locked("Vault key not found in session");
-
     const rawItems = (data.items || []) as RawVaultItem[];
     const rows = await Promise.all(rawItems.map((i) => parseDecryptedRow(key, i)));
     return {
@@ -318,6 +299,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "show-version": "Showed an old version",
   "copy-version": "Copied an old version",
   "failed-view-password": "Wrong view password",
+  "backup-export": "Exported an encrypted backup",
 };
 
 export const POLICY_LABEL: Record<string, string> = { "90": "90 days", "180": "180 days", "365": "365 days", never: "Never" };

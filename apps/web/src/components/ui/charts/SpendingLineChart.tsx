@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { formatMoney } from "@/lib/expensesClient";
 
 export interface SpendingLinePoint {
   label: string;
@@ -9,8 +10,8 @@ export interface SpendingLinePoint {
 }
 
 export interface SpendingLineChartProps {
+  currencyCode?: string;
   points: SpendingLinePoint[];
-  currencySymbol?: string;
   color?: string;
   height?: number;
   className?: string;
@@ -18,7 +19,7 @@ export interface SpendingLineChartProps {
 
 export function SpendingLineChart({
   points,
-  currencySymbol = "$",
+  currencyCode = "USD",
   color = "var(--accent)",
   height = 180,
   className = "",
@@ -80,8 +81,7 @@ export function SpendingLineChart({
           }}
         >
           <div className="font-semibold text-fg">
-            {currencySymbol}
-            {activePoint.p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {formatMoney(activePoint.p.amount, currencyCode)}
           </div>
           <div className="text-[10px] text-muted">{activePoint.p.date || activePoint.p.label}</div>
         </div>

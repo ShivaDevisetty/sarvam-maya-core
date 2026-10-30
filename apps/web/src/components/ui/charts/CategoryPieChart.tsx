@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatAmount } from "@/lib/display";
-import { useDisplay } from "@/components/DisplayProvider";
+import { formatMoney } from "@/lib/expensesClient";
 import { ExpenseIcon } from "@/lib/expenseIcons";
 import { Chip } from "@/components/expenses/Chip";
 
@@ -22,7 +21,6 @@ export interface CategorySlice {
 
 export interface CategoryPieChartProps {
   slices: CategorySlice[];
-  currencySymbol?: string;
   currencyCode?: string;
   size?: number;
   showLegend?: boolean;
@@ -31,14 +29,12 @@ export interface CategoryPieChartProps {
 
 export function CategoryPieChart({
   slices,
-  currencySymbol = "$",
   currencyCode = "USD",
   size = 280,
   showLegend = true,
   className = "",
 }: CategoryPieChartProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const display = useDisplay();
 
   const total = useMemo(() => slices.reduce((acc, s) => acc + s.amount, 0), [slices]);
 
@@ -211,10 +207,7 @@ export function CategoryPieChart({
                 <span className="max-w-[90px] truncate">{activeSlice.name}</span>
               </div>
               <div className="text-base font-extrabold text-fg sm:text-lg">
-                {formatAmount(activeSlice.amount, currencySymbol, display, {
-                  currency: currencyCode,
-                  short: true,
-                })}
+                {formatMoney(activeSlice.amount, currencyCode, { short: true })}
               </div>
               <div className="rounded-full bg-container px-2 py-0.5 text-[10px] font-bold text-on-container">
                 {Math.round((activeSlice.amount / total) * 100)}%
@@ -224,10 +217,7 @@ export function CategoryPieChart({
             <div className="flex flex-col items-center">
               <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Total</div>
               <div className="text-base font-extrabold text-fg sm:text-lg">
-                {formatAmount(total, currencySymbol, display, {
-                  currency: currencyCode,
-                  short: true,
-                })}
+                {formatMoney(total, currencyCode, { short: true })}
               </div>
               <div className="text-[10px] font-medium text-muted">
                 {sortedSlices.length} {sortedSlices.length === 1 ? "category" : "categories"}
@@ -261,7 +251,7 @@ export function CategoryPieChart({
                 </div>
                 <div className="flex shrink-0 items-center gap-2.5 text-xs">
                   <span className="font-bold text-fg">
-                    {formatAmount(s.amount, currencySymbol, display, { currency: currencyCode })}
+                    {formatMoney(s.amount, currencyCode)}
                   </span>
                   <span className={`w-8 text-right text-[11px] font-medium ${isHovered ? "text-on-container" : "text-muted"}`}>
                     {pct}%

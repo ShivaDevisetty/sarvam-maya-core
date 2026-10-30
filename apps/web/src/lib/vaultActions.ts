@@ -1,5 +1,4 @@
-"use server";
-
+// Server only, reached through /api/vault/*, which check the unlock and the view password first.
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { authOptions, dataOwnerOf, isAuthorizedUser } from "@/lib/auth";

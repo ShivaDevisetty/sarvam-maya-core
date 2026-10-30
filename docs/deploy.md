@@ -2,7 +2,7 @@
 
 Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive** (files) + **Native Vault** (passwords). All free for personal, non-commercial use, no card needed. Why: [ADR 0005](adr/0005-hosted-on-vercel-neon-drive.md). Keep this file in step with any change to services, env vars, data locations or limits.
 
-Docker Compose is for local development only (see the end).
+Nothing runs locally: DEV and PROD are both on Vercel and Neon (section 3a).
 
 ## 1. Neon (database)
 
@@ -27,7 +27,7 @@ Neon's free plan pauses the database when idle: the first request after a quiet 
 2. **OAuth consent screen**: External, your app name and email; add the scope `.../auth/drive.file`. Then set **Publishing status: In production**. Left in *Testing*, Google expires the refresh token after 7 days and Drive silently stops working. `drive.file` is not a sensitive scope, so no review should be needed; Google may still show an "unverified app" warning on first consent.
 3. **Credentials → Create OAuth client ID → Web application**. Authorized redirect URIs:
    - `https://<project>.vercel.app/api/storage/drive/callback`
-   - `http://localhost:3000/api/storage/drive/callback` (local development, optional)
+   - `https://sarvam-maya-core-dev.vercel.app/api/storage/drive/callback` (DEV site, optional)
 4. Copy the client ID and secret → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
 After the first deploy, sign in and open **Settings → Data & Storage → Connect Google Drive**. The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth documents) inside, and only ever sees what it created there. Until Drive is connected, uploads on Vercel are refused (there is no disk).
@@ -55,30 +55,41 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 | | DEV | PROD |
 |---|---|---|
-| Where | localhost (`docker compose up -d`) and Vercel's preview of `feat/sarvam-maya-core`: https://sarvam-maya-core-git-feat-sarvam-maya-core-sarvam-maya-core.vercel.app | the live site, https://sarvam-maya-core.vercel.app |
-| Database | local Postgres; previews use the Neon branch `dev` | Neon branch `production` |
+| Where | https://sarvam-maya-core-dev.vercel.app (a Vercel preview). Vercel's automatic deploys are off (`git.deploymentEnabled: false` in `apps/web/vercel.json`, because each preview uses up free function storage), so the DEV pipeline deploys it and keeps the newest three | https://sarvam-maya-core.vercel.app |
+| Database | Neon branch `dev` | Neon branch `production` |
 | Pipeline | **DEV pipeline** (`.github/workflows/dev.yml`): on every push to the branch and on pull requests | **PROD pipeline** (`.github/workflows/prod.yml`): by hand only, from `main`. Created **stopped** (disabled) |
-| Stages | Changes → Web: Checks → Build & test → Flutter (when `apps/mobile/` changes) → DEV | Guard (main, typed "deploy") → Web: Checks → Build & test → Migrate Neon → Deploy to Vercel production |
+| Stages | Changes → Web: Checks → Build & test → Flutter (when `apps/mobile/` changes) → DEV: migrate the Neon `dev` branch, deploy | Guard (main, typed "deploy") → Web: Checks → Build & test → Migrate Neon → Deploy to Vercel production |
 | GitHub environment | DEV | PROD (accepts only `main`) |
 
-**Set up DEV previews** (once): in Neon, **Branches → New branch** `dev` from `production`, and copy its pooled and direct
-strings. In Vercel → Settings → Environment Variables, add for **Preview** only: `DATABASE_URL`, `DIRECT_URL` (the
-`dev` branch), `NEXTAUTH_URL` (the preview address above), and the same kind of `NEXTAUTH_SECRET`,
-`FIELD_ENCRYPTION_KEY` and `CRON_SECRET` as Production (new values are fine for DEV). Then from `apps/web/` run
-`npx prisma migrate deploy` with the `dev` strings, and `npx prisma db seed` with `SEED_ADMIN_PASSWORD` and
-`SEED_BACKUP_PASSWORD` set.
+**Set up DEV** (once):
+
+1. **Neon:** Branches → New branch `dev` from `production`, schema only if offered, so no live data is copied. Copy its pooled and direct strings.
+2. **Vercel:** Settings → Environment Variables, for **Preview** only: `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `NEXTAUTH_URL` = `https://sarvam-maya-core-dev.vercel.app`, and new values for `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY` and `CRON_SECRET`.
+3. **GitHub:** Settings → Environments → **DEV** → add secrets `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `VERCEL_TOKEN`, and `SEED_ADMIN_PASSWORD`, `SEED_BACKUP_PASSWORD` (12+ characters, only for DEV). `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already set as DEV variables.
+4. **First run:** Actions → **DEV pipeline** → **Run workflow** on `feat/sarvam-maya-core`. A run by hand also seeds the two admins; pushes only migrate and deploy.
+5. If the DEV site asks you to sign in to Vercel, that's Deployment Protection. Turn it off for previews in Vercel → Settings → Deployment Protection if automated checks need to reach the site.
+
+Until these are done, the DEV pipeline still runs its checks and says DEV isn't set up.
 
 **Start PROD** (when you want to go live): GitHub → Settings → Environments → **PROD** → add secrets `DATABASE_URL`,
 `DIRECT_URL` (Neon `production`) and `VERCEL_TOKEN` (Vercel → Account Settings → Tokens). Then Actions → **PROD pipeline** →
 **Enable workflow**, and **Run workflow** on `main`, typing `deploy`. `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already
 set as PROD variables.
 
-**Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and the preview updates → check it →
+**Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and deploys the DEV site → check it there →
 move `main` to the same commit → run the PROD pipeline.
+
+## 3b. Optional services
+
+Both are free, and the app works without them.
+
+**Cloudflare R2 (receipts and health files).** Free for 10 GB with no egress fees. Cloudflare Dashboard → R2 → create a bucket and an API token, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME` on Vercel. Uploads go browser → R2 with a pre-signed URL (`/api/storage/presigned`), so they skip the 4.5 MB limit. Everything else stays in Google Drive.
+
+**Web push (bill alerts).** Run `npx web-push generate-vapid-keys`, then set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:you@example.com`) on Vercel. Without them push stays off. `/api/cron/recurring` sends alerts once a day, and the in-app bell works either way. The bell checks every 15 minutes, only while its tab is visible, so Neon can sleep.
 
 ## 4. Native Vault (passwords)
 
-All credentials and passwords are encrypted and managed directly in the native Vault module (`/vault`) using in-browser password/passphrase generation (`crypto.getRandomValues`), zero-knowledge AES-256-GCM encryption in Prisma (`VaultItem`), and 1-click encrypted JSON backup export and import (`.enc.json`). No external password manager dependency is required.
+Passwords live in the Vault module (`/vault`), encrypted on the server with AES-256-GCM using `FIELD_ENCRYPTION_KEY` (not zero-knowledge: keep that key secret). No external password manager is used. Encrypted backups (`.enc.json`) are made in the browser with your own passphrase; make one after adding passwords, because a lost `FIELD_ENCRYPTION_KEY` makes the database copies unreadable.
 
 ## 5. Database backup (removed for now)
 
@@ -94,6 +105,7 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 |---|---|---|
 | Database | Neon | Neon's own history; Settings → Export (no automatic backup yet, see section 5) |
 | Files | Google Drive, `sarvam-maya-core/` | Google; Settings → Export with files |
+| Receipts and health files | Cloudflare R2 bucket | Not backed up by the app |
 | Passwords | Native Vault (`/vault`) | 1-click AES-256-GCM encrypted backup (`.enc.json`) |
 | Secrets | Vercel env vars | Store master keys safely offline or in your encrypted vault export |
 
@@ -110,14 +122,3 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 - [ ] `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET` are random and only in Vercel/GitHub secrets.
 - [ ] Google OAuth app is *In production*; the redirect URI is the exact Vercel address.
 - [ ] Sign-in is rate-limited (5 failures per email or 20 per address in 15 minutes); session cookies are Secure on https.
-
-## Local development
-
-```powershell
-cp .env.example .env      # fill in at least NEXTAUTH_SECRET and FIELD_ENCRYPTION_KEY
-docker compose up -d      # Postgres + the app on http://localhost:3000 (this machine only)
-docker exec sarvam-maya-core-app npx prisma migrate deploy
-docker exec sarvam-maya-core-app npx prisma db seed   # local placeholders: admin@dashboard.local / changeme-admin
-```
-
-Without `GOOGLE_CLIENT_ID`, uploads are saved in `./storage`. With it (and the localhost redirect URI), Drive can be connected locally too.

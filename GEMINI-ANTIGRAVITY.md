@@ -4,6 +4,16 @@ This document maintains a persistent, comprehensive record of what **Gemini / An
 
 ---
 
+## Corrections (2026-10-30)
+
+Parts of this log overstate what was built. The code and `docs/` win:
+
+- The Vault is **not zero-knowledge**: the server encrypts with `FIELD_ENCRYPTION_KEY`.
+- The live checks below were signed-out status codes. They didn't exercise R2 or any signed-in page.
+- Encrypted backups made before 2026-10-30 hold no passwords.
+- The 12-word kit is a backup passphrase. It doesn't unlock the Vault.
+- The currency dropdown only converted from 2026-10-30.
+
 ## 1. Executive Overview
 
 Antigravity operates in **Ponytail Ultra Mode** (Lazy Senior Developer minimalism: YAGNI, standard library over dependencies, shortest working diffs, boring over clever, root-cause fixes) while upholding Sarvam Maya Core's design tokens (Cashew Material 3 palette, Metropolis typography, Material rounded icons) and security standards (WebAuthn, zero telemetry, R2 storage, strict Prisma data scoping).

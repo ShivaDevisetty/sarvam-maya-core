@@ -1,7 +1,7 @@
 ﻿import { json, vaultUser } from "@/lib/vault/guard";
 import { lockVault } from "@/lib/vault/session";
 
-// POST /api/vault/lock { why?: "idle" } -> bw lock for this admin and forget the in-memory risk results.
+// POST /api/vault/lock { why?: "idle" } -> locks the vault in this browser.
 export async function POST(request: Request) {
   const auth = await vaultUser({ unlocked: false });
   if (auth.error) return auth.error;

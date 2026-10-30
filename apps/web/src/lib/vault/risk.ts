@@ -50,4 +50,11 @@ export function accountRisk(input: { strength: Strength; reused: boolean; twofaE
 }
 
 // "90" / "180" / "365" / "never" (pd_change_policy_days) -> days or null
+// The risk badge for a row, worked out on the server so a password isn't sent just to score it.
+export function passwordRisk(password: string, updatedAt: string | Date) {
+  const strength = scorePassword(password);
+  const ageDays = Math.max(0, Math.floor((Date.now() - new Date(updatedAt).getTime()) / 86_400_000));
+  return { ...accountRisk({ strength, reused: false, twofaEnabled: false, ageDays, policyDays: null }), strength: strength.label };
+}
+
 export const policyDays = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : null);

@@ -2,6 +2,19 @@
 import assert from "node:assert/strict";
 import { ALL_CURRENCIES, CURRENCY_DICT, formatCurrency, getCurrency, getCurrencySymbol, POPULAR_CURRENCIES } from "./currencies";
 import { convertCurrency } from "./fx";
+import { inViewCurrency, setViewCurrency } from "./displayState";
+
+// Display conversion for the header picker: both held currencies convert, and a missing rate leaves the amount alone.
+const pickerRates = { USD: 1, INR: 90, EUR: 0.9 };
+setViewCurrency("EUR", pickerRates);
+assert.deepEqual(inViewCurrency(100, "USD"), { amount: 90, currency: "EUR" });
+assert.deepEqual(inViewCurrency(900, "INR"), { amount: 9, currency: "EUR" });
+assert.deepEqual(inViewCurrency(5, "EUR"), { amount: 5, currency: "EUR" });
+assert.deepEqual(inViewCurrency(5, "XYZ"), { amount: 5, currency: "XYZ" });
+setViewCurrency("ZZZ", pickerRates);
+assert.deepEqual(inViewCurrency(100, "USD"), { amount: 100, currency: "USD" });
+setViewCurrency(null);
+assert.deepEqual(inViewCurrency(100, "USD"), { amount: 100, currency: "USD" });
 
 // 1. Currency registry checks
 assert.ok(ALL_CURRENCIES.length >= 150, "Expected at least 150 global currencies");

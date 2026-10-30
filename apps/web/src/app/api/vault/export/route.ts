@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { json, logVault, vaultUser } from "@/lib/vault/guard";
 import { checkViewPassword } from "@/lib/vault/secrets";
+import { listVaultItems } from "@/lib/vaultActions";
 
 // GET /api/vault/export -> export status
 export async function GET() {
@@ -16,7 +17,8 @@ export async function GET() {
   });
 }
 
-// POST /api/vault/export { viewPassword } -> exports encrypted vault backup
+// POST /api/vault/export { viewPassword, backup? } -> the archive with server-encrypted secrets, or with backup: true the
+// decrypted items for the browser to encrypt with the backup passphrase (.enc.json).
 export async function POST(request: Request) {
   const auth = await vaultUser();
   if (auth.error) return auth.error;
@@ -24,6 +26,13 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
   const check = await checkViewPassword(auth.userId, body.viewPassword, null);
   if (!check.ok) return json({ error: check.error }, check.status);
+
+  if (body.backup === true) {
+    const listed = await listVaultItems();
+    if (!listed.success) return json({ error: listed.error }, 500);
+    await logVault(auth.userId, null, "backup-export");
+    return json({ items: listed.items ?? [] });
+  }
 
   const items = await prisma.vaultItem.findMany({
     where: { userId: auth.ownerId },

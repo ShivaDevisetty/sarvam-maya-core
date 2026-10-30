@@ -2,11 +2,13 @@
 
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import { formatCurrency, getCurrency, type CurrencyInfo } from "@/lib/currencies";
+import { setViewCurrency } from "@/lib/displayState";
 
 interface CurrencyContextType {
   selectedCurrency: string;
   setSelectedCurrency: (currency: string) => void;
   currencyInfo: CurrencyInfo | undefined;
+  rateNote: string | null;
   formatAmount: (amount: number, opts?: { short?: boolean; decimals?: number }) => string;
 }
 
@@ -47,6 +49,27 @@ export function CurrencyProvider({
     }
   }, []);
 
+  // USD and INR filter the lists; any other currency shows every amount converted, at the day's rate.
+  const [rateNote, setRateNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (selectedCurrency === "USD" || selectedCurrency === "INR") {
+      setViewCurrency(null);
+      setRateNote(null);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/fx")
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then((fx: { rates?: Record<string, number>; asOf?: string; stale?: boolean } | null) => {
+        if (cancelled) return;
+        const usable = fx?.rates?.[selectedCurrency];
+        setViewCurrency(usable ? selectedCurrency : null, fx?.rates);
+        setRateNote(usable ? `Amounts converted at ${fx?.stale ? "the last saved" : "the"} rate from ${fx?.asOf}.` : `No rate for ${selectedCurrency} right now: amounts stay in their own currency.`);
+      });
+    return () => { cancelled = true; };
+  }, [selectedCurrency]);
+
   const currencyInfo = useMemo(() => getCurrency(selectedCurrency), [selectedCurrency]);
 
   const formatAmount = useCallback(
@@ -61,9 +84,10 @@ export function CurrencyProvider({
       selectedCurrency,
       setSelectedCurrency,
       currencyInfo,
+      rateNote,
       formatAmount,
     }),
-    [selectedCurrency, setSelectedCurrency, currencyInfo, formatAmount]
+    [selectedCurrency, setSelectedCurrency, currencyInfo, rateNote, formatAmount]
   );
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
@@ -76,6 +100,7 @@ export function useCurrency(): CurrencyContextType {
       selectedCurrency: "USD",
       setSelectedCurrency: () => {},
       currencyInfo: getCurrency("USD"),
+      rateNote: null,
       formatAmount: (amount: number, opts?: { short?: boolean; decimals?: number }) =>
         formatCurrency(amount, "USD", opts),
     };

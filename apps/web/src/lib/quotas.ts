@@ -25,7 +25,7 @@ export async function checkHealthQuota(userId: string): Promise<QuotaCheckResult
 }
 
 /**
- * Checks whether user can store an additional credential or secret in the zero-knowledge vault.
+ * Checks whether user can store an additional credential or secret in the vault.
  */
 export async function checkVaultQuota(userId: string): Promise<QuotaCheckResult> {
   const current = await prisma.vaultItem.count({ where: { userId } });

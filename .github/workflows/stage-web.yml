@@ -2,7 +2,7 @@
 # a throwaway Postgres in the runner: never Neon or Google Drive (uploads use a local folder here).
 #
 #   Stage 1, Checks: the Prisma schema is valid, strict type-check, colours pass WCAG AA with no purple literals,
-#                    no secrets or build junk tracked in git, the local Docker config is valid.
+#                    no secrets or build junk tracked in git.
 #   Stage 2, Build & test: a FRESH database builds from the committed migrations (as Neon does) and seeds, the
 #                    production build starts, every module page and API answers for both admins, signed-out requests
 #                    and the daily cron without its secret are refused, and the Data & Storage API checks pass.
@@ -35,7 +35,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20 # matches node:20-alpine in apps/web/Dockerfile
+          node-version: 20
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
@@ -63,10 +63,6 @@ jobs:
             echo "These files must not be committed:"; echo "$bad"; exit 1
           fi
           echo "clean"
-
-      - name: Docker compose config is valid
-        working-directory: .
-        run: docker compose config --quiet
 
   test:
     name: "Stage 2 · Build & test"
@@ -103,7 +99,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20 # matches node:20-alpine in apps/web/Dockerfile
+          node-version: 20
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
@@ -149,6 +145,10 @@ jobs:
           for page in dashboard calendar tasks notes fitness files identity banking trips contacts expenses budget vault settings; do expect "$admin" "/$page" 200; done
           for file in cashew/index.html cashew/main.dart.js cashew/canvaskit/canvaskit.wasm; do expect "$admin" "/$file" 200; done # Money > Budget (Cashew, apps/web/public/cashew)
           for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits
+          expect "$admin" "/api/notifications" 200
+          expect "$admin" "/api/settings/users" 200
+          expect "$admin" "/api/vault/status" 200
+          expect "$admin" "/api/vault/accounts" 423 # locked until the master password
           for api in tasks notes fitness/workouts fitness/body fitness/daily fitness/dexa fitness/goals fitness/documents fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200
 
@@ -158,6 +158,10 @@ jobs:
           expect /dev/null "/api/preferences/display" 401
           expect /dev/null "/api/storage/drive" 401
           expect /dev/null "/api/cron/daily" 401
+          expect /dev/null "/api/cron/recurring" 401
+          expect /dev/null "/api/notifications" 401
+          expect /dev/null "/api/vault/accounts" 401
+          if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
 
           echo "== Backup admin (same full access as Admin) =="
           [ "$(login "$backup" backup_admin@dashboard.local changeme-backup)" = "200" ] || { echo "FAIL backup admin login"; fail=1; }

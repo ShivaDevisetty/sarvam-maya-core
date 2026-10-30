@@ -1,14 +1,19 @@
 import assert from "node:assert";
-import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } from "./pushServer";
+import webpush from "web-push";
+import { pushConfigured, sendPushNotification, VAPID_SUBJECT } from "./pushServer";
 import { urlBase64ToUint8Array } from "./pushClient";
 
-// Assert VAPID details are properly set
-assert.ok(VAPID_PUBLIC_KEY.length > 20, "VAPID_PUBLIC_KEY must be a valid key string");
-assert.ok(VAPID_PRIVATE_KEY.length > 20, "VAPID_PRIVATE_KEY must be a valid key string");
+// No key may be built in: without the two env vars, push is off and sending refuses.
 assert.ok(VAPID_SUBJECT.startsWith("mailto:"), "VAPID_SUBJECT must start with mailto:");
+if (!process.env.VAPID_PRIVATE_KEY) {
+  assert.strictEqual(pushConfigured, false, "push must be off without keys");
+  sendPushNotification({ endpoint: "https://example.invalid", p256dh: "x", auth: "x" }, { title: "t", body: "b" }).then((result) =>
+    assert.strictEqual(result.success, false, "sending must refuse without keys")
+  );
+}
 
 // Assert urlBase64ToUint8Array works correctly
-const bytes = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+const bytes = urlBase64ToUint8Array(webpush.generateVAPIDKeys().publicKey);
 assert.ok(bytes instanceof Uint8Array, "Result must be a Uint8Array");
 assert.strictEqual(bytes.length, 65, "P-256 public key uncompressed representation is 65 bytes");
 

@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatAmount } from "@/lib/display";
-import { useDisplay } from "@/components/DisplayProvider";
+import { formatMoney } from "@/lib/expensesClient";
 
 export interface DaySpending {
   date: string; // YYYY-MM-DD
@@ -11,7 +10,6 @@ export interface DaySpending {
 
 export interface SpendingHeatMapProps {
   days: DaySpending[];
-  currencySymbol?: string;
   currencyCode?: string;
   weeksToShow?: number;
   className?: string;
@@ -19,13 +17,11 @@ export interface SpendingHeatMapProps {
 
 export function SpendingHeatMap({
   days,
-  currencySymbol = "$",
   currencyCode = "USD",
   weeksToShow = 14,
   className = "",
 }: SpendingHeatMapProps) {
   const [hovered, setHovered] = useState<{ date: string; amount: number } | null>(null);
-  const display = useDisplay();
 
   const spendingMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -80,7 +76,7 @@ export function SpendingHeatMap({
       {hovered && (
         <div className="text-xs font-medium text-fg">
           <span className="font-semibold">
-            {formatAmount(hovered.amount, currencySymbol, display, { currency: currencyCode })}
+            {formatMoney(hovered.amount, currencyCode)}
           </span>{" "}
           <span className="text-muted">on {hovered.date}</span>
         </div>
@@ -122,7 +118,7 @@ export function SpendingHeatMap({
                     onMouseEnter={() => setHovered({ date: day.date, amount: day.amount })}
                     onMouseLeave={() => setHovered(null)}
                     className={`h-3 w-3 cursor-pointer rounded-sm transition hover:ring-1 hover:ring-accent ${bg}`}
-                    title={`${day.date}: ${formatAmount(day.amount, currencySymbol, display, { currency: currencyCode })}`}
+                    title={`${day.date}: ${formatMoney(day.amount, currencyCode)}`}
                   />
                 );
               })}

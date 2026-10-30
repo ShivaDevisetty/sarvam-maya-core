@@ -3,7 +3,7 @@
 Before changing anything in this repository, read these files. They are the source of truth and are kept up to date:
 
 1. [`CLAUDE.md`](CLAUDE.md): project rules that apply to every AI assistant (security, Vercel/Neon hosting constraints, pipelines, UI rules, workflow). If anything here disagrees with it, CLAUDE.md wins.
-2. [`docs/ai-reference.md`](docs/ai-reference.md): architecture, modules, the theme and colour system, and runbooks (build, checks, database migrations, demo data, Docker, Git).
+2. [`docs/ai-reference.md`](docs/ai-reference.md): architecture, modules, the theme and colour system, and runbooks (build, checks, database migrations, demo data, Git).
 3. [`DESIGN.md`](DESIGN.md): design tokens and UI rules (Cashew's style: Material 3 colours from one accent, Metropolis, Material rounded icons; ADR 0008).
 4. [`GEMINI.md`](GEMINI.md): detailed rules for Gemini / Antigravity.
 

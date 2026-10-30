@@ -1,6 +1,6 @@
 # Plan: Money works like Budget (Cashew) everywhere
 
-Status: **proposed, not started** (written 2026-10-26). Build it in the phases below, one phase per session, each one green on the DEV pipeline before the next. The owner answered every §1 decision on 2026-10-26. To run it in one go, use the prompt in §7.
+Status: **not in the code.** Phases 1 to 6 were built on 2026-10-25 and undone on 2026-10-26 (`09f560b`), at the owner's request: Spending, Budget (Cashew) and Net Worth stay three modules, and Settings › Money and ADR 0010 are gone. The header currency dropdown and `lib/fx.ts` came back separately. Kept for reference (written 2026-10-26). Build it in the phases below, one phase per session, each one green on the DEV pipeline before the next. The owner answered every §1 decision on 2026-10-26. To run it in one go, use the prompt in §7.
 
 ## The request
 
