@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import crypto from "crypto";
 import { authOptions, isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { hasInviteSlot, NO_INVITE_SLOTS_ERROR } from "@/lib/invitesCore";
 
 export const runtime = "nodejs";
 
@@ -47,7 +48,7 @@ export async function GET() {
 
 /**
  * POST /api/settings/users/invites
- * Generates a cryptographically random 1-time invite token for member or admin onboarding.
+ * Generates a cryptographically random 1-time invite token for member onboarding, while a place is free.
  */
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -58,21 +59,36 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const role = body?.role === "ADMIN" ? "ADMIN" : "MEMBER";
+    if (body?.role === "ADMIN") {
+      return NextResponse.json({ error: "The app has one Administrator. Invites are for members only." }, { status: 403 });
+    }
     const expiresInHours = Math.max(1, Math.min(720, Number(body?.expiresInHours) || 168)); // default 7 days (168h)
 
     // Generate high-entropy 48-char hex token
     const token = crypto.randomBytes(24).toString("hex");
     const expiresAt = new Date(Date.now() + expiresInHours * 3600 * 1000);
 
-    const record = await prisma.inviteToken.create({
-      data: {
-        token,
-        role,
-        expiresAt,
-        createdById: user.id,
-      },
+    // The same lock as sign-up: a place can't be promised twice.
+    const record = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(15)`;
+      const [users, pendingInvites] = await Promise.all([
+        tx.user.count(),
+        tx.inviteToken.count({ where: { usedAt: null, expiresAt: { gte: new Date() } } }),
+      ]);
+      if (!hasInviteSlot(users, pendingInvites)) return null;
+      return tx.inviteToken.create({
+        data: {
+          token,
+          role: "MEMBER",
+          expiresAt,
+          createdById: user.id,
+        },
+      });
     });
+
+    if (!record) {
+      return NextResponse.json({ error: NO_INVITE_SLOTS_ERROR }, { status: 403 });
+    }
 
     // Derive base URL from request origin
     const origin = req.nextUrl.origin || "https://sarvam-maya-core.vercel.app";

@@ -4,7 +4,9 @@ import { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { AdminSupportInbox } from "@/components/settings/AdminSupportInbox";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { capacityLevel, hasInviteSlot, MAX_USERS } from "@/lib/invitesCore";
 import { pageEnter } from "@/lib/motion";
+import { USER_QUOTAS } from "@/lib/quotasCore";
 import {
   Check,
   Copy,
@@ -26,7 +28,6 @@ interface TenantUser {
     expenses: number;
     healthLogs: number;
     vaultItems: number;
-    activeSessions: number;
   };
 }
 
@@ -39,16 +40,28 @@ interface ActiveInvite {
   createdBy: string;
 }
 
+const CAPACITY_STYLES = {
+  ok: "bg-tint-mint text-fg",
+  warning: "bg-tint-yellow text-fg",
+  full: "bg-danger text-white",
+};
+
 export default function UserManagementPage() {
   const [users, setUsers] = useState<TenantUser[]>([]);
   const [invites, setInvites] = useState<ActiveInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [newInviteRole, setNewInviteRole] = useState<"MEMBER" | "ADMIN">("MEMBER");
   const [newInviteExpiry, setNewInviteExpiry] = useState<number>(168); // 7 days
   const [createdInviteUrl, setCreatedInviteUrl] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TenantUser | null>(null);
+  const [deleteForm, setDeleteForm] = useState({ confirm: "", password: "" });
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const memberCount = users.filter((u) => u.role === "MEMBER").length;
+  const inviteSlotFree = hasInviteSlot(users.length, invites.length);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -88,10 +101,7 @@ export default function UserManagementPage() {
       const res = await fetch("/api/settings/users/invites", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: newInviteRole,
-          expiresInHours: newInviteExpiry,
-        }),
+        body: JSON.stringify({ expiresInHours: newInviteExpiry }),
       });
 
       const data = await res.json();
@@ -127,20 +137,52 @@ export default function UserManagementPage() {
   }
 
   async function handleInvalidateSessions(userId: string) {
-    if (!window.confirm("Revoke all active sessions for this user? They will be immediately logged out.")) return;
+    if (!window.confirm("Sign this account out on every device? It can sign in again with its password.")) return;
 
     try {
-      const res = await fetch(`/api/settings/users?userId=${encodeURIComponent(userId)}`, {
-        method: "DELETE",
+      const res = await fetch("/api/settings/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, revokeSessions: true }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to revoke sessions");
 
-      loadData();
-      showToast(data.message || "Sessions invalidated.");
+      showToast("Signed out on every device.");
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Failed to revoke sessions");
+    }
+  }
+
+  function openDelete(user: TenantUser) {
+    setDeleteForm({ confirm: "", password: "" });
+    setDeleteError(null);
+    setDeleteTarget(user);
+  }
+
+  async function handleDeleteMember(e: React.FormEvent) {
+    e.preventDefault();
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch("/api/settings/users", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: deleteTarget.id, ...deleteForm }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete account");
+
+      setDeleteTarget(null);
+      loadData();
+      showToast(data.message);
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : "Failed to delete account");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -176,6 +218,15 @@ export default function UserManagementPage() {
       />
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-5 sm:p-8">
+        {users.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className={`rounded-full px-4 py-2 text-sm font-bold ${CAPACITY_STYLES[capacityLevel(users.length)]}`}>
+              Capacity: {users.length} / {MAX_USERS} Users (1 Admin, {memberCount} Members)
+            </span>
+            <p className="text-xs text-muted">Each user can log in simultaneously across iPhone, Android, and PC.</p>
+          </div>
+        )}
+
         {/* Quick Action Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
           <div className="flex items-center gap-3">
@@ -206,7 +257,9 @@ export default function UserManagementPage() {
                 setCreatedInviteUrl(null);
                 setInviteModalOpen(true);
               }}
-              className="hit inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-95 shadow-sm"
+              disabled={!inviteSlotFree}
+              title={inviteSlotFree ? undefined : "Every place is taken or held by a pending invite"}
+              className="hit inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-95 shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus size={16} />
               <span>Generate 1-Time Invite</span>
@@ -234,9 +287,9 @@ export default function UserManagementPage() {
               </thead>
               <tbody className="divide-y divide-line/60">
                 {users.map((u) => {
-                  const expPct = Math.round((u.stats.expenses / 2000) * 100);
-                  const healthPct = Math.round((u.stats.healthLogs / 500) * 100);
-                  const vaultPct = Math.round((u.stats.vaultItems / 200) * 100);
+                  const expPct = Math.round((u.stats.expenses / USER_QUOTAS.MAX_EXPENSES) * 100);
+                  const healthPct = Math.round((u.stats.healthLogs / USER_QUOTAS.MAX_HEALTH_RECORDS) * 100);
+                  const vaultPct = Math.round((u.stats.vaultItems / USER_QUOTAS.MAX_VAULT_ITEMS) * 100);
 
                   return (
                     <tr key={u.id} className="hover:bg-surface-muted/40 transition-colors">
@@ -278,13 +331,13 @@ export default function UserManagementPage() {
                       <td className="px-6 py-4">
                         <div className="flex flex-col gap-1 text-[11px] text-muted">
                           <div title="Expense Transactions Quota">
-                            Expenses: <span className="font-semibold text-fg">{u.stats.expenses}/2,000</span> ({expPct}%)
+                            Expenses: <span className="font-semibold text-fg">{u.stats.expenses}/{USER_QUOTAS.MAX_EXPENSES.toLocaleString()}</span> ({expPct}%)
                           </div>
                           <div title="Health Logs Quota">
-                            Health: <span className="font-semibold text-fg">{u.stats.healthLogs}/500</span> ({healthPct}%)
+                            Health: <span className="font-semibold text-fg">{u.stats.healthLogs}/{USER_QUOTAS.MAX_HEALTH_RECORDS}</span> ({healthPct}%)
                           </div>
                           <div title="Vault Items Quota">
-                            Vault: <span className="font-semibold text-fg">{u.stats.vaultItems}/200</span> ({vaultPct}%)
+                            Vault: <span className="font-semibold text-fg">{u.stats.vaultItems}/{USER_QUOTAS.MAX_VAULT_ITEMS}</span> ({vaultPct}%)
                           </div>
                         </div>
                       </td>
@@ -294,21 +347,32 @@ export default function UserManagementPage() {
                             type="button"
                             onClick={() => handleInvalidateSessions(u.id)}
                             className="hit rounded-full px-2.5 py-1 text-xs font-medium text-muted hover:bg-surface-muted hover:text-fg transition-colors"
-                            title="Invalidate all active web sessions"
+                            title="Sign this account out on every device"
                           >
                             Revoke Sessions
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleActive(u.id, u.isActive)}
-                            className={`hit rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
-                              u.isActive
-                                ? "text-expense hover:bg-expense/10"
-                                : "text-fg hover:bg-container hover:text-on-container"
-                            }`}
-                          >
-                            {u.isActive ? "Deactivate" : "Activate"}
-                          </button>
+                          {u.role === "MEMBER" && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleActive(u.id, u.isActive)}
+                              className={`hit rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                u.isActive
+                                  ? "text-expense hover:bg-expense/10"
+                                  : "text-fg hover:bg-container hover:text-on-container"
+                              }`}
+                            >
+                              {u.isActive ? "Deactivate" : "Activate"}
+                            </button>
+                          )}
+                          {u.role === "MEMBER" && !u.isActive && (
+                            <button
+                              type="button"
+                              onClick={() => openDelete(u)}
+                              className="hit rounded-full px-2.5 py-1 text-xs font-semibold text-expense transition-colors hover:bg-expense/10"
+                            >
+                              Delete
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -420,18 +484,6 @@ export default function UserManagementPage() {
             ) : (
               <form onSubmit={handleGenerateInvite} className="mt-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-muted mb-1">Assigned Tenant Role</label>
-                  <select
-                    value={newInviteRole}
-                    onChange={(e) => setNewInviteRole(e.target.value as "MEMBER" | "ADMIN")}
-                    className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-fg outline-none focus:border-accent"
-                  >
-                    <option value="MEMBER">MEMBER (Standard Multi-Tenant User with Soft Quotas)</option>
-                    <option value="ADMIN">ADMIN (Full Instance Administration & Invite Generation)</option>
-                  </select>
-                </div>
-
-                <div>
                   <label className="block text-xs font-semibold text-muted mb-1">Link Expiration</label>
                   <select
                     value={newInviteExpiry}
@@ -464,6 +516,64 @@ export default function UserManagementPage() {
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Delete a deactivated member */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <form onSubmit={handleDeleteMember} className="liquid-glass w-full max-w-md space-y-4 rounded-3xl p-6">
+            <div>
+              <h3 className="text-base font-bold text-fg">Delete {deleteTarget.name}</h3>
+              <p className="mt-1 text-xs text-muted">
+                This permanently removes the account, all its records and its files, and frees a place. It can&apos;t be undone.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="delete-confirm" className="block text-xs font-semibold text-muted mb-1">
+                Type <span className="text-fg">{deleteTarget.name}</span> to confirm
+              </label>
+              <input
+                id="delete-confirm"
+                value={deleteForm.confirm}
+                onChange={(e) => setDeleteForm((form) => ({ ...form, confirm: e.target.value }))}
+                autoComplete="off"
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-fg outline-none focus:border-accent"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="delete-password" className="block text-xs font-semibold text-muted mb-1">Your password</label>
+              <input
+                id="delete-password"
+                type="password"
+                value={deleteForm.password}
+                onChange={(e) => setDeleteForm((form) => ({ ...form, password: e.target.value }))}
+                autoComplete="current-password"
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-fg outline-none focus:border-accent"
+              />
+            </div>
+
+            {deleteError && <p role="alert" className="text-xs font-medium text-danger">{deleteError}</p>}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="hit rounded-full px-4 py-2 text-xs font-medium text-muted hover:text-fg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={deleting || !deleteForm.password || deleteForm.confirm !== deleteTarget.name}
+                className="hit rounded-full bg-danger px-5 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleting ? "Deleting…" : "Delete for good"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

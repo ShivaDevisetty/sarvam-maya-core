@@ -6,7 +6,7 @@ import { autoColor, autoIcon } from "@/lib/expenseIcons";
 import { suggestCashewIcon } from "@/lib/cashewIcons";
 import { money, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 
-// Expenses & Spending: any signed-in admin (both accounts). Activity is logged under the FINANCE module name.
+// Expenses & Spending: the admin and invited members. Activity is logged under the FINANCE module name.
 export async function getExpensesUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };

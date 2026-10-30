@@ -13,7 +13,7 @@ Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + Po
 | Build | `npm run build` (runs `prisma generate` first) |
 | Schema | `npx prisma validate`, `npx prisma generate`. New migration without a database: `npx prisma migrate diff --from-schema-datamodel <copy of old schema> --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<timestamp>_<name>/migration.sql` |
 | Logic checks (no DB) | `npm run check:<storage\|calendar\|quickadd\|scan\|photoframe\|buddy\|identity\|vcard\|taskdates\|fitness\|notes\|categories\|categoryrules\|biomarkers\|cashew\|looks\|display\|sidebar\|vault\|webauthn\|push\|geocache\|quotas\|invites\|currency\|statement\|support\|palettes\|colors>` |
-| Against the DEV site | `AUDIT_URL=<DEV site> npm run check:storage-api`, `AUDIT_URL=<DEV site> npm run audit:ui`; the CI smoke test is the "Smoke test as both admins" step in `.github/workflows/stage-web.yml` |
+| Against the DEV site | `AUDIT_URL=<DEV site> npm run check:storage-api`, `AUDIT_URL=<DEV site> npm run audit:ui`; the CI smoke test is the "Smoke test as the admin" step in `.github/workflows/stage-web.yml` |
 
 Known traps:
 - The VS Code Prisma extension applies Prisma 7 rules and flags `url`/`directUrl`. The project is on Prisma 5: trust `npx prisma validate`.
@@ -94,7 +94,8 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 
 **Security (non-negotiable)**
 - API routes call `getServerSession(authOptions)` and check `isAdmin(role)` before any DB access; Spending and Fitness routes (and `/api/notifications`, `/api/support`, `/api/storage/presigned`) use `isAuthorizedUser(role)`, which also admits invited members, on their own data. A member's pages are listed in `lib/admins.ts` (`memberCanOpen`). The one exception is `/api/cron/*`: it checks `Authorization: Bearer <CRON_SECRET>` in constant time and refuses everyone when `CRON_SECRET` is unset.
-- Scope records to the data owner, `dataOwnerOf(session user id)` (Admin_Backup shares Administrator's data). Access checks and per-account things (profile, password, preferences) use the signed-in account's own id.
+- One `ADMIN`, the seeded account, and at most 15 accounts in all (ADR 0010, `lib/invitesCore.ts`); every sign-up takes `MEMBER`. Every request re-reads the account's role, status and `sessionVersion` in `lib/auth.ts`, so a cookie can't outlive a deactivation or revoke.
+- Scope records to the data owner, `dataOwnerOf(session user id)`. Access checks and per-account things (profile, password, preferences) use the signed-in account's own id.
 - Passwords and credentials live in the native Vault module (`/vault`), encrypted on the server with `lib/fieldCrypto.ts` (AES-256-GCM), so it is not zero-knowledge; don't describe it that way. A password reaches the browser only through a route that checks the view password; list and detail responses never carry one. Plaintext secrets are never stored in database columns. No credential, private key or `"use server"` function that returns secrets in the code: seeded passwords stay out of production builds and out of the login page. Secrets the app holds (Drive token, locked Banking fields) are encrypted with `lib/fieldCrypto.ts` and never sent to the page.
 - Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/` or `storage/` data.
 

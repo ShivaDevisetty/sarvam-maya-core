@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 export const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-// Every Data & Storage route: a signed-in admin (Administrator or Admin_Backup). Both have full access.
+// Every Data & Storage route: the signed-in admin.
 export async function storageUser(): Promise<{ userId: string; error?: undefined } | { error: NextResponse; userId?: undefined }> {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id?: string; role?: string } | undefined;
@@ -15,7 +15,7 @@ export async function storageUser(): Promise<{ userId: string; error?: undefined
   return { userId: user.id };
 }
 
-// Password re-entry for restore, Vault export and resetting the other admin: the signed-in admin's own password.
+// Password re-entry for restore, Vault export and deleting a member: the signed-in admin's own password.
 export async function passwordMatches(userId: string, password: unknown) {
   if (typeof password !== "string" || !password) return false;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });

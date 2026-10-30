@@ -41,14 +41,13 @@
 
 **https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline; DEV is https://sarvam-maya-core-dev.vercel.app ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
 
-> **Temporary logins.** These are the first passwords, kept here only while the app is being built. Anyone who can read this file can sign in, so change both in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Vercel and secure environment variables.
+> **Temporary login.** This is the first password, kept here only while the app is being built. Anyone who can read this file can sign in, so change it in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Vercel and secure environment variables.
 
 | Account | Email | Password |
 |---|---|---|
-| Main admin | `admin@dashboard.local` | `PfsPqHiRzZETFVWpL4x8NeUu` |
-| Backup admin (same data) | `backup_admin@dashboard.local` | `Pf-i4bZSf3zRv8zPE3wC33oc` |
+| Admin | `admin@dashboard.local` | `PfsPqHiRzZETFVWpL4x8NeUu` |
 
-These logins work only on this address. The DEV site has its own database and passwords. Five wrong passwords block an email for 15 minutes.
+This login works only on this address. The DEV site has its own database and passwords. Five wrong passwords block an email for 15 minutes.
 
 ## Why this exists
 
@@ -74,7 +73,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
 - **Vault.** Password and secrets manager in Cashew design, encrypted on the server with AES-256-GCM. A master password opens it, a view password and a reason are asked before any password is shown, and it has a password generator, breach checks and encrypted backups you can restore. Biometric unlock (Touch ID, Face ID, Windows Hello) works on devices that support the WebAuthn PRF extension.
 - **Help.** Members open tickets from a Help button: questions, problems or a request for more storage. Admins answer in the Support inbox under Settings › Users. It all stays in your own database, with no outside service.
-- **Settings.** Cashew's look: an accent colour (Cashew's nine, the 30 earlier two-tone palettes that also paint the sidebar, or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, and sidebar groups you can rename and rearrange. **Formatting** applies everywhere, Budget included: primary currency, number format (or follow the currency, so rupees keep lakh grouping), percentage decimals, first day of the week, and date and time format. **Accessibility & motion**: animations, counting numbers, more text contrast and compact page headers. Also a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), two admin accounts that share the same data, and invited members with their own Spending and Fitness.
+- **Settings.** Cashew's look: an accent colour (Cashew's nine, the 30 earlier two-tone palettes that also paint the sidebar, or your own) that colours the whole app, Material You, light, dark or full black, four icon styles, and sidebar groups you can rename and rearrange. **Formatting** applies everywhere, Budget included: primary currency, number format (or follow the currency, so rupees keep lakh grouping), percentage decimals, first day of the week, and date and time format. **Accessibility & motion**: animations, counting numbers, more text contrast and compact page headers. Also a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), one admin, and up to 14 invited members with their own Spending and Fitness. The Users page shows how many of the 15 places are taken, and every account can stay signed in on a phone, a tablet and a computer at once.
 - **Everywhere.** Cashew's style across every page: the Metropolis font, a big centred page header that pins as you scroll, a clock in the sidebar, filter pills and a floating add button. To-Do lists, Notes tags, contact relationships, ID types, file folders, trips, loans, investments and cash each take a picture or an emoji and a colour.
 
 ## Deploying it online
@@ -84,7 +83,7 @@ Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive*
 1. **Neon:** create a Postgres 16 project in US East and copy the pooled and direct connection strings.
 2. **Google Cloud:** enable the Drive API, create an OAuth client (Web application) with the redirect URI `https://<your-app>.vercel.app/api/storage/drive/callback`, and set the consent screen to **In production**.
 3. **Vercel:** import this repo with **Root Directory `apps/web`** and add the environment variables listed in [.env.example](.env.example).
-4. **Database:** the pipelines apply migrations ([deploy guide](docs/deploy.md#3a-dev-and-prod-adr-0009)). Seed each database once, with `SEED_ADMIN_PASSWORD` and `SEED_BACKUP_PASSWORD` set: the seed refuses the placeholder passwords on any database that isn't local.
+4. **Database:** the pipelines apply migrations ([deploy guide](docs/deploy.md#3a-dev-and-prod-adr-0009)). Seed each database once, with `SEED_ADMIN_PASSWORD` set: the seed refuses the placeholder passwords on any database that isn't local.
 5. **Drive:** sign in and click **Connect Google Drive** in Settings → Data & Storage.
 
 ### DEV and live
@@ -167,7 +166,7 @@ flowchart LR
 ```
 
 - **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in before it touches the database. Most need an admin; Spending and Fitness also admit invited members, on their own data.
-- **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to a data owner: the backup admin works on the main admin's data, and a member on their own.
+- **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to the account that made it: the admin or a member.
 - **Receipts and health files can use Cloudflare R2** (optional, [deploy guide](docs/deploy.md#3b-optional-services)): the browser downscales receipts, then uploads with a pre-signed URL.
 - **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
 - **Vault storage** keeps secrets encrypted in Postgres with AES-256-GCM. The server does the encrypting, with `FIELD_ENCRYPTION_KEY`, so this is not zero-knowledge.
@@ -177,7 +176,7 @@ flowchart LR
 
 | What | Where it's kept | Who can see it |
 |---|---|---|
-| Your records (tasks, notes, money, fitness, contacts, trips, IDs) | Your Neon database | The two admin accounts. An invited member sees only their own Spending and Fitness records |
+| Your records (tasks, notes, money, fitness, contacts, trips, IDs) | Your Neon database | The admin. An invited member sees only their own Spending and Fitness records |
 | Locked banking numbers, the Google Drive connection | The same database, encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) | Shown only after you re-enter your password; the Drive token is never sent to the page |
 | Files and photos | Your Google Drive, in the app's own folder | You, and the app through its `drive.file` permission |
 | Passwords & Vault items | Your Neon database, encrypted on the server with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) | Shown only after the master password and a view password. Anyone holding that key and the database could read them |
@@ -197,7 +196,9 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 
 ## Limitations
 
-- **Members get Spending and Fitness only.** The two admins share one set of data; an invited member has their own Spending and Fitness and a Help button to message the admins, and there's no sharing between accounts. A member can't change their own password in the app yet.
+- **15 accounts at most.** One admin and 14 members, which keeps the app inside the free plans. A pending invite holds a place. To free one, deactivate a member and delete them, which removes their records and files for good.
+- **One admin.** If that password is lost, the app can't reset it: the [deploy guide](docs/deploy.md#8a-locked-out-of-the-admin-account) has the steps.
+- **Members get Spending and Fitness only.** An invited member has their own Spending and Fitness and a Help button to message the admin, and there's no sharing between accounts. A member can't change their own password in the app yet.
 - **Online only.** The home-screen app needs a connection and a sign-in. Offline it shows a message, not your records.
 - **No automatic database backup yet.** It comes back when the app is finished ([launch checklist](docs/launch-checklist.md)). Until then, use Settings → Export; Neon also keeps a short restore history.
 - **Notifications need setting up.** The bell shows alerts in the app. Push to your phone stays off until the VAPID keys are set ([deploy guide](docs/deploy.md#3b-optional-services)), and the Vercel cron sends them once a day.
@@ -253,7 +254,7 @@ AUDIT_URL=<DEV site> npm run check:storage-api   # against the DEV site: sign-in
 AUDIT_URL=<DEV site> npm run audit:ui            # accessibility and performance, in headless Chrome
 ```
 
-**Pipelines** (ADR 0009): nothing runs locally. The **DEV pipeline** ([`.github/workflows/dev.yml`](.github/workflows/dev.yml)) runs on every push to `feat/sarvam-maya-core` and on pull requests, in stages. Web **Checks** (type-check, Prisma validation, the colour and palette checks, no secrets tracked) then **Build & test** (a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as both admins, the Data & Storage checks), and **Flutter** (analyze, widget tests, web build) when `apps/mobile/` changes. The **PROD pipeline** ([`.github/workflows/prod.yml`](.github/workflows/prod.yml)) migrates Neon and deploys the live site, by hand from `main`.
+**Pipelines** (ADR 0009): nothing runs locally. The **DEV pipeline** ([`.github/workflows/dev.yml`](.github/workflows/dev.yml)) runs on every push to `feat/sarvam-maya-core` and on pull requests, in stages. Web **Checks** (type-check, Prisma validation, the colour and palette checks, no secrets tracked) then **Build & test** (a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as the admin, the Data & Storage checks, and the helpdesk, capacity and session checks), and **Flutter** (analyze, widget tests, web build) when `apps/mobile/` changes. The **PROD pipeline** ([`.github/workflows/prod.yml`](.github/workflows/prod.yml)) migrates Neon and deploys the live site, by hand from `main`.
 
 Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as well as AI assistants), the design system is in [DESIGN.md](DESIGN.md), and lasting decisions are in [docs/adr/](docs/adr/).
 

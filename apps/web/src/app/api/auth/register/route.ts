@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { CAPACITY_ERROR, MAX_USERS } from "@/lib/invitesCore";
 
 export const runtime = "nodejs";
 
@@ -87,8 +88,11 @@ export async function POST(req: NextRequest) {
     // 3. Hash password and create isolated user
     const passwordHash = await bcrypt.hash(cleanPassword, 12);
 
-    // 4. Claim the token and create the user together: a second use of the token claims nothing
+    // 4. Claim the token and create the user together: a second use of the token claims nothing. The lock makes
+    // anything that takes a place wait its turn, so two sign-ups can't both take the last one.
     const newUser = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(15)`;
+      if ((await tx.user.count()) >= MAX_USERS) return "full" as const;
       const claimed = await tx.inviteToken.updateMany({
         where: { id: tokenRecord.id, usedAt: null },
         data: { usedAt: new Date() },
@@ -99,12 +103,16 @@ export async function POST(req: NextRequest) {
           name: cleanName,
           email: cleanEmail,
           passwordHash,
-          role: tokenRecord.role, // Assigned from invite token (MEMBER or ADMIN)
+          role: "MEMBER", // The app has one admin, the seeded account
           createdById: tokenRecord.createdById,
           isActive: true,
         },
       });
     });
+
+    if (newUser === "full") {
+      return NextResponse.json({ error: CAPACITY_ERROR }, { status: 403 });
+    }
 
     if (!newUser) {
       return NextResponse.json(

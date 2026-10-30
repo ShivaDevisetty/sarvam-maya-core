@@ -4,7 +4,7 @@
 #   Stage 1, Checks: the Prisma schema is valid, strict type-check, colours pass WCAG AA with no purple literals,
 #                    no secrets or build junk tracked in git.
 #   Stage 2, Build & test: a FRESH database builds from the committed migrations (as Neon does) and seeds, the
-#                    production build starts, every module page and API answers for both admins, signed-out requests
+#                    production build starts, every module page and API answers for the admin, signed-out requests
 #                    and the daily cron without its secret are refused, and the Data & Storage API checks pass.
 
 name: Web stages
@@ -126,7 +126,7 @@ jobs:
           done
           echo "app did not start"; cat "$GITHUB_WORKSPACE/app.log"; exit 1
 
-      - name: Smoke test as both admins
+      - name: Smoke test as the admin
         run: |
           fail=0
           csrf() { curl -s -c "$1" "$BASE/api/auth/csrf" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).csrfToken"; }
@@ -138,7 +138,7 @@ jobs:
             got=$(curl -s -b "$1" -o /dev/null -w "%{http_code}" --max-time 60 "$BASE$2")
             if [ "$got" = "$3" ]; then echo "ok    $2 -> $got"; else echo "FAIL  $2 -> $got (expected $3)"; fail=1; fi
           }
-          admin=$(mktemp); backup=$(mktemp)
+          admin=$(mktemp)
 
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
@@ -166,17 +166,12 @@ jobs:
           expect /dev/null "/api/vault/accounts" 401
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
 
-          echo "== Backup admin (same full access as Admin) =="
-          [ "$(login "$backup" backup_admin@dashboard.local changeme-backup)" = "200" ] || { echo "FAIL backup admin login"; fail=1; }
-          for page in dashboard notes fitness identity banking expenses budget settings vault; do expect "$backup" "/$page" 200; done
-          for api in tasks notes fitness/workouts fitness/goals identity trips expenses/accounts banking/accounts banking/documents banking/cashflow banking/snapshots looks preferences/display settings; do expect "$backup" "/api/$api" 200; done
-
           exit $fail
 
       - name: Data & Storage API checks
         env:
-          AUDIT_EMAIL: backup_admin@dashboard.local
-          AUDIT_PASSWORD: changeme-backup
+          AUDIT_EMAIL: admin@dashboard.local
+          AUDIT_PASSWORD: changeme-admin
         run: node scripts/storage-smoke.mjs
 
       - name: Helpdesk and member access checks

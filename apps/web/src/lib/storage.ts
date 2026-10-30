@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Cloudflare R2 permanent free tier storage utility (S3-compatible, 0 egress fees).
@@ -108,5 +108,19 @@ export async function createPresignedStorageDownload({
 
   const downloadUrl = await getSignedUrl(client, command, { expiresIn });
   return { downloadUrl };
+}
+
+/**
+ * Removes everything an account uploaded to R2, when it is deleted. Listing returns at most 1,000 keys at a time, and
+ * each page is deleted before the next is read, so asking again from the start always finds what is left.
+ */
+export async function deleteUserUploads(userId: string) {
+  if (!isR2StorageConfigured()) return;
+  const client = getStorageClient();
+  for (;;) {
+    const { Contents } = await client.send(new ListObjectsV2Command({ Bucket: bucketName, Prefix: `uploads/${userId}/` }));
+    if (!Contents?.length) return;
+    await client.send(new DeleteObjectsCommand({ Bucket: bucketName, Delete: { Objects: Contents.map(({ Key }) => ({ Key })) } }));
+  }
 }
 

@@ -110,7 +110,6 @@ jobs:
         working-directory: apps/web
         env:
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
-          SEED_BACKUP_PASSWORD: ${{ secrets.SEED_BACKUP_PASSWORD }}
         run: npx prisma db seed
 
       - name: Deploy the preview

@@ -1,7 +1,18 @@
 import assert from "assert";
-import { validateInviteTokenState } from "./invitesCore";
+import { capacityLevel, hasInviteSlot, MAX_USERS, validateInviteTokenState } from "./invitesCore";
 
 console.log("Checking invite token validation logic...");
+
+// Capacity: a pending invite holds a place, and the pill changes at 13 and 15.
+assert.strictEqual(MAX_USERS, 15);
+assert.strictEqual(hasInviteSlot(14, 0), true, "the last place is free");
+assert.strictEqual(hasInviteSlot(14, 1), false, "a pending invite holds the last place");
+assert.strictEqual(hasInviteSlot(15, 0), false, "no invites when full");
+assert.strictEqual(capacityLevel(1), "ok");
+assert.strictEqual(capacityLevel(12), "ok");
+assert.strictEqual(capacityLevel(13), "warning");
+assert.strictEqual(capacityLevel(14), "warning");
+assert.strictEqual(capacityLevel(15), "full");
 
 // 1. Valid future token
 const future = new Date(Date.now() + 3600 * 1000);

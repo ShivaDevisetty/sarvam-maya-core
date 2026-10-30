@@ -22,7 +22,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Preserve user changes already present in the worktree.
 - Use the existing Prisma singleton at `apps/web/src/lib/prisma.ts`.
 - Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` (`isAuthorizedUser(role)` on Spending and Fitness, which admits invited members) before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
-- Scope records to the data owner, `dataOwnerOf(session user id)` (the backup admin shares the main admin's data); per-account settings use the signed-in account's own id.
+- Scope records to the data owner, `dataOwnerOf(session user id)`; per-account settings use the signed-in account's own id.
 - Credentials in the native Vault are AES-256-GCM encrypted in `VaultItem` with strict session authentication; never expose raw master keys or unencrypted passwords.
 - Preserve the existing `apps/web/src/app/(dashboard)` routing structure.
 - Do not commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/`, or local storage data.

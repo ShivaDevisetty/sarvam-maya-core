@@ -4,7 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import { tooManyAttempts } from "@/lib/admins";
 
-// Two accounts, both ADMIN: Administrator and Admin_Backup. No public registration.
+// One ADMIN, the seeded account, and up to 14 invited MEMBERs (lib/invitesCore.ts). No public registration.
 // SIGNUPS_ALLOWED is off everywhere - no public registration anywhere in this app.
 // Session cookies are Secure (__Secure- prefix) whenever NEXTAUTH_URL is https, NextAuth's default.
 
@@ -17,7 +17,9 @@ const WINDOW_MS = 15 * 60_000;
 const clientIp = (headers: Record<string, unknown> | undefined) => String(headers?.["x-forwarded-for"] ?? headers?.["x-real-ip"] ?? "").split(",")[0].trim() || null;
 
 export const authOptions: NextAuthOptions = {
-  session: { strategy: "jwt" },
+  // Each device keeps its own signed cookie, so a sign-in on one never ends another. components/SessionKeepAlive.tsx
+  // slides the 30 days forward; every request re-reads the account in the jwt callback below.
+  session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   pages: {
     signIn: "/login",
   },
@@ -60,6 +62,7 @@ export const authOptions: NextAuthOptions = {
           name: user.name,
           email: user.email,
           role: user.role, // "ADMIN" | "MEMBER"
+          sessionVersion: user.sessionVersion,
         };
       },
     }),
@@ -69,10 +72,29 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = (user as any).id;
         token.role = (user as any).role;
+        token.sessionVersion = (user as any).sessionVersion;
+        return token;
+      }
+      if (!token.id) return token;
+      // A cookie outlives what the admin does to the account, so its role and standing come from the database. Tokens
+      // from before sessionVersion count as 0. If this read fails the cookie stands: NextAuth deletes the cookie of a
+      // session that throws, and a moment of Neon trouble mustn't sign anyone out.
+      try {
+        const account = await prisma.user.findUnique({ where: { id: token.id as string }, select: { role: true, isActive: true, sessionVersion: true } });
+        if (!account?.isActive || account.sessionVersion !== ((token.sessionVersion as number | undefined) ?? 0)) {
+          delete token.id;
+          delete token.role;
+        } else {
+          token.role = account.role;
+        }
+      } catch (error) {
+        console.error("Couldn't re-read the signed-in account", error);
       }
       return token;
     },
     async session({ session, token }) {
+      // No account behind the cookie: drop the user, so every `session?.user` check refuses it.
+      if (!token.id) return { expires: session.expires };
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
@@ -97,9 +119,9 @@ export function isAuthorizedUser(role: unknown): boolean {
   return role === "ADMIN" || role === "MEMBER";
 }
 
-// Whose records an account works on. Admin_Backup shares Administrator's data (User.dataOwnerId); any other
-// account owns its own. Use this for data queries only: access checks (isAdmin) and per-account
-// things (profile, password, preferences) keep the signed-in account's own id.
+// Whose records an account works on: User.dataOwnerId when set, otherwise its own. Every account owns its own today.
+// Use this for data queries only: access checks (isAdmin) and per-account things (profile, password, preferences) keep
+// the signed-in account's own id.
 export async function dataOwnerOf(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { dataOwnerId: true } });
   return user?.dataOwnerId ?? userId;

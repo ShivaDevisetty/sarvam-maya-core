@@ -1,6 +1,6 @@
 // End-to-end check of Data & Storage against the running app (npm run check:storage-api).
 // Signs in with AUDIT_EMAIL / AUDIT_PASSWORD (apps/web/.env, a dev account). Checks that every route refuses anyone not
-// signed in, the admin-reset refusals, the audit filter, settings validation, and that the daily cron needs its secret.
+// signed in, the audit filter, settings validation, and that the daily cron needs its secret.
 import { readFileSync } from "fs";
 
 let env = {};
@@ -33,17 +33,8 @@ const cookie = login.headers.getSetCookie().map((c) => c.split(";")[0]).find((c)
 if (!cookie) throw new Error("sign-in failed");
 const api = (path, opts = {}) => call(`/api/storage${path}`, { ...opts, cookie });
 
-// 2. Resetting the other admin needs your password and their name typed exactly (refusals only: a real reset would
-// change that account's password).
-const { admins } = (await api("/audit")).body;
-const me = admins.find((x) => x.name === "Admin_Backup") ?? admins[1], other = admins.find((x) => x.id !== me.id);
-const reset = (body) => call("/api/admins/reset", { json: { targetId: other.id, ...body }, cookie });
-check("reset other admin: refuses without sign-in", (await call("/api/admins/reset", { json: { targetId: other.id } })).status === 401);
-check("reset other admin: wrong password", (await reset({ password: "wrong", newPassword: "long-enough-1", confirm: other.name })).status === 403);
-check("reset other admin: name must be typed", (await reset({ password, newPassword: "long-enough-1", confirm: "nope" })).status === 400);
-check("reset other admin: too short", (await reset({ password, newPassword: "short", confirm: other.name })).status === 400);
-check("reset: not your own account", (await call("/api/admins/reset", { json: { targetId: me.id, password, newPassword: "long-enough-1", confirm: me.name }, cookie })).status === 400);
-check("audit log filters", (await api(`/audit?action=${encodeURIComponent("admin.reset-denied")}`)).body.entries.every((e) => e.action === "admin.reset-denied"));
+// 2. The audit log.
+check("audit log filters", (await api(`/audit?action=${encodeURIComponent("user.delete")}`)).body.entries.every((e) => e.action === "user.delete"));
 
 // 3. Settings, Drive status, export.
 check("settings never include the Drive credentials", !("driveConfigEnc" in ((await api("/settings")).body?.settings ?? { driveConfigEnc: 1 })));

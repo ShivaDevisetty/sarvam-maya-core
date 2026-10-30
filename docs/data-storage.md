@@ -1,6 +1,6 @@
 # Data & Storage
 
-Settings › Data & Storage (`components/storage/*`, API `api/storage/*`). Both admins see and change everything; members can't open it. Every
+Settings › Data & Storage (`components/storage/*`, API `api/storage/*`). The admin sees and changes everything; members can't open it. Every
 change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 
 ## Where data lives
@@ -81,10 +81,11 @@ Who changed what (Data & Storage, accounts), filtered by admin and by action. Th
 
 ## Accounts
 
-Administrator and Admin_Backup are full admins and share one set of data. Admins can invite more accounts at
-`/settings/users`: a member has their own Spending and Fitness data, within the limits in `lib/quotas.ts`, and every
-other module refuses them. **Reset the other admin's password** (Settings › Admin & system) needs your own password and their name typed exactly; your own password is
-changed in Profile & Security. There must always be at least one working admin (`lib/admins.ts`). Sign-in is
+There is one admin, and at most 15 accounts in all (ADR 0010). The admin invites members at `/settings/users`: a
+member has their own Spending and Fitness data, within the limits in `lib/quotas.ts`, and every other module refuses
+them. A pending invite holds a place. **Deleting a member** needs them deactivated first, your own password and
+their name typed exactly; it removes their files from Drive and R2, then the account and every record it owns, and
+frees the place. Your own password is changed in Profile & Security. There must always be at least one working admin (`lib/admins.ts`). Sign-in is
 rate-limited: 5 failures per email or 20 per address within 15 minutes (`login_attempts`).
 
 ## Configuration

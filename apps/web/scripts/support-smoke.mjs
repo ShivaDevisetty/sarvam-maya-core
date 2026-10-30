@@ -41,7 +41,7 @@ async function member(name) {
   const email = `${name}${stamp}@test.local`, password = "member-pass-123456";
   const made = await call("/api/auth/register", { json: { inviteToken: token, name, email, password } });
   if (made.status !== 201) throw new Error(`register failed: ${JSON.stringify(made.body)}`);
-  return { email, cookie: await signIn(email, password) };
+  return { id: made.body.userId, name, email, password, cookie: await signIn(email, password) };
 }
 const alice = await member("alice"), bob = await member("bob");
 
@@ -97,6 +97,73 @@ check("admin resolves", (await call("/api/support", { method: "PATCH", json: { t
 check("the status is saved", (await inbox()).status === "RESOLVED");
 check("a member's reply reopens it", (await call("/api/support", { json: { ticketId, content: "One more thing" }, cookie: alice.cookie })).status === 201 && (await inbox()).status === "OPEN");
 check("a missing ticket is not found", (await call("/api/support?ticketId=nope", { cookie: admin })).status === 404);
+
+// One admin.
+const accounts = async () => (await call("/api/settings/users", { cookie: admin })).body.users;
+const adminId = (await accounts()).find((u) => u.role === "ADMIN").id;
+const update = (json) => call("/api/settings/users", { method: "PATCH", json, cookie: admin });
+check("there is one admin", (await accounts()).filter((u) => u.role === "ADMIN").length === 1);
+check("an admin invite is refused", (await call("/api/settings/users/invites", { json: { role: "ADMIN" }, cookie: admin })).status === 403);
+check("a member can't be made an admin", (await update({ userId: alice.id, role: "ADMIN" })).status === 403);
+check("the admin can't be deactivated", (await update({ userId: adminId, isActive: false })).status === 400);
+check("invited accounts are members", (await accounts()).find((u) => u.id === alice.id).role === "MEMBER");
+
+// One account on several devices, each with its own cookie.
+const opens = async (cookie) => (await call("/api/support", { cookie })).status;
+const phone = await signIn(alice.email, alice.password);
+check("a second device signs in without ending the first", (await opens(alice.cookie)) === 200 && (await opens(phone)) === 200);
+const renewal = await fetch(`${BASE}/api/auth/session`, { headers: { Cookie: phone } });
+const renewed = renewal.headers.getSetCookie().find((c) => c.includes("session-token"));
+check("a visit renews the sign-in for 30 days", /Max-Age=259\d{4}|Expires=/i.test(renewed ?? "") && (await renewal.json()).user?.email === alice.email, renewed?.split(";").slice(1).join(";"));
+
+// Ending sessions: a cookie has to stop working straight away, on every device.
+check("revoke answers", (await update({ userId: alice.id, revokeSessions: true })).status === 200);
+check("revoked: every device is signed out", (await opens(alice.cookie)) === 401 && (await opens(phone)) === 401);
+const redirected = await fetch(`${BASE}/expenses`, { redirect: "manual", headers: { Cookie: phone } });
+check("revoked: pages go to sign-in", redirected.status === 307 && redirected.headers.get("location")?.includes("/login"));
+const carol = await member("carol");
+check("deactivate answers", (await update({ userId: carol.id, isActive: false })).status === 200);
+check("deactivated: the open session ends", (await opens(carol.cookie)) === 401);
+check("deactivated: can't sign in", await signIn(carol.email, carol.password).then(() => false, () => true));
+
+// Deleting a member frees their place.
+const remove = (json) => call("/api/settings/users", { method: "DELETE", json, cookie: admin });
+const removal = { userId: carol.id, password: adminPassword, confirm: carol.name };
+check("delete refuses a member", (await call("/api/settings/users", { method: "DELETE", json: removal, cookie: bob.cookie })).status === 403);
+check("delete needs the admin's password", (await remove({ ...removal, password: "wrong" })).status === 403);
+check("delete needs the name typed", (await remove({ ...removal, confirm: "nope" })).status === 400);
+check("delete refuses an active account", (await remove({ ...removal, userId: bob.id, confirm: bob.name })).status === 400);
+check("delete refuses the admin", (await remove({ ...removal, userId: adminId, confirm: "x" })).status === 400);
+check("a deactivated member is deleted", (await remove(removal)).status === 200 && !(await accounts()).some((u) => u.id === carol.id));
+
+// The cap, on the pipeline's throwaway database only: this fills every place.
+if (process.env.CI) {
+  const { PrismaClient } = await import("@prisma/client");
+  const db = new PrismaClient();
+  const register = (inviteToken, name) => call("/api/auth/register", { json: { inviteToken, name, email: `${name}${stamp}@test.local`, password: "member-pass-123456" } });
+  const invite = () => call("/api/settings/users/invites", { json: {}, cookie: admin });
+  // An invite the checks can't get from the app, because the app stops handing them out: the kind left over from before the cap.
+  const extraInvite = async (token, role) => (await db.inviteToken.create({ data: { token: `${token}-${stamp}`, role, expiresAt: new Date(Date.now() + 3_600_000), createdById: adminId } })).token;
+
+  const links = [];
+  for (let taken = (await accounts()).length; taken + links.length < 14; ) links.push((await invite()).body.invite.token);
+  for (const [i, token] of links.entries()) check(`place ${(await accounts()).length + 1} fills`, (await register(token, `fill${i}`)).status === 201);
+  const held = (await invite()).body.invite;
+  check("a pending invite holds the 15th place", (await invite()).status === 403);
+  check("revoking it frees the place", (await call(`/api/settings/users/invites?id=${held.id}`, { method: "DELETE", cookie: admin })).status === 200);
+
+  // Two sign-ups race for the last place, one of them on an old admin invite.
+  const race = await Promise.all([register(await extraInvite("race-a", "ADMIN"), "racea"), register(await extraInvite("race-b", "MEMBER"), "raceb")]);
+  check("two sign-ups can't share the last place", race.map((r) => r.status).sort().join() === "201,403", race.map((r) => r.status).join());
+  check("the refusal says why", race.some((r) => r.body?.error === "Instance registration closed: Maximum capacity of 15 users reached."));
+  const full = await accounts();
+  check("15 accounts, one admin", full.length === 15 && full.filter((u) => u.role === "ADMIN").length === 1, `${full.length} accounts`);
+  check("the 16th is refused and its invite isn't used", (await register(await extraInvite("late", "MEMBER"), "late")).status === 403 && (await db.inviteToken.findFirst({ where: { token: `late-${stamp}` } })).usedAt === null);
+  await db.inviteToken.deleteMany({ where: { usedAt: null } });
+  check("invites stop when full", (await invite()).status === 403);
+  check("the database refuses a second admin", await db.user.update({ where: { id: alice.id }, data: { role: "ADMIN" } }).then(() => false, () => true));
+  await db.$disconnect();
+}
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall support checks passed");
 process.exit(failed ? 1 : 0);

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 
-// Who did what, traceable to one of the two admins (Administrator / Admin_Backup), or null for the daily cron.
+// Who did what: the admin, or null for the daily cron.
 // Used for every Data & Storage action and account change. Never put secrets in `details`.
 export type AuditArea = "data-storage" | "accounts";
 

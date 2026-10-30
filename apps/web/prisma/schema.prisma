@@ -1,7 +1,6 @@
 // Personal Dashboard - full database schema
-// 2 accounts, both full administrators: Administrator and Admin_Backup (the same permissions).
-// Every module table carries userId: the data owner. Admin_Backup shares Administrator's data (User.dataOwnerId).
-// modulePermission only applies to role USER; both accounts are ADMIN, which bypasses these permissions; the per-module mechanism stays for a future limited user.
+// One administrator and up to 14 invited members (ADR 0010).
+// Every module table carries userId: the data owner.
 
 generator client {
   provider      = "prisma-client-js"
@@ -57,11 +56,11 @@ model User {
   brandPhotoUrl   String? // photo in the sidebar badge next to "Personal Dashboard" (null = the letter P)
   buddyOutfit     String? // sidebar buddy outfit id (lib/buddyOutfits.ts); null = change every 5 minutes
   nickname        String?
-  role            Role    @default(ADMIN)
-  createdById     String? // which admin created this account (null for the seeded two)
+  role            Role    @default(MEMBER)
+  createdById     String? // which admin created this account (null for the seeded admin)
   createdBy       User?   @relation("CreatedUsers", fields: [createdById], references: [id])
   createdUsers    User[]  @relation("CreatedUsers")
-  // Shared data: an account with dataOwnerId works on that account's records (Admin_Backup -> Administrator).
+  // Shared data: an account with dataOwnerId works on that account's records. No account uses this today.
   // Access checks still use the signed-in account; see dataOwnerOf() in lib/auth.ts.
   dataOwnerId     String?
   dataOwner       User?   @relation("SharedData", fields: [dataOwnerId], references: [id], onDelete: SetNull)
@@ -82,6 +81,7 @@ model User {
 
   // Security & Account Status
   isActive    Boolean @default(true) // primary admin can deactivate an account
+  sessionVersion Int   @default(0) // raised to sign the account out on every device (lib/auth.ts)
   pinHash     String? // step-up re-auth PIN for Vault/Banking/Finance/Visa
   twoFactorOn Boolean @default(false)
 
@@ -182,7 +182,7 @@ model NotificationPreference {
 }
 
 // Lightweight activity log for Admin's Activity & Recovery view
-// Who did what, for actions that must be traceable to one of the two admins (Data & Storage, account changes).
+// Who did what, for actions that must be traceable to the admin (Data & Storage, account changes).
 // ActivityLog records changes to the shared data; this records the actor.
 model AuditLog {
   id        String   @id @default(cuid())
@@ -1148,7 +1148,7 @@ model StorageSettings {
 }
 
 // A picture or emoji and a colour for something listed in a module, Cashew's way (lib/looks.ts): a record by id (a trip,
-// a bank account) or a group by name (a To-Do list, a note tag). Owned by the data owner, so Admin_Backup sees the same.
+// a bank account) or a group by name (a To-Do list, a note tag). Owned by the data owner.
 model ItemLook {
   id        String   @id @default(cuid())
   userId    String

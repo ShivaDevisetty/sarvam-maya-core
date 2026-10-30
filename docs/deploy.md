@@ -10,11 +10,11 @@ Nothing runs locally: DEV and PROD are both on Vercel and Neon (section 3a).
 2. From **Connect**, copy two strings:
    - **Pooled** (host contains `-pooler`): add `&pgbouncer=true&connect_timeout=15` → `DATABASE_URL`
    - **Direct** (unpooled) → `DIRECT_URL`
-3. First setup only: build the schema and the two accounts (PowerShell, in `apps/web/`):
+3. First setup only: build the schema and the admin account (PowerShell, in `apps/web/`):
    ```powershell
    $env:DATABASE_URL = "<pooled>"; $env:DIRECT_URL = "<direct>"
    npx prisma migrate deploy
-   $env:SEED_ADMIN_PASSWORD = "<12+ chars>"; $env:SEED_BACKUP_PASSWORD = "<12+ chars>"
+   $env:SEED_ADMIN_PASSWORD = "<12+ chars>"
    npx prisma db seed
    ```
    The seed refuses to put the `changeme-*` placeholders into a database that isn't local. After that, the pipelines apply schema changes.
@@ -65,8 +65,8 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 1. **Neon:** Branches → New branch `dev` from `production`, schema only if offered, so no live data is copied. Copy its pooled and direct strings.
 2. **Vercel:** Settings → Environment Variables, for **Preview** only: `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `NEXTAUTH_URL` = `https://sarvam-maya-core-dev.vercel.app`, and new values for `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY` and `CRON_SECRET`.
-3. **GitHub:** Settings → Environments → **DEV** → add secrets `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `VERCEL_TOKEN`, and `SEED_ADMIN_PASSWORD`, `SEED_BACKUP_PASSWORD` (12+ characters, only for DEV). `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already set as DEV variables.
-4. **First run:** Actions → **DEV pipeline** → **Run workflow** on `feat/sarvam-maya-core`. A run by hand also seeds the two admins; pushes only migrate and deploy.
+3. **GitHub:** Settings → Environments → **DEV** → add secrets `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `VERCEL_TOKEN`, and `SEED_ADMIN_PASSWORD` (12+ characters, only for DEV). `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already set as DEV variables.
+4. **First run:** Actions → **DEV pipeline** → **Run workflow** on `feat/sarvam-maya-core`. A run by hand also seeds the admin; pushes only migrate and deploy.
 5. If the DEV site asks you to sign in to Vercel, that's Deployment Protection. Turn it off for previews in Vercel → Settings → Deployment Protection if automated checks need to reach the site.
 
 Until these are done, the DEV pipeline still runs its checks and says DEV isn't set up.
@@ -119,10 +119,28 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 - A function runs at most **300 s** (export with files, duplicate scan).
 - Cron jobs run at most **once a day**, within the hour.
 - Hobby is for personal, non-commercial use.
+- The app holds **15 accounts** at most, one admin and 14 members (ADR 0010, `MAX_USERS` in `lib/invitesCore.ts`), which keeps normal use inside Vercel's and Neon's free allowances.
 
 ## 8. Security before sharing the link
 
-- [ ] Both admin passwords are long and unique (seeded from `SEED_*`, or changed in Settings → Security).
+- [ ] The admin password is long and unique (seeded from `SEED_ADMIN_PASSWORD`, or changed in Settings → Security).
 - [ ] `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET` are random and only in Vercel/GitHub secrets.
 - [ ] Google OAuth app is *In production*; the redirect URI is the exact Vercel address.
 - [ ] Sign-in is rate-limited (5 failures per email or 20 per address in 15 minutes); session cookies are Secure on https.
+
+## 8a. Locked out of the admin account
+
+There is one admin and no second account to reset it from (ADR 0010), so this goes through the Neon console.
+
+1. Make a hash of a new password, on your own computer, in `apps/web/`:
+   ```powershell
+   node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" "<new password>"
+   ```
+2. In the Neon console, open the SQL Editor on the `production` branch and run, with the hash in place of `<hash>`:
+   ```sql
+   UPDATE "users" SET "passwordHash" = '<hash>', "isActive" = true, "sessionVersion" = "sessionVersion" + 1 WHERE "role" = 'ADMIN';
+   DELETE FROM "login_attempts" WHERE "email" = 'admin@dashboard.local';
+   ```
+3. Sign in, then change the password again in Settings → Security, because the first one is in your shell history.
+
+The Vault's master password is separate, and this doesn't change it.

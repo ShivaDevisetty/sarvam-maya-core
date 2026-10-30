@@ -34,7 +34,6 @@ import { PhotoPicker } from "@/components/settings/PhotoPicker";
 import { BuddyPicker } from "@/components/settings/BuddyPicker";
 import { DataStorage } from "@/components/storage/DataStorage";
 import { SystemTelemetry } from "@/components/settings/SystemTelemetry";
-import { ResetAdmin } from "@/components/settings/ResetAdmin";
 import { UsedReposView } from "@/components/UsedReposView";
 import {
   MacCard,
@@ -1174,7 +1173,6 @@ function AdminPanel({ data }: { data: SettingsData }) {
             sub={user.email}
           >
             <div className="flex items-center gap-3">
-              {user.id !== data.profile.id && <ResetAdmin target={user} />}
               <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold text-accent">
                 {user.role}
               </span>
