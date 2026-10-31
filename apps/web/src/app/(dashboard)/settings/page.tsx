@@ -61,7 +61,6 @@ type Profile = {
   email: string;
   phoneNumber: string | null;
   profilePhotoUrl: string | null;
-  brandPhotoUrl: string | null;
   buddyOutfit: string | null;
   nickname: string | null;
   role: "ADMIN" | "MEMBER";
@@ -640,7 +639,6 @@ function AccountPanel({
           nickname: form.get("nickname"),
           phoneNumber: form.get("phoneNumber"),
           profilePhotoUrl: form.get("profilePhotoUrl"),
-          brandPhotoUrl: form.get("brandPhotoUrl"),
         })
       }
       className="space-y-6"
@@ -667,7 +665,7 @@ function AccountPanel({
 
       <MacCard
         title="Avatars & iconography"
-        description="Sidebar logo monogram and personal profile portrait."
+        description="Your photo in the sidebar footer."
       >
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           <PhotoPicker
@@ -676,14 +674,6 @@ function AccountPanel({
             shownWhere="Displayed in the sidebar footer"
             defaultValue={profile.profilePhotoUrl || ""}
             initial={(profile.name || "?").charAt(0).toUpperCase()}
-          />
-          <PhotoPicker
-            name="brandPhotoUrl"
-            label="Sidebar logo"
-            shownWhere="Replaces the clock at the top of the sidebar"
-            emptyText="Default monogram"
-            defaultValue={profile.brandPhotoUrl || ""}
-            initial="P"
           />
         </div>
       </MacCard>

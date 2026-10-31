@@ -15,13 +15,11 @@ import { SidebarIcon } from "./icons/SidebarIcon";
 import { AppIcon } from "./icons/AppIcon";
 import type { IconName } from "./icons/iconRegistry";
 import { Buddy } from "@/components/buddy/Buddy";
-import { SidebarClock } from "@/components/sidebar/SidebarClock";
 
 interface SidebarProps {
   role: "ADMIN" | "MEMBER";
   userName?: string | null;
   avatarUrl?: string | null; // User.profilePhotoUrl; the initial shows when there is none
-  brandUrl?: string | null; // User.brandPhotoUrl: the top badge; the letter P shows when there is none
   buddyOutfit?: string | null; // User.buddyOutfit: the buddy's chosen outfit (null = automatic)
   navLayout?: NavLayout | null; // User.preferences.sidebar: this account's groups (null = nav-config's)
 }
@@ -81,7 +79,7 @@ function Pill({ id }: { id: string }) {
   );
 }
 
-export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = null, navLayout = null }: SidebarProps) {
+export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayout = null }: SidebarProps) {
   const pathname = usePathname();
   const search = useSearchParams();
   const [collapsed, setCollapsed] = useState(false);
@@ -116,8 +114,6 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
   const initial = displayName.charAt(0).toUpperCase();
   const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => setAvatarFailed(false), [avatarUrl]);
-  const [brandFailed, setBrandFailed] = useState(false);
-  useEffect(() => setBrandFailed(false), [brandUrl]);
   const searchKey = search.toString();
 
   useEffect(() => {
@@ -199,20 +195,12 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
 
     return (
       <div className={clsx("sb-glass flex h-full flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sb", isDrawer && "rounded-r-[16px] border-r-0")}>
-        {/* The brand picture at the top; Cashew's clock and date in the open sidebar when there is none */}
-        <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4")}>
+        {/* The logo, on its own white plate: its navy lettering would vanish on a dark sidebar */}
+        <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4", isDrawer && "pr-14")}>
           {isCollapsed ? (
-            brandUrl && !brandFailed ? (
-              <FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className="h-10 w-10 shrink-0 rounded-full" />
-            ) : (
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-container text-sm font-bold text-on-container">P</div>
-            )
-          ) : brandUrl && !brandFailed ? (
-            <div className="flex min-w-0 flex-1 justify-center py-2">
-              <FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className="h-20 w-20 shrink-0 rounded-full" />
-            </div>
+            <img src="/brand/sarvam-maya-mark.webp" alt="Sarvam Maya" width={40} height={40} className="h-10 w-10 shrink-0 rounded-full" />
           ) : (
-            <div className="min-w-0 flex-1"><SidebarClock /></div>
+            <img src="/brand/sarvam-maya-logo.webp" alt="Sarvam Maya" width={648} height={187} className="h-auto w-full min-w-0 rounded-2xl" />
           )}
           {isDrawer && (
             <button

@@ -26,7 +26,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!isAuthorizedUser(role)) redirect("/login");
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
-  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, brandPhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, brandPhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h" };
+  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h" };
   // This account's sidebar groups (Settings > Preferences > Sidebar); null = the app's own.
   const navLayout = toNavLayout((preferences as { sidebar?: unknown } | null)?.sidebar);
   // How every page shows numbers, dates and motion (Settings > Preferences and Appearance; lib/display.ts).
@@ -41,7 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
           <PaletteSync palette={palette} theme={theme} accent={accentColor} />
           <div className="flex">
-            <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
+            <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
             {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
             <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
             <CommandPalette role={role} />
