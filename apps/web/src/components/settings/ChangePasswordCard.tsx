@@ -10,8 +10,8 @@ import { MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/admins";
 const EMPTY = { currentPassword: "", newPassword: "", confirm: "" };
 
 // Settings > Privacy & Security for the admin, /account for a member. A change ends every sign-in, so this device
-// signs straight back in with the new password.
-export function ChangePasswordCard() {
+// signs straight back in with the new password. Only the admin has a Vault, so only they get vaultNotice.
+export function ChangePasswordCard({ vaultNotice = false }: { vaultNotice?: boolean }) {
   const [form, setForm] = useState(EMPTY);
   const [formKey, setFormKey] = useState(0);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -91,10 +91,12 @@ export function ChangePasswordCard() {
             {confirmProblem && <p role="alert" className="mt-1 text-xs font-medium text-danger">{confirmProblem}</p>}
           </div>
         </div>
-        <p className="flex items-start gap-2 rounded-2xl border border-line bg-tint-peach p-3 text-xs font-medium text-fg">
-          <AppIcon name="warning" size={15} className="mt-px shrink-0" />
-          <span>Note: This updates your account sign-in password. Your Vault master password is separate and stays the same.</span>
-        </p>
+        {vaultNotice && (
+          <p className="flex items-start gap-2 rounded-2xl border border-line bg-tint-peach p-3 text-xs font-medium text-fg">
+            <AppIcon name="warning" size={15} className="mt-px shrink-0" />
+            <span>Note: This updates your account sign-in password. Your Vault master password is separate and stays the same.</span>
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <span role="status" className={`text-xs font-medium ${message?.ok === false ? "text-danger" : "text-muted"}`}>{message?.text}</span>
           <button

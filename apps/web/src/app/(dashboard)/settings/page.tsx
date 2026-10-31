@@ -1006,7 +1006,7 @@ function AppearancePanel({
 function SecurityPanel({ profile }: { profile: Profile }) {
   return (
     <div className="space-y-6">
-      <ChangePasswordCard />
+      <ChangePasswordCard vaultNotice={profile.role === "ADMIN"} />
 
       {/* Step-up Security */}
       <MacCard

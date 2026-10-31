@@ -150,6 +150,12 @@ export function buildRows(
   });
 }
 
+// The first choice that fits this row, strongest first: a category meant for income can't file spending, so a pick
+// made before the row changed type is passed over.
+export function firstAllowed(allowedIds: string[], choices: (string | undefined)[]) {
+  return choices.find((id) => id !== undefined && allowedIds.includes(id));
+}
+
 // Same day and amount, and one description starts like the other: banks shorten descriptions differently.
 export function isDuplicate(
   row: { date: string | null; amount: number | null; description: string },

@@ -8,7 +8,7 @@ import { currentDisplay } from "@/lib/displayState";
 import { expensesApi } from "@/lib/expensesClient";
 import { CURRENCY_SYMBOL, MAX_IMPORT_ROWS, type AccountDto, type CategoryDto } from "@/lib/expensesTypes";
 import {
-  buildRows, detectColumns, detectDateOrder, guessMoneyOut, isDuplicate, parseCsv,
+  buildRows, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseCsv,
   type ColumnMap, type DateOrder, type MoneyOut,
 } from "@/lib/statementCsv";
 
@@ -35,7 +35,8 @@ function Select({ label, value, onChange, options, children }: { label: string; 
 }
 
 // Everything is read in the browser. Only the rows you tick are sent, together, to /api/expenses/batch.
-// A category comes from the file's own column, then what you've used for that merchant before, then the built-in rules.
+// A category comes from your pick on the row, the file's own column, what you've used for that merchant before, then
+// the built-in rules.
 export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onClose: () => void; onImported: () => void; initialFile?: File }) {
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -52,6 +53,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const [existing, setExisting] = useState<Existing[]>([]);
   const [usedBefore, setUsedBefore] = useState<Map<string, string>>(new Map());
   const [changed, setChanged] = useState<Set<number>>(new Set()); // rows ticked or unticked by hand
+  const [picked, setPicked] = useState<Map<number, string>>(new Map()); // categories chosen by hand, by row
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
@@ -90,14 +92,13 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     return buildRows(headers, cells, map, { dateOrder: order, moneyOut, latestDate: latestDate() }).map((row) => {
       const allowed = row.type === "INCOME" ? income : spending;
       const named = allowed.find((c) => c.name.toLowerCase() === row.category.toLowerCase());
-      const remembered = allowed.find((c) => c.id === usedBefore.get(merchantKey(row.description)));
       const rule = matchCategoryRule(row.description, allowed);
       const fallback = row.type === "INCOME" ? fallbackIn : fallbackOut;
-      const categoryId = named?.id ?? remembered?.id ?? rule?.categoryId ?? fallback;
+      const categoryId = firstAllowed(allowed.map((c) => c.id), [picked.get(row.index), named?.id, usedBefore.get(merchantKey(row.description)), rule?.categoryId]) ?? fallback;
       const duplicate = !row.problem && isDuplicate(row, existing);
-      return { ...row, categoryId, categoryName: categories.find((c) => c.id === categoryId)?.name ?? "—", duplicate };
+      return { ...row, categoryId, categoryOptions: allowed, duplicate };
     });
-  }, [headers, cells, map, order, moneyOut, spending, income, categories, fallbackIn, fallbackOut, existing, usedBefore]);
+  }, [headers, cells, map, order, moneyOut, spending, income, fallbackIn, fallbackOut, existing, usedBefore, picked]);
 
   // Which days to compare with what the account already holds.
   const days = useMemo(() => rows.flatMap((row) => (row.date ? [row.date] : [])).sort(), [rows]);
@@ -142,6 +143,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setCells(body);
     setMap(detected);
     setChanged(new Set());
+    setPicked(new Map());
     setExisting([]);
     setDateOrder(detected.date ? detectDateOrder(at(detected.date)) ?? "" : "");
     setMoneyOut(detected.amount ? guessMoneyOut(at(detected.amount)) : "negative");
@@ -170,7 +172,9 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const setColumn = (key: keyof ColumnMap) => (value: string) => {
     setMap((prev) => ({ ...prev, [key]: value }));
     setChanged(new Set());
+    setPicked(new Map());
   };
+  const pickCategory = (index: number, categoryId: string) => setPicked((prev) => new Map(prev).set(index, categoryId));
   const amountText = (amount: number | null) =>
     amount === null || !account ? "—" : formatAmount(amount, CURRENCY_SYMBOL[account.currency], currentDisplay(), { currency: account.currency });
   const missingCategory = ticked.some((row) => !row.categoryId);
@@ -290,7 +294,18 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                             <td className={`whitespace-nowrap p-2 text-right font-semibold tabular-nums ${row.type === "INCOME" ? "text-income" : ""}`}>
                               {row.type === "INCOME" ? "+" : ""}{amountText(row.amount)}
                             </td>
-                            <td className="p-2"><span className="rounded-full bg-container px-2 py-0.5 font-semibold text-on-container">{row.problem ? "—" : row.categoryName}</span></td>
+                            <td className="p-2">
+                              {row.problem ? "—" : (
+                                <select
+                                  aria-label={`Category for ${row.description || `row ${row.index + 1}`}`}
+                                  value={row.categoryId}
+                                  onChange={(e) => pickCategory(row.index, e.target.value)}
+                                  className="max-w-[160px] rounded-full border border-line bg-container px-2 py-1 text-xs font-semibold text-on-container outline-none focus:border-accent"
+                                >
+                                  {row.categoryOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                </select>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

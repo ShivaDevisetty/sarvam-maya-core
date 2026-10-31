@@ -128,7 +128,10 @@ check("deactivated: can't sign in", await signIn(carol.email, carol.password).th
 
 // A member's own account, and the admin's Settings closed to them.
 const pageFor = (cookie, path) => fetch(BASE + path, { redirect: "manual", headers: { Cookie: cookie } });
-check("a member opens their account page", (await pageFor(bob.cookie, "/account")).status === 200);
+const memberAccount = await pageFor(bob.cookie, "/account");
+check("a member opens their account page", memberAccount.status === 200);
+check("a member's account page has no Vault notice", !(await memberAccount.text()).includes("Vault master password"));
+check("the admin's card has the Vault notice", (await (await pageFor(admin, "/account")).text()).includes("Vault master password"));
 for (const path of ["/settings", "/settings/users"]) {
   const page = await pageFor(bob.cookie, path);
   check(`a member is turned away from ${path}`, page.status === 307 && page.headers.get("location") === "/expenses", `${page.status} ${page.headers.get("location")}`);

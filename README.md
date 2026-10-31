@@ -117,7 +117,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 ### Track money
 
-1. In **Spending**, add expenses and income, set a budget per category, use **Scan receipt** to read a total from a photo, and **Import CSV** to bring in a bank or card statement. You can also drop the file at the top of Spending. You map the columns, review every row, and only the rows you tick are added, all together or not at all. Each row goes to the category you've used for that merchant before, or a built-in rule. The file is read in your browser.
+1. In **Spending**, add expenses and income, set a budget per category, use **Scan receipt** to read a total from a photo, and **Import CSV** to bring in a bank or card statement. You can also drop the file at the top of Spending. You map the columns, review every row, and only the rows you tick are added, all together or not at all. Each row starts in the category you've used for that merchant before, or a built-in rule, and you can change it on the row. The file is read in your browser.
 2. In **Net Worth**, add your accounts, cards, loans, investments and cash. Each record can have statements attached; they're kept in Files › Records › Net Worth.
 3. Use the currency dropdown at the top of the page. **USD** or **INR** shows only that currency's records; any other currency shows every amount converted at the day's rate. Records keep their own currency.
 
