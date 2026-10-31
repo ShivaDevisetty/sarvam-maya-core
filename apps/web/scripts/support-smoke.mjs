@@ -139,7 +139,8 @@ check("the admin's Settings lists only admins and no sessions", await call("/api
 const fitness = (path, cookie, json, method) => call(`/api/fitness/${path}`, { method, json, cookie });
 const target = await fitness("goals", bob.cookie, { title: "Weight target", metric: "weight", status: "active", targetValue: 72, targetMax: 75 });
 check("a member sets a target band", target.status === 201 && target.body.targetMax === 75, JSON.stringify(target.body));
-check("the band is theirs alone", (await fitness("goals", alice.cookie)).body.length === 0);
+const othersGoals = await fitness("goals", await signIn(alice.email, alice.password)); // her first cookie was revoked above
+check("the band is theirs alone", othersGoals.status === 200 && othersGoals.body.length === 0, `${othersGoals.status} ${JSON.stringify(othersGoals.body)}`);
 check("a band can be changed", (await fitness("goals", bob.cookie, { id: target.body.id, targetMax: 76 }, "PATCH")).body.targetMax === 76);
 const reading = await fitness("body", bob.cookie, { date: "2026-10-01", weightKg: 80, restingHeartRate: 61 });
 check("a weigh-in keeps a resting heart rate", reading.status === 201 && reading.body.restingHeartRate === 61, JSON.stringify(reading.body));
