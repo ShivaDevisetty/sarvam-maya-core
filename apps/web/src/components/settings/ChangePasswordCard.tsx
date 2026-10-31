@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
+import { AppIcon } from "@/components/icons/AppIcon";
 import { KeyRound } from "@/components/icons/lucide";
 import { MacCard, MacField } from "@/components/settings/MacControls";
 import { MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/admins";
@@ -90,6 +91,10 @@ export function ChangePasswordCard() {
             {confirmProblem && <p role="alert" className="mt-1 text-xs font-medium text-danger">{confirmProblem}</p>}
           </div>
         </div>
+        <p className="flex items-start gap-2 rounded-2xl border border-line bg-tint-peach p-3 text-xs font-medium text-fg">
+          <AppIcon name="warning" size={15} className="mt-px shrink-0" />
+          <span>Note: This updates your account sign-in password. Your Vault master password is separate and stays the same.</span>
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <span role="status" className={`text-xs font-medium ${message?.ok === false ? "text-danger" : "text-muted"}`}>{message?.text}</span>
           <button

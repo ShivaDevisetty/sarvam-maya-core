@@ -1,4 +1,4 @@
-# DESIGN.md — Personal Dashboard
+# DESIGN.md — Sarvam Maya Core
 
 Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/theme/palettes.ts` (the colour scheme), `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 

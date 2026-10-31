@@ -13,6 +13,8 @@ import { ReportsTab } from "./ReportsTab";
 import { AccountsTab } from "./AccountsTab";
 import { CategoriesTab } from "./CategoriesTab";
 import { ExportTab } from "./ExportTab";
+import { BatchCsvImportModal } from "./BatchCsvImportModal";
+import { StatementDropZone } from "./StatementDropZone";
 import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
@@ -64,6 +66,7 @@ export function ExpensesShell() {
     }
   }, [selectedCurrency]);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [statementFile, setStatementFile] = useState<File | null>(null);
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [summaries, setSummaries] = useState<Record<string, CurrencySummary>>({});
@@ -130,6 +133,9 @@ export function ExpensesShell() {
       <div className="flex flex-col gap-5 p-5 sm:p-8">
 
       <BillAlertsBanner />
+
+      {!readOnly && <StatementDropZone onFile={setStatementFile} />}
+      {statementFile && <BatchCsvImportModal initialFile={statementFile} onClose={() => setStatementFile(null)} onImported={refreshAll} />}
 
       <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
 

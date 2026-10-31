@@ -45,7 +45,7 @@ function useSubmit() {
 }
 const Err = ({ text }: { text: string }) => (text ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">{text}</p> : null);
 
-export type WeightFields = { date: string; weightKg: string; bodyFatPct: string };
+export type WeightFields = { date: string; weightKg: string; bodyFatPct: string; restingHeartRate: string };
 export function WeightForm({ initial, onSubmit, onDelete, onClose }: { initial: WeightFields; onSubmit: (f: WeightFields) => Promise<string | null>; onDelete?: () => void; onClose: () => void }) {
   const [f, setF] = useState(initial);
   const { busy, error, setError, run } = useSubmit();
@@ -56,6 +56,26 @@ export function WeightForm({ initial, onSubmit, onDelete, onClose }: { initial: 
         <div className="grid grid-cols-2 gap-3">
           <label className={LABEL}>Weight (kg)<input className={INPUT} inputMode="decimal" value={f.weightKg} onChange={(e) => setF({ ...f, weightKg: e.target.value })} placeholder="80.6" autoFocus /></label>
           <label className={LABEL}>Body fat % (optional)<input className={INPUT} inputMode="decimal" value={f.bodyFatPct} onChange={(e) => setF({ ...f, bodyFatPct: e.target.value })} placeholder="19.8" /></label>
+        </div>
+        <label className={LABEL}>Resting heart rate, bpm (optional)<input className={INPUT} inputMode="numeric" value={f.restingHeartRate} onChange={(e) => setF({ ...f, restingHeartRate: e.target.value })} placeholder="62" /></label>
+        <Err text={error} />
+        <Buttons busy={busy} label="Save" onCancel={onClose} onDelete={onDelete} />
+      </form>
+    </Modal>
+  );
+}
+
+// The corridor drawn on the trajectory chart.
+export function TargetForm({ label, unit, initial, onSubmit, onDelete, onClose }: { label: string; unit: string; initial?: { low: number; high: number }; onSubmit: (band: { low: number; high: number }) => Promise<string | null>; onDelete?: () => void; onClose: () => void }) {
+  const [low, setLow] = useState(initial ? String(initial.low) : "");
+  const [high, setHigh] = useState(initial ? String(initial.high) : "");
+  const { busy, error, setError, run } = useSubmit();
+  return (
+    <Modal title={`${label} target band`} onClose={onClose}>
+      <form className="flex flex-col gap-3" onSubmit={(e) => run(e, async () => { const a = Number(low), b = Number(high); if (!(a > 0 && b > a)) { setError("Enter a range, with the lower number first."); return null; } return onSubmit({ low: a, high: b }); })}>
+        <div className="grid grid-cols-2 gap-3">
+          <label className={LABEL}>From ({unit})<input className={INPUT} inputMode="decimal" value={low} onChange={(e) => setLow(e.target.value)} autoFocus /></label>
+          <label className={LABEL}>To ({unit})<input className={INPUT} inputMode="decimal" value={high} onChange={(e) => setHigh(e.target.value)} /></label>
         </div>
         <Err text={error} />
         <Buttons busy={busy} label="Save" onCancel={onClose} onDelete={onDelete} />

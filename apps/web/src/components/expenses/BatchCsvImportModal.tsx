@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
-import { matchCategoryRule } from "@/lib/categoryRules";
+import { learnMerchantCategories, matchCategoryRule, merchantKey } from "@/lib/categoryRules";
 import { formatAmount } from "@/lib/display";
 import { currentDisplay } from "@/lib/displayState";
 import { expensesApi } from "@/lib/expensesClient";
@@ -35,7 +35,8 @@ function Select({ label, value, onChange, options, children }: { label: string; 
 }
 
 // Everything is read in the browser. Only the rows you tick are sent, together, to /api/expenses/batch.
-export function BatchCsvImportModal({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
+// A category comes from the file's own column, then what you've used for that merchant before, then the built-in rules.
+export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onClose: () => void; onImported: () => void; initialFile?: File }) {
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [accountId, setAccountId] = useState("");
@@ -49,6 +50,7 @@ export function BatchCsvImportModal({ onClose, onImported }: { onClose: () => vo
   const [fallbackOut, setFallbackOut] = useState("");
   const [fallbackIn, setFallbackIn] = useState("");
   const [existing, setExisting] = useState<Existing[]>([]);
+  const [usedBefore, setUsedBefore] = useState<Map<string, string>>(new Map());
   const [changed, setChanged] = useState<Set<number>>(new Set()); // rows ticked or unticked by hand
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
@@ -63,10 +65,19 @@ export function BatchCsvImportModal({ onClose, onImported }: { onClose: () => vo
         setFallbackIn(cat.data.find((c) => c.isIncome)?.id ?? "");
       }
     });
+    fetch("/api/expenses/batch?history=1")
+      .then((res) => (res.ok ? res.json() : []))
+      .catch(() => [])
+      .then((history) => setUsedBefore(learnMerchantCategories(history)));
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    if (initialFile) readFile(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const account = accounts.find((a) => a.id === accountId);
   // Unclear dates follow the account's country: day first for rupees, month first for dollars.
@@ -79,13 +90,14 @@ export function BatchCsvImportModal({ onClose, onImported }: { onClose: () => vo
     return buildRows(headers, cells, map, { dateOrder: order, moneyOut, latestDate: latestDate() }).map((row) => {
       const allowed = row.type === "INCOME" ? income : spending;
       const named = allowed.find((c) => c.name.toLowerCase() === row.category.toLowerCase());
+      const remembered = allowed.find((c) => c.id === usedBefore.get(merchantKey(row.description)));
       const rule = matchCategoryRule(row.description, allowed);
       const fallback = row.type === "INCOME" ? fallbackIn : fallbackOut;
-      const categoryId = named?.id ?? rule?.categoryId ?? fallback;
+      const categoryId = named?.id ?? remembered?.id ?? rule?.categoryId ?? fallback;
       const duplicate = !row.problem && isDuplicate(row, existing);
       return { ...row, categoryId, categoryName: categories.find((c) => c.id === categoryId)?.name ?? "—", duplicate };
     });
-  }, [headers, cells, map, order, moneyOut, spending, income, categories, fallbackIn, fallbackOut, existing]);
+  }, [headers, cells, map, order, moneyOut, spending, income, categories, fallbackIn, fallbackOut, existing, usedBefore]);
 
   // Which days to compare with what the account already holds.
   const days = useMemo(() => rows.flatMap((row) => (row.date ? [row.date] : [])).sort(), [rows]);

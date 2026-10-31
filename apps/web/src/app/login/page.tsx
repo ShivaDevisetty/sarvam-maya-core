@@ -55,7 +55,7 @@ export default function LoginPage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- static asset from Cashew's build */}
         <img src="/cashew/assets/assets/landing/Graph.png" alt="" width={260} height={260} className="mx-auto mb-6 h-auto w-[min(260px,70vw)]" />
         <h1 className="text-center text-[32px] font-bold leading-tight text-fg">Welcome back</h1>
-        <p className="mt-2 text-center text-base text-muted">Sign in to your Personal Dashboard</p>
+        <p className="mt-2 text-center text-base text-muted">Sign in to Sarvam Maya Core</p>
 
         {DEV_LOGIN && (
           <div className="mt-6 rounded-2xl border border-line bg-surface-muted/70 p-4 text-center">
@@ -93,7 +93,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <span className="mt-8 block text-center text-xs text-muted">Personal Dashboard · sarvam-maya-core</span>
+        <span className="mt-8 block text-center text-xs text-muted">Sarvam Maya Core</span>
       </div>
     </div>
   );

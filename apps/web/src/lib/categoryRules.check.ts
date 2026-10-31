@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { DEFAULT_CATEGORY_RULES, matchCategoryRule } from "./categoryRules";
+import { DEFAULT_CATEGORY_RULES, learnMerchantCategories, matchCategoryRule, merchantKey } from "./categoryRules";
 
 const mockCategories = [
   { id: "cat-1", name: "Transport" },
@@ -37,5 +37,23 @@ assert.equal(r4.categoryId, "cat-2");
 // Test 5: Unknown merchant returns null
 const r5 = matchCategoryRule("XYZ Random Unknown Entity 999", mockCategories, DEFAULT_CATEGORY_RULES);
 assert.equal(r5, null, "Unknown merchant should return null");
+
+// Test 6: A rule finds a category under another name
+assert.equal(matchCategoryRule("ZOMATO ORDER", [{ id: "f", name: "Food & Drinks" }], DEFAULT_CATEGORY_RULES)?.categoryId, "f", "Zomato goes to Food");
+assert.equal(matchCategoryRule("UBER TRIP", [{ id: "t", name: "Transit" }], DEFAULT_CATEGORY_RULES)?.categoryId, "t", "Uber goes to Transit");
+
+// Test 7: One merchant, however the bank writes it
+assert.equal(merchantKey("UPI/ZOMATO/88213"), merchantKey("upi zomato 4471"));
+assert.equal(merchantKey("12345 / 678"), "", "no words, no merchant");
+
+// Test 8: The most used category wins
+const learned = learnMerchantCategories([
+  { text: "Corner Cafe 12", categoryId: "gifts" },
+  { text: "CORNER CAFE 99", categoryId: "dining" },
+  { text: "corner cafe", categoryId: "dining" },
+  { text: "1234", categoryId: "skipped" },
+]);
+assert.equal(learned.get(merchantKey("CORNER CAFE LONDON")), "dining");
+assert.equal(learned.size, 1);
 
 console.log("All categoryRules tests passed!");

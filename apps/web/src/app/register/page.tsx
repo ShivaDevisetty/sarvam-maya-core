@@ -182,7 +182,7 @@ function RegisterForm() {
           </form>
         )}
 
-        <span className="mt-8 block text-center text-xs text-muted">Personal Dashboard · Multi-Tenant</span>
+        <span className="mt-8 block text-center text-xs text-muted">Sarvam Maya Core</span>
       </div>
     </div>
   );

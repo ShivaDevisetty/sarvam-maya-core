@@ -21,7 +21,7 @@ Sign-in is a JWT cookie per device, which raised two problems. Nothing renewed t
 
 - Keep the backup admin deactivated: it would hold a place for nothing, and a second `ADMIN` row can't exist alongside the index.
 - Count only active accounts: inactive members would keep using storage while no longer counted against the limit.
-- Per-device session records: the `sessions` table could list and end one device at a time, at the cost of a database write per sign-in and per renewal. Not needed for 15 accounts; Revoke ends all of an account's devices.
+- Per-device session records: a table could list and end one device at a time, at the cost of a database write per sign-in and per renewal. Not needed for 15 accounts; Revoke ends all of an account's devices. The unused `sessions` table was dropped on 2026-10-31.
 
 ## Consequences
 

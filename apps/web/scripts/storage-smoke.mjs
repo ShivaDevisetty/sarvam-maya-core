@@ -60,6 +60,8 @@ check("a bad row adds nothing", (await batch([importRow(), importRow({ categoryI
 const added = await batch([importRow(), importRow({ type: "INCOME", categoryId: into, amount: 99 })]);
 check("import adds every row", added.status === 201 && added.body.inserted === 2 && (await stored()) === 2, JSON.stringify(added.body));
 const seen = (await call(`/api/expenses/batch?accountId=${accountId}&from=${day}&to=${day}`, { cookie })).body;
+const usedBefore = (await call("/api/expenses/batch?history=1", { cookie })).body;
+check("import can read which category each merchant went to", usedBefore.some((row) => row.text === stamp && row.categoryId === out));
 check("import lists what's already there for duplicates", seen.filter((row) => row.description === stamp).length === 2);
 check("import needs real dates to compare", (await call(`/api/expenses/batch?accountId=${accountId}&from=x&to=y`, { cookie })).status === 400);
 const tooMany = Array.from({ length: 2001 }, () => importRow());

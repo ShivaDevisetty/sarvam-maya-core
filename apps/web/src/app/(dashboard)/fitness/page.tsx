@@ -33,6 +33,7 @@ import { HEALTH_DOC_TYPES } from "@/lib/fitnessSections";
 import {
   DietForm,
   NoteForm,
+  TargetForm,
   UploadForm,
   WeightForm,
   type DietFields,
@@ -40,12 +41,15 @@ import {
   type WeightFields,
 } from "@/components/fitness/LogForms";
 import { BIOMARKER_RANGES, getBiomarkerBadgeTokens } from "@/components/fitness/BiomarkerRanges";
+import { HealthTrendCard } from "@/components/fitness/HealthTrendCard";
 import { dateLocale } from "@/lib/displayState";
+import { goalBand, TREND_METRICS, type Band, type TrendMetric, type TrendPoint } from "@/lib/fitnessTrend";
 
 // Fitness: Cashew Material 3 health OS. Weight trajectory, DEXA scans, blood reports,
 // diet nutrition tracking, and fitness notes with Cashew typography, shadows, and scheme tokens.
 
-type Body = { id: string; date: string; weightKg: number | null; bodyFatPct: number | null };
+type Body = { id: string; date: string; weightKg: number | null; bodyFatPct: number | null; restingHeartRate: number | null };
+type Goal = { id: string; metric: string; status: string; targetValue: number; targetMax: number | null };
 type Dexa = {
   id: string;
   scanDate: string;
@@ -71,6 +75,7 @@ type Dialog =
   | { kind: "upload"; type: ReportKind }
   | { kind: "diet"; phase?: Phase }
   | { kind: "note"; note?: Note }
+  | { kind: "target"; metric: TrendMetric }
   | null;
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 const nice = (d: string, year = false) =>
@@ -93,6 +98,7 @@ export default function FitnessPage() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [phases, setPhases] = useState<Phase[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState("");
   const [filter, setFilter] = useState<TimelineFilter>("all");
@@ -104,18 +110,20 @@ export default function FitnessPage() {
       const r = await fetch(url);
       return r.ok ? r.json() : [];
     };
-    const [b, x, d, p, n] = await Promise.all([
+    const [b, x, d, p, n, g] = await Promise.all([
       get("/api/fitness/body"),
       get("/api/fitness/dexa"),
       get("/api/fitness/documents"),
       get("/api/fitness/phases"),
       get("/api/fitness/notes"),
+      get("/api/fitness/goals"),
     ]);
     setBody(b);
     setDexa(x);
     setDocs(d);
     setPhases(p);
     setNotes(n);
+    setGoals(g);
     setLoading(false);
   }, []);
 
@@ -150,6 +158,25 @@ export default function FitnessPage() {
   const current = today ? currentPhase(phases, today) : null;
   const filesOf = (ref: string) => docs.filter((d) => d.ownerRef === ref);
 
+  // What the trajectory card draws. Weigh-ins flagged as typos stay out of it, and body fat also comes from scans.
+  const series = useMemo<Record<TrendMetric, TrendPoint[]>>(() => ({
+    weight: weighIns.filter((w) => !suspect.has(w.id)).map((w) => ({ id: w.id, day: w.day, value: w.kg })),
+    body_fat: [
+      ...weighIns.flatMap((w) => (w.fatPct != null ? [{ id: w.id, day: w.day, value: w.fatPct }] : [])),
+      ...dexa.flatMap((x) => (x.bodyFatPct != null ? [{ id: x.id, day: day(x.scanDate), value: x.bodyFatPct }] : [])),
+    ],
+    resting_hr: body.flatMap((b) => (b.restingHeartRate != null ? [{ id: b.id, day: day(b.date), value: b.restingHeartRate }] : [])),
+  }), [weighIns, suspect, dexa, body]);
+  const goalFor = (metric: TrendMetric) => goals.find((g) => g.metric === metric && g.status === "active");
+  const bands = useMemo(() => {
+    const found: Partial<Record<TrendMetric, Band>> = {};
+    for (const metric of Object.keys(TREND_METRICS) as TrendMetric[]) {
+      const goal = goals.find((g) => g.metric === metric && g.status === "active");
+      if (goal) found[metric] = goalBand(goal);
+    }
+    return found;
+  }, [goals]);
+
   // Saving helpers
   const send = async (url: string, method: string, data?: unknown) => {
     const res = await fetch(url, {
@@ -162,7 +189,12 @@ export default function FitnessPage() {
   };
 
   async function saveWeight(f: WeightFields, row?: Body) {
-    const payload = { date: f.date, weightKg: Number(f.weightKg), bodyFatPct: f.bodyFatPct.trim() ? Number(f.bodyFatPct) : null };
+    const payload = {
+      date: f.date,
+      weightKg: Number(f.weightKg),
+      bodyFatPct: f.bodyFatPct.trim() ? Number(f.bodyFatPct) : null,
+      restingHeartRate: f.restingHeartRate.trim() ? Number(f.restingHeartRate) : null,
+    };
     const r = await send("/api/fitness/body", row ? "PATCH" : "POST", row ? { id: row.id, ...payload } : payload);
     if (!r.ok) return r.error;
     setDialog(null);
@@ -261,6 +293,19 @@ export default function FitnessPage() {
     if (!r.ok) return r.error;
     setDialog(null);
     setToast(note ? "Note updated." : "Note added.");
+    load();
+    return null;
+  }
+
+  async function saveTarget(metric: TrendMetric, band: Band) {
+    const values = { targetValue: band.low, targetMax: band.high };
+    const goal = goalFor(metric);
+    const r = goal
+      ? await send("/api/fitness/goals", "PATCH", { id: goal.id, ...values })
+      : await send("/api/fitness/goals", "POST", { title: `${TREND_METRICS[metric].label} target`, metric, status: "active", ...values });
+    if (!r.ok) return r.error;
+    setDialog(null);
+    setToast("Target band saved.");
     load();
     return null;
   }
@@ -513,6 +558,14 @@ export default function FitnessPage() {
               </a>
             </div>
 
+            <HealthTrendCard
+              series={series}
+              goals={bands}
+              totalLogs={body.length + dexa.length + docs.length}
+              today={today}
+              onSetTarget={(metric) => setDialog({ kind: "target", metric })}
+            />
+
             {/* Activity Timeline Section with Cashew Filter Pills Matching Screenshot */}
             <section className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
               <div className="flex flex-col gap-4 pb-5">
@@ -583,8 +636,9 @@ export default function FitnessPage() {
                     date: day(dialog.row.date),
                     weightKg: String(dialog.row.weightKg ?? ""),
                     bodyFatPct: dialog.row.bodyFatPct != null ? String(dialog.row.bodyFatPct) : "",
+                    restingHeartRate: dialog.row.restingHeartRate != null ? String(dialog.row.restingHeartRate) : "",
                   }
-                : { date: today, weightKg: "", bodyFatPct: "" }
+                : { date: today, weightKg: "", bodyFatPct: "", restingHeartRate: "" }
             }
             onSubmit={(f) => saveWeight(f, dialog.row)}
             onDelete={dialog.row ? () => remove(`/api/fitness/body?id=${dialog.row!.id}`, "this weigh-in") : undefined}
@@ -629,6 +683,20 @@ export default function FitnessPage() {
             onClose={() => setDialog(null)}
           />
         )}
+
+        {dialog?.kind === "target" && (() => {
+          const goal = goalFor(dialog.metric);
+          return (
+            <TargetForm
+              label={TREND_METRICS[dialog.metric].label}
+              unit={TREND_METRICS[dialog.metric].unit}
+              initial={bands[dialog.metric] ?? TREND_METRICS[dialog.metric].standardBand}
+              onSubmit={(band) => saveTarget(dialog.metric, band)}
+              onDelete={goal ? () => remove(`/api/fitness/goals?id=${goal.id}`, "this target band") : undefined}
+              onClose={() => setDialog(null)}
+            />
+          );
+        })()}
 
         {/* Cashew Floating Action Button (FAB) for fast 1-tap logging */}
         <Fab label="Log weight" onClick={() => setDialog({ kind: "weight" })} />

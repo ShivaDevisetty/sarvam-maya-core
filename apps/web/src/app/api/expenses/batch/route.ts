@@ -2,17 +2,27 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { batchSchema } from "@/lib/expensesTypes";
 import { bad, getExpensesUser, log, ownsAccount, zodMessage } from "@/lib/expensesServer";
-import { checkExpenseBatchQuota } from "@/lib/quotas";
+import { checkExpenseBatchQuota, USER_QUOTAS } from "@/lib/quotas";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 // GET /api/expenses/batch?accountId=&from=YYYY-MM-DD&to=YYYY-MM-DD - what the account already holds in those days, so
-// the import preview can flag duplicates.
+// the import preview can flag duplicates. ?history=1 - merchant and category of your transactions, so it can file each
+// merchant where you usually do; the expense quota caps this list.
 export async function GET(req: NextRequest) {
   const auth = await getExpensesUser();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const params = req.nextUrl.searchParams;
+  if (params.has("history")) {
+    const rows = await prisma.expenseTransaction.findMany({
+      where: { userId, categoryId: { not: null } },
+      orderBy: { date: "desc" },
+      take: USER_QUOTAS.MAX_EXPENSES,
+      select: { description: true, merchant: true, categoryId: true },
+    });
+    return NextResponse.json(rows.map((row) => ({ text: row.merchant || row.description, categoryId: row.categoryId })));
+  }
   const accountId = params.get("accountId") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";

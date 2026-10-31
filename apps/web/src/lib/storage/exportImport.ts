@@ -11,11 +11,11 @@ import { driveStream, localPathOf, putBytes } from "./backends";
 //   notes/     every note as Markdown
 //   json/      every module's records as JSON (this is what Import reads back)
 //   files/     the files themselves, when "Include files" is ticked
-// Accounts, sessions, logs, storage credentials and thumbnails are not in it, and passwords live in the native Vault module (/vault).
+// Accounts, logs, storage credentials and thumbnails are not in it, and passwords live in the native Vault module (/vault).
 // Locked banking fields stay encrypted: they only open on a dashboard with the same FIELD_ENCRYPTION_KEY.
 // Both run inside one request (no disk to keep a zip on): the export streams out as it is built.
 
-const SKIP = new Set(["User", "Session", "NotificationPreference", "AuditLog", "LoginAttempt", "StorageSettings", "FileThumb", "FxRate"]);
+const SKIP = new Set(["User", "NotificationPreference", "AuditLog", "LoginAttempt", "StorageSettings", "FileThumb", "FxRate"]);
 type Model = (typeof Prisma.dmmf.datamodel.models)[number];
 const delegate = (name: string) => (prisma as unknown as Record<string, { findMany: (a?: unknown) => Promise<Record<string, unknown>[]>; createMany: (a: unknown) => Promise<{ count: number }> }>)[name[0].toLowerCase() + name.slice(1)];
 

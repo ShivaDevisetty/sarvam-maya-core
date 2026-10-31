@@ -1,4 +1,4 @@
-// Personal Dashboard - full database schema
+// Sarvam Maya Core - full database schema
 // One administrator and up to 14 invited members (ADR 0010).
 // Every module table carries userId: the data owner.
 
@@ -53,7 +53,7 @@ model User {
   passwordHash    String
   phoneNumber     String?
   profilePhotoUrl String?
-  brandPhotoUrl   String? // photo in the sidebar badge next to "Personal Dashboard" (null = the letter P)
+  brandPhotoUrl   String? // photo in the sidebar badge next to the app's name (null = the letter P)
   buddyOutfit     String? // sidebar buddy outfit id (lib/buddyOutfits.ts); null = change every 5 minutes
   nickname        String?
   role            Role    @default(MEMBER)
@@ -87,7 +87,6 @@ model User {
 
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @updatedAt
-  sessions          Session[]
   inviteTokens      InviteToken[]            @relation("UserInviteTokens")
   notificationPrefs NotificationPreference[]
   activityLogs      ActivityLog[]
@@ -138,19 +137,6 @@ model User {
 
 // Per-user, per-module access - only meaningful for role = USER.
 // Admin bypasses this entirely in app logic (always full access).
-model Session {
-  id           String   @id @default(cuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sessionToken String   @unique
-  device       String?
-  lastActiveAt DateTime @default(now())
-  createdAt    DateTime @default(now())
-  expiresAt    DateTime
-
-  @@map("sessions")
-}
-
 // 1-time invite tokens generated exclusively by ADMIN users for invite-only onboarding.
 model InviteToken {
   id          String    @id @default(cuid())
@@ -299,6 +285,7 @@ model FitnessGoal {
   title        String
   metric       String // weight | body_fat | workouts_per_week | steps | protein | sleep | custom
   targetValue  Float
+  targetMax    Float? // top of a target band, with targetValue as its bottom (lib/fitnessTrend.ts)
   startValue   Float?
   currentValue Float? // only for custom goals; the others are computed from the logs
   deadline     DateTime? @db.Date
@@ -1068,10 +1055,10 @@ model FxRate {
 }
 
 // =========================================================
-// Password Vault (Native Zero-Knowledge in Postgres)
+// Password Vault (native, in Postgres; encrypted on the server, so not zero-knowledge)
 // =========================================================
 
-// Native Zero-Knowledge Vault Items: AES-256-GCM encrypted payload
+// Native Vault items: AES-256-GCM encrypted payload
 model VaultItem {
   id         String   @id @default(cuid())
   userId     String

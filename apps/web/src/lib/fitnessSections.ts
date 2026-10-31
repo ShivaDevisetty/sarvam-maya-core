@@ -31,6 +31,7 @@ export const typeLabel = (value: string) => WORKOUT_TYPES.find((o) => o.value ==
 export const GOAL_METRICS: Record<string, { label: string; unit: string; up: boolean }> = {
   weight: { label: "Body weight", unit: "kg", up: false },
   body_fat: { label: "Body fat", unit: "%", up: false },
+  resting_hr: { label: "Resting heart rate", unit: "bpm", up: false },
   workouts_per_week: { label: "Workouts per week", unit: "/ week", up: true },
   steps: { label: "Daily steps", unit: "steps", up: true },
   protein: { label: "Daily protein", unit: "g", up: true },
@@ -174,6 +175,7 @@ export const FITNESS_SECTIONS: { [K in FitnessKey]: SectionConfig<K> } = {
       { key: "title", label: "Goal", kind: "text", required: true, placeholder: "Get to 78 kg" },
       { key: "metric", label: "Measures", kind: "select", required: true, default: "weight", options: Object.entries(GOAL_METRICS).map(([value, m]) => ({ value, label: m.unit ? `${m.label} (${m.unit})` : m.label })) },
       { key: "targetValue", label: "Target", kind: "number", required: true, negative: true, max: 1e6 },
+      { key: "targetMax", label: "Top of the target band", kind: "number", negative: true, max: 1e6 },
       { key: "startValue", label: "Starting value", kind: "number", negative: true, max: 1e6, hint: "Where you began. Leave empty to use your first entry." },
       { key: "currentValue", label: "Current value (custom goals)", kind: "number", negative: true, max: 1e6, hint: "The other goals are measured from your logs." },
       { key: "deadline", label: "Deadline", kind: "date" },

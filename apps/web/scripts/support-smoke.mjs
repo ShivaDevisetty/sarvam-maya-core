@@ -135,6 +135,15 @@ for (const path of ["/settings", "/settings/users"]) {
 }
 check("the admin's Settings lists only admins and no sessions", await call("/api/settings", { cookie: admin }).then(({ body }) => body.users.every((u) => u.role === "ADMIN") && !("sessions" in body)));
 
+// Target bands are a member's own, and a weigh-in carries a resting pulse.
+const fitness = (path, cookie, json, method) => call(`/api/fitness/${path}`, { method, json, cookie });
+const target = await fitness("goals", bob.cookie, { title: "Weight target", metric: "weight", status: "active", targetValue: 72, targetMax: 75 });
+check("a member sets a target band", target.status === 201 && target.body.targetMax === 75, JSON.stringify(target.body));
+check("the band is theirs alone", (await fitness("goals", alice.cookie)).body.length === 0);
+check("a band can be changed", (await fitness("goals", bob.cookie, { id: target.body.id, targetMax: 76 }, "PATCH")).body.targetMax === 76);
+const reading = await fitness("body", bob.cookie, { date: "2026-10-01", weightKg: 80, restingHeartRate: 61 });
+check("a weigh-in keeps a resting heart rate", reading.status === 201 && reading.body.restingHeartRate === 61, JSON.stringify(reading.body));
+
 // Changing your own password.
 const dave = await member("dave");
 const davePhone = await signIn(dave.email, dave.password);
@@ -189,6 +198,7 @@ if (process.env.CI) {
   check("the 16th is refused and its invite isn't used", (await register(await extraInvite("late", "MEMBER"), "late")).status === 403 && (await db.inviteToken.findFirst({ where: { token: `late-${stamp}` } })).usedAt === null);
   await db.inviteToken.deleteMany({ where: { usedAt: null } });
   check("invites stop when full", (await invite()).status === 403);
+  check("the sessions table is gone", (await db.$queryRaw`SELECT to_regclass('public.sessions')::text AS found`)[0].found === null);
   check("the database refuses a second admin", await db.user.update({ where: { id: alice.id }, data: { role: "ADMIN" } }).then(() => false, () => true));
   await db.$disconnect();
 }

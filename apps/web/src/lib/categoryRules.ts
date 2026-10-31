@@ -103,6 +103,27 @@ export function addCustomCategoryRule(pattern: string, targetCategory: string): 
   return newRule;
 }
 
+// Other names a rule's category goes by in people's lists.
+const CATEGORY_ALIASES: Record<string, string[]> = { dining: ["food"], transport: ["transit"] };
+
+// "UPI/ZOMATO/88213" and "upi zomato 4471" are one merchant: letters only, the first two real words.
+export function merchantKey(text: string) {
+  return text.toLowerCase().replace(/[^a-z\s]+/g, " ").split(/\s+/).filter((word) => word.length > 2).slice(0, 2).join(" ");
+}
+
+// What each merchant has been filed under, from the account's own transactions: the most used category wins.
+export function learnMerchantCategories(history: { text: string; categoryId: string }[]) {
+  const counts = new Map<string, Map<string, number>>();
+  for (const { text, categoryId } of history) {
+    const key = merchantKey(text);
+    if (!key) continue;
+    const seen = counts.get(key) ?? new Map<string, number>();
+    seen.set(categoryId, (seen.get(categoryId) ?? 0) + 1);
+    counts.set(key, seen);
+  }
+  return new Map([...counts].map(([key, seen]) => [key, [...seen].sort((a, b) => b[1] - a[1])[0][0]]));
+}
+
 /**
  * Matches a transaction description / merchant string against rules to find a corresponding category ID.
  */
@@ -133,7 +154,8 @@ export function matchCategoryRule(
       const targetLower = rule.targetCategory.toLowerCase();
       const cat =
         categories.find((c) => c.name.toLowerCase() === targetLower) ||
-        categories.find((c) => c.name.toLowerCase().includes(targetLower) || targetLower.includes(c.name.toLowerCase()));
+        categories.find((c) => c.name.toLowerCase().includes(targetLower) || targetLower.includes(c.name.toLowerCase())) ||
+        categories.find((c) => CATEGORY_ALIASES[targetLower]?.some((alias) => c.name.toLowerCase().includes(alias)));
 
       if (cat) {
         return {

@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Sarvam Maya Core",
     short_name: "Maya Core",
-    description: "Private personal dashboard",
+    description: "Your private life dashboard: money, health, documents and plans in one place.",
     start_url: "/",
     scope: "/",
     display: "standalone",

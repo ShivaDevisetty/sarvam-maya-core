@@ -5,8 +5,8 @@ import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 export const metadata: Metadata = {
-  title: "Personal Dashboard",
-  description: "Private personal dashboard (sarvam-maya-core)",
+  title: "Sarvam Maya Core",
+  description: "Your private life dashboard: money, health, documents and plans in one place.",
   // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
   appleWebApp: { capable: true, title: "Maya Core", statusBarStyle: "black-translucent" },
   icons: { apple: "/icons/apple-touch-icon.png" },
