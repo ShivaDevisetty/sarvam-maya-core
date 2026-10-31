@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
-import { tooManyAttempts } from "@/lib/admins";
+import { LOGIN_WINDOW_MS, tooManyAttempts } from "@/lib/admins";
 
 // One ADMIN, the seeded account, and up to 14 invited MEMBERs (lib/invitesCore.ts). No public registration.
 // SIGNUPS_ALLOWED is off everywhere - no public registration anywhere in this app.
@@ -11,7 +11,6 @@ import { tooManyAttempts } from "@/lib/admins";
 // Login rate limit, since the site is on the public internet: after 5 failed sign-ins for one email, or 20 from one
 // IP address, within 15 minutes, sign-in is refused until the window passes. Failures are rows in login_attempts
 // (the daily cron drops old ones); a successful sign-in clears that email's.
-const WINDOW_MS = 15 * 60_000;
 
 // Vercel puts the caller's address first in x-forwarded-for.
 const clientIp = (headers: Record<string, unknown> | undefined) => String(headers?.["x-forwarded-for"] ?? headers?.["x-real-ip"] ?? "").split(",")[0].trim() || null;
@@ -35,7 +34,7 @@ export const authOptions: NextAuthOptions = {
 
         const email = credentials.email.trim().toLowerCase();
         const ip = clientIp(req?.headers);
-        const since = new Date(Date.now() - WINDOW_MS);
+        const since = new Date(Date.now() - LOGIN_WINDOW_MS);
         const [byEmail, byIp] = await Promise.all([
           prisma.loginAttempt.count({ where: { email, createdAt: { gte: since } } }),
           ip ? prisma.loginAttempt.count({ where: { ip, createdAt: { gte: since } } }) : 0,

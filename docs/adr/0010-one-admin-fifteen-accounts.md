@@ -14,6 +14,7 @@ Sign-in is a JWT cookie per device, which raised two problems. Nothing renewed t
 - **15 accounts at most:** one `ADMIN`, the seeded account, and 14 `MEMBER`s. A pending invite holds a place. Sign-up and invite creation share a Postgres advisory lock, so a place can't be taken or promised twice.
 - **One admin, in the database too:** the partial unique index `users_single_admin` refuses a second, the backup account is removed, and sign-up always creates a `MEMBER`.
 - **Sessions:** each device keeps its own 30-day cookie, `SessionKeepAlive` renews it at most once a day, and the `jwt` callback reads role, `isActive` and the new `sessionVersion` on every request. Raising `sessionVersion` ends every cookie the account holds.
+- **Changing a password** (`/api/user/password`, for any account) raises `sessionVersion`, so it ends the account's other sign-ins; the device that made the change signs straight back in.
 - **Freeing a place:** the admin deletes a deactivated member, with their password and the member's name typed. The member's Drive and R2 files go first, then the account and its records.
 
 ## Alternatives considered

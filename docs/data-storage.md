@@ -85,7 +85,8 @@ There is one admin, and at most 15 accounts in all (ADR 0010). The admin invites
 member has their own Spending and Fitness data, within the limits in `lib/quotas.ts`, and every other module refuses
 them. A pending invite holds a place. **Deleting a member** needs them deactivated first, your own password and
 their name typed exactly; it removes their files from Drive and R2, then the account and every record it owns, and
-frees the place. Your own password is changed in Profile & Security. There must always be at least one working admin (`lib/admins.ts`). Sign-in is
+frees the place. A member changes their own password on `/account`, the admin in Privacy & Security; either way
+that account is signed out on its other devices. There must always be at least one working admin (`lib/admins.ts`). Sign-in is
 rate-limited: 5 failures per email or 20 per address within 15 minutes (`login_attempts`).
 
 ## Configuration

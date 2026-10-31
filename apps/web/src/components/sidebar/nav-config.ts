@@ -32,3 +32,6 @@ export const BOTTOM_NAV: NavNode[] = [
   { id: "vault", label: "Vault", icon: "vault", route: "/vault" },
   { id: "settings", label: "Settings", icon: "settings", route: "/settings" },
 ];
+
+// A member's bottom link, in place of Settings.
+export const MEMBER_BOTTOM_NAV: NavNode[] = [{ id: "account", label: "Account", icon: "key", route: "/account" }];

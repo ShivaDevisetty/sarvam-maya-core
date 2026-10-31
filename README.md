@@ -197,8 +197,8 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 ## Limitations
 
 - **15 accounts at most.** One admin and 14 members, which keeps the app inside the free plans. A pending invite holds a place. To free one, deactivate a member and delete them, which removes their records and files for good.
-- **One admin.** If that password is lost, the app can't reset it: the [deploy guide](docs/deploy.md#8a-locked-out-of-the-admin-account) has the steps.
-- **Members get Spending and Fitness only.** An invited member has their own Spending and Fitness and a Help button to message the admin, and there's no sharing between accounts. A member can't change their own password in the app yet.
+- **One admin, and no password reset by email.** If a password is forgotten the app can't reset it. A member can be deleted and invited again, which loses their records; for the admin, the [deploy guide](docs/deploy.md#8a-locked-out-of-the-admin-account) has the steps.
+- **Members get Spending and Fitness only.** An invited member has their own Spending and Fitness and a Help button to message the admin, and there's no sharing between accounts. They change their own password on the Account page.
 - **Online only.** The home-screen app needs a connection and a sign-in. Offline it shows a message, not your records.
 - **No automatic database backup yet.** It comes back when the app is finished ([launch checklist](docs/launch-checklist.md)). Until then, use Settings → Export; Neon also keeps a short restore history.
 - **Notifications need setting up.** The bell shows alerts in the app. Push to your phone stays off until the VAPID keys are set ([deploy guide](docs/deploy.md#3b-optional-services)), and the Vercel cron sends them once a day.

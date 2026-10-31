@@ -106,6 +106,8 @@ export function MacField({
   placeholder,
   disabled,
   required,
+  autoComplete,
+  onChange,
 }: {
   label: string;
   name: string;
@@ -114,6 +116,8 @@ export function MacField({
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
+  autoComplete?: string;
+  onChange?: (value: string) => void;
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
@@ -125,6 +129,8 @@ export function MacField({
         placeholder={placeholder}
         disabled={disabled}
         required={required}
+        autoComplete={autoComplete}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
         className="rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>

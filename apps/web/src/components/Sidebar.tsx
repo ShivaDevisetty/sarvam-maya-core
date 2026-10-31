@@ -9,7 +9,7 @@ import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import clsx from "clsx";
-import { BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
+import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
 import { SidebarIcon } from "./icons/SidebarIcon";
 import { AppIcon } from "./icons/AppIcon";
@@ -270,7 +270,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
 
           {/* Vault, Settings and Sign out */}
           <ul className="flex flex-col gap-0.5 px-1.5 py-2">
-            {memberNav(BOTTOM_NAV).map(renderNode)}
+            {(member ? MEMBER_BOTTOM_NAV : BOTTOM_NAV).map(renderNode)}
             <li>
               <button
                 type="button"

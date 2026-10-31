@@ -126,6 +126,34 @@ check("deactivate answers", (await update({ userId: carol.id, isActive: false })
 check("deactivated: the open session ends", (await opens(carol.cookie)) === 401);
 check("deactivated: can't sign in", await signIn(carol.email, carol.password).then(() => false, () => true));
 
+// A member's own account, and the admin's Settings closed to them.
+const pageFor = (cookie, path) => fetch(BASE + path, { redirect: "manual", headers: { Cookie: cookie } });
+check("a member opens their account page", (await pageFor(bob.cookie, "/account")).status === 200);
+for (const path of ["/settings", "/settings/users"]) {
+  const page = await pageFor(bob.cookie, path);
+  check(`a member is turned away from ${path}`, page.status === 307 && page.headers.get("location") === "/expenses", `${page.status} ${page.headers.get("location")}`);
+}
+check("the admin's Settings lists only admins and no sessions", await call("/api/settings", { cookie: admin }).then(({ body }) => body.users.every((u) => u.role === "ADMIN") && !("sessions" in body)));
+
+// Changing your own password.
+const dave = await member("dave");
+const davePhone = await signIn(dave.email, dave.password);
+const changePassword = (json, cookie) => call("/api/user/password", { json, cookie });
+const nextPassword = "a-new-password-456";
+check("password change refuses without sign-in", (await changePassword({ currentPassword: "x", newPassword: nextPassword })).status === 401);
+check("password change needs the current password", (await changePassword({ currentPassword: "wrong", newPassword: nextPassword }, dave.cookie)).status === 400);
+check("a short password is refused", (await changePassword({ currentPassword: dave.password, newPassword: "short" }, dave.cookie)).status === 400);
+check("the same password is refused", (await changePassword({ currentPassword: dave.password, newPassword: dave.password }, dave.cookie)).status === 400);
+const changed = await changePassword({ currentPassword: dave.password, newPassword: nextPassword, userId: bob.id }, dave.cookie);
+check("a member changes their password", changed.status === 200 && changed.body.email === dave.email, JSON.stringify(changed.body));
+check("the old password stops working", await signIn(dave.email, dave.password).then(() => false, () => true));
+check("the change signs out every device", (await opens(dave.cookie)) === 401 && (await opens(davePhone)) === 401);
+const daveAgain = await signIn(dave.email, nextPassword);
+check("the new password signs in", (await opens(daveAgain)) === 200);
+check("only your own password changes, whatever the request says", await signIn(bob.email, bob.password).then(() => true, () => false));
+for (let i = 0; i < 5; i++) await changePassword({ currentPassword: "wrong", newPassword: nextPassword }, daveAgain);
+check("guessing the current password is limited", (await changePassword({ currentPassword: nextPassword, newPassword: "another-password-789" }, daveAgain)).status === 429);
+
 // Deleting a member frees their place.
 const remove = (json) => call("/api/settings/users", { method: "DELETE", json, cookie: admin });
 const removal = { userId: carol.id, password: adminPassword, confirm: carol.name };

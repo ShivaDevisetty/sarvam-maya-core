@@ -9,7 +9,6 @@ import {
   CircleUserRound,
   GitFork,
   HardDrive,
-  KeyRound,
   LockKeyhole,
   LogOut,
   Palette,
@@ -32,6 +31,7 @@ import { NUMBER_FORMATS, formatAmount, formatPercent, type DisplayPrefs } from "
 import { Segmented } from "@/components/ui/Segmented";
 import { PhotoPicker } from "@/components/settings/PhotoPicker";
 import { BuddyPicker } from "@/components/settings/BuddyPicker";
+import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 import { DataStorage } from "@/components/storage/DataStorage";
 import { SystemTelemetry } from "@/components/settings/SystemTelemetry";
 import { UsedReposView } from "@/components/UsedReposView";
@@ -51,7 +51,6 @@ type SettingsData = {
   profile: Profile;
   notifications: NotificationPreference[];
   activity: Activity[];
-  sessions: Session[];
   users: Account[];
   notificationModules: string[];
 };
@@ -91,7 +90,6 @@ type NotificationPreference = {
 };
 
 type Activity = { id: string; action: string; summary: string; createdAt: string };
-type Session = { id: string; device: string | null; lastActiveAt: string; createdAt: string; expiresAt: string };
 type Account = { id: string; name: string; email: string; role: string; createdAt: string };
 type Section =
   | "account"
@@ -326,11 +324,7 @@ export default function SettingsPage() {
 
               {/* Tab: Security */}
               {section === "security" && (
-                <SecurityPanel
-                  profile={data.profile}
-                  sessions={data.sessions}
-                  onReload={load}
-                />
+                <SecurityPanel profile={data.profile} />
               )}
 
               {/* Tab: Data & Storage */}
@@ -1009,65 +1003,10 @@ function AppearancePanel({
 }
 
 // Privacy & Security Panel
-function SecurityPanel({
-  profile,
-  sessions,
-  onReload,
-}: {
-  profile: Profile;
-  sessions: Session[];
-  onReload: () => void;
-}) {
-  const [message, setMessage] = useState("");
-
-  async function password(form: FormData) {
-    const response = await fetch("/api/settings/password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        currentPassword: form.get("currentPassword"),
-        newPassword: form.get("newPassword"),
-      }),
-    });
-    const result = await response.json();
-    setMessage(response.ok ? "Password changed successfully" : result.error);
-  }
-
+function SecurityPanel({ profile }: { profile: Profile }) {
   return (
     <div className="space-y-6">
-      {/* Password Reset */}
-      <MacCard
-        title="Password & account sign-in"
-        description="Change dashboard password and enhance authentication."
-      >
-        <form action={password} className="p-4 space-y-4">
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <MacField
-              label="Current password"
-              name="currentPassword"
-              type="password"
-              required
-            />
-            <MacField
-              label="New password"
-              name="newPassword"
-              type="password"
-              required
-              placeholder="At least 8 characters"
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <span className="text-xs font-medium text-muted">{message}</span>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90"
-            >
-              <KeyRound size={14} />
-              Change Password
-            </button>
-          </div>
-        </form>
-      </MacCard>
+      <ChangePasswordCard />
 
       {/* Step-up Security */}
       <MacCard
@@ -1104,32 +1043,6 @@ function SecurityPanel({
             Planned
           </span>
         </MacRow>
-      </MacCard>
-
-      {/* Active Sessions */}
-      <MacCard
-        title="Active sessions & devices"
-        description="Hardware endpoints authenticated to this personal dashboard."
-      >
-        {sessions.length === 0 ? (
-          <div className="p-4 text-xs text-muted">No custom sessions recorded.</div>
-        ) : (
-          sessions.map((session) => (
-            <MacRow
-              key={session.id}
-              label={session.device || "Dashboard Session (Desktop/Browser)"}
-              sub={`Last active: ${formatDate(session.lastActiveAt)}`}
-            >
-              <button
-                type="button"
-                onClick={onReload}
-                className="rounded-lg bg-surface-muted px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft transition"
-              >
-                Refresh
-              </button>
-            </MacRow>
-          ))
-        )}
       </MacCard>
     </div>
   );

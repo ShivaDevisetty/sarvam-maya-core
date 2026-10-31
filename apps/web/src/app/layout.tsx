@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
   appleWebApp: { capable: true, title: "Maya Core", statusBarStyle: "black-translucent" },
   icons: { apple: "/icons/apple-touch-icon.png" },
+  other: { "apple-mobile-web-app-capable": "yes" }, // Next 15 now writes only mobile-web-app-capable for appleWebApp.capable
 };
 
 // Edge to edge in standalone mode: PageHeader, the sidebar and the phone bar pad themselves with env(safe-area-inset-*).

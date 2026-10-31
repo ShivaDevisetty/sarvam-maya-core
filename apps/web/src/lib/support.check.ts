@@ -1,6 +1,6 @@
 // Helpdesk rules and who may open which pages: run with npm run check:support
 import assert from "node:assert/strict";
-import { memberCanOpen } from "./admins";
+import { memberCanOpen, newPasswordProblem } from "./admins";
 import { canSeeTicket, isUnread, newTicketSchema, patchSchema, replySchema } from "./support";
 
 // Tickets: an admin sees all, a member only their own.
@@ -33,7 +33,15 @@ assert.equal(memberCanOpen("/expenses"), true);
 assert.equal(memberCanOpen("/fitness"), true);
 assert.equal(memberCanOpen("/vault"), false);
 assert.equal(memberCanOpen("/dashboard"), false);
+assert.equal(memberCanOpen("/account"), true);
+assert.equal(memberCanOpen("/settings"), false);
 assert.equal(memberCanOpen("/settings/users"), false);
 assert.equal(memberCanOpen("/fitnessplus"), false, "a prefix of the name is not the page");
+
+// New passwords.
+assert.equal(newPasswordProblem("current-one", "new-enough"), null);
+assert.match(newPasswordProblem("current-one", "short7c") ?? "", /at least 8/, "seven characters is too short");
+assert.equal(newPasswordProblem("current-one", "12345678"), null, "eight characters is enough");
+assert.match(newPasswordProblem("same-password", "same-password") ?? "", /different/);
 
 console.log("support: all checks pass");

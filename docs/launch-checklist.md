@@ -16,7 +16,6 @@ Do these together: they all assume the screens and flows have stopped changing.
 
 ## Whenever you're ready
 
-- [ ] **Member password change:** members can't open Settings, so they can't change their own password yet.
 - [ ] **Set up DEV** ([deploy.md](deploy.md#3a-dev-and-prod-adr-0009)): Neon `dev` branch, Vercel Preview variables, DEV secrets on GitHub, then run the DEV pipeline by hand. Until then nothing can be tested on https://sarvam-maya-core-dev.vercel.app.
 - [ ] **Web push keys:** the old key was committed to git, so don't reuse it. Run `npx web-push generate-vapid-keys`, set the three VAPID variables on Vercel ([deploy.md](deploy.md#3b-optional-services)), and turn Bill Alerts on again in the browser.
 - [ ] **Biometric unlock:** enrol again on each device. Old enrolments are wiped because they protected nothing; a device without WebAuthn PRF says so and keeps the master password.

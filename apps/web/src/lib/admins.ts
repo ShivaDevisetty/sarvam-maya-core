@@ -5,9 +5,19 @@ export function leavesAnAdmin(adminsNow: number, removed: number) {
 }
 
 // Login rate limit (lib/auth.ts): refused once one email has 5 failed sign-ins, or one IP address 20, in the window.
+// A wrong current password on /api/user/password counts too, so a stolen phone can't guess its way to a new one.
+export const LOGIN_WINDOW_MS = 15 * 60_000;
 export const tooManyAttempts = (byEmail: number, byIp: number) => byEmail >= 5 || byIp >= 20;
 
+// What's wrong with a new password, or null. The route and the form both ask this.
+export const MIN_PASSWORD_LENGTH = 8;
+export function newPasswordProblem(current: string, next: string) {
+  if (next.length < MIN_PASSWORD_LENGTH) return `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+  if (next === current) return "Choose a different password from your current one.";
+  return null;
+}
+
 // The pages an invited member can use; every other route's API refuses them.
-const MEMBER_ROUTES = ["/expenses", "/fitness"];
+const MEMBER_ROUTES = ["/expenses", "/fitness", "/account"];
 export const MEMBER_HOME = MEMBER_ROUTES[0];
 export const memberCanOpen = (pathname: string) => MEMBER_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
