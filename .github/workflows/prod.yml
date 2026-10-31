@@ -1,10 +1,8 @@
 # PROD pipeline: the only way the live site (sarvam-maya-core.vercel.app) changes (docs/deploy.md, "DEV and PROD").
-# Vercel no longer deploys main by itself (apps/web/vercel.json git.deploymentEnabled.main = false).
+# Vercel deploys nothing by itself (apps/web/vercel.json git.deploymentEnabled = false). It runs only by hand, from main,
+# on a commit that has passed the DEV pipeline (Actions > PROD pipeline > Run workflow):
 #
-# STOPPED: this workflow is disabled in GitHub (Actions > PROD pipeline > Enable workflow to start it). Once enabled it
-# still runs only by hand, from main (Actions > PROD pipeline > Run workflow):
-#
-#   Web: Checks -> Build & test  ->  Migrate: prisma migrate deploy on Neon  ->  Deploy: Vercel production
+#   Guard  ->  Web: Checks -> Build & test  ->  Migrate: prisma migrate deploy on Neon  ->  Deploy: Vercel production
 #
 # It needs, in the PROD environment (Settings > Environments > PROD): secrets DATABASE_URL (Neon pooled), DIRECT_URL
 # (Neon direct) and VERCEL_TOKEN; variables VERCEL_ORG_ID and VERCEL_PROJECT_ID.
@@ -29,6 +27,8 @@ jobs:
   guard:
     name: "Guard: main only, confirmed"
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
       - name: Refuse anything but a confirmed run from main
         env:
@@ -36,6 +36,14 @@ jobs:
         run: |
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "PROD deploys only from main (got $GITHUB_REF)"; exit 1; }
           [ "$CONFIRM" = deploy ] || { echo 'Type "deploy" to confirm'; exit 1; }
+
+      # main moves by fast-forward, so the commit here is the one that ran on feat/sarvam-maya-core.
+      - name: Refuse a commit that hasn't passed the DEV pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow dev.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          [ "$passed" -gt 0 ] || { echo "$GITHUB_SHA hasn't passed the DEV pipeline, so it can't go live"; exit 1; }
 
   web:
     name: Web

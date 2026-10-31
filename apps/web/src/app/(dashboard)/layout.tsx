@@ -43,7 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} brandUrl={brandPhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
             {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
             <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
-            <CommandPalette />
+            <CommandPalette role={role} />
             <SessionKeepAlive />
             {isMember(role) && <SupportDrawer />}
           </div>

@@ -131,6 +131,9 @@ const pageFor = (cookie, path) => fetch(BASE + path, { redirect: "manual", heade
 const memberAccount = await pageFor(bob.cookie, "/account");
 check("a member opens their account page", memberAccount.status === 200);
 check("a member's account page has no Vault notice", !(await memberAccount.text()).includes("Vault master password"));
+const memberHome = await (await pageFor(bob.cookie, "/expenses")).text();
+for (const link of ["/vault", "/settings", "/banking", "/budget"]) check(`a member's page has no link to ${link}`, !memberHome.includes(`href="${link}"`));
+check("the admin's page does link to the Vault", (await (await pageFor(admin, "/expenses")).text()).includes('href="/vault"'));
 check("the admin's card has the Vault notice", (await (await pageFor(admin, "/account")).text()).includes("Vault master password"));
 for (const path of ["/settings", "/settings/users"]) {
   const page = await pageFor(bob.cookie, path);

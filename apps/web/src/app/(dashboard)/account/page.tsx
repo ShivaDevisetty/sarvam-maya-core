@@ -1,16 +1,17 @@
 import { getServerSession } from "next-auth";
 import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { authOptions, isAdmin } from "@/lib/auth";
+import { authOptions, type UserRole } from "@/lib/auth";
 
 // A member's own account. Settings is the admin's; the admin has this card under Privacy & Security.
 export default async function AccountPage() {
   const session = await getServerSession(authOptions);
+  const role = (session?.user as { role: UserRole } | undefined)?.role ?? "MEMBER"; // the layout has already turned away anyone signed out
   return (
     <div className="flex min-h-screen flex-col pb-16">
       <PageHeader title="Account" />
       <div className="mx-auto w-full max-w-2xl p-5 sm:p-8">
-        <ChangePasswordCard vaultNotice={isAdmin((session?.user as { role?: string } | undefined)?.role)} />
+        <ChangePasswordCard role={role} />
       </div>
     </div>
   );

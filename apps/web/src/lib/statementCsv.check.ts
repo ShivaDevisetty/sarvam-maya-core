@@ -1,6 +1,6 @@
 // Statement CSV parsing: run with npm run check:statement
 import assert from "node:assert/strict";
-import { buildRows, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseAmount, parseCsv, parseStatementDate } from "./statementCsv";
+import { buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseAmount, parseCsv, parseStatementDate } from "./statementCsv";
 
 // Quotes, commas, line breaks, delimiters, byte order mark.
 assert.deepEqual(parseCsv('﻿Date,Desc,Amount\r\n01/02/2026,"Rent, Jan",-900\r\n\r\n'), [["Date", "Desc", "Amount"], ["01/02/2026", "Rent, Jan", "-900"]]);
@@ -73,10 +73,19 @@ assert.equal(isDuplicate({ date: "2026-01-16", amount: 45, description: "Uber Tr
 assert.equal(isDuplicate({ date: "2026-01-15", amount: 46, description: "Uber Trip 999" }, seen), false);
 assert.equal(isDuplicate({ date: "2026-01-15", amount: 45, description: "Lyft ride" }, seen), false);
 
+// Category separation: each direction of money offers only its own categories.
+const both = [{ id: "food", isIncome: false }, { id: "salary", isIncome: true }, { id: "rent", isIncome: false }];
+assert.deepEqual(categoriesFor(both, "EXPENSE").map((c) => c.id), ["food", "rent"]);
+assert.deepEqual(categoriesFor(both, "INCOME").map((c) => c.id), ["salary"]);
+assert.deepEqual(categoriesFor(both, null).map((c) => c.id), ["food", "rent"], "a row with no type yet is not income");
+
 // A category picked on the row beats the automatic ones, unless it no longer fits the row.
 assert.equal(firstAllowed(["food", "rent"], ["rent", "food"]), "rent", "your pick wins");
 assert.equal(firstAllowed(["food", "rent"], [undefined, "food"]), "food", "no pick: the automatic match");
 assert.equal(firstAllowed(["food"], ["salary", undefined, "food"]), "food", "an income category can't file spending");
 assert.equal(firstAllowed(["food"], [undefined, "salary"]), undefined, "nothing fits: the fallback takes over");
+const pick = ["food"];
+assert.equal(firstAllowed(["salary"], pick), undefined, "a row that flips to income drops its spending pick");
+assert.equal(firstAllowed(["food", "rent"], pick), "food", "and gets it back if it flips again");
 
 console.log("statement csv: all checks pass");

@@ -64,7 +64,7 @@ type Profile = {
   brandPhotoUrl: string | null;
   buddyOutfit: string | null;
   nickname: string | null;
-  role: "ADMIN" | "USER";
+  role: "ADMIN" | "MEMBER";
   country: string | null;
   timezone: string;
   currency: string;
@@ -1006,7 +1006,7 @@ function AppearancePanel({
 function SecurityPanel({ profile }: { profile: Profile }) {
   return (
     <div className="space-y-6">
-      <ChangePasswordCard vaultNotice={profile.role === "ADMIN"} />
+      <ChangePasswordCard role={profile.role} />
 
       {/* Step-up Security */}
       <MacCard

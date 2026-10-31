@@ -8,7 +8,7 @@ import { currentDisplay } from "@/lib/displayState";
 import { expensesApi } from "@/lib/expensesClient";
 import { CURRENCY_SYMBOL, MAX_IMPORT_ROWS, type AccountDto, type CategoryDto } from "@/lib/expensesTypes";
 import {
-  buildRows, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseCsv,
+  buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseCsv,
   type ColumnMap, type DateOrder, type MoneyOut,
 } from "@/lib/statementCsv";
 
@@ -84,8 +84,8 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const account = accounts.find((a) => a.id === accountId);
   // Unclear dates follow the account's country: day first for rupees, month first for dollars.
   const order: DateOrder = dateOrder || (account?.currency === "INR" ? "DMY" : "MDY");
-  const spending = useMemo(() => categories.filter((c) => !c.isIncome), [categories]);
-  const income = useMemo(() => categories.filter((c) => c.isIncome), [categories]);
+  const spending = useMemo(() => categoriesFor(categories, "EXPENSE"), [categories]);
+  const income = useMemo(() => categoriesFor(categories, "INCOME"), [categories]);
 
   const rows = useMemo(() => {
     if (!map.date || !map.description || !map.amount) return [];
@@ -172,12 +172,12 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const setColumn = (key: keyof ColumnMap) => (value: string) => {
     setMap((prev) => ({ ...prev, [key]: value }));
     setChanged(new Set());
-    setPicked(new Map());
   };
   const pickCategory = (index: number, categoryId: string) => setPicked((prev) => new Map(prev).set(index, categoryId));
   const amountText = (amount: number | null) =>
     amount === null || !account ? "—" : formatAmount(amount, CURRENCY_SYMBOL[account.currency], currentDisplay(), { currency: account.currency });
-  const missingCategory = ticked.some((row) => !row.categoryId);
+  // Nothing is sent unless every row's category is one of its own type. The server checks this again.
+  const missingCategory = ticked.some((row) => !row.categoryOptions.some((c) => c.id === row.categoryId));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>

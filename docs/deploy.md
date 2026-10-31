@@ -63,9 +63,9 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 **Set up DEV** (once):
 
-1. **Neon:** Branches → New branch `dev` from `production`, schema only if offered, so no live data is copied. Copy its pooled and direct strings.
+1. **Neon:** Branches → New branch `dev` from `production`, schema only if offered, so no live data is copied. Copy its pooled and direct strings. Neon's free plan allows this branch, and it shares the project's monthly compute with production.
 2. **Vercel:** Settings → Environment Variables, for **Preview** only: `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `NEXTAUTH_URL` = `https://sarvam-maya-core-dev.vercel.app`, and new values for `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY` and `CRON_SECRET`.
-3. **GitHub:** Settings → Environments → **DEV** → add secrets `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `VERCEL_TOKEN`, and `SEED_ADMIN_PASSWORD` (12+ characters, only for DEV). `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already set as DEV variables.
+3. **GitHub:** Settings → Secrets and variables → Actions → Variables → add `PROD_DB_ENDPOINT`: the `ep-...` part of production's Neon host, which lets `dev-db-guard.mjs` refuse it. Then Settings → Environments → **DEV** → add secrets `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `VERCEL_TOKEN`, and `SEED_ADMIN_PASSWORD` (12+ characters, only for DEV: the test login, never the live one). `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already set as DEV variables.
 4. **First run:** Actions → **DEV pipeline** → **Run workflow** on `feat/sarvam-maya-core`. A run by hand also seeds the admin; pushes only migrate and deploy.
 5. If the DEV site asks you to sign in to Vercel, that's Deployment Protection. Turn it off for previews in Vercel → Settings → Deployment Protection if automated checks need to reach the site.
 
@@ -77,7 +77,12 @@ Until these are done, the DEV pipeline still runs its checks and says DEV isn't 
 set as PROD variables.
 
 **Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and deploys the DEV site → check it there →
-move `main` to the same commit → run the PROD pipeline.
+move `main` to the same commit → run the PROD pipeline. PROD refuses a commit with no passing DEV run.
+
+**What keeps them apart:** Vercel's Preview variables and GitHub's DEV secrets hold only the `dev` branch's strings; keep them
+scoped to Preview, not All Environments, and don't mark them Sensitive, or the guard can't read what `vercel pull` returns.
+`dev-db-guard.mjs` stops the run if either place points at production. A pull request runs every check but isn't deployed: there
+is one DEV site and one `dev` branch, and each deployment uses up Vercel's free function storage.
 
 ## 3a-1. Home-screen app
 

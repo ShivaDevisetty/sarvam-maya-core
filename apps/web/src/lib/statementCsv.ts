@@ -150,8 +150,12 @@ export function buildRows(
   });
 }
 
+// Category separation: money out only ever offers spending categories, money in only income ones.
+export const categoriesFor = <C extends { isIncome: boolean }>(categories: C[], type: StatementRow["type"]) =>
+  categories.filter((category) => category.isIncome === (type === "INCOME"));
+
 // The first choice that fits this row, strongest first: a category meant for income can't file spending, so a pick
-// made before the row changed type is passed over.
+// made before the row changed type is passed over, and comes back if the row changes back.
 export function firstAllowed(allowedIds: string[], choices: (string | undefined)[]) {
   return choices.find((id) => id !== undefined && allowedIds.includes(id));
 }

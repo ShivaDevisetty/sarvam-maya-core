@@ -26,6 +26,8 @@ import {
   Shield,
   Users,
 } from "@/components/icons/lucide";
+import { roleCanOpen } from "@/lib/admins";
+import type { UserRole } from "@/lib/auth";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { applyPalette } from "@/theme/applyPalette";
 import { DEFAULT_PALETTE } from "@/theme/palettes";
@@ -38,9 +40,10 @@ interface CommandItem {
   icon: React.ReactNode;
   perform: () => void;
   keywords?: string[];
+  route?: string; // the page it opens: anything this role can't open is left off the list
 }
 
-export function CommandPalette() {
+export function CommandPalette({ role }: { role: UserRole }) {
   const [open, setOpen] = useState(false);
   const [showCheatSheet, setShowCheatSheet] = useState(false);
   const [query, setQuery] = useState("");
@@ -105,6 +108,7 @@ export function CommandPalette() {
       category: "Navigation",
       icon,
       keywords,
+      route: path,
       perform: () => {
         router.push(path);
         setOpen(false);
@@ -128,6 +132,7 @@ export function CommandPalette() {
       navItem("Data Migration Hub", "/settings?section=data#migration", <HardDrive size={16} />, ["migration", "data", "csv", "import", "statement", "export", "backup"]),
       navItem("Settings", "/settings", <Settings size={16} />, ["preferences", "theme", "profile", "users", "access", "icons", "export"]),
       navItem("Credits", "/settings?section=credits", <Folder size={16} />, ["used repos", "open source", "attribution"]),
+      ...(role === "MEMBER" ? [navItem("Account", "/account", <Key size={16} />, ["password", "profile", "sign in"])] : []),
 
       // Global Action Shortcuts
       {
@@ -149,6 +154,7 @@ export function CommandPalette() {
         category: "Quick Actions",
         icon: <Key size={16} />,
         shortcut: "P",
+        route: "/vault",
         keywords: ["password", "vault", "credential", "secret", "login"],
         perform: () => {
           router.push("/vault?action=new");
@@ -188,6 +194,7 @@ export function CommandPalette() {
         category: "Quick Actions",
         icon: <Plane size={16} />,
         shortcut: "R",
+        route: "/trips",
         keywords: ["plan trip", "travel", "vacation", "flight", "destination", "itinerary"],
         perform: () => {
           router.push("/trips?action=plan");
@@ -225,6 +232,7 @@ export function CommandPalette() {
         title: "Replay the Home video",
         category: "Quick Actions",
         icon: <RotateCcw size={16} />,
+        route: "/dashboard",
         keywords: ["video", "replay", "restart", "home"],
         perform: () => {
           router.push("/dashboard");
@@ -237,6 +245,7 @@ export function CommandPalette() {
         title: "Export everything (Data & Storage)",
         category: "Quick Actions",
         icon: <Download size={16} />,
+        route: "/settings",
         keywords: ["backup", "download", "export"],
         perform: () => {
           window.location.href = "/settings?section=data#export";
@@ -245,13 +254,13 @@ export function CommandPalette() {
       },
     ];
 
-    return items;
-  }, [router]);
+    return items.filter((item) => !item.route || roleCanOpen(role, item.route));
+  }, [router, role]);
 
   // Quick add (chrono-node): "dentist tomorrow 4pm" offers a task, an event and a deadline with that date.
   const quick = useMemo<CommandItem[]>(() => {
     const parsed = query.trim().length > 2 ? parseQuickAdd(query) : null;
-    if (!parsed?.date) return [];
+    if (!parsed?.date || role === "MEMBER") return []; // tasks and events are the admin's
     const when = describeWhen(parsed);
     const create = async (what: string, url: string, body: Record<string, unknown>) => {
       const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -264,7 +273,7 @@ export function CommandPalette() {
       { id: "qa-task", title: `Add task: ${parsed.title} · ${when}${parsed.important ? " · important" : ""}`, category: "Quick add", icon: <CheckSquare size={16} />, perform: () => create("task", "/api/tasks", { title: parsed.title, dueDate: ymd(start), important: parsed.important }) },
       { id: "qa-event", title: `Add event: ${parsed.title} · ${parsed.hasTime ? when : `${when}, all day`}`, category: "Quick add", icon: <Calendar size={16} />, perform: () => create("event", "/api/calendar", parsed.hasTime ? { title: parsed.title, startsAt: start.toISOString(), endsAt: end.toISOString() } : { title: parsed.title, startsAt: start.toISOString(), allDay: true }) },
     ];
-  }, [query]);
+  }, [query, role]);
 
   // Filter commands
   const filtered = useMemo(() => {

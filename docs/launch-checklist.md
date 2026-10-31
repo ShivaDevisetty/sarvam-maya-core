@@ -16,7 +16,7 @@ Do these together: they all assume the screens and flows have stopped changing.
 
 ## Whenever you're ready
 
-- [ ] **Set up DEV** ([deploy.md](deploy.md#3a-dev-and-prod-adr-0009)): Neon `dev` branch, Vercel Preview variables, DEV secrets on GitHub, then run the DEV pipeline by hand. Until then nothing can be tested on https://sarvam-maya-core-dev.vercel.app.
+- [ ] **Set up DEV** ([deploy.md](deploy.md#3a-dev-and-prod-adr-0009)): Neon `dev` branch, Vercel Preview variables, the `PROD_DB_ENDPOINT` variable and DEV secrets on GitHub, then run the DEV pipeline by hand. Until then nothing can be tested on https://sarvam-maya-core-dev.vercel.app.
 - [ ] **Web push keys:** the old key was committed to git, so don't reuse it. Run `npx web-push generate-vapid-keys`, set the three VAPID variables on Vercel ([deploy.md](deploy.md#3b-optional-services)), and turn Bill Alerts on again in the browser.
 - [ ] **Biometric unlock:** enrol again on each device. Old enrolments are wiped because they protected nothing; a device without WebAuthn PRF says so and keeps the master password.
 - [ ] **Vault backup:** any `.enc.json` made before 2026-10-30 holds no passwords. Make a new one after this release.
@@ -26,5 +26,4 @@ Do these together: they all assume the screens and flows have stopped changing.
 - [ ] **Delete the ECC backup** at `C:\Users\tejad\ecc-backup-2026-10-24` once you're sure you don't want ECC back (keep it until the end-to-end item above is done).
 - [ ] **Cashew as a phone app:** install Android Studio (Android SDK), then build Cashew's Android app with `D:\dev\flutter-3.19.6` (`flutter build apk --release` in Cashew's `budget/`); an iPhone build needs a Mac.
 - [ ] **Flutter app:** put the web build online at its own `…vercel.app` address, install Android Studio for Android builds, and connect To-Do to live data (ADR 0006).
-- [ ] **DEV database:** create a Neon `dev` branch and set its strings as Vercel's Preview `DATABASE_URL` and `DIRECT_URL`, so DEV previews can sign in ([deploy.md](deploy.md#3a-dev-and-prod-adr-0009)).
 - [ ] **Claude Code tools:** run `/mcp` → Reconnect for the Dart server, and `/mcp` → Neon → authenticate for the Neon server.

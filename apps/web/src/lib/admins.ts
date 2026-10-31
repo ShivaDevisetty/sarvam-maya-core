@@ -21,3 +21,6 @@ export function newPasswordProblem(current: string, next: string) {
 const MEMBER_ROUTES = ["/expenses", "/fitness", "/account"];
 export const MEMBER_HOME = MEMBER_ROUTES[0];
 export const memberCanOpen = (pathname: string) => MEMBER_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+
+// Whether a link belongs in this account's view at all; it may carry a query or a section.
+export const roleCanOpen = (role: string, route: string) => role !== "MEMBER" || memberCanOpen(route.split(/[?#]/)[0]);

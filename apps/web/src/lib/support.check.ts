@@ -1,6 +1,6 @@
 // Helpdesk rules and who may open which pages: run with npm run check:support
 import assert from "node:assert/strict";
-import { memberCanOpen, newPasswordProblem } from "./admins";
+import { memberCanOpen, newPasswordProblem, roleCanOpen } from "./admins";
 import { canSeeTicket, isUnread, newTicketSchema, patchSchema, replySchema } from "./support";
 
 // Tickets: an admin sees all, a member only their own.
@@ -37,6 +37,12 @@ assert.equal(memberCanOpen("/account"), true);
 assert.equal(memberCanOpen("/settings"), false);
 assert.equal(memberCanOpen("/settings/users"), false);
 assert.equal(memberCanOpen("/fitnessplus"), false, "a prefix of the name is not the page");
+
+// What each role's own lists may link to.
+assert.equal(roleCanOpen("ADMIN", "/vault"), true);
+assert.equal(roleCanOpen("MEMBER", "/vault"), false);
+assert.equal(roleCanOpen("MEMBER", "/expenses?action=new"), true, "a query is not part of the page");
+assert.equal(roleCanOpen("MEMBER", "/settings?section=data#export"), false);
 
 // New passwords.
 assert.equal(newPasswordProblem("current-one", "new-enough"), null);

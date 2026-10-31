@@ -55,6 +55,13 @@ jobs:
           npm run check:palettes
           npm run check:colors
 
+      - name: Logic checks
+        run: |
+          for check in storage calendar quickadd scan photoframe buddy identity vcard taskdates fitness notes categories categoryrules biomarkers cashew looks display sidebar vault webauthn push geocache quotas invites currency statement support; do
+            echo "== $check =="
+            npm run --silent "check:$check"
+          done
+
       - name: No secrets or build junk tracked in git
         working-directory: .
         run: |

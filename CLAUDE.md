@@ -99,6 +99,11 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 - Passwords and credentials live in the native Vault module (`/vault`), encrypted on the server with `lib/fieldCrypto.ts` (AES-256-GCM), so it is not zero-knowledge; don't describe it that way. A password reaches the browser only through a route that checks the view password; list and detail responses never carry one. Plaintext secrets are never stored in database columns. No credential, private key or `"use server"` function that returns secrets in the code: seeded passwords stay out of production builds and out of the login page. Secrets the app holds (Drive token, locked Banking fields) are encrypted with `lib/fieldCrypto.ts` and never sent to the page.
 - Never commit `.env`, SSH keys (`exit`, `exit.pub`), `node_modules`, `.next`, `.vercel`, `graphify-out/` or `storage/` data.
 
+**Invariants** (each has a check; don't weaken one without saying so)
+- **Two environments.** DEV tests never reach the production database. `apps/web/scripts/dev-db-guard.mjs` stops the DEV pipeline if `DATABASE_URL` or `DIRECT_URL`, on GitHub or in Vercel's Preview settings, point at production's endpoint. PROD refuses a commit with no passing DEV run.
+- **Category separation.** In the CSV importer, money out offers only spending categories and money in only income ones (`categoriesFor`, `firstAllowed` in `lib/statementCsv.ts`). A row's pick survives preview changes and is passed over if the row flips type. Nothing is sent while a row's category is the wrong type, and `/api/expenses/batch` refuses it again.
+- **View-layer isolation.** The role comes from the server: the layout or a server page passes `role` down as a prop (`Sidebar`, `CommandPalette`, `ChangePasswordCard`). No `useSession()` or auth fetch to learn a role. Admin-only UI (Vault notice, user tables, capacity pill, Settings) is left out of a member's HTML, not hidden; lists of links go through `roleCanOpen` in `lib/admins.ts`. This is about what a member sees: API routes still check the role themselves.
+
 **Structure**
 - Pages in `apps/web/src/app/(dashboard)/<module>/`, APIs in `apps/web/src/app/api/<module>/`. Keep the routing structure.
 - Write actions: validate input explicitly (match the module's existing style), check `isAdmin`, scope to the data owner, and write an activity log where the module already does.
