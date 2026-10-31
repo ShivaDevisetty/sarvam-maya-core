@@ -24,3 +24,11 @@ export const memberCanOpen = (pathname: string) => MEMBER_ROUTES.some((route) =>
 
 // Whether a link belongs in this account's view at all; it may carry a query or a section.
 export const roleCanOpen = (role: string, route: string) => role !== "MEMBER" || memberCanOpen(route.split(/[?#]/)[0]);
+
+// The phone's quick-add sheet. The route opens each form on arrival; the event opens it if that page is already up.
+const QUICK_ADD = [
+  { label: "💸 Add Expense", route: "/expenses?action=new", event: "expense:new" },
+  { label: "⚖️ Log Weight", route: "/fitness?action=weight", event: "fitness:weight" },
+  { label: "🔑 Add Vault Item", route: "/vault?action=new", event: "vault:new" },
+];
+export const quickAddFor = (role: string) => QUICK_ADD.filter((action) => roleCanOpen(role, action.route));

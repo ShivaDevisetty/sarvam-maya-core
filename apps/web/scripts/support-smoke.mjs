@@ -134,6 +134,9 @@ check("a member's account page has no Vault notice", !(await memberAccount.text(
 const memberHome = await (await pageFor(bob.cookie, "/expenses")).text();
 for (const link of ["/vault", "/settings", "/banking", "/budget"]) check(`a member's page has no link to ${link}`, !memberHome.includes(`href="${link}"`));
 check("the admin's page does link to the Vault", (await (await pageFor(admin, "/expenses")).text()).includes('href="/vault"'));
+check("a member can't read system health", (await pageFor(bob.cookie, "/api/settings/telemetry")).status === 403);
+const health = await (await pageFor(admin, "/api/settings/telemetry")).json();
+check("the admin sees active users and database size", health.tables.activeUsers >= 1 && health.tables.activeUsers <= health.tables.users && health.dbSize.bytes > 0);
 check("the admin's card has the Vault notice", (await (await pageFor(admin, "/account")).text()).includes("Vault master password"));
 for (const path of ["/settings", "/settings/users"]) {
   const page = await pageFor(bob.cookie, path);

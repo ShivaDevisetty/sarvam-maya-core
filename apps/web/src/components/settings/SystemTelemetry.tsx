@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SystemHealthMeter } from "@/components/admin/SystemHealthMeter";
+import { MAX_USERS } from "@/lib/invitesCore";
 import {
-  HardDrive,
   Lock,
   MapPin,
-  RefreshCw,
   Scale,
   TrendingUp,
   Users,
@@ -21,6 +21,7 @@ interface TelemetryData {
   };
   tables: {
     users: number;
+    activeUsers: number;
     expenses: number;
     health: number;
     trips: number;
@@ -84,51 +85,7 @@ export function SystemTelemetry() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Neon Database Storage Meter Card */}
-      <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-tint-peach text-fg">
-              <HardDrive size={18} />
-            </span>
-            <div>
-              <h3 className="text-base font-bold text-fg">Neon Serverless Storage Meter</h3>
-              <p className="text-xs text-muted">Permanent 0-cost free tier database capacity tracking.</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={fetchTelemetry}
-            className="hit inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-muted hover:text-fg transition-colors"
-          >
-            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-            <span>Refresh Meter</span>
-          </button>
-        </div>
-
-        {/* Progress Bar & Capacity Metrics */}
-        <div className="mt-6">
-          <div className="flex items-baseline justify-between text-xs font-semibold">
-            <span className="text-fg">
-              Database Footprint: <span className="font-mono text-base font-bold text-accent">{dbSize.mb} MB</span> / {dbSize.maxMb} MB
-            </span>
-            <span className="text-muted font-mono">{dbSize.percent}% consumed</span>
-          </div>
-
-          <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-surface-muted">
-            <div
-              className="h-full rounded-full bg-accent transition-all duration-500"
-              style={{ width: `${Math.max(2, dbSize.percent)}%` }}
-            />
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-            <span>Free Tier Ceiling: 512 MB (PostgreSQL Neon Serverless)</span>
-            <span>Available Headroom: {(dbSize.maxMb - dbSize.mb).toFixed(2)} MB remaining</span>
-          </div>
-        </div>
-      </div>
+      <SystemHealthMeter activeUsers={tables.activeUsers} totalUsers={tables.users} storage={dbSize} loading={loading} onRefresh={fetchTelemetry} />
 
       {/* 2. Neon Connection Pooling Status */}
       <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
@@ -172,7 +129,7 @@ export function SystemTelemetry() {
               <span>Users</span>
             </div>
             <div className="mt-2 text-xl font-bold text-fg">{tables.users}</div>
-            <div className="mt-1 text-[10px] text-muted">Capacity: 10–15 tenants</div>
+            <div className="mt-1 text-[10px] text-muted">Capacity: {MAX_USERS} accounts</div>
           </div>
 
           <div className="rounded-2xl border border-line bg-surface-muted/30 p-4">

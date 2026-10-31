@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { AdminSupportInbox } from "@/components/settings/AdminSupportInbox";
+import { CAPACITY_STYLES } from "@/components/admin/SystemHealthMeter";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { capacityLevel, hasInviteSlot, MAX_USERS } from "@/lib/invitesCore";
 import { pageEnter } from "@/lib/motion";
@@ -40,11 +41,6 @@ interface ActiveInvite {
   createdBy: string;
 }
 
-const CAPACITY_STYLES = {
-  ok: "bg-tint-mint text-fg",
-  warning: "bg-tint-yellow text-fg",
-  full: "bg-danger text-white",
-};
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState<TenantUser[]>([]);

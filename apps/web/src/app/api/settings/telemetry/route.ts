@@ -19,26 +19,19 @@ export async function GET() {
 
   try {
     // 1. Meter total Postgres database size in bytes
-    let sizeBytes = 0;
-    try {
-      const res = await prisma.$queryRawUnsafe<{ size_bytes: string | number | bigint }[]>(
-        "SELECT pg_database_size(current_database()) as size_bytes;"
-      );
-      if (res && res[0]) {
-        sizeBytes = Number(res[0].size_bytes) || 0;
-      }
-    } catch {
-      // Fallback estimate if query permissions are restricted
-      sizeBytes = 12 * 1024 * 1024; // ~12 MB baseline
-    }
+    const [size] = await prisma.$queryRawUnsafe<{ size_bytes: string | number | bigint }[]>(
+      "SELECT pg_database_size(current_database()) as size_bytes;"
+    );
+    const sizeBytes = Number(size.size_bytes);
 
     const sizeMb = Number((sizeBytes / (1024 * 1024)).toFixed(2));
     const maxMb = 512; // Neon Free Tier limit
     const percentUsed = Number(Math.min(100, (sizeMb / maxMb) * 100).toFixed(1));
 
     // 2. Table row count breakdowns
-    const [users, expenses, weighIns, dexa, docs, trips, vault] = await Promise.all([
+    const [users, activeUsers, expenses, weighIns, dexa, docs, trips, vault] = await Promise.all([
       prisma.user.count(),
+      prisma.user.count({ where: { isActive: true } }),
       prisma.expenseTransaction.count(),
       prisma.bodyMeasurement.count(),
       prisma.dexaScan.count(),
@@ -63,6 +56,7 @@ export async function GET() {
       },
       tables: {
         users,
+        activeUsers,
         expenses,
         health,
         trips,

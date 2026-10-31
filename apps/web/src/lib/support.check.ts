@@ -1,6 +1,6 @@
 // Helpdesk rules and who may open which pages: run with npm run check:support
 import assert from "node:assert/strict";
-import { memberCanOpen, newPasswordProblem, roleCanOpen } from "./admins";
+import { memberCanOpen, newPasswordProblem, quickAddFor, roleCanOpen } from "./admins";
 import { canSeeTicket, isUnread, newTicketSchema, patchSchema, replySchema } from "./support";
 
 // Tickets: an admin sees all, a member only their own.
@@ -43,6 +43,10 @@ assert.equal(roleCanOpen("ADMIN", "/vault"), true);
 assert.equal(roleCanOpen("MEMBER", "/vault"), false);
 assert.equal(roleCanOpen("MEMBER", "/expenses?action=new"), true, "a query is not part of the page");
 assert.equal(roleCanOpen("MEMBER", "/settings?section=data#export"), false);
+
+// The quick-add sheet: a member is never offered a page they can't open.
+assert.deepEqual(quickAddFor("ADMIN").map((action) => action.event), ["expense:new", "fitness:weight", "vault:new"]);
+assert.deepEqual(quickAddFor("MEMBER").map((action) => action.event), ["expense:new", "fitness:weight"]);
 
 // New passwords.
 assert.equal(newPasswordProblem("current-one", "new-enough"), null);

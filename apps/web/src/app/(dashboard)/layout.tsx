@@ -7,6 +7,7 @@ import { IconProvider } from "@/components/icons/IconProvider";
 import { MotionProvider } from "@/components/MotionProvider";
 import { CommandPalette } from "@/components/palette/CommandPalette";
 import { SupportDrawer } from "@/components/support/SupportDrawer";
+import { QuickAddFab } from "@/components/ui/QuickAddFab";
 import { SessionKeepAlive } from "@/components/SessionKeepAlive";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
@@ -46,6 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <CommandPalette role={role} />
             <SessionKeepAlive />
             {isMember(role) && <SupportDrawer />}
+            <QuickAddFab role={role} />
           </div>
           </CurrencyProvider>
         </DisplayProvider>
