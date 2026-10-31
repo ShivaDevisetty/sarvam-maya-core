@@ -199,7 +199,7 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
 
     return (
       <div className={clsx("sb-glass flex h-full flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sb", isDrawer && "rounded-r-[16px] border-r-0")}>
-        {/* Cashew's clock and date at the top; the brand picture when collapsed */}
+        {/* The brand picture at the top; Cashew's clock and date in the open sidebar when there is none */}
         <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4")}>
           {isCollapsed ? (
             brandUrl && !brandFailed ? (
@@ -207,6 +207,10 @@ export function Sidebar({ role, userName, avatarUrl, brandUrl, buddyOutfit = nul
             ) : (
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-container text-sm font-bold text-on-container">P</div>
             )
+          ) : brandUrl && !brandFailed ? (
+            <div className="flex min-w-0 flex-1 justify-center py-2">
+              <FramedPhoto url={brandUrl} onError={() => setBrandFailed(true)} className="h-20 w-20 shrink-0 rounded-full" />
+            </div>
           ) : (
             <div className="min-w-0 flex-1"><SidebarClock /></div>
           )}

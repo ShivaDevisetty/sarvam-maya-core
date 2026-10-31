@@ -672,15 +672,15 @@ function AccountPanel({
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           <PhotoPicker
             name="profilePhotoUrl"
-            label="Logo photo"
+            label="Profile photo"
             shownWhere="Displayed in the sidebar footer"
             defaultValue={profile.profilePhotoUrl || ""}
             initial={(profile.name || "?").charAt(0).toUpperCase()}
           />
           <PhotoPicker
             name="brandPhotoUrl"
-            label="Profile portrait"
-            shownWhere="Displayed in the sidebar header"
+            label="Sidebar logo"
+            shownWhere="Replaces the clock at the top of the sidebar"
             emptyText="Default monogram"
             defaultValue={profile.brandPhotoUrl || ""}
             initial="P"
