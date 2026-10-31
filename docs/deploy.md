@@ -63,11 +63,11 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 **Set up DEV** (once):
 
-1. **Neon:** Branches → New branch `dev` from `production`, schema only if offered, so no live data is copied. Copy its pooled and direct strings. Neon's free plan allows this branch, and it shares the project's monthly compute with production.
-2. **Vercel:** Settings → Environment Variables, for **Preview** only: `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `NEXTAUTH_URL` = `https://sarvam-maya-core-dev.vercel.app`, and new values for `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY` and `CRON_SECRET`.
+1. **Neon:** Branches → New branch `dev` from `production`, Auto-delete **Never**, **Branch schema only**, so no live data is copied. On that branch, Databases → New database `sarvam_dev`: the copied schema has tables but no migration history, so `prisma migrate deploy` would fail on it, while an empty database migrates from the start. Copy that database's pooled and direct strings. Neon's free plan allows this branch, and it shares the project's monthly compute with production.
+2. **Vercel:** Settings → Environment Variables, for **Preview** only: `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `NEXTAUTH_URL` = `https://sarvam-maya-core-dev.vercel.app`, and new values for `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY` and `CRON_SECRET`. Turn **Sensitive** off for the first three: the pipeline gets only a placeholder for a Sensitive value, and Vercel can't change it afterwards, so a wrong one has to be removed and added again.
 3. **GitHub:** Settings → Secrets and variables → Actions → Variables → add `PROD_DB_ENDPOINT`: the `ep-...` part of production's Neon host, which lets `dev-db-guard.mjs` refuse it. Then Settings → Environments → **DEV** → add secrets `DATABASE_URL`, `DIRECT_URL` (the `dev` branch), `VERCEL_TOKEN`, and `SEED_ADMIN_PASSWORD` (12+ characters, only for DEV: the test login, never the live one). `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are already set as DEV variables.
-4. **First run:** Actions → **DEV pipeline** → **Run workflow** on `feat/sarvam-maya-core`. A run by hand also seeds the admin; pushes only migrate and deploy.
-5. If the DEV site asks you to sign in to Vercel, that's Deployment Protection. Turn it off for previews in Vercel → Settings → Deployment Protection if automated checks need to reach the site.
+4. **Vercel:** Settings → Deployment Protection → turn off Vercel Authentication. The pipeline's last step loads the DEV site, and it can't get past that sign-in.
+5. **First run:** Actions → **DEV pipeline** → **Run workflow** on `feat/sarvam-maya-core`. A run by hand also seeds the admin; pushes only migrate and deploy.
 
 Until these are done, the DEV pipeline still runs its checks and says DEV isn't set up.
 

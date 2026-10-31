@@ -124,7 +124,10 @@ jobs:
           node apps/web/scripts/dev-db-guard.mjs .vercel/.env.preview.local # what the preview itself will connect to
           npx --yes vercel@63.1.2 build --token="$VERCEL_TOKEN"
           url=$(npx --yes vercel@63.1.2 deploy --prebuilt --token="$VERCEL_TOKEN")
-          npx --yes vercel@63.1.2 alias set "$url" sarvam-maya-core-dev.vercel.app --token="$VERCEL_TOKEN"
+          # Through the API: the CLI's alias command stops with "User not found" under this token.
+          id=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          curl -sS --fail-with-body -X POST -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" \
+            -d '{"alias":"sarvam-maya-core-dev.vercel.app"}' "https://api.vercel.com/v2/deployments/$id/aliases?teamId=$VERCEL_ORG_ID"
           curl -fsS --max-time 60 -o /dev/null https://sarvam-maya-core-dev.vercel.app/login
 
       # Each deployment counts against Vercel's free function storage, which is why automatic previews are off.
