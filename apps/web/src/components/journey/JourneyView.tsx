@@ -7,9 +7,9 @@ import { Segmented } from "@/components/ui/Segmented";
 import { useDisplay } from "@/components/DisplayProvider";
 import { formatAmount } from "@/lib/display";
 import { percent } from "@/lib/displayState";
-import { byTimeline, categoryOf, horizonOf, inTab, METRICS, progressOf, resumeOf, STATUSES, TABS, yearsOf, type BiomeId, type Tab } from "@/lib/journey";
+import { byTimeline, categoryOf, horizonOf, inTab, METRICS, progressOf, resumeOf, STATUSES, TABS, yearsOf, type LandmarkId, type Tab } from "@/lib/journey";
 import { MilestoneForm } from "./MilestoneForm";
-import { BiomeSheet, LandmarkSheet, RealmMap } from "./RealmMap";
+import { LandmarkListSheet, LandmarkSheet, RealmMap } from "./RealmMap";
 
 export type Milestone = {
   id: string; title: string; category: string; subCategory: string | null; year: string; status: string; institutionOrOrg: string | null;
@@ -43,7 +43,7 @@ export function JourneyView({ name }: { name: string }) {
   const [toast, setToast] = useState("");
   const [view, setView] = useState<View>("realm");
   const [landmark, setLandmark] = useState<Milestone | null>(null);
-  const [area, setArea] = useState<BiomeId | null>(null);
+  const [area, setArea] = useState<LandmarkId | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/profile/journey").catch(() => null);
@@ -96,8 +96,8 @@ export function JourneyView({ name }: { name: string }) {
 
       {milestones && view === "realm" && (
         <>
-          <RealmMap milestones={milestones} atmosphere={atmosphere} onOpen={setLandmark} onOpenBiome={setArea} />
-          <p className="text-xs text-muted">Click a marker for its story, or an area&apos;s name for everything in it. A ring around a marker shows a goal&apos;s progress.</p>
+          <RealmMap milestones={milestones} atmosphere={atmosphere} onOpen={setLandmark} onOpenLandmark={setArea} />
+          <p className="text-xs text-muted">Click a landmark or its pill for the story behind it. A pill shows the landmark&apos;s current milestone and, for a goal, its progress.</p>
         </>
       )}
       {view === "chronicles" && <FilterPills options={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} />}
@@ -127,7 +127,7 @@ export function JourneyView({ name }: { name: string }) {
         </ol>
       )}
 
-      {area && milestones && <BiomeSheet biome={area} milestones={milestones} onOpen={(m) => { setArea(null); setLandmark(m); }} onClose={() => setArea(null)} />}
+      {area && milestones && <LandmarkListSheet landmark={area} milestones={milestones} onOpen={(m) => { setArea(null); setLandmark(m); }} onClose={() => setArea(null)} />}
       {landmark && <LandmarkSheet key={landmark.id} m={landmark} onEdit={() => { setEditing(landmark); setLandmark(null); }} onSaved={finish} onClose={() => setLandmark(null)} />}
       {editing && <MilestoneForm milestone={editing === "new" ? null : editing} onSaved={finish} onDeleted={() => finish("Milestone deleted.")} onClose={() => setEditing(null)} />}
       {toast && <p role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-fg px-4 py-2 text-sm text-surface shadow-lg md:bottom-6">{toast}</p>}

@@ -1,6 +1,7 @@
 // npm run check:journey: My Journey's rules (lib/journey.ts), without a database.
 import assert from "node:assert/strict";
-import { BIOMES, biomeOf, byTimeline, horizonOf, inTab, markerPosition, parseMetrics, parseMilestone, progressOf, REALM, resumeOf, yearsOf } from "./journey";
+import { BIOMES, biomeOf, byTimeline, featured, landmarkOf, LANDMARKS, progressLabel, horizonOf, inTab, markerPosition, parseMetrics, parseMilestone, progressOf, REALM, resumeOf, yearsOf } from "./journey";
+import { JOURNEY_SEED } from "../../prisma/journeySeedData";
 
 // A full create needs a title, a category and a year; the rest has defaults.
 const ok = parseMilestone({ title: " Gold treasury ", category: "ASSET_GOAL", subCategory: "GOLD", year: "2024-2030", metrics: { currentGrams: "140", targetGrams: 250, junk: 1 }, skillsOrTags: "24K, bullion, 24K" });
@@ -74,5 +75,29 @@ for (const b of BIOMES) for (let n = 0; n < 40; n++) {
   assert.ok(p.x >= 20 && p.x <= REALM.width - 20 && p.y >= 20 && p.y <= REALM.height - 20, `marker ${n} of ${b.id} stays on the map`);
 }
 assert.notDeepEqual(markerPosition({}, "estate", 0), markerPosition({}, "estate", 1), "markers in one area don't sit on each other");
+
+// Landmarks: the Estate's three, each landmark on the map, and what a pill says.
+const lm = (category: string, subCategory: string | null, status = "IN_PROGRESS") => landmarkOf({ category, subCategory, status });
+assert.equal(lm("ASSET_GOAL", "CAR"), "motor", "cars by the pavilion");
+assert.equal(lm("ASSET_GOAL", "GOLD"), "treasury", "gold in the treasury");
+assert.equal(lm("ASSET_GOAL", "HOME"), "villa");
+assert.equal(lm("ASSET_GOAL", "SAVINGS"), "villa");
+assert.equal(lm("ASSET_GOAL", "GOLD", "WISHLIST"), "peaks", "a wished-for asset is a horizon");
+assert.equal(lm("CAREER", "JOB"), "valley", "outside the Estate a landmark is its area");
+for (const l of LANDMARKS) assert.ok(l.x > 40 && l.x < REALM.width - 40 && l.y > 40 && l.y < REALM.height - 40, `${l.id} is on the map`);
+const pick = [{ status: "COMPLETED", year: "2022", sortOrder: 0, title: "Lead" }, { status: "IN_PROGRESS", year: "2025+", sortOrder: 0, title: "Founder" }, { status: "COMPLETED", year: "2020", sortOrder: 0, title: "Engineer" }];
+assert.equal(featured(pick)?.title, "Founder", "what's in progress leads");
+assert.equal(featured(pick.filter((m) => m.status === "COMPLETED"))?.title, "Lead", "else the newest");
+assert.equal(featured([]), null);
+const fmt = { percent: (r: number) => `${Math.round(r * 100)}%`, number: (n: number) => String(n) };
+assert.equal(progressLabel({ subCategory: "HOME", metrics: { stage: 13, totalStages: 20 } }, fmt), "65% built");
+assert.equal(progressLabel({ subCategory: "CAR", metrics: { saved: 49500, target: 110000 } }, fmt), "45% saved");
+assert.equal(progressLabel({ subCategory: "GOLD", metrics: { currentGrams: 140, targetGrams: 250 } }, fmt), "140 g / 250 g");
+assert.equal(progressLabel({ subCategory: "JOB", metrics: null }, fmt), null);
+
+// The starter journey (prisma/journeySeedData.ts) passes the API's own rules, and every landmark gets something.
+for (const m of JOURNEY_SEED) assert.ok("data" in parseMilestone(m as Record<string, unknown>), `seed "${m.title}" is valid`);
+const seeded = new Set(JOURNEY_SEED.map((m) => landmarkOf({ ...m, subCategory: m.subCategory ?? null, status: m.status ?? "COMPLETED" })));
+for (const l of LANDMARKS) assert.ok(seeded.has(l.id), `the seed fills ${l.id}`);
 
 console.log("journey checks passed");

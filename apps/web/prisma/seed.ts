@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { seedExpenses } from "./expenseSeedData";
+import { seedJourney } from "./journeySeedData";
 
 const prisma = new PrismaClient();
 
@@ -35,6 +36,7 @@ async function main() {
   }
 
   await seedExpenses(prisma, admin.id);
+  await seedJourney(prisma, admin.id);
 
   console.log("Seeded:", { admin: admin.email });
   if (localDb && !process.env.SEED_ADMIN_PASSWORD) console.log("Local placeholder passwords - change them after first login.");

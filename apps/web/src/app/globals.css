@@ -204,7 +204,16 @@ body {
   .anim-fade { animation: anim-fade .5s both; }
   .anim-lift { transition: transform .25s cubic-bezier(.22, .7, .3, 1), box-shadow .25s; }
   .anim-lift:hover { transform: translateY(-3px); box-shadow: var(--neu-lg); }
+  /* My Journey's Living Realm (components/journey/RealmMap.tsx): water, chimney smoke, the windmill, birds */
+  .realm-water { animation: realm-water 6s linear infinite; }
+  .realm-smoke { transform-box: fill-box; transform-origin: center; animation: realm-smoke 4.8s ease-out infinite both; }
+  .realm-spin { transform-box: fill-box; transform-origin: center; animation: realm-spin 14s linear infinite; }
+  .realm-birds { animation: realm-birds 48s linear infinite; }
 }
+@keyframes realm-water { to { stroke-dashoffset: -40; } }
+@keyframes realm-smoke { from { opacity: .6; transform: none; } to { opacity: 0; transform: translate(-8px, -30px) scale(2.2); } }
+@keyframes realm-spin { to { transform: rotate(360deg); } }
+@keyframes realm-birds { from { transform: translateX(-340px); } to { transform: translateX(700px); } }
 @keyframes anim-draw { to { stroke-dashoffset: 0; } }
 @keyframes anim-ring { from { stroke-dasharray: 0 1000; } }
 @keyframes anim-grow { from { transform: scaleX(0); } }

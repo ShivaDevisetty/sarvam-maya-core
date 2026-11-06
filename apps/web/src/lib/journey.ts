@@ -223,3 +223,38 @@ export function markerPosition(m: { realmCoordinates?: unknown }, biome: BiomeId
   const clamp = (v: number, max: number) => Math.min(max - 20, Math.max(20, Math.round(v)));
   return { x: clamp(b.x + Math.cos(angle) * r, REALM.width), y: clamp(b.y + 30 + Math.sin(angle) * r * 0.6, REALM.height) };
 }
+
+// The illustrated map's nine landmarks. The Estate area holds three (the villa, the motor pavilion and the golden
+// treasury), so a car goal sits by the pavilion and gold by the treasury; the phone app keeps to the seven areas.
+export const LANDMARKS = [
+  { id: "meadows", biome: "meadows", name: "Childhood Meadows", x: 120, y: 455 },
+  { id: "grove", biome: "grove", name: "Academy Grove", x: 270, y: 305 },
+  { id: "arena", biome: "arena", name: "Gallop Arena & Stables", x: 400, y: 140 },
+  { id: "valley", biome: "valley", name: "Innovation Valley", x: 500, y: 425 },
+  { id: "citadel", biome: "citadel", name: "The Sarvix Citadel", x: 630, y: 255 },
+  { id: "villa", biome: "estate", name: "The Grand Estate", x: 770, y: 415 },
+  { id: "motor", biome: "estate", name: "Motor Pavilion", x: 680, y: 540 },
+  { id: "treasury", biome: "estate", name: "Golden Treasury", x: 930, y: 548 },
+  { id: "peaks", biome: "peaks", name: "Celestial Peaks", x: 860, y: 105 },
+] as const;
+export type LandmarkId = (typeof LANDMARKS)[number]["id"];
+
+export function landmarkOf(m: { category: string; subCategory: string | null; status: string; realmCoordinates?: unknown }): LandmarkId {
+  const biome = biomeOf(m);
+  if (biome !== "estate") return biome;
+  return m.subCategory === "CAR" ? "motor" : m.subCategory === "GOLD" ? "treasury" : "villa";
+}
+
+// The one a landmark's pill shows: something in progress first, else the newest; then by sortOrder and title.
+export function featured<T extends { status: string; year: string; sortOrder: number; title: string }>(list: T[]) {
+  const live = list.filter((m) => m.status === "IN_PROGRESS");
+  return byTimeline(live.length ? live : list).at(-1) ?? null;
+}
+
+// The pill's progress text: "65% built" for a home, "140 g / 250 g" for gold, "45% saved" for a fund; null without a target.
+export function progressLabel(m: { subCategory: string | null; metrics: unknown }, fmt: { percent: (r: number) => string; number: (n: number) => string }) {
+  const p = progressOf(m);
+  if (!p) return null;
+  if (m.subCategory === "GOLD") return `${fmt.number(p.current)} g / ${fmt.number(p.target)} g`;
+  return `${fmt.percent(p.ratio)} ${m.subCategory === "HOME" ? "built" : "saved"}`;
+}
