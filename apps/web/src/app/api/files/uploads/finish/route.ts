@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { recordUpload, uploadProblem } from "@/lib/fileStore";
+import { MEMBER_FILE_QUOTA_EXCEEDED, MEMBER_FILE_QUOTA_MESSAGE, memberFilesFull } from "@/lib/quotasCore";
 import { NOT_CONFIGURED_MESSAGE, STORAGE_NOT_CONFIGURED } from "@/lib/storage/backends";
 import { driveDelete, driveMeta, readDriveConfig } from "@/lib/storage/googleDrive";
 
@@ -11,15 +12,16 @@ export const runtime = "nodejs";
 async function getOwner() {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  return user && isAuthorizedUser(user.role) ? dataOwnerOf(user.id) : null;
+  return user && isAuthorizedUser(user.role) ? { userId: await dataOwnerOf(user.id), role: user.role } : null;
 }
 
 // POST /api/files/uploads/finish { id } -> records a file the browser has just uploaded to Google Drive (see
 // /api/files/uploads). Drive's own name, size and type are used, and the folder and shelf this server set when the
 // upload started (appProperties); a file from another owner, or outside the account's own Drive folders, is refused.
 export async function POST(request: Request) {
-  const userId = await getOwner();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const owner = await getOwner();
+  if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { userId } = owner;
   const { id } = await request.json().catch(() => ({}));
   if (typeof id !== "string" || !/^[\w-]{10,200}$/.test(id)) return NextResponse.json({ error: "Unknown upload" }, { status: 400 });
   const drive = await readDriveConfig(userId);
@@ -37,6 +39,11 @@ export async function POST(request: Request) {
   if (problem) {
     await driveDelete(drive, id);
     return NextResponse.json({ error: problem }, { status: 413 });
+  }
+  // Checked again here: uploads started side by side all passed the check at the start.
+  if (owner.role === "MEMBER" && memberFilesFull(owner.role, await prisma.fileRecord.count({ where: { userId, deletedAt: null } }), 1)) {
+    await driveDelete(drive, id);
+    return NextResponse.json({ code: MEMBER_FILE_QUOTA_EXCEEDED, message: MEMBER_FILE_QUOTA_MESSAGE, error: MEMBER_FILE_QUOTA_MESSAGE }, { status: 403 });
   }
   const record = await recordUpload(userId, file, { provider: "GOOGLE_DRIVE", providerPath: id }, {
     folder: meta.appProperties.folder ?? null, shelf: meta.appProperties.shelf === "DOCUMENT" ? "DOCUMENT" : undefined,

@@ -8,7 +8,7 @@ Everything about how sarvam-maya-core is built, run and decided. The app itself 
 | [deploy.md](deploy.md) | Putting it online: Neon, Google OAuth, Vercel, DEV and PROD, optional services, free-tier limits |
 | [data-storage.md](data-storage.md) | Where data lives, how uploads reach Google Drive, trash, export and import, the audit log |
 | [ai-reference.md](ai-reference.md) | Module-by-module notes, architecture and runbooks, for assistants and for me |
-| [adr/](adr/) | Lasting decisions and why they were made (new ones start from [0000-template.md](adr/0000-template.md)); the latest is [0011, each account's own Google Drive](adr/0011-each-account-its-own-drive.md) |
+| [adr/](adr/) | Lasting decisions and why they were made (new ones start from [0000-template.md](adr/0000-template.md)); the latest is [0012, the native Vault and each account's own storage](adr/0012-native-vault-and-own-storage.md) |
 | [free-resources.md](free-resources.md) | Free APIs and services that were checked, and which ones are in use |
 | [icon-sources.md](icon-sources.md) | Where each icon set comes from, and its licence |
 | [screenshots/](screenshots/) | Older screenshots, to be refreshed for the README |

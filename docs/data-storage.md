@@ -58,7 +58,8 @@ app's access and leaves the files in that Drive.
 
 - **Clear thumbnails**: they are made again when photos are viewed.
 - **Trash**: deleting a file in Files moves it here. Restore, delete for good, or empty; the daily cron
-  (`/api/cron/daily`) empties what was trashed more than N days ago (default 30).
+  (`/api/cron/daily-runner`) empties what was trashed more than N days ago (default 30). A member may keep 500 files
+(the Trash not counted); past that, uploads answer 403 `MEMBER_FILE_QUOTA_EXCEEDED` (ADR 0012). The admin has no limit.
 - **Find large files** (the 50 biggest) and **Find duplicates** (same size, then SHA-256, within the request):
   results first; ticked files go to the Trash only after you confirm. For duplicates the oldest copy is kept unless
   you change the ticks.

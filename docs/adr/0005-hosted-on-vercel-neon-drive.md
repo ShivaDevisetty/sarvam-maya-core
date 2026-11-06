@@ -1,6 +1,6 @@
 # 0005. Hosted on Vercel, Neon and Google Drive instead of a home server
 
-- Status: accepted
+- Status: accepted; files changed by [0011](0011-each-account-its-own-drive.md) (each account's own Drive), passwords by [0012](0012-native-vault-and-own-storage.md) (native Vault), and the two crons became one runner on 2026-11-07
 - Date: 2026-10-23
 
 ## Context

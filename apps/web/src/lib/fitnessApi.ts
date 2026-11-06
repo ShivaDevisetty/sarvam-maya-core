@@ -20,9 +20,7 @@ export async function getFitnessUser() {
 
 // ---- Generic section routes (/api/fitness/<section>), same pattern as Banking ----
 export const fitnessDelegates: Record<FitnessKey, any> = {
-  workouts: prisma.workout,
   body: prisma.bodyMeasurement,
-  daily: prisma.dailyLog,
   dexa: prisma.dexaScan,
   goals: prisma.fitnessGoal,
 };

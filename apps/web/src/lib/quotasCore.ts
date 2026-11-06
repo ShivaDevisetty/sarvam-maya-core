@@ -17,6 +17,13 @@ export function evaluateBatchQuota(current: number, adding: number, max: number,
   return { allowed: false, current, max, error: `Soft quota: only ${left.toLocaleString()} more ${resourceName} fit, and this import has ${adding.toLocaleString()}. Nothing was added.` };
 }
 
+// Files a member may keep (the Trash not counted). Their bytes are in their own Drive (ADR 0011), but every file is a
+// row in Neon, so this keeps the free 0.5 GiB safe. The admin has no limit.
+export const MEMBER_FILE_LIMIT = 500;
+export const MEMBER_FILE_QUOTA_EXCEEDED = "MEMBER_FILE_QUOTA_EXCEEDED";
+export const MEMBER_FILE_QUOTA_MESSAGE = `Member storage quota reached (${MEMBER_FILE_LIMIT} files max). Delete existing files to upload more.`;
+export const memberFilesFull = (role: string, current: number, adding: number) => role === "MEMBER" && current + adding > MEMBER_FILE_LIMIT;
+
 export function evaluateQuota(current: number, max: number, resourceName: string): QuotaCheckResult {
   if (current >= max) {
     return {

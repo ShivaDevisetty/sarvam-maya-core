@@ -18,7 +18,6 @@ class StorageCard extends StatefulWidget {
 class _StorageCardState extends State<StorageCard> {
   final _api = ApiClient.instance;
   bool _busy = false;
-  String? _message;
 
   @override
   void initState() {
@@ -27,11 +26,11 @@ class _StorageCardState extends State<StorageCard> {
   }
 
   Future<void> _run(Future<void> Function() action, String failed) async {
-    setState(() { _busy = true; _message = null; });
+    setState(() => _busy = true);
     try {
       await action();
-    } catch (_) {
-      if (mounted) setState(() => _message = failed);
+    } catch (e) {
+      if (mounted) showApiError(context, e, failed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,10 +106,6 @@ class _StorageCardState extends State<StorageCard> {
                   child: Text('Connect your Google Drive before uploading files. It\'s free and stays yours.',
                       style: TextStyle(fontSize: 13, color: c.text)),
                 ),
-              ],
-              if (_message != null) ...[
-                const SizedBox(height: 8),
-                Text(_message!, style: TextStyle(fontSize: 13, color: c.expense)),
               ],
               const SizedBox(height: 12),
               Wrap(

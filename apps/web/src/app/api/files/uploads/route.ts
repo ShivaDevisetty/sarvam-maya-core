@@ -5,6 +5,8 @@ import { FILE_KINDS, mismatch, type FileKind } from "@/lib/fileKinds";
 import { cleanFolder, uploadProblem } from "@/lib/fileStore";
 import { driveFolderOf, StorageUnavailable, STORAGE_NOT_CONFIGURED, uploadTarget } from "@/lib/storage/backends";
 import { startUpload } from "@/lib/storage/googleDrive";
+import { prisma } from "@/lib/prisma";
+import { MEMBER_FILE_QUOTA_EXCEEDED, MEMBER_FILE_QUOTA_MESSAGE, memberFilesFull } from "@/lib/quotasCore";
 
 export const runtime = "nodejs";
 
@@ -12,25 +14,29 @@ export const runtime = "nodejs";
 async function getOwner() {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  return user && isAuthorizedUser(user.role) ? dataOwnerOf(user.id) : null;
+  return user && isAuthorizedUser(user.role) ? { userId: await dataOwnerOf(user.id), role: user.role } : null;
 }
 
 // POST /api/files/uploads { files: [{ name, size, type }], category?, folder?, shelf? } -> where the browser sends
 // the bytes (lib/uploadClient.ts does all of this). Without the account's own Drive on Vercel: 400
-// { code: "STORAGE_NOT_CONFIGURED", message }.
+// { code: "STORAGE_NOT_CONFIGURED", message }. A member at 500 files: 403 { code: "MEMBER_FILE_QUOTA_EXCEEDED", message }.
 //   { mode: "local" }                  POST them to /api/files as multipart (development: local storage)
 //   { mode: "drive", uploads: [{ url }] }  PUT each file straight to Google Drive at its url, then
 //                                      POST /api/files/uploads/finish { id } with the id Drive answers with
 // The checks /api/files makes run first, on the names and sizes, so nothing is uploaded that would be refused.
 export async function POST(request: Request) {
-  const userId = await getOwner();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const owner = await getOwner();
+  if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { userId } = owner;
 
   const body = await request.json().catch(() => null);
   const files = (Array.isArray(body?.files) ? (body.files as Record<string, unknown>[]) : [])
     .filter((f) => f && typeof f.name === "string" && f.name && Number.isSafeInteger(f.size) && (f.size as number) >= 0)
     .map((f) => ({ name: String(f.name).slice(0, 255), size: f.size as number, type: typeof f.type === "string" ? f.type.slice(0, 127) : "" }));
   if (!files.length || files.length > 50) return NextResponse.json({ error: "Choose 1 to 50 files" }, { status: 400 });
+  if (owner.role === "MEMBER" && memberFilesFull(owner.role, await prisma.fileRecord.count({ where: { userId, deletedAt: null } }), files.length)) {
+    return NextResponse.json({ code: MEMBER_FILE_QUOTA_EXCEEDED, message: MEMBER_FILE_QUOTA_MESSAGE, error: MEMBER_FILE_QUOTA_MESSAGE }, { status: 403 });
+  }
   const wanted = body.category ?? null;
   if (wanted !== null && !FILE_KINDS.includes(wanted as FileKind)) return NextResponse.json({ error: "Unknown category" }, { status: 400 });
   const folder = cleanFolder(body.folder);

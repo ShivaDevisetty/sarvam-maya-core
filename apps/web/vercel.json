@@ -5,12 +5,8 @@
   ],
   "crons": [
     {
-      "path": "/api/cron/recurring",
+      "path": "/api/cron/daily-runner",
       "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/daily",
-      "schedule": "0 9 * * *"
     }
   ],
   "git": {

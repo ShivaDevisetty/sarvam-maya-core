@@ -115,7 +115,7 @@ async function remove(userId: string) {
   await prisma.balanceSnapshot.deleteMany({ where: { userId, OR: [{ id: DEMO }, { recordRef: { contains: ":demo_" } }] } });
   await prisma.transaction.updateMany({ where: { userId, accountRef: { contains: ":demo_" } }, data: { accountRef: null } });
   for (const table of [
-    "calendarEvent", "task", "note", "fileRecord", "identityRecord", "workout", "bodyMeasurement", "dailyLog", "dexaScan", "fitnessGoal", "healthDocument",
+    "calendarEvent", "task", "note", "fileRecord", "identityRecord", "bodyMeasurement", "dexaScan", "fitnessGoal", "healthDocument",
     "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "transaction", "cashflowEntry", "financialDocument", "trip", "contact",
     "subscription", "bill",
   ] as const) {
@@ -342,28 +342,11 @@ async function add(userId: string) {
     });
   }
 
-  // ---- Health: Fitness Workouts, Measurements, Daily Logs ----
-  const plan: [number, string, number, string, number | null][] = [
-    [0, "push", 60, "hard", null], [1, "walk", 40, "easy", 3.6], [2, "pull", 65, "hard", null], [3, "legs", 70, "hard", null], [5, "cardio", 35, "moderate", 6.2],
-    [6, "push", 55, "moderate", null], [7, "yoga", 30, "easy", null], [8, "pull", 60, "hard", null], [9, "legs", 75, "hard", null], [11, "hiit", 25, "hard", null],
-    [13, "push", 60, "moderate", null], [14, "walk", 50, "easy", 4.4], [15, "pull", 60, "moderate", null], [16, "legs", 70, "hard", null], [18, "sport", 90, "moderate", null],
-    [20, "full_body", 55, "moderate", null], [22, "upper", 60, "moderate", null], [23, "lower", 65, "hard", null], [25, "cardio", 40, "moderate", 7.1], [27, "yoga", 35, "easy", null],
-    [29, "upper", 60, "moderate", null], [31, "lower", 60, "hard", null],
-  ];
-  await prisma.workout.createMany({ data: plan.map(([n, type, durationMin, intensity, distanceKm], i) => ({
-    id: `demo_wo_${i + 1}`, userId, date: day(n), type, durationMin, intensity, distanceKm, caloriesBurned: Math.round(durationMin * (intensity === "hard" ? 9 : intensity === "moderate" ? 7 : 4.5)), avgHeartRate: intensity === "hard" ? 148 : intensity === "moderate" ? 132 : 108,
-    notes: i === 0 ? "New top set on bench: 80 kg x 5" : null,
-  })) });
-
+  // ---- Health: Fitness Measurements ----
   await prisma.bodyMeasurement.createMany({ data: Array.from({ length: 9 }, (_, i) => ({
     id: `demo_bm_${i + 1}`, userId, date: day(i * 7 + 1), weightKg: Math.round((80.6 + i * 0.45) * 10) / 10, bodyFatPct: Math.round((19.8 + i * 0.3) * 10) / 10,
     waistCm: 84 + Math.round(i * 0.5), chestCm: 101, hipsCm: 97, armsCm: 36.5, thighsCm: 58, restingHeartRate: 60 + Math.floor(i / 3),
   })) });
-
-  for (let n = 0; n < 14; n++) {
-    const exists = await prisma.dailyLog.findFirst({ where: { userId, date: day(n) }, select: { id: true } });
-    if (!exists) await prisma.dailyLog.create({ data: { id: `demo_dlog_${n + 1}`, userId, date: day(n), caloriesIn: 2150 + ((n * 137) % 400), proteinG: 150 + ((n * 17) % 45), carbsG: 210 + ((n * 23) % 60), fatG: 60 + ((n * 7) % 20), waterLiters: 2.6 + ((n * 3) % 10) / 10, sleepHours: 6.5 + ((n * 5) % 15) / 10, steps: 6500 + ((n * 1379) % 5500), energy: String(3 + (n % 3)) } });
-  }
 
   const scan = (n: number, v: number) => ({
     userId, scanDate: day(n), facility: "BodySpec Mobile", scannerModel: "GE Lunar iDXA", heightCm: 178, weightKg: 84 - v * 2.6, totalMassKg: 84 - v * 2.6,

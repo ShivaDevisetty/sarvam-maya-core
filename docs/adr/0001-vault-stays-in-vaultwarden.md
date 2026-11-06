@@ -1,6 +1,6 @@
 # 0001. Vault data stays in Vaultwarden
 
-- Status: superseded by 0005 (passwords moved to Bitwarden), then on 2026-10-27 by the app's native Vault, which keeps passwords in this app's database
+- Status: superseded by 0005 (passwords moved to Bitwarden), then on 2026-10-27 by the app's native Vault, which keeps passwords in this app's database, server-encrypted; see [0012](0012-native-vault-and-own-storage.md)
 - Date: 2026-09-18
 
 ## Context

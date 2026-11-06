@@ -2,7 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/api_client.dart';
 import '../theme/tokens.dart';
+
+/// An API failure as a Cashew snack bar (a floating secondaryContainer pill): the server's own reason when it sent one,
+/// such as the member file quota, else [fallback].
+void showApiError(BuildContext context, Object error, String fallback) {
+  final c = context.colors;
+  final text = error is HttpException && error.code != null ? error.userMessage : fallback;
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: c.container,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card)),
+    content: Text(text, style: TextStyle(color: c.onContainer)),
+  ));
+}
 
 /// Cashew's container: the card colour with its soft all-round shadow (DESIGN.md §4, §6).
 class SurfaceCard extends StatelessWidget {

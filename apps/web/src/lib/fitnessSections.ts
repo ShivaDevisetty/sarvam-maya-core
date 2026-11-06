@@ -2,14 +2,12 @@
 // section drives the form, the list and the server-side validation. Pure data and helpers only.
 import { DEXA_NUMBER_FIELDS, DEXA_SIGNED_FIELDS } from "@/lib/dexaFields";
 import type { Field, Option, Row, SectionConfig, Tile } from "@/lib/bankingSections";
-import { dateLocale } from "./displayState";
 
-export type FitnessKey = "workouts" | "body" | "daily" | "dexa" | "goals";
+export type FitnessKey = "body" | "dexa" | "goals";
 
 const opts = (pairs: [string, string][]): Option[] => pairs.map(([value, label]) => ({ value, label }));
 const notes: Field = { key: "notes", label: "Notes", kind: "longtext" };
 const num = (value: unknown) => (typeof value === "number" ? value : null);
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const round1 = (value: number) => Math.round(value * 10) / 10;
 const day = (row: Row, key = "date") => String(row[key] ?? "").slice(0, 10);
 
@@ -22,10 +20,6 @@ export function daysAgo(n: number) {
 export const since = (rows: Row[], days: number, key = "date") => { const from = daysAgo(days - 1); return rows.filter((r) => day(r, key) >= from); };
 export const average = (rows: Row[], key: string) => { const values = rows.map((r) => num(r[key])).filter((v): v is number => v !== null); return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null; };
 export const newest = (rows: Row[], key: string, dateKey = "date") => [...rows].filter((r) => num(r[key]) !== null).sort((a, b) => day(b, dateKey).localeCompare(day(a, dateKey)))[0] ?? null;
-
-export const WORKOUT_TYPES = opts([["push", "Push"], ["pull", "Pull"], ["legs", "Legs"], ["upper", "Upper"], ["lower", "Lower"], ["full_body", "Full body"], ["cardio", "Cardio"], ["hiit", "HIIT"], ["yoga", "Yoga / mobility"], ["sport", "Sport"], ["walk", "Walk"], ["other", "Other"]]);
-export const INTENSITIES = opts([["easy", "Easy"], ["moderate", "Moderate"], ["hard", "Hard"]]);
-export const typeLabel = (value: string) => WORKOUT_TYPES.find((o) => o.value === value)?.label ?? value;
 
 // What each goal measures. "up" metrics count toward the target from zero; weight and body fat need a start.
 export const GOAL_METRICS: Record<string, { label: string; unit: string; up: boolean }> = {
@@ -58,36 +52,6 @@ const dexaGroupFields: Field[] = DEXA_NUMBER_FIELDS.map((f) => ({
 }));
 
 export const FITNESS_SECTIONS: { [K in FitnessKey]: SectionConfig<K> } = {
-  workouts: {
-    key: "workouts", label: "Workouts", singular: "workout",
-    title: (r) => typeLabel(r.type), subtitle: (r) => [day(r), r.intensity && `${r.intensity} intensity`, r.distanceKm != null && `${r.distanceKm} km`, r.avgHeartRate != null && `${r.avgHeartRate} bpm`, r.caloriesBurned != null && `${r.caloriesBurned} kcal`].filter(Boolean).join(" · "),
-    amountKey: "durationMin", amountLabel: "Duration", formatAmount: (r) => `${r.durationMin} min`,
-    filterKey: "type", defaultDocType: "training_plan", layout: "rows", orderBy: { date: "desc" },
-    fields: [
-      { key: "date", label: "Date", kind: "date", required: true },
-      { key: "type", label: "Workout", kind: "select", required: true, default: "push", options: WORKOUT_TYPES },
-      { key: "durationMin", label: "Duration (min)", kind: "number", unit: "min", int: true, max: 1440, required: true, placeholder: "60" },
-      { key: "intensity", label: "Intensity", kind: "select", required: true, default: "moderate", options: INTENSITIES },
-      { key: "caloriesBurned", label: "Calories burned", kind: "number", unit: "kcal", int: true, max: 10000 },
-      { key: "distanceKm", label: "Distance (km)", kind: "number", unit: "km", max: 1000 },
-      { key: "avgHeartRate", label: "Average heart rate (bpm)", kind: "number", unit: "bpm", int: true, max: 250 },
-      notes,
-    ],
-    summary: (rows) => {
-      const week = since(rows, 7), month = since(rows, 30);
-      const minutes = (list: Row[]) => list.reduce((t, r) => t + (num(r.durationMin) ?? 0), 0);
-      const counts = new Map<string, number>();
-      for (const r of month) counts.set(r.type, (counts.get(r.type) ?? 0) + 1);
-      const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-      return [
-        { label: "Last 7 days", value: plural(week.length, "workout"), sublabel: `${minutes(week)} active minutes` },
-        { label: "Last 30 days", value: plural(month.length, "workout"), sublabel: `${minutes(month)} active minutes` },
-        ...(top ? [{ label: "Most trained (30 days)", value: typeLabel(top[0]), sublabel: plural(top[1], "session") }] : []),
-        { label: "All time", value: plural(rows.length, "workout") },
-      ];
-    },
-  },
-
   body: {
     key: "body", label: "Body measurements", singular: "measurement",
     title: (r) => day(r), subtitle: (r) => [r.bodyFatPct != null && `${r.bodyFatPct}% body fat`, r.waistCm != null && `waist ${r.waistCm} cm`].filter(Boolean).join(" · "),
@@ -115,31 +79,6 @@ export const FITNESS_SECTIONS: { [K in FitnessKey]: SectionConfig<K> } = {
       if (fat) tiles.push({ label: "Latest body fat", value: `${fat.bodyFatPct}%`, sublabel: day(fat) });
       if (hr) tiles.push({ label: "Resting heart rate", value: `${hr.restingHeartRate} bpm`, sublabel: day(hr) });
       return tiles;
-    },
-  },
-
-  daily: {
-    key: "daily", label: "Daily log", singular: "day",
-    title: (r) => new Date(`${day(r)}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }),
-    subtitle: (r) => [r.proteinG != null && `${r.proteinG} g protein`, r.sleepHours != null && `${r.sleepHours} h sleep`, r.waterLiters != null && `${r.waterLiters} L water`, r.steps != null && `${Number(r.steps).toLocaleString("en-US")} steps`, r.energy && `energy ${r.energy}/5`].filter(Boolean).join(" · "),
-    amountKey: "caloriesIn", amountLabel: "Calories", formatAmount: (r) => (r.caloriesIn != null ? `${Number(r.caloriesIn).toLocaleString("en-US")} kcal` : "—"),
-    defaultDocType: "diet_plan", layout: "rows", orderBy: { date: "desc" },
-    fields: [
-      { key: "date", label: "Date", kind: "date", required: true, hint: "One entry per day" },
-      { key: "caloriesIn", label: "Calories eaten", kind: "number", unit: "kcal", int: true, max: 20000 },
-      { key: "proteinG", label: "Protein (g)", kind: "number", unit: "g", int: true, max: 1000 },
-      { key: "carbsG", label: "Carbs (g)", kind: "number", unit: "g", int: true, max: 2000 },
-      { key: "fatG", label: "Fat (g)", kind: "number", unit: "g", int: true, max: 1000 },
-      { key: "waterLiters", label: "Water (litres)", kind: "number", unit: "L", max: 20 },
-      { key: "sleepHours", label: "Sleep (hours)", kind: "number", unit: "h", max: 24 },
-      { key: "steps", label: "Steps", kind: "number", int: true, max: 200000 },
-      { key: "energy", label: "Energy", kind: "select", options: opts([["1", "1 · Drained"], ["2", "2 · Low"], ["3", "3 · Okay"], ["4", "4 · Good"], ["5", "5 · Great"]]) },
-      notes,
-    ],
-    summary: (rows) => {
-      const week = since(rows, 7);
-      const tile = (label: string, key: string, unit: string, digits = 0) => { const v = average(week, key); return v === null ? [] : [{ label, value: `${digits ? round1(v) : Math.round(v).toLocaleString("en-US")} ${unit}`, sublabel: "7-day average" }]; };
-      return [...tile("Calories", "caloriesIn", "kcal"), ...tile("Protein", "proteinG", "g"), ...tile("Sleep", "sleepHours", "h", 1), ...tile("Steps", "steps", "")];
     },
   },
 

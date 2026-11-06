@@ -162,7 +162,7 @@ jobs:
           expect "$admin" "/api/settings/users" 200
           expect "$admin" "/api/vault/status" 200
           expect "$admin" "/api/vault/accounts" 423 # locked until the master password
-          for api in tasks notes fitness/workouts fitness/body fitness/daily fitness/dexa fitness/goals fitness/documents fitness/diet calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
+          for api in tasks notes fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200
 
           echo "== Signed out =="
@@ -171,8 +171,7 @@ jobs:
           expect /dev/null "/api/preferences/display" 401
           expect /dev/null "/api/storage/drive" 401
           expect /dev/null "/api/storage/status" 401
-          expect /dev/null "/api/cron/daily" 401
-          expect /dev/null "/api/cron/recurring" 401
+          expect /dev/null "/api/cron/daily-runner" 401
           expect /dev/null "/api/cron/health" 401
           expect /dev/null "/recover" 200
           expect /dev/null "/api/notifications" 401

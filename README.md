@@ -170,7 +170,7 @@ flowchart LR
 - **Receipts and health files can use Cloudflare R2** (optional, [deploy guide](docs/deploy.md#3b-optional-services)): the browser downscales receipts, then uploads with a pre-signed URL.
 - **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
 - **Vault storage** keeps secrets encrypted in Postgres with AES-256-GCM. The server does the encrypting, with `FIELD_ENCRYPTION_KEY`, so this is not zero-knowledge.
-- **Timed work** is two daily crons: one empties old Trash and clears old sign-in attempts, the other sends bill alerts.
+- **Timed work** is one daily cron, `/api/cron/daily-runner`: it sends bill alerts, then empties old Trash and clears old sign-in attempts.
 
 ## Privacy and security
 
@@ -262,13 +262,13 @@ Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as
 apps/web/                       the app (Next.js)
   prisma/                  schema, migrations, seed and demo data
   src/app/(dashboard)/     one folder per module page
-  src/app/api/             API routes, one folder per module; cron/daily and cron/recurring
+  src/app/api/             API routes, one folder per module; cron/daily-runner (jobs in lib/cron.ts)
   src/lib/                 auth, storage (Google Drive), uploads, encryption, module logic and checks
   src/components/          the interface, by module
   src/theme/               the colour scheme (Cashew's style, made from one accent) and the palettes
   public/cashew/           Money → Budget: Cashew's web build, made from cashew.patch
   scripts/                 checks and the UI audit
-  vercel.json              region, the daily crons, automatic deploys off
+  vercel.json              region, the daily cron, automatic deploys off
 apps/mobile/               the Flutter client (web, Android, iPhone)
 docs/                      index: docs/README.md
   deploy.md                Vercel, Neon, Google Drive, secrets

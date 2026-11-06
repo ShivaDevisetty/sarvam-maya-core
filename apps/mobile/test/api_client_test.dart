@@ -211,5 +211,26 @@ void main() {
       expect(created.amount, 9.99);
     });
   });
-}
 
+  group('API errors', () {
+    test('a member at the file limit gets the quota message', () {
+      final e = HttpException.from(
+        http.Response(jsonEncode({'code': 'MEMBER_FILE_QUOTA_EXCEEDED', 'message': 'Member storage quota reached (500 files max). Delete existing files to upload more.'}), 403),
+        'Upload failed',
+      );
+      expect(e.code, HttpException.memberFileQuotaExceeded);
+      expect(e.userMessage, 'Member upload quota reached (500 files limit). Please manage storage on Web.');
+    });
+
+    test('other refusals keep the server message', () {
+      final e = HttpException.from(http.Response(jsonEncode({'code': 'STORAGE_NOT_CONFIGURED', 'message': 'Connect your Drive'}), 400), 'Upload failed');
+      expect(e.userMessage, 'Connect your Drive');
+    });
+
+    test('a response without JSON falls back to the action and status', () {
+      final e = HttpException.from(http.Response('<html>', 502), 'Failed to load accounts');
+      expect(e.code, isNull);
+      expect(e.message, 'Failed to load accounts (502)');
+    });
+  });
+}

@@ -1,5 +1,5 @@
 import assert from "assert";
-import { evaluateBatchQuota, evaluateQuota, USER_QUOTAS } from "./quotasCore";
+import { evaluateBatchQuota, evaluateQuota, memberFilesFull, USER_QUOTAS } from "./quotasCore";
 
 // Unit tests for multi-tenant soft quotas
 console.log("Checking multi-tenant user soft quotas...");
@@ -24,6 +24,12 @@ assert.strictEqual(evaluateQuota(500, USER_QUOTAS.MAX_HEALTH_RECORDS, "health lo
 // 3. Vault quota
 assert.strictEqual(evaluateQuota(199, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items").allowed, true);
 assert.strictEqual(evaluateQuota(200, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items").allowed, false);
+
+// 4. Member file ceiling: 500 files, a batch has to fit whole, the admin is exempt.
+assert.strictEqual(memberFilesFull("MEMBER", 499, 1), false, "the 500th file fits");
+assert.strictEqual(memberFilesFull("MEMBER", 500, 1), true, "the 501st doesn't");
+assert.strictEqual(memberFilesFull("MEMBER", 498, 3), true, "a batch that would pass 500 is refused whole");
+assert.strictEqual(memberFilesFull("ADMIN", 10_000, 50), false, "the admin has no file limit");
 
 console.log("All multi-tenant soft quota checks passed!");
 

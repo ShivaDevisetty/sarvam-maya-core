@@ -54,7 +54,7 @@ The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth 
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
 
 4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` turns off Vercel's automatic deploys for every branch.
-5. The first daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone. Both crons leave an audit row on every run, and Settings › System Telemetry shows when each last ran (in red after 36 hours; Vercel runs crons on production only, so DEV always shows "Hasn't run yet").
+5. The one daily cron (`apps/web/vercel.json`, 08:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily-runner` with `Authorization: Bearer <CRON_SECRET>`. It runs two jobs in order (`lib/cron.ts`): renewal push notices, then the cleanup that empties files trashed longer than the Trash setting (each from its owner's own Drive) and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone. Both jobs leave an audit row on every run, and Settings › System Telemetry shows when each last ran (in red after 36 hours; Vercel runs crons on production only, so DEV always shows "Hasn't run yet").
 6. **Monitor** (`.github/workflows/monitor.yml`, every 6 hours from `main`): loads `/login`, then `/api/cron/health` with the same bearer secret, which answers 503 if Neon doesn't or either cron hasn't run in 36 hours. A failed run is the alert: GitHub emails whoever last changed the workflow's schedule. Add the repository secret `CRON_SECRET` (GitHub → Settings → Secrets and variables → Actions), the same value as Vercel's Production `CRON_SECRET`; without it, only the site is checked. Costs about 120 of the 2,000 free private-repo minutes a month and four Neon wake-ups a day.
 
 ## 3a. DEV and PROD (ADR 0009)
@@ -102,7 +102,7 @@ is one DEV site and one `dev` branch, and each deployment uses up Vercel's free 
 
 Both are free, and the app works without them.
 
-**Cloudflare R2 (receipts and health files).** Free for 10 GB with no egress fees. Cloudflare Dashboard → R2 → create a bucket and an API token, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME` on Vercel. Uploads go browser → R2 with a pre-signed URL (`/api/storage/presigned`), so they skip the 4.5 MB limit. Everything else stays in Google Drive.
+**Cloudflare R2 (receipts).** New Fitness files go to each account's own Drive (ADR 0011); R2 only still serves health files uploaded before 2026-11-06. Free for 10 GB with no egress fees. Cloudflare Dashboard → R2 → create a bucket and an API token, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME` on Vercel. Uploads go browser → R2 with a pre-signed URL (`/api/storage/presigned`), so they skip the 4.5 MB limit. Everything else stays in Google Drive.
 
 **Web push (bill alerts).** Run `npx web-push generate-vapid-keys`, then set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:you@example.com`) on Vercel. Without them push stays off. `/api/cron/recurring` sends alerts once a day, and the in-app bell works either way. The bell checks every 15 minutes, only while its tab is visible, so Neon can sleep.
 

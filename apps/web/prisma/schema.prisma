@@ -115,15 +115,12 @@ model User {
   trips              Trip[]
   identityRecords    IdentityRecord[]
   dexaScans          DexaScan[]
-  workouts           Workout[]
   bodyMeasurements   BodyMeasurement[]
-  dailyLogs          DailyLog[]
   fitnessGoals       FitnessGoal[]
   healthDocuments    HealthDocument[]
   dietPhases         DietPhase[]
   fitnessNotes       FitnessNote[]
   contacts           Contact[]
-  dietPlan           DietPlan?
 
   expenseAccounts     ExpenseAccount[]
   balanceSnapshots    BalanceSnapshot[]
@@ -217,25 +214,6 @@ model ActivityLog {
 
 // ---- Fitness (Health > Fitness). Everything is entered by hand; field configs live in lib/fitnessSections.ts ----
 
-model Workout {
-  id             String   @id @default(cuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date           DateTime @db.Date
-  type           String // push | pull | legs | upper | lower | full_body | cardio | hiit | yoga | sport | walk | other
-  durationMin    Int
-  intensity      String   @default("moderate") // easy | moderate | hard
-  caloriesBurned Int?
-  distanceKm     Float?
-  avgHeartRate   Int?
-  notes          String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  @@index([userId, date])
-  @@map("workouts")
-}
-
 model BodyMeasurement {
   id               String   @id @default(cuid())
   userId           String
@@ -255,28 +233,6 @@ model BodyMeasurement {
 
   @@index([userId, date])
   @@map("body_measurements")
-}
-
-// One row per day: nutrition, recovery and activity.
-model DailyLog {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date        DateTime @db.Date
-  caloriesIn  Int?
-  proteinG    Int?
-  carbsG      Int?
-  fatG        Int?
-  waterLiters Float?
-  sleepHours  Float?
-  steps       Int?
-  energy      String? // 1..5
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@unique([userId, date])
-  @@map("daily_logs")
 }
 
 model FitnessGoal {
@@ -389,45 +345,6 @@ model FitnessNote {
 
   @@index([userId, date])
   @@map("fitness_notes")
-}
-
-// One diet plan per user; meals are ordered rows so the plan can be edited later without a schema change.
-model DietPlan {
-  id          String     @id @default(cuid())
-  userId      String     @unique
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  kcal        Int
-  proteinG    Int
-  carbsG      Int
-  fatG        Int
-  fiber       String?
-  water       String?
-  restDayNote String?
-  meals       DietMeal[]
-  updatedAt   DateTime   @updatedAt
-
-  @@map("diet_plans")
-}
-
-model DietMeal {
-  id             String   @id @default(cuid())
-  planId         String
-  plan           DietPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  sortOrder      Int
-  time           String
-  title          String
-  kcal           Int?
-  proteinG       Int?
-  carbsG         Int?
-  fatG           Int?
-  items          String[] @default([])
-  supplements    String[] @default([])
-  notes          String?
-  skipOnRestDays Boolean  @default(false)
-
-  @@index([planId, sortOrder])
-  @@map("diet_meals")
 }
 
 // =========================================================

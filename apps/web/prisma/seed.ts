@@ -1,6 +1,5 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { seedDietPlan } from "./dietPlanData";
 import { seedExpenses } from "./expenseSeedData";
 
 const prisma = new PrismaClient();
@@ -35,7 +34,6 @@ async function main() {
     ] });
   }
 
-  await seedDietPlan(prisma, admin.id);
   await seedExpenses(prisma, admin.id);
 
   console.log("Seeded:", { admin: admin.email });

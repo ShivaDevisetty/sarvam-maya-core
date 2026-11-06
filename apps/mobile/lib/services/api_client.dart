@@ -148,14 +148,14 @@ class ApiClient {
     final res = await _client.post(Uri.parse('$baseUrl/api/storage/drive/ticket'), headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode == 200) return Uri.parse((jsonDecode(res.body) as Map<String, dynamic>)['url'] as String);
-    throw HttpException('Could not start connecting Google Drive: ${res.statusCode}');
+    throw HttpException.from(res, 'Could not start connecting Google Drive');
   }
 
   /// Disconnects this account's Drive. Its files stay there and come back when the same Google account reconnects.
   Future<void> disconnectDrive() async {
     final res = await _client.delete(Uri.parse('$baseUrl/api/storage/drive'), headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200 && res.statusCode != 404) throw HttpException('Could not disconnect: ${res.statusCode}');
+    if (res.statusCode != 200 && res.statusCode != 404) throw HttpException.from(res, 'Could not disconnect');
     await refreshStorageStatus();
   }
 
@@ -190,8 +190,7 @@ class ApiClient {
               ExpenseTransaction.fromJson(item as Map<String, dynamic>))
           .toList();
     }
-    throw HttpException(
-        'Failed to load transactions: ${res.statusCode} ${res.body}');
+    throw HttpException.from(res, 'Failed to load transactions');
   }
 
   /// Fetch user expense accounts.
@@ -207,8 +206,7 @@ class ApiClient {
               ExpenseAccount.fromJson(item as Map<String, dynamic>))
           .toList();
     }
-    throw HttpException(
-        'Failed to load accounts: ${res.statusCode} ${res.body}');
+    throw HttpException.from(res, 'Failed to load accounts');
   }
 
   /// Create a new transaction adhering to the transactionSchema.
@@ -226,8 +224,7 @@ class ApiClient {
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       return ExpenseTransaction.fromJson(data);
     }
-    throw HttpException(
-        'Failed to create transaction: ${res.statusCode} ${res.body}');
+    throw HttpException.from(res, 'Failed to create transaction');
   }
 
   /// Fetch recurring subscriptions from /api/budget/subscriptions.
@@ -242,8 +239,7 @@ class ApiClient {
           .map((item) => Subscription.fromJson(item as Map<String, dynamic>))
           .toList();
     }
-    throw HttpException(
-        'Failed to load subscriptions: ${res.statusCode} ${res.body}');
+    throw HttpException.from(res, 'Failed to load subscriptions');
   }
 
   /// Create a new recurring subscription.
@@ -260,8 +256,7 @@ class ApiClient {
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       return Subscription.fromJson(data);
     }
-    throw HttpException(
-        'Failed to create subscription: ${res.statusCode} ${res.body}');
+    throw HttpException.from(res, 'Failed to create subscription');
   }
 }
 
@@ -281,7 +276,31 @@ class StorageStatus {
 
 class HttpException implements Exception {
   final String message;
-  const HttpException(this.message);
+
+  /// The server's reason for a refusal, when it sends one: MEMBER_FILE_QUOTA_EXCEEDED, STORAGE_NOT_CONFIGURED, ...
+  final String? code;
+  const HttpException(this.message, {this.code});
+
+  static const memberFileQuotaExceeded = 'MEMBER_FILE_QUOTA_EXCEEDED';
+
+  /// From an error response: the server's JSON `{ code, message | error }` when there is one, else the status.
+  factory HttpException.from(http.Response res, String action) {
+    try {
+      final body = jsonDecode(res.body);
+      if (body is Map<String, dynamic>) {
+        final text = (body['message'] ?? body['error'])?.toString();
+        return HttpException(text ?? '$action (${res.statusCode})', code: body['code']?.toString());
+      }
+    } catch (_) {
+      // Not JSON.
+    }
+    return HttpException('$action (${res.statusCode})');
+  }
+
+  /// What to tell the person: a member at the 500-file limit is pointed to the web app, where files can be managed.
+  String get userMessage => code == memberFileQuotaExceeded
+      ? 'Member upload quota reached (500 files limit). Please manage storage on Web.'
+      : message;
 
   @override
   String toString() => message;
