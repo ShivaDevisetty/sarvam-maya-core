@@ -48,8 +48,8 @@ export async function GET(request: Request) {
     const dayText = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
 
     const formattedAmount = Number(sub.amount).toFixed(2);
-    const title = `Maya Alert: ${sub.name}`;
-    const body = `Maya Alert: ${sub.name} (${sub.currency} ${formattedAmount}) is due ${dayText}.`;
+    const title = `Sarvix Alert: ${sub.name}`;
+    const body = `Sarvix Alert: ${sub.name} (${sub.currency} ${formattedAmount}) is due ${dayText}.`;
 
     const userPushSubs = sub.user?.pushSubscriptions ?? [];
     for (const pushSub of userPushSubs) {

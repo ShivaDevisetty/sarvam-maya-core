@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
       testResult = await sendPushNotification(
         { endpoint: pushSub.endpoint, p256dh: pushSub.p256dh, auth: pushSub.auth },
         {
-          title: "Maya Alert",
+          title: "Sarvix Alert",
           body: "Web Push Notifications are active! You will receive recurring bill alerts.",
           tag: "maya-test-alert",
           data: { url: "/expenses" },

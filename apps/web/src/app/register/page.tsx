@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, ShieldCheck, TriangleAlert } from "@/components/icons/lucide";
+import { CheckCircle2, TriangleAlert } from "@/components/icons/lucide";
 
 function RegisterForm() {
   const router = useRouter();
@@ -82,11 +82,10 @@ function RegisterForm() {
       <div className="w-full max-w-[420px]">
         {/* Header Branding */}
         <div className="text-center">
-          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-tint-peach text-fg">
-            <ShieldCheck size={28} />
-          </div>
-          <h1 className="text-[28px] font-bold leading-tight text-fg">Join Sarvam Maya</h1>
-          <p className="mt-1 text-sm text-muted">Invite-Only Multi-Tenant Personal OS</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a fixed brand file in public/brand */}
+          <img src="/brand/sarvix-mark.webp" alt="Sarvix Core" width={64} height={64} className="mx-auto mb-4 h-16 w-16 rounded-2xl shadow-md" />
+          <h1 className="text-[28px] font-bold leading-tight text-fg">Join Sarvix Core</h1>
+          <p className="mt-1 text-sm text-muted">One ecosystem. Every part of your life.</p>
         </div>
 
         {!inviteParam && !inviteToken ? (
@@ -182,7 +181,7 @@ function RegisterForm() {
           </form>
         )}
 
-        <span className="mt-8 block text-center text-xs text-muted">Sarvam Maya Core</span>
+        <span className="mt-8 block text-center text-xs text-muted">Your whole world, one tap away.</span>
       </div>
     </div>
   );

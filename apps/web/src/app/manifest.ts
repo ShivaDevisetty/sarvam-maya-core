@@ -5,9 +5,9 @@ const sizes = [192, 384, 512];
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Sarvam Maya Core",
-    short_name: "Maya Core",
-    description: "Your private life dashboard: money, health, documents and plans in one place.",
+    name: "Sarvix Core",
+    short_name: "Sarvix",
+    description: "Your whole world, one tap away. One ecosystem. Every part of your life.",
     start_url: "/",
     scope: "/",
     display: "standalone",

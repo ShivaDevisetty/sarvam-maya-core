@@ -5,10 +5,10 @@ import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 export const metadata: Metadata = {
-  title: "Sarvam Maya Core",
+  title: "Sarvix Core",
   description: "Your private life dashboard: money, health, documents and plans in one place.",
   // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
-  appleWebApp: { capable: true, title: "Maya Core", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Sarvix", statusBarStyle: "black-translucent" },
   icons: { apple: "/icons/apple-touch-icon.png" },
   other: { "apple-mobile-web-app-capable": "yes" }, // Next 15 now writes only mobile-web-app-capable for appleWebApp.capable
 };

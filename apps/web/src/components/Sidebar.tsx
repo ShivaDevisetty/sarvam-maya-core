@@ -198,9 +198,15 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         {/* The logo, on its own white plate: its navy lettering would vanish on a dark sidebar */}
         <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4", isDrawer && "pr-14")}>
           {isCollapsed ? (
-            <img src="/brand/sarvam-maya-mark.webp" alt="Sarvam Maya" width={40} height={40} className="h-10 w-10 shrink-0 rounded-full" />
+            <img src="/brand/sarvix-mark.webp" alt="Sarvix Core" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl" />
           ) : (
-            <img src="/brand/sarvam-maya-logo.webp" alt="Sarvam Maya" width={648} height={187} className="h-auto w-full min-w-0 rounded-2xl" />
+            <div className="flex min-w-0 items-center gap-3">
+              <img src="/brand/sarvix-mark.webp" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-2xl" />
+              <div className="min-w-0 leading-none">
+                <div className="text-xl font-bold tracking-wide text-sb">SARVIX</div>
+                <div className="mt-1 text-[11px] font-semibold tracking-[0.35em] text-sb-muted">CORE</div>
+              </div>
+            </div>
           )}
           {isDrawer && (
             <button

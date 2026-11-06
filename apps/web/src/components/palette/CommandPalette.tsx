@@ -370,7 +370,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
               <div className="flex items-center justify-between border-b border-white/15 pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-fg">Keyboard Shortcuts & Launcher</h3>
-                  <p className="text-[11px] text-muted">Universal shortcuts accessible anywhere in Sarvam Maya</p>
+                  <p className="text-[11px] text-muted">Universal shortcuts accessible anywhere in Sarvix Core</p>
                 </div>
                 <button
                   type="button"

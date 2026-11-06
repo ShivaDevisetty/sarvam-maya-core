@@ -52,10 +52,10 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-10">
       <div className="w-full max-w-[400px]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static asset from Cashew's build */}
-        <img src="/cashew/assets/assets/landing/Graph.png" alt="" width={260} height={260} className="mx-auto mb-6 h-auto w-[min(260px,70vw)]" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed brand file in public/brand */}
+        <img src="/brand/sarvix-mark.webp" alt="Sarvix Core" width={112} height={112} className="mx-auto mb-6 h-28 w-28 rounded-3xl shadow-md" />
         <h1 className="text-center text-[32px] font-bold leading-tight text-fg">Welcome back</h1>
-        <p className="mt-2 text-center text-base text-muted">Sign in to Sarvam Maya Core</p>
+        <p className="mt-2 text-center text-base text-muted">Sign in to Sarvix Core</p>
 
         {DEV_LOGIN && (
           <div className="mt-6 rounded-2xl border border-line bg-surface-muted/70 p-4 text-center">
@@ -93,7 +93,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <span className="mt-8 block text-center text-xs text-muted">Sarvam Maya Core</span>
+        <span className="mt-8 block text-center text-xs text-muted">Your whole world, one tap away.</span>
       </div>
     </div>
   );

@@ -97,7 +97,7 @@ async function writeExport(zip: Zip, includeFiles: boolean) {
     }
   }
   text("manifest.json", JSON.stringify({ app: "sarvam-maya-core", version: 1, exportedAt: new Date().toISOString(), includeFiles, counts, files: fileCount }, null, 2));
-  text("README.txt", "Sarvam Maya Core export.\r\ncsv/: money and deadlines (each currency kept separate, with subtotals). notes/: Markdown.\r\njson/: every record (Settings > Data & Storage > Import reads these). files/: the files, if included.\r\nLocked banking fields stay encrypted and only open on a dashboard with the same FIELD_ENCRYPTION_KEY.\r\nPasswords are not included: they are managed in the native Vault module (/vault), which has its own encrypted backup export.\r\n");
+  text("README.txt", "Sarvix Core export.\r\ncsv/: money and deadlines (each currency kept separate, with subtotals). notes/: Markdown.\r\njson/: every record (Settings > Data & Storage > Import reads these). files/: the files, if included.\r\nLocked banking fields stay encrypted and only open on a dashboard with the same FIELD_ENCRYPTION_KEY.\r\nPasswords are not included: they are managed in the native Vault module (/vault), which has its own encrypted backup export.\r\n");
   zip.end();
 }
 
@@ -107,9 +107,9 @@ function readZip(file: Buffer, only: (name: string) => boolean) { return unzipSy
 // What an export zip would add: per module, records in the file, already here (same id), and new.
 export async function previewImport(zipBytes: Buffer) {
   const entries = readZip(zipBytes, (n) => n.startsWith("json/") || n === "manifest.json");
-  if (!entries["manifest.json"]) throw new Error("This isn't a Sarvam Maya Core export (no manifest.json)");
+  if (!entries["manifest.json"]) throw new Error("This isn't a Sarvix Core export (no manifest.json)");
   const manifest = JSON.parse(strFromU8(entries["manifest.json"]));
-  if (manifest.app !== "sarvam-maya-core") throw new Error("This isn't a Sarvam Maya Core export");
+  if (manifest.app !== "sarvam-maya-core") throw new Error("This isn't a Sarvix Core export");
   const rows: { model: string; inFile: number; existing: number; added: number }[] = [];
   for (const m of models()) {
     const raw = entries[`json/${m.name}.json`];

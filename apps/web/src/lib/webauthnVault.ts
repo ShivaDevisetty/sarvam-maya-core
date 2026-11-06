@@ -82,7 +82,7 @@ export async function registerBiometricUnlock(
   const credential = (await navigator.credentials.create({
     publicKey: {
       challenge: window.crypto.getRandomValues(new Uint8Array(32)),
-      rp: { name: "Sarvam Maya Core Vault" },
+      rp: { name: "Sarvix Core Vault" },
       user: {
         id: new TextEncoder().encode(userId),
         name: userEmail,

@@ -1,7 +1,7 @@
-// Sarvam Maya Core service worker: the offline page and home-screen assets, plus web push.
+// Sarvix Core service worker: the offline page and home-screen assets, plus web push.
 // Pages and API data are never stored: they hold private records, and a shared phone must not keep them. API calls,
 // the Vault, Budget (Cashew) and anything that isn't a plain GET pass straight through.
-const SHELL = "maya-shell-v1";
+const SHELL = "sarvix-shell-v2"; // a new name drops the old cache, with its old icons
 const SHELL_ASSETS = [
   "/offline.html",
   "/manifest.webmanifest",
@@ -47,11 +47,11 @@ self.addEventListener("push", (event) => {
     try {
       data = event.data.json();
     } catch {
-      data = { title: "Maya Alert", body: event.data.text() };
+      data = { title: "Sarvix Alert", body: event.data.text() };
     }
   }
 
-  const title = data.title || "Maya Alert: Upcoming Bill";
+  const title = data.title || "Sarvix Alert: Upcoming Bill";
   const options = {
     body: data.body || "You have an upcoming subscription renewal.",
     icon: data.icon || "/icon-192.png",

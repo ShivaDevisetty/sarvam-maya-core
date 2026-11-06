@@ -92,7 +92,7 @@ export function QuickControlCenter({
               Control Center
             </h3>
             <p className="text-[11px] text-fg/50">
-              Sarvam Maya Core
+              Sarvix Core
             </p>
           </div>
         </div>

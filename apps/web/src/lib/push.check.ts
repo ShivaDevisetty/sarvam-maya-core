@@ -22,17 +22,17 @@ function formatRenewalAlert(subName: string, amount: number, currency: string, d
   const diffMs = dueDate.getTime() - now.getTime();
   const days = Math.max(0, Math.ceil(diffMs / 86_400_000));
   const dayText = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
-  return `Maya Alert: ${subName} (${currency} ${amount.toFixed(2)}) is due ${dayText}.`;
+  return `Sarvix Alert: ${subName} (${currency} ${amount.toFixed(2)}) is due ${dayText}.`;
 }
 
 const baseTime = new Date("2026-10-27T12:00:00Z");
 assert.strictEqual(
   formatRenewalAlert("Netflix", 15.99, "USD", new Date("2026-10-27T15:00:00Z"), baseTime),
-  "Maya Alert: Netflix (USD 15.99) is due tomorrow."
+  "Sarvix Alert: Netflix (USD 15.99) is due tomorrow."
 );
 assert.strictEqual(
   formatRenewalAlert("Gym", 50.0, "USD", new Date("2026-10-29T12:00:00Z"), baseTime),
-  "Maya Alert: Gym (USD 50.00) is due in 2 days."
+  "Sarvix Alert: Gym (USD 50.00) is due in 2 days."
 );
 
 // Only browsers' push services may be sent to.
