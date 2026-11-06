@@ -45,7 +45,7 @@
 
 | Account | Email | Password |
 |---|---|---|
-| Admin | `admin@dashboard.local` | `PfsPqHiRzZETFVWpL4x8NeUu` |
+| Admin | `admin@dashboard.local` | Reset 2026-11-06; kept in your password manager, not in this file |
 
 This login works only on this address. The DEV site has its own database and passwords. Five wrong passwords block an email for 15 minutes.
 
