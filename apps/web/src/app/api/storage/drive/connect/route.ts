@@ -13,7 +13,6 @@ import { seal, STATE_MS, unseal } from "@/lib/storage/oauthState";
 // back to /callback unchanged, so another site can't complete a connection for this account.
 export async function GET(request: Request) {
   const secret = process.env.NEXTAUTH_SECRET;
-  if (!driveConfigured() || !secret) return json({ error: "Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and NEXTAUTH_SECRET first (docs/deploy.md)" }, 503);
   const ticket = new URL(request.url).searchParams.get("ticket");
   let uid: string | undefined;
   if (ticket) {
@@ -24,6 +23,7 @@ export async function GET(request: Request) {
     if (!user?.id || !isAuthorizedUser(user.role)) return json({ error: "Unauthorized" }, 401);
     uid = user.id;
   }
+  if (!driveConfigured() || !secret) return json({ error: "Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and NEXTAUTH_SECRET first (docs/deploy.md)" }, 503);
   const nonce = randomBytes(24).toString("base64url");
   const res = NextResponse.redirect(authUrl(driveRedirectUri(request.url), nonce));
   res.cookies.set(STATE_COOKIE, seal({ kind: "state", uid, nonce, app: !!ticket, exp: Date.now() + STATE_MS }, secret), {

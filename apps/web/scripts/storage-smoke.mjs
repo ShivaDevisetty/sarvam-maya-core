@@ -17,9 +17,10 @@ const call = async (path, { method, json, cookie, headers } = {}) => {
   return { status: res.status, body: await res.json().catch(() => null), headers: res.headers };
 };
 
-// 1. Admins only.
-for (const [m, p] of [["GET", "/overview"], ["GET", "/settings"], ["PATCH", "/settings"], ["GET", "/drive"], ["GET", "/drive/connect"], ["GET", "/drive/callback"], ["GET", "/audit"], ["GET", "/cleanup"], ["POST", "/cleanup"], ["GET", "/trash"], ["POST", "/trash"], ["GET", "/export"], ["POST", "/import"]]) {
-  check(`${m} /api/storage${p} refuses without sign-in`, (await call(`/api/storage${p}`, { method: m, json: m === "GET" ? undefined : {} })).status === 401);
+// 1. Admins only. Connecting Drive is any signed-in account's (ADR 0011); its callback needs no sign-in (the phone
+// app's browser has none) and is checked against its signed state in support-smoke.mjs.
+for (const [m, p] of [["GET", "/overview"], ["GET", "/settings"], ["PATCH", "/settings"], ["GET", "/drive"], ["DELETE", "/drive"], ["GET", "/drive/connect"], ["GET", "/drive/connect?ticket=forged.ticket"], ["POST", "/drive/ticket"], ["GET", "/status"], ["GET", "/audit"], ["GET", "/cleanup"], ["POST", "/cleanup"], ["GET", "/trash"], ["POST", "/trash"], ["GET", "/export"], ["POST", "/import"]]) {
+  check(`${m} /api/storage${p} refuses without sign-in`, (await call(`/api/storage${p}`, { method: m, json: m === "GET" || m === "DELETE" ? undefined : {} })).status === 401);
 }
 for (const p of ["/api/files/uploads", "/api/files/uploads/finish"]) check(`POST ${p} refuses without sign-in`, (await call(p, { json: {} })).status === 401);
 check("daily cron refuses without its secret", (await call("/api/cron/daily")).status === 401);
