@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sendPushNotification, VAPID_PUBLIC_KEY } from "@/lib/pushServer";
+import { isPushEndpoint, sendPushNotification, VAPID_PUBLIC_KEY } from "@/lib/pushServer";
 
 async function getUser() {
   const session = await getServerSession(authOptions);
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const sub = body.subscription;
-    if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) {
+    if (!isPushEndpoint(sub?.endpoint) || typeof sub?.keys?.p256dh !== "string" || typeof sub?.keys?.auth !== "string") {
       return NextResponse.json({ error: "Invalid subscription payload" }, { status: 400 });
     }
 

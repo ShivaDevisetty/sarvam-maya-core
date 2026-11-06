@@ -11,6 +11,19 @@ const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY ?? "";
 export const pushConfigured = !!VAPID_PUBLIC_KEY && !!VAPID_PRIVATE_KEY;
 if (pushConfigured) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
+// Browsers' push services (Chrome and most others, Safari, Firefox, Edge). Any other address is refused, so a signed-in
+// account can't make the server send requests to a place of its choosing when alerts go out.
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /\.push\.apple\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
+export function isPushEndpoint(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 1000) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && PUSH_HOSTS.some((host) => host.test(url.hostname));
+  } catch {
+    return false;
+  }
+}
+
 export interface PushPayload {
   title: string;
   body: string;
@@ -28,6 +41,7 @@ export async function sendPushNotification(
   payload: PushPayload
 ): Promise<{ success: boolean; pruned?: boolean; error?: string }> {
   if (!pushConfigured) return { success: false, error: "Web push isn't configured" };
+  if (!isPushEndpoint(sub.endpoint)) return { success: false, error: "Not a browser push service address" };
 
   const pushSubscription = {
     endpoint: sub.endpoint,
