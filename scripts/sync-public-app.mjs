@@ -11,7 +11,7 @@
 // Usage (from the repo root):  node scripts/sync-public-app.mjs [export-folder]
 // Exit code 1 means nothing was committed; the reason is printed.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +33,8 @@ const FORBIDDEN = [
   [/changeme|@dashboard\.local|SEED_ADMIN/i, "a seeded test account"],
   [/\/(vault|identity|banking|trips|contacts|settings|budget|files)\b/i, "an admin-only page"],
   [/backup\.yml|prod\.yml|\.github\/workflows/i, "a private workflow"],
+  // The public pages name no third-party products, libraries, fonts or picture sources.
+  [/cashew|freepik|flaticon|pch\.vector|kokoska|metropolis|bruno ace|rajdhani|tesseract|leaflet|next\.js|prisma|neon\b|flutter/i, "a third-party product name"],
 ];
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: OUT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts }).trim();
@@ -70,7 +72,11 @@ if (!/@users\.noreply\.github\.com$/.test(email)) fail(`your git email (${email}
 
 // 3. Replace the export's contents with the checked source.
 for (const name of readdirSync(OUT)) if (name !== ".git") rmSync(path.join(OUT, name), { recursive: true, force: true });
-cpSync(SOURCE, OUT, { recursive: true });
+// File by file: fs.cpSync crashes Node 26 on Windows when copying into an existing folder on the same drive.
+for (const rel of files(SOURCE)) {
+  mkdirSync(path.dirname(path.join(OUT, rel)), { recursive: true });
+  copyFileSync(path.join(SOURCE, rel), path.join(OUT, rel));
+}
 for (const rel of files(OUT).filter((f) => !f.startsWith(".git/"))) {
   if (!ALLOWED.test(path.basename(rel))) fail(`${rel} appeared in the export.`);
 }
