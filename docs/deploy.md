@@ -59,7 +59,7 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 | Where | https://sarvam-maya-core-dev.vercel.app (a Vercel preview). Vercel's automatic deploys are off (`git.deploymentEnabled: false` in `apps/web/vercel.json`, because each preview uses up free function storage), so the DEV pipeline deploys it and keeps the newest three | https://sarvam-maya-core.vercel.app |
 | Database | Neon branch `dev` | Neon branch `production` |
 | Pipeline | **DEV pipeline** (`.github/workflows/dev.yml`): on every push to the branch and on pull requests | **PROD pipeline** (`.github/workflows/prod.yml`): by hand only, from `main`. Created **stopped** (disabled) |
-| Stages | Changes → Web: Checks → Build & test → Flutter (when `apps/mobile/` changes) → DEV: migrate the Neon `dev` branch, deploy | Guard (main, typed "deploy") → Web: Checks and Build & test, side by side, while the Vercel production build is made → Release, once all three pass: migrate Neon, deploy that build. About 4 minutes |
+| Stages | Changes → Web: Checks → Build & test → Flutter (when `apps/mobile/` changes) → DEV: migrate the Neon `dev` branch, deploy | Guard (main, typed "deploy") → Web: Checks and Build & test, side by side, while the production deployment is built and uploaded staged (not on the domain) → Release, once all three pass: migrate Neon, promote it (no rebuild). If a check fails, the staged deployment is deleted. About 4 minutes |
 | GitHub environment | DEV | PROD (accepts only `main`) |
 
 **Set up DEV** (once):

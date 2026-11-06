@@ -2,10 +2,12 @@
 # Vercel deploys nothing by itself (apps/web/vercel.json git.deploymentEnabled = false). It runs only by hand, from main,
 # on a commit that has passed the DEV pipeline, unless DEV is paused (Actions > PROD pipeline > Run workflow):
 #
-#   Guard  ->  Web: Checks, and Build & test (side by side)    #          ->  Build: the Vercel production build (alongside)   ->  Release: migrate Neon, then deploy that build
+#   Guard  ->  Web: Checks, and Build & test, side by side
+#          ->  Build: builds and uploads the production deployment STAGED (not on the domain), alongside them
+#          ->  Release, once all three pass: migrate Neon, then promote the staged deployment (no rebuild)
 #
-# Nothing touches Neon or the live site until every check and test has passed: Release waits for both. The build is
-# made while the tests run and handed to Release as a short-lived artifact (its output only, never the pulled settings).
+# Nothing reaches Neon or the live domain until every check and test has passed. If one fails, Discard deletes the
+# staged deployment, so it can never be promoted.
 #
 # It needs, in the PROD environment (Settings > Environments > PROD): secrets DATABASE_URL (Neon pooled), DIRECT_URL
 # (Neon direct) and VERCEL_TOKEN; variables VERCEL_ORG_ID and VERCEL_PROJECT_ID.
@@ -57,11 +59,13 @@ jobs:
     uses: ./.github/workflows/stage-web.yml
 
   build:
-    name: "Build: Vercel production"
+    name: "Build: staged production deployment"
     needs: guard
     runs-on: ubuntu-latest
     environment: PROD
     timeout-minutes: 15
+    outputs:
+      url: ${{ steps.stage.outputs.url }}
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
@@ -81,16 +85,15 @@ jobs:
         run: npx --yes vercel@63.1.2 pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build
         run: npx --yes vercel@63.1.2 build --prod --token="$VERCEL_TOKEN"
-      # Only the build output: .vercel's pulled settings file stays on this runner.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vercel-output
-          path: .vercel/output
-          include-hidden-files: true
-          retention-days: 1
+      # --skip-domain: a production deployment the live domain doesn't point at until Release promotes it.
+      - name: Upload it, staged
+        id: stage
+        run: |
+          url=$(npx --yes vercel@63.1.2 deploy --prebuilt --prod --skip-domain --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
   release:
-    name: "Release: migrate Neon, deploy"
+    name: "Release: migrate Neon, promote"
     needs: [web, build]
     runs-on: ubuntu-latest
     environment:
@@ -103,24 +106,30 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      STAGED: ${{ needs.build.outputs.url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      # The build's functions point at files in apps/web/node_modules rather than carrying them, so the deploy needs the
-      # same packages installed here (the lockfile makes them identical to Build's).
-      - name: Install dependencies (from the lockfile)
-        working-directory: apps/web
-        run: npm ci --no-audit --no-fund
+      # Only the Prisma CLI, at the lockfile's version: migrating needs nothing else from node_modules.
       - name: Apply new migrations to Neon
         working-directory: apps/web
-        run: npx prisma migrate deploy
-      - uses: actions/download-artifact@v4
-        with:
-          name: vercel-output
-          path: .vercel/output
-      - name: Deploy to production
-        run: npx --yes vercel@63.1.2 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        run: npx --yes "prisma@$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" migrate deploy
+      - name: Promote the staged deployment to the live domain
+        run: npx --yes vercel@63.1.2 promote "$STAGED" --yes --token="$VERCEL_TOKEN"
+
+  discard:
+    name: "Discard the staged deployment (a check failed)"
+    needs: [web, build]
+    if: ${{ failure() && needs.build.outputs.url != '' }}
+    runs-on: ubuntu-latest
+    environment: PROD
+    timeout-minutes: 5
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      STAGED: ${{ needs.build.outputs.url }}
+    steps:
+      - run: npx --yes vercel@63.1.2 remove "$STAGED" --yes --token="$VERCEL_TOKEN"
