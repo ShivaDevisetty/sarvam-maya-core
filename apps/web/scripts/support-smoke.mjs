@@ -173,7 +173,10 @@ check("only your own password changes, whatever the request says", await signIn(
 for (let i = 0; i < 5; i++) await changePassword({ currentPassword: "wrong", newPassword: nextPassword }, daveAgain);
 check("guessing the current password is limited", (await changePassword({ currentPassword: nextPassword, newPassword: "another-password-789" }, daveAgain)).status === 429);
 
-// Deleting a member frees their place.
+// Deleting a member frees their place, and takes their data with it. The data check reads the database directly, so it
+// runs on the pipeline's throwaway database only.
+const ciDb = process.env.CI ? new (await import("@prisma/client")).PrismaClient() : null;
+if (ciDb) await ciDb.note.create({ data: { userId: carol.id, title: "Carol's note", content: "deleted with her" } });
 const remove = (json) => call("/api/settings/users", { method: "DELETE", json, cookie: admin });
 const removal = { userId: carol.id, password: adminPassword, confirm: carol.name };
 check("delete refuses a member", (await call("/api/settings/users", { method: "DELETE", json: removal, cookie: bob.cookie })).status === 403);
@@ -182,6 +185,21 @@ check("delete needs the name typed", (await remove({ ...removal, confirm: "nope"
 check("delete refuses an active account", (await remove({ ...removal, userId: bob.id, confirm: bob.name })).status === 400);
 check("delete refuses the admin", (await remove({ ...removal, userId: adminId, confirm: "x" })).status === 400);
 check("a deactivated member is deleted", (await remove(removal)).status === 200 && !(await accounts()).some((u) => u.id === carol.id));
+if (ciDb) {
+  // Every table that points at a user, found from the schema, so a new one is covered without editing this.
+  const { Prisma } = await import("@prisma/client");
+  const left = [];
+  for (const model of Prisma.dmmf.datamodel.models) {
+    for (const field of model.fields) {
+      if (field.type !== "User" || !field.relationFromFields?.length) continue;
+      const key = field.relationFromFields[0];
+      const count = await ciDb[model.name[0].toLowerCase() + model.name.slice(1)].count({ where: { [key]: carol.id } });
+      if (count) left.push(`${model.name}.${key}: ${count}`);
+    }
+  }
+  check("deleting a member leaves none of their rows", left.length === 0, left.join(", "));
+  await ciDb.$disconnect();
+}
 
 // The cap, on the pipeline's throwaway database only: this fills every place.
 if (process.env.CI) {
