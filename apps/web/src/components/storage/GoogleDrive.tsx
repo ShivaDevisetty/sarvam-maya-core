@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, Badge, Card, primary, secondary } from "./ui";
 
-type Status = { configured: boolean; connected: boolean; email: string | null; driveFiles: number; localFiles: number; needsDrive: boolean };
+type Status = { configured: boolean; connected: boolean; email: string | null; driveFiles: number; localFiles: number; untracked: number | null; needsDrive: boolean };
 
 // Where files are stored: the app's own folder in one Google Drive (needed on Vercel, which keeps no files), or a
 // folder on this machine while developing. Connecting goes through Google's consent page and back.
@@ -33,6 +33,11 @@ export function GoogleDrive() {
             {s.driveFiles} {s.driveFiles === 1 ? "file" : "files"} in Drive{s.localFiles ? ` · ${s.localFiles} on this machine's storage folder` : ""}.
             {!s.connected && (s.needsDrive ? " Uploads are off until Drive is connected." : " Until then, uploads are saved on this machine (development).")}
           </p>
+          {!!s.untracked && (
+            <p className="text-xs text-muted">
+              {s.untracked} {s.untracked === 1 ? "file" : "files"} in the app&apos;s Drive folder {s.untracked === 1 ? "isn't" : "aren't"} in Files: most likely uploads that never finished. Nothing has been deleted.
+            </p>
+          )}
           {!s.configured && <p className="text-xs text-muted">To connect, set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (see docs/deploy.md).</p>}
         </div>
       )}

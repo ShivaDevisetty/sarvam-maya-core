@@ -131,3 +131,18 @@ export async function driveDelete(c: DriveConfig, id: string) {
   try { await call(c, `${API}/files/${encodeURIComponent(id)}`, { method: "DELETE" }); }
   catch (e) { if (!(e instanceof DriveError && e.status === 404)) throw e; }
 }
+
+// Ids of the files in the app's folders created before `before`. The app's Drive access sees only files it made itself.
+export async function driveFileIds(c: DriveConfig, before: Date) {
+  const inFolders = FOLDERS.map((f) => `'${c.folders[f]}' in parents`).join(" or ");
+  const q = encodeURIComponent(`(${inFolders}) and trashed = false and createdTime < '${before.toISOString()}'`);
+  const ids: string[] = [];
+  let page = "";
+  do {
+    const res = await call(c, `${API}/files?q=${q}&fields=nextPageToken,files(id)&pageSize=1000${page ? `&pageToken=${page}` : ""}`);
+    const body = (await res.json()) as { files: { id: string }[]; nextPageToken?: string };
+    ids.push(...body.files.map((f) => f.id));
+    page = body.nextPageToken ?? "";
+  } while (page);
+  return ids;
+}
