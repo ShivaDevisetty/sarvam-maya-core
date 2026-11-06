@@ -116,8 +116,18 @@ jobs:
       - name: Apply new migrations to Neon
         working-directory: apps/web
         run: npx --yes "prisma@$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" migrate deploy
+      # Through Vercel's API: the CLI's promote (like its alias) stops with "User not found" under this token.
       - name: Promote the staged deployment to the live domain
-        run: npx --yes vercel@63.1.2 promote "$STAGED" --yes --token="$VERCEL_TOKEN"
+        run: |
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
+          id=$(api "https://api.vercel.com/v13/deployments/${STAGED#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          api -X POST "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/promote/$id?teamId=$VERCEL_ORG_ID" > /dev/null
+          for i in $(seq 1 30); do
+            live=$(api "https://api.vercel.com/v13/deployments/sarvam-maya-core.vercel.app?teamId=$VERCEL_ORG_ID" | jq -r .id)
+            [ "$live" = "$id" ] && { echo "Live: $STAGED"; exit 0; }
+            sleep 4
+          done
+          echo "::error::The live domain still points at $live, not $id"; exit 1
 
   discard:
     name: "Discard the staged deployment (a check failed)"
@@ -132,4 +142,7 @@ jobs:
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       STAGED: ${{ needs.build.outputs.url }}
     steps:
-      - run: npx --yes vercel@63.1.2 remove "$STAGED" --yes --token="$VERCEL_TOKEN"
+      - name: Delete it
+        run: |
+          id=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/${STAGED#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          curl -fsS -X DELETE -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/$id?teamId=$VERCEL_ORG_ID" > /dev/null
