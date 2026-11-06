@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 // Hides the startup screen once the app has loaded, but not before it has been up for MIN_MS, so it never just flashes.
 // The screen also removes itself with CSS after a few seconds, so a script that never runs can't leave it in place.
-const MIN_MS = 700;
+const MIN_MS = 1600; // long enough for the logo to settle and the dots to finish a loop
 
 export function AppSplashGate() {
   useEffect(() => {

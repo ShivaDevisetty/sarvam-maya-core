@@ -10,6 +10,7 @@ import { SupportDrawer } from "@/components/support/SupportDrawer";
 import { QuickAddFab } from "@/components/ui/QuickAddFab";
 import { SessionKeepAlive } from "@/components/SessionKeepAlive";
 import { RememberMeGate } from "@/components/RememberMeGate";
+import { AppSplash } from "@/components/brand/AppSplash";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
@@ -41,6 +42,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
           <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
           <PaletteSync palette={palette} theme={theme} accent={accentColor} />
+          {/* The startup screen: inside the app only, on a cold start and right after signing in (components/brand/AppSplash.tsx). */}
+          <AppSplash />
           <div className="flex">
             <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
             {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}

@@ -4,7 +4,7 @@ import { Bruno_Ace_SC, Rajdhani } from "next/font/google";
 import "./globals.css";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
-import { AppSplash, SPLASH_SEEN_SCRIPT } from "@/components/brand/AppSplash";
+import { SPLASH_SEEN_SCRIPT } from "@/components/brand/AppSplash";
 
 export const metadata: Metadata = {
   title: "Sarvix Core",
@@ -49,7 +49,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SPLASH_SEEN_SCRIPT }} />
       </head>
       <body>
-        <AppSplash />
         <ServiceWorkerRegister />
         {children}
       </body>

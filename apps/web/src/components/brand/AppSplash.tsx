@@ -1,8 +1,8 @@
 import { SarvixStag, SarvixWordmark } from "./SarvixLockup";
 import { AppSplashGate } from "./AppSplashGate";
 
-// The startup screen (Fluent dots): the stag, SARVIX CORE and five orbiting dots, in the page's first HTML so it shows
-// before any script runs. AppSplashGate takes it away once the app is ready; once a tab has seen it, the inline script
+// The startup screen (Fluent dots): the stag, SARVIX CORE and five orbiting dots, in the app's first HTML (the dashboard
+// layout; the sign-in pages already show the brand) so it shows before any script runs. AppSplashGate takes it away once the app is ready; once a tab has seen it, the inline script
 // in app/layout.tsx hides it on later loads (html[data-splash="seen"]). Styles: .app-splash in globals.css.
 export function AppSplash() {
   return (
