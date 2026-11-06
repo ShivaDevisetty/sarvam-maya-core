@@ -127,6 +127,9 @@ check("deactivated: the open session ends", (await opens(carol.cookie)) === 401)
 check("deactivated: can't sign in", await signIn(carol.email, carol.password).then(() => false, () => true));
 
 // A member's own account, and the admin's Settings closed to them.
+const headers = (await fetch(BASE + "/login")).headers;
+check("other sites can't frame the app", headers.get("x-frame-options") === "SAMEORIGIN");
+check("browsers don't guess file types", headers.get("x-content-type-options") === "nosniff");
 const pageFor = (cookie, path) => fetch(BASE + path, { redirect: "manual", headers: { Cookie: cookie } });
 const memberAccount = await pageFor(bob.cookie, "/account");
 check("a member opens their account page", memberAccount.status === 200);

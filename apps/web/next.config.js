@@ -55,6 +55,18 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/flags/*": ["./node_modules/world-countries/data/*.svg"], // a glob: "[code]" would be a character class
   },
+  // No other site may show these pages in a frame (Budget's Cashew frame is this site's own), browsers mustn't guess a
+  // file's type, and links out don't carry the page's full address.
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    }];
+  },
 };
 
 module.exports = nextConfig;
