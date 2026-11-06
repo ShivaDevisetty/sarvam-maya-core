@@ -3,7 +3,7 @@
 #
 #   Stage 1, Checks: the Prisma schema is valid, strict type-check, colours pass WCAG AA with no purple literals,
 #                    no secrets or build junk tracked in git.
-#   Stage 2, Build & test: a FRESH database builds from the committed migrations (as Neon does) and seeds, the
+#   Stage 2, Build & test (runs alongside Stage 1; a pipeline goes on only when both pass): a FRESH database builds from the committed migrations (as Neon does) and seeds, the
 #                    production build starts, every module page and API answers for the admin, signed-out requests
 #                    and the daily cron without its secret are refused, and the Data & Storage API checks pass.
 
@@ -73,7 +73,6 @@ jobs:
 
   test:
     name: "Stage 2 · Build & test"
-    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -120,6 +119,13 @@ jobs:
         run: |
           npx prisma migrate deploy
           npx prisma db seed
+
+      - name: Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: next-ci-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-ci-${{ hashFiles('apps/web/package-lock.json') }}-
 
       - name: Production build
         run: npm run build

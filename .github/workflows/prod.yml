@@ -2,7 +2,10 @@
 # Vercel deploys nothing by itself (apps/web/vercel.json git.deploymentEnabled = false). It runs only by hand, from main,
 # on a commit that has passed the DEV pipeline, unless DEV is paused (Actions > PROD pipeline > Run workflow):
 #
-#   Guard  ->  Web: Checks -> Build & test  ->  Migrate: prisma migrate deploy on Neon  ->  Deploy: Vercel production
+#   Guard  ->  Web: Checks, and Build & test (side by side)    #          ->  Build: the Vercel production build (alongside)   ->  Release: migrate Neon, then deploy that build
+#
+# Nothing touches Neon or the live site until every check and test has passed: Release waits for both. The build is
+# made while the tests run and handed to Release as a short-lived artifact (its output only, never the pulled settings).
 #
 # It needs, in the PROD environment (Settings > Environments > PROD): secrets DATABASE_URL (Neon pooled), DIRECT_URL
 # (Neon direct) and VERCEL_TOKEN; variables VERCEL_ORG_ID and VERCEL_PROJECT_ID.
@@ -53,37 +56,11 @@ jobs:
     needs: guard
     uses: ./.github/workflows/stage-web.yml
 
-  migrate:
-    name: "Migrate: Neon (PROD)"
-    needs: web
+  build:
+    name: "Build: Vercel production"
+    needs: guard
     runs-on: ubuntu-latest
     environment: PROD
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: apps/web
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      DIRECT_URL: ${{ secrets.DIRECT_URL }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - name: Install dependencies (from the lockfile)
-        run: npm ci --no-audit --no-fund
-      - name: Apply new migrations to Neon
-        run: npx prisma migrate deploy
-
-  deploy:
-    name: "Deploy: Vercel production"
-    needs: migrate
-    runs-on: ubuntu-latest
-    environment:
-      name: PROD
-      url: https://sarvam-maya-core.vercel.app
     timeout-minutes: 15
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -94,9 +71,50 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: next-prod-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-prod-${{ hashFiles('apps/web/package-lock.json') }}-
       - name: Pull the production settings
         run: npx --yes vercel@63.1.2 pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build
         run: npx --yes vercel@63.1.2 build --prod --token="$VERCEL_TOKEN"
+      # Only the build output: .vercel's pulled settings file stays on this runner.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vercel-output
+          path: .vercel/output
+          include-hidden-files: true
+          retention-days: 1
+
+  release:
+    name: "Release: migrate Neon, deploy"
+    needs: [web, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: PROD
+      url: https://sarvam-maya-core.vercel.app
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Only the Prisma CLI, at the lockfile's version: migrating needs nothing else from node_modules.
+      - name: Apply new migrations to Neon
+        working-directory: apps/web
+        run: npx --yes "prisma@$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" migrate deploy
+      - uses: actions/download-artifact@v4
+        with:
+          name: vercel-output
+          path: .vercel/output
       - name: Deploy to production
         run: npx --yes vercel@63.1.2 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
