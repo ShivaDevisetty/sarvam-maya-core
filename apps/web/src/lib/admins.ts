@@ -18,7 +18,7 @@ export function newPasswordProblem(current: string, next: string) {
 }
 
 // The pages an invited member can use; every other route's API refuses them.
-const MEMBER_ROUTES = ["/expenses", "/fitness", "/account"];
+const MEMBER_ROUTES = ["/expenses", "/fitness", "/profile/journey", "/account"];
 export const MEMBER_HOME = MEMBER_ROUTES[0];
 export const memberCanOpen = (pathname: string) => MEMBER_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 

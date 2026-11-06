@@ -48,12 +48,25 @@ async function member(name) {
 const alice = await member("alice"), bob = await member("bob");
 
 // Members can reach their pages now, and the rest of the API still refuses them.
-for (const page of ["/expenses", "/fitness"]) {
+for (const page of ["/expenses", "/fitness", "/profile/journey"]) {
   const res = await fetch(BASE + page, { redirect: "manual", headers: { Cookie: alice.cookie } });
   check(`member opens ${page}`, res.status === 200, `status ${res.status}`);
 }
 check("member still can't read notes", (await call("/api/notes", { cookie: alice.cookie })).status === 403);
 check("member still can't read the vault", (await call("/api/vault/accounts", { cookie: alice.cookie })).status === 401);
+
+// My Journey: every member's own, and nobody else's.
+const made = await call("/api/profile/journey", { json: { title: "Gold treasury", category: "ASSET_GOAL", subCategory: "GOLD", year: "2024-2030", status: "IN_PROGRESS", metrics: { currentGrams: 140, targetGrams: 250 }, skillsOrTags: "24K" }, cookie: alice.cookie });
+check("a member adds a milestone", made.status === 201 && made.body?.metrics?.currentGrams === 140, `${made.status} ${JSON.stringify(made.body)}`);
+check("a milestone needs a valid year", (await call("/api/profile/journey", { json: { title: "x", category: "CAREER", year: "soon" }, cookie: alice.cookie })).status === 400);
+check("a member lists only their own milestones", (await call("/api/profile/journey", { cookie: alice.cookie })).body?.milestones?.length === 1);
+check("another member sees none of them", (await call("/api/profile/journey", { cookie: bob.cookie })).body?.milestones?.length === 0);
+check("another member can't change it", (await call(`/api/profile/journey/${made.body?.id}`, { method: "PATCH", json: { title: "mine now" }, cookie: bob.cookie })).status === 404);
+check("another member can't delete it", (await call(`/api/profile/journey/${made.body?.id}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
+const logged = await call(`/api/profile/journey/${made.body?.id}`, { method: "PATCH", json: { metrics: { currentGrams: 150, targetGrams: 250 } }, cookie: alice.cookie });
+check("the owner logs progress", logged.status === 200 && logged.body?.metrics?.currentGrams === 150, JSON.stringify(logged.body));
+check("the owner deletes it", (await call(`/api/profile/journey/${made.body?.id}`, { method: "DELETE", cookie: alice.cookie })).status === 204);
+check("My Journey needs a sign-in", (await call("/api/profile/journey")).status === 401);
 
 // Opening a ticket.
 check("subject is required", (await call("/api/support", { json: { subject: " ", content: "hi" }, cookie: alice.cookie })).status === 400);

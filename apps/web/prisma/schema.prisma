@@ -98,6 +98,7 @@ model User {
   supportTickets    SupportTicket[]          @relation("UserSupportTickets")
   supportMessages   SupportMessage[]         @relation("UserSupportMessages")
   storageConnection StorageConnection?
+  lifeMilestones    LifeMilestone[]
 
   calendarEvents     CalendarEvent[]
   tasks              Task[]
@@ -457,6 +458,7 @@ model FileRecord {
   expenseAccountLogos ExpenseAccount[]
   healthDocument      HealthDocument? // set when the file is a Fitness report or diet plan
   financialDocument   FinancialDocument? // set when the file is a Net Worth statement or document
+  lifeMilestones      LifeMilestone[] // set when the file is a My Journey certificate, blueprint or photo
 
   @@map("files")
 }
@@ -1049,6 +1051,35 @@ model StorageSettings {
   updatedAt      DateTime @updatedAt
 
   @@map("storage_settings")
+}
+
+// My Journey (Plan): one chapter of a life, from schooling and career to asset goals, sports and future horizons.
+// Categories, statuses and the metrics each kind keeps are in lib/journey.ts. An attached certificate, blueprint or
+// photo is a Files record in Files › Records › Journey (the owner's own Google Drive, ADR 0011), linked by driveFileId.
+model LifeMilestone {
+  id               String      @id @default(cuid())
+  userId           String
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  category         String // EDUCATION | CAREER | ASSET_GOAL | SPORTS_HOBBIES | ACHIEVEMENT | FUTURE_HORIZON
+  subCategory      String? // HOME, CAR, GOLD, HORSE_RIDING, DEGREE, JOB, ...
+  year             String // "2004", "2016-2020", "2030+"
+  status           String      @default("COMPLETED") // COMPLETED | IN_PROGRESS | HORIZON | WISHLIST
+  institutionOrOrg String? // school, university, employer, builder, brand
+  location         String?
+  description      String      @db.Text
+  metrics          Json? // per kind: { currentGrams, targetGrams } for gold, { stage, totalStages, areaSqFt, budget } for a home, ...
+  skillsOrTags     String[]    @default([])
+  driveFileId      String? // the attached Files record (bytes in the owner's Drive)
+  file             FileRecord? @relation(fields: [driveFileId], references: [id], onDelete: SetNull)
+  driveFileName    String?
+  realmCoordinates Json? // { x, y, biome } on the Living Realm map (phase 2)
+  sortOrder        Int         @default(0)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([userId, category])
+  @@map("life_milestones")
 }
 
 // Each account's own Google Drive (ADR 0011): its files' bytes live there, never in the host's storage.

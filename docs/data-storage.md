@@ -29,7 +29,7 @@ The browser asks `/api/files/uploads` where to send the bytes (`lib/uploadClient
 3. On Vercel, an account's uploads are refused (400 `STORAGE_NOT_CONFIGURED`) until it connects its own Drive.
    Members may upload too, for Fitness and Spending, each into their own Drive.
 
-Module documents (My IDs proofs, Fitness reports, Net Worth statements, Spending logos) are uploaded into their
+Module documents (My IDs proofs, Fitness reports, Net Worth statements, Spending logos, My Journey certificates) are uploaded into their
 Records folder the same way; the module then links the file by id. A file the module refuses goes to the Trash.
 
 Settings: maximum size per file, allowed extensions, and thumbnails on or off.

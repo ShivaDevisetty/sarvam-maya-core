@@ -1,4 +1,5 @@
 "use client";
+import { AppIcon } from "@/components/icons/AppIcon";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -122,6 +123,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
       navItem("To-Do", "/tasks", <CheckSquare size={16} />, ["tasks", "todo", "list", "today", "scheduled", "deadlines", "dates & deadlines", "due", "reminders"]),
       navItem("Notes", "/notes", <FileText size={16} />, ["notes & ideas", "memos", "scratchpad"]),
       navItem("Fitness", "/fitness", <Activity size={16} />, ["workouts", "gym", "weight", "dexa", "body scans", "health", "exercise"]),
+      navItem("My Journey", "/profile/journey", <AppIcon name="journey" size={16} />, ["life odyssey", "profile", "resume", "cv", "milestones", "career", "education", "dream home", "gold", "goals", "horizons"]),
       navItem("Spending", "/expenses", <DollarSign size={16} />, ["expenses & spending", "expenses", "finance", "budget", "transactions"]),
       navItem("Net Worth", "/banking", <CreditCard size={16} />, ["banking & accounts", "banking", "money", "cards", "loans", "checking", "savings"]),
       navItem("Contacts", "/contacts", <Users size={16} />, ["contacts & network", "people", "family", "friends", "birthdays", "anniversaries"]),

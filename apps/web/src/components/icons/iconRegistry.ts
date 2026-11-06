@@ -1,7 +1,7 @@
 import {
   Activity, AlertTriangle, ArrowDown, ArrowDownLeft, ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowRightLeft, ArrowUp,
   ArrowUpFromLine, Banknote, BarChart3, Bell, BellRing, Building2, Calculator, CalendarDays, Check, CheckCircle2,
-  CircleDollarSign, CircleUser, Clock, Copy, CreditCard, DollarSign, Download, Dumbbell, Eye, EyeOff, FileText, Fingerprint, Folder,
+  CircleDollarSign, CircleUser, Clock, Compass, Copy, CreditCard, DollarSign, Download, Dumbbell, Eye, EyeOff, FileText, Fingerprint, Folder,
   FolderOpen, Gift, GitFork, HandCoins, HeartPulse, HelpCircle, House, Image, IndianRupee, Info, KeyRound, Landmark, Languages,
   LayoutDashboard, LineChart, Link, List, ListChecks, Lock, LogIn, LogOut, Mail, MapPin, Menu, Minus, Moon, MoreHorizontal, Palette,
   Pencil, Phone, PiggyBank, Plane, Plus, QrCode, Radar, Receipt, RefreshCw, Scale, ScanLine, ScrollText, Search, Send, Settings, ShieldCheck,
@@ -26,7 +26,7 @@ export const ICON_NAMES = [
   "ach", "wire-transfer", "cheque",
   // App modules
   "health", "fitness", "habits", "tasks", "notes", "files", "identity", "vault", "family", "trips", "tracker", "expenses", "used-repos",
-  "weight", "target", "scan", "cards",
+  "weight", "target", "scan", "cards", "journey",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -48,7 +48,7 @@ export const DEFAULT_ICONS: Record<IconName, LucideIcon> = {
   upi: IndianRupee, "qr-payment": QrCode, neft: ArrowRightLeft, rtgs: ArrowRightLeft, imps: ArrowRightLeft,
   ach: ArrowRightLeft, "wire-transfer": Send, cheque: ScrollText,
   health: HeartPulse, fitness: Dumbbell, habits: Target, tasks: ListChecks, notes: FileText, files: FolderOpen, identity: ShieldCheck,
-  vault: Lock, family: Users, trips: Plane, tracker: Radar, expenses: Wallet, "used-repos": GitFork, weight: Scale, target: Target, scan: ScanLine, cards: WalletCards,
+  vault: Lock, family: Users, trips: Plane, tracker: Radar, expenses: Wallet, "used-repos": GitFork, weight: Scale, target: Target, scan: ScanLine, cards: WalletCards, journey: Compass,
 };
 
 // 3D style: file slugs under public/icons/3d/<slug>.webp (CC0, realvjy/3dicons). Names not listed fall back to the Cashew icons.

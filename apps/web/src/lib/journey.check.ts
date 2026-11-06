@@ -1,0 +1,60 @@
+// npm run check:journey: My Journey's rules (lib/journey.ts), without a database.
+import assert from "node:assert/strict";
+import { byTimeline, horizonOf, inTab, parseMetrics, parseMilestone, progressOf, resumeOf, yearsOf } from "./journey";
+
+// A full create needs a title, a category and a year; the rest has defaults.
+const ok = parseMilestone({ title: " Gold treasury ", category: "ASSET_GOAL", subCategory: "GOLD", year: "2024-2030", metrics: { currentGrams: "140", targetGrams: 250, junk: 1 }, skillsOrTags: "24K, bullion, 24K" });
+assert.ok("data" in ok, "a valid milestone passes");
+if ("data" in ok) {
+  assert.equal(ok.data.title, "Gold treasury");
+  assert.equal(ok.data.status, "COMPLETED", "status defaults to completed");
+  assert.deepEqual(ok.data.metrics, { currentGrams: 140, targetGrams: 250 }, "only this kind's metrics are kept, as numbers");
+  assert.deepEqual(ok.data.skillsOrTags, ["24K", "bullion"], "tags are trimmed and kept once");
+  assert.equal(ok.data.description, "", "no description is an empty one");
+}
+assert.ok("error" in parseMilestone({ category: "CAREER", year: "2020" }), "a title is required");
+assert.ok("error" in parseMilestone({ title: "x", category: "SPACE", year: "2020" }), "an unknown category is refused");
+assert.ok("error" in parseMilestone({ title: "x", category: "CAREER", subCategory: "GOLD", year: "2020" }), "a kind from another category is refused");
+for (const year of ["2004", "2016-2020", "2016 – 2020", "2030+"]) assert.ok("data" in parseMilestone({ title: "x", category: "CAREER", year }), `${year} is a year`);
+for (const year of ["", "20", "next year", "2020-2016"]) assert.ok("error" in parseMilestone({ title: "x", category: "CAREER", year }), `"${year}" isn't`);
+assert.ok("error" in parseMilestone({ title: "x", category: "CAREER", year: "2020", status: "DONE" }), "an unknown status is refused");
+
+// An update checks only what it sends, against the record's own category and kind.
+const update = parseMilestone({ metrics: { currentGrams: 150 } }, true, { category: "ASSET_GOAL", subCategory: "GOLD" });
+assert.deepEqual("data" in update && update.data, { metrics: { currentGrams: 150 } }, "logging gold changes only the metrics");
+assert.ok("error" in parseMilestone({ subCategory: "HOME" }, true, { category: "CAREER", subCategory: "JOB" }), "a kind has to fit the record's category");
+assert.ok("error" in parseMilestone({ title: " " }, true), "an update can't blank the title");
+assert.ok("error" in parseMilestone({ realmCoordinates: { x: 2000, y: 1 } }, true), "map positions stay on the map");
+
+// Metrics
+assert.equal(parseMetrics({ currentGrams: -1 }, "GOLD"), "Gold held must be a number of 0 or more");
+assert.equal(parseMetrics({ anything: 1 }, null), null, "a milestone without a kind keeps no metrics");
+
+// Progress bars
+assert.deepEqual(progressOf({ subCategory: "GOLD", metrics: { currentGrams: 140, targetGrams: 250 } }), { current: 140, target: 250, ratio: 0.56 });
+assert.equal(progressOf({ subCategory: "HOME", metrics: { stage: 9, totalStages: 6 } })?.ratio, 1, "progress stops at 100%");
+assert.equal(progressOf({ subCategory: "GOLD", metrics: { currentGrams: 10 } }), null, "no target, no bar");
+assert.equal(progressOf({ subCategory: "JOB", metrics: null }), null, "kinds without a goal have no bar");
+
+// Years, timeline and horizons
+assert.deepEqual(yearsOf("2016-2020"), { from: 2016, to: 2020 });
+assert.deepEqual(yearsOf("2030+"), { from: 2030, to: 2030 });
+const list = [{ title: "B", year: "2020", sortOrder: 0 }, { title: "A", year: "2004", sortOrder: 0 }, { title: "C", year: "2016-2020", sortOrder: 0 }];
+assert.deepEqual(byTimeline(list).map((m) => m.title), ["A", "C", "B"], "oldest first, by first year");
+assert.equal(horizonOf("2027", 2026), "1-year");
+assert.equal(horizonOf("2027-2029", 2026), "3-year");
+assert.equal(horizonOf("2035+", 2026), "10-year");
+
+// Tabs and resume
+assert.equal(inTab("horizons", { category: "ASSET_GOAL", status: "WISHLIST" }), true, "wishlist goals show under horizons");
+assert.equal(inTab("assets", { category: "CAREER", status: "COMPLETED" }), false);
+const resume = resumeOf([
+  { category: "CAREER", year: "2018", sortOrder: 0, title: "Engineer", skillsOrTags: ["TypeScript"], status: "COMPLETED" },
+  { category: "CAREER", year: "2022", sortOrder: 0, title: "Lead", skillsOrTags: ["TypeScript", "Architecture"], status: "IN_PROGRESS" },
+  { category: "CAREER", year: "2030", sortOrder: 0, title: "CTO", skillsOrTags: [], status: "WISHLIST" },
+  { category: "SPORTS_HOBBIES", year: "2019", sortOrder: 0, title: "Riding", skillsOrTags: ["Equestrian"], status: "COMPLETED" },
+]);
+assert.deepEqual(resume.experience.map((m) => m.title), ["Lead", "Engineer"], "newest first, wishes left out");
+assert.deepEqual(resume.skills, ["Architecture", "Equestrian", "TypeScript"], "every skill once, sorted");
+
+console.log("journey checks passed");

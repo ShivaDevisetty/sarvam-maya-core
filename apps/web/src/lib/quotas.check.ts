@@ -25,7 +25,11 @@ assert.strictEqual(evaluateQuota(500, USER_QUOTAS.MAX_HEALTH_RECORDS, "health lo
 assert.strictEqual(evaluateQuota(199, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items").allowed, true);
 assert.strictEqual(evaluateQuota(200, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items").allowed, false);
 
-// 4. Member file ceiling: 500 files, a batch has to fit whole, the admin is exempt.
+// 4. My Journey: 500 milestones per account.
+assert.strictEqual(evaluateQuota(499, USER_QUOTAS.MAX_JOURNEY_MILESTONES, "milestones").allowed, true);
+assert.strictEqual(evaluateQuota(500, USER_QUOTAS.MAX_JOURNEY_MILESTONES, "milestones").allowed, false);
+
+// 5. Member file ceiling: 500 files, a batch has to fit whole, the admin is exempt.
 assert.strictEqual(memberFilesFull("MEMBER", 499, 1), false, "the 500th file fits");
 assert.strictEqual(memberFilesFull("MEMBER", 500, 1), true, "the 501st doesn't");
 assert.strictEqual(memberFilesFull("MEMBER", 498, 3), true, "a batch that would pass 500 is refused whole");

@@ -14,6 +14,7 @@ export const NAV: NavNode[] = [
   { id: "tasks", label: "To-Do", icon: "tasks", route: "/tasks" },
   { id: "notes", label: "Notes", icon: "notes", route: "/notes" },
   { id: "fitness", label: "Fitness", icon: "fitness", route: "/fitness" },
+  { id: "journey", label: "My Journey", icon: "journey", route: "/profile/journey" },
   { id: "h-money", label: "Money", heading: true },
   { id: "expenses", label: "Spending", icon: "expenses", route: "/expenses" },
   { id: "budget", label: "Budget", icon: "budget", route: "/budget" },

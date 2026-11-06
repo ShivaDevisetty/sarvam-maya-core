@@ -1,0 +1,425 @@
+import 'package:flutter/material.dart';
+
+import '../../models/life_milestone.dart';
+import '../../services/api_client.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/common.dart';
+
+/// My Journey on the phone (phase 1): the asset goals with their progress, then every chapter, filtered into a few
+/// groups. Add a milestone, or log progress on a goal (+10 g of gold, the next stage of the house), from bottom
+/// sheets. The Realm map and file attachments are on the web app for now.
+class JourneyScreen extends StatefulWidget {
+  const JourneyScreen({super.key});
+
+  @override
+  State<JourneyScreen> createState() => _JourneyScreenState();
+}
+
+class _JourneyScreenState extends State<JourneyScreen> {
+  final _api = ApiClient.instance;
+  List<LifeMilestone>? _milestones;
+  String? _error;
+  JourneyFilter _filter = JourneyFilter.all;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final list = await _api.getJourney();
+      list.sort((a, b) => a.startYear != b.startYear ? a.startYear.compareTo(b.startYear) : a.sortOrder.compareTo(b.sortOrder));
+      if (mounted) setState(() { _milestones = list; _error = null; });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Couldn\'t load your journey. Pull down to try again.');
+    }
+  }
+
+  Future<void> _add() async {
+    final added = await showModalBottomSheet<LifeMilestone>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => const _AddSheet(),
+    );
+    if (added != null) {
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${added.title} added to your journey.')));
+    }
+  }
+
+  Future<void> _logProgress(LifeMilestone m) async {
+    final updated = await showModalBottomSheet<LifeMilestone>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => _ProgressSheet(milestone: m),
+    );
+    if (updated != null) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final all = _milestones;
+    final shown = all?.where(_filter.matches).toList() ?? const <LifeMilestone>[];
+    final goals = shown.where((m) => m.progress != null || LifeMilestone.progressKeys.containsKey(m.subCategory)).toList();
+    final rest = shown.where((m) => !goals.contains(m)).toList();
+    return PageFrame(
+      title: 'My Journey',
+      subtitle: 'Every chapter, from first school to the next horizon.',
+      onRefresh: _load,
+      fab: Fab(label: 'Add milestone', onPressed: _add),
+      children: [
+        Segmented<JourneyFilter>(
+          options: [for (final f in JourneyFilter.values) (f, f.label)],
+          value: _filter,
+          onChanged: (f) => setState(() => _filter = f),
+        ).enter(1),
+        const SizedBox(height: 14),
+        if (_error != null) Text(_error!, style: TextStyle(color: c.expense)),
+        if (all == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+        if (all != null && all.isEmpty)
+          SurfaceCard(
+            child: Column(
+              children: [
+                Icon(Icons.explore_rounded, size: 36, color: c.accent),
+                const SizedBox(height: 8),
+                Text('Your journey starts here', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text('Add your first school, a degree, a job, a dream home or the gold you\'re saving towards.',
+                    textAlign: TextAlign.center, style: TextStyle(color: c.muted)),
+              ],
+            ),
+          ),
+        if (all != null && all.isNotEmpty && shown.isEmpty) Text('Nothing in this part of your journey yet.', style: TextStyle(color: c.muted)),
+        for (final (i, m) in goals.indexed) Padding(padding: const EdgeInsets.only(bottom: 12), child: _GoalCard(milestone: m, onLog: () => _logProgress(m)).enter(i + 2)),
+        for (final (i, m) in rest.indexed) Padding(padding: const EdgeInsets.only(bottom: 12), child: _MilestoneCard(milestone: m).enter(goals.length + i + 2)),
+        const SizedBox(height: 80),
+      ],
+    );
+  }
+}
+
+String _categoryLabel(LifeMilestone m) {
+  final cat = journeyCategories[m.category];
+  if (cat == null) return m.category;
+  for (final (value, label) in cat.$2) {
+    if (value == m.subCategory) return label;
+  }
+  return cat.$1;
+}
+
+String _statusLabel(String value) => journeyStatuses.firstWhere((s) => s.$1 == value, orElse: () => (value, value)).$2;
+
+String _amount(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+class _Chips extends StatelessWidget {
+  const _Chips({required this.milestone});
+  final LifeMilestone milestone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(Radii.pill)),
+          child: Text(_categoryLabel(milestone), style: TextStyle(color: c.onContainer, fontSize: 12, fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.pill)),
+          child: Text(_statusLabel(milestone.status), style: TextStyle(color: c.text, fontSize: 12)),
+        ),
+        const Spacer(),
+        Text(milestone.year, style: TextStyle(color: c.muted, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+      ],
+    );
+  }
+}
+
+/// An asset goal (home, car, gold, savings): its progress bar and a button to log progress.
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({required this.milestone, required this.onLog});
+  final LifeMilestone milestone;
+  final VoidCallback onLog;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final p = milestone.progress;
+    final unit = milestone.subCategory == 'GOLD' ? ' g' : '';
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Chips(milestone: milestone),
+          const SizedBox(height: 8),
+          Text(milestone.title, style: Theme.of(context).textTheme.titleMedium),
+          if (milestone.institutionOrOrg != null) Text(milestone.institutionOrOrg!, style: TextStyle(color: c.muted)),
+          const SizedBox(height: 10),
+          if (p != null) ...[
+            Row(
+              children: [
+                Expanded(child: Text('${_amount(p.current)}$unit of ${_amount(p.target)}$unit', style: TextStyle(color: c.muted, fontSize: 13))),
+                Text('${(p.ratio * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              child: LinearProgressIndicator(value: p.ratio, minHeight: 8, backgroundColor: c.surface3, color: c.accent),
+            ),
+          ] else
+            Text('Set a target to see progress.', style: TextStyle(color: c.muted, fontSize: 13)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonalIcon(onPressed: onLog, icon: const Icon(Icons.trending_up_rounded, size: 18), label: const Text('Log progress')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MilestoneCard extends StatelessWidget {
+  const _MilestoneCard({required this.milestone});
+  final LifeMilestone milestone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = milestone;
+    final place = [m.institutionOrOrg, m.location].whereType<String>().join(' · ');
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Chips(milestone: m),
+          const SizedBox(height: 8),
+          Text(m.title, style: Theme.of(context).textTheme.titleMedium),
+          if (place.isNotEmpty) Text(place, style: TextStyle(color: c.muted)),
+          if (m.description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(m.description, maxLines: 4, overflow: TextOverflow.ellipsis),
+          ],
+          if (m.skillsOrTags.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in m.skillsOrTags)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.pill)),
+                    child: Text(t, style: const TextStyle(fontSize: 12)),
+                  ),
+              ],
+            ),
+          ],
+          if (m.driveFileName != null) ...[
+            const SizedBox(height: 6),
+            Row(children: [Icon(Icons.attach_file_rounded, size: 16, color: c.muted), const SizedBox(width: 4), Expanded(child: Text(m.driveFileName!, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 13)))]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Log progress on a goal: add to (or take from) its current value, e.g. +10 g of gold or the next house stage.
+class _ProgressSheet extends StatefulWidget {
+  const _ProgressSheet({required this.milestone});
+  final LifeMilestone milestone;
+
+  @override
+  State<_ProgressSheet> createState() => _ProgressSheetState();
+}
+
+class _ProgressSheetState extends State<_ProgressSheet> {
+  late final _keys = LifeMilestone.progressKeys[widget.milestone.subCategory]!;
+  late final _amount = TextEditingController(text: widget.milestone.subCategory == 'GOLD' ? '10' : '1');
+  late final _target = TextEditingController(text: '${widget.milestone.metrics[_keys.$2] ?? ''}');
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _target.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(int sign) async {
+    final step = double.tryParse(_amount.text.trim());
+    final target = double.tryParse(_target.text.trim());
+    if (step == null || step <= 0) return;
+    final current = (widget.milestone.progress?.current ?? double.tryParse('${widget.milestone.metrics[_keys.$1]}') ?? 0) + sign * step;
+    setState(() => _busy = true);
+    try {
+      final metrics = {...widget.milestone.metrics, _keys.$1: current < 0 ? 0 : current, if (target != null) _keys.$2: target};
+      final updated = await ApiClient.instance.updateMilestone(widget.milestone.id, {'metrics': metrics});
+      if (mounted) Navigator.pop(context, updated);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showApiError(context, e, 'Couldn\'t save the progress. Try again.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gold = widget.milestone.subCategory == 'GOLD';
+    final home = widget.milestone.subCategory == 'HOME';
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Log progress: ${widget.milestone.title}', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: gold ? 'Grams' : home ? 'Stages' : 'Amount')),
+            const SizedBox(height: 12),
+            TextField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: gold ? 'Target (grams)' : home ? 'Total stages' : 'Target')),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _save(-1), child: const Text('Take away'))),
+                const SizedBox(width: 12),
+                Expanded(child: FilledButton(onPressed: _busy ? null : () => _save(1), child: const Text('Add'))),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Add a milestone or an asset goal from the phone (attach files on the web app).
+class _AddSheet extends StatefulWidget {
+  const _AddSheet();
+
+  @override
+  State<_AddSheet> createState() => _AddSheetState();
+}
+
+class _AddSheetState extends State<_AddSheet> {
+  final _title = TextEditingController();
+  final _year = TextEditingController(text: '${DateTime.now().year}');
+  final _org = TextEditingController();
+  final _current = TextEditingController();
+  final _target = TextEditingController();
+  String _category = 'EDUCATION';
+  String? _sub;
+  String _status = 'COMPLETED';
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in [_title, _year, _org, _current, _target]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_title.text.trim().isEmpty) return;
+    final keys = LifeMilestone.progressKeys[_sub];
+    final metrics = <String, Object>{
+      if (keys != null && double.tryParse(_current.text.trim()) != null) keys.$1: double.parse(_current.text.trim()),
+      if (keys != null && double.tryParse(_target.text.trim()) != null) keys.$2: double.parse(_target.text.trim()),
+    };
+    setState(() => _busy = true);
+    try {
+      final added = await ApiClient.instance.createMilestone(LifeMilestone(
+        id: '',
+        title: _title.text.trim(),
+        category: _category,
+        subCategory: _sub,
+        year: _year.text.trim(),
+        status: _status,
+        institutionOrOrg: _org.text.trim().isEmpty ? null : _org.text.trim(),
+        metrics: metrics,
+      ).toJson());
+      if (mounted) Navigator.pop(context, added);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showApiError(context, e, 'Couldn\'t add the milestone. Try again.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final subs = journeyCategories[_category]!.$2;
+    final keys = LifeMilestone.progressKeys[_sub];
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Add a milestone or asset goal', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: const InputDecoration(labelText: 'Category'),
+              items: [for (final e in journeyCategories.entries) DropdownMenuItem(value: e.key, child: Text(e.value.$1))],
+              onChanged: (v) => setState(() { _category = v!; _sub = null; }),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              key: ValueKey(_category),
+              initialValue: _sub,
+              decoration: const InputDecoration(labelText: 'Kind'),
+              items: [const DropdownMenuItem<String?>(value: null, child: Text('Any')), for (final (v, l) in subs) DropdownMenuItem<String?>(value: v, child: Text(l))],
+              onChanged: (v) => setState(() => _sub = v),
+            ),
+            const SizedBox(height: 12),
+            TextField(controller: _title, decoration: const InputDecoration(labelText: 'Title'), textCapitalization: TextCapitalization.sentences),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: TextField(controller: _year, decoration: const InputDecoration(labelText: 'Year or years', hintText: '2016-2020'))),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _status,
+                    decoration: const InputDecoration(labelText: 'Status'),
+                    items: [for (final (v, l) in journeyStatuses) DropdownMenuItem(value: v, child: Text(l))],
+                    onChanged: (v) => setState(() => _status = v!),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(controller: _org, decoration: const InputDecoration(labelText: 'School, employer or brand')),
+            if (keys != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: TextField(controller: _current, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _sub == 'GOLD' ? 'Gold held (g)' : _sub == 'HOME' ? 'Stages done' : 'Saved so far'))),
+                  const SizedBox(width: 12),
+                  Expanded(child: TextField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _sub == 'GOLD' ? 'Target (g)' : _sub == 'HOME' ? 'Total stages' : 'Target'))),
+                ],
+              ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+  }
+}

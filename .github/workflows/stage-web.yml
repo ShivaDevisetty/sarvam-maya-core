@@ -57,7 +57,7 @@ jobs:
 
       - name: Logic checks
         run: |
-          for check in storage backup calendar quickadd scan photoframe buddy identity vcard taskdates fitness notes categories categoryrules biomarkers cashew looks display sidebar vault webauthn push geocache quotas invites currency statement support; do
+          for check in storage backup journey calendar quickadd scan photoframe buddy identity vcard taskdates fitness notes categories categoryrules biomarkers cashew looks display sidebar vault webauthn push geocache quotas invites currency statement support; do
             echo "== $check =="
             npm run --silent "check:$check"
           done
@@ -155,14 +155,14 @@ jobs:
 
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
-          for page in dashboard calendar tasks notes fitness files identity banking trips contacts expenses budget vault settings account; do expect "$admin" "/$page" 200; done
+          for page in dashboard calendar tasks notes fitness profile/journey files identity banking trips contacts expenses budget vault settings account; do expect "$admin" "/$page" 200; done
           for file in cashew/index.html cashew/main.dart.js cashew/canvaskit/canvaskit.wasm; do expect "$admin" "/$file" 200; done # Money > Budget (Cashew, apps/web/public/cashew)
           for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits
           expect "$admin" "/api/notifications" 200
           expect "$admin" "/api/settings/users" 200
           expect "$admin" "/api/vault/status" 200
           expect "$admin" "/api/vault/accounts" 423 # locked until the master password
-          for api in tasks notes fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
+          for api in tasks notes profile/journey fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200
 
           echo "== Signed out =="
@@ -171,6 +171,7 @@ jobs:
           expect /dev/null "/api/preferences/display" 401
           expect /dev/null "/api/storage/drive" 401
           expect /dev/null "/api/storage/status" 401
+          expect /dev/null "/api/profile/journey" 401
           expect /dev/null "/api/cron/daily-runner" 401
           expect /dev/null "/api/cron/health" 401
           expect /dev/null "/recover" 200

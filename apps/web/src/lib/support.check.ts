@@ -34,6 +34,8 @@ assert.equal(memberCanOpen("/fitness"), true);
 assert.equal(memberCanOpen("/vault"), false);
 assert.equal(memberCanOpen("/dashboard"), false);
 assert.equal(memberCanOpen("/account"), true);
+assert.equal(memberCanOpen("/profile/journey"), true, "every member keeps their own journey");
+assert.equal(memberCanOpen("/profile"), false, "only the journey, not a whole profile area");
 assert.equal(memberCanOpen("/settings"), false);
 assert.equal(memberCanOpen("/settings/users"), false);
 assert.equal(memberCanOpen("/fitnessplus"), false, "a prefix of the name is not the page");

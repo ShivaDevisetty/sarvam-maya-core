@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../screens/appearance_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/journey/journey_screen.dart';
 import '../screens/net_worth_screen.dart';
 import '../screens/spending_screen.dart';
 import '../screens/todo_screen.dart';
@@ -39,6 +40,7 @@ class _AppShellState extends State<AppShell> {
   late final _all = <_Dest>[
     _Dest('Home', Icons.home_rounded, () => const HomeScreen()),
     _Dest('To-Do', Icons.checklist_rounded, () => const TodoScreen()),
+    _Dest('My Journey', Icons.explore_rounded, () => const JourneyScreen()),
     _Dest('Spending', Icons.payments_rounded, () => const SpendingScreen()),
     _Dest('Net Worth', Icons.account_balance_rounded, () => const NetWorthScreen()),
     _Dest('Appearance', Icons.color_lens_rounded, () => AppearanceScreen(settings: widget.appearance)),

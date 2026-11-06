@@ -12,7 +12,7 @@ class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key, required this.settings});
   final AppearanceSettings settings;
 
-  static const _modules = ['Home', 'To-Do', 'Spending', 'Net Worth', 'Appearance'];
+  static const _modules = ['Home', 'To-Do', 'My Journey', 'Spending', 'Net Worth', 'Appearance'];
 
   @override
   Widget build(BuildContext context) {

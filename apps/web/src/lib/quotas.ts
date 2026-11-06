@@ -40,3 +40,10 @@ export async function checkVaultQuota(userId: string): Promise<QuotaCheckResult>
   return evaluateQuota(current, USER_QUOTAS.MAX_VAULT_ITEMS, "vault items");
 }
 
+/**
+ * Checks whether the user can add another My Journey milestone.
+ */
+export async function checkJourneyQuota(userId: string): Promise<QuotaCheckResult> {
+  const current = await prisma.lifeMilestone.count({ where: { userId } });
+  return evaluateQuota(current, USER_QUOTAS.MAX_JOURNEY_MILESTONES, "milestones");
+}

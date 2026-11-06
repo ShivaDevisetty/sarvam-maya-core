@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
+import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/transaction.dart';
 
@@ -257,6 +258,37 @@ class ApiClient {
       return Subscription.fromJson(data);
     }
     throw HttpException.from(res, 'Failed to create subscription');
+  }
+}
+
+/// My Journey: this account's milestones (GET/POST /api/profile/journey, PATCH/DELETE /api/profile/journey/<id>).
+extension JourneyApi on ApiClient {
+  Future<List<LifeMilestone>> getJourney() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/profile/journey'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load your journey');
+    final list = (jsonDecode(res.body) as Map<String, dynamic>)['milestones'] as List<dynamic>;
+    return [for (final m in list) LifeMilestone.fromJson(m as Map<String, dynamic>)];
+  }
+
+  Future<LifeMilestone> createMilestone(Map<String, dynamic> body) async {
+    final res = await _client.post(Uri.parse('$baseUrl/api/profile/journey'), headers: _buildHeaders(), body: jsonEncode(body));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 201) throw HttpException.from(res, 'Failed to add the milestone');
+    return LifeMilestone.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  Future<LifeMilestone> updateMilestone(String id, Map<String, dynamic> changes) async {
+    final res = await _client.patch(Uri.parse('$baseUrl/api/profile/journey/$id'), headers: _buildHeaders(), body: jsonEncode(changes));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to update the milestone');
+    return LifeMilestone.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  Future<void> deleteMilestone(String id) async {
+    final res = await _client.delete(Uri.parse('$baseUrl/api/profile/journey/$id'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 204) throw HttpException.from(res, 'Failed to delete the milestone');
   }
 }
 
