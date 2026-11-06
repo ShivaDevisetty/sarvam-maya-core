@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
+import { playStartupSound } from "./startupSound";
 
-// Hides the startup screen once the app has loaded, but not before it has been up for MIN_MS, so it never just flashes.
-// The screen also removes itself with CSS after a few seconds, so a script that never runs can't leave it in place.
-const MIN_MS = 1600; // long enough for the logo to settle and the dots to finish a loop
+// Hides the startup screen once the app has loaded, but not before it has been up for MIN_MS, so the stag can finish
+// forming. The screen also removes itself with CSS after a few seconds, so a script that never runs can't leave it in place.
+const MIN_MS = 5300; // the stag forms, the light sweeps across (ends at 4.95 s), then a short beat
 
 export function AppSplashGate() {
   useEffect(() => {
     const splash = document.querySelector<HTMLElement>(".app-splash");
     if (!splash || document.documentElement.dataset.splash === "seen") return;
+    const shown = splash.querySelector(".app-splash-body")?.getAnimations()[0]?.currentTime;
+    void playStartupSound(typeof shown === "number" ? shown : performance.now()).catch(() => { /* no sound is fine */ });
     let gone = 0;
     const timer = window.setTimeout(() => {
       splash.classList.add("app-splash-leaving");
