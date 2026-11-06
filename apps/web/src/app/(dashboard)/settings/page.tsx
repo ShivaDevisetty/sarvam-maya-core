@@ -519,6 +519,17 @@ function DashboardPrefsPanel() {
         />
       </MacRow>
 
+      <MacRow
+        label="Mascot (trial)"
+        sub="Drift, a 3D cloud, at the bottom left. Hidden when Animations is off."
+      >
+        <MacToggle
+          checked={prefs.mascot}
+          onChange={(checked) => change({ mascot: checked })}
+          aria-label="Mascot (trial)"
+        />
+      </MacRow>
+
       {status && (
         <div className="bg-surface-muted/30 px-4 py-2 text-right text-xs text-accent">
           {status}

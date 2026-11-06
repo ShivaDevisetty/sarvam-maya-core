@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { FastForward, Pause, Play, Rewind, RotateCcw, Volume1, Volume2, VolumeX } from "@/components/icons/lucide";
 import { InfoBar } from "./InfoBar";
 import { HudWidgets } from "./HudWidgets";
+import { HomeMascot } from "./HomeMascot";
 import type { DashboardPrefs, HomeVideo } from "./prefs";
 
 // Display text (titles, the big numbers) is Inter at semibold, like the rest of the app (Cashew's style).
@@ -152,6 +153,7 @@ export function MoodDashboard({ initialPrefs, videos }: { initialPrefs: Dashboar
       {mounted && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2.5 px-[clamp(10px,2.5vw,28px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] max-md:pb-[calc(env(safe-area-inset-bottom,0px)+72px)]">
           <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
+            {initialPrefs.mascot && <HomeMascot />}
             {current && (
               <div role="group" aria-label="Video controls" className="liquid-glass flex items-center gap-0.5 rounded-[22px] px-1.5 py-1">
                 <button type="button" className={ICON} onClick={replay} aria-label="Replay from the start" title="Replay from the start"><RotateCcw size={15} /></button>

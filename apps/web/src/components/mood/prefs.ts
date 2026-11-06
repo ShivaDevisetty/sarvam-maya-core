@@ -6,9 +6,10 @@ export type DashboardPrefs = {
   mood: string; // the Files › Videos file the Home page plays (Settings calls it Default video); unknown = the newest video
   bar: boolean; // show the info bar
   motion: MotionSetting; // "reduced": the video starts paused
+  mascot: boolean; // trial: Drift, the Wobnimo 3D mascot, at the bottom left (HomeMascot)
 };
 
-export const DASHBOARD_DEFAULTS: DashboardPrefs = { mood: "", bar: true, motion: "full" };
+export const DASHBOARD_DEFAULTS: DashboardPrefs = { mood: "", bar: true, motion: "full", mascot: true };
 
 // A file id is checked against the video list on the client; here only its shape.
 const MOOD_RE = /^[a-z0-9-]{0,40}$/;
@@ -19,6 +20,7 @@ export function toDashboardPrefs(value: unknown, base: DashboardPrefs = DASHBOAR
     mood: typeof v.mood === "string" && MOOD_RE.test(v.mood) ? v.mood : base.mood,
     bar: typeof v.bar === "boolean" ? v.bar : base.bar,
     motion: (MOTION_LEVELS as readonly unknown[]).includes(v.motion) ? (v.motion as MotionSetting) : base.motion,
+    mascot: typeof v.mascot === "boolean" ? v.mascot : base.mascot,
   };
 }
 

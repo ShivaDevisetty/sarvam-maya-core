@@ -55,6 +55,12 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/flags/*": ["./node_modules/world-countries/data/*.svg"], // a glob: "[code]" would be a character class
   },
+  // wobnimo (the Home mascot trial) exports only an "import" condition, which Next's server pass doesn't match even
+  // though the mascot never renders there: point the one import at its file.
+  webpack(config) {
+    config.resolve.alias = { ...config.resolve.alias, "wobnimo/react$": require("path").join(__dirname, "node_modules/wobnimo/dist/react.js") };
+    return config;
+  },
   // No other site may show these pages in a frame (Budget's Cashew frame is this site's own), browsers mustn't guess a
   // file's type, and links out don't carry the page's full address.
   async headers() {
