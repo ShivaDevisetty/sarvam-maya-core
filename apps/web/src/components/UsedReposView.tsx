@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { listContainer, listItem } from "@/lib/motion";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { SarvixStag } from "@/components/brand/SarvixLockup";
 import type { IconName } from "@/components/icons/iconRegistry";
 
 type Status = "implemented" | "reference";
@@ -24,6 +25,8 @@ const REPOS: Repo[] = [
   { name: "Rive Animated Icons", url: "https://github.com/nikkieke/rive_animated_icons", status: "implemented", what: "MIT-licensed animated icon set for the Rive runtime.", how: "Its icon-set.riv powers the \"Rive Animated\" style, played by the self-hosted Rive web runtime (no CDN). Icons animate on hover or click, not constantly." },
   { name: "Awesome Design MD", url: "https://github.com/VoltAgent/awesome-design-md", status: "implemented", what: "Curated collection of brand DESIGN.md design systems (Linear, Stripe, Apple, Raycast, Revolut, Airbnb, Notion).", how: "Stored in docs/design-systems/ and integrated into DESIGN.md to guide the visual craftsmanship, micro-interactions, and telemetry widgets across all dashboard modules." },
   { name: "heic-to", url: "https://github.com/hoppergee/heic-to", status: "implemented", what: "Converts iPhone HEIC/HEIF photos to JPEG in the browser (libheif, LGPL-3.0).", how: "Files > Photos: lazy-loaded only when a browser other than Safari has to show a HEIC photo; the conversion runs in the viewer's browser, never on the server." },
+  { name: "Bruno Ace SC", url: "https://fonts.google.com/specimen/Bruno+Ace+SC", status: "implemented", what: "Display font by Astigmatic (SIL Open Font License).", how: "The SARVIX CORE wordmark (components/brand/SarvixLockup.tsx), served from the app through next/font." },
+  { name: "Rajdhani", url: "https://fonts.google.com/specimen/Rajdhani", status: "implemented", what: "Sans font by Indian Type Foundry (SIL Open Font License).", how: "The Sarvix tagline under the wordmark, served from the app through next/font." },
   { name: "Wobnimo", url: "https://github.com/Pouryaak/wobnimo", status: "implemented", what: "Animated 3D mascots drawn with WebGL (MIT).", how: "Trial: Drift sits at the bottom left of the Home page (components/mood/HomeMascot.tsx), loaded only there, pinned to 0.2.0. Off in Settings › Home page, and hidden when Animations is off." },
   { name: "Motion (framer-motion)", url: "https://github.com/motiondivision/motion", status: "implemented", what: "Animation library for React (MIT).", how: "framer-motion 13 drives page entrances, list staggers, modals and the activity buddy. One MotionProvider in the dashboard layout honours the OS reduced-motion setting everywhere; presets live in lib/motion.ts." },
   { name: "UI UX Pro Max", url: "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill", status: "implemented", what: "Design-intelligence skill: 119 UX rules, styles, palettes and a pre-delivery checklist (MIT).", how: "Core skill copied into .claude/skills/ui-ux-pro-max (offline Python search, no network). Its checklist drove the full-app audit: reduced motion, pointer cursors, 24px tap targets (.hit), dark-card contrast. Its colour picks are ignored where they break the no-purple palette rule." },
@@ -104,7 +107,7 @@ export function UsedReposView() {
               <div className="flex-1" />
               <span className="rw-icon max-sm:hidden" title="Implemented"><AppIcon name="used-repos" size={14} />{count("implemented")}</span>
               <span className="rw-icon max-sm:hidden" title="Reference only"><AppIcon name="link" size={14} />{count("reference")}</span>
-              <span className="rw-pfp" aria-hidden="true">P</span>
+              <span className="rw-pfp" aria-hidden="true"><SarvixStag size={20} /></span>
             </div>
             <div role="tablist" aria-label="Filter repos" className="rw-tabs">
               {tabs.map((tab) => (

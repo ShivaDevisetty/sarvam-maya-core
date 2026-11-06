@@ -12,6 +12,7 @@ import clsx from "clsx";
 import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
 import { SidebarIcon } from "./icons/SidebarIcon";
+import { SarvixStag, SarvixWordmark } from "./brand/SarvixLockup";
 import { AppIcon } from "./icons/AppIcon";
 import type { IconName } from "./icons/iconRegistry";
 import { Buddy } from "@/components/buddy/Buddy";
@@ -195,17 +196,14 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
     return (
       <div className={clsx("sb-glass flex h-full flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sb", isDrawer && "rounded-r-[16px] border-r-0")}>
-        {/* The logo, on its own white plate: its navy lettering would vanish on a dark sidebar */}
+        {/* The Sarvix brand, the same for every account */}
         <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4", isDrawer && "pr-14")}>
           {isCollapsed ? (
-            <img src="/brand/sarvix-mark.webp" alt="Sarvix Core" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl" />
+            <SarvixStag size={44} alt="Sarvix Core" />
           ) : (
             <div className="flex min-w-0 items-center gap-3">
-              <img src="/brand/sarvix-mark.webp" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-2xl" />
-              <div className="min-w-0 leading-none">
-                <div className="text-xl font-bold tracking-wide text-sb">SARVIX</div>
-                <div className="mt-1 text-[11px] font-semibold tracking-[0.35em] text-sb-muted">CORE</div>
-              </div>
+              <SarvixStag size={60} />
+              <SarvixWordmark muted="text-sb-muted" />
             </div>
           )}
           {isDrawer && (

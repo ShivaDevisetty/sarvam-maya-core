@@ -1923,6 +1923,11 @@ body {
   display: grid; place-items: center; width: 1.75em; height: 1.75em; flex-shrink: 0; border-radius: 999px;
   background: var(--rw-a); color: #111215; font-size: 12px; font-weight: 700;
 }
+
+/* The Sarvix lockup (components/brand/SarvixLockup.tsx). Bruno Ace SC has one weight, so a thin outline in the
+   text's own colour makes it bold. */
+.brand-wordmark { font-family: var(--font-brand), var(--font-metropolis), sans-serif; letter-spacing: 0.03em; -webkit-text-stroke: 0.55px currentColor; paint-order: stroke fill; }
+.brand-tagline { font-family: var(--font-tagline), var(--font-metropolis), sans-serif; font-weight: 600; letter-spacing: 0.03em; line-height: 1.25; }
 .rw-tabs { display: flex; gap: 8px; padding: 0 10px; overflow-x: auto; }
 .rw-tab {
   position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px;

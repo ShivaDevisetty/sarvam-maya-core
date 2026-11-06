@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Bruno_Ace_SC, Rajdhani } from "next/font/google";
 import "./globals.css";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -31,11 +32,16 @@ const metropolis = localFont({
   display: "swap",
 });
 
+// The Sarvix wordmark (Bruno Ace SC) and tagline (Rajdhani): open-licence fonts that Next downloads at build time and
+// serves from this app, never from Google. Used only by components/brand/SarvixLockup.tsx.
+const brandFont = Bruno_Ace_SC({ weight: "400", subsets: ["latin"], variable: "--font-brand", display: "swap" });
+const taglineFont = Rajdhani({ weight: "600", subsets: ["latin"], variable: "--font-tagline", display: "swap" });
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // The inline script sets the colour variables from the last cached choice before first paint (no flash);
     // it changes attributes on <html>, hence suppressHydrationWarning.
-    <html lang="en" className={metropolis.variable} suppressHydrationWarning>
+    <html lang="en" className={`${metropolis.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#FFFFFF" />
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />

@@ -24,7 +24,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [profile, notifications, activity, users] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, brandPhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true } }),
     prisma.notificationPreference.findMany({ where: { userId: user.id, module: { in: [...notificationModules] } }, orderBy: { module: "asc" } }),
     prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 12 }),
     prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true } }),
@@ -48,7 +48,7 @@ export async function PATCH(request: NextRequest) {
   if ("accentColor" in body && body.accentColor !== null && !isHexColor(body.accentColor)) return NextResponse.json({ error: "accentColor must be #rrggbb, or null for the default accent" }, { status: 400 });
   // Profile and sidebar-badge photos: one of this account's own Files › Photos (/api/files/<id>?inline=1), a built-in
   // avatar, or empty.
-  for (const key of ["profilePhotoUrl", "brandPhotoUrl"] as const) {
+  for (const key of ["profilePhotoUrl"] as const) {
     if (typeof body[key] !== "string" || !body[key].trim()) continue;
     const [url, fragment] = body[key].trim().split(/(?=#)/);
     if (fragment && !FRAME_FRAGMENT.test(fragment)) return NextResponse.json({ error: "Invalid photo adjustment" }, { status: 400 });
@@ -64,7 +64,6 @@ export async function PATCH(request: NextRequest) {
     ...(typeof body.nickname === "string" ? { nickname: body.nickname.trim() || null } : {}),
     ...(typeof body.phoneNumber === "string" ? { phoneNumber: body.phoneNumber.trim() || null } : {}),
     ...(typeof body.profilePhotoUrl === "string" ? { profilePhotoUrl: body.profilePhotoUrl.trim() || null } : {}),
-    ...(typeof body.brandPhotoUrl === "string" ? { brandPhotoUrl: body.brandPhotoUrl.trim() || null } : {}),
     ...("buddyOutfit" in body ? { buddyOutfit: body.buddyOutfit } : {}),
     ...(typeof body.country === "string" ? { country: body.country.trim() || null } : {}),
     ...(typeof body.timezone === "string" ? { timezone: body.timezone } : {}),

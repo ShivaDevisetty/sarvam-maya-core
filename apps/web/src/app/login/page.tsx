@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
 
 // The seeded local user, for development only: production builds drop this, so no password reaches the public page.
 const DEV_LOGIN = process.env.NODE_ENV === "development" ? { email: "admin@dashboard.local", password: "changeme-admin" } : null;
@@ -52,8 +53,10 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-10">
       <div className="w-full max-w-[400px]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed brand file in public/brand */}
-        <img src="/brand/sarvix-mark.webp" alt="Sarvix Core" width={112} height={112} className="mx-auto mb-6 h-28 w-28 rounded-3xl shadow-md" />
+        <div className="mb-8 grid justify-items-center gap-4 text-fg">
+          <SarvixStag size={104} alt="Sarvix Core" />
+          <SarvixWordmark large centered />
+        </div>
         <h1 className="text-center text-[32px] font-bold leading-tight text-fg">Welcome back</h1>
         <p className="mt-2 text-center text-base text-muted">Sign in to Sarvix Core</p>
 
@@ -93,7 +96,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <span className="mt-8 block text-center text-xs text-muted">Your whole world, one tap away.</span>
       </div>
     </div>
   );
