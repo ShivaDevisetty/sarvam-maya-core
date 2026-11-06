@@ -1,0 +1,101 @@
+# Daily encrypted backup of the Neon database to the admin's own Google Drive (sarvam-maya-core/Backups, newest 14
+# kept). Runs every day at 04:00 UTC, or by hand (Actions tab > Daily database backup > Run workflow).
+#
+# Repository secrets it needs (Settings > Secrets and variables > Actions; docs/deploy.md section 5):
+#   NEON_DIRECT_URL        Neon's direct (unpooled) production connection string
+#   BACKUP_PASSPHRASE      long random passphrase; every dump is encrypted with it (keep a copy outside GitHub)
+#   FIELD_ENCRYPTION_KEY   the app's key (same value as Vercel's), to open the admin's saved Drive connection
+#   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET   the app's Google OAuth client (same values as Vercel's)
+# The admin must also have connected their own Drive in Settings > Data & Storage (ADR 0011).
+# Restore: docs/deploy.md ("Restore a backup"). Costs about 2 of the 2,000 free Actions minutes a day and one Neon wake-up.
+
+name: Daily database backup
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: pg_dump, encrypt, upload to the admin's Drive
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/web/scripts
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The secrets are set
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          missing=0
+          for name in DIRECT_URL BACKUP_PASSPHRASE FIELD_ENCRYPTION_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then
+              [ "$name" = DIRECT_URL ] && name=NEON_DIRECT_URL
+              echo "::error::The repository secret $name is missing (docs/deploy.md section 5)."; missing=1
+            fi
+          done
+          exit $missing
+
+      # pg_dump from Postgres 17 (it reads Neon's 16 and 17 alike) streams straight to a file: no dump in memory.
+      - name: Dump the database (schema and data)
+        run: |
+          set -euo pipefail
+          umask 077
+          docker run --rm -e PGURL="$DIRECT_URL" postgres:17-alpine sh -c 'pg_dump -Fc --no-owner --no-privileges "$PGURL"' > db.dump
+          test -s db.dump
+          echo "Dump: $(du -h db.dump | cut -f1)"
+
+      - name: Encrypt it (GPG, AES-256) and delete the plain dump
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 -o db.dump.gpg db.dump
+          shred -u db.dump
+          test -s db.dump.gpg
+          echo "Encrypted: $(du -h db.dump.gpg | cut -f1)"
+
+      - name: Upload to the admin's Google Drive
+        env:
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$DIRECT_URL" postgres:17-alpine sh -c \
+            "psql \"\$PGURL\" -tAc 'SELECT c.\"configEnc\" FROM storage_connections c JOIN users u ON u.id = c.\"userId\" WHERE u.role = '\''ADMIN'\'' LIMIT 1'")
+          if [ -z "$DRIVE_CONFIG_ENC" ]; then
+            echo "::error::The admin hasn't connected their Google Drive. Connect it in Settings > Data & Storage, then run this again."
+            exit 1
+          fi
+          echo "::add-mask::$DRIVE_CONFIG_ENC"
+          export DRIVE_CONFIG_ENC
+          node apps/web/scripts/backup-to-drive.mjs db.dump.gpg
+
+      - name: Remove every local copy
+        if: always()
+        run: |
+          [ -f db.dump ] && shred -u db.dump || true
+          rm -f db.dump.gpg
+          ls -la

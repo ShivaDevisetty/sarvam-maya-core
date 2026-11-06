@@ -116,15 +116,21 @@ Keep `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_
 
 Passwords live in the Vault module (`/vault`), encrypted on the server with AES-256-GCM using `FIELD_ENCRYPTION_KEY` (not zero-knowledge: keep that key secret). No external password manager is used. Encrypted backups (`.enc.json`) are made in the browser with your own passphrase; make one after adding passwords, because a lost `FIELD_ENCRYPTION_KEY` makes the database copies unreadable.
 
-## 5. Database backup (removed for now)
+## 5. Database backup
 
-The weekly GitHub Actions backup (an encrypted `pg_dump` of Neon uploaded to Drive) was removed on 2026-10-24, to be rebuilt once the app is finished ([launch checklist](launch-checklist.md)). The last version, with its secrets list and restore steps, is in git: `git checkout b66928c -- .github/workflows/backup.yml` and `git show b66928c:app/scripts/backup-to-drive.mjs > apps/web/scripts/backup-to-drive.mjs` (that commit predates the move to `apps/web`, so change `app/` to `apps/web/` in the workflow), and this section at `git show b66928c:docs/deploy.md`.
+`.github/workflows/backup.yml` runs every day at 04:00 UTC, or by hand (Actions → Daily database backup → Run workflow). Each run:
+1. Makes a `pg_dump` of Neon (schema and data, custom format), streamed straight to a file.
+2. Encrypts it with GPG (AES-256, SHA-512 key stretching) using `BACKUP_PASSPHRASE`, then shreds the plain dump.
+3. Streams the encrypted file to the admin's own Google Drive, in `sarvam-maya-core/Backups`, as `sarvix-db-YYYY-MM-DD.dump.gpg`. The newest 14 are kept.
+4. Deletes every local copy, even when a step fails.
 
-Until then: **Settings → Data & Storage → Export** (with files) for a copy you keep, and Neon's own restore history.
+The admin's Drive connection is read from `storage_connections` (ADR 0011) and opened with `FIELD_ENCRYPTION_KEY` by `apps/web/scripts/backup-to-drive.mjs`, which matches `lib/fieldCrypto.ts` (`npm run check:backup` checks that). Secrets and the Drive tokens are masked in the logs. It costs about 2 Actions minutes and one Neon wake-up a day.
 
-**Before turning it back on (checklist).** A copy of the workflow sits untracked at `.github/workflows/backup.yml`, paused until the platform work is finished. It runs Sundays at 07:00 UTC: it makes a `pg_dump` of Neon, encrypts it with GPG (AES-256), and uploads it to the admin's Google Drive (`sarvam-maya-core/Backups`, newest 8 kept).
+Without a backup, you still have **Settings → Data & Storage → Export** (with files) for a copy you keep, and Neon's own restore window (6 hours on the free plan).
 
-1. **Add these repository secrets** (GitHub → Settings → Secrets and variables → Actions). None are set today.
+**Before the first run:**
+
+1. **Add these repository secrets** (GitHub → Settings → Secrets and variables → Actions). A missing one stops the run and names it.
 
    | Secret | What it is |
    |---|---|
@@ -133,13 +139,15 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
    | `FIELD_ENCRYPTION_KEY` | The app's key (the same value as Vercel's). It opens the admin's saved Drive connection. |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The app's Google OAuth client (the same values as Vercel's). |
 
-2. **Fix the two things the paused copy gets wrong after later changes:**
-   - **The Drive connection's location.** It reads the Drive connection from `storage_settings.driveConfigEnc`. Since ADR 0011, that lives in the admin's row of `storage_connections` (`configEnc`), so the query becomes `SELECT c."configEnc" FROM storage_connections c JOIN users u ON u.id = c."userId" WHERE u.role = 'ADMIN'`.
-   - **The upload script's path.** It runs `app/scripts/backup-to-drive.mjs`, which is no longer in the repo. Restore it with `git show b66928c:app/scripts/backup-to-drive.mjs > apps/web/scripts/backup-to-drive.mjs` and change the path in the workflow to `apps/web/scripts/`.
-3. **Connect the admin's own Drive** in Settings → Data & Storage. The backup goes there, and with no connection it fails.
-4. **Run it once by hand** (Actions → Weekly database backup → Run workflow), then check a restore. The steps are in `git show b66928c:docs/deploy.md`.
+2. **Set up Google Drive in production** (section 2): `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Vercel Production, then a release.
+3. **Connect the admin's own Drive** in Settings → Data & Storage. The backup goes there; with no connection the run stops and says so.
+4. **Run it once by hand** (Actions → Daily database backup → Run workflow), check the file arrived in Drive, then test a restore (below).
 
-The task notes also listed R2 secrets (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT`) and a `BACKUP_ENCRYPTION_KEY`. Those belong to a different design, a backup sent to R2, which this workflow doesn't use. Add them only if the workflow is rewritten to upload to R2.
+**Restore a backup.** Try it on a new Neon branch first, never straight onto production.
+1. Download the `.dump.gpg` file from `sarvam-maya-core/Backups` in the admin's Drive.
+2. Decrypt it: `gpg --decrypt -o db.dump sarvix-db-YYYY-MM-DD.dump.gpg`, and enter `BACKUP_PASSPHRASE`.
+3. Restore it with Postgres 17's tools (the dump is made by `pg_dump` 17): `pg_restore --no-owner --no-privileges --clean --if-exists -d "<the branch's direct connection string>" db.dump`. Docker works too: `docker run --rm -v "$PWD:/w" postgres:17-alpine pg_restore --no-owner --no-privileges --clean --if-exists -d "<url>" /w/db.dump`.
+4. Delete `db.dump` when you're done: it isn't encrypted.
 
 ## 6. What lives outside git
 
@@ -147,7 +155,7 @@ The task notes also listed R2 secrets (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY
 
 | State | Where | Backed up by |
 |---|---|---|
-| Database | Neon | Neon's own history; Settings → Export (no automatic backup yet, see section 5) |
+| Database | Neon | Daily encrypted backup to the admin's Drive (section 5), Neon's own history, Settings → Export |
 | Files | Each account's own Google Drive, `sarvam-maya-core/` (ADR 0011) | Google; Settings → Export with files |
 | Fitness files from before 2026-11-06 | Cloudflare R2 bucket (read-only) | Not backed up by the app |
 | Passwords | Native Vault (`/vault`) | 1-click AES-256-GCM encrypted backup (`.enc.json`) |

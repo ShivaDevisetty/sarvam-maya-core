@@ -137,7 +137,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 1. **Settings → Data & Storage → Export** downloads everything as one zip: money and dated tasks as CSV (each currency with its own subtotal), notes as Markdown, and every record as JSON. Tick **Include the files** for the files too.
 2. **Import** reads an export back and adds only what's missing.
 3. **Vault → Export Backup** makes an encrypted `.enc.json` of your passwords, protected by a passphrase you choose. The zip doesn't replace it.
-4. There's no automatic database backup yet, so export now and then and keep the zip somewhere safe.
+4. The database is also backed up every day, encrypted, to the admin's own Google Drive ([deploy guide](docs/deploy.md#5-database-backup)). The export is still the easiest copy to keep yourself.
 
 ## Screenshots
 
@@ -199,7 +199,7 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 - **One admin, and no password reset by email.** If a password is forgotten the app can't reset it. A member can be deleted and invited again, which loses their records; for the admin, the [deploy guide](docs/deploy.md#8a-locked-out-of-the-admin-account) has the steps.
 - **Members get Spending and Fitness only.** An invited member has their own Spending and Fitness and a Help button to message the admin, and there's no sharing between accounts. They change their own password on the Account page.
 - **Online only.** The home-screen app needs a connection and a sign-in. Offline it shows a message, not your records.
-- **No automatic database backup yet.** It comes back when the app is finished ([launch checklist](docs/launch-checklist.md)). Until then, use Settings → Export; Neon also keeps a short restore history.
+- **Backups need setting up.** A daily encrypted database backup to the admin's Google Drive runs once its GitHub secrets are added and Drive is connected ([deploy guide](docs/deploy.md#5-database-backup)). Uploaded files live in each account's own Drive and aren't part of it.
 - **Notifications need setting up.** The bell shows alerts in the app. Push to your phone stays off until the VAPID keys are set ([deploy guide](docs/deploy.md#3b-optional-services)), and the Vercel cron sends them once a day.
 - **Free-tier limits.** Imports are at most 4.5 MB (an export without files), a long job such as an export with files gets 5 minutes, the cron runs once a day, and Neon takes a moment to wake up after a quiet spell.
 - **Files aren't encrypted by the app.** They're as private as your Google account. Locked banking numbers are encrypted; documents and photos are not.

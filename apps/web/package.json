@@ -24,6 +24,7 @@
     "check:taskdates": "ts-node -P scripts/tsconfig.node.json src/lib/taskDates.check.ts",
     "check:fitness": "ts-node -P scripts/tsconfig.node.json src/lib/fitnessLog.check.ts",
     "check:notes": "ts-node -P scripts/tsconfig.node.json src/lib/notesFormat.check.ts",
+    "check:backup": "node scripts/backup-to-drive.check.mjs",
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
     "check:cashew": "ts-node -P scripts/tsconfig.node.json src/lib/cashewSettings.check.ts",
     "check:budget": "ts-node -P scripts/tsconfig.node.json src/lib/budgetSections.check.ts",
