@@ -1,6 +1,6 @@
 # PROD pipeline: the only way the live site (sarvam-maya-core.vercel.app) changes (docs/deploy.md, "DEV and PROD").
 # Vercel deploys nothing by itself (apps/web/vercel.json git.deploymentEnabled = false). It runs only by hand, from main,
-# on a commit that has passed the DEV pipeline (Actions > PROD pipeline > Run workflow):
+# on a commit that has passed the DEV pipeline, unless DEV is paused (Actions > PROD pipeline > Run workflow):
 #
 #   Guard  ->  Web: Checks -> Build & test  ->  Migrate: prisma migrate deploy on Neon  ->  Deploy: Vercel production
 #
@@ -37,11 +37,14 @@ jobs:
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "PROD deploys only from main (got $GITHUB_REF)"; exit 1; }
           [ "$CONFIRM" = deploy ] || { echo 'Type "deploy" to confirm'; exit 1; }
 
-      # main moves by fast-forward, so the commit here is the one that ran on feat/sarvam-maya-core.
+      # main moves by fast-forward, so the commit here is the one that ran on feat/sarvam-maya-core. While DEV is paused
+      # (its workflow disabled in Actions), this run's own Checks and Build & test are the only gate.
       - name: Refuse a commit that hasn't passed the DEV pipeline
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/dev.yml" --jq .state)
+          [ "$state" = active ] || { echo "::notice::DEV is paused ($state), so this run's own checks are the gate"; exit 0; }
           passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow dev.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
           [ "$passed" -gt 0 ] || { echo "$GITHUB_SHA hasn't passed the DEV pipeline, so it can't go live"; exit 1; }
 

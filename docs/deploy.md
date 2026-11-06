@@ -79,6 +79,10 @@ set as PROD variables.
 **Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and deploys the DEV site → check it there →
 move `main` to the same commit → run the PROD pipeline. PROD refuses a commit with no passing DEV run.
 
+**Pause DEV** (paused since 2026-11-05): Actions → DEV pipeline → ⋯ → Disable workflow (`gh workflow disable dev.yml`). Pushes then
+run nothing, and PROD's own Checks and Build & test are the only gate. Enable it again to resume, which brings back the
+DEV-run requirement.
+
 **What keeps them apart:** Vercel's Preview variables and GitHub's DEV secrets hold only the `dev` branch's strings; keep them
 scoped to Preview, not All Environments, and don't mark them Sensitive, or the guard can't read what `vercel pull` returns.
 `dev-db-guard.mjs` stops the run if either place points at production. A pull request runs every check but isn't deployed: there
