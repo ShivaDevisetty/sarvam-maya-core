@@ -45,7 +45,7 @@ They are saved per account: `User.accentColor` (null = default), `User.palette` 
 - Category colours (expense categories, workout types, file kinds) are fixed, distinct hues, not scheme colours.
 
 ## 3. Typography
-**Metropolis** (public domain, one of Cashew's fonts), self-hosted through `next/font/local` in `app/layout.tsx` as `--font-metropolis` (weights 300–800 in `app/fonts/`). Budget and the Flutter app use it too. Cashew's default font, Avenir LT Std, is a paid Linotype font and isn't used. The Sarvix lockup alone uses two more open-licence fonts, served through `next/font`: Bruno Ace SC for SARVIX CORE and Rajdhani for the tagline (`components/brand/SarvixLockup.tsx`). The brand is fixed for every account.
+**Metropolis** (public domain, one of Cashew's fonts), self-hosted through `next/font/local` in `app/layout.tsx` as `--font-metropolis` (weights 300–800 in `app/fonts/`). Budget and the Flutter app use it too. Cashew's default font, Avenir LT Std, is a paid Linotype font and isn't used. The Sarvix lockup alone uses two more open-licence fonts, served through `next/font`: Bruno Ace SC for SARVIX CORE and Rajdhani for the tagline (`components/brand/SarvixLockup.tsx`). The brand is fixed for every account. The startup screen (`components/brand/AppSplash.tsx`) shows that lockup with Fluent-style orbiting dots in the stag's orange, once per browser tab, until the app is ready (at least 0.7 s, at most 6 s), on the palette's own background; under reduced motion it holds still.
 - **Titles:** large and bold. Page titles come from `PageHeader`: 32px (38px from `sm`), centred, with a 64px tinted bar (`bg-container`, 24px title) pinned at the top once the title scrolls away.
 - **Body text:** 15–16px.
 - **Helper text:** 13–14px in `muted`.

@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#12140e",
+    background_color: "#FFFFFF", // the phone's own launch screen, matching the startup screen in light mode
     theme_color: "#12140e",
     icons: [
       ...sizes.map((size) => ({ src: `/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" as const })),

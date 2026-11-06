@@ -1928,6 +1928,52 @@ body {
    text's own colour makes it bold. */
 .brand-wordmark { font-family: var(--font-brand), var(--font-metropolis), sans-serif; letter-spacing: 0.03em; -webkit-text-stroke: 0.55px currentColor; paint-order: stroke fill; }
 .brand-tagline { font-family: var(--font-tagline), var(--font-metropolis), sans-serif; font-weight: 600; letter-spacing: 0.03em; line-height: 1.25; }
+
+/* The startup screen (components/brand/AppSplash.tsx): Fluent-style orbiting dots under the Sarvix lockup, on the
+   palette's own background. Leaves when AppSplashGate says the app is ready, or by itself after 6 s. */
+.app-splash {
+  --brand-flame: #ff6a13; /* the stag's own orange: a brand colour, fixed like the logo, not a palette colour */
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: var(--bg, #ffffff); color: var(--text, #000000);
+  animation: app-splash-out 0.35s linear 6s forwards;
+}
+html[data-splash="seen"] .app-splash { display: none; }
+/* Taps go straight through once it starts leaving. The easing sits on the first stretch only: an eased last step can
+   stop a hair short of 100%, which would leave an invisible screen over the app. */
+.app-splash.app-splash-leaving { pointer-events: none; animation: app-splash-out 0.35s linear forwards; }
+@keyframes app-splash-out {
+  0% { animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+  90% { opacity: 0; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.02); visibility: hidden; pointer-events: none; }
+}
+.app-splash .app-splash-stag { animation: app-splash-in 0.6s cubic-bezier(0.2, 0, 0, 1) both; }
+.app-splash .brand-wordmark { font-size: 22px; }
+.app-splash .brand-wordmark + .brand-wordmark { font-size: 11px; }
+.app-splash > span:not(.app-splash-dots) { animation: app-splash-rise 0.5s cubic-bezier(0.2, 0, 0, 1) 0.15s both; }
+@keyframes app-splash-in { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: none; } }
+@keyframes app-splash-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.app-splash-dots { position: relative; width: 34px; height: 34px; margin-top: 8px; }
+.app-splash-dots i { position: absolute; inset: 0; opacity: 0; animation: app-splash-orbit 2.6s infinite; }
+.app-splash-dots i::before { content: ""; position: absolute; left: 50%; top: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--brand-flame); }
+.app-splash-dots i:nth-child(2) { animation-delay: 0.12s; }
+.app-splash-dots i:nth-child(3) { animation-delay: 0.24s; }
+.app-splash-dots i:nth-child(4) { animation-delay: 0.36s; }
+.app-splash-dots i:nth-child(5) { animation-delay: 0.48s; }
+@keyframes app-splash-orbit {
+  0% { transform: rotate(225deg); opacity: 1; animation-timing-function: ease-out; }
+  7% { transform: rotate(345deg); animation-timing-function: linear; }
+  30% { transform: rotate(455deg); animation-timing-function: ease-in-out; }
+  39% { transform: rotate(690deg); animation-timing-function: linear; }
+  70% { transform: rotate(815deg); opacity: 1; animation-timing-function: ease-out; }
+  75% { transform: rotate(945deg); animation-timing-function: ease-out; }
+  76%, 100% { transform: rotate(945deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-splash .app-splash-stag, .app-splash > span:not(.app-splash-dots) { animation: none; }
+  .app-splash-dots i { animation: none; opacity: 1; }
+  .app-splash-dots i:nth-child(2) { transform: rotate(72deg); } .app-splash-dots i:nth-child(3) { transform: rotate(144deg); }
+  .app-splash-dots i:nth-child(4) { transform: rotate(216deg); } .app-splash-dots i:nth-child(5) { transform: rotate(288deg); }
+}
 .rw-tabs { display: flex; gap: 8px; padding: 0 10px; overflow-x: auto; }
 .rw-tab {
   position: relative; isolation: isolate; display: flex; align-items: center; gap: 6px;
