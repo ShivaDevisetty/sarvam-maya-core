@@ -194,3 +194,26 @@ Adding or changing the variable takes effect after the next PROD release.
 3. Sign in, then change the password again in Settings → Security, because the first one is in your shell history.
 
 The Vault's master password is separate, and this doesn't change it.
+
+## 9. The public sarvix-app repository
+
+`https://github.com/ShivaDevisetty/sarvix-app` is public and holds **no code**: a README for members, a user guide, a view-only LICENSE (all rights reserved) and, later, screenshots and app downloads.
+
+- **What can be published:** its contents live here in `publish/sarvix-app/`, and only that folder is ever copied.
+- **The tool:** `scripts/sync-public-app.mjs`.
+  - It refuses any file that isn't a document or an image, and any text that holds a secret, a deployment address, a seeded account, a private workflow or an admin-only page.
+  - It writes into a separate folder (default `../sarvix-app`): its own git repository, its own history and one remote, `public`.
+  - This repository never gets a `public` remote, so its history can't be pushed there by mistake.
+
+To publish an update, from the repo root:
+
+```bash
+# 1. Edit publish/sarvix-app/ (README.md, docs/, LICENSE, images), then commit it here as usual.
+# 2. Check and copy it into the export repository (created on the first run), and commit there:
+node scripts/sync-public-app.mjs              # or: node scripts/sync-public-app.mjs <export folder>
+# 3. Read what will go public, then push it:
+git -C ../sarvix-app show --stat HEAD
+git -C ../sarvix-app push public main
+```
+
+**Before adding screenshots,** take them signed in as a **member**: an admin's sidebar shows the private modules and the admin's name. Use sample data only. Never push the export repository with `--force`, and never add a `public` remote to this repository.
