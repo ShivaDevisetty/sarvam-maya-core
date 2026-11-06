@@ -35,6 +35,7 @@ for (const method of ["GET", "POST", "PATCH"]) {
 }
 
 const admin = await signIn(adminEmail, adminPassword);
+check("sign-in ignores capitals and spaces in the email", await signIn(` ${adminEmail[0].toUpperCase()}${adminEmail.slice(1)} `, adminPassword).then(() => true, () => false));
 const stamp = Date.now();
 async function member(name) {
   const { token } = (await call("/api/settings/users/invites", { json: { role: "MEMBER" }, cookie: admin })).body.invite;

@@ -41,9 +41,9 @@ export const authOptions: NextAuthOptions = {
         ]);
         if (tooManyAttempts(byEmail, byIp)) throw new Error("Too many sign-in attempts. Wait 15 minutes and try again.");
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        });
+        // Accounts are stored lower-cased (register, seed), so look up the cleaned email: a phone that capitalises the
+        // first letter, or a stray space, must not turn the right password into "Invalid email or password".
+        const user = await prisma.user.findUnique({ where: { email } });
         const valid = !!user && (await bcrypt.compare(credentials.password, user.passwordHash));
         if (!user || !valid) {
           await prisma.loginAttempt.create({ data: { email, ip } });
