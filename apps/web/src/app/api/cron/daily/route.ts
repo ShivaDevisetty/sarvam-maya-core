@@ -21,5 +21,7 @@ export async function GET(request: Request) {
   const emptied = await emptyTrash({ olderThan: new Date(Date.now() - days * 86_400_000) });
   if (emptied) await audit(null, "data-storage", "trash.auto-empty", null, { count: emptied, days });
   const { count: attempts } = await prisma.loginAttempt.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } });
+  // Every run leaves a row, so Settings › System Telemetry can tell a cron that stopped from one with nothing to do.
+  await audit(null, "system", "cron.daily", null, { emptied, attempts });
   return NextResponse.json({ emptied, attempts });
 }

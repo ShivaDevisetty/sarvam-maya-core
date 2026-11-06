@@ -42,7 +42,12 @@ export async function GET() {
 
     const health = weighIns + dexa + docs;
 
-    // 3. Neon connection pooling check
+    // 3. When each daily cron last ran (it leaves an audit row every time)
+    const lastRun = async (action: string) =>
+      (await prisma.auditLog.findFirst({ where: { action }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt.toISOString() ?? null;
+    const [daily, recurring] = await Promise.all([lastRun("cron.daily"), lastRun("cron.recurring")]);
+
+    // 4. Neon connection pooling check
     const dbUrl = process.env.DATABASE_URL || "";
     const isPooled = dbUrl.includes("-pooler");
     const host = dbUrl.split("@")[1]?.split("/")[0] || "localhost";
@@ -62,6 +67,7 @@ export async function GET() {
         trips,
         vault,
       },
+      crons: { daily, recurring },
       neon: {
         isPooled,
         host,

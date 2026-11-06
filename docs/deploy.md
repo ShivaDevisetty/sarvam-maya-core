@@ -49,7 +49,7 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
 
 4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` turns off Vercel's automatic deploys for every branch.
-5. The first daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone.
+5. The first daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone. Both crons leave an audit row on every run, and Settings › System Telemetry shows when each last ran (in red after 36 hours; Vercel runs crons on production only, so DEV always shows "Hasn't run yet").
 
 ## 3a. DEV and PROD (ADR 0009)
 

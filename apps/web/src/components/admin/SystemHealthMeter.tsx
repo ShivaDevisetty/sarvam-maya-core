@@ -1,7 +1,9 @@
 "use client";
 
 import { HardDrive, RefreshCw } from "@/components/icons/lucide";
+import { cronIsLate } from "@/lib/admins";
 import { capacityLevel, MAX_USERS } from "@/lib/invitesCore";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 export const CAPACITY_STYLES = {
   ok: "bg-tint-mint text-fg",
@@ -13,6 +15,7 @@ type Props = {
   activeUsers: number;
   totalUsers: number;
   storage: { mb: number; maxMb: number; percent: number };
+  crons: { daily: string | null; recurring: string | null };
   loading: boolean;
   onRefresh: () => void;
 };
@@ -20,8 +23,10 @@ type Props = {
 // Admin only: it lives in Settings, which the settings layout keeps from members. It is drawn only from a successful read
 // of the database, so the badge means Neon answered just now. An inactive account still holds a place, so the colour
 // follows all accounts.
-export function SystemHealthMeter({ activeUsers, totalUsers, storage, loading, onRefresh }: Props) {
+export function SystemHealthMeter({ activeUsers, totalUsers, storage, crons, loading, onRefresh }: Props) {
   const inactive = totalUsers - activeUsers;
+  const now = Date.now();
+  const when = (at: string) => new Date(at).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: hour12() });
   return (
     <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
@@ -63,6 +68,15 @@ export function SystemHealthMeter({ activeUsers, totalUsers, storage, loading, o
           <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${Math.max(2, storage.percent)}%` }} />
         </div>
       </div>
+
+      <dl className="mt-6 grid gap-2 text-xs sm:grid-cols-2">
+        {([["Daily cleanup", crons.daily], ["Bill alerts", crons.recurring]] as const).map(([label, at]) => (
+          <div key={label} className="flex items-center justify-between gap-2 rounded-2xl bg-surface-muted px-3 py-2">
+            <dt className="font-semibold text-fg">{label}</dt>
+            <dd className={cronIsLate(at, now) ? "font-semibold text-danger" : "text-muted"}>{at ? `Last ran ${when(at)}` : "Hasn't run yet"}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

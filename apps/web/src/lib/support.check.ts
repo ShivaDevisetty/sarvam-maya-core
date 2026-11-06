@@ -1,6 +1,6 @@
 // Helpdesk rules and who may open which pages: run with npm run check:support
 import assert from "node:assert/strict";
-import { memberCanOpen, newPasswordProblem, quickAddFor, roleCanOpen } from "./admins";
+import { cronIsLate, memberCanOpen, newPasswordProblem, quickAddFor, roleCanOpen } from "./admins";
 import { canSeeTicket, isUnread, newTicketSchema, patchSchema, replySchema } from "./support";
 
 // Tickets: an admin sees all, a member only their own.
@@ -47,6 +47,12 @@ assert.equal(roleCanOpen("MEMBER", "/settings?section=data#export"), false);
 // The quick-add sheet: a member is never offered a page they can't open.
 assert.deepEqual(quickAddFor("ADMIN").map((action) => action.event), ["expense:new", "fitness:weight", "vault:new"]);
 assert.deepEqual(quickAddFor("MEMBER").map((action) => action.event), ["expense:new", "fitness:weight"]);
+
+// A cron counts as stopped after 36 hours without a run, or with none at all.
+const hour = 3_600_000, now = Date.parse("2026-11-05T12:00:00Z");
+assert.equal(cronIsLate(null, now), true, "never ran");
+assert.equal(cronIsLate(new Date(now - 25 * hour).toISOString(), now), false, "yesterday's run, an hour late");
+assert.equal(cronIsLate(new Date(now - 37 * hour).toISOString(), now), true, "a day missed");
 
 // New passwords.
 assert.equal(newPasswordProblem("current-one", "new-enough"), null);

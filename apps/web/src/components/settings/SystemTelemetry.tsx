@@ -27,6 +27,7 @@ interface TelemetryData {
     trips: number;
     vault: number;
   };
+  crons: { daily: string | null; recurring: string | null };
   neon: {
     isPooled: boolean;
     host: string;
@@ -81,11 +82,11 @@ export function SystemTelemetry() {
     );
   }
 
-  const { dbSize, tables, neon } = data;
+  const { dbSize, tables, crons, neon } = data;
 
   return (
     <div className="space-y-6">
-      <SystemHealthMeter activeUsers={tables.activeUsers} totalUsers={tables.users} storage={dbSize} loading={loading} onRefresh={fetchTelemetry} />
+      <SystemHealthMeter activeUsers={tables.activeUsers} totalUsers={tables.users} storage={dbSize} crons={crons} loading={loading} onRefresh={fetchTelemetry} />
 
       {/* 2. Neon Connection Pooling Status */}
       <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">

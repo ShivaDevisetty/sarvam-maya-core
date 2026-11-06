@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/pushServer";
 
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
     }
   }
 
+  await audit(null, "system", "cron.recurring", null, { checked: upcomingSubscriptions.length, sent: notificationsSent, pruned: prunedCount });
   return NextResponse.json({
     checkedSubscriptions: upcomingSubscriptions.length,
     notificationsSent,
