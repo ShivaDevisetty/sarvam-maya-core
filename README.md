@@ -64,7 +64,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **To-Do.** Smart lists (Today, Scheduled, Important, All, Completed) and your own lists. Type "pay rent by Oct 5 !" and the date and importance are worked out for you. Overdue tasks stay on Today until they're done.
 - **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.
 - **Fitness.** Weight, body fat and resting heart rate on one chart, with a 7-day average, a projection from your last month and a target band you set. DEXA scans, blood reports, diet periods (kcal a day, from and to) and notes on one timeline.
-- **Spending.** Drop a bank or card statement on the page to import it. Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), native Cashew-styled budget cards with fluid physics, top merchants, recurring payments, and receipt uploads via Cloudflare R2 direct pre-signed URLs with client-side canvas downscaling (<1200px WebP, automatic iOS HEIC conversion). The currency dropdown in the page header filters to USD or INR, or converts every amount to any other currency at the day's rate.
+- **Spending.** Drop a bank or card statement on the page to import it. Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), native Cashew-styled budget cards with fluid physics, top merchants, recurring payments, and Scan receipt, which reads a receipt photo in the browser (iPhone HEIC included) to fill the form and stores nothing. The currency dropdown in the page header filters to USD or INR, or converts every amount to any other currency at the day's rate.
 - **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app with a small patch ([apps/web/cashew.patch](apps/web/cashew.patch)): accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions and scheduled transactions. Its pages are tabs along the top like Spending's, with an **Edit data** menu, and Subscriptions, Scheduled and Loans have full-width lists. It follows the app's colours, language and display settings. **Dummy Data** resets it and **Preview Demo** fills it with sample data. It keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
 - **Net Worth.** Bank accounts, credit cards, loans, investments, cash, money you owe or have lent, and statements. Net worth, assets and liabilities over time. Account, routing and loan numbers are encrypted and only shown after you re-enter your password. Exchange rates come from the European Central Bank (Frankfurter, no key).
 - **Contacts.** Birthdays and anniversaries coming up, people you haven't been in touch with for 90 days, column filters, and vCard (.vcf) import and export.
@@ -158,8 +158,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 flowchart LR
   P[Phone or laptop browser<br/>PWA standalone] -- "pages and API calls" --> V[Vercel functions<br/>Next.js app]
   V -- "records & geocache" --> N[(Neon Postgres)]
-  P -- "receipt uploads" --> R2[(Cloudflare R2<br/>direct pre-signed PUT)]
-  P -- "file uploads go straight<br/>to Drive (any size)" --> G[(Google Drive<br/>sarvam-maya-core folder)]
+  P -- "file uploads go straight<br/>to the account's own Drive" --> G[(Each account's Google Drive<br/>sarvam-maya-core folder)]
   V -- "downloads stream back,<br/>Range for videos" --> G
   C[Vercel cron, daily] --> V
   P -- "WebAuthn / Passkeys<br/>biometric unlock" --> W[Local Secure Hardware<br/>Touch ID / Face ID / Hello]
@@ -167,7 +166,7 @@ flowchart LR
 
 - **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in before it touches the database. Most need an admin; Spending and Fitness also admit invited members, on their own data.
 - **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to the account that made it: the admin or a member.
-- **Receipts and health files can use Cloudflare R2** (optional, [deploy guide](docs/deploy.md#3b-optional-services)): the browser downscales receipts, then uploads with a pre-signed URL.
+- **Every account's files go to its own Google Drive** (ADR 0011, 0012), so the host stores and pays for no one's files. Receipt scans are read in the browser and never stored. Cloudflare R2 is read-only, for Fitness files uploaded before 2026-11-06.
 - **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
 - **Vault storage** keeps secrets encrypted in Postgres with AES-256-GCM. The server does the encrypting, with `FIELD_ENCRYPTION_KEY`, so this is not zero-knowledge.
 - **Timed work** is one daily cron, `/api/cron/daily-runner`: it sends bill alerts, then empties old Trash and clears old sign-in attempts.
@@ -186,7 +185,7 @@ What leaves the app, and where to:
 | Feature | What's sent | To |
 |---|---|---|
 | Travel | A place name, once when you save it (cached in PostgreSQL Geocache) | OpenStreetMap Nominatim (map tiles load in your browser) |
-| Receipts and health files, if R2 is set up | The file itself | Your Cloudflare R2 bucket, through a pre-signed URL |
+| Fitness files uploaded before 2026-11-06, if R2 was set up | The file itself | Your Cloudflare R2 bucket (read-only now) |
 | Net Worth currency | Nothing personal: a request for the day's rates | Frankfurter (ECB rates), and currency-api through jsDelivr for the currencies it doesn't cover |
 | Vault breach check | The first 5 characters of the password's SHA-1 hash, never the password | Have I Been Pwned |
 | Calendar holidays | The year | Nager.Date and Google's public holiday calendar |

@@ -1,6 +1,6 @@
 // npm run check:storage — the rules Data & Storage and sign-in rely on, without a database.
 import assert from "node:assert/strict";
-import { leavesAnAdmin, tooManyAttempts } from "../admins";
+import { leavesAnAdmin, recoveryKeyReady, tooManyAttempts } from "../admins";
 import { returnUrl, seal, STATE_MS, TICKET_MS, unseal } from "./oauthState";
 
 // There must always be one admin left.
@@ -12,6 +12,11 @@ assert.equal(leavesAnAdmin(2, 2), false, "both admins can't be removed at once")
 assert.equal(tooManyAttempts(4, 19), false, "under both limits");
 assert.equal(tooManyAttempts(5, 0), true, "the 6th try for one email is refused");
 assert.equal(tooManyAttempts(0, 20), true, "one address trying many emails is refused");
+
+// Admin recovery needs a key of 32+ characters; the health check reports anything shorter as missing.
+assert.equal(recoveryKeyReady(undefined), false, "no key, no recovery");
+assert.equal(recoveryKeyReady("x".repeat(31)), false, "31 characters is too short");
+assert.equal(recoveryKeyReady("x".repeat(32)), true, "32 characters is enough");
 
 // Drive connect tokens (oauthState.ts): signed, expiring, and never accepted as the other kind.
 const secret = "test-secret", now = 1_000_000;

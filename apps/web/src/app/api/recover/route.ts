@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { LOGIN_WINDOW_MS, newPasswordProblem, tooManyAttempts } from "@/lib/admins";
+import { LOGIN_WINDOW_MS, newPasswordProblem, recoveryKeyReady, tooManyAttempts } from "@/lib/admins";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 
@@ -16,7 +16,7 @@ const ATTEMPTS = "admin-recovery";
 // (docs/deploy.md, section 8a). Without the setting it refuses everyone; wrong keys are rate limited like sign-in.
 export async function POST(request: NextRequest) {
   const wanted = process.env.ADMIN_RECOVERY_KEY ?? "";
-  if (wanted.length < 24) return bad("Account recovery isn't set up on this site.", 503);
+  if (!recoveryKeyReady(wanted)) return bad("Account recovery isn't set up on this site.", 503);
 
   const ip = (request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "").split(",")[0].trim() || null;
   const since = new Date(Date.now() - LOGIN_WINDOW_MS);

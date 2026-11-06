@@ -55,7 +55,7 @@ The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth 
 
 4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` turns off Vercel's automatic deploys for every branch.
 5. The one daily cron (`apps/web/vercel.json`, 08:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily-runner` with `Authorization: Bearer <CRON_SECRET>`. It runs two jobs in order (`lib/cron.ts`): renewal push notices, then the cleanup that empties files trashed longer than the Trash setting (each from its owner's own Drive) and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone. Both jobs leave an audit row on every run, and Settings › System Telemetry shows when each last ran (in red after 36 hours; Vercel runs crons on production only, so DEV always shows "Hasn't run yet").
-6. **Monitor** (`.github/workflows/monitor.yml`, every 6 hours from `main`): loads `/login`, then `/api/cron/health` with the same bearer secret, which answers 503 if Neon doesn't or either cron hasn't run in 36 hours. A failed run is the alert: GitHub emails whoever last changed the workflow's schedule. Add the repository secret `CRON_SECRET` (GitHub → Settings → Secrets and variables → Actions), the same value as Vercel's Production `CRON_SECRET`; without it, only the site is checked. Costs about 120 of the 2,000 free private-repo minutes a month and four Neon wake-ups a day.
+6. **Monitor** (`.github/workflows/monitor.yml`, every 6 hours from `main`): loads `/login`, then `/api/cron/health` with the same bearer secret, which answers 503 if Neon doesn't, either cron job hasn't run in 36 hours, or `ADMIN_RECOVERY_KEY` is missing. The run fails with a named reason for each. A failed run is the alert: GitHub emails whoever last changed the workflow's schedule. Add the repository secret `CRON_SECRET` (GitHub → Settings → Secrets and variables → Actions), the same value as Vercel's Production `CRON_SECRET`; without it, the run fails and says so. Costs about 120 of the 2,000 free private-repo minutes a month and four Neon wake-ups a day.
 
 ## 3a. DEV and PROD (ADR 0009)
 
@@ -102,7 +102,13 @@ is one DEV site and one `dev` branch, and each deployment uses up Vercel's free 
 
 Both are free, and the app works without them.
 
-**Cloudflare R2 (receipts).** New Fitness files go to each account's own Drive (ADR 0011); R2 only still serves health files uploaded before 2026-11-06. Free for 10 GB with no egress fees. Cloudflare Dashboard → R2 → create a bucket and an API token, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME` on Vercel. Uploads go browser → R2 with a pre-signed URL (`/api/storage/presigned`), so they skip the 4.5 MB limit. Everything else stays in Google Drive.
+**Cloudflare R2 (read-only, older files).** Nothing is uploaded to R2 any more ([ADR 0012](adr/0012-native-vault-and-own-storage.md)):
+- Every account's files, Fitness reports included, go to its own Google Drive.
+- Receipt scans are read in the browser and never stored.
+
+Keep `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME` on Vercel only while you want two things:
+- Fitness documents uploaded before 2026-11-06 to stay readable (`/api/storage/presigned` signs a short-lived download link for the owner).
+- Deleting an account to also remove its old R2 files.
 
 **Web push (bill alerts).** Run `npx web-push generate-vapid-keys`, then set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:you@example.com`) on Vercel. Without them push stays off. `/api/cron/recurring` sends alerts once a day, and the in-app bell works either way. The bell checks every 15 minutes, only while its tab is visible, so Neon can sleep.
 
@@ -116,6 +122,25 @@ The weekly GitHub Actions backup (an encrypted `pg_dump` of Neon uploaded to Dri
 
 Until then: **Settings → Data & Storage → Export** (with files) for a copy you keep, and Neon's own restore history.
 
+**Before turning it back on (checklist).** A copy of the workflow sits untracked at `.github/workflows/backup.yml`, paused until the platform work is finished. It runs Sundays at 07:00 UTC: it makes a `pg_dump` of Neon, encrypts it with GPG (AES-256), and uploads it to the admin's Google Drive (`sarvam-maya-core/Backups`, newest 8 kept).
+
+1. **Add these repository secrets** (GitHub → Settings → Secrets and variables → Actions). None are set today.
+
+   | Secret | What it is |
+   |---|---|
+   | `NEON_DIRECT_URL` | Neon's **direct** (unpooled) connection string for production. `pg_dump` needs the direct one. |
+   | `BACKUP_PASSPHRASE` | A long random passphrase that encrypts each dump. Keep a copy outside GitHub: without it a backup can't be opened. |
+   | `FIELD_ENCRYPTION_KEY` | The app's key (the same value as Vercel's). It opens the admin's saved Drive connection. |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The app's Google OAuth client (the same values as Vercel's). |
+
+2. **Fix the two things the paused copy gets wrong after later changes:**
+   - **The Drive connection's location.** It reads the Drive connection from `storage_settings.driveConfigEnc`. Since ADR 0011, that lives in the admin's row of `storage_connections` (`configEnc`), so the query becomes `SELECT c."configEnc" FROM storage_connections c JOIN users u ON u.id = c."userId" WHERE u.role = 'ADMIN'`.
+   - **The upload script's path.** It runs `app/scripts/backup-to-drive.mjs`, which is no longer in the repo. Restore it with `git show b66928c:app/scripts/backup-to-drive.mjs > apps/web/scripts/backup-to-drive.mjs` and change the path in the workflow to `apps/web/scripts/`.
+3. **Connect the admin's own Drive** in Settings → Data & Storage. The backup goes there, and with no connection it fails.
+4. **Run it once by hand** (Actions → Weekly database backup → Run workflow), then check a restore. The steps are in `git show b66928c:docs/deploy.md`.
+
+The task notes also listed R2 secrets (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT`) and a `BACKUP_ENCRYPTION_KEY`. Those belong to a different design, a backup sent to R2, which this workflow doesn't use. Add them only if the workflow is rewritten to upload to R2.
+
 ## 6. What lives outside git
 
 `git clone` gets only the code. Each of these is kept and backed up on its own:
@@ -124,7 +149,7 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 |---|---|---|
 | Database | Neon | Neon's own history; Settings → Export (no automatic backup yet, see section 5) |
 | Files | Each account's own Google Drive, `sarvam-maya-core/` (ADR 0011) | Google; Settings → Export with files |
-| Receipts and health files | Cloudflare R2 bucket | Not backed up by the app |
+| Fitness files from before 2026-11-06 | Cloudflare R2 bucket (read-only) | Not backed up by the app |
 | Passwords | Native Vault (`/vault`) | 1-click AES-256-GCM encrypted backup (`.enc.json`) |
 | Secrets | Vercel env vars | Store master keys safely offline or in your encrypted vault export |
 
@@ -140,13 +165,18 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 
 - [ ] The admin password is long and unique (seeded from `SEED_ADMIN_PASSWORD`, or changed in Settings → Security).
 - [ ] `NEXTAUTH_SECRET`, `FIELD_ENCRYPTION_KEY`, `CRON_SECRET` are random and only in Vercel/GitHub secrets.
+- [ ] **Vercel Production** has `CRON_SECRET` and `ADMIN_RECOVERY_KEY` (32+ characters):
+  - Without `CRON_SECRET`, the daily cron (`/api/cron/daily-runner`) is refused, so the Trash is never emptied and no renewal alerts go out.
+  - Without `ADMIN_RECOVERY_KEY`, `/api/recover` answers 503 and `/recover` can't let you back in.
+  - A new value takes effect after the next PROD release.
+- [ ] **GitHub repository secret** `CRON_SECRET` has the same value as Vercel's. The live-site monitor (`monitor.yml`, every 6 hours) then fails with a named reason when either secret is missing, when the two `CRON_SECRET` values differ, or when a cron job is late. Without the GitHub secret, the monitor fails and says so. `MONITOR_ADMIN_EMAIL` and `MONITOR_ADMIN_PASSWORD` are optional; with them it also signs in as the admin.
 - [ ] Google OAuth app is *In production*; the redirect URI is the exact Vercel address.
 - [ ] Sign-in is rate-limited (5 failures per email or 20 per address in 15 minutes); session cookies are Secure on https.
 
 ## 8a. Locked out of the admin account
 
 **Quickest: the recovery page.** Open `/recover` (sign-in → Forgot password?), enter the recovery key and a new password.
-The key is the Vercel Production variable `ADMIN_RECOVERY_KEY` (24+ random characters, e.g. `openssl rand -base64 32`;
+The key is the Vercel Production variable `ADMIN_RECOVERY_KEY` (32+ random characters, e.g. `openssl rand -base64 32`;
 keep a copy in your password manager). Without it the page refuses everyone; wrong keys are rate limited like sign-in.
 Adding or changing the variable takes effect after the next PROD release.
 

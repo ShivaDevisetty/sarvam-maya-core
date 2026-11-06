@@ -28,7 +28,7 @@ Add a few lines here for lasting work. Don't paste commit lists or anything from
 ## Accounts and hosting
 
 - **Members:** invite-only accounts with their own Spending and Fitness, and per-user limits (`lib/quotas.ts`).
-- **Cloudflare R2:** optional storage for receipts and health files (`lib/storage.ts`).
+- **Cloudflare R2:** read-only, for Fitness files uploaded before 2026-11-06 (`lib/storage.ts`); new files go to each account's own Google Drive (ADR 0011, 0012).
 - **Flutter:** `apps/mobile/` signs in to the live site. Home, Spending and Net Worth read live data; To-Do and Appearance stay on the device.
 - **Performance:** `optimizePackageImports`, and no wildcard icon import, for faster dev compiles.
 - **Vercel:** automatic deploys turned off and 116 old previews deleted, after they filled the free function storage.

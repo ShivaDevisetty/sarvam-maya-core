@@ -1,14 +1,13 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-// Cloudflare R2 permanent free tier storage utility (S3-compatible, 0 egress fees).
-// Guarantees zero binary BLOB storage in Neon PostgreSQL.
+// Cloudflare R2 (S3-compatible), read-only now: files uploaded there before 2026-11-06 stay readable, and are removed
+// with their account. New files go to each account's own Google Drive (ADR 0011, 0012).
 
 const accountId = process.env.R2_ACCOUNT_ID;
 const accessKeyId = process.env.R2_ACCESS_KEY_ID;
 const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
 const bucketName = process.env.R2_BUCKET_NAME || "sarvam-files";
-const publicUrlBase = process.env.R2_PUBLIC_URL || "";
 
 export function isR2StorageConfigured(): boolean {
   return Boolean(accountId && accessKeyId && secretAccessKey);
@@ -27,55 +26,6 @@ export function getStorageClient(): S3Client {
       secretAccessKey: secretAccessKey!,
     },
   });
-}
-
-/**
- * Generates an isolated, user-partitioned presigned upload URL directly to R2.
- * Partition pattern: uploads/{userId}/{folder}/{recordId}-{cleanFilename}
- */
-export async function createPresignedStorageUpload({
-  userId,
-  folder = "health",
-  recordId,
-  filename,
-  contentType,
-  expiresIn = 300,
-}: {
-  userId: string;
-  folder?: string;
-  recordId?: string;
-  filename: string;
-  contentType: string;
-  expiresIn?: number;
-}): Promise<{ uploadUrl: string; key: string; publicUrl: string }> {
-  const safeFilename = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const prefixId = recordId || Date.now().toString(36);
-  const key = `uploads/${userId}/${folder}/${prefixId}-${safeFilename}`;
-
-  if (!isR2StorageConfigured()) {
-    // Graceful local fallback for development environments without active R2 keys
-    return {
-      uploadUrl: `/api/files/uploads`,
-      key,
-      publicUrl: `/api/files/preview?key=${encodeURIComponent(key)}`,
-    };
-  }
-
-  const client = getStorageClient();
-  const command = new PutObjectCommand({
-    Bucket: bucketName,
-    Key: key,
-    ContentType: contentType,
-  });
-
-  const uploadUrl = await getSignedUrl(client, command, { expiresIn });
-  const publicUrl = publicUrlBase ? `${publicUrlBase.replace(/\/$/, "")}/${key}` : uploadUrl.split("?")[0];
-
-  return {
-    uploadUrl,
-    key,
-    publicUrl,
-  };
 }
 
 /**

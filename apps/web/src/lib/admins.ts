@@ -29,6 +29,10 @@ export const roleCanOpen = (role: string, route: string) => role !== "MEMBER" ||
 // last run, or never, means it has stopped: a missing CRON_SECRET, or a preview (Vercel runs crons on production only).
 export const cronIsLate = (lastRun: string | null, now: number) => !lastRun || now - new Date(lastRun).getTime() > 36 * 3_600_000;
 
+// ADMIN_RECOVERY_KEY must be at least this long, or /api/recover refuses everyone and /api/cron/health reports it.
+export const RECOVERY_KEY_MIN = 32;
+export const recoveryKeyReady = (key: string | undefined) => (key ?? "").length >= RECOVERY_KEY_MIN;
+
 // The phone's quick-add sheet. The route opens each form on arrival; the event opens it if that page is already up.
 const QUICK_ADD = [
   { label: "💸 Add Expense", route: "/expenses?action=new", event: "expense:new" },

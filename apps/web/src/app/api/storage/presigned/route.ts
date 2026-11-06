@@ -1,52 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
-import { createPresignedStorageUpload, createPresignedStorageDownload } from "@/lib/storage";
+import { createPresignedStorageDownload } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
-/**
- * POST /api/storage/presigned
- * Issues a short-lived presigned upload URL partitioned by user ID to Cloudflare R2.
- */
-export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  const user = session?.user as { id: string; role: string } | undefined;
-  if (!user || !isAuthorizedUser(user.role)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
-    }
-
-    const { filename, contentType, folder = "health", recordId } = body as {
-      filename?: string;
-      contentType?: string;
-      folder?: string;
-      recordId?: string;
-    };
-
-    if (!filename || typeof filename !== "string") {
-      return NextResponse.json({ error: "filename is required" }, { status: 400 });
-    }
-
-    const result = await createPresignedStorageUpload({
-      userId: user.id,
-      folder,
-      recordId,
-      filename,
-      contentType: contentType || "application/octet-stream",
-    });
-
-    return NextResponse.json(result);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to generate presigned upload URL";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
-}
+// Nothing is uploaded to the host's R2 bucket any more: every account's files go to its own Google Drive (ADR 0011,
+// 0012). This only reads what an account put in R2 before 2026-11-06.
 
 /**
  * GET /api/storage/presigned?key=<key>
@@ -76,4 +36,3 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: message }, { status: 403 });
   }
 }
-

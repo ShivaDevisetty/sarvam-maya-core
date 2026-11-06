@@ -3,9 +3,11 @@
 # Notifications > Actions: "Send notifications for failed workflows only"). About 120 of the free 2,000 private-repo
 # minutes a month, and four Neon wake-ups a day.
 #
-# Needs the repository secret CRON_SECRET, the same value as Vercel's Production CRON_SECRET. Without it, only the site
-# itself is checked. With MONITOR_ADMIN_EMAIL and MONITOR_ADMIN_PASSWORD too, it also signs in as the admin, so a
-# wrong or lost password is caught before you find it at the sign-in page.
+# Needs the repository secret CRON_SECRET, the same value as Vercel's Production CRON_SECRET; without it the run fails
+# and says so. It also fails, naming the cause, when Vercel's CRON_SECRET is missing or different, or when
+# ADMIN_RECOVERY_KEY (32+ characters) isn't set in Vercel Production. With MONITOR_ADMIN_EMAIL and
+# MONITOR_ADMIN_PASSWORD too, it also signs in as the admin, so a wrong or lost password is caught before you find it at
+# the sign-in page.
 
 name: Live site monitor
 
@@ -26,15 +28,31 @@ jobs:
       - name: The site answers
         run: curl -fsS --max-time 60 -o /dev/null https://sarvam-maya-core.vercel.app/login
 
-      - name: Neon answers and the daily crons ran
+      # Fails with a named reason for each missing secret, so the email says what to fix.
+      - name: Neon answers, the daily crons ran, and the secrets are set
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
-            echo "::warning::Add the repository secret CRON_SECRET (Vercel's Production value) to check Neon and the crons."
-            exit 0
+            echo "::error::The repository secret CRON_SECRET is missing. Add Vercel's Production CRON_SECRET value under Settings > Secrets and variables > Actions; until then Neon, the crons and ADMIN_RECOVERY_KEY go unchecked."
+            exit 1
           fi
-          curl -sS --fail-with-body --max-time 60 -H "Authorization: Bearer $CRON_SECRET" https://sarvam-maya-core.vercel.app/api/cron/health
+          code=$(curl -sS --max-time 60 -o health.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" https://sarvam-maya-core.vercel.app/api/cron/health || echo 000)
+          cat health.json 2>/dev/null; echo
+          if [ "$code" = "401" ]; then
+            echo "::error::Vercel refused GitHub's CRON_SECRET: it is missing in Vercel Production or the two values differ. Without it the daily cron (/api/cron/daily-runner) is refused too."
+            exit 1
+          fi
+          fail=0
+          if [ "$(jq -r '.recoveryKey // empty' health.json 2>/dev/null)" = "missing" ]; then
+            echo "::error::ADMIN_RECOVERY_KEY is missing or shorter than 32 characters in Vercel Production, so /recover can't let the admin back in."
+            fail=1
+          fi
+          for job in daily recurring; do
+            if [ "$(jq -r ".$job // empty" health.json 2>/dev/null)" = "late" ]; then echo "::error::The $job cron job hasn't run in 36 hours."; fail=1; fi
+          done
+          [ "$code" = "200" ] || { echo "::error::/api/cron/health answered $code."; fail=1; }
+          exit $fail
 
       - name: The admin can sign in
         env:

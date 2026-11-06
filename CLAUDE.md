@@ -1,6 +1,6 @@
 # sarvam-maya-core
 
-Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, Google Drive for files (Cloudflare R2, optional, for receipts and health files) and a native CyberArk-style Vault for passwords. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
+Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, each account's own Google Drive for files (ADR 0011; Cloudflare R2 only still serves older Fitness files, read-only) and a native CyberArk-style Vault for passwords. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
 
 **Tradeoff:** bias toward caution over speed. For trivial tasks, use judgment.
 
@@ -23,7 +23,7 @@ Known traps:
 ## Where things are
 
 - Auth, roles, data owner, sign-in rate limit: `src/lib/auth.ts`, `src/lib/admins.ts`; Data & Storage guard: `src/lib/storage/guard.ts`
-- Files: `src/lib/storage/backends.ts` (Drive or local), `googleDrive.ts`, `src/lib/uploadClient.ts` (browser uploads), `src/lib/fileStore.ts`, `src/lib/moduleDocs.ts` (module files claimed by id), `src/lib/storage.ts` (R2)
+- Files: `src/lib/storage/backends.ts` (Drive or local), `googleDrive.ts`, `src/lib/uploadClient.ts` (browser uploads), `src/lib/fileStore.ts`, `src/lib/moduleDocs.ts` (module files claimed by id), `src/lib/storage.ts` (R2, read-only)
 - Prisma singleton `src/lib/prisma.ts`; encryption `src/lib/fieldCrypto.ts`; daily cron `src/app/api/cron/daily-runner` (jobs in `src/lib/cron.ts`)
 - UI: `src/components/ui/`, `src/components/icons/` (`AppIcon`), `src/lib/motion.ts`, `src/theme/palettes.ts`, `src/app/globals.css`, sidebar list `src/components/sidebar/nav-config.ts`
 - Docs: `DESIGN.md` (design system); in `docs/`: `ai-reference.md` (per-module notes), `data-storage.md`, `deploy.md`, `adr/` (index: `docs/README.md`)

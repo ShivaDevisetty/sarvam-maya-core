@@ -31,7 +31,7 @@ Nothing suitable found in these lists for Banking, Subscriptions or Bills (perso
 | Database | [Neon](https://neon.com) | Free plan | **In use**. Pauses when idle; check its page for the storage and compute allowances. |
 | Files | Google Drive API | Free with a Google account | **In use** (`drive.file` scope). Files are not encrypted by the app. |
 | Passwords | Native Vault (`/vault`) | Built in | **In use**; CyberArk-style vault, encrypted on the server with AES-256-GCM, with a password generator and encrypted backups. |
-| Receipts and health files | [Cloudflare R2](https://developers.cloudflare.com/r2/) | 10 GB, no egress fees | **Optional** (`lib/storage.ts`, `docs/deploy.md` §3b). S3-compatible, used with pre-signed URLs. |
+| Older Fitness files (read-only) | [Cloudflare R2](https://developers.cloudflare.com/r2/) | 10 GB, no egress fees | **Optional** (`lib/storage.ts`, `docs/deploy.md` §3b). Read-only since 2026-11-06: new files go to each account's own Drive (ADR 0012). |
 | Off-site backups (extra) | [Backblaze B2](https://www.backblaze.com/b2/) | 10 GB free | Encrypt before upload. The weekly database dump already goes to Drive encrypted. |
 | Cron/backup job monitoring | [healthchecks.io](https://healthchecks.io) | 20 checks | Only sends a ping, no personal data. |
 | CI | GitHub Actions | Free for the repo | Already the natural home for `.github/`. |
