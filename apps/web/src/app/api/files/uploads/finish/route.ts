@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { recordUpload, uploadProblem } from "@/lib/fileStore";
+import { NOT_CONFIGURED_MESSAGE, STORAGE_NOT_CONFIGURED } from "@/lib/storage/backends";
 import { driveDelete, driveMeta, readDriveConfig } from "@/lib/storage/googleDrive";
 
 export const runtime = "nodejs";
@@ -10,19 +11,19 @@ export const runtime = "nodejs";
 async function getOwner() {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  return user && isAdmin(user.role) ? dataOwnerOf(user.id) : null;
+  return user && isAuthorizedUser(user.role) ? dataOwnerOf(user.id) : null;
 }
 
 // POST /api/files/uploads/finish { id } -> records a file the browser has just uploaded to Google Drive (see
 // /api/files/uploads). Drive's own name, size and type are used, and the folder and shelf this server set when the
-// upload started (appProperties); a file from another owner, or outside the app's folders, is refused.
+// upload started (appProperties); a file from another owner, or outside the account's own Drive folders, is refused.
 export async function POST(request: Request) {
   const userId = await getOwner();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await request.json().catch(() => ({}));
   if (typeof id !== "string" || !/^[\w-]{10,200}$/.test(id)) return NextResponse.json({ error: "Unknown upload" }, { status: 400 });
-  const drive = await readDriveConfig();
-  if (!drive) return NextResponse.json({ error: "Google Drive is not connected" }, { status: 503 });
+  const drive = await readDriveConfig(userId);
+  if (!drive) return NextResponse.json({ code: STORAGE_NOT_CONFIGURED, message: NOT_CONFIGURED_MESSAGE, error: NOT_CONFIGURED_MESSAGE }, { status: 400 });
   if (await prisma.fileRecord.findFirst({ where: { provider: "GOOGLE_DRIVE", providerPath: id }, select: { id: true } })) {
     return NextResponse.json({ error: "That file is already added" }, { status: 409 });
   }

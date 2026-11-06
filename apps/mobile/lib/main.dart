@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/login_screen.dart';
+import 'services/api_client.dart';
 import 'shell/app_shell.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
@@ -22,12 +26,33 @@ class SarvamApp extends StatefulWidget {
 
 class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   final _appearance = AppearanceSettings();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<Uri>? _links;
   bool _signedIn = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _links = AppLinks().uriLinkStream.listen(_onLink, onError: (_) {});
+  }
+
+  // Back from Google's consent page (sarvixcore://oauth/callback?status=connected|cancelled|error&reason=…).
+  void _onLink(Uri uri) {
+    if (uri.scheme != 'sarvixcore' || uri.host != 'oauth' || !_signedIn) return;
+    ApiClient.instance.refreshStorageStatus();
+    final text = switch (uri.queryParameters['status']) {
+      'connected' => 'Google Drive is connected.',
+      'cancelled' => 'Nothing changed: Google sign-in was cancelled.',
+      _ => uri.queryParameters['reason'] ?? 'Couldn\'t connect Google Drive.',
+    };
+    _messenger.currentState?.showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // Also when the app comes back without the link (the web build, or a browser that didn't hand it over).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _signedIn) ApiClient.instance.refreshStorageStatus();
   }
 
   // The reduce-motion setting can change while the app is open.
@@ -37,6 +62,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _links?.cancel();
     _appearance.dispose();
     super.dispose();
   }
@@ -52,6 +78,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   Widget _app() => ListenableBuilder(
     listenable: _appearance,
     builder: (context, _) => MaterialApp(
+      scaffoldMessengerKey: _messenger,
       title: 'Sarvam Maya Core',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(_appearance.accent, _appearance.style, Brightness.light),

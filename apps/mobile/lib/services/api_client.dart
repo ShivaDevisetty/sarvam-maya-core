@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
@@ -122,7 +123,40 @@ class ApiClient {
       _sessionToken = null;
       _userEmail = null;
       _signedIn = false;
+      storage.value = null;
     }
+  }
+
+  /// The signed-in account's own Google Drive (ADR 0011), loaded after sign-in and again when the app comes back from
+  /// connecting. null = not known yet (offline, or before the first check).
+  final ValueNotifier<StorageStatus?> storage = ValueNotifier(null);
+
+  Future<StorageStatus?> refreshStorageStatus() async {
+    try {
+      final res = await _client.get(Uri.parse('$baseUrl/api/storage/status'), headers: _buildHeaders());
+      _updateCookies(res.headers['set-cookie']);
+      if (res.statusCode == 200) storage.value = StorageStatus.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    } catch (_) {
+      // Offline: keep what we had.
+    }
+    return storage.value;
+  }
+
+  /// The link to open in the system browser to connect Google Drive: a 2-minute ticket for this account, because the
+  /// browser doesn't share the app's sign-in. Google then sends the browser back to sarvixcore://oauth/callback.
+  Future<Uri> driveConnectUrl() async {
+    final res = await _client.post(Uri.parse('$baseUrl/api/storage/drive/ticket'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) return Uri.parse((jsonDecode(res.body) as Map<String, dynamic>)['url'] as String);
+    throw HttpException('Could not start connecting Google Drive: ${res.statusCode}');
+  }
+
+  /// Disconnects this account's Drive. Its files stay there and come back when the same Google account reconnects.
+  Future<void> disconnectDrive() async {
+    final res = await _client.delete(Uri.parse('$baseUrl/api/storage/drive'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200 && res.statusCode != 404) throw HttpException('Could not disconnect: ${res.statusCode}');
+    await refreshStorageStatus();
   }
 
   /// Fetch expense transactions matching unified Prisma schema.
@@ -229,6 +263,20 @@ class ApiClient {
     throw HttpException(
         'Failed to create subscription: ${res.statusCode} ${res.body}');
   }
+}
+
+/// GET /api/storage/status: whether this account has connected its own Google Drive.
+class StorageStatus {
+  const StorageStatus({required this.connected, this.provider, this.email});
+  final bool connected;
+  final String? provider;
+  final String? email;
+
+  factory StorageStatus.fromJson(Map<String, dynamic> json) => StorageStatus(
+        connected: json['connected'] == true,
+        provider: json['provider'] as String?,
+        email: json['email'] as String?,
+      );
 }
 
 class HttpException implements Exception {

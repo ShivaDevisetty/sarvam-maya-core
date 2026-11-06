@@ -206,42 +206,7 @@ export default function FitnessPage() {
   async function withUploadedFile(form: FormData): Promise<FormData | string> {
     const file = form.get("file");
     if (!(file instanceof File)) return "Choose a file";
-
-    // 1. Attempt direct presigned upload to Cloudflare R2 / S3 storage (0 egress, 0-cost free tier)
-    try {
-      const preRes = await fetch("/api/storage/presigned", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          contentType: file.type || "application/octet-stream",
-          folder: "health",
-        }),
-      });
-
-      if (preRes.ok) {
-        const { uploadUrl, key } = await preRes.json();
-        if (uploadUrl && uploadUrl.startsWith("http")) {
-          const putRes = await fetch(uploadUrl, {
-            method: "PUT",
-            headers: { "Content-Type": file.type || "application/octet-stream" },
-            body: file,
-          });
-
-          if (putRes.ok) {
-            form.delete("file");
-            form.set("providerPath", key);
-            form.set("fileName", file.name);
-            form.set("sizeBytes", String(file.size));
-            form.set("mimeType", file.type || "application/octet-stream");
-            return form;
-          }
-        }
-      }
-    } catch {
-      // Fallback seamlessly to standard files storage
-    }
-
+    // Into the account's own Google Drive (ADR 0011); without one, the upload says to connect it first.
     const up = await uploadFiles([file], { folder: FITNESS_FOLDER, shelf: "DOCUMENT" });
     if (!up.ok) return up.error;
     form.delete("file");

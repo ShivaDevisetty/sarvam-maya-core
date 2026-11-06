@@ -23,10 +23,11 @@ id or the local path. All reads and writes go through `lib/storage/backends.ts`;
 The browser asks `/api/files/uploads` where to send the bytes (`lib/uploadClient.ts` does this for every page):
 
 1. The server checks names, sizes and types first (the Uploads settings below, the shelf, the folder).
-2. With Drive connected it opens one resumable upload per file, tagged with the owner, folder and shelf; the browser
-   PUTs the file straight to Google (a Vercel function takes at most 4.5 MB), then `/api/files/uploads/finish`
-   records it using Drive's own name, size and type.
-3. On Vercel, uploads are refused until Drive is connected.
+2. With the uploader's own Drive connected it opens one resumable upload per file in that Drive, tagged with the owner,
+   folder and shelf; the browser PUTs the file straight to Google (a Vercel function takes at most 4.5 MB), then
+   `/api/files/uploads/finish` records it using Drive's own name, size and type.
+3. On Vercel, an account's uploads are refused (400 `STORAGE_NOT_CONFIGURED`) until it connects its own Drive.
+   Members may upload too, for Fitness and Spending, each into their own Drive.
 
 Module documents (My IDs proofs, Fitness reports, Net Worth statements, Spending logos) are uploaded into their
 Records folder the same way; the module then links the file by id. A file the module refuses goes to the Trash.
@@ -37,10 +38,15 @@ Downloads stream through `/api/files/<id>` from Drive, with Range support so vid
 
 ## Google Drive
 
-**Connect Google Drive** runs Google's consent page and back (`/api/storage/drive/connect` → `/callback`, with a
-state cookie). The refresh token, account and folder ids are stored encrypted (`storage_settings.driveConfigEnc`,
-`FIELD_ENCRYPTION_KEY`) and never sent to the page. Reconnecting the same account keeps its folders; switching to
-another account is refused while files are stored in the first one.
+Every account connects its own Drive (ADR 0011): the admin in Settings › Data & Storage, a member on `/account`, either
+in the phone app. **Connect Google Drive** runs Google's consent page and back (`/api/storage/drive/connect` →
+`/callback`, with a signed state cookie naming the account; the phone app starts with a two-minute ticket from
+`/api/storage/drive/ticket` and returns through `sarvixcore://oauth/callback`). The refresh token and folder ids are
+stored encrypted, one row per account (`storage_connections.configEnc`, `FIELD_ENCRYPTION_KEY`), and never sent to a
+page; `/api/storage/status` says only whether it is connected and to which Google account. A file is always read,
+copied and deleted with its owner's connection. Reconnecting the same Google account keeps its folders; switching to
+another is refused while files are stored in the first. Disconnecting (`DELETE /api/storage/drive`) revokes the
+app's access and leaves the files in that Drive.
 
 ## Backups
 

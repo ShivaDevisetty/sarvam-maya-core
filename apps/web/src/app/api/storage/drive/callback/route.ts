@@ -1,30 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
-import { storageUser } from "@/lib/storage/guard";
+import { isAdmin, isAuthorizedUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { connectDrive, driveRedirectUri, STATE_COOKIE } from "@/lib/storage/googleDrive";
+import { returnUrl, unseal } from "@/lib/storage/oauthState";
 
 export const runtime = "nodejs";
 
-// GET /api/storage/drive/callback?code&state -> Google sends the admin back here after consent. Saves the
-// connection, then returns to Settings > Data & Storage with ?drive=connected or ?drive=error&reason=...
+// GET /api/storage/drive/callback?code&state -> Google sends the account back here after consent. The signed state
+// cookie from /connect says which account is connecting (the phone app's browser has no sign-in cookie), and its
+// nonce must match `state`. Saves the connection as that account's own, then returns to the phone app
+// (sarvixcore://oauth/callback?status=…) or to the page that manages that account's Drive (?drive=…).
 export async function GET(request: NextRequest) {
-  const auth = await storageUser();
-  if (auth.error) return auth.error;
   const q = request.nextUrl.searchParams;
-  const back = (query: string) => {
-    // A relative Location works behind any proxy.
-    const res = new NextResponse(null, { status: 303, headers: { Location: `/settings?section=data&${query}` } });
+  const cookie = unseal(request.cookies.get(STATE_COOKIE)?.value, "state", process.env.NEXTAUTH_SECRET);
+  const account = cookie ? await prisma.user.findUnique({ where: { id: cookie.uid }, select: { id: true, role: true, isActive: true } }) : null;
+  const to = { app: !!cookie?.app, admin: !!account && isAdmin(account.role) };
+  const back = (result: Parameters<typeof returnUrl>[0]) => {
+    // A relative Location works behind any proxy; the phone app's is its own scheme.
+    const res = new NextResponse(null, { status: 303, headers: { Location: returnUrl(result, to) } });
     res.cookies.set(STATE_COOKIE, "", { path: "/api/storage/drive", maxAge: 0 });
     return res;
   };
-  const state = q.get("state"), expected = request.cookies.get(STATE_COOKIE)?.value;
-  if (!state || !expected || state !== expected) return back("drive=error&reason=" + encodeURIComponent("The sign-in expired. Try Connect again."));
-  if (q.get("error") || !q.get("code")) return back("drive=cancelled");
+  if (!cookie || q.get("state") !== cookie.nonce || !account?.isActive || !isAuthorizedUser(account.role)) {
+    return back({ status: "error", reason: "The sign-in expired. Try Connect again." });
+  }
+  if (q.get("error") || !q.get("code")) return back({ status: "cancelled" });
   try {
-    const drive = await connectDrive(q.get("code")!, driveRedirectUri(request.url));
-    await audit(auth.userId, "data-storage", "drive.connect", drive.email);
-    return back("drive=connected");
+    const drive = await connectDrive(q.get("code")!, driveRedirectUri(request.url), account.id);
+    await audit(account.id, "data-storage", "drive.connect", drive.email);
+    return back({ status: "connected" });
   } catch (e) {
-    return back("drive=error&reason=" + encodeURIComponent(e instanceof Error ? e.message : "Couldn't connect"));
+    return back({ status: "error", reason: e instanceof Error ? e.message : "Couldn't connect" });
   }
 }

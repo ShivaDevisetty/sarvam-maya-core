@@ -30,7 +30,12 @@ Neon's free plan pauses the database when idle: the first request after a quiet 
    - `https://sarvam-maya-core-dev.vercel.app/api/storage/drive/callback` (DEV site, optional)
 4. Copy the client ID and secret → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
-After the first deploy, sign in and open **Settings → Data & Storage → Connect Google Drive**. The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth documents) inside, and only ever sees what it created there. Until Drive is connected, uploads on Vercel are refused (there is no disk).
+This one OAuth client serves every account, so keep the consent screen **In production**. Each account then connects its **own** Google Drive ([ADR 0011](adr/0011-each-account-its-own-drive.md)):
+- **The admin:** Settings → Data & Storage → Connect Google Drive.
+- **A member:** Account → Personal Cloud Storage.
+- **The phone app:** Appearance → Personal Cloud Storage. It opens the browser and comes back through `sarvixcore://oauth/callback`; that link isn't a redirect URI, so it isn't listed in Google's settings.
+
+The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth documents) inside that account's Drive, and only ever sees what it created there. Until an account connects its Drive, its uploads on Vercel are refused with `STORAGE_NOT_CONFIGURED` (there is no disk, and the host stores no one's files).
 
 ## 3. Vercel (the app)
 
@@ -118,7 +123,7 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 | State | Where | Backed up by |
 |---|---|---|
 | Database | Neon | Neon's own history; Settings → Export (no automatic backup yet, see section 5) |
-| Files | Google Drive, `sarvam-maya-core/` | Google; Settings → Export with files |
+| Files | Each account's own Google Drive, `sarvam-maya-core/` (ADR 0011) | Google; Settings → Export with files |
 | Receipts and health files | Cloudflare R2 bucket | Not backed up by the app |
 | Passwords | Native Vault (`/vault`) | 1-click AES-256-GCM encrypted backup (`.enc.json`) |
 | Secrets | Vercel env vars | Store master keys safely offline or in your encrypted vault export |

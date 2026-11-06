@@ -7,8 +7,8 @@ export const getSettings = () =>
   prisma.storageSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} })
     .catch(() => prisma.storageSettings.findUniqueOrThrow({ where: { id: 1 } }));
 
-// What the page may see: everything except the Drive credentials.
-export const publicSettings = ({ driveConfigEnc: _secret, ...rest }: StorageSettings) => rest;
+// What the page may see: all of it (Drive credentials live per account in storage_connections, ADR 0011).
+export const publicSettings = (settings: StorageSettings) => settings;
 
 // Validates a PATCH from any Data & Storage card; returns the fields to save or an error message.
 export function readSettingsPatch(body: Record<string, unknown>): Partial<StorageSettings> | string {

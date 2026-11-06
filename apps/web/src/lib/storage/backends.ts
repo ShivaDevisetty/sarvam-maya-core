@@ -10,14 +10,19 @@ import { driveCopy, driveDelete, driveDownload, putDriveFile, readDriveConfig, t
 // (STORAGE_LOCAL_PATH) for development and CI. Vercel has no lasting disk, so there new files need Drive.
 export const storageRoot = path.resolve(process.env.STORAGE_LOCAL_PATH || process.env.LOCAL_STORAGE_PATH || "/data/files");
 export type Stored = Pick<FileRecord, "provider" | "providerPath">;
+// A stored file and its owner: a Drive file is reached with its owner's own connection (ADR 0011).
+export type Owned = Stored & Pick<FileRecord, "userId">;
 
 export class StorageUnavailable extends Error {}
+export const STORAGE_NOT_CONFIGURED = "STORAGE_NOT_CONFIGURED";
+export const NOT_CONFIGURED_MESSAGE = "Please connect your personal Google Drive in Account settings before uploading files.";
 
-// Where new files go: Drive once it is connected, else the local folder (not on Vercel).
-export async function uploadTarget(): Promise<{ provider: "GOOGLE_DRIVE"; drive: DriveConfig } | { provider: "LOCAL" }> {
-  const drive = await readDriveConfig();
+// Where this account's new files go: its own Drive once connected, else the local folder (development and CI only;
+// Vercel keeps no files, so there an account without Drive can't upload).
+export async function uploadTarget(userId: string): Promise<{ provider: "GOOGLE_DRIVE"; drive: DriveConfig } | { provider: "LOCAL" }> {
+  const drive = await readDriveConfig(userId);
   if (drive) return { provider: "GOOGLE_DRIVE", drive };
-  if (process.env.VERCEL) throw new StorageUnavailable("Connect Google Drive first (Settings › Data & Storage)");
+  if (process.env.VERCEL) throw new StorageUnavailable(NOT_CONFIGURED_MESSAGE);
   return { provider: "LOCAL" };
 }
 
@@ -30,15 +35,15 @@ export function localPathOf(rel: string) {
   return absolute.startsWith(storageRoot + path.sep) ? absolute : null;
 }
 
-async function driveOf() {
-  const c = await readDriveConfig();
-  if (!c) throw new StorageUnavailable("Google Drive is not connected (Settings › Data & Storage)");
+async function driveOf(userId: string) {
+  const c = await readDriveConfig(userId);
+  if (!c) throw new StorageUnavailable("This account's Google Drive is not connected");
   return c;
 }
 
-// Saves bytes as a new file for this owner and returns where they went.
+// Saves bytes as a new file for this owner, in the owner's own Drive, and returns where they went.
 export async function putBytes(file: { name: string; mimeType: string; folder: string | null }, data: Buffer, ownerId: string): Promise<Stored> {
-  const target = await uploadTarget();
+  const target = await uploadTarget(ownerId);
   if (target.provider === "GOOGLE_DRIVE") {
     const id = await putDriveFile(target.drive, { name: file.name, mimeType: file.mimeType, folder: driveFolderOf(file.folder), appProperties: { owner: ownerId } }, data);
     return { provider: "GOOGLE_DRIVE", providerPath: id };
@@ -52,18 +57,18 @@ export async function putBytes(file: { name: string; mimeType: string; folder: s
 }
 
 // A copy of a stored file, kept where the original is (Drive copies it without a download).
-export async function copyBytes(file: Stored & { folder: string | null; mimeType: string }, name: string, ownerId: string): Promise<Stored> {
-  if (file.provider === "GOOGLE_DRIVE") return { provider: "GOOGLE_DRIVE", providerPath: await driveCopy(await driveOf(), file.providerPath, name, driveFolderOf(file.folder)) };
+export async function copyBytes(file: Owned & { folder: string | null; mimeType: string }, name: string, ownerId: string): Promise<Stored> {
+  if (file.provider === "GOOGLE_DRIVE" && file.userId === ownerId) return { provider: "GOOGLE_DRIVE", providerPath: await driveCopy(await driveOf(ownerId), file.providerPath, name, driveFolderOf(file.folder)) };
   return putBytes({ name, mimeType: file.mimeType, folder: file.folder }, await readBytes(file), ownerId);
 }
 
-// Drive's response for a Drive file (status, headers, body stream); local files are read from disk instead.
-// `range` is passed through, so a 206 with Content-Range comes back for a Range request.
-export async function driveStream(file: Stored, range?: string | null) {
-  return driveDownload(await driveOf(), file.providerPath, range);
+// Drive's response for a Drive file (status, headers, body stream), read with its owner's connection; local files
+// are read from disk instead. `range` is passed through, so a 206 with Content-Range comes back for a Range request.
+export async function driveStream(file: Owned, range?: string | null) {
+  return driveDownload(await driveOf(file.userId), file.providerPath, range);
 }
 
-export async function readBytes(file: Stored): Promise<Buffer> {
+export async function readBytes(file: Owned): Promise<Buffer> {
   if (file.provider === "GOOGLE_DRIVE") return Buffer.from(await (await driveStream(file)).arrayBuffer());
   const absolute = localPathOf(file.providerPath);
   if (!absolute) throw new Error("Invalid file path");
@@ -72,14 +77,14 @@ export async function readBytes(file: Stored): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-export async function removeBytes(file: Stored) {
-  if (file.provider === "GOOGLE_DRIVE") return driveDelete(await driveOf(), file.providerPath);
+export async function removeBytes(file: Owned) {
+  if (file.provider === "GOOGLE_DRIVE") return driveDelete(await driveOf(file.userId), file.providerPath);
   const absolute = localPathOf(file.providerPath);
   if (absolute) await unlink(absolute).catch(() => undefined);
 }
 
 // SHA-256 of a file's bytes, streamed (videos never sit in memory).
-export async function hashFile(file: Stored) {
+export async function hashFile(file: Owned) {
   const { createHash } = await import("node:crypto");
   const { Readable } = await import("node:stream");
   const hash = createHash("sha256");

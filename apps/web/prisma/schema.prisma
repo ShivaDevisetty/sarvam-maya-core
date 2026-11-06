@@ -97,6 +97,7 @@ model User {
   pushSubscriptions PushSubscription[]       @relation("UserPushSubscriptions")
   supportTickets    SupportTicket[]          @relation("UserSupportTickets")
   supportMessages   SupportMessage[]         @relation("UserSupportMessages")
+  storageConnection StorageConnection?
 
   calendarEvents     CalendarEvent[]
   tasks              Task[]
@@ -1128,10 +1129,23 @@ model StorageSettings {
   allowedTypes   String   @default("") // comma-separated extensions; empty = any type
   thumbnails     Boolean  @default(true)
   trashDays      Int      @default(30)
-  driveConfigEnc String? // Google Drive: refresh token, account and folder ids (AES-256-GCM, FIELD_ENCRYPTION_KEY)
   updatedAt      DateTime @updatedAt
 
   @@map("storage_settings")
+}
+
+// Each account's own Google Drive (ADR 0011): its files' bytes live there, never in the host's storage.
+model StorageConnection {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider    String   @default("google_drive")
+  configEnc   String // refresh token and folder ids (AES-256-GCM, FIELD_ENCRYPTION_KEY)
+  email       String? // the Google account, shown in Settings and the Account page
+  connectedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("storage_connections")
 }
 
 // A picture or emoji and a colour for something listed in a module, Cashew's way (lib/looks.ts): a record by id (a trip,

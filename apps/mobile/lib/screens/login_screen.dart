@@ -32,7 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     if (email.isNotEmpty && password.isNotEmpty) {
-      await ApiClient.instance.signIn(email, password);
+      if (await ApiClient.instance.signIn(email, password)) await ApiClient.instance.refreshStorageStatus();
     } else {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }

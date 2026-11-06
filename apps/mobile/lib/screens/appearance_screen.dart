@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
+import '../widgets/storage_card.dart';
 
 /// Appearance, as Cashew's settings (like the web app's Settings › Appearance): accent colour, Material You, full black
 /// dark mode and theme, plus the sidebar's order. The whole app cross-fades between themes.
@@ -142,10 +143,12 @@ class AppearanceScreen extends StatelessWidget {
               ),
             ).enter(2),
             const SizedBox(height: 14),
+            const StorageCard().enter(3),
+            const SizedBox(height: 14),
             Text(
               'Changes apply instantly and cross-fade over ${Motion.slow.inMilliseconds} ms.',
               style: TextStyle(color: c.muted, fontSize: 13),
-            ).enter(3),
+            ).enter(4),
           ],
         );
       },

@@ -7,11 +7,12 @@ import { clearThumbs } from "@/lib/storage/thumbs";
 export const runtime = "nodejs";
 export const maxDuration = 300; // finding duplicates reads every file that shares its size with another
 
-// GET /api/storage/cleanup -> the 50 biggest files (results only; deleting is a separate, confirmed step).
+// GET /api/storage/cleanup -> the admin's 50 biggest files (results only; deleting is a separate, confirmed step).
+// Only the admin's own: members' files live in their own Drives, which the admin's tools don't read (ADR 0011).
 export async function GET() {
   const auth = await storageUser();
   if (auth.error) return auth.error;
-  const files = await prisma.fileRecord.findMany({ where: { deletedAt: null, sizeBytes: { gt: 0 } }, orderBy: { sizeBytes: "desc" }, take: 50, select: { id: true, fileName: true, folder: true, category: true, sizeBytes: true, createdAt: true } });
+  const files = await prisma.fileRecord.findMany({ where: { userId: auth.userId, deletedAt: null, sizeBytes: { gt: 0 } }, orderBy: { sizeBytes: "desc" }, take: 50, select: { id: true, fileName: true, folder: true, category: true, sizeBytes: true, createdAt: true } });
   return json({ files });
 }
 
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   }
   if (action === "duplicates") {
     await audit(auth.userId, "data-storage", "cleanup.duplicates-scan");
-    const files = await prisma.fileRecord.findMany({ where: { deletedAt: null, sizeBytes: { gt: 0 } }, orderBy: { createdAt: "asc" } });
+    const files = await prisma.fileRecord.findMany({ where: { userId: auth.userId, deletedAt: null, sizeBytes: { gt: 0 } }, orderBy: { createdAt: "asc" } });
     const bySize = new Map<number, typeof files>();
     for (const f of files) bySize.set(f.sizeBytes, [...(bySize.get(f.sizeBytes) ?? []), f]);
     const candidates = [...bySize.values()].filter((g) => g.length > 1).flat(); // a unique size can't be a duplicate

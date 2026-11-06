@@ -1,8 +1,9 @@
 import { decryptField, encryptField } from "@/lib/fieldCrypto";
 import { prisma } from "@/lib/prisma";
 
-// Google Drive through its REST API (no SDK). One connection for the whole app, made by an admin in Settings >
-// Data & Storage; the refresh token and folder ids are kept encrypted in storage_settings. The drive.file scope
+// Google Drive through its REST API (no SDK). Every account connects its own Drive (ADR 0011): the admin in Settings
+// > Data & Storage, a member on /account or in the phone app. The refresh token and folder ids are kept encrypted in
+// storage_connections, one row per account, and a file's bytes always live in its owner's Drive. The drive.file scope
 // lets the app see only the files and folders it created itself. Needs GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
@@ -19,9 +20,10 @@ export class DriveError extends Error {
 
 export const driveConfigured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
-export async function readDriveConfig(): Promise<DriveConfig | null> {
-  const s = await prisma.storageSettings.findUnique({ where: { id: 1 }, select: { driveConfigEnc: true } });
-  return s?.driveConfigEnc ? (JSON.parse(decryptField(s.driveConfigEnc)) as DriveConfig) : null;
+// The account's own Drive connection, or null when it hasn't connected one.
+export async function readDriveConfig(userId: string): Promise<DriveConfig | null> {
+  const s = await prisma.storageConnection.findUnique({ where: { userId }, select: { configEnc: true } });
+  return s ? (JSON.parse(decryptField(s.configEnc)) as DriveConfig) : null;
 }
 
 async function tokenRequest(params: Record<string, string>) {
@@ -34,13 +36,14 @@ async function tokenRequest(params: Record<string, string>) {
   return body as { access_token: string; expires_in: number; refresh_token?: string };
 }
 
-// Access tokens last an hour; kept per server instance.
-const cache = globalThis as { __driveToken?: { value: string; expires: number; refreshToken: string } };
+// Access tokens last an hour; kept per server instance, one per connected account (keyed by its refresh token).
+const cache = globalThis as { __driveTokens?: Map<string, { value: string; expires: number }> };
+const tokens = (cache.__driveTokens ??= new Map());
 async function accessToken(c: DriveConfig) {
-  const t = cache.__driveToken;
-  if (t && t.refreshToken === c.refreshToken && t.expires > Date.now() + 60_000) return t.value;
+  const t = tokens.get(c.refreshToken);
+  if (t && t.expires > Date.now() + 60_000) return t.value;
   const fresh = await tokenRequest({ grant_type: "refresh_token", refresh_token: c.refreshToken });
-  cache.__driveToken = { value: fresh.access_token, expires: Date.now() + fresh.expires_in * 1000, refreshToken: c.refreshToken };
+  tokens.set(c.refreshToken, { value: fresh.access_token, expires: Date.now() + fresh.expires_in * 1000 });
   return fresh.access_token;
 }
 
@@ -50,9 +53,9 @@ async function call(c: DriveConfig, url: string, init: RequestInit = {}) {
   return res;
 }
 
-// ---- connecting (Settings > Data & Storage > Google Drive) ----
+// ---- connecting (Settings > Data & Storage, /account, the phone app) ----
 // Must match an "Authorized redirect URI" of the OAuth client exactly: NEXTAUTH_URL + /api/storage/drive/callback.
-export const STATE_COOKIE = "drive_oauth_state"; // the OAuth state between /connect and /callback
+export const STATE_COOKIE = "drive_oauth_state"; // the signed OAuth state between /connect and /callback (oauthState.ts)
 export const driveRedirectUri = (requestUrl: string) => `${(process.env.NEXTAUTH_URL || new URL(requestUrl).origin).replace(/\/$/, "")}/api/storage/drive/callback`;
 
 export const authUrl = (redirectUri: string, state: string) =>
@@ -66,25 +69,47 @@ async function makeFolder(c: DriveConfig, name: string, parent: string | null) {
   return ((await res.json()) as { id: string }).id;
 }
 
-// After Google sends the admin back: keep the refresh token, make the app's folders, save the connection.
-// Reconnecting the same Google account keeps its folders, so files already uploaded stay reachable.
-export async function connectDrive(code: string, redirectUri: string): Promise<DriveConfig> {
+// Files of this account whose bytes are in its Drive (the Trash included: they are still there).
+const driveFileCount = (userId: string) => prisma.fileRecord.count({ where: { userId, provider: "GOOGLE_DRIVE" } });
+
+// After Google sends the account back: keep the refresh token, make the app's folders, save the connection as this
+// account's. Reconnecting the same Google account keeps its folders, so files already uploaded stay reachable.
+export async function connectDrive(code: string, redirectUri: string, userId: string): Promise<DriveConfig> {
   const t = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri });
   if (!t.refresh_token) throw new DriveError(400, "Google didn't send a refresh token. Remove this app at myaccount.google.com/permissions, then connect again.");
-  cache.__driveToken = { value: t.access_token, expires: Date.now() + t.expires_in * 1000, refreshToken: t.refresh_token };
+  tokens.set(t.refresh_token, { value: t.access_token, expires: Date.now() + t.expires_in * 1000 });
   const c: DriveConfig = { refreshToken: t.refresh_token, email: null, rootId: "", folders: { Files: "", Banking: "" } };
   c.email = ((await (await call(c, `${API}/about?fields=user(emailAddress)`)).json()) as { user?: { emailAddress?: string } }).user?.emailAddress ?? null;
 
-  const previous = await readDriveConfig();
-  if (previous && previous.email !== c.email && (await prisma.fileRecord.count({ where: { provider: "GOOGLE_DRIVE" } }))) {
-    throw new DriveError(409, `Files are stored in ${previous.email ?? "another account"}'s Drive. Connect that account again.`);
+  const previous = await readDriveConfig(userId);
+  if (previous && previous.email !== c.email && (await driveFileCount(userId))) {
+    throw new DriveError(409, `Your files are stored in ${previous.email ?? "another account"}'s Drive. Connect that account again.`);
   }
   const same = previous?.email === c.email ? previous : null;
   c.rootId = same?.rootId || (await makeFolder(c, ROOT_FOLDER, null));
   for (const f of FOLDERS) c.folders[f] = same?.folders[f] || (await makeFolder(c, f, c.rootId));
-  const driveConfigEnc = encryptField(JSON.stringify(c));
-  await prisma.storageSettings.upsert({ where: { id: 1 }, create: { id: 1, driveConfigEnc }, update: { driveConfigEnc } });
+  const data = { configEnc: encryptField(JSON.stringify(c)), email: c.email, provider: "google_drive" };
+  await prisma.storageConnection.upsert({ where: { userId }, create: { userId, ...data }, update: { ...data, connectedAt: new Date() } });
   return c;
+}
+
+// Forgets the account's Drive: Google is asked to drop the app's access (best effort), then the connection goes.
+// The files stay in that Drive; reconnecting the same Google account makes them reachable again.
+export async function disconnectDrive(userId: string) {
+  const c = await readDriveConfig(userId);
+  if (!c) return false;
+  await fetch(`https://oauth2.googleapis.com/revoke?${new URLSearchParams({ token: c.refreshToken })}`, { method: "POST" }).catch(() => undefined);
+  tokens.delete(c.refreshToken);
+  await prisma.storageConnection.delete({ where: { userId } });
+  return true;
+}
+
+// What any page or the phone app may know about an account's storage (never the token).
+export async function storageStatus(userId: string) {
+  const row = await prisma.storageConnection.findUnique({ where: { userId }, select: { email: true, configEnc: true } });
+  if (!row) return { connected: false, provider: null, email: undefined } as const;
+  const email = row.email ?? (JSON.parse(decryptField(row.configEnc)) as DriveConfig).email ?? undefined; // rows moved from the old app-wide connection
+  return { connected: true, provider: "google_drive", email } as const;
 }
 
 // ---- files ----

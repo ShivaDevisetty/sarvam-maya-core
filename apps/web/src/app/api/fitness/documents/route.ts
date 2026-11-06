@@ -44,36 +44,17 @@ export async function POST(req: NextRequest) {
   if (!form) return bad("Choose a file");
 
   const text = (key: string, max: number) => { const value = form.get(key); return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null; };
-  const providerPath = text("providerPath", 500);
 
-  let fileData: { id: string | null; fileName: string; providerPath: string; sizeBytes: number; mimeType: string };
+  // The file is in the account's own Google Drive (ADR 0011). Older documents may still point at R2 (fileId null);
+  // new ones never do: the host keeps no one's file bytes.
+  const claimed = await claimModuleFile(userId, form.get("fileId"), FITNESS_FOLDER, RULES);
+  if (!claimed.file) return bad(claimed.error);
+  const saved = claimed.file;
+  const fileData = { id: saved.id, fileName: saved.fileName.slice(0, 200), providerPath: saved.providerPath, sizeBytes: saved.sizeBytes, mimeType: saved.mimeType };
 
-  if (providerPath && providerPath.startsWith(`uploads/${userId}/`)) {
-    // Direct presigned upload to R2 / S3
-    fileData = {
-      id: null,
-      fileName: (text("fileName", 200) || "document.pdf").slice(0, 200),
-      providerPath,
-      sizeBytes: Number(form.get("sizeBytes")) || 0,
-      mimeType: text("mimeType", 100) || "application/octet-stream",
-    };
-  } else {
-    // Standard Files-backed upload
-    const claimed = await claimModuleFile(userId, form.get("fileId"), FITNESS_FOLDER, RULES);
-    if (!claimed.file) return bad(claimed.error);
-    const saved = claimed.file;
-    fileData = {
-      id: saved.id,
-      fileName: saved.fileName.slice(0, 200),
-      providerPath: saved.providerPath,
-      sizeBytes: saved.sizeBytes,
-      mimeType: saved.mimeType,
-    };
-  }
-
-  // The file was uploaded only for this document: a rejected document sends it to the Trash if fileId exists.
+  // The file was uploaded only for this document: a rejected document sends it to the Trash.
   const reject = async (message: string) => {
-    if (fileData.id) await moveToTrash([fileData.id]);
+    await moveToTrash([fileData.id]);
     return bad(message);
   };
 

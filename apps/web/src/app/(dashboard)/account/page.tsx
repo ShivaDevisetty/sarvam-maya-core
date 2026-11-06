@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth";
 import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
+import { PersonalStorageCard } from "@/components/storage/PersonalStorageCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { authOptions, type UserRole } from "@/lib/auth";
 
@@ -12,6 +13,7 @@ export default async function AccountPage() {
       <PageHeader title="Account" />
       <div className="mx-auto w-full max-w-2xl p-5 sm:p-8">
         <ChangePasswordCard role={role} />
+        <PersonalStorageCard />
       </div>
     </div>
   );

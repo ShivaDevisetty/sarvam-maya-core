@@ -15,10 +15,11 @@ export async function purge(file: FileRecord) {
   await prisma.fileRecord.delete({ where: { id: file.id } });
 }
 
-// Permanently delete trashed files: the given ones, or everything trashed before `olderThan`. A file whose bytes can't
-// be removed stays in the Trash for the next try; the count is of files actually removed.
-export async function emptyTrash(opts: { ids?: string[]; olderThan?: Date }) {
-  const files = await prisma.fileRecord.findMany({ where: { deletedAt: opts.olderThan ? { lt: opts.olderThan } : { not: null }, ...(opts.ids ? { id: { in: opts.ids } } : {}) } });
+// Permanently delete trashed files: the given ones, or everything trashed before `olderThan`, of one account when
+// `userId` is given (the daily cron does every account's, each in its own Drive). A file whose bytes can't be removed
+// stays in the Trash for the next try; the count is of files actually removed.
+export async function emptyTrash(opts: { ids?: string[]; olderThan?: Date; userId?: string }) {
+  const files = await prisma.fileRecord.findMany({ where: { deletedAt: opts.olderThan ? { lt: opts.olderThan } : { not: null }, ...(opts.ids ? { id: { in: opts.ids } } : {}), ...(opts.userId ? { userId: opts.userId } : {}) } });
   let removed = 0;
   for (const f of files) {
     try { await purge(f); removed++; } catch { /* kept in the Trash */ }

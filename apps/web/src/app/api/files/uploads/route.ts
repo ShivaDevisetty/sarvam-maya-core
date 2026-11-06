@@ -1,21 +1,23 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { FILE_KINDS, mismatch, type FileKind } from "@/lib/fileKinds";
 import { cleanFolder, uploadProblem } from "@/lib/fileStore";
-import { driveFolderOf, StorageUnavailable, uploadTarget } from "@/lib/storage/backends";
+import { driveFolderOf, StorageUnavailable, STORAGE_NOT_CONFIGURED, uploadTarget } from "@/lib/storage/backends";
 import { startUpload } from "@/lib/storage/googleDrive";
 
 export const runtime = "nodejs";
 
+// The admin, or a member uploading for Fitness or Spending: each into their own Google Drive (ADR 0011).
 async function getOwner() {
   const session = await getServerSession(authOptions);
   const user = session?.user as { id: string; role: string } | undefined;
-  return user && isAdmin(user.role) ? dataOwnerOf(user.id) : null;
+  return user && isAuthorizedUser(user.role) ? dataOwnerOf(user.id) : null;
 }
 
 // POST /api/files/uploads { files: [{ name, size, type }], category?, folder?, shelf? } -> where the browser sends
-// the bytes (lib/uploadClient.ts does all of this):
+// the bytes (lib/uploadClient.ts does all of this). Without the account's own Drive on Vercel: 400
+// { code: "STORAGE_NOT_CONFIGURED", message }.
 //   { mode: "local" }                  POST them to /api/files as multipart (development: local storage)
 //   { mode: "drive", uploads: [{ url }] }  PUT each file straight to Google Drive at its url, then
 //                                      POST /api/files/uploads/finish { id } with the id Drive answers with
@@ -39,8 +41,11 @@ export async function POST(request: Request) {
   if (problem) return NextResponse.json({ error: problem }, { status: 413 });
 
   let target;
-  try { target = await uploadTarget(); }
-  catch (e) { if (e instanceof StorageUnavailable) return NextResponse.json({ error: e.message }, { status: 503 }); throw e; }
+  try { target = await uploadTarget(userId); }
+  catch (e) {
+    if (e instanceof StorageUnavailable) return NextResponse.json({ code: STORAGE_NOT_CONFIGURED, message: e.message, error: e.message }, { status: 400 });
+    throw e;
+  }
   if (target.provider === "LOCAL") return NextResponse.json({ mode: "local" });
 
   // Set by this server and read back by /finish: whose file it is and where it goes.

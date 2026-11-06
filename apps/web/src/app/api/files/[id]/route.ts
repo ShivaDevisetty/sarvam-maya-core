@@ -3,7 +3,7 @@ import { open, stat } from "fs/promises";
 import { Readable } from "stream";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { driveStream, localPathOf } from "@/lib/storage/backends";
@@ -14,11 +14,12 @@ import { thumbFor } from "@/lib/storage/thumbs";
 export const runtime = "nodejs";
 
 
-async function getUser() {
+// Files is the admin's; a member may only open their own files (Fitness reports, Spending logos), never change them here.
+async function getUser(open = false) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
-  const user = session.user as typeof session.user & { id: string; role: "ADMIN" };
-  const allowed = isAdmin(user.role);
+  const user = session.user as typeof session.user & { id: string; role: string };
+  const allowed = open ? isAuthorizedUser(user.role) : isAdmin(user.role);
   return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
@@ -72,7 +73,7 @@ async function zipEntries(absolute: string, size: number) {
 // GET /api/files/<id>?list=1     ZIP contents as JSON
 // GET /api/files/<id>?thumb=1    a 400 px JPEG thumbnail (photos)
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getUser();
+  const user = await getUser(true);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
@@ -95,7 +96,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   };
   if (inline && inline !== "application/pdf") headers["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'";
 
-  // Files in Google Drive stream through from Drive, Range included, so videos can seek. A streamed response isn't
+  // Files in Google Drive stream through from their owner's own Drive (the query above only finds this account's
+  // files), Range included, so videos can seek. A streamed response isn't
   // held to Vercel's 4.5 MB body limit. ZIP contents aren't listed for them (that would need several Drive reads).
   if (file.provider === "GOOGLE_DRIVE") {
     if (search.get("list") === "1") return NextResponse.json({ entries: null, reason: "This archive is stored in Google Drive. Save it to open it." });

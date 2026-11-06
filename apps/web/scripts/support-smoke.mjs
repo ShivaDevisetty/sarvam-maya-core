@@ -140,6 +140,18 @@ const memberHome = await (await pageFor(bob.cookie, "/expenses")).text();
 for (const link of ["/vault", "/settings", "/banking", "/budget"]) check(`a member's page has no link to ${link}`, !memberHome.includes(`href="${link}"`));
 check("the admin's page does link to the Vault", (await (await pageFor(admin, "/expenses")).text()).includes('href="/vault"'));
 check("a member can't read system health", (await pageFor(bob.cookie, "/api/settings/telemetry")).status === 403);
+
+// Each account's own Google Drive (ADR 0011): a member sees only their own storage and may upload to it.
+const storage = await call("/api/storage/status", { cookie: bob.cookie });
+check("a member reads their own storage status", storage.status === 200 && storage.body.connected === false && storage.body.provider === null, JSON.stringify(storage.body));
+check("a member can't read the admin's Drive details", (await call("/api/storage/drive", { cookie: bob.cookie })).status === 401);
+check("a member without Drive has nothing to disconnect", (await call("/api/storage/drive", { method: "DELETE", cookie: bob.cookie })).status === 404);
+const start = await call("/api/files/uploads", { json: { files: [{ name: "report.pdf", size: 10, type: "application/pdf" }], folder: "Fitness", shelf: "DOCUMENT" }, cookie: bob.cookie });
+check("a member may start an upload (local storage here; on Vercel their own Drive)", start.status === 200 && start.body.mode === "local", `${start.status} ${JSON.stringify(start.body)}`);
+check("storage status needs a sign-in", (await call("/api/storage/status")).status === 401);
+check("a Drive ticket needs a sign-in", (await call("/api/storage/drive/ticket", { method: "POST" })).status === 401);
+const lost = await call("/api/storage/drive/callback?code=x&state=y");
+check("a Drive callback without its signed state is refused", lost.status === 303 && lost.location === "/account?reason=The+sign-in+expired.+Try+Connect+again.&drive=error", `${lost.status} ${lost.location}`);
 const health = await (await pageFor(admin, "/api/settings/telemetry")).json();
 check("the admin sees active users and database size", health.tables.activeUsers >= 1 && health.tables.activeUsers <= health.tables.users && health.dbSize.bytes > 0);
 check("the admin's card has the Vault notice", (await (await pageFor(admin, "/account")).text()).includes("Vault master password"));
