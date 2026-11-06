@@ -108,10 +108,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # Only the Prisma CLI, at the lockfile's version: migrating needs nothing else from node_modules.
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      # The build's functions point at files in apps/web/node_modules rather than carrying them, so the deploy needs the
+      # same packages installed here (the lockfile makes them identical to Build's).
+      - name: Install dependencies (from the lockfile)
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
       - name: Apply new migrations to Neon
         working-directory: apps/web
-        run: npx --yes "prisma@$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" migrate deploy
+        run: npx prisma migrate deploy
       - uses: actions/download-artifact@v4
         with:
           name: vercel-output
