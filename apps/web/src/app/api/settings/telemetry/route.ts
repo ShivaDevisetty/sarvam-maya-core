@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { lastCronRun } from "@/lib/audit";
 import { authOptions, isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -43,9 +44,7 @@ export async function GET() {
     const health = weighIns + dexa + docs;
 
     // 3. When each daily cron last ran (it leaves an audit row every time)
-    const lastRun = async (action: string) =>
-      (await prisma.auditLog.findFirst({ where: { action }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt.toISOString() ?? null;
-    const [daily, recurring] = await Promise.all([lastRun("cron.daily"), lastRun("cron.recurring")]);
+    const [daily, recurring] = await Promise.all([lastCronRun("cron.daily"), lastCronRun("cron.recurring")]);
 
     // 4. Neon connection pooling check
     const dbUrl = process.env.DATABASE_URL || "";

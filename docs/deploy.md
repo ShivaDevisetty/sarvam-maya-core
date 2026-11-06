@@ -50,6 +50,7 @@ After the first deploy, sign in and open **Settings → Data & Storage → Conne
 
 4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` turns off Vercel's automatic deploys for every branch.
 5. The first daily cron (`apps/web/vercel.json`, 09:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily` with `Authorization: Bearer <CRON_SECRET>`: it empties files trashed longer than the Trash setting and drops old failed-login rows. Without `CRON_SECRET` the route refuses everyone. Both crons leave an audit row on every run, and Settings › System Telemetry shows when each last ran (in red after 36 hours; Vercel runs crons on production only, so DEV always shows "Hasn't run yet").
+6. **Monitor** (`.github/workflows/monitor.yml`, every 6 hours from `main`): loads `/login`, then `/api/cron/health` with the same bearer secret, which answers 503 if Neon doesn't or either cron hasn't run in 36 hours. A failed run is the alert: GitHub emails whoever last changed the workflow's schedule. Add the repository secret `CRON_SECRET` (GitHub → Settings → Secrets and variables → Actions), the same value as Vercel's Production `CRON_SECRET`; without it, only the site is checked. Costs about 120 of the 2,000 free private-repo minutes a month and four Neon wake-ups a day.
 
 ## 3a. DEV and PROD (ADR 0009)
 

@@ -24,6 +24,7 @@ for (const [m, p] of [["GET", "/overview"], ["GET", "/settings"], ["PATCH", "/se
 for (const p of ["/api/files/uploads", "/api/files/uploads/finish"]) check(`POST ${p} refuses without sign-in`, (await call(p, { json: {} })).status === 401);
 check("daily cron refuses without its secret", (await call("/api/cron/daily")).status === 401);
 check("daily cron refuses a wrong secret", (await call("/api/cron/daily", { headers: { Authorization: "Bearer wrong" } })).status === 401);
+check("the health check refuses a wrong secret", (await call("/api/cron/health", { headers: { Authorization: "Bearer wrong" } })).status === 401);
 
 const csrf = await fetch(`${BASE}/api/auth/csrf`);
 const csrfCookie = csrf.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");

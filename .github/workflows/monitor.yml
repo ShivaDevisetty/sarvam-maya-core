@@ -1,0 +1,36 @@
+# Live site monitor: every 6 hours, checks the live site answers, Neon answers, and both daily crons ran in the last
+# 36 hours (/api/cron/health). A failed run is the alert: GitHub emails whoever last changed this schedule (Settings >
+# Notifications > Actions: "Send notifications for failed workflows only"). About 120 of the free 2,000 private-repo
+# minutes a month, and four Neon wake-ups a day.
+#
+# Needs the repository secret CRON_SECRET, the same value as Vercel's Production CRON_SECRET. Without it, only the site
+# itself is checked.
+
+name: Live site monitor
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: "Live site, Neon and crons"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The site answers
+        run: curl -fsS --max-time 60 -o /dev/null https://sarvam-maya-core.vercel.app/login
+
+      - name: Neon answers and the daily crons ran
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::Add the repository secret CRON_SECRET (Vercel's Production value) to check Neon and the crons."
+            exit 0
+          fi
+          curl -sS --fail-with-body --max-time 60 -H "Authorization: Bearer $CRON_SECRET" https://sarvam-maya-core.vercel.app/api/cron/health

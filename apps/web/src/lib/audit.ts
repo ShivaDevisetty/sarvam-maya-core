@@ -8,4 +8,8 @@ export async function audit(actorId: string | null, area: AuditArea, action: str
   await prisma.auditLog.create({ data: { actorId, area, action, target: target ?? null, details: (details ?? undefined) as object | undefined } });
 }
 
+// When a daily cron last ran ("cron.daily", "cron.recurring": each run leaves a row), or null if never.
+export const lastCronRun = async (action: string) =>
+  (await prisma.auditLog.findFirst({ where: { action }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt.toISOString() ?? null;
+
 export { leavesAnAdmin } from "./admins";

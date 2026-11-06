@@ -166,6 +166,7 @@ jobs:
           expect /dev/null "/api/storage/drive" 401
           expect /dev/null "/api/cron/daily" 401
           expect /dev/null "/api/cron/recurring" 401
+          expect /dev/null "/api/cron/health" 401
           expect /dev/null "/api/notifications" 401
           expect /dev/null "/api/expenses/batch" 401
           expect /dev/null "/api/support" 401
