@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// One chapter of My Journey, as /api/profile/journey sends it. Categories, kinds, metrics and the progress rules
 /// mirror the web app's apps/web/src/lib/journey.ts; keep them in step.
 class LifeMilestone {
@@ -16,6 +18,7 @@ class LifeMilestone {
     this.driveFileId,
     this.driveFileName,
     this.sortOrder = 0,
+    this.realm,
   });
 
   final String id;
@@ -32,6 +35,9 @@ class LifeMilestone {
   final String? driveFileId;
   final String? driveFileName;
   final int sortOrder;
+
+  /// A position saved on the Living Realm map ({x, y, biome}), or null to place it by category.
+  final ({double x, double y, String biome})? realm;
 
   factory LifeMilestone.fromJson(Map<String, dynamic> json) => LifeMilestone(
         id: json['id'] as String,
@@ -51,6 +57,10 @@ class LifeMilestone {
         driveFileId: json['driveFileId'] as String?,
         driveFileName: json['driveFileName'] as String?,
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+        realm: switch (json['realmCoordinates']) {
+          {'x': final num x, 'y': final num y} && final Map r => (x: x.toDouble(), y: y.toDouble(), biome: '${r['biome'] ?? ''}'),
+          _ => null,
+        },
       );
 
   /// What POST /api/profile/journey takes (files are attached on the web app).
@@ -123,4 +133,48 @@ enum JourneyFilter {
         JourneyFilter.life => m.category == 'SPORTS_HOBBIES',
         JourneyFilter.horizons => m.category == 'FUTURE_HORIZON' || m.status == 'HORIZON' || m.status == 'WISHLIST',
       };
+}
+
+/// The Living Realm: one 1000 x 600 map, seven areas along a winding path from first school to the far future. The
+/// web app draws the same layout (apps/web/src/lib/journey.ts, BIOMES); keep them in step.
+const realmSize = (width: 1000.0, height: 600.0);
+
+class RealmBiome {
+  const RealmBiome(this.id, this.name, this.blurb, this.x, this.y);
+  final String id, name, blurb;
+  final double x, y;
+}
+
+const realmBiomes = [
+  RealmBiome('meadows', 'Childhood Meadows', 'First school and family roots', 120, 470),
+  RealmBiome('grove', 'Academy Grove', 'School, college and every degree', 270, 320),
+  RealmBiome('arena', 'Gallop Arena & Highlands', 'Horse riding, running, hiking and hobbies', 400, 140),
+  RealmBiome('valley', 'Innovation Valley', 'Jobs, projects and the work you lead', 500, 440),
+  RealmBiome('citadel', 'The Sarvix Citadel', 'Where you stand today: awards and achievements', 630, 270),
+  RealmBiome('estate', 'The Estate', 'Dream home, cars, gold and savings', 800, 450),
+  RealmBiome('peaks', 'Celestial Peaks', 'Horizons for the next 1, 3 and 10 years', 860, 120),
+];
+
+/// Which area a milestone lives in: its saved area first, else by status and category.
+String biomeOf(LifeMilestone m) {
+  final saved = m.realm?.biome;
+  if (saved != null && realmBiomes.any((b) => b.id == saved)) return saved;
+  if (m.category == 'FUTURE_HORIZON' || m.status == 'HORIZON' || m.status == 'WISHLIST') return 'peaks';
+  return switch (m.category) {
+    'EDUCATION' => m.subCategory == 'SCHOOL' ? 'meadows' : 'grove',
+    'CAREER' => 'valley',
+    'ASSET_GOAL' => 'estate',
+    'SPORTS_HOBBIES' => 'arena',
+    _ => 'citadel',
+  };
+}
+
+/// Where the n-th marker of an area sits: a saved position, else a small spiral around the area, kept on the map.
+({double x, double y}) markerPosition(LifeMilestone m, String biome, int n) {
+  final saved = m.realm;
+  if (saved != null) return (x: saved.x, y: saved.y);
+  final b = realmBiomes.firstWhere((a) => a.id == biome);
+  final angle = n * 2.4, r = 46 + 14 * (n ~/ 5);
+  double clamp(double v, double max) => v.roundToDouble().clamp(20, max - 20);
+  return (x: clamp(b.x + math.cos(angle) * r, realmSize.width), y: clamp(b.y + 30 + math.sin(angle) * r * 0.6, realmSize.height));
 }

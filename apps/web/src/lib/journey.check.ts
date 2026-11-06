@@ -1,6 +1,6 @@
 // npm run check:journey: My Journey's rules (lib/journey.ts), without a database.
 import assert from "node:assert/strict";
-import { byTimeline, horizonOf, inTab, parseMetrics, parseMilestone, progressOf, resumeOf, yearsOf } from "./journey";
+import { BIOMES, biomeOf, byTimeline, horizonOf, inTab, markerPosition, parseMetrics, parseMilestone, progressOf, REALM, resumeOf, yearsOf } from "./journey";
 
 // A full create needs a title, a category and a year; the rest has defaults.
 const ok = parseMilestone({ title: " Gold treasury ", category: "ASSET_GOAL", subCategory: "GOLD", year: "2024-2030", metrics: { currentGrams: "140", targetGrams: 250, junk: 1 }, skillsOrTags: "24K, bullion, 24K" });
@@ -56,5 +56,23 @@ const resume = resumeOf([
 ]);
 assert.deepEqual(resume.experience.map((m) => m.title), ["Lead", "Engineer"], "newest first, wishes left out");
 assert.deepEqual(resume.skills, ["Architecture", "Equestrian", "TypeScript"], "every skill once, sorted");
+
+// The Living Realm: each kind of milestone has its area, a saved position wins, markers stay on the map.
+const at = (category: string, subCategory: string | null = null, status = "COMPLETED", realmCoordinates: unknown = null) => biomeOf({ category, subCategory, status, realmCoordinates });
+assert.equal(at("EDUCATION", "SCHOOL"), "meadows", "first school is in the meadows");
+assert.equal(at("EDUCATION", "DEGREE"), "grove");
+assert.equal(at("CAREER", "JOB"), "valley");
+assert.equal(at("ASSET_GOAL", "GOLD"), "estate");
+assert.equal(at("SPORTS_HOBBIES", "HORSE_RIDING"), "arena");
+assert.equal(at("ACHIEVEMENT"), "citadel");
+assert.equal(at("CAREER", "JOB", "WISHLIST"), "peaks", "wishes live on the peaks");
+assert.equal(at("CAREER", "JOB", "COMPLETED", { x: 1, y: 1, biome: "arena" }), "arena", "a saved area wins");
+assert.equal(at("CAREER", "JOB", "COMPLETED", { biome: "moon" }), "valley", "an unknown saved area is ignored");
+assert.deepEqual(markerPosition({ realmCoordinates: { x: 10, y: 20 } }, "valley", 3), { x: 10, y: 20 }, "a saved position is used as it is");
+for (const b of BIOMES) for (let n = 0; n < 40; n++) {
+  const p = markerPosition({}, b.id, n);
+  assert.ok(p.x >= 20 && p.x <= REALM.width - 20 && p.y >= 20 && p.y <= REALM.height - 20, `marker ${n} of ${b.id} stays on the map`);
+}
+assert.notDeepEqual(markerPosition({}, "estate", 0), markerPosition({}, "estate", 1), "markers in one area don't sit on each other");
 
 console.log("journey checks passed");

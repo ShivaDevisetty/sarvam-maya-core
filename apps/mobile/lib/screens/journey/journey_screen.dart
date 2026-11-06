@@ -4,10 +4,11 @@ import '../../models/life_milestone.dart';
 import '../../services/api_client.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common.dart';
+import 'realm_map.dart';
 
-/// My Journey on the phone (phase 1): the asset goals with their progress, then every chapter, filtered into a few
-/// groups. Add a milestone, or log progress on a goal (+10 g of gold, the next stage of the house), from bottom
-/// sheets. The Realm map and file attachments are on the web app for now.
+/// My Journey on the phone: the Living Realm (the map, as on the web app) or the Chronicles (the asset goals with
+/// their progress, then every chapter, filtered into a few groups). Add a milestone, or log progress on a goal (+10 g
+/// of gold, the next stage of the house), from bottom sheets. File attachments are on the web app for now.
 class JourneyScreen extends StatefulWidget {
   const JourneyScreen({super.key});
 
@@ -20,6 +21,8 @@ class _JourneyScreenState extends State<JourneyScreen> {
   List<LifeMilestone>? _milestones;
   String? _error;
   JourneyFilter _filter = JourneyFilter.all;
+  bool _realm = true;
+  Atmosphere _atmosphere = Atmosphere.dawn;
 
   @override
   void initState() {
@@ -30,10 +33,20 @@ class _JourneyScreenState extends State<JourneyScreen> {
   Future<void> _load() async {
     try {
       final list = await _api.getJourney();
-      list.sort((a, b) => a.startYear != b.startYear ? a.startYear.compareTo(b.startYear) : a.sortOrder.compareTo(b.sortOrder));
-      if (mounted) setState(() { _milestones = list; _error = null; });
+      list.sort((a, b) => a.startYear != b.startYear
+          ? a.startYear.compareTo(b.startYear)
+          : a.sortOrder.compareTo(b.sortOrder));
+      if (mounted) {
+        setState(() {
+          _milestones = list;
+          _error = null;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _error = 'Couldn\'t load your journey. Pull down to try again.');
+      if (mounted) {
+        setState(() =>
+            _error = 'Couldn\'t load your journey. Pull down to try again.');
+      }
     }
   }
 
@@ -46,7 +59,10 @@ class _JourneyScreenState extends State<JourneyScreen> {
     );
     if (added != null) {
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${added.title} added to your journey.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${added.title} added to your journey.')));
+      }
     }
   }
 
@@ -63,8 +79,13 @@ class _JourneyScreenState extends State<JourneyScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final all = _milestones;
-    final shown = all?.where(_filter.matches).toList() ?? const <LifeMilestone>[];
-    final goals = shown.where((m) => m.progress != null || LifeMilestone.progressKeys.containsKey(m.subCategory)).toList();
+    final shown =
+        all?.where(_filter.matches).toList() ?? const <LifeMilestone>[];
+    final goals = shown
+        .where((m) =>
+            m.progress != null ||
+            LifeMilestone.progressKeys.containsKey(m.subCategory))
+        .toList();
     final rest = shown.where((m) => !goals.contains(m)).toList();
     return PageFrame(
       title: 'My Journey',
@@ -72,31 +93,73 @@ class _JourneyScreenState extends State<JourneyScreen> {
       onRefresh: _load,
       fab: Fab(label: 'Add milestone', onPressed: _add),
       children: [
-        Segmented<JourneyFilter>(
-          options: [for (final f in JourneyFilter.values) (f, f.label)],
-          value: _filter,
-          onChanged: (f) => setState(() => _filter = f),
+        Segmented<bool>(
+          options: const [(true, 'The Living Realm'), (false, 'Chronicles')],
+          value: _realm,
+          onChanged: (v) => setState(() => _realm = v),
         ).enter(1),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+        if (_realm && all != null) ...[
+          Segmented<Atmosphere>(
+            options: [for (final a in Atmosphere.values) (a, a.label)],
+            value: _atmosphere,
+            onChanged: (a) => setState(() => _atmosphere = a),
+          ),
+          const SizedBox(height: 12),
+          RealmMap(milestones: all, atmosphere: _atmosphere, onChanged: _load)
+              .enter(2),
+          const SizedBox(height: 8),
+          Text(
+              'Tap a marker for its story, or an area\'s name for everything in it. Pinch to zoom.',
+              style: TextStyle(color: c.muted, fontSize: 13)),
+          const SizedBox(height: 80),
+        ],
+        if (!_realm) ...[
+          Segmented<JourneyFilter>(
+            options: [for (final f in JourneyFilter.values) (f, f.label)],
+            value: _filter,
+            onChanged: (f) => setState(() => _filter = f),
+          ),
+          const SizedBox(height: 14),
+        ],
         if (_error != null) Text(_error!, style: TextStyle(color: c.expense)),
-        if (all == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+        if (all == null && _error == null)
+          const Center(
+              child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator())),
         if (all != null && all.isEmpty)
           SurfaceCard(
             child: Column(
               children: [
                 Icon(Icons.explore_rounded, size: 36, color: c.accent),
                 const SizedBox(height: 8),
-                Text('Your journey starts here', style: Theme.of(context).textTheme.titleMedium),
+                Text('Your journey starts here',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 4),
-                Text('Add your first school, a degree, a job, a dream home or the gold you\'re saving towards.',
-                    textAlign: TextAlign.center, style: TextStyle(color: c.muted)),
+                Text(
+                    'Add your first school, a degree, a job, a dream home or the gold you\'re saving towards.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.muted)),
               ],
             ),
           ),
-        if (all != null && all.isNotEmpty && shown.isEmpty) Text('Nothing in this part of your journey yet.', style: TextStyle(color: c.muted)),
-        for (final (i, m) in goals.indexed) Padding(padding: const EdgeInsets.only(bottom: 12), child: _GoalCard(milestone: m, onLog: () => _logProgress(m)).enter(i + 2)),
-        for (final (i, m) in rest.indexed) Padding(padding: const EdgeInsets.only(bottom: 12), child: _MilestoneCard(milestone: m).enter(goals.length + i + 2)),
-        const SizedBox(height: 80),
+        if (!_realm) ...[
+          if (all != null && all.isNotEmpty && shown.isEmpty)
+            Text('Nothing in this part of your journey yet.',
+                style: TextStyle(color: c.muted)),
+          for (final (i, m) in goals.indexed)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _GoalCard(milestone: m, onLog: () => _logProgress(m))
+                    .enter(i + 2)),
+          for (final (i, m) in rest.indexed)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child:
+                    _MilestoneCard(milestone: m).enter(goals.length + i + 2)),
+          const SizedBox(height: 80),
+        ],
       ],
     );
   }
@@ -111,9 +174,12 @@ String _categoryLabel(LifeMilestone m) {
   return cat.$1;
 }
 
-String _statusLabel(String value) => journeyStatuses.firstWhere((s) => s.$1 == value, orElse: () => (value, value)).$2;
+String _statusLabel(String value) => journeyStatuses
+    .firstWhere((s) => s.$1 == value, orElse: () => (value, value))
+    .$2;
 
-String _amount(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+String _amount(double v) =>
+    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
 class _Chips extends StatelessWidget {
   const _Chips({required this.milestone});
@@ -126,17 +192,30 @@ class _Chips extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(Radii.pill)),
-          child: Text(_categoryLabel(milestone), style: TextStyle(color: c.onContainer, fontSize: 12, fontWeight: FontWeight.w700)),
+          decoration: BoxDecoration(
+              color: c.container,
+              borderRadius: BorderRadius.circular(Radii.pill)),
+          child: Text(_categoryLabel(milestone),
+              style: TextStyle(
+                  color: c.onContainer,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700)),
         ),
         const SizedBox(width: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.pill)),
-          child: Text(_statusLabel(milestone.status), style: TextStyle(color: c.text, fontSize: 12)),
+          decoration: BoxDecoration(
+              color: c.surface2,
+              borderRadius: BorderRadius.circular(Radii.pill)),
+          child: Text(_statusLabel(milestone.status),
+              style: TextStyle(color: c.text, fontSize: 12)),
         ),
         const Spacer(),
-        Text(milestone.year, style: TextStyle(color: c.muted, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(milestone.year,
+            style: TextStyle(
+                color: c.muted,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()])),
       ],
     );
   }
@@ -160,26 +239,39 @@ class _GoalCard extends StatelessWidget {
           _Chips(milestone: milestone),
           const SizedBox(height: 8),
           Text(milestone.title, style: Theme.of(context).textTheme.titleMedium),
-          if (milestone.institutionOrOrg != null) Text(milestone.institutionOrOrg!, style: TextStyle(color: c.muted)),
+          if (milestone.institutionOrOrg != null)
+            Text(milestone.institutionOrOrg!, style: TextStyle(color: c.muted)),
           const SizedBox(height: 10),
           if (p != null) ...[
             Row(
               children: [
-                Expanded(child: Text('${_amount(p.current)}$unit of ${_amount(p.target)}$unit', style: TextStyle(color: c.muted, fontSize: 13))),
-                Text('${(p.ratio * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Expanded(
+                    child: Text(
+                        '${_amount(p.current)}$unit of ${_amount(p.target)}$unit',
+                        style: TextStyle(color: c.muted, fontSize: 13))),
+                Text('${(p.ratio * 100).round()}%',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
             ),
             const SizedBox(height: 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(Radii.pill),
-              child: LinearProgressIndicator(value: p.ratio, minHeight: 8, backgroundColor: c.surface3, color: c.accent),
+              child: LinearProgressIndicator(
+                  value: p.ratio,
+                  minHeight: 8,
+                  backgroundColor: c.surface3,
+                  color: c.accent),
             ),
           ] else
-            Text('Set a target to see progress.', style: TextStyle(color: c.muted, fontSize: 13)),
+            Text('Set a target to see progress.',
+                style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
-            child: FilledButton.tonalIcon(onPressed: onLog, icon: const Icon(Icons.trending_up_rounded, size: 18), label: const Text('Log progress')),
+            child: FilledButton.tonalIcon(
+                onPressed: onLog,
+                icon: const Icon(Icons.trending_up_rounded, size: 18),
+                label: const Text('Log progress')),
           ),
         ],
       ),
@@ -195,7 +287,8 @@ class _MilestoneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = milestone;
-    final place = [m.institutionOrOrg, m.location].whereType<String>().join(' · ');
+    final place =
+        [m.institutionOrOrg, m.location].whereType<String>().join(' · ');
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,8 +309,11 @@ class _MilestoneCard extends StatelessWidget {
               children: [
                 for (final t in m.skillsOrTags)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.pill)),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                        color: c.surface2,
+                        borderRadius: BorderRadius.circular(Radii.pill)),
                     child: Text(t, style: const TextStyle(fontSize: 12)),
                   ),
               ],
@@ -225,7 +321,14 @@ class _MilestoneCard extends StatelessWidget {
           ],
           if (m.driveFileName != null) ...[
             const SizedBox(height: 6),
-            Row(children: [Icon(Icons.attach_file_rounded, size: 16, color: c.muted), const SizedBox(width: 4), Expanded(child: Text(m.driveFileName!, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 13)))]),
+            Row(children: [
+              Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
+              const SizedBox(width: 4),
+              Expanded(
+                  child: Text(m.driveFileName!,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.muted, fontSize: 13)))
+            ]),
           ],
         ],
       ),
@@ -244,8 +347,10 @@ class _ProgressSheet extends StatefulWidget {
 
 class _ProgressSheetState extends State<_ProgressSheet> {
   late final _keys = LifeMilestone.progressKeys[widget.milestone.subCategory]!;
-  late final _amount = TextEditingController(text: widget.milestone.subCategory == 'GOLD' ? '10' : '1');
-  late final _target = TextEditingController(text: '${widget.milestone.metrics[_keys.$2] ?? ''}');
+  late final _amount = TextEditingController(
+      text: widget.milestone.subCategory == 'GOLD' ? '10' : '1');
+  late final _target = TextEditingController(
+      text: '${widget.milestone.metrics[_keys.$2] ?? ''}');
   bool _busy = false;
 
   @override
@@ -259,11 +364,19 @@ class _ProgressSheetState extends State<_ProgressSheet> {
     final step = double.tryParse(_amount.text.trim());
     final target = double.tryParse(_target.text.trim());
     if (step == null || step <= 0) return;
-    final current = (widget.milestone.progress?.current ?? double.tryParse('${widget.milestone.metrics[_keys.$1]}') ?? 0) + sign * step;
+    final current = (widget.milestone.progress?.current ??
+            double.tryParse('${widget.milestone.metrics[_keys.$1]}') ??
+            0) +
+        sign * step;
     setState(() => _busy = true);
     try {
-      final metrics = {...widget.milestone.metrics, _keys.$1: current < 0 ? 0 : current, if (target != null) _keys.$2: target};
-      final updated = await ApiClient.instance.updateMilestone(widget.milestone.id, {'metrics': metrics});
+      final metrics = {
+        ...widget.milestone.metrics,
+        _keys.$1: current < 0 ? 0 : current,
+        if (target != null) _keys.$2: target
+      };
+      final updated = await ApiClient.instance
+          .updateMilestone(widget.milestone.id, {'metrics': metrics});
       if (mounted) Navigator.pop(context, updated);
     } catch (e) {
       if (mounted) {
@@ -279,22 +392,48 @@ class _ProgressSheetState extends State<_ProgressSheet> {
     final home = widget.milestone.subCategory == 'HOME';
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+            24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Log progress: ${widget.milestone.title}', style: Theme.of(context).textTheme.titleLarge),
+            Text('Log progress: ${widget.milestone.title}',
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
-            TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: gold ? 'Grams' : home ? 'Stages' : 'Amount')),
+            TextField(
+                controller: _amount,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                    labelText: gold
+                        ? 'Grams'
+                        : home
+                            ? 'Stages'
+                            : 'Amount')),
             const SizedBox(height: 12),
-            TextField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: gold ? 'Target (grams)' : home ? 'Total stages' : 'Target')),
+            TextField(
+                controller: _target,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                    labelText: gold
+                        ? 'Target (grams)'
+                        : home
+                            ? 'Total stages'
+                            : 'Target')),
             const SizedBox(height: 20),
             Row(
               children: [
-                Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _save(-1), child: const Text('Take away'))),
+                Expanded(
+                    child: OutlinedButton(
+                        onPressed: _busy ? null : () => _save(-1),
+                        child: const Text('Take away'))),
                 const SizedBox(width: 12),
-                Expanded(child: FilledButton(onPressed: _busy ? null : () => _save(1), child: const Text('Add'))),
+                Expanded(
+                    child: FilledButton(
+                        onPressed: _busy ? null : () => _save(1),
+                        child: const Text('Add'))),
               ],
             ),
           ],
@@ -335,8 +474,10 @@ class _AddSheetState extends State<_AddSheet> {
     if (_title.text.trim().isEmpty) return;
     final keys = LifeMilestone.progressKeys[_sub];
     final metrics = <String, Object>{
-      if (keys != null && double.tryParse(_current.text.trim()) != null) keys.$1: double.parse(_current.text.trim()),
-      if (keys != null && double.tryParse(_target.text.trim()) != null) keys.$2: double.parse(_target.text.trim()),
+      if (keys != null && double.tryParse(_current.text.trim()) != null)
+        keys.$1: double.parse(_current.text.trim()),
+      if (keys != null && double.tryParse(_target.text.trim()) != null)
+        keys.$2: double.parse(_target.text.trim()),
     };
     setState(() => _busy = true);
     try {
@@ -365,58 +506,106 @@ class _AddSheetState extends State<_AddSheet> {
     final keys = LifeMilestone.progressKeys[_sub];
     return SafeArea(
       child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+            24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Add a milestone or asset goal', style: Theme.of(context).textTheme.titleLarge),
+            Text('Add a milestone or asset goal',
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _category,
               decoration: const InputDecoration(labelText: 'Category'),
-              items: [for (final e in journeyCategories.entries) DropdownMenuItem(value: e.key, child: Text(e.value.$1))],
-              onChanged: (v) => setState(() { _category = v!; _sub = null; }),
+              items: [
+                for (final e in journeyCategories.entries)
+                  DropdownMenuItem(value: e.key, child: Text(e.value.$1))
+              ],
+              onChanged: (v) => setState(() {
+                _category = v!;
+                _sub = null;
+              }),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               key: ValueKey(_category),
               initialValue: _sub,
               decoration: const InputDecoration(labelText: 'Kind'),
-              items: [const DropdownMenuItem<String?>(value: null, child: Text('Any')), for (final (v, l) in subs) DropdownMenuItem<String?>(value: v, child: Text(l))],
+              items: [
+                const DropdownMenuItem<String?>(
+                    value: null, child: Text('Any')),
+                for (final (v, l) in subs)
+                  DropdownMenuItem<String?>(value: v, child: Text(l))
+              ],
               onChanged: (v) => setState(() => _sub = v),
             ),
             const SizedBox(height: 12),
-            TextField(controller: _title, decoration: const InputDecoration(labelText: 'Title'), textCapitalization: TextCapitalization.sentences),
+            TextField(
+                controller: _title,
+                decoration: const InputDecoration(labelText: 'Title'),
+                textCapitalization: TextCapitalization.sentences),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: TextField(controller: _year, decoration: const InputDecoration(labelText: 'Year or years', hintText: '2016-2020'))),
+                Expanded(
+                    child: TextField(
+                        controller: _year,
+                        decoration: const InputDecoration(
+                            labelText: 'Year or years',
+                            hintText: '2016-2020'))),
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: _status,
                     decoration: const InputDecoration(labelText: 'Status'),
-                    items: [for (final (v, l) in journeyStatuses) DropdownMenuItem(value: v, child: Text(l))],
+                    items: [
+                      for (final (v, l) in journeyStatuses)
+                        DropdownMenuItem(value: v, child: Text(l))
+                    ],
                     onChanged: (v) => setState(() => _status = v!),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            TextField(controller: _org, decoration: const InputDecoration(labelText: 'School, employer or brand')),
+            TextField(
+                controller: _org,
+                decoration: const InputDecoration(
+                    labelText: 'School, employer or brand')),
             if (keys != null) ...[
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: TextField(controller: _current, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _sub == 'GOLD' ? 'Gold held (g)' : _sub == 'HOME' ? 'Stages done' : 'Saved so far'))),
+                  Expanded(
+                      child: TextField(
+                          controller: _current,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: InputDecoration(
+                              labelText: _sub == 'GOLD'
+                                  ? 'Gold held (g)'
+                                  : _sub == 'HOME'
+                                      ? 'Stages done'
+                                      : 'Saved so far'))),
                   const SizedBox(width: 12),
-                  Expanded(child: TextField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _sub == 'GOLD' ? 'Target (g)' : _sub == 'HOME' ? 'Total stages' : 'Target'))),
+                  Expanded(
+                      child: TextField(
+                          controller: _target,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: InputDecoration(
+                              labelText: _sub == 'GOLD'
+                                  ? 'Target (g)'
+                                  : _sub == 'HOME'
+                                      ? 'Total stages'
+                                      : 'Target'))),
                 ],
               ),
             ],
             const SizedBox(height: 20),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
+            FilledButton(
+                onPressed: _busy ? null : _save, child: const Text('Save')),
           ],
         ),
       ),

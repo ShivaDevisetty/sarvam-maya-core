@@ -185,3 +185,41 @@ export function resumeOf<T extends { category: string; year: string; sortOrder: 
     skills: [...new Set(list.flatMap((m) => m.skillsOrTags))].sort((a, b) => a.localeCompare(b)),
   };
 }
+
+// ---- The Living Realm (phase 2): one map, viewBox 1000 x 600, seven areas along a winding path from first school to
+// the far future. The Flutter app draws the same layout (apps/mobile/lib/models/life_milestone.dart, realmBiomes).
+export const REALM = { width: 1000, height: 600 } as const;
+export const BIOMES = [
+  { id: "meadows", name: "Childhood Meadows", blurb: "First school and family roots", x: 120, y: 470 },
+  { id: "grove", name: "Academy Grove", blurb: "School, college and every degree", x: 270, y: 320 },
+  { id: "arena", name: "Gallop Arena & Highlands", blurb: "Horse riding, running, hiking and hobbies", x: 400, y: 140 },
+  { id: "valley", name: "Innovation Valley", blurb: "Jobs, projects and the work you lead", x: 500, y: 440 },
+  { id: "citadel", name: "The Sarvix Citadel", blurb: "Where you stand today: awards and achievements", x: 630, y: 270 },
+  { id: "estate", name: "The Estate", blurb: "Dream home, cars, gold and savings", x: 800, y: 450 },
+  { id: "peaks", name: "Celestial Peaks", blurb: "Horizons for the next 1, 3 and 10 years", x: 860, y: 120 },
+] as const;
+export type BiomeId = (typeof BIOMES)[number]["id"];
+
+// Which area a milestone lives in: its saved map position's area first, else by status and category.
+export function biomeOf(m: { category: string; subCategory: string | null; status: string; realmCoordinates?: unknown }): BiomeId {
+  const saved = (m.realmCoordinates as { biome?: string } | null | undefined)?.biome;
+  if (saved && BIOMES.some((b) => b.id === saved)) return saved as BiomeId;
+  if (m.category === "FUTURE_HORIZON" || m.status === "HORIZON" || m.status === "WISHLIST") return "peaks";
+  switch (m.category) {
+    case "EDUCATION": return m.subCategory === "SCHOOL" ? "meadows" : "grove";
+    case "CAREER": return "valley";
+    case "ASSET_GOAL": return "estate";
+    case "SPORTS_HOBBIES": return "arena";
+    default: return "citadel";
+  }
+}
+
+// Where the n-th marker of an area sits: a saved position, else a small spiral around the area, kept on the map.
+export function markerPosition(m: { realmCoordinates?: unknown }, biome: BiomeId, n: number) {
+  const saved = m.realmCoordinates as { x?: number; y?: number } | null | undefined;
+  if (typeof saved?.x === "number" && typeof saved?.y === "number") return { x: saved.x, y: saved.y };
+  const b = BIOMES.find((a) => a.id === biome)!;
+  const angle = n * 2.4, r = 46 + 14 * Math.floor(n / 5);
+  const clamp = (v: number, max: number) => Math.min(max - 20, Math.max(20, Math.round(v)));
+  return { x: clamp(b.x + Math.cos(angle) * r, REALM.width), y: clamp(b.y + 30 + Math.sin(angle) * r * 0.6, REALM.height) };
+}

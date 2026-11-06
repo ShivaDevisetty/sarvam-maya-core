@@ -7,20 +7,24 @@ import { Segmented } from "@/components/ui/Segmented";
 import { useDisplay } from "@/components/DisplayProvider";
 import { formatAmount } from "@/lib/display";
 import { percent } from "@/lib/displayState";
-import { byTimeline, categoryOf, horizonOf, inTab, METRICS, progressOf, resumeOf, STATUSES, TABS, yearsOf, type Tab } from "@/lib/journey";
+import { byTimeline, categoryOf, horizonOf, inTab, METRICS, progressOf, resumeOf, STATUSES, TABS, yearsOf, type BiomeId, type Tab } from "@/lib/journey";
 import { MilestoneForm } from "./MilestoneForm";
+import { BiomeSheet, LandmarkSheet, RealmMap } from "./RealmMap";
 
 export type Milestone = {
   id: string; title: string; category: string; subCategory: string | null; year: string; status: string; institutionOrOrg: string | null;
   location: string | null; description: string; metrics: Record<string, number | string> | null; skillsOrTags: string[];
-  driveFileId: string | null; driveFileName: string | null; sortOrder: number;
+  driveFileId: string | null; driveFileName: string | null; sortOrder: number; realmCoordinates: { x: number; y: number; biome: string } | null;
 };
+
+type View = "realm" | "chronicles";
+const VIEW_KEY = "journey.view";
 
 // The hero's atmosphere, from the scheme's own tokens so every accent and dark mode still works (DESIGN.md, My Journey).
 const ATMOSPHERES = {
   dawn: { label: "Dawn", className: "bg-tint-peach text-fg" },
   day: { label: "Day", className: "bg-tint-yellow text-fg" },
-  twilight: { label: "Twilight", className: "bg-on-container text-container" },
+  twilight: { label: "Twilight", className: "bg-on-container text-container dark:bg-container dark:text-on-container" },
 } as const;
 type Atmosphere = keyof typeof ATMOSPHERES;
 const ATMOSPHERE_KEY = "journey.atmosphere";
@@ -28,8 +32,8 @@ const ATMOSPHERE_KEY = "journey.atmosphere";
 const subLabel = (m: Milestone) => categoryOf(m.category)?.subs.find((s) => s.value === m.subCategory)?.label;
 const statusLabel = (value: string) => STATUSES.find((s) => s.value === value)?.label ?? value;
 
-// My Journey: the whole life story, from first school to the next horizon. Phase 1 is the Chronicles view; the
-// Living Realm map comes next. Every milestone belongs to the signed-in account only.
+// My Journey: the whole life story, from first school to the next horizon, as the Living Realm (a map) or the
+// Chronicles (tabs and a resume). Every milestone belongs to the signed-in account only.
 export function JourneyView({ name }: { name: string }) {
   const [milestones, setMilestones] = useState<Milestone[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -37,6 +41,9 @@ export function JourneyView({ name }: { name: string }) {
   const [atmosphere, setAtmosphere] = useState<Atmosphere>("dawn");
   const [editing, setEditing] = useState<Milestone | "new" | null>(null);
   const [toast, setToast] = useState("");
+  const [view, setView] = useState<View>("realm");
+  const [landmark, setLandmark] = useState<Milestone | null>(null);
+  const [area, setArea] = useState<BiomeId | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/profile/journey").catch(() => null);
@@ -46,8 +53,12 @@ export function JourneyView({ name }: { name: string }) {
   }, []);
   useEffect(() => {
     load();
-    try { const saved = localStorage.getItem(ATMOSPHERE_KEY); if (saved && saved in ATMOSPHERES) setAtmosphere(saved as Atmosphere); } catch { /* private mode */ }
+    try {
+      const saved = localStorage.getItem(ATMOSPHERE_KEY); if (saved && saved in ATMOSPHERES) setAtmosphere(saved as Atmosphere);
+      const savedView = localStorage.getItem(VIEW_KEY); if (savedView === "realm" || savedView === "chronicles") setView(savedView);
+    } catch { /* private mode */ }
   }, [load]);
+  const chooseView = (value: View) => { setView(value); try { localStorage.setItem(VIEW_KEY, value); } catch { /* private mode */ } };
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(""), 3500); return () => window.clearTimeout(t); }, [toast]);
   const chooseAtmosphere = (value: Atmosphere) => { setAtmosphere(value); try { localStorage.setItem(ATMOSPHERE_KEY, value); } catch { /* private mode */ } };
 
@@ -55,7 +66,7 @@ export function JourneyView({ name }: { name: string }) {
   const shown = timeline.filter((m) => inTab(tab, m));
   const years = timeline.map((m) => yearsOf(m.year)).filter((y): y is { from: number; to: number } => !!y);
   const span = years.length ? `${Math.min(...years.map((y) => y.from))}–${Math.max(...years.map((y) => y.to))}` : "—";
-  const finish = (text: string) => { setEditing(null); setToast(text); load(); };
+  const finish = (text: string) => { setEditing(null); setLandmark(null); setToast(text); load(); };
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-5 sm:p-8">
@@ -79,7 +90,17 @@ export function JourneyView({ name }: { name: string }) {
         </div>
       </section>
 
-      <FilterPills options={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} />
+      <div className="max-w-sm">
+        <Segmented label="View" value={view} onChange={chooseView} options={[{ value: "realm", label: "The Living Realm" }, { value: "chronicles", label: "Chronicles" }]} />
+      </div>
+
+      {milestones && view === "realm" && (
+        <>
+          <RealmMap milestones={milestones} atmosphere={atmosphere} onOpen={setLandmark} onOpenBiome={setArea} />
+          <p className="text-xs text-muted">Click a marker for its story, or an area&apos;s name for everything in it. A ring around a marker shows a goal&apos;s progress.</p>
+        </>
+      )}
+      {view === "chronicles" && <FilterPills options={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} />}
 
       {loadError && <p role="alert" className="rounded-card bg-danger/10 px-4 py-3 text-sm text-danger">{loadError}</p>}
       {!milestones && !loadError && <p className="text-sm text-muted">Loading your journey…</p>}
@@ -90,12 +111,12 @@ export function JourneyView({ name }: { name: string }) {
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">Add your first school, a degree, a job, a dream home or the gold you're saving towards. Each one becomes a chapter.</p>
         </div>
       )}
-      {milestones && milestones.length > 0 && shown.length === 0 && tab !== "resume" && <p className="text-sm text-muted">Nothing in this part of your journey yet.</p>}
+      {view === "chronicles" && milestones && milestones.length > 0 && shown.length === 0 && tab !== "resume" && <p className="text-sm text-muted">Nothing in this part of your journey yet.</p>}
 
-      {milestones && tab === "horizons" && <Horizons list={shown} onEdit={setEditing} />}
-      {milestones && tab === "assets" && <div className="grid gap-4 sm:grid-cols-2">{shown.map((m) => <MilestoneCard key={m.id} m={m} onEdit={setEditing} />)}</div>}
-      {milestones && tab === "resume" && <Resume name={name} list={timeline} />}
-      {milestones && !["horizons", "assets", "resume"].includes(tab) && shown.length > 0 && (
+      {view === "chronicles" && milestones && tab === "horizons" && <Horizons list={shown} onEdit={setEditing} />}
+      {view === "chronicles" && milestones && tab === "assets" && <div className="grid gap-4 sm:grid-cols-2">{shown.map((m) => <MilestoneCard key={m.id} m={m} onEdit={setEditing} />)}</div>}
+      {view === "chronicles" && milestones && tab === "resume" && <Resume name={name} list={timeline} />}
+      {view === "chronicles" && milestones && !["horizons", "assets", "resume"].includes(tab) && shown.length > 0 && (
         <ol className="relative flex flex-col gap-4 border-l-2 border-line pl-6">
           {shown.map((m) => (
             <li key={m.id} className="relative">
@@ -106,6 +127,8 @@ export function JourneyView({ name }: { name: string }) {
         </ol>
       )}
 
+      {area && milestones && <BiomeSheet biome={area} milestones={milestones} onOpen={(m) => { setArea(null); setLandmark(m); }} onClose={() => setArea(null)} />}
+      {landmark && <LandmarkSheet key={landmark.id} m={landmark} onEdit={() => { setEditing(landmark); setLandmark(null); }} onSaved={finish} onClose={() => setLandmark(null)} />}
       {editing && <MilestoneForm milestone={editing === "new" ? null : editing} onSaved={finish} onDeleted={() => finish("Milestone deleted.")} onClose={() => setEditing(null)} />}
       {toast && <p role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-fg px-4 py-2 text-sm text-surface shadow-lg md:bottom-6">{toast}</p>}
     </div>
