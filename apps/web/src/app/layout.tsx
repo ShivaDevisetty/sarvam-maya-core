@@ -6,10 +6,11 @@ import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 export const metadata: Metadata = {
   title: "Sarvix Core",
-  description: "Your private life dashboard: money, health, documents and plans in one place.",
+  description: "Your whole world, one tap away. One ecosystem. Every part of your life.",
   // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
   appleWebApp: { capable: true, title: "Sarvix", statusBarStyle: "black-translucent" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  // Listing icons here replaces Next's automatic link for app/icon.png, so the tab icon is named too.
+  icons: { icon: "/icon.png", apple: "/icons/apple-touch-icon.png" },
   other: { "apple-mobile-web-app-capable": "yes" }, // Next 15 now writes only mobile-web-app-capable for appleWebApp.capable
 };
 
