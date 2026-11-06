@@ -9,6 +9,7 @@ import { CommandPalette } from "@/components/palette/CommandPalette";
 import { SupportDrawer } from "@/components/support/SupportDrawer";
 import { QuickAddFab } from "@/components/ui/QuickAddFab";
 import { SessionKeepAlive } from "@/components/SessionKeepAlive";
+import { RememberMeGate } from "@/components/RememberMeGate";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
@@ -46,6 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
             <CommandPalette role={role} />
             <SessionKeepAlive />
+            <RememberMeGate />
             {isMember(role) && <SupportDrawer />}
             <QuickAddFab role={role} />
           </div>

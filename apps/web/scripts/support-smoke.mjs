@@ -35,6 +35,7 @@ for (const method of ["GET", "POST", "PATCH"]) {
 }
 
 const admin = await signIn(adminEmail, adminPassword);
+check("account recovery refuses everyone when no key is set up", (await fetch(`${BASE}/api/recover`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: "x".repeat(32), password: "new-password-123" }) })).status === 503);
 check("sign-in ignores capitals and spaces in the email", await signIn(` ${adminEmail[0].toUpperCase()}${adminEmail.slice(1)} `, adminPassword).then(() => true, () => false));
 const stamp = Date.now();
 async function member(name) {

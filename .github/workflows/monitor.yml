@@ -4,7 +4,8 @@
 # minutes a month, and four Neon wake-ups a day.
 #
 # Needs the repository secret CRON_SECRET, the same value as Vercel's Production CRON_SECRET. Without it, only the site
-# itself is checked.
+# itself is checked. With MONITOR_ADMIN_EMAIL and MONITOR_ADMIN_PASSWORD too, it also signs in as the admin, so a
+# wrong or lost password is caught before you find it at the sign-in page.
 
 name: Live site monitor
 
@@ -34,3 +35,15 @@ jobs:
             exit 0
           fi
           curl -sS --fail-with-body --max-time 60 -H "Authorization: Bearer $CRON_SECRET" https://sarvam-maya-core.vercel.app/api/cron/health
+
+      - name: The admin can sign in
+        env:
+          ADMIN_EMAIL: ${{ secrets.MONITOR_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.MONITOR_ADMIN_PASSWORD }}
+        run: |
+          if [ -z "$ADMIN_EMAIL" ] || [ -z "$ADMIN_PASSWORD" ]; then echo "Sign-in check skipped (no MONITOR_ADMIN_* secrets)."; exit 0; fi
+          site=https://sarvam-maya-core.vercel.app; jar=$(mktemp)
+          csrf=$(curl -fsS --max-time 60 -c "$jar" "$site/api/auth/csrf" | jq -r .csrfToken)
+          curl -fsS --max-time 60 -b "$jar" -c "$jar" -o /dev/null -X POST "$site/api/auth/callback/credentials"             --data-urlencode "csrfToken=$csrf" --data-urlencode "email=$ADMIN_EMAIL" --data-urlencode "password=$ADMIN_PASSWORD" --data-urlencode "json=true"
+          curl -fsS --max-time 60 -b "$jar" "$site/api/auth/session" | jq -e '.user.email' > /dev/null || { echo "::error::The admin couldn't sign in on the live site"; exit 1; }
+          echo "The admin signed in."

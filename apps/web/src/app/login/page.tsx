@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
+import { FORGET_KEY, OPEN_COOKIE } from "@/components/RememberMeGate";
+import { PasswordField } from "@/components/ui/PasswordField";
 
 // The seeded local user, for development only: production builds drop this, so no password reaches the public page.
 const DEV_LOGIN = process.env.NODE_ENV === "development" ? { email: "admin@dashboard.local", password: "changeme-admin" } : null;
@@ -32,6 +35,11 @@ export default function LoginPage() {
       setError(res.error.startsWith("Too many") ? res.error : "Invalid email or password");
       return;
     }
+    // Remember me unticked: RememberMeGate signs this device out once the browser has been closed.
+    try {
+      if (formData.get("remember")) localStorage.removeItem(FORGET_KEY);
+      else { localStorage.setItem(FORGET_KEY, "1"); document.cookie = `${OPEN_COOKIE}=1; path=/; SameSite=Lax`; }
+    } catch { /* storage blocked: the 30-day sign-in stays */ }
     router.push("/fitness");
   }
 
@@ -77,9 +85,15 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="mt-5 flex flex-col">
           <input required name="email" type="email" placeholder="Email" defaultValue={DEV_LOGIN?.email} autoComplete="email" aria-label="Email" className={field} />
-          <input required name="password" type="password" placeholder="Password" defaultValue={DEV_LOGIN?.password} autoComplete="current-password" aria-label="Password" className={field} />
+          <PasswordField required name="password" placeholder="Password" defaultValue={DEV_LOGIN?.password} autoComplete="current-password" aria-label="Password" className={field} />
 
-          <span className="ml-2 mt-3 block text-sm text-accent">Forgot password?</span>
+          <div className="mt-3 flex items-center justify-between gap-3 px-2 text-sm">
+            <label className="flex cursor-pointer items-center gap-2 text-fg">
+              <input type="checkbox" name="remember" defaultChecked className="h-4 w-4 accent-[var(--accent)]" />
+              Remember me
+            </label>
+            <Link href="/recover" className="text-accent">Forgot password?</Link>
+          </div>
 
           {error && (
             <p role="alert" className="mt-3 text-center text-sm font-medium text-danger">
@@ -95,6 +109,10 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-muted">
+          Got an invite? <Link href="/register" className="font-semibold text-accent">Create your account</Link>
+        </p>
 
       </div>
     </div>

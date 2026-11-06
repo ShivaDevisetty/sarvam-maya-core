@@ -140,7 +140,12 @@ Until then: **Settings → Data & Storage → Export** (with files) for a copy y
 
 ## 8a. Locked out of the admin account
 
-There is one admin and no second account to reset it from (ADR 0010), so this goes through the Neon console.
+**Quickest: the recovery page.** Open `/recover` (sign-in → Forgot password?), enter the recovery key and a new password.
+The key is the Vercel Production variable `ADMIN_RECOVERY_KEY` (24+ random characters, e.g. `openssl rand -base64 32`;
+keep a copy in your password manager). Without it the page refuses everyone; wrong keys are rate limited like sign-in.
+Adding or changing the variable takes effect after the next PROD release.
+
+**Without a recovery key:** there is one admin and no second account to reset it from (ADR 0010), so use the Neon console.
 
 1. Make a hash of a new password, on your own computer, in `apps/web/`:
    ```powershell
