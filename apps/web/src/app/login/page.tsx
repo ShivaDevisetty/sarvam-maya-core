@@ -40,7 +40,9 @@ export default function LoginPage() {
       if (formData.get("remember")) localStorage.removeItem(FORGET_KEY);
       else { localStorage.setItem(FORGET_KEY, "1"); document.cookie = `${OPEN_COOKIE}=1; path=/; SameSite=Lax`; }
     } catch { /* storage blocked: the 30-day sign-in stays */ }
-    router.push("/fitness");
+    // A full load, with the startup screen allowed again, so signing in shows it while the app loads (AppSplash).
+    try { sessionStorage.removeItem("sarvix.splash"); } catch {}
+    window.location.assign("/fitness");
   }
 
   async function handleDemoSignIn() {
