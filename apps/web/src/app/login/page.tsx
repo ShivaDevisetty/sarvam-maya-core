@@ -35,7 +35,9 @@ export default function LoginPage() {
       setError(res.error.startsWith("Too many") ? res.error : "Invalid email or password");
       return;
     }
-    // Remember me unticked: RememberMeGate signs this device out once the browser has been closed.
+    // Remember me ticked: this browser is trusted past the per-email sign-in lock (lib/trustedDevice.ts). Unticked:
+    // RememberMeGate signs this device out once the browser has been closed.
+    if (formData.get("remember")) await fetch("/api/user/device", { method: "POST" }).catch(() => undefined);
     try {
       if (formData.get("remember")) localStorage.removeItem(FORGET_KEY);
       else { localStorage.setItem(FORGET_KEY, "1"); document.cookie = `${OPEN_COOKIE}=1; path=/; SameSite=Lax`; }

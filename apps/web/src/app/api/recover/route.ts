@@ -18,20 +18,18 @@ export async function POST(request: NextRequest) {
   const wanted = process.env.ADMIN_RECOVERY_KEY ?? "";
   if (!recoveryKeyReady(wanted)) return bad("Account recovery isn't set up on this site.", 503);
 
-  const ip = (request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "").split(",")[0].trim() || null;
-  const since = new Date(Date.now() - LOGIN_WINDOW_MS);
-  const [byKey, byIp] = await Promise.all([
-    prisma.loginAttempt.count({ where: { email: ATTEMPTS, createdAt: { gte: since } } }),
-    ip ? prisma.loginAttempt.count({ where: { ip, createdAt: { gte: since } } }) : 0,
-  ]);
-  if (tooManyAttempts(byKey, byIp)) return bad("Too many attempts. Wait 15 minutes and try again.", 429);
-
   const body = await request.json().catch(() => null);
   const key: unknown = body?.key, password: unknown = body?.password;
   if (typeof key !== "string" || typeof password !== "string") return bad("Enter the recovery key and a new password.");
 
+  // The right key always works: it has 32+ characters, so it can't be guessed, and a shared limit would let anyone
+  // block the way back in. Wrong keys are limited per IP address (all together when the address is unknown).
+  const ip = (request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "").split(",")[0].trim() || null;
   const given = Buffer.from(key.trim()), expected = Buffer.from(wanted);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    const since = new Date(Date.now() - LOGIN_WINDOW_MS);
+    const tries = await prisma.loginAttempt.count({ where: { email: ATTEMPTS, ...(ip ? { ip } : {}), createdAt: { gte: since } } });
+    if (tooManyAttempts(0, tries)) return bad("Too many attempts. Wait 15 minutes and try again.", 429);
     await prisma.loginAttempt.create({ data: { email: ATTEMPTS, ip } });
     return bad("That recovery key isn't right.", 403);
   }

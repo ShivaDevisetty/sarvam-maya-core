@@ -2,15 +2,17 @@ import bcrypt from "bcryptjs";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
-import { LOGIN_WINDOW_MS, tooManyAttempts } from "@/lib/admins";
+import { LOGIN_WINDOW_MS, signInLocked } from "@/lib/admins";
+import { trustedDevice } from "@/lib/trustedDevice";
 
 // One ADMIN, the seeded account, and up to 14 invited MEMBERs (lib/invitesCore.ts). No public registration.
 // SIGNUPS_ALLOWED is off everywhere - no public registration anywhere in this app.
 // Session cookies are Secure (__Secure- prefix) whenever NEXTAUTH_URL is https, NextAuth's default.
 
 // Login rate limit, since the site is on the public internet: after 5 failed sign-ins for one email, or 20 from one
-// IP address, within 15 minutes, sign-in is refused until the window passes. Failures are rows in login_attempts
-// (the daily cron drops old ones); a successful sign-in clears that email's.
+// IP address, within 15 minutes, sign-in is refused until the window passes. A browser that signed in to that account
+// before (lib/trustedDevice.ts) isn't held by the per-email lock, so failing on purpose can't keep the owner out.
+// Failures are rows in login_attempts (the daily cron drops old ones); a successful sign-in clears that email's.
 
 // Vercel puts the caller's address first in x-forwarded-for.
 const clientIp = (headers: Record<string, unknown> | undefined) => String(headers?.["x-forwarded-for"] ?? headers?.["x-real-ip"] ?? "").split(",")[0].trim() || null;
@@ -39,11 +41,11 @@ export const authOptions: NextAuthOptions = {
           prisma.loginAttempt.count({ where: { email, createdAt: { gte: since } } }),
           ip ? prisma.loginAttempt.count({ where: { ip, createdAt: { gte: since } } }) : 0,
         ]);
-        if (tooManyAttempts(byEmail, byIp)) throw new Error("Too many sign-in attempts. Wait 15 minutes and try again.");
-
         // Accounts are stored lower-cased (register, seed), so look up the cleaned email: a phone that capitalises the
         // first letter, or a stray space, must not turn the right password into "Invalid email or password".
         const user = await prisma.user.findUnique({ where: { email } });
+        const trusted = !!user && trustedDevice(String(req?.headers?.cookie ?? ""), user, process.env.NEXTAUTH_SECRET);
+        if (signInLocked(byEmail, byIp, trusted)) throw new Error("Too many sign-in attempts. Wait 15 minutes and try again.");
         const valid = !!user && (await bcrypt.compare(credentials.password, user.passwordHash));
         if (!user || !valid) {
           await prisma.loginAttempt.create({ data: { email, ip } });

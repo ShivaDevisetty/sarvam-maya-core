@@ -8,6 +8,9 @@ export function leavesAnAdmin(adminsNow: number, removed: number) {
 // A wrong current password on /api/user/password counts too, so a stolen phone can't guess its way to a new one.
 export const LOGIN_WINDOW_MS = 15 * 60_000;
 export const tooManyAttempts = (byEmail: number, byIp: number) => byEmail >= 5 || byIp >= 20;
+// Sign-in: a browser that signed in to this account before (lib/trustedDevice.ts) isn't held by the per-email lock, so
+// someone failing passwords on purpose can't keep the owner out; the per-IP limit still applies to everyone.
+export const signInLocked = (byEmail: number, byIp: number, trustedDevice: boolean) => tooManyAttempts(trustedDevice ? 0 : byEmail, byIp);
 
 // What's wrong with a new password, or null. The route and the form both ask this.
 export const MIN_PASSWORD_LENGTH = 8;

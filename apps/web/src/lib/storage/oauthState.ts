@@ -8,19 +8,22 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 // No @/ imports, so check:storage can test it.
 export type Ticket = { kind: "ticket"; uid: string; exp: number };
 export type ConnectState = { kind: "state"; uid: string; nonce: string; app: boolean; exp: number };
+// Also used outside Drive: lib/trustedDevice.ts signs its cookie the same way.
+export type TrustedDevice = { kind: "device"; uid: string; sv: number; exp: number };
+type Token = Ticket | ConnectState | TrustedDevice;
 
 export const TICKET_MS = 2 * 60_000;
 export const STATE_MS = 10 * 60_000;
 
 const mac = (body: string, secret: string) => createHmac("sha256", secret).update(body).digest("base64url");
 
-export function seal(data: Ticket | ConnectState, secret: string) {
+export function seal(data: Token, secret: string) {
   const body = Buffer.from(JSON.stringify(data)).toString("base64url");
   return `${body}.${mac(body, secret)}`;
 }
 
 // The token's data when the signature is right, it hasn't expired and it is of the expected kind; otherwise null.
-export function unseal<K extends (Ticket | ConnectState)["kind"]>(token: string | null | undefined, kind: K, secret: string | undefined, now = Date.now()): Extract<Ticket | ConnectState, { kind: K }> | null {
+export function unseal<K extends Token["kind"]>(token: string | null | undefined, kind: K, secret: string | undefined, now = Date.now()): Extract<Token, { kind: K }>| null {
   if (!token || !secret) return null;
   const [body, signature] = token.split(".");
   if (!body || !signature) return null;
