@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { Segmented } from "@/components/ui/Segmented";
 import { encryptVaultBackup, downloadVaultBackupFile, calculateEntropy } from "@/lib/vaultUtils";
-import { Locked, shortDate, vaultApi } from "./api";
+import { Locked, openSealedItems, shortDate, vaultApi } from "./api";
 import s from "./vault.module.css";
 
 type Info = {
@@ -81,7 +81,8 @@ export function ExportDialog({
       if (res.status === 423) throw new Locked();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Encrypted backup export failed.");
-      const items: unknown[] = data.items ?? [];
+      // Entries sealed in this browser come sealed; they're opened here before the backup seals them again.
+      const items: unknown[] = await openSealedItems(data.items ?? []);
       const backup = await encryptVaultBackup(items, backupPassphrase);
       downloadVaultBackupFile(backup);
       toast(`Exported ${backup.itemCount} vault items into encrypted backup (.enc.json).`);

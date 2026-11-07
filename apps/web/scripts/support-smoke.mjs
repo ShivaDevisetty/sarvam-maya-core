@@ -73,6 +73,48 @@ check("the admin still opens /vault", (await fetch(BASE + "/vault", { redirect: 
 check("member still can't read notes", (await call("/api/notes", { cookie: alice.cookie })).status === 403);
 check("member still can't read the vault", (await call("/api/vault/accounts", { cookie: alice.cookie })).status === 401);
 
+// The vault key (ADR 0014): the server takes only sealed values and an unlock proof, never a master password once set
+// up. The sealed values here are random bytes of the right sizes: the server can't open them either way.
+{
+  const b64 = (n) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString("base64");
+  const vault = (path, method = "GET", json) => call(`/api/vault${path}`, { method, json, cookie: admin });
+  check("a member can't read the vault key", (await call("/api/vault/key", { cookie: alice.cookie })).status === 401);
+  const fresh = await vault("/key");
+  check("a new vault has no key yet", fresh.status === 200 && fresh.body.setUp === false && fresh.body.legacy === false, JSON.stringify(fresh.body));
+  check("a vault with no master password can't be opened", (await vault("/unlock", "POST", { masterPassword: "anything-at-all" })).status === 409);
+  const record = { salt: b64(16), iterations: 600000, wrappedKey: b64(48), wrappedKeyIv: b64(12), recoveryKey: b64(48), recoveryKeyIv: b64(12), authSealed: b64(60), authIv: b64(12) };
+  const auth = b64(32);
+  check("a weak key derivation is refused", (await vault("/key", "POST", { record: { ...record, iterations: 1000 }, auth })).status === 400);
+  check("the key is set up", (await vault("/key", "POST", { record, auth })).status === 201);
+  check("a second setup is refused", (await vault("/key", "POST", { record, auth })).status === 409);
+  const stored = await vault("/key");
+  check("the key comes back as stored, sealed", stored.body.setUp === true && stored.body.record.wrappedKey === record.wrappedKey && !("auth" in stored.body.record));
+  await vault("/lock", "POST", {});
+  check("a master password is refused once the key is set up", (await vault("/unlock", "POST", { masterPassword: "anything-at-all" })).status === 400);
+  check("a wrong unlock proof is refused", (await vault("/unlock", "POST", { auth: b64(32) })).status === 403);
+  check("the right unlock proof opens the vault", (await vault("/unlock", "POST", { auth })).status === 200);
+  check("a plain password can't be stored any more", (await vault("/accounts", "POST", { title: "Plain", password: "hunter2" })).status === 400);
+  const sealed = { ciphertext: b64(80), iv: b64(12) };
+  const made = await vault("/accounts", "POST", { title: "Sealed", username: "me", category: "Logins", sealed });
+  check("a sealed entry is stored", made.status === 201, JSON.stringify(made.body));
+  const listed = (await vault("/accounts")).body.items?.find((i) => i.id === made.body.id);
+  check("it comes back sealed, as stored, with no server risk", listed?.format === 2 && listed.ciphertext === sealed.ciphertext && listed.risk === null && !listed.password);
+  check("plain fields can't overwrite a sealed entry", (await vault(`/accounts/${made.body.id}`, "PUT", { password: "hunter2" })).status === 400);
+  const resealed = { ciphertext: b64(96), iv: b64(12) };
+  check("a new sealed value replaces it", (await vault(`/accounts/${made.body.id}`, "PUT", { title: "Sealed 2", sealed: resealed })).status === 200);
+  check("and is what's stored", (await vault(`/accounts/${made.body.id}`)).body.item?.ciphertext === resealed.ciphertext);
+  const newAuth = b64(32);
+  const part = { salt: b64(16), iterations: 650000, wrappedKey: b64(48), wrappedKeyIv: b64(12), authSealed: b64(60), authIv: b64(12) };
+  check("a new master password needs the current proof", (await vault("/key", "PUT", { auth: b64(32), newAuth, part })).status === 403);
+  check("a new master password with the current proof", (await vault("/key", "PUT", { auth, newAuth, part })).status === 200);
+  await vault("/lock", "POST", {});
+  check("the old proof stops working", (await vault("/unlock", "POST", { auth })).status === 403);
+  check("the new proof works, and the recovery seal is kept", (await vault("/unlock", "POST", { auth: newAuth })).status === 200 && (await vault("/key")).body.record.recoveryKey === record.recoveryKey);
+  await vault(`/accounts/${made.body.id}`, "DELETE");
+  await vault("/lock", "POST", {});
+}
+
+
 // My Journey: every member's own, and nobody else's.
 const made = await call("/api/profile/journey", { json: { title: "Gold treasury", category: "ASSET_GOAL", subCategory: "GOLD", year: "2024-2030", status: "IN_PROGRESS", metrics: { currentGrams: 140, targetGrams: 250 }, skillsOrTags: "24K" }, cookie: alice.cookie });
 check("a member adds a milestone", made.status === 201 && made.body?.metrics?.currentGrams === 140, `${made.status} ${JSON.stringify(made.body)}`);

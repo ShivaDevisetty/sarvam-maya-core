@@ -9,7 +9,7 @@ Everything about how sarvam-maya-core is built, run and decided. The app itself 
 | [security.md](security.md) | What's protected and from whom (threat model), every route by who can reach it (attack surface), open findings |
 | [data-storage.md](data-storage.md) | Where data lives, how uploads reach Google Drive, trash, export and import, the audit log |
 | [ai-reference.md](ai-reference.md) | Module-by-module notes, architecture and runbooks, for assistants and for me |
-| [adr/](adr/) | Lasting decisions and why they were made (new ones start from [0000-template.md](adr/0000-template.md)); the latest is [0013, trusted browsers past the sign-in lock](adr/0013-trusted-browsers-and-recovery.md) |
+| [adr/](adr/) | Lasting decisions and why they were made (new ones start from [0000-template.md](adr/0000-template.md)); the latest is [0014, Vault entries encrypted in the browser](adr/0014-vault-browser-encryption.md) |
 | [free-resources.md](free-resources.md) | Free APIs and services that were checked, and which ones are in use |
 | [icon-sources.md](icon-sources.md) | Where each icon set comes from, and its licence |
 | [screenshots/](screenshots/) | Older screenshots, to be refreshed for the README |

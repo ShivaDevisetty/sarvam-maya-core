@@ -2,16 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { scorePassword, type Strength } from "@/lib/vault/risk";
-import { checkPasswordBreach, type BreachAuditResult } from "@/lib/vaultUtils";
+import { checkPasswordBreach, generatePassphrase, generatePassword, type BreachAuditResult } from "@/lib/vaultUtils";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { PasswordGeneratorModal } from "./PasswordGeneratorModal";
-import { vaultApi } from "./api";
 import s from "./vault.module.css";
 
 const COLORS = ["var(--pv-orange)", "var(--pv-orange)", "var(--pv-amber)", "var(--pv-green)", "var(--pv-green)"];
 
 // Password input + 4-bar strength meter + native cryptographic generator modal.
-// The meter scores in the browser immediately, then re-scores with reuse checks when available.
+// Scoring and suggestions happen in this browser only: a password being typed is never sent to the server (ADR 0014).
 export function PasswordField({
   value,
   onChange,
@@ -23,7 +22,6 @@ export function PasswordField({
   itemId?: string;
   label?: string;
 }) {
-  const [server, setServer] = useState<(Strength & { reused: boolean; for: string }) | null>(null);
   const [breach, setBreach] = useState<BreachAuditResult | null>(null);
   const [auditing, setAuditing] = useState(false);
   const [suggestions, setSuggestions] = useState<{ password: string; kind: string }[]>([]);
@@ -32,10 +30,12 @@ export function PasswordField({
 
   const more = () => {
     setLoading(true);
-    vaultApi<{ suggestions: { password: string; kind: string }[] }>("/generate")
-      .then((d) => setSuggestions(d.suggestions))
-      .catch(() => undefined)
-      .finally(() => setLoading(false));
+    setSuggestions([
+      { password: generatePassword({ length: 16 }).value, kind: "random" },
+      { password: generatePassword({ length: 16 }).value, kind: "random" },
+      { password: generatePassphrase({ wordCount: 4 }).value, kind: "passphrase" },
+    ]);
+    setLoading(false);
   };
 
   useEffect(more, []);
@@ -46,10 +46,6 @@ export function PasswordField({
       return;
     }
     const t = window.setTimeout(() => {
-      vaultApi<Strength & { reused: boolean }>("/password-strength", { body: { password: value, itemId } })
-        .then((d) => setServer({ ...d, for: value }))
-        .catch(() => undefined);
-
       if (value.length >= 4) {
         setAuditing(true);
         checkPasswordBreach(value)
@@ -61,7 +57,7 @@ export function PasswordField({
     return () => window.clearTimeout(t);
   }, [value, itemId]);
 
-  const m = server?.for === value ? server : scorePassword(value);
+  const m: Strength = scorePassword(value);
   const color = value ? COLORS[m.score] : "var(--pv-muted)";
 
   return (

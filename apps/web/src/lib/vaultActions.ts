@@ -27,6 +27,8 @@ export interface CreateVaultItemInput {
   notes?: string;
   uri?: string;
   extraFields?: Record<string, unknown>;
+  // Sealed in the browser with the vault key (format 2, lib/vault/crypto.ts); the plain fields above are then unused.
+  sealed?: { ciphertext: string; iv: string };
 }
 
 export interface UpdateVaultItemInput {
@@ -38,6 +40,7 @@ export interface UpdateVaultItemInput {
   notes?: string;
   uri?: string;
   extraFields?: Record<string, unknown>;
+  sealed?: { ciphertext: string; iv: string };
 }
 
 export interface VaultItemDto {
@@ -52,7 +55,13 @@ export interface VaultItemDto {
   notes?: string;
   uri?: string;
   extraFields?: Record<string, unknown>;
+  // 1: the fields above, opened on the server. 2: only `sealed`, which the browser opens with the vault key.
+  format: number;
+  sealed?: { ciphertext: string; iv: string };
 }
+
+// A format-2 entry as stored: the server can't open it, so it passes the sealed value on.
+const sealedOf = (rec: { format: number; ciphertext: string; iv: string }) => (rec.format === 2 ? { sealed: { ciphertext: rec.ciphertext, iv: rec.iv } } : {});
 
 /**
  * Lists all native Prisma Vault items for the authenticated admin user.
@@ -82,7 +91,7 @@ export async function listVaultItems(
 
     const items: VaultItemDto[] = records.map((rec) => {
       let decrypted: VaultSecretPayload = {};
-      if (rec.ciphertext && rec.iv && rec.authTag) {
+      if (rec.format === 1 && rec.ciphertext && rec.iv && rec.authTag) {
         try {
           const plain = decryptPayload({
             ciphertext: rec.ciphertext,
@@ -108,6 +117,8 @@ export async function listVaultItems(
         notes: decrypted.notes || "",
         uri: decrypted.uri || "",
         extraFields: decrypted.extraFields,
+        format: rec.format,
+        ...sealedOf(rec),
       };
     });
 
@@ -141,7 +152,7 @@ export async function getVaultItem(
     }
 
     let decrypted: VaultSecretPayload = {};
-    if (rec.ciphertext && rec.iv && rec.authTag) {
+    if (rec.format === 1 && rec.ciphertext && rec.iv && rec.authTag) {
       try {
         const plain = decryptPayload({
           ciphertext: rec.ciphertext,
@@ -169,6 +180,8 @@ export async function getVaultItem(
         notes: decrypted.notes || "",
         uri: decrypted.uri || "",
         extraFields: decrypted.extraFields,
+        format: rec.format,
+        ...sealedOf(rec),
       },
     };
   } catch (err: unknown) {
@@ -208,16 +221,17 @@ export async function createVaultItem(
       extraFields: input.extraFields || {},
     };
 
-    const encrypted = encryptPayload(JSON.stringify(secretObj));
+    // Sealed in the browser (format 2), or sealed here with FIELD_ENCRYPTION_KEY (format 1).
+    const stored = input.sealed
+      ? { ciphertext: input.sealed.ciphertext, iv: input.sealed.iv, authTag: "", format: 2 }
+      : (() => { const e = encryptPayload(JSON.stringify(secretObj)); return { ciphertext: e.ciphertext, iv: e.iv, authTag: e.tag, format: 1 }; })();
 
     const item = await prisma.vaultItem.create({
       data: {
         userId: ownerId,
         title: input.title.trim(),
         username: input.username?.trim() || null,
-        ciphertext: encrypted.ciphertext,
-        iv: encrypted.iv,
-        authTag: encrypted.tag,
+        ...stored,
         category: input.category || "Logins",
         favorite: !!input.favorite,
       },
@@ -236,10 +250,9 @@ export async function createVaultItem(
         favorite: item.favorite,
         createdAt: item.createdAt.toISOString(),
         updatedAt: item.updatedAt.toISOString(),
-        password: secretObj.password,
-        notes: secretObj.notes,
-        uri: secretObj.uri,
-        extraFields: secretObj.extraFields,
+        ...(item.format === 2 ? {} : { password: secretObj.password, notes: secretObj.notes, uri: secretObj.uri, extraFields: secretObj.extraFields }),
+        format: item.format,
+        ...sealedOf(item),
       },
     };
   } catch (err: unknown) {
@@ -271,6 +284,27 @@ export async function updateVaultItem(
       return { success: false, error: "Vault item not found" };
     }
 
+    const meta = {
+      ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+      ...(input.username !== undefined ? { username: input.username ? input.username.trim() : null } : {}),
+      ...(input.category !== undefined ? { category: input.category } : {}),
+      ...(input.favorite !== undefined ? { favorite: input.favorite } : {}),
+    };
+    const plainSecret = [input.password, input.notes, input.uri, input.extraFields].some((v) => v !== undefined);
+    // A format-2 entry: the server can't open it, so its secret changes only as a new sealed value from the browser.
+    // Plain fields would be sealed over it here and lose it, so they're refused.
+    if (existing.format === 2) {
+      if (plainSecret) return { success: false, error: "This entry is encrypted in your browser. Reload the page and try again." };
+      const updated = await prisma.vaultItem.update({
+        where: { id },
+        data: { ...meta, ...(input.sealed ? { ciphertext: input.sealed.ciphertext, iv: input.sealed.iv, authTag: "" } : {}) },
+      });
+      await logVault(user.id, id, "edit");
+      revalidatePath("/vault");
+      return { success: true, item: { id: updated.id, title: updated.title, username: updated.username, category: updated.category, favorite: updated.favorite, createdAt: updated.createdAt.toISOString(), updatedAt: updated.updatedAt.toISOString(), format: 2, ...sealedOf(updated) } };
+    }
+    if (input.sealed) return { success: false, error: "This entry is still encrypted on the server; it moves to your browser's key in the next release." };
+
     let existingSecret: VaultSecretPayload = {};
     if (existing.ciphertext && existing.iv && existing.authTag) {
       try {
@@ -298,10 +332,7 @@ export async function updateVaultItem(
     const updated = await prisma.vaultItem.update({
       where: { id },
       data: {
-        ...(input.title !== undefined ? { title: input.title.trim() } : {}),
-        ...(input.username !== undefined ? { username: input.username ? input.username.trim() : null } : {}),
-        ...(input.category !== undefined ? { category: input.category } : {}),
-        ...(input.favorite !== undefined ? { favorite: input.favorite } : {}),
+        ...meta,
         ciphertext: encrypted.ciphertext,
         iv: encrypted.iv,
         authTag: encrypted.tag,
@@ -325,6 +356,7 @@ export async function updateVaultItem(
         notes: updatedSecret.notes,
         uri: updatedSecret.uri,
         extraFields: updatedSecret.extraFields,
+        format: 1,
       },
     };
   } catch (err: unknown) {

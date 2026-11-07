@@ -94,6 +94,7 @@ model User {
   activityLogs      ActivityLog[]
   auditLogs         AuditLog[]               @relation("AuditActor")
   vaultViewSecret   VaultViewSecret?         @relation("VaultViewSecret")
+  vaultKey          VaultKey?                @relation("VaultKey")
   vaultActivity     VaultActivity[]          @relation("VaultActivity")
   vaultItems        VaultItem[]              @relation("UserVaultItems")
   pushSubscriptions PushSubscription[]       @relation("UserPushSubscriptions")
@@ -991,6 +992,9 @@ model VaultItem {
   ciphertext String   // AES-256-GCM encrypted payload of password/notes/fields
   iv         String
   authTag    String
+  // 1: sealed on the server with FIELD_ENCRYPTION_KEY (hex ciphertext, iv, authTag). 2: sealed in the browser with the
+  // vault key (base64 ciphertext with its tag, base64 iv, authTag empty); the server can't open it (lib/vault/crypto.ts).
+  format     Int      @default(1)
   category   String   @default("Logins")
   favorite   Boolean  @default(false)
   createdAt  DateTime @default(now())
@@ -1023,6 +1027,28 @@ model VaultMeta {
   lastChangedAt DateTime?
 
   @@map("vault_meta")
+}
+
+// The browser-held vault key (lib/vault/crypto.ts, ADR 0014): a random AES-256 key, sealed in the browser with a key
+// derived from the master password (PBKDF2-SHA256, salt and iterations here) and again with the recovery key. authSealed is
+// the master password's unlock proof sealed with the vault key, so the recovery key or a passkey can recover it. The
+// server stores only these sealed values and VaultViewSecret.masterPwHash = bcrypt(unlock proof); it never sees the
+// master password, the recovery key or the vault key.
+model VaultKey {
+  userId        String   @id
+  user          User     @relation("VaultKey", fields: [userId], references: [id], onDelete: Cascade)
+  salt          String
+  iterations    Int
+  wrappedKey    String
+  wrappedKeyIv  String
+  recoveryKey   String
+  recoveryKeyIv String
+  authSealed       String
+  authIv        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("vault_keys")
 }
 
 // Hash of each admin's view password & failed attempt counters

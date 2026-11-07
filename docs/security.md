@@ -11,7 +11,7 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 
 | Asset | Where it lives | Protection |
 |---|---|---|
-| Vault passwords | `vault_items.ciphertext` (AES-256-GCM, `lib/fieldCrypto.ts`) | Admin only; a password reaches the browser only through routes that check the view password (`/api/vault/accounts/[id]/reveal`); list and detail responses never carry one |
+| Vault passwords | `vault_items.ciphertext`: new entries sealed in the browser with a vault key the server never sees (ADR 0014, `lib/vault/crypto.ts`); older ones still AES-256-GCM on the server (`lib/fieldCrypto.ts`) until release 2 moves them | Admin only. The master password never reaches the server (it gets an unlock proof; five wrong ones lock the vault); a recovery key shown once; PRF passkeys on supporting devices. A server-sealed password reaches the browser only through routes that check the view password (`/api/vault/accounts/[id]/reveal`); list and detail responses never carry one |
 | Net Worth numbers (account, routing, card, loan numbers) | `*Enc` columns, same encryption | Admin only; revealed through `/api/banking/[section]/[id]/reveal` |
 | Each account's Google Drive | The account's own Drive; the refresh token in `storage_connections.configEnc` (encrypted) | Never sent to the page (`GET /api/storage/drive` returns only the email) |
 | The admin account | `users` (bcrypt hash) | Sign-in limits, trusted browsers, `sessionVersion` revocation, the recovery key (ADR 0013) |

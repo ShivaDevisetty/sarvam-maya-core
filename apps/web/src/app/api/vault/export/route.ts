@@ -18,7 +18,8 @@ export async function GET() {
 }
 
 // POST /api/vault/export { viewPassword, backup? } -> the archive with server-encrypted secrets, or with backup: true the
-// decrypted items for the browser to encrypt with the backup passphrase (.enc.json).
+// decrypted items for the browser to encrypt with the backup passphrase (.enc.json). Format-2 entries come as their
+// sealed value (`sealed`) either way; the browser opens them for a backup (ADR 0014).
 export async function POST(request: Request) {
   const auth = await vaultUser();
   if (auth.error) return auth.error;
@@ -52,6 +53,7 @@ export async function POST(request: Request) {
       ciphertext: i.ciphertext,
       iv: i.iv,
       authTag: i.authTag,
+      format: i.format,
       favorite: i.favorite,
       createdAt: i.createdAt,
       updatedAt: i.updatedAt,

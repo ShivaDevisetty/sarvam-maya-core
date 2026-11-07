@@ -1,11 +1,9 @@
 import {
-  clearMasterKey,
-  decryptData,
-  deriveMasterKey,
-  getMasterKey,
-  setMasterKey,
+  changeMasterPassword, createKeyring, fromB64, fromMasterPassword, getVaultKey, masterPasswordProblem, open, openEntry,
+  sealEntry, setVaultKey, toB64, unlockWithPassword, unlockWithRecovery, type KeyRecord, type Sealed,
 } from "@/lib/vault/crypto";
 import { hostOf, type Account, type DecryptedSecret } from "@/lib/vault/model";
+import { passwordRisk } from "@/lib/vault/risk";
 
 export type Row = Account & {
   risk: { level: "High" | "Medium" | "Low"; reasons: string[]; strength: string } | null;
@@ -41,34 +39,21 @@ type RawVaultItem = {
   uri?: string | null;
   favorite?: boolean;
   risk?: Row["risk"];
-  titleEnc?: string;
-  titleIv?: string;
-  secretEnc?: string;
-  secretIv?: string;
+  format?: number;
+  ciphertext?: string;
+  iv?: string;
   createdAt: string;
   updatedAt: string;
 };
 
-async function parseDecryptedRow(key: CryptoKey | null, item: RawVaultItem): Promise<Row> {
-  let sec: DecryptedSecret = {};
-  let name = item.title || "";
-
-  if (item.title !== undefined) {
-    name = item.title;
-    sec = {
-      username: item.username || "",
-      notes: item.notes || null,
-      uri: item.uri || null,
-    };
-  } else if (key && item.secretEnc && item.secretIv) {
-    try {
-      sec = await decryptData<DecryptedSecret>(key, item.secretEnc, item.secretIv);
-      if (item.titleEnc && item.titleIv) {
-        name = await decryptData<string>(key, item.titleEnc, item.titleIv);
-      }
-    } catch {
-      sec = {};
-    }
+// A format-2 entry (ADR 0014) is opened here with the vault key; its risk is worked out here too, while it's open.
+async function parseDecryptedRow(key: Uint8Array | null, item: RawVaultItem): Promise<Row> {
+  let sec: DecryptedSecret = { username: item.username || "", notes: item.notes || null, uri: item.uri || null };
+  const name = item.title || "";
+  let risk = item.risk ?? null;
+  if (item.format === 2 && item.ciphertext && item.iv) {
+    sec = key ? await openEntry<DecryptedSecret>(key, { ciphertext: item.ciphertext, iv: item.iv }).catch(() => ({})) : {};
+    risk = sec.password ? (passwordRisk(sec.password, item.updatedAt) as Row["risk"]) : null;
   }
 
   const accName = name || sec.username || item.category || "Account";
@@ -90,7 +75,7 @@ async function parseDecryptedRow(key: CryptoKey | null, item: RawVaultItem): Pro
     created: item.createdAt,
     historyCount: sec.passwordHistory?.length || 0,
     attachments: sec.attachments || [],
-    risk: item.risk ?? null,
+    risk,
     due: isDue(item.updatedAt, sec.policy),
   };
 }
@@ -101,31 +86,9 @@ export async function vaultApi<T = Record<string, unknown>>(
 ): Promise<T> {
   const method = init.method ?? (init.body !== undefined ? "POST" : "GET");
 
-  // Intercept /unlock to derive & store client-side WebCrypto master key
-  if (path === "/unlock" && method === "POST") {
-    const body = init.body as { masterPassword?: string };
-    const masterPassword = body?.masterPassword || "";
-    if (!masterPassword) throw new Error("Enter your master password");
-    const key = await deriveMasterKey(masterPassword);
-    const res = await fetch("/api/vault/unlock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ masterPassword }),
-      cache: "no-store",
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 423) throw new Locked(data.error || "Vault is locked");
-    if (!res.ok) {
-      clearMasterKey();
-      throw new Error(data.error || `Unlock failed (${res.status})`);
-    }
-    setMasterKey(key);
-    return data as T;
-  }
-
-  // Intercept /lock to clear client-side key
+  // Intercept /lock to drop the vault key from memory
   if (path === "/lock" && method === "POST") {
-    clearMasterKey();
+    setVaultKey(null);
     const res = await fetch("/api/vault/lock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body || {}) });
     return (await res.json().catch(() => ({}))) as T;
   }
@@ -137,7 +100,7 @@ export async function vaultApi<T = Record<string, unknown>>(
     if (res.status === 423) throw new Locked(data.error || "Vault is locked");
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
 
-    const key = getMasterKey();
+    const key = getVaultKey();
     const rawItems = (data.items || []) as RawVaultItem[];
     const rows = await Promise.all(rawItems.map((i) => parseDecryptedRow(key, i)));
     return {
@@ -162,14 +125,19 @@ export async function vaultApi<T = Record<string, unknown>>(
       payload = init.body as Record<string, unknown>;
     }
 
-    const wireBody = {
-      title: String(payload.name || payload.title || "Account"),
-      username: payload.username ? String(payload.username) : null,
+    const secret = {
       password: payload.password ? String(payload.password) : "",
       notes: payload.notes ? String(payload.notes) : "",
       uri: payload.uri ? String(payload.uri) : "",
+    };
+    const key = getVaultKey();
+    const wireBody = {
+      title: String(payload.name || payload.title || "Account"),
+      username: payload.username ? String(payload.username) : null,
       category: String(payload.type || payload.category || "Logins"),
       favorite: !!payload.favorite,
+      // With the vault key (always, once it's set up) the secret is sealed here and the server gets only that.
+      ...(key ? { sealed: await sealEntry(key, { ...secret, passwordHistory: [] }) } : secret),
     };
 
     const res = await fetch("/api/vault/accounts", {
@@ -193,7 +161,7 @@ export async function vaultApi<T = Record<string, unknown>>(
     if (res.status === 423) throw new Locked(data.error || "Vault is locked");
     if (!res.ok) throw new Error(data.error || "Account not found");
 
-    const key = getMasterKey();
+    const key = getVaultKey();
     const row = await parseDecryptedRow(key, data.item);
     return {
       account: row,
@@ -207,14 +175,20 @@ export async function vaultApi<T = Record<string, unknown>>(
   // Intercept /accounts/:id (PUT) to update via native store
   if (matchDetails && method === "PUT") {
     const payload = (init.body || {}) as Record<string, unknown>;
-    const wireBody = {
-      title: payload.name || payload.title,
-      username: payload.username !== undefined ? payload.username : undefined,
+    const secret = {
       password: payload.password !== undefined ? payload.password : undefined,
       notes: payload.notes !== undefined ? payload.notes : undefined,
       uri: payload.uri !== undefined ? payload.uri : undefined,
+    };
+    // A format-2 entry: open it, apply the changes, and seal it again here.
+    const stored = await sealedEntry(matchDetails[1]);
+    const changes = Object.fromEntries(Object.entries(secret).filter(([, v]) => v !== undefined));
+    const wireBody = {
+      title: payload.name || payload.title,
+      username: payload.username !== undefined ? payload.username : undefined,
       category: payload.type || payload.category,
       favorite: payload.favorite,
+      ...(stored ? { sealed: await sealEntry(stored.key, { ...stored.secret, ...changes }) } : secret),
     };
 
     const res = await fetch(`/api/vault${path}`, {
@@ -242,16 +216,16 @@ export async function vaultApi<T = Record<string, unknown>>(
     if (res.status === 423) throw new Locked(data.error || "Vault is locked");
     if (!res.ok) throw new Error(data.error || "Failed to reveal secret");
 
-    if (data.password !== undefined) {
+    if (data.format !== 2) {
       return { password: data.password || "" } as unknown as T;
     }
 
-    const key = getMasterKey();
+    const key = getVaultKey();
     if (!key) throw new Locked("Vault is locked");
-
-    const sec = await decryptData<DecryptedSecret>(key, data.secretEnc, data.secretIv);
+    const sec = await openEntry<DecryptedSecret>(key, { ciphertext: data.ciphertext, iv: data.iv });
+    // Version n is the n-th password before the current one; the history is newest first.
     const ver = data.version === "current" || !data.version ? null : Number(data.version);
-    const pw = ver !== null ? sec.passwordHistory?.[ver]?.password : sec.password;
+    const pw = ver !== null ? sec.passwordHistory?.[ver - 1]?.password : sec.password;
     return { password: pw || "" } as unknown as T;
   }
 
@@ -259,10 +233,27 @@ export async function vaultApi<T = Record<string, unknown>>(
   const matchChange = /^\/accounts\/([^/?]+)\/change$/.exec(path);
   if (matchChange && method === "POST") {
     const reqBody = (init.body || {}) as { password?: string; reason?: string; note?: string; viewPassword?: string };
+    // A format-2 entry: the new password is sealed here, and the old one goes to the top of its history (20 kept).
+    const stored = await sealedEntry(matchChange[1]);
+    const wire = stored
+      ? {
+          reason: reqBody.reason,
+          note: reqBody.note,
+          viewPassword: reqBody.viewPassword,
+          sealed: await sealEntry(stored.key, {
+            ...stored.secret,
+            password: reqBody.password ?? "",
+            passwordHistory: [
+              ...(stored.secret.password ? [{ password: stored.secret.password, lastUsedDate: new Date().toISOString() }] : []),
+              ...(stored.secret.passwordHistory ?? []),
+            ].slice(0, 20),
+          }),
+        }
+      : reqBody;
     const res = await fetch(`/api/vault${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(reqBody),
+      body: JSON.stringify(wire),
       cache: "no-store",
     });
     const data = await res.json().catch(() => ({}));
@@ -283,6 +274,129 @@ export async function vaultApi<T = Record<string, unknown>>(
   if (res.status === 423) throw new Locked(data.error || "Vault is locked");
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data as T;
+}
+
+// The stored secret of a format-2 entry, opened, with the key that opens it; null for a server-sealed entry.
+async function sealedEntry(encodedId: string): Promise<{ key: Uint8Array; secret: DecryptedSecret } | null> {
+  const res = await fetch(`/api/vault/accounts/${encodedId}`, { cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 423) throw new Locked(data.error || "Vault is locked");
+  if (!res.ok) throw new Error(data.error || "Account not found");
+  if (data.item?.format !== 2) return null;
+  const key = getVaultKey();
+  if (!key) throw new Locked("Vault is locked");
+  return { key, secret: await openEntry<DecryptedSecret>(key, { ciphertext: data.item.ciphertext, iv: data.item.iv }) };
+}
+
+// ---- The master password, recovery key and passkeys (ADR 0014). The password never leaves this browser: the server
+// gets an unlock proof derived from it, and sealed values it can't open.
+
+type KeyInfo = { setUp: false; legacy: boolean } | { setUp: true; record: KeyRecord };
+async function call<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api/vault${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 423) throw new Locked(data.error || "Vault is locked");
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data as T;
+}
+export const keyInfo = () => call<KeyInfo>("/key", "GET");
+export { masterPasswordProblem };
+
+// Opens the vault with the master password. Returns "setup" when it has to be set up first (an older master password
+// opened it, or none exists yet).
+export async function unlockVault(password: string): Promise<"open" | "setup"> {
+  const info = await keyInfo();
+  if (!info.setUp) {
+    if (info.legacy) await call("/unlock", "POST", { masterPassword: password });
+    return "setup";
+  }
+  // The proof goes to the server first, so wrong tries are counted there; then the vault key opens here.
+  const { kek, auth } = await fromMasterPassword(password, info.record.salt, info.record.iterations);
+  await call("/unlock", "POST", { auth });
+  setVaultKey(await open(kek, { ciphertext: info.record.wrappedKey, iv: info.record.wrappedKeyIv }));
+  return "open";
+}
+
+// Sets up the vault key with a new master password; returns the recovery key, to be shown once. If the answer is lost
+// after the server saved it, a retry finds the same sealed key there and still shows this recovery key.
+let pendingSetup: { password: string; ring: Awaited<ReturnType<typeof createKeyring>> } | null = null;
+export async function setUpVault(password: string): Promise<string> {
+  const ring = pendingSetup?.password === password ? pendingSetup.ring : await createKeyring(password);
+  pendingSetup = { password, ring };
+  try {
+    await call("/key", "POST", { record: ring.record, auth: ring.auth });
+  } catch (e) {
+    const info = await keyInfo().catch(() => null);
+    if (!(info?.setUp && info.record.wrappedKey === ring.record.wrappedKey)) throw e;
+  }
+  pendingSetup = null;
+  setVaultKey(ring.vaultKey);
+  return ring.recoveryKey;
+}
+
+async function sendNewPassword(vaultKey: Uint8Array, currentAuth: string, next: string, via: "password" | "recovery") {
+  const { auth: newAuth, part } = await changeMasterPassword(vaultKey, next);
+  await call("/key", "PUT", { auth: currentAuth, newAuth, part, via });
+  setVaultKey(vaultKey);
+}
+
+// A new master password, proving the current one.
+export async function changeVaultPassword(current: string, next: string) {
+  const info = await keyInfo();
+  if (!info.setUp) throw new Error("Set a master password first.");
+  const opened = await unlockWithPassword(info.record, current).catch(() => null);
+  if (!opened) throw new Error("Wrong master password.");
+  await sendNewPassword(opened.vaultKey, opened.auth, next, "password");
+}
+
+// A forgotten master password: the recovery key opens the vault key and gives the proof to replace it.
+export async function recoverVault(recoveryKey: string, next: string) {
+  const info = await keyInfo();
+  if (!info.setUp) throw new Error("This vault has no recovery key yet.");
+  const opened = await unlockWithRecovery(info.record, recoveryKey).catch((e: unknown) => {
+    throw new Error(e instanceof Error && /recovery key/.test(e.message) ? e.message : "That recovery key doesn't open this vault.");
+  });
+  await sendNewPassword(opened.vaultKey, opened.auth, next, "recovery");
+}
+
+// What a passkey keeps on this device (sealed with its PRF key, lib/webauthnVault.ts): the vault key and the proof.
+export async function deviceSecret(password: string): Promise<string> {
+  const info = await keyInfo();
+  if (!info.setUp) throw new Error("Set a master password first.");
+  const opened = await unlockWithPassword(info.record, password).catch(() => null);
+  if (!opened) throw new Error("Wrong master password.");
+  return JSON.stringify({ vk: toB64(opened.vaultKey), auth: opened.auth });
+}
+
+// Opens the vault with what a passkey released; false when it's from before ADR 0014 (enrol the passkey again).
+export async function unlockWithDeviceSecret(secret: string): Promise<boolean> {
+  let parsed: { vk?: string; auth?: string };
+  try {
+    parsed = JSON.parse(secret);
+  } catch {
+    return false;
+  }
+  if (!parsed.vk || !parsed.auth) return false;
+  await call("/unlock", "POST", { auth: parsed.auth });
+  setVaultKey(fromB64(parsed.vk));
+  return true;
+}
+
+// Opens format-2 entries in a list (the backup export) so they can go into an encrypted backup.
+export async function openSealedItems<T extends { sealed?: Sealed }>(items: T[]): Promise<Omit<T, "sealed">[]> {
+  const key = getVaultKey();
+  return Promise.all(
+    items.map(async ({ sealed, ...rest }) => {
+      if (!sealed) return rest;
+      if (!key) throw new Locked("Vault is locked");
+      return { ...rest, ...(await openEntry<DecryptedSecret>(key, sealed)) };
+    })
+  );
 }
 
 export const ACTION_LABELS: Record<string, string> = {

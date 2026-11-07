@@ -20,7 +20,8 @@ export const COLUMNS = [
   { model: "creditCard", field: "accountNumberEnc", format: "field", nullable: true },
   { model: "loan", field: "loanNumberEnc", format: "field", nullable: true },
   { model: "expenseTransaction", field: "merchantEnc", format: "field", nullable: true },
-  { model: "vaultItem", field: "ciphertext", format: "payload", nullable: false },
+  // Format 2 entries are sealed in the browser with the vault key (ADR 0014); this key never touches them.
+  { model: "vaultItem", field: "ciphertext", format: "payload", nullable: false, where: { format: 1 } },
 ];
 
 export function openField(stored, key) {
@@ -77,7 +78,7 @@ async function main() {
   const prisma = new PrismaClient();
   const keepsUpdatedAt = (model) => !!Prisma.dmmf.datamodel.models.find((m) => m.name.toLowerCase() === model.toLowerCase())?.fields.some((f) => f.name === "updatedAt");
   const read = (c) => prisma[c.model].findMany({
-    where: c.nullable ? { [c.field]: { not: null } } : undefined,
+    where: { ...(c.nullable ? { [c.field]: { not: null } } : {}), ...(c.where ?? {}) },
     select: { id: true, [c.field]: true, ...(c.format === "payload" ? { iv: true, authTag: true } : {}), ...(keepsUpdatedAt(c.model) ? { updatedAt: true } : {}) },
   });
 

@@ -1,10 +1,12 @@
 // WebAuthn / Passkeys biometric vault unlock (Touch ID, Face ID, Windows Hello, Android Biometrics).
-// The master password is wrapped with a key only the authenticator can produce (the WebAuthn PRF extension), after a
-// biometric check. Nothing in the browser can unwrap it alone, so a device without PRF doesn't get biometric unlock.
+// The vault key and its unlock proof (components/vault/api.ts, deviceSecret; ADR 0014) are sealed on this device with a
+// key only the authenticator can produce (the WebAuthn PRF extension), after a biometric check. Nothing in the browser
+// can open them alone, so a device without PRF doesn't get passkey unlock: the master password works everywhere.
 
 const CRED_KEY = "smc_vault_bio_cred";
-const SECRET_KEY = "smc_vault_bio_wrapped";
-const LEGACY_SECRET_KEY = "smc_vault_bio_vault_pw"; // wrapped with a fixed key in the code, so it protected nothing
+const SECRET_KEY = "smc_vault_bio_key";
+// Older entries: the master password itself (before ADR 0014), and before that one wrapped with a key in the code.
+const LEGACY_SECRET_KEYS = ["smc_vault_bio_wrapped", "smc_vault_bio_vault_pw"];
 
 type PrfOutputs = { enabled?: boolean; results?: { first?: BufferSource } };
 const prfOf = (credential: PublicKeyCredential) =>
@@ -36,7 +38,7 @@ export async function isBiometricSupported(): Promise<boolean> {
 export function hasBiometricRegistered(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    localStorage.removeItem(LEGACY_SECRET_KEY);
+    for (const key of LEGACY_SECRET_KEYS) localStorage.removeItem(key);
     return !!localStorage.getItem(CRED_KEY) && !!localStorage.getItem(SECRET_KEY);
   } catch {
     return false;
@@ -48,7 +50,7 @@ export function clearBiometric(): void {
   try {
     localStorage.removeItem(CRED_KEY);
     localStorage.removeItem(SECRET_KEY);
-    localStorage.removeItem(LEGACY_SECRET_KEY);
+    for (const key of LEGACY_SECRET_KEYS) localStorage.removeItem(key);
   } catch {
     // Ignore storage errors
   }
@@ -68,11 +70,11 @@ async function prfOutput(credentialId: BufferSource, salt: BufferSource): Promis
   return assertion ? prfOf(assertion)?.results?.first : undefined;
 }
 
-// Registers a platform credential and wraps the master password with its PRF key
+// Registers a platform credential and seals `secret` (the vault key and its unlock proof) with its PRF key
 export async function registerBiometricUnlock(
   userId: string,
   userEmail: string,
-  masterPassword: string
+  secret: string
 ): Promise<boolean> {
   if (typeof window === "undefined" || !window.PublicKeyCredential) {
     throw new Error("WebAuthn not supported by this browser");
@@ -106,13 +108,13 @@ export async function registerBiometricUnlock(
   const credentialId = new Uint8Array(credential.rawId);
   // Some authenticators return the PRF output while registering; the rest need a first sign-in for it.
   const output = prfOf(credential)?.results?.first ?? (await prfOutput(credentialId, salt));
-  if (!output) throw new Error("This device can't protect a password with biometrics. Use your master password here.");
+  if (!output) throw new Error("This device's passkeys can't seal a key (no PRF support). Use your master password here.");
 
   const iv = window.crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await window.crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     await wrapKeyFrom(output),
-    new TextEncoder().encode(masterPassword)
+    new TextEncoder().encode(secret)
   );
 
   localStorage.setItem(CRED_KEY, toBase64(credentialId));
@@ -120,7 +122,7 @@ export async function registerBiometricUnlock(
   return true;
 }
 
-// Runs the biometric check and unwraps the master password with the key it releases
+// Runs the biometric check and opens the sealed secret with the key it releases
 export async function verifyBiometricUnlock(): Promise<string | null> {
   if (typeof window === "undefined" || !window.PublicKeyCredential) return null;
 

@@ -11,12 +11,12 @@ import { ActionDialog, type Action } from "./ActionDialog";
 import { ExportDialog } from "./ExportDialog";
 import { ImportBackupDialog } from "./ImportBackupDialog";
 import { RecoveryKitDialog } from "./RecoveryKitDialog";
-import { ago, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
+import { ago, deviceSecret, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
+import { ChangeMasterDialog, LockScreen } from "./LockScreen";
 import {
   isBiometricSupported,
   hasBiometricRegistered,
   registerBiometricUnlock,
-  verifyBiometricUnlock,
   clearBiometric,
 } from "@/lib/webauthnVault";
 import s from "./vault.module.css";
@@ -27,6 +27,7 @@ type Status = {
   lastSync: string | null;
   viewPasswordSet: boolean;
   blockedMinutes: number;
+  keySetUp?: boolean;
   webVault: string;
   account?: string;
 };
@@ -54,6 +55,7 @@ export function VaultApp() {
   const [enrollBioOpen, setEnrollBioOpen] = useState(false);
   const [enrollPassword, setEnrollPassword] = useState("");
   const [enrolling, setEnrolling] = useState(false);
+  const [changingMaster, setChangingMaster] = useState(false);
   const openExport = useRef(false);
   const toastTimer = useRef<number>(undefined);
   const pending = useRef<{ item: string; file: string | null } | null>(null);
@@ -340,6 +342,15 @@ export function VaultApp() {
             <button
               type="button"
               className={s.btnGhost}
+              onClick={() => setChangingMaster(true)}
+              title="Change the master password that opens this vault"
+            >
+              <AppIcon name="lock" size={14} />
+              <span>Master Password</span>
+            </button>
+            <button
+              type="button"
+              className={s.btnGhost}
               onClick={() => setRecoveryKitOpen(true)}
               title="Make a passphrase for encrypted backups"
             >
@@ -620,6 +631,16 @@ export function VaultApp() {
 
       {exporting && <ExportDialog onClose={() => setExporting(false)} onLocked={locked} toast={toast} />}
       {recoveryKitOpen && <RecoveryKitDialog onClose={() => setRecoveryKitOpen(false)} toast={toast} />}
+      {changingMaster && (
+        <ChangeMasterDialog
+          account={status?.account}
+          onClose={() => {
+            setChangingMaster(false);
+            setBioRegistered(hasBiometricRegistered());
+          }}
+          toast={toast}
+        />
+      )}
       {enrollBioOpen && (
         <div className={s.modalBackdrop} onClick={() => setEnrollBioOpen(false)}>
           <div className={`${s.modal} max-w-[420px] p-6`} onClick={(e) => e.stopPropagation()}>
@@ -633,7 +654,7 @@ export function VaultApp() {
               </div>
             </div>
             <p className="mt-3 text-xs text-muted leading-relaxed">
-              Enter your master password once to register your device hardware authenticator. Your password will be wrapped locally with AES-256-GCM.
+              Enter your master password once. The passkey then keeps this vault's key on this device, sealed so only it can open it; the password itself isn't stored.
             </p>
             <form
               onSubmit={async (e) => {
@@ -643,8 +664,8 @@ export function VaultApp() {
                 try {
                   const ok = await registerBiometricUnlock(
                     status?.account || "admin",
-                    status?.account || "admin@dashboard.local",
-                    enrollPassword
+                    status?.account || "admin",
+                    await deviceSecret(enrollPassword)
                   );
                   if (ok) {
                     setBioRegistered(true);
@@ -743,168 +764,6 @@ function RowMenu({
       {item("Copy", "copy", () => act({ kind: "copy", account: row }))}
       {item("Change password", "edit", () => act({ kind: "change", account: row }))}
     </>
-  );
-}
-
-function LockScreen({ status, onUnlocked }: { status: Status; onUnlocked: () => void }) {
-  const [pw, setPw] = useState("");
-  const [error, setError] = useState(
-    status.blockedMinutes
-      ? `Too many incorrect master passwords. Try again in ${status.blockedMinutes} minute${
-          status.blockedMinutes === 1 ? "" : "s"
-        }.`
-      : ""
-  );
-  const [busy, setBusy] = useState(false);
-  const [bioSupported, setBioSupported] = useState(false);
-  const [bioRegistered, setBioRegistered] = useState(false);
-  const [enableBio, setEnableBio] = useState(true);
-
-  useEffect(() => {
-    isBiometricSupported().then((supported) => {
-      setBioSupported(supported);
-      if (supported && hasBiometricRegistered()) {
-        setBioRegistered(true);
-      }
-    });
-  }, []);
-
-  async function unlockWithBiometrics() {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const masterPw = await verifyBiometricUnlock();
-      if (!masterPw) {
-        setError("Biometric verification cancelled or unavailable.");
-        return;
-      }
-      await vaultApi("/unlock", { body: { masterPassword: masterPw } });
-      onUnlocked();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't unlock with biometrics");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function unlock(e: React.FormEvent) {
-    e.preventDefault();
-    if (!pw || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await vaultApi("/unlock", { body: { masterPassword: pw } });
-      if (bioSupported && !bioRegistered && enableBio) {
-        try {
-          await registerBiometricUnlock(
-            status.account || "admin",
-            status.account || "admin@dashboard.local",
-            pw
-          );
-          setBioRegistered(true);
-        } catch (e) {
-          console.warn("Biometric registration skipped:", e);
-        }
-      }
-      setPw("");
-      onUnlocked();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't unlock vault");
-      setPw("");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex justify-center px-4 py-16">
-      <form
-        onSubmit={unlock}
-        className="flex w-full max-w-[420px] flex-col items-center gap-5 rounded-card bg-surface p-8 text-center shadow-[var(--shadow)]"
-      >
-        <div className="grid h-16 w-16 place-items-center rounded-2xl bg-container text-on-container">
-          <AppIcon name="lock" size={32} />
-        </div>
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-fg">Vault Locked</h2>
-          <p className="mt-1 text-sm text-muted">
-            Passwords are encrypted on the server with AES-256-GCM. Enter your master password to open the Vault.
-          </p>
-        </div>
-
-        {bioRegistered && (
-          <div className="w-full flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={unlockWithBiometrics}
-              disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-line bg-container py-2.5 text-sm font-semibold text-on-container shadow-sm transition-transform active:scale-95 disabled:opacity-50"
-            >
-              <AppIcon name="privacy" size={18} />
-              <span>{busy ? "Verifying Passkey…" : "Unlock with Biometrics"}</span>
-            </button>
-            <div className="relative my-1 w-full text-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-line" />
-              </div>
-              <span className="relative bg-surface px-3 text-xs text-muted">or use master password</span>
-            </div>
-          </div>
-        )}
-
-        <div className="w-full text-left">
-          <label className="mb-1.5 block text-xs font-semibold text-muted">Master password</label>
-          <input
-            type="password"
-            className={`${s.input} w-full ${error ? s.inputError : ""}`}
-            placeholder="Enter master password…"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-            autoComplete="current-password"
-            autoFocus={!bioRegistered}
-          />
-          {error && <p className="mt-1.5 text-xs font-medium text-danger">{error}</p>}
-        </div>
-
-        {bioSupported && !bioRegistered && (
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-muted text-left w-full">
-            <input
-              type="checkbox"
-              checked={enableBio}
-              onChange={(e) => setEnableBio(e.target.checked)}
-              className="rounded border-line text-accent focus:ring-accent"
-            />
-            <span>Enable Passkey / Biometrics unlock on this device</span>
-          </label>
-        )}
-
-        <button
-          type="submit"
-          className="w-full rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent shadow transition-transform active:scale-95 disabled:opacity-50"
-          disabled={!pw || busy}
-        >
-          {busy ? "Decrypting…" : "Open Vault"}
-        </button>
-
-        {bioRegistered && (
-          <button
-            type="button"
-            onClick={() => {
-              clearBiometric();
-              setBioRegistered(false);
-            }}
-            className="text-xs text-muted underline hover:text-fg"
-          >
-            Reset biometric credentials on this device
-          </button>
-        )}
-
-        <span className="text-xs text-muted">
-          Your vault locks automatically after 10 minutes without use.
-        </span>
-      </form>
-    </div>
   );
 }
 

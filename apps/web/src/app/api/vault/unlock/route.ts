@@ -1,10 +1,14 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { json, logVault, vaultUser } from "@/lib/vault/guard";
+import { isAuth } from "@/lib/vault/keyRecord";
 import { masterBlocked, recordMasterResult } from "@/lib/vault/secrets";
 import { touch } from "@/lib/vault/session";
 
-// POST /api/vault/unlock { masterPassword } -> unlocks the vault for this admin.
+// POST /api/vault/unlock { auth } -> opens the vault for this admin (ADR 0014). auth is the unlock proof the browser
+// derives from the master password (lib/vault/crypto.ts); the password itself never comes here.
+// Until the browser key is set up, an existing master password ({ masterPassword }) opens the vault once more so it can
+// be set up (POST /api/vault/key). With no master password at all, setting one up is the only way in.
 export async function POST(request: Request) {
   const auth = await vaultUser({ unlocked: false });
   if (auth.error) return auth.error;
@@ -15,42 +19,26 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const masterPassword = typeof body?.masterPassword === "string" ? body.masterPassword : "";
-  if (!masterPassword) return json({ error: "Enter your master password" }, 400);
+  const [key, secret] = await Promise.all([
+    prisma.vaultKey.findUnique({ where: { userId: auth.userId }, select: { userId: true } }),
+    prisma.vaultViewSecret.findUnique({ where: { userId: auth.userId }, select: { masterPwHash: true } }),
+  ]);
+  if (!secret?.masterPwHash) return json({ error: "Set a master password first.", setup: true }, 409);
 
-  // Check or initialize master password hash
-  let secret = await prisma.vaultViewSecret.findUnique({ where: { userId: auth.userId } });
-  if (!secret) {
-    secret = await prisma.vaultViewSecret.create({ data: { userId: auth.userId } });
-  }
-
-  let ok = false;
-  if (secret.masterPwHash) {
-    ok = await bcrypt.compare(masterPassword, secret.masterPwHash);
+  let given: string;
+  if (key) {
+    if (!isAuth(body?.auth)) return json({ error: "This vault now unlocks in the browser. Reload the page.", reload: true }, 400);
+    given = body.auth;
   } else {
-    // If not set yet, check against admin login password or set it
-    const user = await prisma.user.findUnique({ where: { id: auth.userId } });
-    if (user?.passwordHash && (await bcrypt.compare(masterPassword, user.passwordHash))) {
-      ok = true;
-      await prisma.vaultViewSecret.update({
-        where: { userId: auth.userId },
-        data: { masterPwHash: user.passwordHash },
-      });
-    } else {
-      // First unlock sets the master password
-      ok = true;
-      const hashed = await bcrypt.hash(masterPassword, 10);
-      await prisma.vaultViewSecret.update({
-        where: { userId: auth.userId },
-        data: { masterPwHash: hashed },
-      });
-    }
+    given = typeof body?.masterPassword === "string" ? body.masterPassword : "";
+    if (!given) return json({ error: "Enter your master password" }, 400);
   }
 
+  const ok = await bcrypt.compare(given, secret.masterPwHash);
   await recordMasterResult(auth.userId, ok);
   if (!ok) return json({ error: "Wrong master password." }, 403);
 
   await touch(auth.userId);
   await logVault(auth.userId, null, "unlock");
-  return json({ ok: true });
+  return json({ ok: true, setUp: !!key });
 }
