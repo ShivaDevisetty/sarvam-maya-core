@@ -189,6 +189,8 @@ jobs:
           if curl -s "$BASE/login" | grep -q 'apple-touch-startup-image'; then echo "ok    iPhone launch screens are listed"; else echo "FAIL  no apple-touch-startup-image"; fail=1; fi
           expect /dev/null "/splash/apple-splash-1179x2556-dark.png" 200
           if curl -s "$BASE/manifest.webmanifest" | grep -q '"start_url":"/dashboard"'; then echo "ok    the installed app opens the dashboard"; else echo "FAIL  manifest start_url"; fail=1; fi
+          # The Content-Security-Policy (report-only for now; next.config.js, docs/security.md).
+          if curl -sI "$BASE/login" | grep -qi "^content-security-policy.*frame-ancestors 'self'"; then echo "ok    a Content-Security-Policy is sent"; else echo "FAIL  no Content-Security-Policy"; fail=1; fi
 
           exit $fail
 

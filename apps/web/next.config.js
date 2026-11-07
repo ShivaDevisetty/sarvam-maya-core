@@ -37,6 +37,28 @@ fs.mkdirSync = function (dir, options) {
   }
 };
 
+// Content-Security-Policy (docs/security.md): where the browser may load scripts, styles, images, frames and data from.
+// Sent report-only for now: the browser logs what it would block (DevTools > Console) and blocks nothing. Once the
+// consoles stay clean on the live site, it's enforced by renaming the header to Content-Security-Policy.
+// 'unsafe-inline' scripts: Next's own inline scripts and the palette boot script carry no nonce; the policy still stops
+// outside scripts, plugins, a changed <base>, framing by other sites, and forms or fetches to unlisted hosts.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com", // wasm: Rive, OCR, Budget's CanvasKit
+  "style-src 'self' 'unsafe-inline'", // Framer Motion and Next set inline styles
+  "img-src 'self' data: blob: https://tile.openstreetmap.org", // Trips maps (Leaflet + OpenStreetMap tiles)
+  "font-src 'self' data: https://fonts.gstatic.com", // Budget (Flutter) may fetch its fallback font
+  "media-src 'self' blob: data:",
+  // Uploads go from the browser straight to the account's Drive; the password meter checks Have I Been Pwned (k-anonymity).
+  "connect-src 'self' https://www.googleapis.com https://api.pwnedpasswords.com https://www.gstatic.com https://fonts.gstatic.com",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob: data:", // Budget's frame, PDF previews, the Vault's backup-codes viewer
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -75,6 +97,7 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Content-Security-Policy-Report-Only", value: CSP },
         ],
       },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
