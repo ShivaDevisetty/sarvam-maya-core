@@ -47,12 +47,14 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 | A destructive migration loses data | Low | High | PROD Guard refuses data-losing migrations unless approved; a Neon restore point before every migrate | — |
 | A vulnerable dependency | Medium | Varies | `check:deps` in CI with a reviewed allowlist | Next 15's bundled postcss (allowed until 2026-12-07, build-time only) |
 | Secrets in git or the client bundle | Low | High | `check:env` (no server variable in a client component), the pre-push scans, the public sync filter | — |
+| Something private, or someone else's licensed art, reaches the public `sarvix-app` repository | Low | Medium | `scripts/sync-public-app.mjs` copies only `publish/sarvix-app/`, documents and images only, blocks private addresses, secrets, admin pages and third-party names in text, and publishes an image only when its path and SHA-256 are in its allowlist | — |
 
 ## Attack surface
 
 | Surface | Routes | Guard |
 |---|---|---|
 | Public | `/api/auth/*` (NextAuth), `/api/auth/register` (invite), `/api/recover` (recovery key), `/api/flags/[code]` (bundled flag SVGs) | Invite, recovery key, two-letter code |
+| Public static files | `/cashew/*` (Budget's empty app shell, its `LICENSE` and `SOURCE.md`), `/cashew-source/cashew.patch` (our GPL patch to it) | None needed: no data; Budget's data stays in each browser |
 | Cron | `/api/cron/daily-runner`, `/api/cron/health` | `Bearer CRON_SECRET` in constant time; refused when unset |
 | Members and admin, own data | `expenses/*`, `fitness/*`, `profile/journey/*`, `notifications`, `support`, `files/[id]` (open only), `files/uploads*`, `storage/status`, `storage/drive` (DELETE), `storage/drive/ticket`, `storage/drive/connect`, `storage/drive/callback`, `storage/presigned`, `user/password`, `user/device`, `preferences/dashboard`, `fx` | `isAuthorizedUser` (or the session alone for per-account settings) + owner scope |
 | Admin only | `banking/*`, `budget/*`, `calendar/*`, `contacts/*`, `export`, `files` (list, change, delete, duplicate), `geocode/*`, `holidays`, `identity/*`, `looks`, `notes/*`, `notifications/subscribe`, `preferences/display`, `preferences/sidebar`, `settings/*`, `storage/*` (the rest), `tasks`, `trips/*`, `vault/*` | `isAdmin` on every method; owner scope kept as well |

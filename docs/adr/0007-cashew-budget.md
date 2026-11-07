@@ -43,13 +43,13 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   icon; 19 MB is the canvaskit renderer). Vercel serves them as static files; each deployment stores them once.
 - **Who can load it:** the page is behind the app's sign-in, but files under `public/` are not, so `/cashew/index.html`
   opens without signing in. It is only the empty app shell: data lives in each visitor's own browser.
-- **Licence:** this ships GPL-3.0 code to the browser. The repo stays private; if the app is ever made public or shared
-  with others, the combined work has to be offered under the GPL with the source (SOURCE.md points at the exact
-  commit), or Cashew removed. The README's Licence section says so.
+- **Licence:** this ships GPL-3.0 code to the browser. Since 2026-11-07 (below) Budget is kept as a separate GPL-3.0
+  program: the Budget page carries its notice and source links, and the rest of the app holds no Cashew code. The
+  README's Licence section says so.
 - **Rebuilding:** never edit `public/cashew` by hand. Rebuild with the command above in a Cashew checkout using
   `D:\dev\flutter-3.19.6` and replace the folder. Adapting Cashew to this app (shared data, styling) is a later,
   separate decision.
-- **Patched and styled (2026-10-25):** at the owner's request Budget follows the app. `apps/web/cashew.patch` removes
+- **Patched and styled (2026-10-25):** at the owner's request Budget follows the app. `apps/web/public/cashew-source/cashew.patch` removes
   Google login (which can't work here), Settings and About from Cashew's menus, moves About's licences and Delete all
   data into Cashew's Settings, and opens Settings for `?page=settings`; the app's Settings › Budget links there and
   Settings › Credits carries Cashew's credits and licence notice. Before Budget loads, `CashewFrame.tsx` writes the
@@ -71,3 +71,11 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
 - **Native apps:** Cashew can also be built as an Android app (needs Android Studio and the Android SDK) or an iPhone
   app (needs a Mac); not done yet.
 - **More pages (2026-10-26):** the owner asked for Cashew's More pages back, so the Budget tabs now also carry Cashew's Settings, About, Backup, Activity Log and more, plus a Dummy Data reset, and Subscriptions, Scheduled and Loans have native full-width lists on the app's data. A merge of Spending and Net Worth into Cashew-style native pages was built on 2026-10-25 and undone on 2026-10-26 at the owner's request, so this decision stands.
+- **A separate GPL-3.0 program (2026-11-07):** the owner chose a hybrid over removing Cashew or putting the whole app
+  under the GPL. Budget stays Cashew's build in its frame, talking to the dashboard only through this site's
+  localStorage and same-origin `postMessage`, so it is a program separate from the dashboard. The
+  Budget page shows a notice with links to Cashew's repository, the licence (`/cashew/LICENSE`), the exact commit, our
+  patch (moved to `apps/web/public/cashew-source/cashew.patch` and served at `/cashew-source/cashew.patch`) and
+  `SOURCE.md`, which must stay current with every rebuild. The code that had been ported from Cashew into the app
+  (the colour mixes and the category search words) was rewritten; see ADR 0008. The Freepik category pictures stay,
+  with attribution, for now.

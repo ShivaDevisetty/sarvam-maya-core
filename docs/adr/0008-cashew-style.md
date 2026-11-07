@@ -65,3 +65,16 @@ Rebuild the theme on Cashew's own rules (`lib/colors.dart`), in four phases with
   (`PALETTE_ACCENTS`, drawn as split circles). Each one seeds Cashew's scheme from one colour of the pair and paints
   the sidebar in the palette's old sidebar colours (`sidebarVars`); the accent alone says which palette is picked, so
   nothing new is stored. The sidebar keeps the old palettes' contrast rule (3:1), which some pairs only just meet.
+- **Own colour code and search words (2026-11-07):** the style stays, but no code is ported from Cashew any more
+  (ADR 0007's hybrid). `src/theme/palettes.ts`, `applyPalette.ts`, `apps/mobile/lib/theme/palettes.dart` and
+  `tokens.dart` now use Material Color Utilities' tonal-spot scheme roles directly: page `surface`, cards
+  `surfaceContainerLowest` (light) or `surfaceContainer` (dark), fields `surfaceContainerLow`, borders
+  `surfaceContainerHigh`, muted text `onSurfaceVariant`, tonal buttons `secondaryContainer` (standard) or
+  `primaryContainer` (Material You), and the phone bar `surfaceContainer` with a `secondaryContainer` pill.
+  "Standard" uses grey neutral palettes, "Material You" the accent's; "full black" keeps the dark page black.
+  Cashew's pastel mixes, its grey-accent scheme and its fixed shades are gone, so colours shifted a little (the dark
+  page is #131313 rather than black in "standard"). The accent presets, category colours and income/expense colours
+  are new HCT picks; saved colours still work. The category search words (`lib/cashewIconList.ts`,
+  `apps/mobile/lib/data/cashew_icons.dart`) were written for this app from the picture names. The Flutter sign-in
+  shows the app's stag logo instead of Cashew's pch.vector picture. The muted-text and Purple notes above describe
+  the earlier code; `check:palettes` still checks every accent, style and mode for WCAG AA.
