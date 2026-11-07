@@ -5,8 +5,8 @@ import '../data/sample.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 
-/// Cashew's category icon: the picture (or emoji) on a rounded square in a pastel of the category colour, lightened
-/// 55% (darkened 35% in dark mode), like the web app's `Chip`.
+/// A category icon: the picture (or emoji) on a rounded square in a light shade of the category colour (HCT tone 90;
+/// tone 30 in dark mode), like the web app's `Chip`.
 class CategoryTile extends StatelessWidget {
   const CategoryTile({super.key, required this.icon, required this.colour, this.size = 44});
   final String icon;
@@ -22,7 +22,7 @@ class CategoryTile extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: dark ? darken(colour, .35) : lighten(colour, .55),
+        color: atTone(colour, dark ? 30 : 90),
         borderRadius: BorderRadius.circular(size * .3),
       ),
       child: icon.startsWith('emoji:')

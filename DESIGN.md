@@ -13,26 +13,26 @@ Design system for AI agents building UI in `apps/web/`. Source of truth for toke
 Every module follows it, Files and Net Worth's Personal Digital Wallets included (the earlier `.legacy-theme` is gone). Budget is Cashew itself (ADR 0007), its look set from the app's.
 
 ## 2. Color Palette & Roles
-`schemeVars(accent, style, mode)` in `palettes.ts` builds the variables. It uses a Material 3 scheme from `@material/material-color-utilities` (`Scheme.light/dark`, as Flutter 3.19's `ColorScheme.fromSeed`) plus Cashew's own mixes from its `lib/colors.dart`. `applyPalette()` sets them on `<html>`. Use the Tailwind names, never hex.
+`schemeVars(accent, style, mode)` in `palettes.ts` builds the variables. Each one is a Material 3 role from `@material/material-color-utilities` (a tonal-spot scheme seeded by the accent; `MaterialDynamicColors`). "Standard" keeps the neutral roles grey; "Material You" takes them from the accent; "full black" makes the dark page black. No code is ported from Cashew (ADR 0007, ADR 0008). The Flutter app uses the same mapping (`apps/mobile/lib/theme/palettes.dart`, `tokens.dart`).
 
-| Variable (Tailwind) | Role (Cashew name) |
+| Variable (Tailwind) | Material 3 role |
 |---|---|
-| `--bg` | Page background: white/black, or the accent pastel with Material You |
-| `--text` (`fg`), `--text-muted` (`muted`) | Text: black or white; muted text at 70% / 65% (Cashew's "increase text contrast" textLight). `gray-*` is mixed from these |
+| `--bg` | `surface`: the page (grey with "standard", tinted with Material You, black with full black in dark mode) |
+| `--text` (`fg`), `--text-muted` (`muted`) | `onSurface` and `onSurfaceVariant` (passes WCAG AA on every surface). `gray-*` is mixed from these |
 | `--accent` (`accent`), `--on-accent` (`on-accent`) | Material primary: toggles, links, focus, selected marks. Accent text (`text-accent`) is the same primary |
 | `--container` (`container`), `--on-container` (`on-container`) | secondaryContainer: the sidebar pill, selected chips, the Theme select |
-| `--btn-bg`, `--btn-fg` | Cashew's Button. `bg-accent` buttons and links get it automatically |
+| `--btn-bg`, `--btn-fg` | The tonal button: `secondaryContainer` (standard) or `primaryContainer` (Material You). `bg-accent` buttons and links get it automatically |
 | `--secondary` (`secondary`), `--accent-2` (`accent2`) | Material secondary (unselected sidebar icons), tertiary (charts, badges) |
-| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--surface-3` (`surface-strong`) | Cards (lightDarkAccentHeavyLight); inputs, chips and inner panels (lightDarkAccent); progress tracks and disabled controls (lightDarkAccentHeavy) |
-| `--border` (`line` / `border`) | dividerColor: hairlines, nearly invisible on white |
+| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--surface-3` (`surface-strong`) | Cards (`surfaceContainerLowest` light, `surfaceContainer` dark); inputs, chips and inner panels (`surfaceContainerLow`); progress tracks and disabled controls (`surfaceContainerHighest`) |
+| `--border` (`line` / `border`) | `surfaceContainerHigh`: hairlines |
 | `--sb-*` (`sb`, `sb-muted`, `sb-dim`, `sb-active`, `sb-active-fg`, `sb-line`, `sb-hover`, `sb-input`) | Sidebar only; derived from the above, plus `--sb-border` for its edge |
-| `--nav-bg`, `--nav-indicator` | Phone navigation bar and its selected pill |
-| `--income`, `--expense` (`income`, `expense`) | Cashew's incomeAmount / expenseAmount |
+| `--nav-bg`, `--nav-indicator` | Phone navigation bar (`surfaceContainer`) and its selected pill (`secondaryContainer`) |
+| `--income`, `--expense` (`income`, `expense`) | Income green and spending red, HCT hues 145 and 25, AA on every surface |
 | `--danger`, `--success`, `--warning` | Status colours; never themed |
 | `--tint-yellow/mint/pink/lilac/peach` | Category card backgrounds, mixed toward the card colour |
 
-**Settings > Appearance** (Cashew's settings):
-- **Accent colour:** Cashew's default #1B447A, its nine picker colours (green, cyan, blue, indigo, deep purple, purple, red, orange, yellow), or a custom colour. Grey accents use Cashew's fixed blue-grey scheme.
+**Settings > Appearance:**
+- **Accent colour:** the default #1B447A, nine picker colours (HCT hues from green round to yellow, chroma 52, tone 62), or a custom colour. Grey accents go through the same scheme.
 - **Material You.**
 - **Full black dark mode:** with Material You on.
 - **Theme:** Light, Dark or System.

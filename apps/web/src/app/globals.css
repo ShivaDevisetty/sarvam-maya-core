@@ -2,17 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---- Colour scheme (Settings > Appearance): Cashew's style ----
-   src/theme/applyPalette.ts sets the base colours on <html> from the accent colour (a Material 3 scheme plus Cashew's own
-   mixes; see src/theme/palettes.ts), and its inline script does it before first paint. The defaults below are Cashew's
-   default accent in light mode, for the instant before that runs. Everything else is derived. Never hard-code a UI colour. */
+/* ---- Colour scheme (Settings > Appearance) ----
+   src/theme/applyPalette.ts sets the base colours on <html> from the accent colour (Material 3 scheme roles; see
+   src/theme/palettes.ts), and its inline script does it before first paint. The defaults below are the default accent
+   in light mode, for the instant before that runs. Everything else is derived. Never hard-code a UI colour. */
 :root {
   /* set by JS */
-  --bg: #FFFFFF; --text: #000000; --text-muted: rgb(0 0 0 / 0.7); --accent: #275EA7; --on-accent: #FFFFFF; --accent-2: #6F5675;
-  --secondary: #555F71; --on-secondary: #FFFFFF; --container: #D9E3F9; --on-container: #121C2B;
-  --surface: #FFFFFF; --surface-2: #F7F7F7; --surface-3: #EBEBEB; --border: #F0F0F0;
-  --btn-bg: #D9E3F9; --btn-fg: #121C2B; --sb-border: #F7F7F7; --nav-bg: #F7F7F7; --nav-indicator: #D9E3F9;
-  --shadow-color: rgb(90 90 90 / 0.12);
+  --bg: #F9F9F9; --text: #1B1B1B; --text-muted: #474747; --accent: #3F5F90; --on-accent: #FFFFFF; --accent-2: #6F5675;
+  --secondary: #555F71; --on-secondary: #FFFFFF; --container: #D9E3F9; --on-container: #3E4758;
+  --surface: #FFFFFF; --surface-2: #F3F3F3; --surface-3: #E2E2E2; --border: #E8E8E8;
+  --btn-bg: #D9E3F9; --btn-fg: #3E4758; --sb-border: #E8E8E8; --nav-bg: #EEEEEE; --nav-indicator: #D9E3F9;
+  --shadow-color: rgb(0 0 0 / 0.08);
 
   /* derived */
   --accent-soft: var(--container);
@@ -34,9 +34,9 @@
   --sb-input-bg: var(--surface-2);
 
   --danger: #E5484D; --success: #30A46C; --warning: #F5A524; /* never themed */
-  /* Cashew's incomeAmount / expenseAmount hues, deepened in light mode so small text passes WCAG AA on white (Cashew's
-     own #59A849 / #CA5A5A reach only 2.9:1 / 4.1:1). */
-  --income: #3B7D30; --expense: #B03E3E;
+  /* Income green and spending red: HCT hue 145 and 25 at tone 40 (light) and 76 / 72 (dark), so small text passes WCAG
+     AA on every scheme's background, cards and fields (palettes.check.ts). */
+  --income: #296B2A; --expense: #A73830;
 
   /* Cashew's two shadows (boxShadowGeneral for cards, boxShadowSharp for small controls). The --neu-* names are kept
      from earlier themes so the Tailwind shadow-* classes across the app follow along. */
@@ -63,7 +63,7 @@
 }
 
 [data-mode="dark"] {
-  --income: #62CA77; --expense: #DA7272;
+  --income: #86CC7E; --expense: #FF9286;
   --tint-yellow: color-mix(in oklab, #ffd23f 16%, var(--surface));
   --tint-mint: color-mix(in oklab, #30a46c 18%, var(--surface));
   --tint-pink: color-mix(in oklab, #f15596 16%, var(--surface));
@@ -90,7 +90,7 @@ body {
 }
 
 @layer components {
-  /* Cards: Cashew's containers, the card colour with its soft all-round shadow (none with Material You in dark mode). */
+  /* Cards: Cashew's containers, the card colour with its soft all-round shadow (none in dark mode, where --shadow-color is transparent). */
   .bg-surface {
     background-color: var(--surface);
     border-color: transparent;

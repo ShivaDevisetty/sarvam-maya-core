@@ -1,8 +1,9 @@
-// Cashew's colour system (github.com/jameskokoska/Cashew, lib/colors.dart): one accent colour seeds a Material 3 scheme
-// (Scheme.light/dark: the same code as Flutter 3.19's ColorScheme.fromSeed, which Cashew is built with), and Cashew's own
-// app colours (lightDarkAccent and friends) are mixed from it. "Material You" tints the background with the accent;
-// "full black" keeps the dark background black with it on. No React here, so the settings API can validate against it.
-import { Scheme, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
+// The colour system: one accent colour seeds a Material 3 tonal-spot scheme (Material Color Utilities, Apache-2.0), and
+// every CSS variable is one of its roles (MaterialDynamicColors). "Standard" keeps the neutral roles grey; "Material You"
+// takes them from the accent, so backgrounds and cards are tinted; "full black" also makes the dark background black.
+// The same mapping is in apps/mobile/lib/theme/palettes.dart and tokens.dart (ADR 0008). No React here, so the settings
+// API can validate against it.
+import { DynamicScheme, Hct, MaterialDynamicColors as R, SchemeTonalSpot, TonalPalette, argbFromHex, hexFromArgb, type DynamicColor } from "@material/material-color-utilities";
 
 export type Mode = "light" | "dark";
 export type ThemePref = "light" | "dark" | "system";
@@ -16,9 +17,10 @@ export type PaletteId = (typeof PALETTE_IDS)[number];
 export const DEFAULT_PALETTE: PaletteId = "standard";
 export const toPalette = (value: unknown): PaletteId => (PALETTE_IDS as readonly unknown[]).includes(value) ? (value as PaletteId) : DEFAULT_PALETTE;
 
-// Cashew's default accent, and its accent picker (selectableAccentColors: Material 2 shade 400, indigo shade 500).
+// The default accent (a deep blue) and the accent picker: HCT hues 140, 185, 235, 265, 290, 320, 20, 55 and 95 at
+// chroma 52, tone 62. The same values are in palettes.dart.
 export const DEFAULT_ACCENT = "#1B447A";
-export const ACCENT_PRESETS = ["#66BB6A", "#26C6DA", "#42A5F5", "#3F51B5", "#7E57C2", "#AB47BC", "#EF5350", "#FFA726", "#FFEE58"];
+export const ACCENT_PRESETS = ["#66A54E", "#00A898", "#00A1D9", "#6595EC", "#928AEC", "#BD7DD7", "#E67372", "#DC7E2E", "#B29300"];
 
 // The earlier two-tone palettes (before ADR 0008): `accent` (the pair's most colourful side, unique per palette, so it
 // also tells which palette is picked) seeds the scheme, and `sidebar` brings back the old sidebar colours for each
@@ -87,67 +89,69 @@ export const PALETTE_ACCENTS: { name: string; swatch: [string, string]; accent: 
     sidebar: { light: ["#0A0A0A", "#FFFFFF", "#FFFFFF", "#0A0A0A"], dark: ["#FAFAFA", "#0A0A0A", "#0A0A0A", "#FAFAFA"] } },
 ];
 
-// Cashew's category colours (selectableColors: Material 2 shade 400, indigo shade 500), also used for To-Do lists.
-export const CATEGORY_COLORS = ["#66BB6A", "#26A69A", "#26C6DA", "#42A5F5", "#3F51B5", "#7E57C2", "#AB47BC", "#EF5350", "#FFA726", "#FFEE58", "#FF7043", "#8D6E63", "#BDBDBD", "#78909C"];
+// Category colours, also used for To-Do lists: twelve HCT hues at chroma 44, tone 66, then a brown and a slate. Colours
+// saved before (any #rrggbb) still work; these are only the picker's choices. The same values are in palettes.dart.
+export const CATEGORY_COLORS = ["#7AAE64", "#53B287", "#31B1AF", "#50AAD8", "#7CA0E7", "#9E97E8", "#C28DD6", "#E8838A", "#E58959", "#D5933A", "#B4A137", "#E88669", "#94756C", "#818D97"];
 
 export const isHexColor = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const toHex = (rgb: number[]) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
-// Cashew's lightenPastel / darkenPastel: white or black laid over the colour at `amount` opacity.
-const lighten = (hex: string, amount: number) => toHex(channels(hex).map((c) => c + (255 - c) * amount));
-const darken = (hex: string, amount: number) => toHex(channels(hex).map((c) => c * (1 - amount)));
 
-// Cashew swaps the generated scheme for a fixed blue-grey one when the accent is (nearly) grey (getGrayScaleColorScheme).
-const isGray = (hex: string) => { const [r, g, b] = channels(hex); return Math.abs(r - g) <= 15 && Math.abs(r - b) <= 15 && Math.abs(g - b) <= 15; };
-const GRAY = {
-  light: { primary: "#455A64", onPrimary: "#FFFFFF", secondary: "#37474F", onSecondary: "#FFFFFF", secondaryContainer: "#CFD8DC", onSecondaryContainer: "#000000", tertiary: "#607D8B" },
-  dark: { primary: "#B0BEC5", onPrimary: "#000000", secondary: "#9E9E9E", onSecondary: "#000000", secondaryContainer: "#424242", onSecondaryContainer: "#FFFFFF", tertiary: "#90A4AE" },
-};
+// Grey neutral palettes for the "standard" style: the accent colours buttons and selections, not the page.
+const GREY = TonalPalette.fromHueAndChroma(0, 0);
 
-// The CSS variables for one accent, style and mode; applyPalette.ts sets them on <html>, globals.css derives the rest.
+// The Material 3 scheme for one accent, style and mode.
+export function schemeFor(accentHex: string | null | undefined, palette: string, mode: Mode): DynamicScheme {
+  const accent = isHexColor(accentHex) ? accentHex : DEFAULT_ACCENT;
+  const base = new SchemeTonalSpot(Hct.fromInt(argbFromHex(accent)), mode === "dark", 0);
+  if (toPalette(palette) !== "standard") return base;
+  return new DynamicScheme({
+    sourceColorArgb: base.sourceColorArgb, variant: base.variant, contrastLevel: 0, isDark: base.isDark,
+    primaryPalette: base.primaryPalette, secondaryPalette: base.secondaryPalette, tertiaryPalette: base.tertiaryPalette,
+    neutralPalette: GREY, neutralVariantPalette: GREY,
+  });
+}
+
+// The CSS variables for one accent, style and mode, each a scheme role; applyPalette.ts sets them on <html>, and
+// globals.css derives the rest.
 export function schemeVars(accentHex: string | null | undefined, palette: string, mode: Mode): Record<string, string> {
   const accent = isHexColor(accentHex) ? accentHex : DEFAULT_ACCENT;
   const style = toPalette(palette);
-  const you = style !== "standard";
   const light = mode === "light";
-  const gray = isGray(accent);
-  const m = gray ? null : (light ? Scheme.light : Scheme.dark)(argbFromHex(accent));
-  const s = m
-    ? { primary: hexFromArgb(m.primary), onPrimary: hexFromArgb(m.onPrimary), secondary: hexFromArgb(m.secondary), onSecondary: hexFromArgb(m.onSecondary), secondaryContainer: hexFromArgb(m.secondaryContainer), onSecondaryContainer: hexFromArgb(m.onSecondaryContainer), tertiary: hexFromArgb(m.tertiary) }
-    : GRAY[mode];
-  const pastel = (hex: string, amount: number) => (light ? lighten(hex, amount) : darken(hex, amount)); // dynamicPastel
-  const well = light ? (you ? lighten(accent, 0.6) : "#F7F7F7") : you ? darken(accent, 0.83) : "#161616"; // lightDarkAccent
+  const scheme = schemeFor(accent, style, mode);
+  const role = (c: DynamicColor) => hexFromArgb(c.getArgb(scheme)).toUpperCase();
+  const tonalButton = style === "standard" ? [R.secondaryContainer, R.onSecondaryContainer] : [R.primaryContainer, R.onPrimaryContainer];
   return {
-    "--bg": light ? (you ? (gray ? "#ECEFF1" : lighten(accent, 0.91)) : "#FFFFFF") : style === "material-you" ? (gray ? "#0F0F0F" : darken(accent, 0.92)) : "#000000",
-    "--text": light ? "#000000" : "#FFFFFF",
-    // Cashew's "increase text contrast" shade of textLight, so small muted text passes WCAG AA on every background.
-    "--text-muted": light ? "rgb(0 0 0 / 0.7)" : "rgb(255 255 255 / 0.65)",
-    "--accent": s.primary,
-    "--on-accent": s.onPrimary,
-    "--accent-2": s.tertiary,
-    "--secondary": s.secondary,
-    "--on-secondary": s.onSecondary, // the add button (Fab) icon
-    "--container": s.secondaryContainer,
-    "--on-container": s.onSecondaryContainer,
-    "--surface": light ? (you ? lighten(accent, 0.92) : "#FFFFFF") : you ? darken(accent, 0.8) : "#242424", // lightDarkAccentHeavyLight: cards
-    "--surface-2": well, // inputs, chips, inner panels
-    "--surface-3": light ? "#EBEBEB" : "#444444", // lightDarkAccentHeavy: progress tracks, disabled buttons
-    "--border": light ? (you ? "rgb(0 0 0 / 0.06)" : "#F0F0F0") : you ? "rgb(255 255 255 / 0.075)" : "rgb(54 54 54 / 0.44)", // dividerColor
-    "--btn-bg": you ? pastel(s.primary, 0.15) : s.secondaryContainer,
-    "--btn-fg": you ? pastel(s.onPrimary, 0.2) : s.onSecondaryContainer,
-    "--sb-border": you ? (light ? s.secondaryContainer : darken(s.secondaryContainer, 0.6)) : well,
-    // Phone navigation bar (getBottomNavbarBackgroundColor) and its selected-item pill.
-    "--nav-bg": you ? (light ? lighten(s.secondaryContainer, 0.4) : darken(s.secondaryContainer, 0.45)) : well,
-    "--nav-indicator": you ? pastel(s.primary, 0.6) : s.secondaryContainer,
-    "--shadow-color": !light && you ? "transparent" : light ? "rgb(90 90 90 / 0.12)" : "rgb(116 116 116 / 0.12)", // shadowColorLight, alpha 30
+    "--bg": style === "material-you-black" && !light ? "#000000" : role(R.surface),
+    "--text": role(R.onSurface),
+    "--text-muted": role(R.onSurfaceVariant),
+    "--accent": role(R.primary),
+    "--on-accent": role(R.onPrimary),
+    "--accent-2": role(R.tertiary),
+    "--secondary": role(R.secondary),
+    "--on-secondary": role(R.onSecondary), // the add button (Fab) icon
+    "--container": role(R.secondaryContainer),
+    "--on-container": role(R.onSecondaryContainer),
+    "--surface": role(light ? R.surfaceContainerLowest : R.surfaceContainer), // cards
+    "--surface-2": role(R.surfaceContainerLow), // inputs, chips, inner panels
+    "--surface-3": role(R.surfaceContainerHighest), // progress tracks, disabled buttons
+    "--border": role(R.surfaceContainerHigh),
+    "--btn-bg": role(tonalButton[0]),
+    "--btn-fg": role(tonalButton[1]),
+    "--sb-border": role(R.surfaceContainerHigh),
+    // Phone navigation bar and its selected-item pill (Material 3's navigation bar roles).
+    "--nav-bg": role(R.surfaceContainer),
+    "--nav-indicator": role(R.secondaryContainer),
+    // Shadows in light mode only; dark mode separates layers by tone.
+    "--shadow-color": light ? "rgb(0 0 0 / 0.08)" : "transparent",
     ...sidebarVars(accent, mode),
   };
 }
 
 const mix = (a: string, b: string, amount: number) => { const [x, y] = [channels(a), channels(b)]; return toHex(x.map((c, i) => c * amount + y[i] * (1 - amount))); };
 
-// The sidebar's colours: Cashew's (the page's own) unless the accent is one of the old palettes, which paints the
+// The sidebar's colours: the page's own unless the accent is one of the old palettes, which paints the
 // sidebar in that palette's colours. Always returned, so switching away from a palette resets them.
 function sidebarVars(accent: string, mode: Mode): Record<string, string> {
   const colors = PALETTE_ACCENTS.find((p) => p.accent === accent.toUpperCase())?.sidebar[mode];

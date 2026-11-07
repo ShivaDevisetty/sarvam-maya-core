@@ -1,10 +1,10 @@
-// Applies the colour scheme to <html>: Cashew's colours for the accent, colour style and light/dark (palettes.ts), plus
+// Applies the colour scheme to <html>: the scheme roles for the accent, colour style and light/dark (palettes.ts), plus
 // data-palette (the colour style), data-mode and data-theme (older dark-mode CSS keys off data-theme).
 import { DEFAULT_PALETTE, isHexColor, schemeVars, toPalette, type Mode, type ThemePref } from "./palettes";
 
 export const STORAGE_PALETTE = "ui.palette";
 export const STORAGE_THEME = "ui.themePref";
-export const STORAGE_ACCENT = "ui.accent"; // "#rrggbb", or absent for Cashew's default accent
+export const STORAGE_ACCENT = "ui.accent"; // "#rrggbb", or absent for the default accent
 const STORAGE_SCHEME = "ui.scheme"; // both modes' variables, for the no-flash script on pages without a session
 
 type Tables = Record<Mode, Record<string, string>>;
@@ -18,7 +18,7 @@ function storedAccent() {
 
 const tablesFor = (accent: string | null, palette: string): Tables => ({ light: schemeVars(accent, palette, "light"), dark: schemeVars(accent, palette, "dark") });
 
-// accent: a "#rrggbb" colour, null for Cashew's default, or undefined to keep whatever is saved.
+// accent: a "#rrggbb" colour, null for the default, or undefined to keep whatever is saved.
 export function applyPalette(paletteId: string, pref: ThemePref, accent?: string | null) {
   const palette = toPalette(paletteId);
   const mode = resolveMode(pref);
@@ -39,7 +39,7 @@ export function applyPalette(paletteId: string, pref: ThemePref, accent?: string
 }
 
 // Inline <script> body that paints the scheme before React mounts (no default-colour flash on refresh).
-// With server values (signed in) those win; otherwise the last scheme cached in localStorage, else Cashew's default.
+// With server values (signed in) those win; otherwise the last scheme cached in localStorage, else the default.
 export function paletteBootScript(server?: { palette: string; theme: string; accent: string | null }) {
   const S = server ? { p: toPalette(server.palette), t: server.theme, a: isHexColor(server.accent) ? server.accent : null } : null;
   const T = S ? tablesFor(S.a, S.p) : null;

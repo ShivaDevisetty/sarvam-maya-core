@@ -1,6 +1,6 @@
-// WCAG AA contrast for Cashew's colour scheme: every accent preset (plus the default and a grey accent) in every colour
-// style and mode. Run: npm run check:palettes (CI runs it too). Body text pairs need 4.5:1; Cashew's buttons
-// (btn-fg on btn-bg) and its 16px sidebar labels need 3:1.
+// WCAG AA contrast for the colour scheme: every accent preset (plus the default and a grey accent) in every colour
+// style and mode. Run: npm run check:palettes (CI runs it too). Body text pairs need 4.5:1; tonal buttons
+// (btn-fg on btn-bg) and the 16px sidebar labels need 3:1.
 import { ACCENT_PRESETS, DEFAULT_ACCENT, PALETTE_ACCENTS, PALETTE_IDS, schemeVars } from "./palettes";
 
 // A CSS colour as rgb, with an rgb(r g b / a) colour laid over `under`.
@@ -61,13 +61,19 @@ for (const accent of accents) {
   }
 }
 
-// Income and spending amounts (globals.css --income / --expense, fixed per mode) on the standard backgrounds and cards.
-const AMOUNTS = { light: { income: "#3B7D30", expense: "#B03E3E", backs: ["#FFFFFF", "#F7F7F7"] }, dark: { income: "#62CA77", expense: "#DA7272", backs: ["#000000", "#242424", "#161616"] } };
-for (const [mode, a] of Object.entries(AMOUNTS)) {
-  for (const back of a.backs) {
-    for (const fg of [a.income, a.expense]) {
-      const ratio = contrast(rgb(fg), rgb(back));
-      if (ratio < 4.5) failures.push(`${mode} amount ${fg} on ${back}: ${ratio.toFixed(2)} < 4.5`);
+// Income and spending amounts (globals.css --income / --expense, fixed per mode) on every scheme's background, cards
+// and fields.
+const AMOUNTS = { light: ["#296B2A", "#A73830"], dark: ["#86CC7E", "#FF9286"] };
+for (const accent of accents) {
+  for (const palette of PALETTE_IDS) {
+    for (const mode of ["light", "dark"] as const) {
+      const v = schemeVars(accent, palette, mode);
+      for (const back of [v["--bg"], v["--surface"], v["--surface-2"]]) {
+        for (const fg of AMOUNTS[mode]) {
+          const ratio = contrast(rgb(fg), rgb(back));
+          if (ratio < 4.5) failures.push(`${accent} ${palette} ${mode} amount ${fg} on ${back}: ${ratio.toFixed(2)} < 4.5`);
+        }
+      }
     }
   }
 }

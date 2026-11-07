@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:material_color_utilities/material_color_utilities.dart';
 
 import 'palettes.dart';
 
-/// The design tokens screens use (never raw colours): Cashew's colours for one accent, colour style and brightness,
-/// the same values as the web app's `schemeVars` (apps/web/src/theme/palettes.ts, ADR 0008).
+/// The design tokens screens use (never raw colours): Material 3 scheme roles for one accent, colour style and
+/// brightness, the same mapping as the web app's `schemeVars` (apps/web/src/theme/palettes.ts, ADR 0008).
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -47,22 +48,15 @@ class AppColors extends ThemeExtension<AppColors> {
 
   factory AppColors.from(Color accent, ColourStyle style, Brightness brightness) {
     final light = brightness == Brightness.light;
-    final you = style != ColourStyle.standard;
-    final s = SeedColours.of(accent, light);
-    Color pastel(Color c, double a) => light ? lighten(c, a) : darken(c, a); // dynamicPastel
-    final surface = light
-        ? (you ? lighten(accent, .92) : Colors.white)
-        : (you ? darken(accent, .8) : const Color(0xFF242424)); // lightDarkAccentHeavyLight
-    final well = light
-        ? (you ? lighten(accent, .6) : const Color(0xFFF7F7F7))
-        : (you ? darken(accent, .83) : const Color(0xFF161616)); // lightDarkAccent
+    final scheme = schemeFor(accent, style, light);
+    Color role(DynamicColor c) => Color(c.getArgb(scheme));
+    final standard = style == ColourStyle.standard;
+    final surface = role(light ? MaterialDynamicColors.surfaceContainerLowest : MaterialDynamicColors.surfaceContainer); // cards
     Color tint(Color c, double l, double d) => Color.lerp(surface, c, light ? l : d)!;
-    final bg = light
-        ? (you ? lighten(accent, .91) : Colors.white)
-        : (style == ColourStyle.materialYou ? darken(accent, .92) : Colors.black);
-    final text = light ? Colors.black : Colors.white;
-    final muted = light ? Colors.black.withValues(alpha: .7) : Colors.white.withValues(alpha: .65);
-    final sbBorder = you ? (light ? s.secondaryContainer : darken(s.secondaryContainer, .6)) : well;
+    final bg = style == ColourStyle.materialYouBlack && !light ? Colors.black : role(MaterialDynamicColors.surface);
+    final text = role(MaterialDynamicColors.onSurface);
+    final muted = role(MaterialDynamicColors.onSurfaceVariant);
+    final border = role(MaterialDynamicColors.surfaceContainerHigh);
     // An old palette paints the sidebar in its own colours (the web app's sidebarVars): hover shades the background
     // away from the text so it keeps its contrast, and muted text, icons and Sign out use the full text colour.
     final palette = paletteAccents.where((p) => p.accent == accent).firstOrNull;
@@ -71,48 +65,42 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       bg: bg,
       surface: surface,
-      surface2: well,
-      surface3: light ? const Color(0xFFEBEBEB) : const Color(0xFF444444),
+      surface2: role(MaterialDynamicColors.surfaceContainerLow), // inputs, chips, inner panels
+      surface3: role(MaterialDynamicColors.surfaceContainerHighest), // progress tracks, disabled buttons
       text: text,
-      // Cashew's "increase text contrast" shade of textLight, so small muted text passes WCAG AA.
       muted: muted,
-      line: light
-          ? (you ? Colors.black.withValues(alpha: .06) : const Color(0xFFF0F0F0))
-          : (you ? Colors.white.withValues(alpha: .075) : const Color(0x6F363636)),
-      accent: s.primary,
-      onAccent: s.onPrimary,
-      accent2: s.tertiary,
-      secondary: s.secondary,
-      onSecondary: s.onSecondary, // the add button (Fab) icon
-      // Cashew's incomeAmount / expenseAmount, deepened in light mode for WCAG AA (the web app's --income / --expense).
-      income: light ? const Color(0xFF3B7D30) : const Color(0xFF62CA77),
-      expense: light ? const Color(0xFFB03E3E) : const Color(0xFFDA7272),
-      container: s.secondaryContainer,
-      onContainer: s.onSecondaryContainer,
-      btnBg: you ? pastel(s.primary, .15) : s.secondaryContainer,
-      btnFg: you ? pastel(s.onPrimary, .2) : s.onSecondaryContainer,
-      sbBorder: sb?.$1 ?? sbBorder,
+      line: border,
+      accent: role(MaterialDynamicColors.primary),
+      onAccent: role(MaterialDynamicColors.onPrimary),
+      accent2: role(MaterialDynamicColors.tertiary),
+      secondary: role(MaterialDynamicColors.secondary),
+      onSecondary: role(MaterialDynamicColors.onSecondary), // the add button (Fab) icon
+      // Income green and spending red, HCT hue 145 / 25 (the web app's --income / --expense).
+      income: light ? const Color(0xFF296B2A) : const Color(0xFF86CC7E),
+      expense: light ? const Color(0xFFA73830) : const Color(0xFFFF9286),
+      container: role(MaterialDynamicColors.secondaryContainer),
+      onContainer: role(MaterialDynamicColors.onSecondaryContainer),
+      btnBg: role(standard ? MaterialDynamicColors.secondaryContainer : MaterialDynamicColors.primaryContainer),
+      btnFg: role(standard ? MaterialDynamicColors.onSecondaryContainer : MaterialDynamicColors.onPrimaryContainer),
+      sbBorder: sb?.$1 ?? border,
       sbBg: sb?.$1 ?? bg,
       sbText: sb?.$2 ?? text,
       sbMuted: sb?.$2 ?? muted,
-      sbIcon: sb?.$2 ?? s.secondary,
-      sbActiveBg: sb?.$3 ?? s.secondaryContainer,
-      sbActiveText: sb?.$4 ?? s.onSecondaryContainer,
+      sbIcon: sb?.$2 ?? role(MaterialDynamicColors.secondary),
+      sbActiveBg: sb?.$3 ?? role(MaterialDynamicColors.secondaryContainer),
+      sbActiveText: sb?.$4 ?? role(MaterialDynamicColors.onSecondaryContainer),
       sbHover: sb == null ? text.withValues(alpha: .06) : Color.lerp(sb.$1, away, .1)!,
-      sbDivider: sb == null ? sbBorder : Color.lerp(sb.$1, sb.$2, .2)!,
+      sbDivider: sb == null ? border : Color.lerp(sb.$1, sb.$2, .2)!,
       sbDanger: sb?.$2 ?? danger,
-      navBg: you
-          ? (light ? lighten(s.secondaryContainer, .4) : darken(s.secondaryContainer, .45))
-          : well,
-      navIndicator: you ? pastel(s.primary, .6) : s.secondaryContainer,
-      shadow: !light && you
-          ? Colors.transparent
-          : (light ? const Color(0x1E5A5A5A) : const Color(0x1E747474)), // shadowColorLight, alpha 30
+      navBg: role(MaterialDynamicColors.surfaceContainer),
+      navIndicator: role(MaterialDynamicColors.secondaryContainer),
+      // Shadows in light mode only; dark mode separates layers by tone.
+      shadow: light ? const Color(0x14000000) : Colors.transparent,
       tintMint: tint(const Color(0xFF8FE3C1), .30, .18),
       tintPeach: tint(const Color(0xFFFFBB8E), .30, .16),
       tintPink: tint(const Color(0xFFFFADC6), .30, .16),
       tintYellow: tint(const Color(0xFFFFE68A), .32, .16),
-      tintSky: tint(s.primary, .09, .12),
+      tintSky: tint(role(MaterialDynamicColors.primary), .09, .12),
     );
   }
 
@@ -122,7 +110,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color sbBg, sbText, sbMuted, sbIcon, sbActiveBg, sbActiveText, sbHover, sbDivider, sbDanger;
   final Color tintMint, tintPeach, tintPink, tintYellow, tintSky;
 
-  /// Cashew's card shadow (boxShadowGeneral) and small-control shadow (boxShadowSharp).
+  /// The card shadow and the small-control shadow (the web app's --shadow and --neu-sm).
   List<BoxShadow> get cardShadow => [BoxShadow(color: shadow, blurRadius: 20, spreadRadius: 8)];
   List<BoxShadow> get sharpShadow => [BoxShadow(color: shadow, blurRadius: 2, spreadRadius: 2)];
 

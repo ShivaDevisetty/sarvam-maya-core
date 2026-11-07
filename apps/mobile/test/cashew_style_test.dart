@@ -5,32 +5,33 @@ import 'package:sarvam_maya_core/theme/palettes.dart';
 import 'package:sarvam_maya_core/theme/tokens.dart';
 import 'package:sarvam_maya_core/widgets/category.dart';
 
-// Cashew's style (ADR 0008): the colours match the web app's, and categories can be edited.
+// The app's style (ADR 0008): the colours match the web app's, and categories can be edited.
 void main() {
-  test('Cashew colours match the web app for the default accent', () {
+  test('scheme colours match the web app for the default accent', () {
     // The web app's schemeVars("#1B447A", "standard", ...) gives these (apps/web/src/theme/palettes.ts).
     final light = AppColors.from(defaultAccent, ColourStyle.standard, Brightness.light);
-    expect(light.accent, const Color(0xFF275EA7));
+    expect(light.accent, const Color(0xFF3F5F90));
     expect(light.container, const Color(0xFFD9E3F9));
-    expect(light.onContainer, const Color(0xFF121C2B));
-    expect(light.bg, Colors.white);
+    expect(light.onContainer, const Color(0xFF3E4758));
+    expect(light.bg, const Color(0xFFF9F9F9));
+    expect(light.surface, Colors.white);
     final dark = AppColors.from(defaultAccent, ColourStyle.standard, Brightness.dark);
     expect(dark.accent, const Color(0xFFA9C8FF));
-    expect(dark.bg, Colors.black);
-    // Material You tints the background; full black keeps it black in dark mode.
-    expect(AppColors.from(defaultAccent, ColourStyle.materialYou, Brightness.light).bg, isNot(Colors.white));
+    expect(dark.bg, const Color(0xFF131313));
+    // Material You tints the background; full black makes it black in dark mode.
+    expect(AppColors.from(defaultAccent, ColourStyle.materialYou, Brightness.light).bg, const Color(0xFFF9F9FF));
     expect(AppColors.from(defaultAccent, ColourStyle.materialYouBlack, Brightness.dark).bg, Colors.black);
-    // A grey accent uses Cashew's fixed blue-grey scheme.
-    expect(AppColors.from(const Color(0xFF808080), ColourStyle.standard, Brightness.light).accent, const Color(0xFF455A64));
-    // Cashew's sidebar is the page colour; an old palette paints it in that palette's sidebar colours.
+    // A grey accent goes through the same scheme as any other.
+    expect(AppColors.from(const Color(0xFF808080), ColourStyle.standard, Brightness.light).accent, const Color(0xFF006874));
+    // The sidebar is the page colour; an old palette paints it in that palette's sidebar colours.
     expect(light.sbBg, light.bg);
     final tiffany = AppColors.from(const Color(0xFF21F1A8), ColourStyle.standard, Brightness.light);
     expect(tiffany.sbBg, const Color(0xFF171717));
     expect(tiffany.sbActiveBg, const Color(0xFF21F1A8));
     expect(AppColors.from(const Color(0xFF21F1A8), ColourStyle.standard, Brightness.dark).sbBg, const Color(0xFF21F1A8));
     // Amounts use the web app's --income / --expense.
-    expect(light.income, const Color(0xFF3B7D30));
-    expect(dark.expense, const Color(0xFFDA7272));
+    expect(light.income, const Color(0xFF296B2A));
+    expect(dark.expense, const Color(0xFFFF9286));
   });
 
   test('a list gets a Cashew picture that fits its name, and the same look every time', () {
