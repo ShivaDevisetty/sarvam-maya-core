@@ -83,6 +83,29 @@ export function unreviewed(files, all = records()) {
   return out;
 }
 
+export const SEVERITIES = ["none", "low", "medium", "high", "critical"];
+const rank = (s) => SEVERITIES.indexOf(s);
+
+// Files whose current content has an open serious finding: per skill, the latest finished record covering the
+// file's current content is unresolved with `worst` medium or above. A record with findings but no `worst` (written
+// before severities were recorded) counts as serious until it's recorded again with one.
+export function openSerious(files, all = records()) {
+  const out = [];
+  for (const file of files) {
+    const hash = blobHash(file);
+    const latest = new Map();
+    for (const r of all) {
+      if (r.status === "started" || r.skip || !(r.files ?? []).some((f) => f.path === file && f.hash === hash)) continue;
+      if (!latest.has(r.skill) || r.date > latest.get(r.skill).date) latest.set(r.skill, r);
+    }
+    for (const r of latest.values()) {
+      const worst = r.worst ?? (r.findings ? "unknown" : "none");
+      if (!r.resolved && (worst === "unknown" || rank(worst) >= rank("medium"))) out.push({ file, skill: r.skill, worst, findings: r.findings, date: r.date });
+    }
+  }
+  return out;
+}
+
 // What fits this prompt and these files: the groups, their skills, and any conflict that needs the user's call.
 export function route(prompt, files) {
   const byId = new Map();

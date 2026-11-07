@@ -16,7 +16,7 @@ try {
   if (!skill || typeof skill !== "string" || skill === "route") process.exit(0); // /route only previews
   const out = execFileSync(process.execPath, [path.join(ROOT, ".claude/scripts/review-log.mjs"), "--skill", skill, "--started", "--trigger", typed ? "typed" : "tool"],
     { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  const note = `${out}. When ${skill} is done, record the result: node .claude/scripts/review-log.mjs --skill ${skill} --files <reviewed paths or globs> --findings <n> --resolved <yes|no> (or --skip "<reason>" if the user waives it).`;
+  const note = `${out}. When ${skill} is done, record the result: node .claude/scripts/review-log.mjs --skill ${skill} --files <reviewed paths or globs> --findings <n> --worst <none|low|medium|high|critical> --resolved <yes|no> (or --skip "<reason>" if the user waives it).`;
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: input.hook_event_name, additionalContext: note } }));
 } catch {
   process.exit(0); // logging must never stop a skill from running

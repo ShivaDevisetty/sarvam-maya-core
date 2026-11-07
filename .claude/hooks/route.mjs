@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { changedFiles, route, table } from "../scripts/registry.mjs";
 
-const RECORD = "node .claude/scripts/review-log.mjs --skill <name> --files <paths> --findings <n> --resolved <yes|no>";
+const RECORD = "node .claude/scripts/review-log.mjs --skill <name> --files <paths> --findings <n> --worst <none|low|medium|high|critical> --resolved <yes|no>";
 
 function describe(prompt, files) {
   const { hits, conflicts } = route(prompt, files);

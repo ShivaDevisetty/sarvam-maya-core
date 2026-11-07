@@ -40,4 +40,4 @@ A findings list ranked by severity (High / Medium / Low), each with `file:line`,
 
 ## Record
 
-When the audit is done, record it (the Stop hook and CI look for this): `node .claude/scripts/review-log.mjs --skill module-audit --files <audited paths or globs, comma-separated> --findings <count> --resolved <yes|no>`. After fixing the findings, record again with `--resolved yes`: a record covers only the file content it saw.
+When the audit is done, record it (the Stop hook and CI look for this): `node .claude/scripts/review-log.mjs --skill module-audit --files <audited paths or globs, comma-separated> --findings <count> --worst <none|low|medium|high|critical> --resolved <yes|no>`. After fixing the findings, record again with `--resolved yes`: a record covers only the file content it saw.

@@ -45,4 +45,4 @@ Findings ranked High / Medium / Low, each with `file:line`, what's wrong, and a 
 
 ## Record
 
-When the review is done, record it (the Stop hook and CI look for this): `node .claude/scripts/review-log.mjs --skill design-review --files <reviewed paths or globs, comma-separated> --findings <count> --resolved <yes|no>`. After fixing the findings, record again with `--resolved yes`: a record covers only the file content it saw.
+When the review is done, record it (the Stop hook and CI look for this): `node .claude/scripts/review-log.mjs --skill design-review --files <reviewed paths or globs, comma-separated> --findings <count> --worst <none|low|medium|high|critical> --resolved <yes|no>`. After fixing the findings, record again with `--resolved yes`: a record covers only the file content it saw.

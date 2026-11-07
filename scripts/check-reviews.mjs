@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // CI's review gate: fails when a UI, module/API or migration file changed between <base> and HEAD has no review record
-// for its content in .claude/review-log/ (see .claude/skills-registry.json and .claude/scripts/review-log.mjs).
+// for its content in .claude/review-log/ (see .claude/skills-registry.json and .claude/scripts/review-log.mjs), or when
+// the latest review of a changed file left a finding of medium or worse unresolved.
 // Records are written by whoever ran the review, so this proves a review was recorded, not how good it was.
 //   node scripts/check-reviews.mjs <base-sha>
 import { appendFileSync } from "node:fs";
-import { blobHash, changedFiles, git, records, unreviewed } from "../.claude/scripts/registry.mjs";
+import { blobHash, changedFiles, git, openSerious, records, unreviewed } from "../.claude/scripts/registry.mjs";
 
 let base = process.argv[2] ?? "";
 if (!base || /^0+$/.test(base)) base = (() => { try { return git("merge-base", "HEAD", "origin/main"); } catch { return ""; } })();
@@ -23,10 +24,18 @@ if (skips.length) {
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
 }
-if (missing.length) {
-  console.error(`✗ ${missing.length} changed file${missing.length === 1 ? " has" : "s have"} no review record since ${base.slice(0, 7)}:`);
-  for (const { file, group } of missing) console.error(`  ${file} (${group.label}: one of ${group.required.join(", ")})`);
-  console.error("Record reviews with node .claude/scripts/review-log.mjs and commit .claude/review-log/.");
+// A file being released whose latest review left a Medium-or-worse finding unresolved.
+const serious = openSerious(files);
+if (missing.length || serious.length) {
+  if (missing.length) {
+    console.error(`✗ ${missing.length} changed file${missing.length === 1 ? " has" : "s have"} no review record since ${base.slice(0, 7)}:`);
+    for (const { file, group } of missing) console.error(`  ${file} (${group.label}: one of ${group.required.join(", ")})`);
+  }
+  if (serious.length) {
+    console.error(`✗ ${serious.length} unresolved finding${serious.length === 1 ? "" : "s"} of medium or worse in files being released:`);
+    for (const s of serious) console.error(`  ${s.file}: ${s.skill} on ${s.date.slice(0, 10)}, worst ${s.worst === "unknown" ? "not recorded (record it again with --worst)" : s.worst}`);
+  }
+  console.error("Record reviews with node .claude/scripts/review-log.mjs (--worst, --resolved yes once fixed) and commit .claude/review-log/.");
   process.exit(1);
 }
 console.log(`reviews checked: ${files.length} changed file${files.length === 1 ? "" : "s"} since ${base.slice(0, 7)}, all reviewed where needed`);
