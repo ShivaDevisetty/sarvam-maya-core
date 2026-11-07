@@ -1,6 +1,9 @@
 // npm run check:storage — the rules Data & Storage and sign-in rely on, without a database.
 import assert from "node:assert/strict";
-import { leavesAnAdmin, recoveryKeyReady, tooManyAttempts } from "../admins";
+import { leavesAnAdmin, recoveryKeyReady, signInLocked, tooManyAttempts } from "../admins";
+import { fieldKeyStatus } from "../fieldCrypto";
+import { DEVICE_COOKIE, DEVICE_MS, deviceToken, trustedDevice } from "../trustedDevice";
+import { driveAccessRevoked } from "./driveRevoked";
 import { returnUrl, seal, STATE_MS, TICKET_MS, unseal } from "./oauthState";
 
 // There must always be one admin left.
@@ -37,5 +40,33 @@ assert.deepEqual(unseal(state, "state", secret, now), { kind: "state", uid: "u2"
 assert.equal(returnUrl({ status: "connected" }, { app: true, admin: false }), "sarvixcore://oauth/callback?status=connected");
 assert.equal(returnUrl({ status: "error", reason: "x y" }, { app: false, admin: true }), "/settings?section=data&reason=x+y&drive=error");
 assert.equal(returnUrl({ status: "cancelled" }, { app: false, admin: false }), "/account?drive=cancelled");
+
+// A trusted browser isn't held by the per-email lock; the per-IP limit holds everyone.
+assert.equal(signInLocked(5, 0, false), true, "a locked email refuses an unknown browser");
+assert.equal(signInLocked(5, 0, true), false, "a browser that signed in before gets past the email lock");
+assert.equal(signInLocked(50, 20, true), true, "but not past the per-IP limit");
+const S = "test-secret", me = { id: "u1", sessionVersion: 3 };
+const cookie = (t: string) => `other=1; ${DEVICE_COOKIE}=${t}; theme=dark`;
+assert.equal(trustedDevice(cookie(deviceToken("u1", 3, S)), me, S), true, "this account's device at its session version");
+assert.equal(trustedDevice(cookie(deviceToken("u2", 3, S)), me, S), false, "another account's device");
+assert.equal(trustedDevice(cookie(deviceToken("u1", 2, S)), me, S), false, "a device from before a password reset or sign-out-everywhere");
+assert.equal(trustedDevice(cookie(deviceToken("u1", 3, "other")), me, S), false, "a token signed with another secret");
+assert.equal(trustedDevice(cookie(deviceToken("u1", 3, S, Date.now() - DEVICE_MS - 1)), me, S), false, "an expired token");
+assert.equal(trustedDevice(undefined, me, S), false, "no cookies at all");
+assert.equal(trustedDevice(cookie(seal({ kind: "ticket", uid: "u1", exp: Date.now() + TICKET_MS }, S)), me, S), false, "a Drive ticket isn't a device token");
+
+// The encryption key: Drive connect refuses only a missing one; a set but non-standard key is hashed and still secret.
+assert.equal(fieldKeyStatus(undefined), "missing");
+assert.equal(fieldKeyStatus(""), "missing");
+assert.equal(fieldKeyStatus(Buffer.alloc(32, 7).toString("base64")), "ok");
+assert.equal(fieldKeyStatus("a long passphrase that isn't base64 of 32 bytes"), "derived");
+
+// Deleting a member: a revoked Drive grant counts as a disconnected Drive; other Drive errors still stop the delete.
+const driveError = (status: number, message: string) => Object.assign(new Error(message), { status });
+assert.equal(driveAccessRevoked(driveError(400, "Google sign-in failed: Token has been expired or revoked.")), true);
+assert.equal(driveAccessRevoked(driveError(401, "Google sign-in failed: invalid_client")), true);
+assert.equal(driveAccessRevoked(driveError(500, "Google sign-in failed: backendError")), false, "Google being down isn't a revoke");
+assert.equal(driveAccessRevoked(driveError(403, "Google Drive 403: rate limited")), false, "a Drive API error isn't a revoke");
+assert.equal(driveAccessRevoked(new Error("network")), false);
 
 console.log("storage checks passed");

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
+import { fieldKeyStatus } from "@/lib/fieldCrypto";
 import { json } from "@/lib/storage/guard";
 import { authUrl, driveConfigured, driveRedirectUri, STATE_COOKIE } from "@/lib/storage/googleDrive";
 import { seal, STATE_MS, unseal } from "@/lib/storage/oauthState";
@@ -24,6 +25,8 @@ export async function GET(request: Request) {
     uid = user.id;
   }
   if (!driveConfigured() || !secret) return json({ error: "Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and NEXTAUTH_SECRET first (docs/deploy.md)" }, 503);
+  // The Drive token is stored encrypted; never under the fallback key (lib/fieldCrypto.ts).
+  if (fieldKeyStatus() === "missing") return json({ error: "Set FIELD_ENCRYPTION_KEY first (docs/deploy.md)" }, 503);
   const nonce = randomBytes(24).toString("base64url");
   const res = NextResponse.redirect(authUrl(driveRedirectUri(request.url), nonce));
   res.cookies.set(STATE_COOKIE, seal({ kind: "state", uid, nonce, app: !!ticket, exp: Date.now() + STATE_MS }, secret), {

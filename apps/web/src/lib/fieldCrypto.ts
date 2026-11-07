@@ -14,6 +14,14 @@ function key() {
   return bytes;
 }
 
+// How the key above is made, without changing it (encrypted data must stay readable): "ok" for 32 bytes of base64,
+// "derived" for other text (hashed, still secret), "missing" when it would fall back to NEXTAUTH_SECRET or the
+// public default. Drive connect refuses "missing", and /api/cron/health reports it.
+export function fieldKeyStatus(raw = process.env.FIELD_ENCRYPTION_KEY): "ok" | "derived" | "missing" {
+  if (!raw) return "missing";
+  return Buffer.from(raw, "base64").length === 32 ? "ok" : "derived";
+}
+
 export interface CipherPayload {
   ciphertext: string;
   iv: string;

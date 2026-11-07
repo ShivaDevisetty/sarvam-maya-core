@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { audit, leavesAnAdmin } from "@/lib/audit";
 import { deleteUserUploads } from "@/lib/storage";
 import { StorageUnavailable } from "@/lib/storage/backends";
+import { driveAccessRevoked } from "@/lib/storage/driveRevoked";
 import { passwordMatches } from "@/lib/storage/guard";
 import { purge } from "@/lib/storage/trash";
 
@@ -171,9 +172,10 @@ export async function DELETE(req: NextRequest) {
     }
 
     // File bytes live outside the database, so they go first; deleting the account then cascades through its records.
-    // A member who disconnected their own Drive keeps those files there (ADR 0011): only the records go.
+    // A member who disconnected their own Drive, or revoked this app's access at Google, keeps those files there
+    // (ADR 0011): only the records go.
     const files = await prisma.fileRecord.findMany({ where: { userId: target.id } });
-    for (const file of files) await purge(file).catch((e) => { if (!(e instanceof StorageUnavailable)) throw e; });
+    for (const file of files) await purge(file).catch((e) => { if (!(e instanceof StorageUnavailable) && !driveAccessRevoked(e)) throw e; });
     await deleteUserUploads(target.id);
     await prisma.user.delete({ where: { id: target.id } });
     await audit(admin.id, "accounts", "user.delete", target.email, { files: files.length });
