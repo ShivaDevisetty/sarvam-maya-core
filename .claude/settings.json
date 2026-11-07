@@ -1,4 +1,5 @@
 {
+  "enabledPlugins": { "ponytail@ponytail": false },
   "hooks": {
     "PreToolUse": [
       {
