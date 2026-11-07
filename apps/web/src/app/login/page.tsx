@@ -28,13 +28,13 @@ export default function LoginPage() {
       redirect: false,
     });
 
-    setLoading(false);
-
     if (res?.error) {
+      setLoading(false);
       // The rate limit's own message (lib/auth.ts); anything else stays generic.
       setError(res.error.startsWith("Too many") ? res.error : "Invalid email or password");
       return;
     }
+    // Signed in: the button stays busy through the trusted-browser call and the page load that follows.
     // Remember me ticked: this browser is trusted past the per-email sign-in lock (lib/trustedDevice.ts). Unticked:
     // RememberMeGate signs this device out once the browser has been closed.
     if (formData.get("remember")) await fetch("/api/user/device", { method: "POST" }).catch(() => undefined);
