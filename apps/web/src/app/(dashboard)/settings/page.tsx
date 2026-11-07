@@ -19,7 +19,7 @@ import {
   Sliders,
   CheckCircle2,
 } from "@/components/icons/lucide";
-import { signOut } from "next-auth/react";
+import { signOutAndClear } from "@/lib/signOutClean";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useIconTheme } from "@/components/icons/IconProvider";
@@ -266,7 +266,7 @@ export default function SettingsPage() {
               })}
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: "/login" })}
+                onClick={() => signOutAndClear()}
                 className="mt-3 flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] text-danger hover:bg-danger/10"
               >
                 <LogOut size={22} />

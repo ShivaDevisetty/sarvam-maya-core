@@ -41,6 +41,7 @@
     "check:support": "ts-node -P scripts/tsconfig.node.json src/lib/support.check.ts",
     "check:invites": "ts-node -P scripts/tsconfig.node.json src/lib/invites.check.ts",
     "check:webauthn": "ts-node -P scripts/tsconfig.node.json src/lib/webauthnVault.check.ts",
+    "check:pwa": "ts-node -P scripts/tsconfig.node.json src/lib/pwa.check.ts",
     "check:env": "node scripts/check-env.mjs",
     "check:credits": "node scripts/credits.mjs --check",
     "check:rotate": "node scripts/reencrypt-fields.check.mjs",

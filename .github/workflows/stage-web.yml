@@ -57,7 +57,7 @@ jobs:
 
       - name: Logic checks
         run: |
-          for check in env credits deps depgate rotate branches migrations storage backup journey calendar quickadd scan photoframe buddy identity vcard taskdates fitness notes categories categoryrules biomarkers cashew looks display sidebar vault webauthn push geocache quotas invites currency statement support; do
+          for check in env credits deps depgate rotate branches migrations storage backup journey calendar quickadd scan photoframe buddy identity vcard taskdates fitness notes categories categoryrules biomarkers cashew looks display sidebar vault webauthn pwa push geocache quotas invites currency statement support; do
             echo "== $check =="
             npm run --silent "check:$check"
           done
@@ -184,6 +184,11 @@ jobs:
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
           if curl -s "$BASE/login" | grep -q "Personal Dashboard"; then echo "FAIL  the sign-in page has the old name"; fail=1; else echo "ok    the sign-in page has the app's name"; fi
           if curl -s "$BASE/login" | grep -q apple-mobile-web-app-capable; then echo "ok    the iPhone full-screen tag is there"; else echo "FAIL  no apple-mobile-web-app-capable tag"; fail=1; fi
+          # The installed app (ADR 0015): the service worker is never cached, so a release reaches installed apps.
+          if curl -sI "$BASE/sw.js" | grep -qi "^cache-control:.*no-store"; then echo "ok    sw.js is never cached"; else echo "FAIL  sw.js can be cached"; fail=1; fi
+          if curl -s "$BASE/login" | grep -q 'apple-touch-startup-image'; then echo "ok    iPhone launch screens are listed"; else echo "FAIL  no apple-touch-startup-image"; fail=1; fi
+          expect /dev/null "/splash/apple-splash-1179x2556-dark.png" 200
+          if curl -s "$BASE/manifest.webmanifest" | grep -q '"start_url":"/dashboard"'; then echo "ok    the installed app opens the dashboard"; else echo "FAIL  manifest start_url"; fail=1; fi
 
           exit $fail
 

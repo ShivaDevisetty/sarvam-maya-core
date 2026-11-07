@@ -89,6 +89,19 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
+/* The installed app on phones (ADR 0015): taps don't flash grey, a long press on a control doesn't open the copy
+   menu, and the page doesn't bounce or pull the browser's refresh. Fields on touch screens are at least 16px, so
+   iPhone doesn't zoom in on focus. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button, [role="button"], a { -webkit-touch-callout: none; touch-action: manipulation; }
+button, [role="button"] { -webkit-user-select: none; user-select: none; }
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+}
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: max(16px, 1em); }
+}
+
 @layer components {
   /* Cards: Cashew's containers, the card colour with its soft all-round shadow (none in dark mode, where --shadow-color is transparent). */
   .bg-surface {

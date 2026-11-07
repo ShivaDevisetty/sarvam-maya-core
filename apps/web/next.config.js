@@ -40,6 +40,8 @@ fs.mkdirSync = function (dir, options) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // This build's commit, so each release registers a new service worker and open apps offer a refresh (lib/pwa.ts).
+  env: { NEXT_PUBLIC_BUILD_ID: (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || "dev").slice(0, 7) },
   experimental: {
     optimizePackageImports: [
       "lucide-react",
@@ -63,15 +65,22 @@ const nextConfig = {
   },
   // No other site may show these pages in a frame (Budget's Cashew frame is this site's own), browsers mustn't guess a
   // file's type, and links out don't carry the page's full address.
+  // The installed app (ADR 0015): the service worker and manifest are always checked for a newer copy, so a release
+  // reaches installed apps; splash screens and icons never change under the same name.
   async headers() {
-    return [{
-      source: "/:path*",
-      headers: [
-        { key: "X-Frame-Options", value: "SAMEORIGIN" },
-        { key: "X-Content-Type-Options", value: "nosniff" },
-        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      ],
-    }];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
+      { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
+      { source: "/splash/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
 };
 

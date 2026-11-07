@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { Moon, Sun, Bell, BellOff, HardDrive, X, Lock } from "@/components/icons/lucide";
-import { signOut } from "next-auth/react";
+import { signOutAndClear } from "@/lib/signOutClean";
 import { applyPalette } from "@/theme/applyPalette";
 import { type ThemePref } from "@/theme/palettes";
 
@@ -189,7 +189,7 @@ export function QuickControlCenter({
         )}
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: "/login" })}
+          onClick={() => signOutAndClear()}
           className="flex items-center gap-1.5 rounded-xl bg-rose-500/20 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-rose-500/30 transition ml-auto"
         >
           Sign out

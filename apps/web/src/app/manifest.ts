@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
-// Web app manifest (/manifest.webmanifest): "Add to Home Screen" opens the app full-screen. public/sw.js adds the offline page.
+// Web app manifest (/manifest.webmanifest): installing (Android) or "Add to Home Screen" (iPhone) opens the app full-screen
+// at the dashboard (the server sends members on to Spending). public/sw.js adds the offline page; ADR 0015.
 const sizes = [192, 384, 512];
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -8,12 +9,15 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Sarvix Core",
     short_name: "Sarvix",
     description: "Your whole world, one tap away. One ecosystem. Every part of your life.",
-    start_url: "/",
+    id: "/",
+    start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#FFFFFF", // the phone's own launch screen, matching the startup screen in light mode
-    theme_color: "#12140e",
+    // The default scheme's page colour (palettes.ts, light): the launch screen and title bar until the app paints the
+    // account's own colours (applyPalette sets theme-color live).
+    background_color: "#F9F9F9",
+    theme_color: "#F9F9F9",
     icons: [
       ...sizes.map((size) => ({ src: `/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" as const })),
       ...sizes.map((size) => ({ src: `/icons/maskable-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "maskable" as const })),

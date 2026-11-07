@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { signOut } from "next-auth/react";
+import { signOutAndClear } from "@/lib/signOutClean";
 
 // "Remember me" left unticked at sign-in: the sign-in still lasts 30 days, so this device also gets a browser-session
 // cookie, which the browser drops when it closes. Opening the app with the flag set and that cookie gone signs out.
@@ -14,7 +14,7 @@ export function RememberMeGate() {
     try { forget = localStorage.getItem(FORGET_KEY) === "1"; } catch {}
     if (forget && !document.cookie.split("; ").some((c) => c.startsWith(`${OPEN_COOKIE}=`))) {
       try { localStorage.removeItem(FORGET_KEY); } catch {}
-      void signOut({ callbackUrl: "/login" });
+      void signOutAndClear();
     }
   }, []);
   return null;

@@ -12,6 +12,7 @@ import { SupportDrawer } from "@/components/support/SupportDrawer";
 import { QuickAddFab } from "@/components/ui/QuickAddFab";
 import { SessionKeepAlive } from "@/components/SessionKeepAlive";
 import { RememberMeGate } from "@/components/RememberMeGate";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { AppSplash } from "@/components/brand/AppSplash";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
@@ -56,6 +57,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <CommandPalette role={role} />
             <SessionKeepAlive />
             <RememberMeGate />
+            <InstallPrompt />
             {isMember(role) && <SupportDrawer />}
             <QuickAddFab role={role} />
           </div>

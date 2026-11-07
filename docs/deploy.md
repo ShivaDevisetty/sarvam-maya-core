@@ -106,7 +106,11 @@ is one DEV site and one `dev` branch, and each deployment uses up Vercel's free 
 
 ## 3a-1. Home-screen app
 
-`app/manifest.ts` and `public/sw.js` make the site installable. The service worker stores only `offline.html`, the manifest and icons. It never stores pages or API data, because they hold private records, and it leaves `/api`, the Vault and Budget alone. If you change the stored list, bump `SHELL` in `sw.js` so old copies are removed.
+`app/manifest.ts` and `public/sw.js` make the site installable (ADR 0015): from Chrome on Android (an install banner, and a card on Account) and from Safari on iPhone (Share, then Add to Home Screen; a one-time hint explains it). The service worker stores only `offline.html`, the manifest and icons, the list in `SHELL_ASSETS` (`src/lib/pwa.ts`; `check:pwa` keeps `sw.js` to it). It never stores pages or API data, and signing out empties its cache.
+
+- **Releases reach installed apps by themselves.** Each build registers `/sw.js?v=<commit>` (`NEXT_PUBLIC_BUILD_ID`, set in `next.config.js` from Vercel's or GitHub's commit). An open app shows "New version available, tap to refresh" the next time it comes to the front. `/sw.js` is served `no-store` (`next.config.js` headers), so nothing extra is needed in Vercel.
+- **iPhone launch screens** are static files in `public/splash/`. A new screen size: add it to `src/data/splash-devices.json` and run `node scripts/make-splash.mjs` in `apps/web`, then commit the images.
+- **Alerts on iPhone** work only once the app is installed (iOS 16.4 or later); on Android they also work in the browser.
 
 ## 3b. Optional services
 
@@ -160,7 +164,7 @@ none is lost:
 
 ## 4. Native Vault (passwords)
 
-Passwords live in the Vault module (`/vault`), encrypted on the server with AES-256-GCM using `FIELD_ENCRYPTION_KEY` (not zero-knowledge: keep that key secret). No external password manager is used. Encrypted backups (`.enc.json`) are made in the browser with your own passphrase; make one after adding passwords, because a lost `FIELD_ENCRYPTION_KEY` makes the database copies unreadable.
+Passwords live in the Vault module (`/vault`). New entries are sealed in the browser with a key only the master password, the recovery key or a passkey opens (ADR 0014); older ones are still encrypted on the server with `FIELD_ENCRYPTION_KEY` until they're moved (keep that key secret). Keep the Vault's recovery key offline: without it, a forgotten master password loses the browser-sealed entries. No external password manager is used. Encrypted backups (`.enc.json`) are made in the browser with your own passphrase; make one after adding passwords, because a lost `FIELD_ENCRYPTION_KEY` makes the database copies unreadable.
 
 ## 5. Database backup
 
@@ -255,7 +259,7 @@ The Vault's master password is separate, and this doesn't change it.
 
 - **What can be published:** its contents live here in `publish/sarvix-app/`, and only that folder is ever copied.
 - **The tool:** `scripts/sync-public-app.mjs`.
-  - It refuses any file that isn't a document or an image, and any text that holds a secret, a deployment address, a seeded account, a private workflow or an admin-only page.
+  - It refuses any file that isn't a document or an image, any image whose path and SHA-256 aren't in its allowlist (`IMAGES`), and any text that holds a secret, a deployment address, a seeded account, a private workflow or an admin-only page.
   - It writes into a separate folder (default `../sarvix-app`): its own git repository, its own history and one remote, `public`.
   - This repository never gets a `public` remote, so its history can't be pushed there by mistake.
 

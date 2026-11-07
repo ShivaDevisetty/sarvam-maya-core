@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MEMBER_HOME, memberCanOpen } from "@/lib/admins";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import Link from "next/link";
-import { signOut } from "next-auth/react";
+import { signOutAndClear } from "@/lib/signOutClean";
 import { AnimatePresence, motion } from "framer-motion";
 import clsx from "clsx";
 import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
@@ -271,7 +271,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               <button
                 type="button"
                 data-nav-item
-                onClick={() => signOut({ callbackUrl: "/login" })}
+                onClick={() => signOutAndClear()}
                 className={clsx(
                   "relative flex w-full items-center rounded-full text-sb hover:bg-danger/10 hover:text-sb-danger",
                   isCollapsed ? "h-12 justify-center" : "gap-[15px] px-5 py-2.5 text-base"

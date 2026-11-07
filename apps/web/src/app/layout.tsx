@@ -5,19 +5,29 @@ import "./globals.css";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { SPLASH_SEEN_SCRIPT } from "@/components/brand/AppSplash";
+import splashDevices from "@/data/splash-devices.json";
+
+// iPhone launch screens for the installed app (scripts/make-splash.mjs, ADR 0015): the stag on the default page colour,
+// light or dark to match the phone.
+const startupImage = splashDevices.flatMap(({ width, height, ratio }) =>
+  (["light", "dark"] as const).map((mode) => ({
+    url: `/splash/apple-splash-${width * ratio}x${height * ratio}-${mode}.png`,
+    media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait) and (prefers-color-scheme: ${mode})`,
+  })));
 
 export const metadata: Metadata = {
   title: "Sarvix Core",
   description: "Your whole world, one tap away. One ecosystem. Every part of your life.",
   // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
-  appleWebApp: { capable: true, title: "Sarvix", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Sarvix", statusBarStyle: "black-translucent", startupImage },
   // Listing icons here replaces Next's automatic link for app/icon.png, so the tab icon is named too.
   icons: { icon: "/icon.png", apple: "/icons/apple-touch-icon.png" },
   other: { "apple-mobile-web-app-capable": "yes" }, // Next 15 now writes only mobile-web-app-capable for appleWebApp.capable
 };
 
 // Edge to edge in standalone mode: PageHeader, the sidebar and the phone bar pad themselves with env(safe-area-inset-*).
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+// interactiveWidget: Android's keyboard shrinks the layout, as iPhone's does, so bottom-pinned fields stay above it.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 // Metropolis (public domain, fonts/METROPOLIS-LICENSE.txt), one of Cashew's fonts, also set in Budget. Served from this app.
 const metropolis = localFont({
@@ -44,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // it changes attributes on <html>, hence suppressHydrationWarning.
     <html lang="en" className={`${metropolis.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#FFFFFF" />
+        <meta name="theme-color" content="#F9F9F9" />
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
         <script dangerouslySetInnerHTML={{ __html: SPLASH_SEEN_SCRIPT }} />
       </head>
