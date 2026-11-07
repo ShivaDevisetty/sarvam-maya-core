@@ -69,9 +69,8 @@ All low or informational; none lets one account reach another's data. Fixes wait
 6. Info: deleting an account answers a server error with the raw error text (admin only, `api/settings/users`).
 7. Info: `users.dataOwnerId` (shared data) is still in the schema; nothing sets it. The pipelines now fail if any account has it (`apps/web/scripts/check-no-shared-data.sql`: after the CI smoke tests, and on Neon before every migrate). The column is kept for now.
 8. Info: no rate limit on register or invite creation beyond the 5 tries per invite; invite tokens can't be guessed (24 random bytes).
-9. Low: `/api/storage/drive/connect?ticket=…` doesn't check the account is still active, so an account deactivated within a ticket's 2 minutes can still finish connecting a Drive (found 2026-11-07, older than the ticket fix).
 
-Fixed 2026-11-07: 1, register shows whether an email has an account (same answer now, the invite used up either way, 5 tries per invite); 2, sign-in timing (a dummy bcrypt compare); 3, the member page gate only in the browser (now in `(dashboard)/layout.tsx` too); 4, Drive connect tickets reusable for 2 minutes (re-rated Medium: another person's Drive could receive this account's uploads; now one use). Fixed earlier (`security-review` records): the admin lockout of sign-in and recovery, Drive tokens under a fallback key, and deleting a member with a revoked Drive grant.
+Fixed 2026-11-07: 1, register shows whether an email has an account (same answer now, the invite used up either way, 5 tries per invite); 2, sign-in timing (a dummy bcrypt compare); 3, the member page gate only in the browser (now in `(dashboard)/layout.tsx` too); 4, Drive connect tickets reusable for 2 minutes (re-rated Medium: another person's Drive could receive this account's uploads; now one use); 9, `/connect?ticket=…` didn't check the account is still active (now it does; `/callback` already refused an inactive account, so no Drive could be connected). Fixed earlier (`security-review` records): the admin lockout of sign-in and recovery, Drive tokens under a fallback key, and deleting a member with a revoked Drive grant.
 
 ## Keeping this current
 

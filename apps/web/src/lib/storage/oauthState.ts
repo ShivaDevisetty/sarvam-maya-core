@@ -15,8 +15,9 @@ type Token = Ticket | ConnectState | TrustedDevice;
 export const TICKET_MS = 2 * 60_000;
 
 // What /connect matches to use a ticket up (users.driveTicketId, cleared as it matches), or null for a ticket with no
-// id: Prisma reads an undefined id as "any", which would let a ticket be used again.
-export const ticketClaim = (t: Ticket) => (typeof t.jti === "string" && t.jti ? { id: t.uid, driveTicketId: t.jti } : null);
+// id: Prisma reads an undefined id as "any", which would let a ticket be used again. Only an active account matches, so
+// one deactivated after asking for the ticket doesn't get as far as Google (/callback refuses it as well).
+export const ticketClaim = (t: Ticket) => (typeof t.jti === "string" && t.jti ? { id: t.uid, driveTicketId: t.jti, isActive: true } : null);
 export const STATE_MS = 10 * 60_000;
 
 const mac = (body: string, secret: string) => createHmac("sha256", secret).update(body).digest("base64url");

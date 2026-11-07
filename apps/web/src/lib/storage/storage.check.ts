@@ -33,7 +33,7 @@ const [body, sig] = ticket.split(".");
 const forged = Buffer.from(JSON.stringify({ kind: "ticket", uid: "admin", jti: "t1", exp: now + TICKET_MS })).toString("base64url");
 assert.equal(unseal(`${forged}.${sig}`, "ticket", secret, now), null, "a changed account id breaks the signature");
 assert.equal(unseal(body, "ticket", secret, now), null, "a token without its signature is refused");
-assert.deepEqual(ticketClaim(unseal(ticket, "ticket", secret, now)!), { id: "u1", driveTicketId: "t1" }, "a ticket is used up by its own id");
+assert.deepEqual(ticketClaim(unseal(ticket, "ticket", secret, now)!), { id: "u1", driveTicketId: "t1", isActive: true }, "a ticket is used up by its own id, by an active account only");
 assert.equal(ticketClaim({ kind: "ticket", uid: "u1", exp: now } as unknown as Ticket), null, "a ticket without an id can't be used");
 assert.equal(ticketClaim({ kind: "ticket", uid: "u1", jti: "", exp: now }), null, "nor one with an empty id");
 const state = seal({ kind: "state", uid: "u2", nonce: "n", app: true, exp: now + STATE_MS }, secret);
