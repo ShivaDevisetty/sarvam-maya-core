@@ -41,6 +41,11 @@ const sql = sampleSql(schema);
 for (const c of COLUMNS) assert.ok(sql.includes(`'${c.model}.${c.field}'`), `the sample query covers ${c.model}.${c.field}`);
 assert.ok(sql.includes(`FROM "vault_items" WHERE "ciphertext" IS NOT NULL AND "format" = 1`), "browser-sealed Vault entries are skipped");
 assert.ok(sql.includes(`FROM "storage_connections"`) && sql.includes(`FROM "bank_accounts"`), "table names come from @@map");
+// A backup made before vault_items.format: the filter is dropped (every entry was server-sealed then); a sealed column the
+// backup doesn't have yet is skipped.
+const older = sampleSql(schema, 20, (tc) => tc !== "vault_items.format" && tc !== "loans.loanNumberEnc");
+assert.ok(older.includes(`FROM "vault_items" WHERE "ciphertext" IS NOT NULL LIMIT`), "no format filter on a backup without the column");
+assert.ok(!older.includes("'loan.loanNumberEnc'"), "a sealed column the backup lacks is skipped");
 const payload = sealPayload(JSON.stringify({ password: "x" }), newKey);
 const counts = tally([
   `storageConnection.configEnc	field	${sealField("{}", newKey)}		`,

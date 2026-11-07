@@ -132,7 +132,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          node apps/web/scripts/backup-fields.mjs sql apps/web/prisma/schema.prisma > sample.sql
+          # The restored database's own columns: a backup can predate one (e.g. vault_items.format).
+          docker run --rm --network host postgres:17-alpine psql "$TEST_URL" -X -q -A -t -v ON_ERROR_STOP=1 \
+            -c "SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema = 'public'" > columns.txt
+          node apps/web/scripts/backup-fields.mjs sql apps/web/prisma/schema.prisma columns.txt > sample.sql
           docker run --rm --network host -v "$PWD:/w" postgres:17-alpine \
             psql "$TEST_URL" -X -q -A -t -F $'\t' -v ON_ERROR_STOP=1 -f /w/sample.sql > rows.tsv
           node apps/web/scripts/backup-fields.mjs check rows.tsv | tee -a "$GITHUB_STEP_SUMMARY"

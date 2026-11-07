@@ -2,7 +2,8 @@
 // with FIELD_ENCRYPTION_KEY (the list in reencrypt-fields.mjs: Drive connections, Net Worth numbers, server-sealed Vault
 // entries) must open with the key, or with FIELD_ENCRYPTION_KEY_PREVIOUS while it's being changed. Browser-sealed Vault
 // entries (format 2) are skipped: no server key opens them (ADR 0014). Only counts are printed, never a value.
-//   node scripts/backup-fields.mjs sql <schema.prisma>   the sample query, for psql
+//   node scripts/backup-fields.mjs sql <schema.prisma> [<columns.txt>]   the sample query, for psql; columns.txt lists
+//                                               the restored database's "table.column"s, since a backup can predate one
 //   node scripts/backup-fields.mjs check <rows.tsv>      opens each row; fails if any doesn't open
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -21,15 +22,21 @@ export function tablesOf(schema) {
 const literal = (value) => (typeof value === "number" ? String(value) : `'${String(value).replace(/'/g, "''")}'`);
 
 // One row per sampled value: the column's name, its format, then the sealed value (one column, or three for a payload).
-export function sampleSql(schema, limit = SAMPLE) {
+// `has` says whether the restored database has a "table.column": a backup made before a column existed has none of it,
+// so a sealed column it lacks is skipped, and a filter on a missing column is dropped (before vault_items.format, every
+// Vault entry was server-sealed, which is what format 1 means).
+export function sampleSql(schema, limit = SAMPLE, has = () => true) {
   const tables = tablesOf(schema);
-  return COLUMNS.map((c) => {
+  const parts = COLUMNS.flatMap((c) => {
     const table = tables[c.model];
     if (!table) throw new Error(`No table for ${c.model} in the schema`);
-    const where = [`"${c.field}" IS NOT NULL`, ...Object.entries(c.where ?? {}).map(([k, v]) => `"${k}" = ${literal(v)}`)].join(" AND ");
+    if (!has(`${table}.${c.field}`)) return [];
+    const filters = Object.entries(c.where ?? {}).filter(([k]) => has(`${table}.${k}`)).map(([k, v]) => `"${k}" = ${literal(v)}`);
+    const where = [`"${c.field}" IS NOT NULL`, ...filters].join(" AND ");
     const values = c.format === "payload" ? `"${c.field}", "iv", "authTag"` : `"${c.field}", '', ''`;
-    return `(SELECT '${c.model}.${c.field}', '${c.format}', ${values} FROM "${table}" WHERE ${where} LIMIT ${limit})`;
-  }).join("\nUNION ALL\n") + ";";
+    return [`(SELECT '${c.model}.${c.field}', '${c.format}', ${values} FROM "${table}" WHERE ${where} LIMIT ${limit})`];
+  });
+  return (parts.length ? parts.join("\nUNION ALL\n") : "SELECT 1 WHERE false") + ";";
 }
 
 // Opens each sampled row; counts per column. A row opens if either key opens it.
@@ -49,7 +56,12 @@ export function tally(lines, keys) {
 
 function main() {
   const [mode, path] = process.argv.slice(2);
-  if (mode === "sql") { console.log(sampleSql(readFileSync(path, "utf8"))); return; }
+  if (mode === "sql") {
+    // Optional: the restored database's columns, one "table.column" per line (a backup can predate a column).
+    const listed = process.argv[4] ? new Set(readFileSync(process.argv[4], "utf8").split("\n").map((l) => l.trim()).filter(Boolean)) : null;
+    console.log(sampleSql(readFileSync(path, "utf8"), SAMPLE, listed ? (tc) => listed.has(tc) : undefined));
+    return;
+  }
   if (mode !== "check" || !path) { console.error("Usage: backup-fields.mjs sql <schema.prisma> | check <rows.tsv>"); process.exit(2); }
   const raw = process.env.FIELD_ENCRYPTION_KEY?.trim();
   if (!raw) { console.error("::error::Missing FIELD_ENCRYPTION_KEY"); process.exit(1); }
