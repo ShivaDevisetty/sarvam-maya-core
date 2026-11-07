@@ -16,11 +16,18 @@ assert.equal(toNavLayout({}), null);
 assert.equal(toNavLayout({ sections: [] }), null);
 assert.equal(toNavLayout("x"), null);
 
-// Unknown ids dropped, duplicates keep their first place, missing modules join the last section.
+// A module added after a layout was saved (My Journey) lands after its neighbour (Fitness), wherever that is.
+const before = { sections: DEFAULT_LAYOUT.sections.map((s) => ({ label: s.label || "Top", items: s.items.filter((id) => id !== "journey") })) };
+const plan = toNavLayout(before)!.sections.find((s) => s.label === "Plan")!.items;
+assert.deepEqual(plan.slice(plan.indexOf("fitness"), plan.indexOf("fitness") + 2), ["fitness", "journey"]);
+const moved = toNavLayout({ sections: [{ label: "", items: ["dashboard"] }, { label: "Mine", items: ["notes", "fitness", "tasks"] }] })!;
+assert.deepEqual(moved.sections[1].items.slice(0, 4), ["notes", "fitness", "journey", "tasks"], "it follows Fitness into a renamed group");
+
+// Unknown ids dropped, duplicates keep their first place, a missing module with no neighbour joins the last section.
 const layout = toNavLayout({ sections: [{ label: "ignored", items: ["budget", "nope", "budget"] }, { label: "  Money   stuff ", items: ["expenses", 5] }] })!;
 assert.equal(layout.sections[0].label, "");
 assert.equal(layout.sections[1].label, "Money stuff");
-assert.deepEqual(layout.sections[0].items, ["budget"]);
+assert.deepEqual(layout.sections[0].items, ["budget", "banking"], "Net Worth follows Budget, its neighbour");
 assert.equal(layout.sections[1].items[0], "expenses");
 assert.deepEqual([...allItems(layout)].sort(), [...linkIds].sort());
 

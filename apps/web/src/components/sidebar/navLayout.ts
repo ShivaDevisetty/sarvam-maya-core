@@ -1,7 +1,8 @@
 // The sidebar's groups as each account arranges them (Settings > Preferences > Sidebar), saved in
 // User.preferences.sidebar. A layout is a list of sections, each a heading (empty for the top one) and module ids
-// from NAV. Anything unknown is dropped, a module listed twice keeps its first place, and modules missing from a
-// saved layout (added to the app later) join the last section, so the sidebar always shows every module once.
+// from NAV. Anything unknown is dropped, a module listed twice keeps its first place, and a module missing from a
+// saved layout (added to the app later) goes right after its neighbour in the app's own group, wherever the account
+// put that one (or, first in its group, joins the last section), so the sidebar always shows every module once.
 // Relative imports only, so `npm run check:sidebar` can run it.
 import { NAV, type NavNode } from "./nav-config";
 
@@ -37,8 +38,13 @@ export function toNavLayout(value: unknown): NavLayout | null {
     }
     return { label, items };
   });
-  const missing = LINKS.map((link) => link.id).filter((id) => !seen.has(id));
-  sections[sections.length - 1].items.push(...missing);
+  for (const id of LINKS.map((link) => link.id).filter((id) => !seen.has(id))) {
+    const group = DEFAULT_LAYOUT.sections.find((s) => s.items.includes(id))!.items;
+    const before = group[group.indexOf(id) - 1];
+    const home = before ? sections.find((s) => s.items.includes(before)) : undefined;
+    if (home) home.items.splice(home.items.indexOf(before) + 1, 0, id);
+    else sections[sections.length - 1].items.push(id);
+  }
   return { sections };
 }
 
