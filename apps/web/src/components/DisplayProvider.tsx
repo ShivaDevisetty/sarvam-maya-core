@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
-import { DEFAULT_DISPLAY, setCurrentDisplay, type Display } from "@/lib/displayState";
+import { currentDisplay, DEFAULT_DISPLAY, setCurrentDisplay, type Display } from "@/lib/displayState";
 
 // The account's display settings for every page (lib/display.ts, plus its currency and date and time formats). The
 // dashboard layout renders this with the values it read on the server, so components using useDisplay() render the
@@ -20,21 +21,26 @@ export function setAmountsHidden(hidden: boolean) {
 }
 
 export function DisplayProvider({ value, children }: { value: Display; children: React.ReactNode }) {
+  const router = useRouter();
   const [hidden, setHidden] = useState(false);
-  const [toggles, setToggles] = useState(0);
   useEffect(() => {
     try { setHidden(localStorage.getItem(HIDE_KEY) === "1"); } catch { /* private mode */ }
-    const onChange = (e: Event) => { setHidden((e as CustomEvent<boolean>).detail); setToggles((n) => n + 1); };
+    // Amounts are formatted by plain functions all over the app (lib/displayState.ts), so pressing the eye sets the flag
+    // they read, then re-renders the page in place: every component keeps its state, half-typed forms included.
+    const onChange = (e: Event) => {
+      const next = (e as CustomEvent<boolean>).detail;
+      setCurrentDisplay({ ...currentDisplay(), hideAmounts: next });
+      setHidden(next);
+      router.refresh();
+    };
     window.addEventListener(HIDE_EVENT, onChange);
     return () => window.removeEventListener(HIDE_EVENT, onChange);
-  }, []);
+  }, [router]);
   const display = { ...value, hideAmounts: hidden };
   setCurrentDisplay(display);
   return (
     <DisplayContext.Provider value={display}>
-      {/* Amounts are formatted by plain functions all over the app, so pressing the eye renders the pages afresh. On
-          load, the saved choice is read before any data arrives, so nothing renders twice. */}
-      <div key={toggles} className="contents" data-contrast={value.contrast ? "more" : undefined} data-motion={value.animations} data-header={value.compactHeader ? "compact" : undefined}>
+      <div className="contents" data-contrast={value.contrast ? "more" : undefined} data-motion={value.animations} data-header={value.compactHeader ? "compact" : undefined}>
         {children}
       </div>
     </DisplayContext.Provider>
