@@ -387,6 +387,16 @@ export function CashewFrame({ look, openSettings }: { look: AppLook; openSetting
         </div>
       )}
 
+      {/* Budget is a separate program under the GPL (ADR 0007): its notice and the way to its source, always visible. */}
+      <p className="shrink-0 border-t border-line bg-surface px-4 py-1.5 text-[11px] leading-snug text-muted sm:px-8">
+        Budget is <a className="text-accent underline" href="https://github.com/jameskokoska/Cashew" target="_blank" rel="noopener noreferrer">Cashew</a> by
+        James Kokoska, free software under the{" "}
+        <a className="text-accent underline" href="/cashew/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPL v3</a>, with no warranty, run
+        here unchanged apart from <a className="text-accent underline" href="/cashew-source/cashew.patch" target="_blank" rel="noopener noreferrer">our patch</a>.
+        Source: <a className="text-accent underline" href="https://github.com/jameskokoska/Cashew/tree/9cfbe50c16d95429891d44faf5f2c77a3abdb93b" target="_blank" rel="noopener noreferrer">commit 9cfbe50</a>{" "}
+        and <a className="text-accent underline" href="/cashew/SOURCE.md" target="_blank" rel="noopener noreferrer">how it&apos;s built</a>.
+      </p>
+
       {/* Cashew Pro Modal - Horizontal Line Layout */}
       {modal === "pro" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">

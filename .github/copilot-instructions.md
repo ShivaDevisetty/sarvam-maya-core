@@ -43,7 +43,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Next.js uses the App Router, TypeScript, Tailwind CSS, Framer Motion, lucide-react, Prisma, PostgreSQL, and NextAuth.
 - Style is Cashew's (ADR 0008, `DESIGN.md`): colours only from the scheme tokens (`accent`, `on-accent`, `container`, `on-container`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `income`, `expense`, `sb-*`), no purple/indigo literals outside `apps/web/src/theme/` (`npm run check:colors`, `npm run check:palettes`), the Metropolis font, and `<PageHeader>` at the top of every page.
 - Money, numbers and dates follow the account's display settings: `formatMoney`, `percent()`, `dateLocale()`/`hour12()` and `useDisplay()` (`apps/web/src/lib/display.ts`, `displayState.ts`). Never hard-code a display locale.
-- Money → Budget is Cashew's web build in `apps/web/public/cashew/`, made from `apps/web/cashew.patch`; never edit that folder by hand.
+- Money → Budget is Cashew's web build in `apps/web/public/cashew/`, made from `apps/web/public/cashew-source/cashew.patch`; never edit that folder by hand.
 - Use shared motion variants from `apps/web/src/lib/motion.ts` when adding animated module pages.
 - Keep module APIs under `apps/web/src/app/api/<module>/` and pages under `apps/web/src/app/(dashboard)/<module>/`.
 - Write actions should validate input, check `isAdmin`, scope to the data owner, and record an activity log when the surrounding module pattern does so.

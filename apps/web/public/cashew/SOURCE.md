@@ -3,21 +3,27 @@
 This folder is the web build of [Cashew](https://github.com/jameskokoska/Cashew) by James Kokoska, version
 5.4.3+416, commit [9cfbe50](https://github.com/jameskokoska/Cashew/tree/9cfbe50c16d95429891d44faf5f2c77a3abdb93b), licensed under the GNU
 General Public License v3 (LICENSE in this folder), modified by this project on 2026-10-25. The changes are in
-`apps/web/cashew.patch`: Google login, Settings and About are removed from Cashew's menus, About's licences and
+`apps/web/public/cashew-source/cashew.patch`: Google login, Settings and About are removed from Cashew's menus, About's licences and
 "Delete all data" move into Cashew's Settings, `?page=settings` opens Settings, and the settings the app now owns
 (theme, language, formatting, animations, contrast, header height) or that don't work on the web (notifications,
 biometric lock, email and notification transactions, widgets) are removed from Cashew's Settings. With `?embedded=1`
 (the dashboard's Budget page) Cashew shows no sidebar, clock or bottom bar, keeps its wide layout on wide screens, and
 switches pages through same-origin `postMessage` (`{"cashewPage": n}`) from the dashboard's Budget tabs; the startup
 screen has no Cashew logo. The complete corresponding source is
-that commit of the repository above with that patch applied.
+that commit of the repository above with that patch applied. The patch is served with the app at
+`/cashew-source/cashew.patch`, and the Budget page links to it, this file and the licence (updated 2026-11-07).
+
+Budget is a separate program: the dashboard shows it in a frame and passes it settings through this site's
+localStorage and `postMessage`; no Cashew code is compiled into the dashboard, and the dashboard's own code is not
+under the GPL (docs/adr/0007-cashew-budget.md).
 
 Built on Windows with Flutter 3.19.6 (Dart 3.3.4), Cashew's own release flags plus a base href:
 
-    git apply <path to>/apps/web/cashew.patch   # from the root of a Cashew checkout at 9cfbe50
+    git apply <path to>/apps/web/public/cashew-source/cashew.patch   # from the root of a Cashew checkout at 9cfbe50
     cd budget
     flutter pub get
     flutter build web --release --web-renderer canvaskit --no-tree-shake-icons --base-href /cashew/
 
 and copied from budget/build/web. Shown in the app at /budget (apps/web/src/app/(dashboard)/budget/page.tsx);
-see docs/adr/0007-cashew-budget.md. Don't edit these files by hand: rebuild and replace the folder.
+see docs/adr/0007-cashew-budget.md. Don't edit these files by hand: rebuild and replace the folder, keeping this
+file current.

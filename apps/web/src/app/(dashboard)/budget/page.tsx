@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CashewFrame } from "./CashewFrame";
 
-// Money > Budget: the Cashew app (github.com/jameskokoska/Cashew, GPL-3.0) with a small patch (apps/web/cashew.patch),
+// Money > Budget: the Cashew app (github.com/jameskokoska/Cashew, GPL-3.0) with a small patch (apps/web/public/cashew-source/cashew.patch),
 // built for the web and served from public/cashew (docs/adr/0007-cashew-budget.md). Its data stays in this browser in
 // Cashew's own database, separate from Spending; its look and language follow this account's settings.
 // ?open=settings (Settings > Budget) opens Cashew's settings.
