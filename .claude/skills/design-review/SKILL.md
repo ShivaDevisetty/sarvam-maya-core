@@ -42,3 +42,7 @@ Review the page or component the user names (or the UI files in `git diff` if no
 ## Output
 
 Findings ranked High / Medium / Low, each with `file:line`, what's wrong, and a concrete fix using existing tokens. Say "no issues found" for clean sections. Don't invent findings. If the browser is available, check the rendered page at desktop and phone width before reporting.
+
+## Record
+
+When the review is done, record it (the Stop hook and CI look for this): `node .claude/scripts/review-log.mjs --skill design-review --files <reviewed paths or globs, comma-separated> --findings <count> --resolved <yes|no>`. After fixing the findings, record again with `--resolved yes`: a record covers only the file content it saw.

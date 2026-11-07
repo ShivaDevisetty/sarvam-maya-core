@@ -37,3 +37,7 @@ Audit the module or route the user names (or the modules touched in `git diff` i
 ## Output
 
 A findings list ranked by severity (High / Medium / Low), each with `file:line`, the concrete failure scenario (e.g. "another account can PATCH /api/notes/<other user's id>"), and a suggested fix. End with "No issues found" for any checklist section that is clean. Do not invent findings.
+
+## Record
+
+When the audit is done, record it (the Stop hook and CI look for this): `node .claude/scripts/review-log.mjs --skill module-audit --files <audited paths or globs, comma-separated> --findings <count> --resolved <yes|no>`. After fixing the findings, record again with `--resolved yes`: a record covers only the file content it saw.
