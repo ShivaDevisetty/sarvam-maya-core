@@ -48,7 +48,7 @@ The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth 
    | `DATABASE_URL`, `DIRECT_URL` | from Neon (step 1) |
    | `NEXTAUTH_URL` | `https://<project>.vercel.app` |
    | `NEXTAUTH_SECRET` | `openssl rand -base64 32` |
-   | `FIELD_ENCRYPTION_KEY` | `openssl rand -base64 32`; keep a copy outside Vercel and the database |
+   | `FIELD_ENCRYPTION_KEY` | `openssl rand -base64 32` (production refuses anything else: the health check fails and Drive can't be connected); keep a copy outside Vercel and the database. To change it, see section 3c |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
    | `CRON_SECRET` | `openssl rand -hex 32` |
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
@@ -64,7 +64,7 @@ The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth 
 | Where | https://sarvam-maya-core-dev.vercel.app (a Vercel preview). Vercel's automatic deploys are off (`git.deploymentEnabled: false` in `apps/web/vercel.json`, because each preview uses up free function storage), so the DEV pipeline deploys it and keeps the newest three | https://sarvam-maya-core.vercel.app |
 | Database | Neon branch `dev` | Neon branch `production` |
 | Pipeline | **DEV pipeline** (`.github/workflows/dev.yml`): on every push to the branch and on pull requests | **PROD pipeline** (`.github/workflows/prod.yml`): by hand only, from `main`. Created **stopped** (disabled) |
-| Stages | Changes → Web: Checks → Build & test → Flutter (when `apps/mobile/` changes) → DEV: migrate the Neon `dev` branch, deploy | Guard (main, typed "deploy") → Web: Checks and Build & test, side by side, while the production deployment is built and uploaded staged (not on the domain) → Release, once all three pass: migrate Neon, promote it (no rebuild). If a check fails, the staged deployment is deleted. About 4 minutes |
+| Stages | Changes → Web: Checks → Build & test → Flutter (when `apps/mobile/` changes) → DEV: migrate the Neon `dev` branch, deploy | Guard (main, typed "deploy", every change reviewed, no unapproved data-losing migration) → Web: Checks → Build & test → the production deployment built and uploaded staged (not on the domain) → Release: a Neon restore point (`prod-pre-migrate-<run id>`), migrate Neon, promote it (no rebuild). Each step waits for the one before; if one fails, the staged deployment is deleted and Neon is untouched. About 8 minutes |
 | GitHub environment | DEV | PROD (accepts only `main`) |
 
 **Set up DEV** (once):
@@ -84,6 +84,16 @@ set as PROD variables.
 
 **Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and deploys the DEV site → check it there →
 move `main` to the same commit → run the PROD pipeline. PROD refuses a commit with no passing DEV run.
+
+**Working on PROD only** (since 2026-11-07): DEV is dropped for now. Its workflow stays in the repo but disabled, and the
+Neon `dev` branch is left as it is. Every release runs through PROD's own gates.
+
+**Releasing:** Actions → **PROD pipeline** → Run workflow on `main`, type `deploy`. Leave **approve_destructive** empty unless
+a new migration deletes data on purpose (DELETE, TRUNCATE, DROP TABLE, dropping a column); then enter its folder name, and
+the Guard lets that one through and lists it on the run's summary. The Release job needs the GitHub secret
+**`NEON_API_KEY`** (Neon console → Account settings → API keys; in the PROD environment or the repository) to make the
+restore point; without it nothing is migrated. `NEON_PROJECT_ID` is a variable you can override, and defaults to the
+project in `.mcp.json`.
 
 **Pause DEV** (paused since 2026-11-05): Actions → DEV pipeline → ⋯ → Disable workflow (`gh workflow disable dev.yml`). Pushes then
 run nothing, and PROD's own Checks and Build & test are the only gate. Enable it again to resume, which brings back the
@@ -111,6 +121,42 @@ Keep `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_
 - Deleting an account to also remove its old R2 files.
 
 **Web push (bill alerts).** Run `npx web-push generate-vapid-keys`, then set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:you@example.com`) on Vercel. Without them push stays off. `/api/cron/recurring` sends alerts once a day, and the in-app bell works either way. The bell checks every 15 minutes, only while its tab is visible, so Neon can sleep.
+
+## 3c. Roll back, and change the encryption key
+
+**Roll back the app** (a bad release, no database change): Vercel → the project → Production Deployment → **Instant
+Rollback** → pick the previous deployment → Confirm. It takes seconds and keeps the environment variables of that
+deployment. On Hobby only the deployment just before the current one can be chosen. Afterwards Vercel stops pointing
+the domain at new deployments until you undo it: the next PROD run's promote does that, or Vercel → **Undo Rollback**.
+
+**Roll back the database** (a migration went wrong): every release makes the Neon branch `prod-pre-migrate-<run id>`
+right before migrating, and keeps the newest three.
+
+1. Roll the app back first (above), so nothing writes to the database while it's restored.
+2. Neon console → Branches → `production` → **Restore** → **From another branch** → choose `prod-pre-migrate-<run id>` of the
+   run that went wrong (its run id is in the PROD run's URL) → keep **latest data (head)** → Restore. The connection string
+   doesn't change, so Vercel needs nothing new. Neon keeps the replaced data as `production_old_<time>`, which can't be
+   deleted and uses one of the Free plan's 10 branches: delete older `prod-pre-migrate-*` branches if you run short.
+3. Anything written between that release and the restore is in `production_old_<time>`, not in production.
+4. Fix the migration, then release again through PROD.
+
+Restoring overwrites production completely; it doesn't merge. If only a few rows went wrong, copy them back from the
+restore point with the SQL Editor instead. Within the last 6 hours (the Free plan's history), Restore → **From this
+branch's history** at a time just before the release works too.
+
+**Change the encryption key** (needed if the health check says `encryptionKey` is `derived`, or the key ever leaks).
+`FIELD_ENCRYPTION_KEY` seals Drive connections, the locked Banking numbers and Vault passwords; all of them are re-sealed,
+none is lost:
+
+1. Make a new key: `openssl rand -base64 32`. Save the new and the old one in your password manager; backups and exports
+   made before the change need the old key.
+2. Vercel Production and GitHub secrets: `FIELD_ENCRYPTION_KEY_PREVIOUS` = the old value, `FIELD_ENCRYPTION_KEY` = the new one.
+3. Run the PROD pipeline, so the live app reads both keys (new values are sealed with the new key from then on).
+4. Actions → **Change the encryption key** → Run workflow, mode **dry-run**: it counts, per column, the values that open with
+   the new key, the old one, or neither. "Neither" must be 0.
+5. Run it again with mode **apply** and type `rotate`: a restore point (`prod-pre-rotate-<run id>`), then every old value is
+   re-sealed in one transaction and checked.
+6. Delete `FIELD_ENCRYPTION_KEY_PREVIOUS` from Vercel and GitHub, and run PROD once more. The health check then says `ok`.
 
 ## 4. Native Vault (passwords)
 
