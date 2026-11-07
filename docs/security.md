@@ -38,10 +38,10 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 | Threat | Likelihood | Impact | In place | Open |
 |---|---|---|---|---|
 | A member reads or changes another account's records by changing an id | Low | High | Role check before data on all 90 non-public routes (of 94); owner in every member-reachable query, including nested ids (`ownsAccount`, `ownsCategory`, `ownsFitnessRef`, `claimModuleFile`, `canSeeTicket`); covered in CI by `support-smoke.mjs` | — |
-| A member opens an admin page | Medium | Low | Admin APIs refuse members (403/401), so the page has no data | The page gate runs in the browser only (`Sidebar.tsx`), so an empty admin shell renders before the redirect |
-| Password guessing | Medium | High | 5 per email and 20 per IP in 15 minutes; trusted browsers skip only the email lock (ADR 0013) | Sign-in timing shows whether an email has an account |
+| A member opens an admin page | Medium | Low | Admin APIs refuse members (403/401); the dashboard layout sends a member to their own pages on the server (path from `src/middleware.ts`), and the sidebar does the same on in-app links | — |
+| Password guessing | Medium | High | 5 per email and 20 per IP in 15 minutes; trusted browsers skip only the email lock (ADR 0013); a wrong email takes as long as a wrong password (a dummy bcrypt compare) | — |
 | Locking the admin out on purpose | Medium | High | Trusted browsers; the right recovery key always works (ADR 0013) | — |
-| Leaked invite or Drive ticket | Low | Medium | Invites: 24 random bytes, one use, expiry, 15-account cap in one locked transaction; tickets: signed, 2 minutes | A ticket can be reused within its 2 minutes; an invite holder can check which emails already have accounts |
+| Leaked invite or Drive ticket | Low | Medium | Invites: 24 random bytes, one use, expiry, 5 tries, 15-account cap in one locked transaction; register answers the same for an email that has an account and uses the invite up either way. Tickets: signed, 2 minutes, one use, only the newest (`users.driveTicketId`) | Whoever opens a leaked ticket link first, before the app does, can still attach their Drive |
 | An uploaded file runs script | Low | High | Served inline only with a `sandbox` CSP and `nosniff`; text never as HTML (`/api/files/[id]`) | Type rules check the file name, not its content |
 | Encryption key weak or missing | Low | High | Production must have a real key (`fieldKeyAcceptable`); health check and monitor fail otherwise; key change without data loss (`deploy.md` §3c) | — |
 | A destructive migration loses data | Low | High | PROD Guard refuses data-losing migrations unless approved; a Neon restore point before every migrate | — |
@@ -65,16 +65,13 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 
 All low or informational; none lets one account reach another's data. Fixes wait for approval.
 
-1. Low: an invite holder can check which emails already have accounts (`api/auth/register/route.ts`: the "already exists" answer comes before the invite is used).
-2. Low: sign-in timing shows whether an email has an account (`lib/auth.ts`: bcrypt is skipped when there's no account).
-3. Low: the member page gate runs only in the browser (`components/Sidebar.tsx`); a member sees an empty admin page shell before the redirect. No data reaches it.
-4. Low: a Drive connect ticket can be reused within its 2 minutes (`api/storage/drive/ticket`, `connect`).
 5. Low: `/account?drive=error&reason=…` shows any text as an error (escaped, so no script).
 6. Info: deleting an account answers a server error with the raw error text (admin only, `api/settings/users`).
-7. Info: `users.dataOwnerId` (shared data) is still in the schema; nothing sets it, and no account has it since the 2026-11-01 migration. If it were set on a member, that member would work on another account's records.
-8. Info: register and invite routes have no rate limit; invite tokens can't be guessed (24 random bytes).
+7. Info: `users.dataOwnerId` (shared data) is still in the schema; nothing sets it. The pipelines now fail if any account has it (`apps/web/scripts/check-no-shared-data.sql`: after the CI smoke tests, and on Neon before every migrate). The column is kept for now.
+8. Info: no rate limit on register or invite creation beyond the 5 tries per invite; invite tokens can't be guessed (24 random bytes).
+9. Low: `/api/storage/drive/connect?ticket=…` doesn't check the account is still active, so an account deactivated within a ticket's 2 minutes can still finish connecting a Drive (found 2026-11-07, older than the ticket fix).
 
-Fixed earlier (`security-review` records): the admin lockout of sign-in and recovery, Drive tokens under a fallback key, and deleting a member with a revoked Drive grant.
+Fixed 2026-11-07: 1, register shows whether an email has an account (same answer now, the invite used up either way, 5 tries per invite); 2, sign-in timing (a dummy bcrypt compare); 3, the member page gate only in the browser (now in `(dashboard)/layout.tsx` too); 4, Drive connect tickets reusable for 2 minutes (re-rated Medium: another person's Drive could receive this account's uploads; now one use). Fixed earlier (`security-review` records): the admin lockout of sign-in and recovery, Drive tokens under a fallback key, and deleting a member with a revoked Drive grant.
 
 ## Keeping this current
 

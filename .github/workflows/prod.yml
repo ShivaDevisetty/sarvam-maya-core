@@ -150,6 +150,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # Read-only: production has no account working on another's records (users."dataOwnerId"); docs/security.md.
+      - name: No account works on another's records
+        working-directory: apps/web
+        run: npx --yes "prisma@$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" db execute --schema prisma/schema.prisma --file scripts/check-no-shared-data.sql
       # A restore point just before Neon changes: production as it is now, kept as the newest of three
       # prod-pre-migrate-* branches (docs/deploy.md, "Roll back"). If it can't be made, nothing is migrated.
       - name: Restore point on Neon

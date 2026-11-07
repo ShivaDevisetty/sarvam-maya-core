@@ -199,6 +199,10 @@ jobs:
           AUDIT_PASSWORD: changeme-admin
         run: node scripts/support-smoke.mjs
 
+      # Nothing the app did above may have given an account another account's records (users."dataOwnerId").
+      - name: No account works on another's records
+        run: npx prisma db execute --schema prisma/schema.prisma --file scripts/check-no-shared-data.sql
+
       - name: App log (on failure)
         if: failure()
         run: cat "$GITHUB_WORKSPACE/app.log" || true
