@@ -1,6 +1,10 @@
 // The installed app (PWA, ADR 0015): what the browser can do and what to offer. No "@/" imports: pwa.check.ts runs
 // under plain ts-node.
 
+// The service-worker kill switch (docs/deploy.md): false stops pages registering a worker and removes any they have.
+// Set it together with copying scripts/sw-kill.js over public/sw.js; check:pwa refuses one without the other.
+export const SW_ENABLED = true;
+
 // This build's id, so each release registers a new service worker (/sw.js?v=...) and open apps can offer a refresh.
 export const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID || "dev";
 export const swUrl = (build = BUILD_ID) => `/sw.js?v=${encodeURIComponent(build)}`;

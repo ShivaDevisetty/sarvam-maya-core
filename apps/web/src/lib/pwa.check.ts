@@ -3,20 +3,34 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { Script } from "node:vm";
 import manifest from "../app/manifest";
-import { isIos, isShellAsset, isStaleChunkError, PRIVATE_PREFIXES, SHELL_ASSETS, showIosHint, swUrl } from "./pwa";
+import { isIos, isShellAsset, isStaleChunkError, PRIVATE_PREFIXES, SHELL_ASSETS, showIosHint, SW_ENABLED, swUrl } from "./pwa";
 
-// The service worker's cache list is exactly SHELL_ASSETS, all public, and it never stores anything else.
+// The kill switch (scripts/sw-kill.js): always valid, so it can ship the moment it's needed. It parses, takes over at once,
+// deletes every cache, unregisters itself, and does nothing else: no fetch handler, no reloads.
+const kill = readFileSync(path.join(__dirname, "../../scripts/sw-kill.js"), "utf8");
+assert.doesNotThrow(() => new Script(kill), "scripts/sw-kill.js parses");
+assert.ok(/addEventListener\("install"[\s\S]*skipWaiting\(\)/.test(kill), "the kill switch takes over at once");
+assert.ok(/caches\.delete\(/.test(kill) && /registration\.unregister\(\)/.test(kill), "the kill switch deletes the caches and unregisters");
+assert.ok(!/addEventListener\("fetch"|navigate\(|reload\(|caches\.open\(/.test(kill), "the kill switch serves and stores nothing, and reloads no page");
+
 const sw = readFileSync(path.join(__dirname, "../../public/sw.js"), "utf8");
-const listed = [...(sw.match(/const SHELL_ASSETS = \[([\s\S]*?)\];/)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-assert.deepEqual(listed, SHELL_ASSETS, "public/sw.js caches exactly SHELL_ASSETS from lib/pwa.ts");
-for (const file of listed) assert.ok(isShellAsset(file), `${file} is a public file, not a page or API`);
-assert.ok(!/cache\.put|\.put\(/.test(sw), "the service worker never stores a response it fetched");
-assert.equal((sw.match(/caches\.open\(/g) ?? []).length, 1, "the cache is opened once, at install, for SHELL_ASSETS");
-assert.ok(/request\.mode === "navigate"[\s\S]*?fetch\(request\)\.catch/.test(sw), "pages always come from the network");
-assert.ok(/SKIP_WAITING/.test(sw) && !/install[\s\S]{0,200}skipWaiting\(\)\)/.test(sw), "a new release waits for the go-ahead");
-assert.ok(/CLEAR_CACHES/.test(sw), "signing out can empty the caches");
-assert.ok(PRIVATE_PREFIXES.includes("/api/") && PRIVATE_PREFIXES.includes("/vault"));
+if (!SW_ENABLED) {
+  // Kill switch on: public/sw.js is exactly the kill switch, and pages register no worker (ServiceWorkerRegister).
+  assert.equal(sw, kill, "SW_ENABLED is false, so public/sw.js must be a copy of scripts/sw-kill.js");
+} else {
+  // The service worker's cache list is exactly SHELL_ASSETS, all public, and it never stores anything else.
+  const listed = [...(sw.match(/const SHELL_ASSETS = \[([\s\S]*?)\];/)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(listed, SHELL_ASSETS, "public/sw.js caches exactly SHELL_ASSETS from lib/pwa.ts");
+  for (const file of listed) assert.ok(isShellAsset(file), `${file} is a public file, not a page or API`);
+  assert.ok(!/cache\.put|\.put\(/.test(sw), "the service worker never stores a response it fetched");
+  assert.equal((sw.match(/caches\.open\(/g) ?? []).length, 1, "the cache is opened once, at install, for SHELL_ASSETS");
+  assert.ok(/request\.mode === "navigate"[\s\S]*?fetch\(request\)\.catch/.test(sw), "pages always come from the network");
+  assert.ok(/SKIP_WAITING/.test(sw) && !/install[\s\S]{0,200}skipWaiting\(\)\)/.test(sw), "a new release waits for the go-ahead");
+  assert.ok(/CLEAR_CACHES/.test(sw), "signing out can empty the caches");
+  assert.ok(PRIVATE_PREFIXES.includes("/api/") && PRIVATE_PREFIXES.includes("/vault"));
+}
 
 // The manifest: the app's name, full-screen, opening the dashboard, with the stag icons.
 const m = manifest();

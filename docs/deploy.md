@@ -112,6 +112,13 @@ is one DEV site and one `dev` branch, and each deployment uses up Vercel's free 
 - **iPhone launch screens** are static files in `public/splash/`. A new screen size: add it to `src/data/splash-devices.json` and run `node scripts/make-splash.mjs` in `apps/web`, then commit the images.
 - **Alerts on iPhone** work only once the app is installed (iOS 16.4 or later); on Android they also work in the browser.
 
+**Kill switch: turning the service worker off.** Use it when installed apps or browsers are stuck because of the service worker itself: a page that keeps showing the offline screen while the site is up, an update that never arrives even after "Tap to refresh", or a worker serving something it shouldn't. It isn't for ordinary bugs in pages, which a normal release fixes, since pages always come from the network.
+
+1. In `apps/web`: `cp scripts/sw-kill.js public/sw.js`, and in `src/lib/pwa.ts` set `SW_ENABLED = false`. `npm run check:pwa` passes only when both are done.
+2. Record a review, commit, push `main` and run PROD as usual.
+3. Each browser fetches `/sw.js` on its own (it's served `no-store`), even if the app's pages are broken. The kill version deletes every cache the site made and unregisters itself, and pages stop registering a worker. Nothing reloads; the next page load runs without one. Allow a day or so for phones that are rarely opened.
+4. Once the cause is fixed, bring the worker back in a later release: restore `public/sw.js` from git (`git checkout <last good commit> -- apps/web/public/sw.js`), set `SW_ENABLED = true`, and release. Installed apps keep working throughout; only the offline page and the update prompt are missing while it's off.
+
 ## 3b. Optional services
 
 Both are free, and the app works without them.

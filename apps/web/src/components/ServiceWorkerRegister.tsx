@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isStaleChunkError, swUrl } from "@/lib/pwa";
+import { isStaleChunkError, SW_ENABLED, swUrl } from "@/lib/pwa";
 
 // Installs public/sw.js for this release (ADR 0015) and offers "New version available" when a newer release is ready,
 // or when this tab can no longer load part of the app because a release replaced it. Production only, so development
@@ -12,6 +12,12 @@ export function ServiceWorkerRegister() {
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    // The kill switch: no worker, and none left behind from an earlier release (docs/deploy.md).
+    if (!SW_ENABLED) {
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => void r.unregister())).catch(() => undefined);
+      if ("caches" in window) caches.keys().then((names) => names.forEach((n) => void caches.delete(n))).catch(() => undefined);
+      return;
+    }
     let reloading = false;
     const onController = () => { if (!reloading) { reloading = true; window.location.reload(); } };
     navigator.serviceWorker.addEventListener("controllerchange", onController);
