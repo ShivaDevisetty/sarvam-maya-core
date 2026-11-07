@@ -62,7 +62,7 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 | Uploads | Browser → the account's own Drive (`lib/uploadClient.ts`), then `/api/files/uploads/finish` | Owner and folder from Drive's `appProperties`; size, type and quota checked |
 | Outside services | Google OAuth and Drive, Nominatim, Frankfurter, holiday feeds, Web Push, R2 (read-only) | Called from the server only; no private data sent (CLAUDE.md, External services) |
 | Clients | Web app; Flutter app (`apps/mobile/lib/services/api_client.dart`, session kept in memory only) | Same routes and guards |
-| Pipelines | `prod.yml`, `backup.yml`, `rotate-key.yml`, `monitor.yml` | By hand from `main` (PROD, rotation); secrets in GitHub |
+| Pipelines | `prod.yml`, `backup.yml`, `rotate-key.yml`, `monitor.yml`, `restore-test.yml` (monthly: newest backup from the admin's Drive into a Postgres inside the job; prints counts only, masks the Drive token, shreds the dump and sampled rows) | By hand from `main` (PROD, rotation) or on a schedule; secrets in GitHub; private repository, no pull-request trigger on jobs that hold secrets |
 
 ## Open findings (2026-11-07)
 
@@ -72,6 +72,9 @@ All low or informational; none lets one account reach another's data. Fixes wait
 6. Info: deleting an account answers a server error with the raw error text (admin only, `api/settings/users`).
 7. Info: `users.dataOwnerId` (shared data) is still in the schema; nothing sets it. The pipelines now fail if any account has it (`apps/web/scripts/check-no-shared-data.sql`: after the CI smoke tests, and on Neon before every migrate). The column is kept for now.
 8. Info: no rate limit on register or invite creation beyond the 5 tries per invite; invite tokens can't be guessed (24 random bytes).
+10. Low: the Content-Security-Policy allows inline scripts (`'unsafe-inline'`), so once enforced it still won't stop an injected inline script; it stops outside scripts, framing, `<base>` changes and unlisted hosts. Nonces would close it.
+11. Low: workflows that hold the backup passphrase, field key and Neon URL (`restore-test.yml`, `backup.yml`, `prod.yml`) use actions and the `postgres:17-alpine` image by tag, not by commit or digest; a hijacked tag could read those secrets.
+12. Low: the restore test reads the admin's Drive connection from Neon with `NEON_DIRECT_URL`, the owner role that can also write. The query only reads; a read-only role would make that hold even if the script changed.
 
 Fixed 2026-11-07: 1, register shows whether an email has an account (same answer now, the invite used up either way, 5 tries per invite); 2, sign-in timing (a dummy bcrypt compare); 3, the member page gate only in the browser (now in `(dashboard)/layout.tsx` too); 4, Drive connect tickets reusable for 2 minutes (re-rated Medium: another person's Drive could receive this account's uploads; now one use); 9, `/connect?ticket=…` didn't check the account is still active (now it does; `/callback` already refused an inactive account, so no Drive could be connected). Fixed earlier (`security-review` records): the admin lockout of sign-in and recovery, Drive tokens under a fallback key, and deleting a member with a revoked Drive grant.
 

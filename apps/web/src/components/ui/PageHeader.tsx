@@ -77,13 +77,17 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
           <span className="truncate text-2xl font-bold">{title}</span>
         </div>
       </div>
-      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)]">
+      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-sm:relative px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)]">
         <span className="flex items-center gap-1">{backLink}{refresh}</span>
         <h1 className="min-w-0 text-center text-[32px] font-bold leading-tight sm:text-[38px]">{title}</h1>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <CurrencyPickerDropdown />
-          {actions}
-          <NotificationCenter />
+        {/* On phones the title would be squeezed under the actions, so they take a row of their own below it; the bell
+            stays beside the title. From sm up, all of them sit at the right. */}
+        <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
+          <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden max-sm:col-span-3 max-sm:row-start-2 max-sm:justify-center">
+            <CurrencyPickerDropdown />
+            {actions}
+          </div>
+          <span className="flex max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end"><NotificationCenter /></span>
         </div>
       </div>
       {subtitle && <p className="px-5 text-center text-sm text-muted sm:px-8">{subtitle}</p>}

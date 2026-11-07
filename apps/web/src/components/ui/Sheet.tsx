@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useDragControls, type PanInfo } from "framer-motion";
+import { motion, useDragControls, useReducedMotionConfig, type PanInfo } from "framer-motion";
 import { useEffect, useState } from "react";
 
 // A dialog that's a bottom sheet on phones (drag its handle down, or tap outside, to close) and a centred card on wider
@@ -10,8 +10,12 @@ const CLOSE_DISTANCE = 120; // px dragged down
 const CLOSE_SPEED = 600; // px/s flicked down
 
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
-  const [phone, setPhone] = useState(false);
+  // Read on the first render, so a phone gets the slide-up rather than a centred card that jumps down. A sheet mounts
+  // only after a tap, never in server HTML; the guard is for safety.
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE).matches);
   const drag = useDragControls();
+  const reduce = useReducedMotionConfig(); // the app's Animations setting or the device's
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     const query = window.matchMedia(PHONE);
     const update = () => setPhone(query.matches);
@@ -23,7 +27,10 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
   }, [onClose]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (info.offset.y > CLOSE_DISTANCE || info.velocity.y > CLOSE_SPEED) onClose();
+    if (!(info.offset.y > CLOSE_DISTANCE || info.velocity.y > CLOSE_SPEED)) return;
+    // A flick carries on off the screen from where the finger let go, then closes; with reduced motion it just closes.
+    if (reduce) onClose();
+    else setLeaving(true);
   };
 
   return (
@@ -36,8 +43,9 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
         aria-modal="true"
         aria-label={label}
         initial={phone ? { y: "100%" } : { opacity: 0, scale: 0.97 }}
-        animate={phone ? { y: 0 } : { opacity: 1, scale: 1 }}
-        transition={{ duration: 0.25, ease: [0.33, 1, 0.68, 1] }}
+        animate={leaving ? { y: window.innerHeight } : phone ? { y: 0 } : { opacity: 1, scale: 1 }}
+        transition={{ duration: leaving ? 0.2 : 0.25, ease: [0.33, 1, 0.68, 1] }}
+        onAnimationComplete={() => { if (leaving) onClose(); }}
         drag={phone ? "y" : false}
         dragListener={false}
         dragControls={drag}

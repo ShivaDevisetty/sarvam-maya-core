@@ -111,7 +111,7 @@ export function ExpensesShell() {
         title="Spending"
         subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
         actions={
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
           <HideAmountsButton />
           <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
             <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>

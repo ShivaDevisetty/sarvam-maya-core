@@ -62,10 +62,11 @@ export function InstallPrompt() {
 
   if (canInstall && banner) {
     return (
-      <div role="dialog" aria-label="Install Sarvix" className={`${layer} flex items-center gap-3`}>
+      // flex-wrap: with large text the buttons move under the message instead of squeezing it to nothing.
+      <div role="dialog" aria-label="Install Sarvix" className={`${layer} flex flex-wrap items-center gap-3`}>
         <AppIcon name="phone" size={22} className="shrink-0 text-accent" />
-        <p className="min-w-0 flex-1 text-sm text-fg">Install Sarvix for a full-screen app on this device.</p>
-        <button type="button" className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent" onClick={() => void install().finally(() => { remember(INSTALL_DISMISSED); setBanner(false); })}>
+        <p className="min-w-[8rem] flex-1 text-sm text-fg">Install Sarvix for a full-screen app on this device.</p>
+        <button type="button" className="ml-auto shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent" onClick={() => void install().finally(() => { remember(INSTALL_DISMISSED); setBanner(false); })}>
           Install
         </button>
         <CloseButton label="Not now" onClose={() => { remember(INSTALL_DISMISSED); setBanner(false); }} />

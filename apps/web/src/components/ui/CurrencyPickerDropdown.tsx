@@ -54,7 +54,9 @@ export function CurrencyPickerDropdown() {
   const currentSymbol = currencyInfo?.symbol || "$";
 
   return (
-    <div className="relative inline-block text-left" ref={dropdownRef}>
+    // On phones the menu spans the page header (its nearest positioned box) instead of hanging off this pill, which can
+    // sit anywhere in the header's action row.
+    <div className="relative inline-block text-left max-sm:static" ref={dropdownRef}>
       {/* Trigger Button: Compact M3 pill showing current symbol + code (e.g. ₹ INR ▾) */}
       <button
         type="button"
@@ -72,7 +74,7 @@ export function CurrencyPickerDropdown() {
 
       {/* Popover Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-10 z-50 w-72 max-w-[90vw] rounded-2xl border border-line bg-container p-3 shadow-2xl transition-all animate-in fade-in zoom-in-95">
+        <div className="absolute right-0 top-10 z-50 w-72 max-w-[90vw] max-sm:inset-x-4 max-sm:top-auto max-sm:mt-2 max-sm:w-auto max-sm:max-w-none rounded-2xl border border-line bg-container p-3 shadow-2xl transition-all animate-in fade-in zoom-in-95">
           {/* Search Header */}
           <div className="relative mb-2">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-muted">
