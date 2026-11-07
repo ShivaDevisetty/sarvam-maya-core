@@ -12,6 +12,10 @@
     "Neon": {
       "type": "http",
       "url": "https://mcp.neon.tech/mcp?projectId=crimson-fog-91611445"
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
     }
   }
 }
