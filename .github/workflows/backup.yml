@@ -79,6 +79,7 @@ jobs:
       - name: Upload to the admin's Google Drive
         env:
           FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          FIELD_ENCRYPTION_KEY_PREVIOUS: ${{ secrets.FIELD_ENCRYPTION_KEY_PREVIOUS }} # only while the key is being changed
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |

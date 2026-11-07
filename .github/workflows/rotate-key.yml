@@ -1,0 +1,72 @@
+# Changes FIELD_ENCRYPTION_KEY without losing data (docs/deploy.md, "Change the encryption key"). By hand only, from
+# main, after the new key is FIELD_ENCRYPTION_KEY and the old one FIELD_ENCRYPTION_KEY_PREVIOUS in both Vercel
+# Production and GitHub, and a PROD release has put the app that reads both keys live.
+#
+#   dry-run (the default): counts, per encrypted column, the values that open with the new key, the old one or neither.
+#   apply: makes a Neon restore point (prod-pre-rotate-<run id>, the newest two kept), then re-seals every old value
+#          with the new key in one transaction and checks that all of them open with it.
+# Never prints a value. Shares the "prod" concurrency group, so it can't run alongside a PROD release.
+
+name: Change the encryption key
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run counts only; apply re-seals"
+        required: true
+        default: dry-run
+        type: choice
+        options: [dry-run, apply]
+      confirm:
+        description: 'For apply: type "rotate"'
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod
+  cancel-in-progress: false
+
+jobs:
+  rotate:
+    name: "Re-seal encrypted values (${{ inputs.mode }})"
+    runs-on: ubuntu-latest
+    environment: PROD
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DIRECT_URL }} # one direct connection, for the single transaction
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+      FIELD_ENCRYPTION_KEY_PREVIOUS: ${{ secrets.FIELD_ENCRYPTION_KEY_PREVIOUS }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID || 'crimson-fog-91611445' }}
+    steps:
+      - name: Main only; apply needs the confirmation
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Run it from main"; exit 1; }
+          if [ "$MODE" = apply ] && [ "$CONFIRM" != rotate ]; then echo '::error::Type "rotate" to apply'; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install and generate the Prisma client
+        working-directory: apps/web
+        run: |
+          npm ci --no-audit --no-fund
+          npx prisma generate
+      - name: Restore point on Neon
+        if: inputs.mode == 'apply'
+        run: node scripts/neon-backup-branch.mjs "prod-pre-rotate-${{ github.run_id }}" prod-pre-rotate- 2
+      - name: Re-seal (${{ inputs.mode }})
+        working-directory: apps/web
+        env:
+          MODE: ${{ inputs.mode }}
+        run: node scripts/reencrypt-fields.mjs $([ "$MODE" = apply ] && echo --apply)

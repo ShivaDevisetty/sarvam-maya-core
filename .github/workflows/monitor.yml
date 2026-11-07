@@ -48,8 +48,9 @@ jobs:
             echo "::error::ADMIN_RECOVERY_KEY is missing or shorter than 32 characters in Vercel Production, so /recover can't let the admin back in."
             fail=1
           fi
-          if [ "$(jq -r '.encryptionKey // empty' health.json 2>/dev/null)" = "missing" ]; then
-            echo "::error::FIELD_ENCRYPTION_KEY is missing in Vercel Production, so Drive connections and locked Banking fields would use a fallback key; connecting Drive is refused until it's set."
+          key=$(jq -r '.encryptionKey // empty' health.json 2>/dev/null)
+          if [ -n "$key" ] && [ "$key" != "ok" ]; then
+            echo "::error::FIELD_ENCRYPTION_KEY in Vercel Production is $key: production needs 32 random bytes of base64 (openssl rand -base64 32). Connecting Drive is refused until it is; docs/deploy.md, 'Change the encryption key', says how to switch without losing data."
             fail=1
           fi
           for job in daily recurring; do

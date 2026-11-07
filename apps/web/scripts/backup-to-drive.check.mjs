@@ -18,6 +18,10 @@ assert.equal(fieldKey(proper).length, 32);
 assert.deepEqual(openDriveConfig(seal(JSON.stringify(config), "not-base64-32"), "not-base64-32"), config, "the app's fallback key (SHA-256 of the text) opens it too");
 assert.throws(() => openDriveConfig(seal(JSON.stringify(config), proper), randomBytes(32).toString("base64")), "a different key is refused");
 assert.throws(() => openDriveConfig("plain-text", proper), /expected format/, "a value that isn't sealed is refused");
+const fresh = randomBytes(32).toString("base64");
+assert.deepEqual(openDriveConfig(seal(JSON.stringify(config), proper), fresh, proper), config, "during a key change, the previous key still opens it");
+assert.deepEqual(openDriveConfig(seal(JSON.stringify(config), fresh), fresh, proper), config, "and the new key opens what's already re-sealed");
+assert.throws(() => openDriveConfig(seal(JSON.stringify(config), randomBytes(32).toString("base64")), fresh, proper), "a third key is still refused");
 assert.throws(() => openDriveConfig(seal(JSON.stringify({ rootId: "r" }), proper), proper), /incomplete/, "a connection without a refresh token is refused");
 
 console.log("backup checks passed");

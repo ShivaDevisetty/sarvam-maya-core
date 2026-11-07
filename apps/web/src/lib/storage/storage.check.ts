@@ -1,7 +1,7 @@
 // npm run check:storage — the rules Data & Storage and sign-in rely on, without a database.
 import assert from "node:assert/strict";
 import { leavesAnAdmin, recoveryKeyReady, signInLocked, tooManyAttempts } from "../admins";
-import { fieldKeyStatus } from "../fieldCrypto";
+import { decryptField, decryptPayload, encryptField, encryptPayload, fieldKeyAcceptable, fieldKeyStatus } from "../fieldCrypto";
 import { DEVICE_COOKIE, DEVICE_MS, deviceToken, trustedDevice } from "../trustedDevice";
 import { driveAccessRevoked } from "./driveRevoked";
 import { returnUrl, seal, STATE_MS, TICKET_MS, unseal } from "./oauthState";
@@ -60,6 +60,27 @@ assert.equal(fieldKeyStatus(undefined), "missing");
 assert.equal(fieldKeyStatus(""), "missing");
 assert.equal(fieldKeyStatus(Buffer.alloc(32, 7).toString("base64")), "ok");
 assert.equal(fieldKeyStatus("a long passphrase that isn't base64 of 32 bytes"), "derived");
+// Production needs a real key; elsewhere a derived one will do; a missing one never does.
+assert.equal(fieldKeyAcceptable("ok", true), true);
+assert.equal(fieldKeyAcceptable("derived", true), false, "a derived key fails in production");
+assert.equal(fieldKeyAcceptable("derived", false), true, "but is fine in CI or on a laptop");
+assert.equal(fieldKeyAcceptable("missing", false), false);
+
+// Changing the key: values sealed with the old key still open while it's FIELD_ENCRYPTION_KEY_PREVIOUS, new ones are
+// sealed with the new key, and without the previous key the old values don't open.
+const keyBefore = process.env.FIELD_ENCRYPTION_KEY, previousBefore = process.env.FIELD_ENCRYPTION_KEY_PREVIOUS;
+const oldKey = "an old derived passphrase", newKey = Buffer.alloc(32, 9).toString("base64");
+process.env.FIELD_ENCRYPTION_KEY = oldKey; delete process.env.FIELD_ENCRYPTION_KEY_PREVIOUS;
+const sealedOld = encryptField("123456789"), vaultOld = encryptPayload("hunter2");
+process.env.FIELD_ENCRYPTION_KEY = newKey; process.env.FIELD_ENCRYPTION_KEY_PREVIOUS = oldKey;
+assert.equal(decryptField(sealedOld), "123456789", "an old field opens with the previous key");
+assert.equal(decryptPayload(vaultOld), "hunter2", "an old Vault payload opens with the previous key");
+const sealedNew = encryptField("987654321");
+delete process.env.FIELD_ENCRYPTION_KEY_PREVIOUS;
+assert.equal(decryptField(sealedNew), "987654321", "new values are sealed with the new key");
+assert.throws(() => decryptField(sealedOld), "without the previous key, an old value doesn't open");
+process.env.FIELD_ENCRYPTION_KEY = keyBefore; if (previousBefore === undefined) delete process.env.FIELD_ENCRYPTION_KEY_PREVIOUS; else process.env.FIELD_ENCRYPTION_KEY_PREVIOUS = previousBefore;
+if (keyBefore === undefined) delete process.env.FIELD_ENCRYPTION_KEY;
 
 // Deleting a member: a revoked Drive grant counts as a disconnected Drive; other Drive errors still stop the delete.
 const driveError = (status: number, message: string) => Object.assign(new Error(message), { status });

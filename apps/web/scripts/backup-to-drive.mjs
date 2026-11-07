@@ -17,13 +17,19 @@ export function fieldKey(raw) {
   return bytes.length === 32 ? bytes : createHash("sha256").update(raw).digest();
 }
 
-// decryptField() from lib/fieldCrypto.ts: "v1:" + base64 iv : tag : data, AES-256-GCM.
-export function openDriveConfig(stored, rawKey) {
+// decryptField() from lib/fieldCrypto.ts: "v1:" + base64 iv : tag : data, AES-256-GCM. While the key is being changed,
+// a value still sealed with the old one opens with FIELD_ENCRYPTION_KEY_PREVIOUS, as in the app.
+export function openDriveConfig(stored, rawKey, previousRawKey) {
   if (!stored?.startsWith("v1:")) throw new Error("The admin's Drive connection isn't in the expected format");
   const [iv, tag, data] = stored.slice(3).split(":").map((p) => Buffer.from(p, "base64"));
-  const decipher = createDecipheriv("aes-256-gcm", fieldKey(rawKey), iv);
-  decipher.setAuthTag(tag);
-  const config = JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8"));
+  const open = (raw) => {
+    const decipher = createDecipheriv("aes-256-gcm", fieldKey(raw), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+  };
+  let text;
+  try { text = open(rawKey); } catch (e) { if (!previousRawKey) throw e; text = open(previousRawKey); }
+  const config = JSON.parse(text);
   if (!config.refreshToken || !config.rootId) throw new Error("The admin's Drive connection is incomplete; reconnect Drive in Settings");
   return config;
 }
@@ -35,7 +41,7 @@ async function main() {
 
   const file = process.argv[2] || fail("Usage: backup-to-drive.mjs <file>");
   let config;
-  try { config = openDriveConfig(need("DRIVE_CONFIG_ENC"), need("FIELD_ENCRYPTION_KEY")); }
+  try { config = openDriveConfig(need("DRIVE_CONFIG_ENC"), need("FIELD_ENCRYPTION_KEY"), process.env.FIELD_ENCRYPTION_KEY_PREVIOUS?.trim()); }
   catch (e) { fail(`Couldn't open the admin's Drive connection with FIELD_ENCRYPTION_KEY (is it the same value as Vercel's?): ${e.message}`); }
   mask(config.refreshToken);
 
