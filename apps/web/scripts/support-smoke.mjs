@@ -77,7 +77,18 @@ check("member still can't read the vault", (await call("/api/vault/accounts", { 
 // up. The sealed values here are random bytes of the right sizes: the server can't open them either way.
 {
   const b64 = (n) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString("base64");
-  const vault = (path, method = "GET", json) => call(`/api/vault${path}`, { method, json, cookie: admin });
+  // Opening the vault sets an httpOnly vault_unlocked cookie; keep it between calls, as a browser does.
+  let vaultCookie = "";
+  const vault = async (path, method = "GET", json) => {
+    const res = await fetch(`${BASE}/api/vault${path}`, {
+      method, redirect: "manual",
+      headers: { ...(json ? { "Content-Type": "application/json" } : {}), Cookie: [admin, vaultCookie].filter(Boolean).join("; ") },
+      body: json ? JSON.stringify(json) : undefined,
+    });
+    const set = res.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("vault_unlocked="));
+    if (set !== undefined) vaultCookie = set === "vault_unlocked=" ? "" : set;
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
   check("a member can't read the vault key", (await call("/api/vault/key", { cookie: alice.cookie })).status === 401);
   const fresh = await vault("/key");
   check("a new vault has no key yet", fresh.status === 200 && fresh.body.setUp === false && fresh.body.legacy === false, JSON.stringify(fresh.body));
