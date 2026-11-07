@@ -5,12 +5,14 @@
 //   1. Only publish/sarvix-app/ is copied. Nothing else in this repo can reach the public one.
 //   2. The copy goes to a separate folder (default ../sarvix-app) that is its own git repository with its own history
 //      and a single remote, "public". This repo never gets that remote, so its history can't be pushed there.
-//   3. Every file is checked: allowed types only, and no secrets, private addresses or admin-only details.
+//   3. Every file is checked: allowed types only, and no secrets, private addresses or admin-only details. An image is
+//      published only when its path and SHA-256 are in IMAGES below, since nothing can read what a picture shows.
 //   4. If anything changed, it is committed there. Pushing is left to you; the command is printed at the end.
 //
 // Usage (from the repo root):  node scripts/sync-public-app.mjs [export-folder]
 // Exit code 1 means nothing was committed; the reason is printed.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +24,12 @@ const PUBLIC_URL = "https://github.com/ShivaDevisetty/sarvix-app.git";
 
 // What may be published: documents and pictures. Anything else (code, config, env files, workflows) stops the sync.
 const ALLOWED = /(^LICENSE$|\.(md|txt|png|jpe?g|webp|svg)$)/i;
+// The only images that may be published, by path and SHA-256: each one looked at and cleared by hand (our own art, no
+// screenshots of the app, nothing from Cashew, Freepik or pch.vector). A new or changed image needs a line here.
+const IMAGES = {
+  "assets/sarvix-logo.png": "59cb099f28d77963e3f67e89ae78d37a5230711ce04618a538089ab370d1156c", // the stag mark
+};
+const IMAGE = /\.(png|jpe?g|webp|svg)$/i;
 // What must never appear in a published text file.
 const FORBIDDEN = [
   [/sarvam-maya-core\.vercel\.app|\.vercel\.app\b/i, "a deployment address"],
@@ -50,6 +58,10 @@ if (OUT === ROOT || OUT.startsWith(ROOT + path.sep)) fail("the export folder mus
 const problems = [];
 for (const rel of files(SOURCE)) {
   if (!ALLOWED.test(path.basename(rel))) { problems.push(`${rel}: this file type isn't published (documents and images only)`); continue; }
+  if (IMAGE.test(rel)) {
+    const hash = createHash("sha256").update(readFileSync(path.join(SOURCE, rel))).digest("hex");
+    if (IMAGES[rel] !== hash) problems.push(`${rel}: this image isn't in the allowlist (IMAGES in scripts/sync-public-app.mjs; sha256 ${hash})`);
+  }
   if (!/\.(md|txt|svg)$|^LICENSE$/i.test(path.basename(rel))) continue;
   readFileSync(path.join(SOURCE, rel), "utf8").split(/\r?\n/).forEach((line, i) => {
     for (const [pattern, what] of FORBIDDEN) if (pattern.test(line)) problems.push(`${rel}:${i + 1}: ${what}`);
