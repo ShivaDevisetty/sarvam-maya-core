@@ -1,6 +1,10 @@
 {
   "$comment": "Which skills fit which work. .claude/hooks/route.mjs suggests them per prompt (and /route previews it); groups with `required` need a review record from one of those skills (.claude/review-log/) before the Stop hook lets a turn end or CI's check:reviews passes. `paths` are repo-relative globs (* within a folder, ** across folders); `prompt` is a case-insensitive regex.",
-  "ignore": ["**/*.check.ts", "**/*.check.mjs", "**/*.md"],
+  "ignore": [
+    "**/*.check.ts",
+    "**/*.check.mjs",
+    "**/*.md"
+  ],
   "groups": [
     {
       "id": "ui",
@@ -21,40 +25,120 @@
         "apps/web/public/cashew/**"
       ],
       "prompt": "\\b(ui|screen|page|layout|styl(e|ing)|colou?rs?|animat\\w*|button|pills?|sidebar|component|dark mode)\\b",
-      "skills": ["design-review", "break-ui", "review-animations"],
-      "required": ["design-review"]
+      "skills": [
+        "design-review",
+        "break-ui",
+        "review-animations"
+      ],
+      "required": [
+        "design-review"
+      ]
     },
     {
       "id": "module-api",
       "label": "Module or API change",
-      "paths": ["apps/web/src/app/api/**", "apps/web/src/lib/**", "apps/web/prisma/schema.prisma"],
+      "paths": [
+        "apps/web/src/app/api/**",
+        "apps/web/src/lib/**",
+        "apps/web/prisma/schema.prisma"
+      ],
       "prompt": "\\b(api|routes?|endpoint|module|auth\\w*|permissions?|prisma|model)\\b",
-      "skills": ["module-audit", "code-review"],
-      "required": ["module-audit", "code-review"]
+      "skills": [
+        "module-audit",
+        "code-review",
+        "access-audit",
+        "contract-audit"
+      ],
+      "required": [
+        "module-audit",
+        "code-review",
+        "access-audit",
+        "contract-audit"
+      ]
     },
     {
       "id": "migration",
       "label": "Database migration",
-      "paths": ["apps/web/prisma/migrations/**"],
+      "paths": [
+        "apps/web/prisma/migrations/**"
+      ],
       "prompt": "\\b(migrations?|schema|seed(ing)?)\\b",
-      "skills": ["module-audit"],
-      "required": ["module-audit"]
+      "skills": [
+        "module-audit",
+        "resilience-audit"
+      ],
+      "required": [
+        "module-audit",
+        "resilience-audit"
+      ]
     },
-    { "id": "plan", "label": "Planning", "prompt": "\\b(plan|new module|architecture|redesign|overhaul)\\b", "skills": ["plan-review"] },
-    { "id": "bug", "label": "Bug", "prompt": "\\b(bug|broken|crash\\w*|fails?|failing|error|doesn'?t work|not working)\\b", "skills": ["investigate"] },
-    { "id": "release", "label": "Release", "prompt": "\\b(ship it|release|deploy|launch|go live)\\b", "skills": ["ship", "production-audit"] },
-    { "id": "prose", "label": "Docs and prose", "paths": ["**/*.md"], "prompt": "\\b(readme|docs?|write-?up|wording|copy)\\b", "skills": ["humanizer"] },
-    { "id": "neon", "label": "Neon database", "prompt": "\\b(neon|postgres|database branch)\\b", "skills": ["neon", "neon-postgres"] },
+    {
+      "id": "plan",
+      "label": "Planning",
+      "prompt": "\\b(plan|new module|architecture|redesign|overhaul)\\b",
+      "skills": [
+        "plan-review"
+      ]
+    },
+    {
+      "id": "bug",
+      "label": "Bug",
+      "prompt": "\\b(bug|broken|crash\\w*|fails?|failing|error|doesn'?t work|not working)\\b",
+      "skills": [
+        "investigate"
+      ]
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "prompt": "\\b(ship it|release|deploy|launch|go live)\\b",
+      "skills": [
+        "ship",
+        "production-audit",
+        "access-audit"
+      ]
+    },
+    {
+      "id": "prose",
+      "label": "Docs and prose",
+      "paths": [
+        "**/*.md"
+      ],
+      "prompt": "\\b(readme|docs?|write-?up|wording|copy)\\b",
+      "skills": [
+        "humanizer"
+      ]
+    },
+    {
+      "id": "neon",
+      "label": "Neon database",
+      "prompt": "\\b(neon|postgres|database branch)\\b",
+      "skills": [
+        "neon",
+        "neon-postgres"
+      ]
+    },
     {
       "id": "flutter",
       "label": "Flutter app",
-      "paths": ["apps/mobile/**"],
+      "paths": [
+        "apps/mobile/**"
+      ],
       "prompt": "\\b(flutter|mobile app|phone app|android|iphone|dart)\\b",
-      "skills": ["dart-flutter:dart-run-static-analysis", "dart-flutter:flutter-add-widget-test"]
+      "skills": [
+        "dart-flutter:dart-run-static-analysis",
+        "dart-flutter:flutter-add-widget-test"
+      ]
     }
   ],
   "conflicts": [
-    { "prompt": "impeccable\\s+(init|document)", "message": "/impeccable init and document overwrite DESIGN.md: ask the user first (CLAUDE.md, UI)." },
-    { "prompt": "\\bimpeccable\\b.*\\b(bold|redesign)\\b|\\b(bold|redesign)\\b.*\\bimpeccable\\b", "message": "Impeccable's 'go bold' advice conflicts with the UI dials in CLAUDE.md; the dials win." }
+    {
+      "prompt": "impeccable\\s+(init|document)",
+      "message": "/impeccable init and document overwrite DESIGN.md: ask the user first (CLAUDE.md, UI)."
+    },
+    {
+      "prompt": "\\bimpeccable\\b.*\\b(bold|redesign)\\b|\\b(bold|redesign)\\b.*\\bimpeccable\\b",
+      "message": "Impeccable's 'go bold' advice conflicts with the UI dials in CLAUDE.md; the dials win."
+    }
   ]
 }

@@ -95,10 +95,11 @@ export function openSerious(files, all = records()) {
     const hash = blobHash(file);
     const latest = new Map();
     for (const r of all) {
-      if (r.status === "started" || r.skip || !(r.files ?? []).some((f) => f.path === file && f.hash === hash)) continue;
+      if (r.status === "started" || !(r.files ?? []).some((f) => f.path === file && f.hash === hash)) continue;
       if (!latest.has(r.skill) || r.date > latest.get(r.skill).date) latest.set(r.skill, r);
     }
     for (const r of latest.values()) {
+      if (r.skip) continue; // the latest word is a waiver or an accepted risk (its reason is in the job summary)
       const worst = r.worst ?? (r.findings ? "unknown" : "none");
       if (!r.resolved && (worst === "unknown" || rank(worst) >= rank("medium"))) out.push({ file, skill: r.skill, worst, findings: r.findings, date: r.date });
     }

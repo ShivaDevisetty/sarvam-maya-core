@@ -3,6 +3,8 @@
 //   node .claude/scripts/review-log.mjs --skill design-review --files "apps/web/src/components/journey/**,apps/web/src/app/globals.css" --findings 6 --worst medium --resolved no
 //   node .claude/scripts/review-log.mjs --skill design-review --files <...> --skip "the user waived it: copy change only"
 //   node .claude/scripts/review-log.mjs --skill break-ui --started [--trigger tool|typed]   (the Skill hook, skill-log.mjs)
+//   node .claude/scripts/review-log.mjs --skill security-review --at 8f37594 --files <...> --findings 1 --worst medium --resolved yes --note "M1: ..."
+// --at records the files as they were at that commit (a review found after the fact); --note says what was found.
 // --files takes paths or globs, comma-separated; each changed or tracked file they match is stored with its git blob
 // hash, so the record covers exactly that content. A --started record (files default to those changed since the last
 // record) only notes that a skill began: the review gates still need the finished record with --findings.
@@ -23,8 +25,11 @@ const worst = args.worst || (Number(args.findings) === 0 ? "none" : "");
 if (!started && !args.skip && !SEVERITIES.includes(worst)) fail(`--worst must be one of ${SEVERITIES.join(", ")} when there are findings`);
 
 let files;
+const at = args.at || null;
+if (at && !args.files) fail("--at needs --files");
 if (args.files) {
-  const candidates = [...new Set([...git("ls-files").split("\n"), ...changedFiles(null)])].filter(Boolean);
+  const candidates = at ? git("ls-tree", "-r", "--name-only", at).split("\n").filter(Boolean)
+    : [...new Set([...git("ls-files").split("\n"), ...changedFiles(null)])].filter(Boolean);
   const patterns = args.files.split(",").map((p) => p.trim().replaceAll("\\", "/")).filter(Boolean);
   files = candidates.filter((f) => patterns.some((p) => f === p || f.startsWith(p.replace(/\/?$/, "/")) || glob(p).test(f)));
   if (!files.length) fail(`no files match ${patterns.join(", ")}`);
@@ -36,8 +41,10 @@ const record = {
   skill: args.skill,
   date: new Date().toISOString(),
   branch: git("rev-parse", "--abbrev-ref", "HEAD"),
-  commit: git("rev-parse", "--short", "HEAD"),
-  files: files.map((f) => ({ path: f, hash: blobHash(f) })),
+  commit: at ? git("rev-parse", "--short", at) : git("rev-parse", "--short", "HEAD"),
+  ...(at ? { at: true } : {}),
+  files: files.map((f) => ({ path: f, hash: at ? git("rev-parse", `${at}:${f}`) : blobHash(f) })),
+  ...(args.note ? { note: args.note } : {}),
   ...(started ? { status: "started", trigger: args.trigger || "tool" }
     : args.skip ? { skip: args.skip } : { findings: Number(args.findings), worst, resolved: args.resolved === "yes" }),
 };
