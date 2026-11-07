@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { audit } from "@/lib/audit";
+import { billAlertText } from "@/lib/display";
 import { prisma } from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/pushServer";
 import { getSettings } from "@/lib/storage/settings";
@@ -38,10 +39,8 @@ export async function runRecurring() {
 
   for (const sub of upcomingSubscriptions) {
     const dueDate = sub.nextBillingDate ?? sub.nextRenewal ?? now;
-    const days = Math.max(0, Math.ceil((dueDate.getTime() - now.getTime()) / 86_400_000));
-    const dayText = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
-    const title = `Sarvix Alert: ${sub.name}`;
-    const body = `Sarvix Alert: ${sub.name} (${sub.currency} ${Number(sub.amount).toFixed(2)}) is due ${dayText}.`;
+    // Lock screens show these: the bill and due date only, the amount stays in the app.
+    const { title, body } = billAlertText(sub.name, dueDate, now, sub.user?.dateFormat ?? "DD/MM/YYYY");
 
     for (const pushSub of sub.user?.pushSubscriptions ?? []) {
       const result = await sendPushNotification(

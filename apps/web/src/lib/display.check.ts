@@ -1,6 +1,6 @@
 // The app-wide display settings: cleaning stored values, and money and percentage formatting. Run: npm run check:display
 import assert from "node:assert/strict";
-import { DISPLAY_DEFAULTS, daysIntoWeek, formatAmount, formatPercent, toDisplayPrefs, weekStart } from "./display";
+import { billAlertText, DISPLAY_DEFAULTS, daysIntoWeek, formatAmount, formatPercent, toDisplayPrefs, weekStart } from "./display";
 
 // Stored values are cleaned: unknown fields dropped, bad values fall back, good ones kept.
 assert.deepEqual(toDisplayPrefs(null), DISPLAY_DEFAULTS);
@@ -48,5 +48,15 @@ assert.equal(weekStart(6, "MM/DD/YYYY"), 6);
 assert.equal(daysIntoWeek(new Date(2026, 9, 25), 1), 6); // Sunday 25 Oct 2026 is the 7th day of a Monday week
 assert.equal(daysIntoWeek(new Date(2026, 9, 25), 0), 0);
 assert.equal(daysIntoWeek(new Date(2026, 9, 24), 6), 0); // Saturday starts a Saturday week
+
+// Bill alerts: name and due date in the account's format, never an amount (lock screens show them).
+const due = new Date("2026-11-09T00:00:00.000Z");
+const now = new Date("2026-11-08T04:00:00.000Z");
+assert.deepEqual(billAlertText("Netflix", due, now, "DD/MM/YYYY"), { title: "Sarvix Alert: Netflix", body: "Due tomorrow, 09/11/2026. Open Sarvix to see the amount." });
+assert.equal(billAlertText("Netflix", due, now, "MM/DD/YYYY").body, "Due tomorrow, 11/09/2026. Open Sarvix to see the amount.");
+assert.equal(billAlertText("Netflix", due, now, "YYYY-MM-DD").body, "Due tomorrow, 2026-11-09. Open Sarvix to see the amount.");
+assert.equal(billAlertText("Rent", now, now, "nonsense").body, "Due today, 08/11/2026. Open Sarvix to see the amount.");
+assert.match(billAlertText("Gym", new Date("2026-11-11T00:00:00.000Z"), now, "DD/MM/YYYY").body, /^Due in 3 days, 11\/11\/2026\./);
+assert.doesNotMatch(JSON.stringify(billAlertText("Gym 499", due, now, "DD/MM/YYYY")), /\d+\.\d{2}|₹|\$|INR|USD/);
 
 console.log("display: all checks pass");

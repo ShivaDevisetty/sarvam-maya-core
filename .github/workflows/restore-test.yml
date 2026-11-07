@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac # 17.11-alpine3.24
         env:
           POSTGRES_PASSWORD: restore-test-only
           POSTGRES_DB: restore_test
@@ -39,15 +39,18 @@ jobs:
           --health-retries 12
     env:
       DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+      # Pinned by digest (17.11-alpine3.24): a moved tag can't swap in another image while the job holds the secrets.
+      # To update: look up the new digest of postgres:17-alpine and change it here and in any services: image.
+      PG_IMAGE: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
       TEST_URL: postgresql://postgres:restore-test-only@localhost:5432/restore_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           sparse-checkout: |
             apps/web/scripts
             apps/web/prisma
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -76,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$DIRECT_URL" postgres:17-alpine sh -c \
+          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$DIRECT_URL" "$PG_IMAGE" sh -c \
             "psql \"\$PGURL\" -tAc 'SELECT c.\"configEnc\" FROM storage_connections c JOIN users u ON u.id = c.\"userId\" WHERE u.role = '\''ADMIN'\'' LIMIT 1'")
           if [ -z "$DRIVE_CONFIG_ENC" ]; then
             echo "::error::The admin hasn't connected their Google Drive, so there are no backups to test."
@@ -98,13 +101,13 @@ jobs:
       - name: Restore into the throwaway Postgres
         run: |
           set -euo pipefail
-          docker run --rm --network host -v "$PWD:/w" postgres:17-alpine \
+          docker run --rm --network host -v "$PWD:/w" "$PG_IMAGE" \
             pg_restore --no-owner --no-privileges --exit-on-error -d "$TEST_URL" /w/db.dump
 
       - name: Check what came back
         run: |
           set -euo pipefail
-          q() { docker run --rm --network host postgres:17-alpine psql "$TEST_URL" -tAc "$1"; }
+          q() { docker run --rm --network host "$PG_IMAGE" psql "$TEST_URL" -tAc "$1"; }
           fail=0
           tables=$(q "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
           users=$(q "SELECT count(*) FROM users")
@@ -133,10 +136,10 @@ jobs:
           set -euo pipefail
           umask 077
           # The restored database's own columns: a backup can predate one (e.g. vault_items.format).
-          docker run --rm --network host postgres:17-alpine psql "$TEST_URL" -X -q -A -t -v ON_ERROR_STOP=1 \
+          docker run --rm --network host "$PG_IMAGE" psql "$TEST_URL" -X -q -A -t -v ON_ERROR_STOP=1 \
             -c "SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema = 'public'" > columns.txt
           node apps/web/scripts/backup-fields.mjs sql apps/web/prisma/schema.prisma columns.txt > sample.sql
-          docker run --rm --network host -v "$PWD:/w" postgres:17-alpine \
+          docker run --rm --network host -v "$PWD:/w" "$PG_IMAGE" \
             psql "$TEST_URL" -X -q -A -t -F $'\t' -v ON_ERROR_STOP=1 -f /w/sample.sql > rows.tsv
           node apps/web/scripts/backup-fields.mjs check rows.tsv | tee -a "$GITHUB_STEP_SUMMARY"
 

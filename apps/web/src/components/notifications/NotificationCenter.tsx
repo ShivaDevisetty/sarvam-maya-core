@@ -60,11 +60,12 @@ export function NotificationCenter() {
         const unread = freshAlerts.filter((a) => !storedDismissed.includes(a.id) && !notified.includes(a.id));
         localStorage.setItem(NOTIFIED_KEY, JSON.stringify(freshAlerts.map((a) => a.id)));
 
-        // Fire native notifications for top alerts
+        // Fire native notifications for top alerts. The system can show them on a lock screen, so only the title goes
+        // there (a bill or category name, never an amount); the message with amounts stays in the app's list.
         unread.slice(0, 2).forEach((a) => {
           try {
-            new Notification(`Maya: ${a.title}`, {
-              body: a.message,
+            new Notification(`Sarvix: ${a.title}`, {
+              body: "Open Sarvix to see the details.",
               icon: "/icons/apple-touch-icon.png",
             });
           } catch {

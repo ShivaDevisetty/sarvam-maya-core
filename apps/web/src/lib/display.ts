@@ -55,6 +55,16 @@ export const TIME_FORMATS = ["24h", "12h"] as const;
 // The language whose day-month-year order each date format uses, so "25 Oct" and "Oct 25" follow it too.
 export const DATE_LOCALE: Record<(typeof DATE_FORMATS)[number], string> = { "DD/MM/YYYY": "en-GB", "MM/DD/YYYY": "en-US", "YYYY-MM-DD": "en-CA" };
 
+// A bill alert as the lock screen shows it: the bill and its due date in the account's date format, never the amount,
+// which is shown only inside the app. `due` is a calendar day stored at UTC midnight.
+export function billAlertText(name: string, due: Date, now: Date, dateFormat: string) {
+  const days = Math.max(0, Math.ceil((due.getTime() - now.getTime()) / 86_400_000));
+  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  const locale = DATE_LOCALE[dateFormat as keyof typeof DATE_LOCALE] ?? DATE_LOCALE["DD/MM/YYYY"];
+  const date = due.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+  return { title: `Sarvix Alert: ${name}`, body: `Due ${when}, ${date}. Open Sarvix to see the amount.` };
+}
+
 // The weekday weeks start on (0 Sunday … 6 Saturday): the chosen one, or the date format's own (US dates: Sunday).
 export const weekStart = (firstDay: FirstDay, dateFormat: string): 0 | 1 | 6 => (firstDay !== -1 ? firstDay : dateFormat === "MM/DD/YYYY" ? 0 : 1);
 // How many days a date is past the start of its week.

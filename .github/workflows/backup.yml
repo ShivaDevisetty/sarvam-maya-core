@@ -30,12 +30,15 @@ jobs:
     timeout-minutes: 20
     env:
       DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+      # Pinned by digest (17.11-alpine3.24): a moved tag can't swap in another image while the job holds the secrets.
+      # To update: look up the new digest of postgres:17-alpine and change it here and in any services: image.
+      PG_IMAGE: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           sparse-checkout: apps/web/scripts
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -60,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          docker run --rm -e PGURL="$DIRECT_URL" postgres:17-alpine sh -c 'pg_dump -Fc --no-owner --no-privileges "$PGURL"' > db.dump
+          docker run --rm -e PGURL="$DIRECT_URL" "$PG_IMAGE" sh -c 'pg_dump -Fc --no-owner --no-privileges "$PGURL"' > db.dump
           test -s db.dump
           echo "Dump: $(du -h db.dump | cut -f1)"
 
@@ -84,7 +87,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           set -euo pipefail
-          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$DIRECT_URL" postgres:17-alpine sh -c \
+          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$DIRECT_URL" "$PG_IMAGE" sh -c \
             "psql \"\$PGURL\" -tAc 'SELECT c.\"configEnc\" FROM storage_connections c JOIN users u ON u.id = c.\"userId\" WHERE u.role = '\''ADMIN'\'' LIMIT 1'")
           if [ -z "$DRIVE_CONFIG_ENC" ]; then
             echo "::error::The admin hasn't connected their Google Drive. Connect it in Settings > Data & Storage, then run this again."
