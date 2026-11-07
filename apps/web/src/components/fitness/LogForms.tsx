@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Loader2, Paperclip, Trash2, X } from "@/components/icons/lucide";
 import { BIOMARKER_RANGES, getBiomarkerBadgeTokens } from "./BiomarkerRanges";
+import { Sheet } from "@/components/ui/Sheet";
 
 // The small forms behind Fitness' buttons: log a weigh-in, upload a DEXA or blood report, start or edit a diet,
 // write a note. Each returns an error message (or null) from onSubmit; Escape or a click outside closes.
@@ -11,18 +12,16 @@ export const INPUT = "w-full rounded-xl border border-surface-muted bg-surface-m
 const LABEL = "flex flex-col gap-1 text-xs font-medium text-gray-500";
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,application/pdf,image/*";
 
+// A bottom sheet on phones (drag down to close), a centred card on wider screens (components/ui/Sheet.tsx).
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-card liquid-glass p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="hit grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-surface-muted"><X size={18} /></button>
-        </div>
-        {children}
-      </section>
-    </div>
+    <Sheet label={title} onClose={onClose}>
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <button type="button" aria-label="Close" onClick={onClose} className="hit grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-surface-muted"><X size={18} /></button>
+      </div>
+      {children}
+    </Sheet>
   );
 }
 

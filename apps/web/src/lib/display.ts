@@ -62,7 +62,12 @@ export const daysIntoWeek = (date: Date, start: number) => (date.getDay() - star
 
 // An amount in the chosen number format, e.g. "$1,234.50", "1.234,50 €", "₹1,00,000.00" or (short) "$12.3K".
 // `symbol` may be ""; `currency` picks the grouping when the format follows the currency.
-export function formatAmount(amount: number, symbol: string, prefs: Pick<DisplayPrefs, "numberFormat" | "shortNumbers">, opts: { short?: boolean; decimals?: number; currency?: string } = {}): string {
+// The eye button's mask for money while amounts are hidden on this device (components/ui/HideAmountsButton.tsx).
+export const HIDDEN_AMOUNT = "••••";
+
+// hideAmounts hides money only (a currency is given): counts, grams and the Settings examples stay readable.
+export function formatAmount(amount: number, symbol: string, prefs: Pick<DisplayPrefs, "numberFormat" | "shortNumbers"> & { hideAmounts?: boolean }, opts: { short?: boolean; decimals?: number; currency?: string } = {}): string {
+  if (prefs.hideAmounts && opts.currency) return `${symbol}${HIDDEN_AMOUNT}`;
   const f = NUMBER_FORMATS.find((n) => n.id === prefs.numberFormat) ?? NUMBER_FORMATS[0];
   const abs = Math.abs(amount);
   let body: string;

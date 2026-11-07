@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Reorder, useDragControls } from "framer-motion";
+import { motion, Reorder, useDragControls, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { CalendarClock, CalendarDays, CalendarPlus, Check, CheckCheck, GripVertical, Inbox, ListPlus, Plus, Sparkles, Star, Trash2, X } from "@/components/icons/lucide";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { dayLabel, daysBetween, localYmd, WHEN_GROUPS, whenGroup, type WhenGroup } from "@/lib/taskDates";
@@ -248,6 +248,36 @@ function TaskRow(row: RowProps) {
   return <tr className="group border-b border-surface-muted last:border-b-0 hover:bg-surface-muted/30"><RowCells {...row} /></tr>;
 }
 
+// Swipe a task right with a finger to mark it done (or not done again), as in the phone app. Only touch starts it, so a
+// mouse still clicks and selects; the browser keeps vertical scrolling (touch-action: pan-y).
+const SWIPE_DONE = 80; // px
+function SwipeToComplete({ done, onSwipe, children }: { done: boolean; onSwipe: () => void; children: React.ReactNode }) {
+  const controls = useDragControls();
+  const x = useMotionValue(0);
+  const hint = useTransform(x, [0, SWIPE_DONE], [0, 1]); // the label behind fades in as the row slides
+  const onDragEnd = (_: unknown, info: PanInfo) => { if (info.offset.x > SWIPE_DONE) onSwipe(); };
+  return (
+    <div className="relative overflow-hidden">
+      <motion.span aria-hidden style={{ opacity: hint }} className="absolute inset-y-0 left-0 flex items-center text-xs font-semibold text-income">{done ? "Not done" : "Done"}</motion.span>
+      <motion.div
+        style={{ x }}
+        drag="x"
+        dragListener={false}
+        dragControls={controls}
+        dragDirectionLock
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={{ left: 0, right: 0.5 }}
+        dragSnapToOrigin
+        onDragEnd={onDragEnd}
+        onPointerDown={(e) => { if (e.pointerType === "touch") controls.start(e); }}
+        className="relative flex touch-pan-y items-center gap-2.5"
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
 // One Notion-style row: done circle + name, due (click to change), list, status, days left, star, delete.
 function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProps) {
   const day = dayOf(t);
@@ -257,7 +287,7 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
   return (
     <>
       <td className="px-3 py-2">
-        <div className="flex items-center gap-2.5">
+        <SwipeToComplete done={t.completed} onSwipe={() => onPatch(t.id, { completed: !t.completed })}>
           {grip}
           <button type="button" aria-label={t.completed ? `Mark "${t.title}" not done` : `Mark "${t.title}" done`} onClick={() => onPatch(t.id, { completed: !t.completed })}
             className={`hit grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-2 transition ${t.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-gray-300 hover:border-accent"}`}>{t.completed && <Check size={11} strokeWidth={3} />}</button>
@@ -265,7 +295,7 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
             <span className={`block truncate font-medium ${t.completed ? "text-gray-400 line-through" : ""}`}>{t.title}</span>
             {t.notes && <span className="block truncate text-xs text-gray-500">{t.notes}</span>}
           </button>
-        </div>
+        </SwipeToComplete>
       </td>
       <td className="px-3 py-2">
         <PlanDate value={day} today={today} onChange={(d) => onPlan(t.id, d)} label={day ? `Change the date for "${t.title}"` : `Plan a date for "${t.title}"`}

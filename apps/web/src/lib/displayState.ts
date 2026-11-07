@@ -4,7 +4,8 @@
 // browser, so the server never shows a differently formatted one; use useDisplay() for anything rendered on the server.
 import { DATE_LOCALE, DISPLAY_DEFAULTS, formatPercent, type DisplayPrefs } from "./display";
 
-export type Display = DisplayPrefs & { currency: string; dateFormat: string; timeFormat: string };
+// hideAmounts: the eye button's choice on this device (not saved with the account).
+export type Display = DisplayPrefs & { currency: string; dateFormat: string; timeFormat: string; hideAmounts?: boolean };
 export const DEFAULT_DISPLAY: Display = { ...DISPLAY_DEFAULTS, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h" };
 
 let current: Display = DEFAULT_DISPLAY;

@@ -7,6 +7,7 @@ import { ACCOUNT_SECTIONS, SECTIONS, type Option, type SectionKey } from "@/lib/
 import { AppIcon } from "@/components/icons/AppIcon";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { HideAmountsButton } from "@/components/ui/HideAmountsButton";
 import { useCurrency } from "@/context/CurrencyContext";
 import { BankingOverview, type CurrencyView } from "@/components/banking/BankingOverview";
 import { CashflowView } from "@/components/banking/CashflowView";
@@ -63,6 +64,7 @@ export default function BankingPage() {
         <PageHeader
           title="Net Worth"
           subtitle="Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password."
+          actions={<HideAmountsButton />}
         />
         <div className="flex flex-col gap-6 p-5 sm:p-8">
 

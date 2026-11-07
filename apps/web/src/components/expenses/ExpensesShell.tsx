@@ -17,6 +17,7 @@ import { BatchCsvImportModal } from "./BatchCsvImportModal";
 import { StatementDropZone } from "./StatementDropZone";
 import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { HideAmountsButton } from "@/components/ui/HideAmountsButton";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { CashewQuickAdd } from "@/components/CashewQuickAdd";
 import { BillAlertsBanner } from "@/components/notifications/BillAlertsBanner";
@@ -111,6 +112,7 @@ export function ExpensesShell() {
         subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <HideAmountsButton />
           <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
             <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>

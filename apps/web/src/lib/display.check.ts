@@ -14,6 +14,9 @@ assert.equal(toDisplayPrefs({ countUp: false }, { ...DISPLAY_DEFAULTS, contrast:
 // "Follow the currency" (the default) keeps Indian lakh grouping for rupees, as the app always did.
 assert.equal(formatAmount(10000000, "₹", DISPLAY_DEFAULTS, { currency: "INR" }), "₹1,00,00,000.00");
 assert.equal(formatAmount(123456.7, "₹", DISPLAY_DEFAULTS, { currency: "INR" }), "₹1,23,456.70");
+// The eye button: money is masked; a plain number (grams, counts) isn't.
+assert.equal(formatAmount(123456.7, "₹", { ...DISPLAY_DEFAULTS, hideAmounts: true }, { currency: "INR" }), "₹••••");
+assert.equal(formatAmount(140, "", { ...DISPLAY_DEFAULTS, hideAmounts: true }, { decimals: 0 }), "140");
 assert.equal(formatAmount(999, "₹", DISPLAY_DEFAULTS, { currency: "INR" }), "₹999.00");
 assert.equal(formatAmount(123456.7, "$", DISPLAY_DEFAULTS, { currency: "USD" }), "$123,456.70");
 assert.equal(formatAmount(123456.7, "₹", { ...DISPLAY_DEFAULTS, numberFormat: "1,000.00" }, { currency: "INR" }), "₹123,456.70");

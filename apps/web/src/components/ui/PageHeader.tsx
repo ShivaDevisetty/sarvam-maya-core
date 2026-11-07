@@ -7,6 +7,7 @@ import { ArrowLeft } from "@/components/icons/lucide";
 import { useDisplay } from "@/components/DisplayProvider";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { CurrencyPickerDropdown } from "@/components/ui/CurrencyPickerDropdown";
+import { AppIcon } from "@/components/icons/AppIcon";
 
 // Cashew's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
 // the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
@@ -32,11 +33,25 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
     </Link>
   );
 
+  // The installed app has no pull-to-refresh (browsers don't offer it there, and globals.css stops the page bouncing), so
+  // it gets a refresh button; in a browser tab the browser's own refresh does this. CSS shows it only when installed.
+  const refresh = (
+    <button
+      type="button"
+      onClick={() => window.location.reload()}
+      aria-label="Refresh"
+      title="Refresh"
+      className="hidden h-10 w-10 place-items-center rounded-full text-fg transition-transform active:scale-95 motion-reduce:transition-none [@media(display-mode:standalone)]:grid"
+    >
+      <AppIcon name="refresh" size={20} />
+    </button>
+  );
+
   if (compactHeader) {
     return (
       <>
         <div className="sticky top-0 z-30 grid h-[calc(4rem+env(safe-area-inset-top))] grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 pt-[env(safe-area-inset-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
-          <span>{backLink}</span>
+          <span className="flex items-center gap-1">{backLink}{refresh}</span>
           <h1 className="min-w-0 truncate text-center text-2xl font-bold">{title}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <CurrencyPickerDropdown />
@@ -63,7 +78,7 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
         </div>
       </div>
       <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)]">
-        <span>{backLink}</span>
+        <span className="flex items-center gap-1">{backLink}{refresh}</span>
         <h1 className="min-w-0 text-center text-[32px] font-bold leading-tight sm:text-[38px]">{title}</h1>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <CurrencyPickerDropdown />
