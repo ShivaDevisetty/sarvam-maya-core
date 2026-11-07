@@ -40,7 +40,7 @@ Downloads stream through `/api/files/<id>` from Drive, with Range support so vid
 
 Every account connects its own Drive (ADR 0011): the admin in Settings › Data & Storage, a member on `/account`, either
 in the phone app. **Connect Google Drive** runs Google's consent page and back (`/api/storage/drive/connect` →
-`/callback`, with a signed state cookie naming the account; the phone app starts with a two-minute ticket from
+`/callback`, with a signed state cookie naming the account; the phone app starts with a two-minute, one-use ticket from
 `/api/storage/drive/ticket` and returns through `sarvixcore://oauth/callback`). The refresh token and folder ids are
 stored encrypted, one row per account (`storage_connections.configEnc`, `FIELD_ENCRYPTION_KEY`), and never sent to a
 page; `/api/storage/status` says only whether it is connected and to which Google account. A file is always read,

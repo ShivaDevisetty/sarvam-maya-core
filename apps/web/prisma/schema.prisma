@@ -65,6 +65,8 @@ model User {
   dataOwnerId     String?
   dataOwner       User?   @relation("SharedData", fields: [dataOwnerId], references: [id], onDelete: SetNull)
   dataSharers     User[]  @relation("SharedData")
+  // The one Drive connect ticket this account may still use (POST /api/storage/drive/ticket); /connect clears it.
+  driveTicketId   String?
 
   // Preferences (Settings > Profile / Appearance)
   timezone    String  @default("Asia/Kolkata")
@@ -143,6 +145,7 @@ model InviteToken {
   role        Role      @default(MEMBER)
   expiresAt   DateTime
   usedAt      DateTime?
+  attempts    Int       @default(0) // sign-ups tried with it; refused after MAX_INVITE_ATTEMPTS (lib/invitesCore.ts)
   createdById String
   createdBy   User      @relation("UserInviteTokens", fields: [createdById], references: [id], onDelete: Cascade)
   createdAt   DateTime  @default(now())

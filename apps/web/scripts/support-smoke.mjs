@@ -43,7 +43,8 @@ async function member(name) {
   const email = `${name}${stamp}@test.local`, password = "member-pass-123456";
   const made = await call("/api/auth/register", { json: { inviteToken: token, name, email, password } });
   if (made.status !== 201) throw new Error(`register failed: ${JSON.stringify(made.body)}`);
-  return { id: made.body.userId, name, email, password, cookie: await signIn(email, password) };
+  const { id } = (await call("/api/settings/users", { cookie: admin })).body.users.find((u) => u.email === email);
+  return { id, name, email, password, cookie: await signIn(email, password) };
 }
 const alice = await member("alice"), bob = await member("bob");
 
@@ -51,6 +52,23 @@ const alice = await member("alice"), bob = await member("bob");
 for (const page of ["/expenses", "/fitness", "/profile/journey"]) {
   const res = await fetch(BASE + page, { redirect: "manual", headers: { Cookie: alice.cookie } });
   check(`member opens ${page}`, res.status === 200, `status ${res.status}`);
+}
+// The server keeps a member off every other page, before any of it renders ((dashboard)/layout.tsx).
+for (const page of ["/dashboard", "/vault", "/notes", "/settings"]) {
+  const res = await fetch(BASE + page, { redirect: "manual", headers: { Cookie: alice.cookie } });
+  check(`member is sent from ${page} to their own pages`, res.status === 307 && new URL(res.headers.get("location") ?? "", BASE).pathname === "/expenses", `status ${res.status}`);
+}
+check("the admin still opens /vault", (await fetch(BASE + "/vault", { redirect: "manual", headers: { Cookie: admin } })).status === 200);
+
+// Register answers the same for an email that has an account, uses the invite up, and makes no second account.
+{
+  const usersBefore = (await call("/api/settings/users", { cookie: admin })).body.users.length;
+  const { token } = (await call("/api/settings/users/invites", { json: { role: "MEMBER" }, cookie: admin })).body.invite;
+  const again = await call("/api/auth/register", { json: { inviteToken: token, name: "alice", email: alice.email, password: "someone-elses-pass" } });
+  check("register answers the same for an email that has an account", again.status === 201 && Object.keys(again.body ?? {}).sort().join() === "message,success", `${again.status} ${JSON.stringify(again.body)}`);
+  check("and makes no second account", (await call("/api/settings/users", { cookie: admin })).body.users.length === usersBefore);
+  check("and uses the invite up", (await call("/api/auth/register", { json: { inviteToken: token, name: "x2", email: `x2${stamp}@test.local`, password: "member-pass-123456" } })).status === 400);
+  check("and the owner's password still works", await signIn(alice.email, alice.password).then(() => true, () => false));
 }
 check("member still can't read notes", (await call("/api/notes", { cookie: alice.cookie })).status === 403);
 check("member still can't read the vault", (await call("/api/vault/accounts", { cookie: alice.cookie })).status === 401);
@@ -207,6 +225,14 @@ check("guessing the current password is limited", (await changePassword({ curren
 // runs on the pipeline's throwaway database only.
 const ciDb = process.env.CI ? new (await import("@prisma/client")).PrismaClient() : null;
 if (ciDb) await ciDb.note.create({ data: { userId: carol.id, title: "Carol's note", content: "deleted with her" } });
+// An invite that has had its tries is refused, and stays unused (MAX_INVITE_ATTEMPTS, lib/invitesCore.ts).
+if (ciDb) {
+  const { id, token } = (await call("/api/settings/users/invites", { json: { role: "MEMBER" }, cookie: admin })).body.invite;
+  await ciDb.inviteToken.update({ where: { id }, data: { attempts: 5 } });
+  const tried = await call("/api/auth/register", { json: { inviteToken: token, name: "tries", email: `tries${stamp}@test.local`, password: "member-pass-123456" } });
+  check("an invite with no tries left is refused", tried.status === 429 && (await ciDb.inviteToken.findUnique({ where: { id } })).usedAt === null, `status ${tried.status}`);
+  await ciDb.inviteToken.delete({ where: { id } });
+}
 const remove = (json) => call("/api/settings/users", { method: "DELETE", json, cookie: admin });
 const removal = { userId: carol.id, password: adminPassword, confirm: carol.name };
 check("delete refuses a member", (await call("/api/settings/users", { method: "DELETE", json: removal, cookie: bob.cookie })).status === 403);

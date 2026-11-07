@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { CAPACITY_ERROR, MAX_USERS } from "@/lib/invitesCore";
+import { CAPACITY_ERROR, MAX_INVITE_ATTEMPTS, MAX_USERS } from "@/lib/invitesCore";
 
 export const runtime = "nodejs";
 
 /**
  * POST /api/auth/register
  * Invite-only user onboarding. Public registration without a valid token is strictly forbidden.
+ * The answer is the same whether or not the email already has an account, and the invite is used up either way, so an
+ * invite can't be used to find out who has an account. Each invite allows MAX_INVITE_ATTEMPTS tries.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -72,16 +74,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Check existing user
-    const existing = await prisma.user.findUnique({
-      where: { email: cleanEmail },
-      select: { id: true },
+    // 2. Count this try; an invite that has had its tries is refused.
+    const counted = await prisma.inviteToken.updateMany({
+      where: { id: tokenRecord.id, usedAt: null, attempts: { lt: MAX_INVITE_ATTEMPTS } },
+      data: { attempts: { increment: 1 } },
     });
-
-    if (existing) {
+    if (counted.count === 0) {
       return NextResponse.json(
-        { error: "An account with this email address already exists. Please log in." },
-        { status: 409 }
+        { error: "This invite has had too many tries. Please ask an administrator for a fresh invite link." },
+        { status: 429 }
       );
     }
 
@@ -89,7 +90,8 @@ export async function POST(req: NextRequest) {
     const passwordHash = await bcrypt.hash(cleanPassword, 12);
 
     // 4. Claim the token and create the user together: a second use of the token claims nothing. The lock makes
-    // anything that takes a place wait its turn, so two sign-ups can't both take the last one.
+    // anything that takes a place wait its turn, so two sign-ups can't both take the last one. An email that already
+    // has an account gets no new one, and the same answer as one that didn't.
     const newUser = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(15)`;
       if ((await tx.user.count()) >= MAX_USERS) return "full" as const;
@@ -98,6 +100,7 @@ export async function POST(req: NextRequest) {
         data: { usedAt: new Date() },
       });
       if (claimed.count === 0) return null;
+      if (await tx.user.findUnique({ where: { email: cleanEmail }, select: { id: true } })) return "exists" as const;
       return tx.user.create({
         data: {
           name: cleanName,
@@ -122,11 +125,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      {
-        success: true,
-        message: `Welcome, ${newUser.name}! Your account has been provisioned. You can now log in.`,
-        userId: newUser.id,
-      },
+      { success: true, message: `Welcome, ${cleanName}! You can now sign in with your email and password.` },
       { status: 201 }
     );
   } catch (err: unknown) {

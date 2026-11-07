@@ -2,17 +2,21 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 // Signed, expiring tokens for connecting an account's Google Drive (ADR 0011), signed with NEXTAUTH_SECRET:
 //   ticket  the phone app opens the system browser with it; that browser has no sign-in cookie, so the ticket says
-//           which account is connecting (2 minutes)
+//           which account is connecting (2 minutes); one use, and only the account's newest (`jti`, ticketClaim)
 //   state   the httpOnly cookie between /connect and /callback: the account, the nonce Google must send back, and
 //           whether to return to the phone app (10 minutes)
 // No @/ imports, so check:storage can test it.
-export type Ticket = { kind: "ticket"; uid: string; exp: number };
+export type Ticket = { kind: "ticket"; uid: string; jti: string; exp: number };
 export type ConnectState = { kind: "state"; uid: string; nonce: string; app: boolean; exp: number };
 // Also used outside Drive: lib/trustedDevice.ts signs its cookie the same way.
 export type TrustedDevice = { kind: "device"; uid: string; sv: number; exp: number };
 type Token = Ticket | ConnectState | TrustedDevice;
 
 export const TICKET_MS = 2 * 60_000;
+
+// What /connect matches to use a ticket up (users.driveTicketId, cleared as it matches), or null for a ticket with no
+// id: Prisma reads an undefined id as "any", which would let a ticket be used again.
+export const ticketClaim = (t: Ticket) => (typeof t.jti === "string" && t.jti ? { id: t.uid, driveTicketId: t.jti } : null);
 export const STATE_MS = 10 * 60_000;
 
 const mac = (body: string, secret: string) => createHmac("sha256", secret).update(body).digest("base64url");

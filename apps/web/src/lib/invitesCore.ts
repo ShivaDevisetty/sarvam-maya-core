@@ -3,6 +3,8 @@
 // The app holds 15 accounts at most, one admin and 14 members, which keeps it inside the free Vercel and Neon plans.
 export const MAX_USERS = 15;
 export const CAPACITY_ERROR = `Instance registration closed: Maximum capacity of ${MAX_USERS} users reached.`;
+// Sign-up tries one invite allows (api/auth/register); after that it's refused, and the admin sends a new one.
+export const MAX_INVITE_ATTEMPTS = 5;
 export const NO_INVITE_SLOTS_ERROR = `All ${MAX_USERS} places are taken or held by pending invites. Revoke an invite or delete an inactive member first.`;
 
 // A pending invite holds a place, so every link handed out can still be used.

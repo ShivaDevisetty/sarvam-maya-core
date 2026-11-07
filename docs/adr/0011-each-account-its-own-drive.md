@@ -37,7 +37,7 @@ ADR 0005 put every uploaded file into one Google Drive, connected once by the ad
 - **The consent screen:**
   - It must stay "In production". Otherwise every account's token expires after 7 days.
   - Every member sees Google's consent page, and may see an "unverified app" notice, because `drive.file` isn't a sensitive scope and the app isn't verified.
-- **Ticket replay:** the ticket isn't single-use. A leaked ticket could start a connection for that account within two minutes. The window is short, and the ticket only travels from the app to the browser.
+- **Ticket replay:** since 2026-11-07 a ticket works once, and only the account's newest does (`users.driveTicketId`, cleared by `/connect`). Before that, a leaked ticket could be reused within its two minutes to attach someone else's Drive to the account. Whoever opens a leaked link before the app does can still use it; the ticket only travels from the app to the browser.
 - **Phone app:**
   - It gains `url_launcher` and `app_links`.
   - It registers the `sarvixcore` scheme on Android and iOS.

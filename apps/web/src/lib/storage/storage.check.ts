@@ -4,7 +4,7 @@ import { leavesAnAdmin, recoveryKeyReady, signInLocked, tooManyAttempts } from "
 import { decryptField, decryptPayload, encryptField, encryptPayload, fieldKeyAcceptable, fieldKeyStatus } from "../fieldCrypto";
 import { DEVICE_COOKIE, DEVICE_MS, deviceToken, trustedDevice } from "../trustedDevice";
 import { driveAccessRevoked } from "./driveRevoked";
-import { returnUrl, seal, STATE_MS, TICKET_MS, unseal } from "./oauthState";
+import { returnUrl, seal, STATE_MS, TICKET_MS, ticketClaim, unseal, type Ticket } from "./oauthState";
 
 // There must always be one admin left.
 assert.equal(leavesAnAdmin(2, 1), true, "removing one of two admins leaves one");
@@ -23,16 +23,19 @@ assert.equal(recoveryKeyReady("x".repeat(32)), true, "32 characters is enough");
 
 // Drive connect tokens (oauthState.ts): signed, expiring, and never accepted as the other kind.
 const secret = "test-secret", now = 1_000_000;
-const ticket = seal({ kind: "ticket", uid: "u1", exp: now + TICKET_MS }, secret);
+const ticket = seal({ kind: "ticket", uid: "u1", jti: "t1", exp: now + TICKET_MS }, secret);
 assert.equal(unseal(ticket, "ticket", secret, now)?.uid, "u1", "a fresh ticket opens");
 assert.equal(unseal(ticket, "ticket", secret, now + TICKET_MS), null, "an expired ticket is refused");
 assert.equal(unseal(ticket, "state", secret, now), null, "a ticket is never a state");
 assert.equal(unseal(ticket, "ticket", "other-secret", now), null, "a token signed with another secret is refused");
 assert.equal(unseal(ticket, "ticket", undefined, now), null, "no secret, no token");
 const [body, sig] = ticket.split(".");
-const forged = Buffer.from(JSON.stringify({ kind: "ticket", uid: "admin", exp: now + TICKET_MS })).toString("base64url");
+const forged = Buffer.from(JSON.stringify({ kind: "ticket", uid: "admin", jti: "t1", exp: now + TICKET_MS })).toString("base64url");
 assert.equal(unseal(`${forged}.${sig}`, "ticket", secret, now), null, "a changed account id breaks the signature");
 assert.equal(unseal(body, "ticket", secret, now), null, "a token without its signature is refused");
+assert.deepEqual(ticketClaim(unseal(ticket, "ticket", secret, now)!), { id: "u1", driveTicketId: "t1" }, "a ticket is used up by its own id");
+assert.equal(ticketClaim({ kind: "ticket", uid: "u1", exp: now } as unknown as Ticket), null, "a ticket without an id can't be used");
+assert.equal(ticketClaim({ kind: "ticket", uid: "u1", jti: "", exp: now }), null, "nor one with an empty id");
 const state = seal({ kind: "state", uid: "u2", nonce: "n", app: true, exp: now + STATE_MS }, secret);
 assert.deepEqual(unseal(state, "state", secret, now), { kind: "state", uid: "u2", nonce: "n", app: true, exp: now + STATE_MS }, "a state round-trips");
 
@@ -53,7 +56,7 @@ assert.equal(trustedDevice(cookie(deviceToken("u1", 2, S)), me, S), false, "a de
 assert.equal(trustedDevice(cookie(deviceToken("u1", 3, "other")), me, S), false, "a token signed with another secret");
 assert.equal(trustedDevice(cookie(deviceToken("u1", 3, S, Date.now() - DEVICE_MS - 1)), me, S), false, "an expired token");
 assert.equal(trustedDevice(undefined, me, S), false, "no cookies at all");
-assert.equal(trustedDevice(cookie(seal({ kind: "ticket", uid: "u1", exp: Date.now() + TICKET_MS }, S)), me, S), false, "a Drive ticket isn't a device token");
+assert.equal(trustedDevice(cookie(seal({ kind: "ticket", uid: "u1", jti: "t1", exp: Date.now() + TICKET_MS }, S)), me, S), false, "a Drive ticket isn't a device token");
 
 // The encryption key: Drive connect refuses only a missing one; a set but non-standard key is hashed and still secret.
 assert.equal(fieldKeyStatus(undefined), "missing");
