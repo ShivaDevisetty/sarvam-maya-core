@@ -64,7 +64,7 @@ export function NotificationCenter() {
         // there (a bill or category name, never an amount); the message with amounts stays in the app's list.
         unread.slice(0, 2).forEach((a) => {
           try {
-            new Notification(`Sarvix: ${a.title}`, {
+            new Notification(a.title, {
               body: "Open Sarvix to see the details.",
               icon: "/icons/apple-touch-icon.png",
             });
@@ -164,7 +164,7 @@ export function NotificationCenter() {
         setDesktopEnabled(true);
         localStorage.setItem(DESKTOP_NOTIFS_KEY, "true");
         new Notification("Desktop Alerts Enabled", {
-          body: "Maya will notify you of upcoming subscription renewals and budget caps.",
+          body: "Sarvix will notify you of upcoming subscription renewals and budget caps.",
           icon: "/icons/apple-touch-icon.png",
         });
       }

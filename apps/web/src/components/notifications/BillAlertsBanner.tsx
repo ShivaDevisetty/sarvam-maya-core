@@ -120,7 +120,7 @@ export function BillAlertsBanner() {
               {permission === "denied"
                 ? "Browser notifications are blocked. Enable them in site settings to receive reminders."
                 : isSubscribed
-                ? "Active: Maya checks daily at 08:00 UTC and alerts you 3 days before any subscription renews."
+                ? "Active: Sarvix checks daily at 08:00 UTC and alerts you 3 days before any subscription renews."
                 : "Receive 100% free web push alerts 3 days before subscriptions and recurring bills renew."}
             </p>
           </div>

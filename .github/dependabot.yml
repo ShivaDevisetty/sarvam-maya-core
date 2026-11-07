@@ -1,0 +1,11 @@
+# Weekly pull requests that move the pinned actions in .github/workflows/ to newer releases: Dependabot updates the
+# commit SHA and the version comment beside it (docs/security.md, finding 11). Nothing merges by itself; a release
+# still goes through PROD. The Postgres image digest (PG_IMAGE and services: image) isn't covered and is updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

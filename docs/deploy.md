@@ -202,6 +202,21 @@ Without a backup, you still have **Settings → Data & Storage → Export** (wit
 
 **Restore test, monthly.** `.github/workflows/restore-test.yml` runs on the 2nd of each month (or by hand): it downloads the newest backup from the admin's Drive (`apps/web/scripts/backup-download.mjs`), decrypts it with `BACKUP_PASSPHRASE`, restores it into a throwaway Postgres inside the job and checks the tables, the single admin, the account count and the latest migration, and that up to 20 values from every column sealed with `FIELD_ENCRYPTION_KEY` (Drive connections, Net Worth numbers, server-sealed Vault entries; `apps/web/scripts/backup-fields.mjs`) open with it. Browser-sealed Vault entries are skipped, since no server key opens them. It prints counts only, never writes to Neon, and warns if the newest backup is more than 3 days old. A failure there means the backups can't be trusted: fix it before anything else.
 
+Its one Neon read (the admin's Drive connection) signs in as `restore_reader`, a role that can read only the four columns that lookup needs, through the repository secret `NEON_RESTORE_READER_URL`: `postgresql://restore_reader:<password>@<the host in NEON_DIRECT_URL, without -pooler>/neondb?sslmode=require`. The run stops if the secret is missing (it never falls back to the owner's `NEON_DIRECT_URL`), if the login isn't `restore_reader` or is in `neon_superuser`, or if it can read `users.email`. The role was made once, in the Neon Console's SQL Editor on the production branch, as `neondb_owner`. A role made with SQL isn't in `neon_superuser`; one made in the Console, API or CLI is. The password came from `openssl rand -hex 24`:
+
+```sql
+CREATE ROLE restore_reader WITH LOGIN PASSWORD '<48 hex characters>' CONNECTION LIMIT 2;
+ALTER ROLE restore_reader SET default_transaction_read_only = on;
+ALTER ROLE restore_reader SET statement_timeout = '15s';
+ALTER ROLE restore_reader SET idle_in_transaction_session_timeout = '15s';
+GRANT CONNECT ON DATABASE neondb TO restore_reader;
+GRANT USAGE ON SCHEMA public TO restore_reader;
+GRANT SELECT ("userId", "configEnc") ON storage_connections TO restore_reader;
+GRANT SELECT (id, role) ON users TO restore_reader;
+```
+
+A migration that recreates `storage_connections` or `users` drops these grants; the restore test then fails with "permission denied", and running the two `GRANT SELECT` lines again fixes it. To change the password: `ALTER ROLE restore_reader WITH PASSWORD '…'`, then update the secret. To remove the role: `DROP OWNED BY restore_reader; DROP ROLE restore_reader;`.
+
 **Restore a backup.** Try it on a new Neon branch first, never straight onto production.
 1. Download the `.dump.gpg` file from `sarvam-maya-core/Backups` in the admin's Drive.
 2. Decrypt it: `gpg --decrypt -o db.dump sarvix-db-YYYY-MM-DD.dump.gpg`, and enter `BACKUP_PASSPHRASE`.

@@ -1,9 +1,10 @@
 # Monthly restore test: proves the daily backups can actually be restored (docs/deploy.md section 5). Takes the newest
 # encrypted backup from the admin's Google Drive, decrypts it with BACKUP_PASSPHRASE, restores it into a throwaway
 # Postgres inside this job, and checks what came back. Only counts are printed, never data. Neon is never written to:
-# the one read is the same lookup of the admin's Drive connection the daily backup makes.
+# its one read, the admin's Drive connection, signs in as restore_reader, a read-only role that can see only the four
+# columns that lookup needs (docs/deploy.md section 5); the job first checks it can't read anything else.
 # Runs on the 2nd of each month at 05:00 UTC (after that day's 04:00 backup), or by hand (Actions tab > Run workflow).
-# Uses the backup's secrets (NEON_DIRECT_URL, BACKUP_PASSPHRASE, FIELD_ENCRYPTION_KEY, GOOGLE_CLIENT_ID/SECRET);
+# Secrets: NEON_RESTORE_READER_URL, plus the backup's BACKUP_PASSPHRASE, FIELD_ENCRYPTION_KEY, GOOGLE_CLIENT_ID/SECRET;
 # about 3 Actions minutes and one Neon wake-up a month.
 
 name: Monthly backup restore test
@@ -38,7 +39,8 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     env:
-      DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+      # restore_reader's direct URL. Never the owner's (NEON_DIRECT_URL): the job stops if this is missing.
+      READER_URL: ${{ secrets.NEON_RESTORE_READER_URL }}
       # Pinned by digest (17.11-alpine3.24): a moved tag can't swap in another image while the job holds the secrets.
       # To update: look up the new digest of postgres:17-alpine and change it here and in any services: image.
       PG_IMAGE: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
@@ -62,13 +64,27 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           missing=0
-          for name in DIRECT_URL BACKUP_PASSPHRASE FIELD_ENCRYPTION_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+          for name in READER_URL BACKUP_PASSPHRASE FIELD_ENCRYPTION_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
             if [ -z "${!name}" ]; then
-              [ "$name" = DIRECT_URL ] && name=NEON_DIRECT_URL
+              [ "$name" = READER_URL ] && name=NEON_RESTORE_READER_URL
               echo "::error::The repository secret $name is missing (docs/deploy.md section 5)."; missing=1
             fi
           done
           exit $missing
+
+      # The Neon login must be restore_reader and nothing more: not in neon_superuser, and refused anything outside its
+      # four columns (users.email stands in for the rest). Nothing a query returns is printed.
+      - name: The Neon login is the read-only role
+        run: |
+          set -uo pipefail
+          q() { docker run --rm -e PGURL="$READER_URL" "$PG_IMAGE" psql "$PGURL" -X -tA -v ON_ERROR_STOP=1 -c "$1"; }
+          who=$(q "SELECT current_user || ' ' || pg_has_role(current_user, 'neon_superuser', 'MEMBER')") || { echo "::error::Couldn't sign in to Neon with NEON_RESTORE_READER_URL."; exit 1; }
+          [ "$who" = "restore_reader f" ] || { echo "::error::NEON_RESTORE_READER_URL must sign in as restore_reader, outside neon_superuser (docs/deploy.md section 5)."; exit 1; }
+          if out=$(q 'SELECT email FROM users LIMIT 1' 2>&1 >/dev/null); then
+            echo "::error::restore_reader can read users.email: its grants are wider than the restore test needs."; exit 1
+          fi
+          echo "$out" | grep -q "permission denied" || { echo "::error::Reading users.email failed, but not with a permission error."; exit 1; }
+          echo "ok    restore_reader signs in, isn't in neon_superuser, and is refused users.email"
 
       - name: Download the newest backup from the admin's Google Drive
         env:
@@ -79,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$DIRECT_URL" "$PG_IMAGE" sh -c \
+          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$READER_URL" "$PG_IMAGE" sh -c \
             "psql \"\$PGURL\" -tAc 'SELECT c.\"configEnc\" FROM storage_connections c JOIN users u ON u.id = c.\"userId\" WHERE u.role = '\''ADMIN'\'' LIMIT 1'")
           if [ -z "$DRIVE_CONFIG_ENC" ]; then
             echo "::error::The admin hasn't connected their Google Drive, so there are no backups to test."

@@ -35,7 +35,7 @@ export function RecoveryKitDialog({ onClose, toast }: RecoveryKitDialogProps) {
   const buildDocument = () => {
     const timestamp = new Date().toISOString();
     return `================================================================================
-SARVAM MAYA CORE — VAULT BACKUP PASSPHRASE KIT
+SARVIX CORE — VAULT BACKUP PASSPHRASE KIT
 ================================================================================
 
 Generated At:      ${timestamp}

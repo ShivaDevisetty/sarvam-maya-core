@@ -105,8 +105,8 @@ jobs:
     timeout-minutes: 15
     outputs:
       url: ${{ steps.stage.outputs.url }}
+    # Secrets go only to the steps that use them, never to npm ci, whose packages' install scripts would see them.
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
@@ -120,15 +120,26 @@ jobs:
           path: apps/web/.next/cache
           key: next-prod-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.sha }}
           restore-keys: next-prod-${{ hashFiles('apps/web/package-lock.json') }}-
+      # The Vercel CLI comes from the lockfile (apps/web devDependencies, exact version), so every package it runs
+      # with this job's token is the one the lockfile's integrity hashes name, not whatever npx resolves today.
+      - name: Install from the lockfile
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
       - name: Pull the production settings
-        run: npx --yes vercel@63.1.2 pull --yes --environment=production --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: apps/web/node_modules/.bin/vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build
-        run: npx --yes vercel@63.1.2 build --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: apps/web/node_modules/.bin/vercel build --prod --token="$VERCEL_TOKEN"
       # --skip-domain: a production deployment the live domain doesn't point at until Release promotes it.
       - name: Upload it, staged
         id: stage
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          url=$(npx --yes vercel@63.1.2 deploy --prebuilt --prod --skip-domain --token="$VERCEL_TOKEN")
+          url=$(apps/web/node_modules/.bin/vercel deploy --prebuilt --prod --skip-domain --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
   release:
@@ -139,34 +150,44 @@ jobs:
       name: PROD
       url: https://sarvam-maya-core.vercel.app
     timeout-minutes: 10
+    # Secrets go only to the steps that use them, never to npm ci, whose packages' install scripts would see them.
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      DIRECT_URL: ${{ secrets.DIRECT_URL }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       STAGED: ${{ needs.build.outputs.url }}
-      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID || 'crimson-fog-91611445' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
+      # Prisma from the lockfile (exact devDependency); --no-install: never an npx download next to the Neon secrets.
+      - name: Install from the lockfile
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
       # Read-only: production has no account working on another's records (users."dataOwnerId"); docs/security.md.
       - name: No account works on another's records
         working-directory: apps/web
-        run: npx --yes "prisma@$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" db execute --schema prisma/schema.prisma --file scripts/check-no-shared-data.sql
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: npx --no-install prisma db execute --schema prisma/schema.prisma --file scripts/check-no-shared-data.sql
       # A restore point just before Neon changes: production as it is now, kept as the newest of three
       # prod-pre-migrate-* branches (docs/deploy.md, "Roll back"). If it can't be made, nothing is migrated.
       - name: Restore point on Neon
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: node scripts/neon-backup-branch.mjs "prod-pre-migrate-${{ github.run_id }}" prod-pre-migrate- 3
-      # Only the Prisma CLI, at the lockfile's version: migrating needs nothing else from node_modules.
       - name: Apply new migrations to Neon
         working-directory: apps/web
-        run: npx --yes "prisma@$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: npx --no-install prisma migrate deploy
       # Through Vercel's API: the CLI's promote (like its alias) stops with "User not found" under this token.
       - name: Promote the staged deployment to the live domain
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           api() { curl -sS --fail-with-body -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
           id=$(api "https://api.vercel.com/v13/deployments/${STAGED#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)

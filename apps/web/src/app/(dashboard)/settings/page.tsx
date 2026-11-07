@@ -827,7 +827,7 @@ function NotificationsPanel({
         setDesktopAlerts(true);
         localStorage.setItem("smc_desktop_notifications_enabled", "true");
         new Notification("Desktop Push Alerts Enabled", {
-          body: "Maya will alert you when billing renewals or budget limits trigger.",
+          body: "Sarvix will alert you when billing renewals or budget limits trigger.",
           icon: "/icons/apple-touch-icon.png",
         });
       }

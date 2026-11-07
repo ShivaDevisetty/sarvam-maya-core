@@ -205,7 +205,7 @@ export function ImportBackupDialog({
                   {file ? file.name : "Choose or drag .enc.json backup"}
                 </span>
                 <span className="text-xs text-muted">
-                  {file ? `${(file.size / 1024).toFixed(1)} KB` : "Click to select Maya encrypted vault backup file"}
+                  {file ? `${(file.size / 1024).toFixed(1)} KB` : "Click to select a Sarvix encrypted vault backup file"}
                 </span>
               </div>
             </div>
