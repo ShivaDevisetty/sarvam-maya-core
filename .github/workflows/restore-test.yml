@@ -1,0 +1,145 @@
+# Monthly restore test: proves the daily backups can actually be restored (docs/deploy.md section 5). Takes the newest
+# encrypted backup from the admin's Google Drive, decrypts it with BACKUP_PASSPHRASE, restores it into a throwaway
+# Postgres inside this job, and checks what came back. Only counts are printed, never data. Neon is never written to:
+# the one read is the same lookup of the admin's Drive connection the daily backup makes.
+# Runs on the 2nd of each month at 05:00 UTC (after that day's 04:00 backup), or by hand (Actions tab > Run workflow).
+# Uses the backup's secrets (NEON_DIRECT_URL, BACKUP_PASSPHRASE, FIELD_ENCRYPTION_KEY, GOOGLE_CLIENT_ID/SECRET);
+# about 3 Actions minutes and one Neon wake-up a month.
+
+name: Monthly backup restore test
+
+on:
+  schedule:
+    - cron: "0 5 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup # never at the same time as the daily backup
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Download, decrypt, restore into a throwaway Postgres, check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: restore-test-only
+          POSTGRES_DB: restore_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+      TEST_URL: postgresql://postgres:restore-test-only@localhost:5432/restore_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            apps/web/scripts
+            apps/web/prisma
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The secrets are set
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          missing=0
+          for name in DIRECT_URL BACKUP_PASSPHRASE FIELD_ENCRYPTION_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then
+              [ "$name" = DIRECT_URL ] && name=NEON_DIRECT_URL
+              echo "::error::The repository secret $name is missing (docs/deploy.md section 5)."; missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Download the newest backup from the admin's Google Drive
+        env:
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          FIELD_ENCRYPTION_KEY_PREVIOUS: ${{ secrets.FIELD_ENCRYPTION_KEY_PREVIOUS }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          umask 077
+          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$DIRECT_URL" postgres:17-alpine sh -c \
+            "psql \"\$PGURL\" -tAc 'SELECT c.\"configEnc\" FROM storage_connections c JOIN users u ON u.id = c.\"userId\" WHERE u.role = '\''ADMIN'\'' LIMIT 1'")
+          if [ -z "$DRIVE_CONFIG_ENC" ]; then
+            echo "::error::The admin hasn't connected their Google Drive, so there are no backups to test."
+            exit 1
+          fi
+          echo "::add-mask::$DRIVE_CONFIG_ENC"
+          export DRIVE_CONFIG_ENC
+          node apps/web/scripts/backup-download.mjs db.dump.gpg
+
+      - name: Decrypt it with BACKUP_PASSPHRASE
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 -o db.dump --decrypt db.dump.gpg
+          test -s db.dump
+
+      - name: Restore into the throwaway Postgres
+        run: |
+          set -euo pipefail
+          docker run --rm --network host -v "$PWD:/w" postgres:17-alpine \
+            pg_restore --no-owner --no-privileges --exit-on-error -d "$TEST_URL" /w/db.dump
+
+      - name: Check what came back
+        run: |
+          set -euo pipefail
+          q() { docker run --rm --network host postgres:17-alpine psql "$TEST_URL" -tAc "$1"; }
+          fail=0
+          tables=$(q "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+          users=$(q "SELECT count(*) FROM users")
+          admins=$(q "SELECT count(*) FROM users WHERE role = 'ADMIN'")
+          migrations=$(q "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL")
+          latest=$(q "SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name DESC LIMIT 1")
+          echo "Tables: $tables, accounts: $users ($admins admin), migrations applied: $migrations, latest: $latest"
+          [ "$tables" -ge 20 ] || { echo "::error::Only $tables tables came back"; fail=1; }
+          [ "$admins" = 1 ] || { echo "::error::Expected one admin account, found $admins"; fail=1; }
+          [ "$users" -le 15 ] || { echo "::error::$users accounts, more than the app allows"; fail=1; }
+          # The backup's newest migration must be one this repository knows (a backup can be a day behind a release).
+          [ -d "apps/web/prisma/migrations/$latest" ] || { echo "::error::The backup's latest migration $latest isn't in the repository"; fail=1; }
+          {
+            echo "### Backup restore test"
+            echo "Restored the newest backup into a throwaway Postgres: $tables tables, $users accounts ($admins admin), $migrations migrations up to \`$latest\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $fail
+
+      # Up to 20 values from every column sealed with FIELD_ENCRYPTION_KEY (Drive connections, Net Worth numbers,
+      # server-sealed Vault entries) must open with it; browser-sealed Vault entries are skipped. Counts only.
+      - name: Sealed fields open with the key
+        env:
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          FIELD_ENCRYPTION_KEY_PREVIOUS: ${{ secrets.FIELD_ENCRYPTION_KEY_PREVIOUS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node apps/web/scripts/backup-fields.mjs sql apps/web/prisma/schema.prisma > sample.sql
+          docker run --rm --network host -v "$PWD:/w" postgres:17-alpine \
+            psql "$TEST_URL" -X -q -A -t -F $'\t' -v ON_ERROR_STOP=1 -f /w/sample.sql > rows.tsv
+          node apps/web/scripts/backup-fields.mjs check rows.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove every local copy
+        if: always()
+        run: |
+          [ -f db.dump ] && shred -u db.dump || true
+          [ -f db.dump.gpg ] && shred -u db.dump.gpg || true
+          [ -f rows.tsv ] && shred -u rows.tsv || true

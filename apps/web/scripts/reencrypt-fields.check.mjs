@@ -34,4 +34,24 @@ const inSchema = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].flatMap(
   [...body.matchAll(/^\s+(\w+Enc|ciphertext)\s+String/gm)].map(([, f]) => `${model[0].toLowerCase()}${model.slice(1)}.${f}`));
 assert.deepEqual(COLUMNS.map((c) => `${c.model}.${c.field}`).sort(), inSchema.sort(), "COLUMNS lists every encrypted column in prisma/schema.prisma");
 
+// The restore test's key check (backup-fields.mjs): it samples every sealed column, skips browser-sealed Vault entries,
+// and counts each row as opened (with either key) or failed, without printing any value.
+const { sampleSql, tally } = await import("./backup-fields.mjs");
+const sql = sampleSql(schema);
+for (const c of COLUMNS) assert.ok(sql.includes(`'${c.model}.${c.field}'`), `the sample query covers ${c.model}.${c.field}`);
+assert.ok(sql.includes(`FROM "vault_items" WHERE "ciphertext" IS NOT NULL AND "format" = 1`), "browser-sealed Vault entries are skipped");
+assert.ok(sql.includes(`FROM "storage_connections"`) && sql.includes(`FROM "bank_accounts"`), "table names come from @@map");
+const payload = sealPayload(JSON.stringify({ password: "x" }), newKey);
+const counts = tally([
+  `storageConnection.configEnc	field	${sealField("{}", newKey)}		`,
+  `bankAccount.accountNumberEnc	field	${sealField("123", oldKey)}		`,
+  `bankAccount.accountNumberEnc	field	${sealField("456", otherKey)}		`,
+  `vaultItem.ciphertext	payload	${payload.ciphertext}	${payload.iv}	${payload.authTag}`,
+  "",
+], [newKey, oldKey]);
+assert.deepEqual(counts["storageConnection.configEnc"], { ok: 1, failed: 0 });
+assert.deepEqual(counts["bankAccount.accountNumberEnc"], { ok: 1, failed: 1 }, "the previous key opens it; a third key doesn't");
+assert.deepEqual(counts["vaultItem.ciphertext"], { ok: 1, failed: 0 });
+assert.deepEqual(counts["loan.loanNumberEnc"], { ok: 0, failed: 0 }, "a column with no rows counts nothing");
+
 console.log("rotation checks passed");

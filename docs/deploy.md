@@ -200,6 +200,8 @@ Without a backup, you still have **Settings → Data & Storage → Export** (wit
 3. **Connect the admin's own Drive** in Settings → Data & Storage. The backup goes there; with no connection the run stops and says so.
 4. **Run it once by hand** (Actions → Daily database backup → Run workflow), check the file arrived in Drive, then test a restore (below).
 
+**Restore test, monthly.** `.github/workflows/restore-test.yml` runs on the 2nd of each month (or by hand): it downloads the newest backup from the admin's Drive (`apps/web/scripts/backup-download.mjs`), decrypts it with `BACKUP_PASSPHRASE`, restores it into a throwaway Postgres inside the job and checks the tables, the single admin, the account count and the latest migration, and that up to 20 values from every column sealed with `FIELD_ENCRYPTION_KEY` (Drive connections, Net Worth numbers, server-sealed Vault entries; `apps/web/scripts/backup-fields.mjs`) open with it. Browser-sealed Vault entries are skipped, since no server key opens them. It prints counts only, never writes to Neon, and warns if the newest backup is more than 3 days old. A failure there means the backups can't be trusted: fix it before anything else.
+
 **Restore a backup.** Try it on a new Neon branch first, never straight onto production.
 1. Download the `.dump.gpg` file from `sarvam-maya-core/Backups` in the admin's Drive.
 2. Decrypt it: `gpg --decrypt -o db.dump sarvix-db-YYYY-MM-DD.dump.gpg`, and enter `BACKUP_PASSPHRASE`.
