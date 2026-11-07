@@ -257,6 +257,17 @@ if (ciDb) {
   await ciDb.$disconnect();
 }
 
+// Sign-in lock: five wrong passwords lock an email for 15 minutes, except in a browser that signed in to it before
+// (lib/trustedDevice.ts), so failing on purpose can't keep the owner out.
+check("marking a trusted browser needs a sign-in", (await call("/api/user/device", { method: "POST" })).status === 401);
+const dora = await member("dora");
+const marked = await fetch(`${BASE}/api/user/device`, { method: "POST", headers: { Cookie: dora.cookie } });
+const device = marked.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("sarvix-device="));
+check("a signed-in account can mark its browser as trusted", marked.status === 200 && !!device);
+for (let i = 0; i < 5; i++) await signIn(dora.email, "wrong-password-123").catch(() => null);
+check("five wrong passwords lock the email for an unknown browser", await signIn(dora.email, dora.password).then(() => false, () => true));
+check("a browser that signed in before still gets in", await signIn(dora.email, dora.password, device).then(() => true, () => false));
+
 // The cap, on the pipeline's throwaway database only: this fills every place.
 if (process.env.CI) {
   const { PrismaClient } = await import("@prisma/client");
@@ -286,17 +297,6 @@ if (process.env.CI) {
   check("the database refuses a second admin", await db.user.update({ where: { id: alice.id }, data: { role: "ADMIN" } }).then(() => false, () => true));
   await db.$disconnect();
 }
-
-// Sign-in lock: five wrong passwords lock an email for 15 minutes, except in a browser that signed in to it before
-// (lib/trustedDevice.ts), so failing on purpose can't keep the owner out.
-check("marking a trusted browser needs a sign-in", (await call("/api/user/device", { method: "POST" })).status === 401);
-const dora = await member("dora");
-const marked = await fetch(`${BASE}/api/user/device`, { method: "POST", headers: { Cookie: dora.cookie } });
-const device = marked.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("sarvix-device="));
-check("a signed-in account can mark its browser as trusted", marked.status === 200 && !!device);
-for (let i = 0; i < 5; i++) await signIn(dora.email, "wrong-password-123").catch(() => null);
-check("five wrong passwords lock the email for an unknown browser", await signIn(dora.email, dora.password).then(() => false, () => true));
-check("a browser that signed in before still gets in", await signIn(dora.email, dora.password, device).then(() => true, () => false));
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall support checks passed");
 process.exit(failed ? 1 : 0);
