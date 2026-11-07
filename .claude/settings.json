@@ -1,5 +1,11 @@
 {
   "enabledPlugins": { "ponytail@ponytail": false },
+  "permissions": {
+    "deny": [
+      "Edit(**/.claude/review-log/**)",
+      "Edit(**/.claude/skill-runs/**)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {

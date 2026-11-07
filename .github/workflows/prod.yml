@@ -78,9 +78,12 @@ jobs:
           echo "Comparing with the last successful release: ${base:-none}"
 
       # Every UI, module/API or migration file changed since the last release needs a review record, and none may
-      # have an unresolved finding of medium or worse (.claude/skills-registry.json, .claude/review-log/).
+      # have an unresolved finding of medium or worse (.claude/skills-registry.json, .claude/review-log/). A record counts
+      # only if the skill really ran (.claude/skill-runs/) or the user waived it; registry.check.mjs tests that rule.
       - name: Refuse unreviewed changes since the last release
-        run: node scripts/check-reviews.mjs "$BASE"
+        run: |
+          node .claude/scripts/registry.check.mjs
+          node scripts/check-reviews.mjs "$BASE"
 
       # A new migration that can lose data (DELETE, TRUNCATE, DROP TABLE, dropping a column) needs its folder name in
       # the approve_destructive input of this run.

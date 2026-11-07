@@ -44,3 +44,6 @@ apps/web/.vercel/
 .superpowers/
 
 .vercel
+
+# This session's id for the review records (.claude/scripts/registry.mjs); the skill-run log itself is committed
+.claude/skill-runs/.session

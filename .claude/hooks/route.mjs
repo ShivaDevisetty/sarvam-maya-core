@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { changedFiles, route, table } from "../scripts/registry.mjs";
+import { changedFiles, route, setCurrentSession, table } from "../scripts/registry.mjs";
 
 const RECORD = "node .claude/scripts/review-log.mjs --skill <name> --files <paths> --findings <n> --worst <none|low|medium|high|critical> --resolved <yes|no>";
 
@@ -31,6 +31,7 @@ if (process.argv[2] === "--preview") {
 
 try {
   const input = JSON.parse(readFileSync(0, "utf8"));
+  setCurrentSession(input.session_id); // review-log.mjs stamps records with it (registry.mjs)
   // A subagent's report arrives as a prompt too; it's not a new request, so the router stays out of it.
   if (/<agent-message\b|\[Subagent hand-back\]/.test(input.prompt ?? "")) process.exit(0);
   const { hits, conflicts, ask, signature } = describe(input.prompt ?? "", changedFiles(null));

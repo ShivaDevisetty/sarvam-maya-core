@@ -9,7 +9,10 @@
 // hash, so the record covers exactly that content. A --started record (files default to those changed since the last
 // record) only notes that a skill began: the review gates still need the finished record with --findings.
 import path from "node:path";
-import { appendRecord, blobHash, changedFiles, changedSinceLastRecord, git, glob, SEVERITIES } from "./registry.mjs";
+import { appendRecord, blobHash, changedFiles, changedSinceLastRecord, currentSession, git, glob, SEVERITIES, skillRuns } from "./registry.mjs";
+// The record's method is set here, never by the caller: "skill" when the Skill hook logged this skill running in this
+// session (.claude/skill-runs/), else "manual" (reviewed by hand). Only "skill" records and waivers (--skip) satisfy the
+// review gates for UI, module/API and migration changes; manual ones are shown in the job summary.
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) => (a.startsWith("--") ? [...pairs, [a.slice(2), all[i + 1]?.startsWith("--") ? "" : all[i + 1] ?? ""]] : pairs), []));
 const fail = (message) => { console.error(`review-log: ${message}`); process.exit(1); };
@@ -37,8 +40,14 @@ if (args.files) {
   files = changedSinceLastRecord();
 }
 
+const session = currentSession();
+const ran = !!session && skillRuns().some((r) => r.skill === args.skill && r.session === session);
+const method = started || (!args.skip && ran) ? "skill" : "manual";
+
 const record = {
   skill: args.skill,
+  method,
+  ...(session ? { session } : {}),
   date: new Date().toISOString(),
   branch: git("rev-parse", "--abbrev-ref", "HEAD"),
   commit: at ? git("rev-parse", "--short", at) : git("rev-parse", "--short", "HEAD"),
@@ -49,4 +58,7 @@ const record = {
     : args.skip ? { skip: args.skip } : { findings: Number(args.findings), worst, resolved: args.resolved === "yes" }),
 };
 const log = appendRecord(record);
-console.log(`Recorded ${args.skill}${started ? " (started)" : ""} for ${files.length} file${files.length === 1 ? "" : "s"} in ${path.relative(process.cwd(), log)}`);
+console.log(`Recorded ${args.skill}${started ? " (started)" : ` (${method})`} for ${files.length} file${files.length === 1 ? "" : "s"} in ${path.relative(process.cwd(), log)}`);
+if (!started && !args.skip && method === "manual") {
+  console.log(`Note: ${args.skill} wasn't run as a skill in this session, so this record is manual: it's shown in the job summary but doesn't satisfy the review gate for UI, module/API or migration files. Run the skill, then record again.`);
+}
