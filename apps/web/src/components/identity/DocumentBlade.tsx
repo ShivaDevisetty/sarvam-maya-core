@@ -243,7 +243,7 @@ function Thumbs({ doc, uploading, onAdd, onOpen, onRemove, big = false }: { doc:
             {isImage(p) ? <SmartImage file={p} lazy thumb className="h-full w-full object-cover" fallback={<span className="grid h-full place-items-center text-xs">IMG</span>} /> : <span className="grid h-full place-items-center text-xs font-semibold">PDF</span>}
           </button>
           <button type="button" onClick={() => onRemove(p)} aria-label={`Unlink ${p.fileName}`} title="Remove from this document (stays in Files)"
-            className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/60 text-white opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"><X size={12} /></button>
+            className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/60 text-white opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><X size={12} /></button>
         </div>
       ))}
       <button type="button" className={s.thumbAdd} style={size} disabled={!doc.id || uploading} onClick={onAdd} aria-label="Add proof" title={doc.id ? "Add a photo or PDF" : "Save the document first"}>{uploading ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}</button>

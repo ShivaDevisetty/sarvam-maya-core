@@ -10,6 +10,9 @@ const shade = (pct: number) => token(`color-mix(in oklab, var(--text) ${pct}%, v
 const config: Config = {
   darkMode: ["selector", '[data-mode="dark"]'],
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  // hover: styles only where the pointer can hover (a mouse or trackpad), so a tap on a phone doesn't leave one stuck.
+  // Controls that appear on hover are shown on touch screens with [@media(pointer:coarse)] (ADR 0015).
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

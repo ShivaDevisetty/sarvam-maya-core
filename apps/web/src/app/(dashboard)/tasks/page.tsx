@@ -239,7 +239,7 @@ function DraggableRow({ onDrop, ...row }: RowProps & { onDrop: () => void }) {
   const controls = useDragControls();
   return (
     <Reorder.Item as="tr" value={row.t} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="group border-b border-surface-muted bg-surface last:border-b-0">
-      <RowCells {...row} grip={<button type="button" aria-label={`Move "${row.t.title}"`} onPointerDown={(e) => controls.start(e)} className="hit -ml-1 cursor-grab touch-none text-gray-300 opacity-60 hover:text-gray-500 group-hover:opacity-100"><GripVertical size={15} /></button>} />
+      <RowCells {...row} grip={<button type="button" aria-label={`Move "${row.t.title}"`} onPointerDown={(e) => controls.start(e)} className="hit -ml-1 cursor-grab touch-none text-gray-300 opacity-60 hover:text-gray-500 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><GripVertical size={15} /></button>} />
     </Reorder.Item>
   );
 }
@@ -299,7 +299,7 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
       </td>
       <td className="px-3 py-2">
         <PlanDate value={day} today={today} onChange={(d) => onPlan(t.id, d)} label={day ? `Change the date for "${t.title}"` : `Plan a date for "${t.title}"`}
-          className={`hit -ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] hover:bg-surface-muted ${!day ? "text-gray-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100" : st.label === "Overdue" ? "font-semibold text-red-700 dark:text-red-400" : ""}`}>
+          className={`hit -ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] hover:bg-surface-muted ${!day ? "text-gray-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-100" : st.label === "Overdue" ? "font-semibold text-red-700 dark:text-red-400" : ""}`}>
           {day ? dayLabel(day, today) : <><CalendarPlus size={13} />Add date</>}
         </PlanDate>
       </td>
@@ -311,7 +311,7 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
       <td className="px-2 py-2">
         <div className="flex items-center justify-end gap-1">
           <button type="button" aria-label={t.important ? `Unmark "${t.title}" important` : `Mark "${t.title}" important`} onClick={() => onPatch(t.id, { important: !t.important })} className={`hit ${t.important ? "text-amber-500" : "text-gray-300 hover:text-amber-500"}`}><Star size={15} fill={t.important ? "currentColor" : "none"} /></button>
-          <button type="button" aria-label={`Delete "${t.title}"`} onClick={() => onDelete(t)} className="hit text-gray-300 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100"><Trash2 size={14} /></button>
+          <button type="button" aria-label={`Delete "${t.title}"`} onClick={() => onDelete(t)} className="hit text-gray-300 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><Trash2 size={14} /></button>
         </div>
       </td>
     </>
