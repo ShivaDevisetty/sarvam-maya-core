@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset('assets/images/cashew-graph.png', width: 240, excludeFromSemantics: true)
+                Image.asset('assets/images/sarvix-logo.png', width: 120, excludeFromSemantics: true) // the app's stag mark
                     .animate()
                     .fadeIn(duration: Motion.slow)
                     .slideY(begin: .06, end: 0, duration: Motion.slow, curve: Motion.ease),
