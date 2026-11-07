@@ -57,7 +57,7 @@ jobs:
 
       - name: Logic checks
         run: |
-          for check in storage backup journey calendar quickadd scan photoframe buddy identity vcard taskdates fitness notes categories categoryrules biomarkers cashew looks display sidebar vault webauthn push geocache quotas invites currency statement support; do
+          for check in env storage backup journey calendar quickadd scan photoframe buddy identity vcard taskdates fitness notes categories categoryrules biomarkers cashew looks display sidebar vault webauthn push geocache quotas invites currency statement support; do
             echo "== $check =="
             npm run --silent "check:$check"
           done
