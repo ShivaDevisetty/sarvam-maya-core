@@ -1,0 +1,9 @@
+{
+  "$comment": "High or critical npm advisories reviewed as not exploitable in this app (scripts/check-deps.mjs). Each needs the reason and a date to look again; past that date it fails CI until reviewed again or fixed.",
+  "advisories": [
+    { "id": "GHSA-qx2v-qp2m-jg93", "package": "postcss", "reason": "Bundled by next 15.5.29 (the latest 15.x, pinned to postcss 8.4.31). It only stringifies the app's own CSS at build time; no attacker-supplied CSS reaches it. Fixed by next 16 or an npm override to postcss 8.5.x.", "until": "2026-12-07" },
+    { "id": "GHSA-6g55-p6wh-862q", "package": "postcss", "reason": "Same bundled postcss in next 15.5.29: needs attacker-controlled CSS with a sourceMappingURL; the build only reads the app's own CSS.", "until": "2026-12-07" },
+    { "id": "GHSA-fxqj-rqcc-2cmp", "package": "postcss", "reason": "Same as GHSA-6g55-p6wh-862q (incomplete fix of it): needs attacker-controlled CSS.", "until": "2026-12-07" },
+    { "id": "GHSA-r28c-9q8g-f849", "package": "postcss", "reason": "Same bundled postcss: source-map path traversal needs attacker-controlled CSS; none reaches the build.", "until": "2026-12-07" }
+  ]
+}

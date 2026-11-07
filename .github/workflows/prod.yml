@@ -2,9 +2,13 @@
 # Vercel deploys nothing by itself (apps/web/vercel.json git.deploymentEnabled = false). It runs only by hand, from main,
 # on a commit that has passed the DEV pipeline, unless DEV is paused (Actions > PROD pipeline > Run workflow):
 #
-#   Guard  ->  Web: Checks, and Build & test, side by side
-#          ->  Build: builds and uploads the production deployment STAGED (not on the domain), alongside them
-#          ->  Release, once all three pass: migrate Neon, then promote the staged deployment (no rebuild)
+#   Guard: main only, confirmed, every change reviewed (check-reviews.mjs), no unapproved data-losing migration
+#     ->  Web, Checks: Prisma schema, strict tsc, colours, the logic checks (check:storage, credits, env, ...)
+#     ->  Web, Build & test: a fresh throwaway Postgres migrated and seeded, the production build, every page and API,
+#         storage-smoke and support-smoke
+#     ->  Build: builds and uploads the production deployment STAGED (not on the domain)
+#     ->  Release: a Neon restore point (prod-pre-migrate-<run id>), migrate Neon, promote the staged deployment
+# Each step runs only after the one before passed; nothing touches Neon before Release.
 #
 # Nothing reaches Neon or the live domain until every check and test has passed. If one fails, Discard deletes the
 # staged deployment, so it can never be promoted.
@@ -20,6 +24,10 @@ on:
       confirm:
         description: 'Type "deploy" to migrate Neon and deploy the live site'
         required: true
+      approve_destructive:
+        description: 'Only if a new migration deletes data on purpose: its folder name(s), comma-separated'
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -30,7 +38,7 @@ concurrency:
 
 jobs:
   guard:
-    name: "Guard: main only, confirmed"
+    name: "Guard: main only, confirmed, reviewed, safe migrations"
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -57,15 +65,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-      # Every UI, module/API or migration file changed since the last release needs a review record
-      # (.claude/skills-registry.json, .claude/review-log/), checked before anything is built or staged.
-      - name: Refuse unreviewed changes since the last release
+      - name: What changed since the last release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow prod.yml --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
-          node scripts/check-reviews.mjs "$base"
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "Comparing with the last successful release: ${base:-none}"
+
+      # Every UI, module/API or migration file changed since the last release needs a review record, and none may
+      # have an unresolved finding of medium or worse (.claude/skills-registry.json, .claude/review-log/).
+      - name: Refuse unreviewed changes since the last release
+        run: node scripts/check-reviews.mjs "$BASE"
+
+      # A new migration that can lose data (DELETE, TRUNCATE, DROP TABLE, dropping a column) needs its folder name in
+      # the approve_destructive input of this run.
+      - name: Refuse data-losing migrations nobody approved
+        env:
+          APPROVED: ${{ inputs.approve_destructive }}
+        run: node scripts/check-migrations.mjs "$BASE" "$APPROVED"
 
   web:
     name: Web
@@ -74,7 +96,7 @@ jobs:
 
   build:
     name: "Build: staged production deployment"
-    needs: guard
+    needs: [guard, web]
     runs-on: ubuntu-latest
     environment: PROD
     timeout-minutes: 15
@@ -121,11 +143,17 @@ jobs:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       STAGED: ${{ needs.build.outputs.url }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID || 'crimson-fog-91611445' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # A restore point just before Neon changes: production as it is now, kept as the newest of three
+      # prod-pre-migrate-* branches (docs/deploy.md, "Roll back"). If it can't be made, nothing is migrated.
+      - name: Restore point on Neon
+        run: node scripts/neon-backup-branch.mjs "prod-pre-migrate-${{ github.run_id }}" prod-pre-migrate- 3
       # Only the Prisma CLI, at the lockfile's version: migrating needs nothing else from node_modules.
       - name: Apply new migrations to Neon
         working-directory: apps/web
@@ -144,8 +172,9 @@ jobs:
           echo "::error::The live domain still points at $live, not $id"; exit 1
 
   discard:
-    name: "Discard the staged deployment (a check failed)"
-    needs: [web, build]
+    name: "Discard the staged deployment (a step failed)"
+    needs: [web, build, release]
+    # Also after a failed Release (restore point, migration or promote), so a staged deployment is never left behind.
     if: ${{ failure() && needs.build.outputs.url != '' }}
     runs-on: ubuntu-latest
     environment: PROD
@@ -156,7 +185,11 @@ jobs:
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       STAGED: ${{ needs.build.outputs.url }}
     steps:
-      - name: Delete it
+      # Never the deployment the live domain points at: a promote can finish after its check gave up.
+      - name: Delete it, unless it's live
         run: |
           id=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/${STAGED#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          live=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/sarvam-maya-core.vercel.app?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          [ -n "$id" ] && [ "$id" != null ] || { echo "::error::Couldn't find the staged deployment"; exit 1; }
+          if [ "$id" = "$live" ]; then echo "::warning::The staged deployment is live, so it was kept"; exit 0; fi
           curl -fsS -X DELETE -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/$id?teamId=$VERCEL_ORG_ID" > /dev/null
