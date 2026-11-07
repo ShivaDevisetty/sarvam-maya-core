@@ -6,48 +6,29 @@ import { listContainer, listItem } from "@/lib/motion";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { SarvixStag } from "@/components/brand/SarvixLockup";
 import type { IconName } from "@/components/icons/iconRegistry";
+import credits from "@/data/credits.json";
 
 type Status = "implemented" | "reference";
-type Repo = { name: string; url?: string; status: Status; what: string; how: string };
+type Kind = "app" | "build" | "mobile" | "asset" | "font" | "tool" | "reference";
+type Repo = { name: string; url?: string; licence?: string; kind: Kind; status: Status; what: string; how: string };
 
-// Edit this list when a repo is added or its role changes. Dev tooling and reference material only;
-// none of it runs in the app or on the server.
-const REPOS: Repo[] = [
-  { name: "Ponytail", url: "https://github.com/DietrichGebert/ponytail", status: "implemented", what: "A coding mode that picks the smallest solution that works.", how: "Plugin plus six skills in .claude/skills/ (ponytail, -review, -audit, -debt, -gain, -help). Active at session start." },
-  { name: "Context7", url: "https://github.com/upstash/context7", status: "implemented", what: "Current library and API docs, fetched on demand.", how: "Installed as a plugin (MCP tools). CLAUDE.md tells the agent to use it for Next.js, Prisma, NextAuth, Tailwind and Docker questions." },
-  { name: "Chrome DevTools MCP", url: "https://github.com/ChromeDevTools/chrome-devtools-mcp", status: "implemented", what: "Lets the agent drive and inspect a real Chrome.", how: ".mcp.json registers it with telemetry off. Used to check UI changes against the dev app; never pointed at the Vault." },
-  { name: "Taste Skill", url: "https://github.com/leonxlnx/taste-skill", status: "implemented", what: "Anti-slop frontend design guidance.", how: "design-taste-frontend skill, pinned in skills-lock.json. Its dials feed the UI Design Direction in CLAUDE.md." },
-  { name: "Impeccable", url: "https://github.com/pbakaus/impeccable", status: "implemented", what: "One /impeccable command with 24 design sub-commands (audit, critique, polish, layout).", how: "Skill and four agents in .claude/. Its hooks are off on purpose because they download a native binary; the project's design dials win over its bold defaults." },
-  { name: "graphify", status: "implemented", what: "A knowledge graph of the codebase for fast questions.", how: "Installed in .graphify-venv, output in graphify-out/. Search and read hooks in .claude/settings.json; CLAUDE.md says to query it first." },
-  { name: "frontend-design", status: "implemented", what: "Claude plugin for distinctive UI design.", how: "Installed as a Claude Code plugin; used when building or reshaping UI." },
-  { name: "superpowers", status: "implemented", what: "Claude plugin with planning, debugging, TDD and review skills.", how: "Installed as a Claude Code plugin; its skills are available in every session." },
-  { name: "3dicons", url: "https://github.com/realvjy/3dicons", status: "implemented", what: "Open-source (CC0) glossy 3D icons.", how: "41 icons resized to small WebP files in public/icons/3d. Power the \"3D Colorful\" style in Settings > Appearance > Icons; anything without a 3D version falls back to a line icon." },
-  { name: "Rive Animated Icons", url: "https://github.com/nikkieke/rive_animated_icons", status: "implemented", what: "MIT-licensed animated icon set for the Rive runtime.", how: "Its icon-set.riv powers the \"Rive Animated\" style, played by the self-hosted Rive web runtime (no CDN). Icons animate on hover or click, not constantly." },
-  { name: "Awesome Design MD", url: "https://github.com/VoltAgent/awesome-design-md", status: "implemented", what: "Curated collection of brand DESIGN.md design systems (Linear, Stripe, Apple, Raycast, Revolut, Airbnb, Notion).", how: "Stored in docs/design-systems/ and integrated into DESIGN.md to guide the visual craftsmanship, micro-interactions, and telemetry widgets across all dashboard modules." },
-  { name: "heic-to", url: "https://github.com/hoppergee/heic-to", status: "implemented", what: "Converts iPhone HEIC/HEIF photos to JPEG in the browser (libheif, LGPL-3.0).", how: "Files > Photos: lazy-loaded only when a browser other than Safari has to show a HEIC photo; the conversion runs in the viewer's browser, never on the server." },
-  { name: "Bruno Ace SC", url: "https://fonts.google.com/specimen/Bruno+Ace+SC", status: "implemented", what: "Display font by Astigmatic (SIL Open Font License).", how: "The SARVIX CORE wordmark (components/brand/SarvixLockup.tsx), served from the app through next/font." },
-  { name: "Rajdhani", url: "https://fonts.google.com/specimen/Rajdhani", status: "implemented", what: "Sans font by Indian Type Foundry (SIL Open Font License).", how: "The Sarvix tagline under the wordmark, served from the app through next/font." },
-  { name: "Wobnimo", url: "https://github.com/Pouryaak/wobnimo", status: "implemented", what: "Animated 3D mascots drawn with WebGL (MIT).", how: "Trial: Drift sits at the bottom left of the Home page (components/mood/HomeMascot.tsx), loaded only there, pinned to 0.2.0. Off in Settings › Home page, and hidden when Animations is off." },
-  { name: "Motion (framer-motion)", url: "https://github.com/motiondivision/motion", status: "implemented", what: "Animation library for React (MIT).", how: "framer-motion 13 drives page entrances, list staggers, modals and the activity buddy. One MotionProvider in the dashboard layout honours the OS reduced-motion setting everywhere; presets live in lib/motion.ts." },
-  { name: "UI UX Pro Max", url: "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill", status: "implemented", what: "Design-intelligence skill: 119 UX rules, styles, palettes and a pre-delivery checklist (MIT).", how: "Core skill copied into .claude/skills/ui-ux-pro-max (offline Python search, no network). Its checklist drove the full-app audit: reduced motion, pointer cursors, 24px tap targets (.hit), dark-card contrast. Its colour picks are ignored where they break the no-purple palette rule." },
-  { name: "world-countries", url: "https://github.com/mledoze/countries", status: "implemented", what: "Country data and flags for every country (ODbL), the data REST Countries was built on.", how: "Bundled, server side only: country facts (capital, region, currency, languages, area) and SVG flags on the Trips bucket list, offline. Replaced REST Countries, which now needs an API key." },
-  { name: "chrono-node", url: "https://github.com/wanasit/chrono", status: "implemented", what: "Natural-language date parser (MIT).", how: "Quick add in To Do and the Ctrl+K palette: \"dentist tomorrow 4pm\" becomes a task, event or deadline. English only, runs in the browser." },
-  { name: "Tesseract.js", url: "https://github.com/naptha/tesseract.js", status: "implemented", what: "OCR in the browser (Apache-2.0).", how: "Scan a document (Identity) and Scan receipt (Expenses). The engine and English data are served by the app from /tesseract, so photos never leave the device." },
-  { name: "Cashew", url: "https://github.com/jameskokoska/Cashew", status: "implemented", what: "Budget and expense app, copyright James Kokoska. Free software under the GNU GPL v3 (public/cashew/LICENSE), with no warranty.", how: "Money > Budget is Cashew's web build (version 5.4.3, commit 9cfbe50) with a small patch, apps/web/cashew.patch: no Google login, About moved here, and Settings > Budget opens its settings, where its licences and package notices are. Its credits: lead developer James Kokoska, database designer YuYing, graphics from Freepik, Font Awesome and pch.vector, built with Flutter, Drift and FL Charts, and translated by its community. The whole app follows its style (ADR 0008): colours, sidebar, buttons and settings. Spending's category pictures are Cashew's, by Freepik (flaticon.com/authors/freepik), and the sign-in picture is Cashew's, by pch.vector (freepik.com/author/pch-vector), as Cashew credits them." },
-  { name: "Material Icons (Round)", url: "https://github.com/marella/material-design-icons", status: "implemented", what: "Google's Material icons as SVGs (Apache-2.0), the set Cashew uses.", how: "The default \"Cashew\" icon style: the shapes the app needs are copied into components/icons (materialIcons.ts, lucide.tsx), so nothing loads at runtime." },
-  { name: "Material Color Utilities", url: "https://github.com/material-foundation/material-color-utilities", status: "implemented", what: "Google's Material 3 colour code (Apache-2.0).", how: "Builds the colour scheme from your accent colour exactly as Flutter 3.19's ColorScheme.fromSeed does in Cashew (src/theme/palettes.ts)." },
-  { name: "Metropolis", url: "https://github.com/dw5/Metropolis", status: "implemented", what: "Typeface by Chris Simpson (public domain), one of Cashew's fonts.", how: "The app's font, self-hosted through next/font (src/app/fonts), also set in Budget and the Flutter app." },
-  { name: "Free Icon Resources", url: "https://github.com/noahelhadedy/free-icon-resources", status: "reference", what: "A curated list of free icon sets.", how: "Reference only, for finding more icon sets. Each linked set's license must be checked before use (docs/icon-sources.md)." },
-  { name: "Public APIs", url: "https://github.com/public-apis/public-apis", status: "implemented", what: "A list of free public APIs.", how: "Four APIs from its list are in use: Nager.Date (US holidays) and Google Calendar's India holiday feed in Calendar, Frankfurter (USD/INR rate, last rate stored for offline) for net worth, and Nominatim for placing Trips on the map. docs/free-resources.md has the rest." },
-  { name: "Free for Dev", url: "https://github.com/ripienaar/free-for-dev", status: "reference", what: "A list of services with free tiers.", how: "Source for the service options in docs/free-resources.md." },
-];
+// Everything the project is built with or on, from src/data/credits.json (the README's credits come from the same
+// file; scripts/credits.mjs keeps both in step with the dependencies).
+const REPOS = credits.entries as Repo[];
 
 const STATUS: Record<Status, { label: string; icon: IconName }> = {
   implemented: { label: "Implemented", icon: "used-repos" },
   reference: { label: "Reference only", icon: "link" },
 };
 
-type Filter = "all" | Status;
+// The list is long, so it's split by what each credit is for; each row still shows whether it's implemented.
+const GROUPS: { value: string; label: string; icon: IconName; kinds: Kind[] }[] = [
+  { value: "web", label: "Web app", icon: "dashboard", kinds: ["app", "build"] },
+  { value: "mobile", label: "Flutter app", icon: "phone", kinds: ["mobile"] },
+  { value: "looks", label: "Icons & fonts", icon: "image", kinds: ["asset", "font"] },
+  { value: "tools", label: "Tools", icon: "settings", kinds: ["tool"] },
+  { value: "references", label: "References", icon: "link", kinds: ["reference"] },
+];
 const PROJECT = { owner: "ShivaDevisetty", name: "sarvam-maya-core", url: "https://github.com/ShivaDevisetty/sarvam-maya-core" };
 
 // "https://github.com/owner/repo" -> "owner/repo"; tools without a repo say where they come from.
@@ -73,20 +54,20 @@ function GlowFilters() {
 }
 
 export function UsedReposView() {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState("all");
   const count = (status: Status) => REPOS.filter((repo) => repo.status === status).length;
-  const shown = filter === "all" ? REPOS : REPOS.filter((repo) => repo.status === filter);
-  const tabs: { value: Filter; label: string; icon: IconName; n: number }[] = [
-    { value: "all", label: "All", icon: "list", n: REPOS.length },
-    { value: "implemented", label: "Implemented", icon: "used-repos", n: count("implemented") },
-    { value: "reference", label: "Reference only", icon: "link", n: count("reference") },
+  const inGroup = (value: string) => REPOS.filter((repo) => GROUPS.find((g) => g.value === value)?.kinds.includes(repo.kind));
+  const shown = filter === "all" ? REPOS : inGroup(filter);
+  const tabs = [
+    { value: "all", label: "All", icon: "list" as IconName, n: REPOS.length },
+    ...GROUPS.map((g) => ({ value: g.value, label: g.label, icon: g.icon, n: inGroup(g.value).length })),
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="text-xl font-semibold">Credits</h2>
-        <p className="text-sm text-gray-500">Open-source tools and references behind this project, and how each one is used.</p>
+        <p className="text-sm text-muted">Open-source tools and references behind this project, and how each one is used.</p>
       </div>
 
       <GlowFilters />
@@ -109,7 +90,7 @@ export function UsedReposView() {
               <span className="rw-icon max-sm:hidden" title="Reference only"><AppIcon name="link" size={14} />{count("reference")}</span>
               <span className="rw-pfp" aria-hidden="true"><SarvixStag size={20} /></span>
             </div>
-            <div role="tablist" aria-label="Filter repos" className="rw-tabs">
+            <div role="tablist" aria-label="Filter credits" className="rw-tabs">
               {tabs.map((tab) => (
                 <button key={tab.value} type="button" role="tab" aria-selected={filter === tab.value} onClick={() => setFilter(tab.value)} className="rw-tab">
                   <AppIcon name={tab.icon} size={15} />{tab.label}<span className="rw-count">{tab.n}</span>
@@ -126,7 +107,7 @@ export function UsedReposView() {
                   {repo.url
                     ? <a href={repo.url} target="_blank" rel="noreferrer" className="rw-title">{repo.name}</a>
                     : <span className="rw-title">{repo.name}</span>}
-                  <p className="rw-desc">{slug(repo)} · {repo.what}</p>
+                  <p className="rw-desc">{slug(repo)}{repo.licence ? ` · ${repo.licence}` : ""} · {repo.what}</p>
                   <p className="rw-how">{repo.how}</p>
                 </div>
                 <span className={`rw-label is-${repo.status}`}>{STATUS[repo.status].label}</span>

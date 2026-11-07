@@ -42,6 +42,7 @@
     "check:invites": "ts-node -P scripts/tsconfig.node.json src/lib/invites.check.ts",
     "check:webauthn": "ts-node -P scripts/tsconfig.node.json src/lib/webauthnVault.check.ts",
     "check:env": "node scripts/check-env.mjs",
+    "check:credits": "node scripts/credits.mjs --check",
     "check:sidebar":"ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
     "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",

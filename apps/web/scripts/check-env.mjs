@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 const web = new URL("..", import.meta.url).pathname.replace(/^\/(\w:)/, "$1");
 const root = join(web, "../..");
 // Set by Node, CI or Vercel, never by us.
-const PLATFORM = new Set(["CI", "NODE_ENV", "VERCEL"]);
+const PLATFORM = new Set(["CI", "NODE_ENV", "VERCEL", "LOCALAPPDATA"]); // LOCALAPPDATA: Windows, for the pub cache
 // Read as an older spelling of another variable that is listed.
 const ALIASES = { STORAGE_LOCAL_PATH: "LOCAL_STORAGE_PATH" };
 // Inputs only of scripts that nothing runs any more (see docs/launch-checklist.md, Rarely run).
