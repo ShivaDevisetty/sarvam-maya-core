@@ -28,6 +28,9 @@ export const memberCanOpen = (pathname: string) => MEMBER_ROUTES.some((route) =>
 // Whether a link belongs in this account's view at all; it may carry a query or a section.
 export const roleCanOpen = (role: string, route: string) => role !== "MEMBER" || memberCanOpen(route.split(/[?#]/)[0]);
 
+// The page's path, which src/middleware.ts hands to app/(dashboard)/layout.tsx (a layout isn't told it otherwise).
+export const PATH_HEADER = "x-sarvix-path";
+
 // Both crons run once a day (vercel.json), and Vercel Hobby may run one up to an hour late. Over 36 hours since the
 // last run, or never, means it has stopped: a missing CRON_SECRET, or a preview (Vercel runs crons on production only).
 export const cronIsLate = (lastRun: string | null, now: number) => !lastRun || now - new Date(lastRun).getTime() > 36 * 3_600_000;

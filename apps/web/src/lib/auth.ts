@@ -17,6 +17,10 @@ import { trustedDevice } from "@/lib/trustedDevice";
 // Vercel puts the caller's address first in x-forwarded-for.
 const clientIp = (headers: Record<string, unknown> | undefined) => String(headers?.["x-forwarded-for"] ?? headers?.["x-real-ip"] ?? "").split(",")[0].trim() || null;
 
+// Compared when the email has no account, so a wrong email takes as long as a wrong password. A cost-12 hash (like
+// every account's) of random bytes nobody kept: no password matches it.
+const NO_ACCOUNT_HASH = "$2a$12$m/zGrOqNJ4EyyCyov1AB4eVDV7RgUvR5G9yL61sHFbXCtq4Miu12W";
+
 export const authOptions: NextAuthOptions = {
   // Each device keeps its own signed cookie, so a sign-in on one never ends another. components/SessionKeepAlive.tsx
   // slides the 30 days forward; every request re-reads the account in the jwt callback below.
@@ -46,7 +50,7 @@ export const authOptions: NextAuthOptions = {
         const user = await prisma.user.findUnique({ where: { email } });
         const trusted = !!user && trustedDevice(String(req?.headers?.cookie ?? ""), user, process.env.NEXTAUTH_SECRET);
         if (signInLocked(byEmail, byIp, trusted)) throw new Error("Too many sign-in attempts. Wait 15 minutes and try again.");
-        const valid = !!user && (await bcrypt.compare(credentials.password, user.passwordHash));
+        const valid = (await bcrypt.compare(credentials.password, user?.passwordHash ?? NO_ACCOUNT_HASH)) && !!user;
         if (!user || !valid) {
           await prisma.loginAttempt.create({ data: { email, ip } });
           return null;

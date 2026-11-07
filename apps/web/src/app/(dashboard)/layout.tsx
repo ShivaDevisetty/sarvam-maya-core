@@ -1,6 +1,8 @@
 import { getServerSession } from "next-auth";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authOptions, isAuthorizedUser, isMember } from "@/lib/auth";
+import { MEMBER_HOME, memberCanOpen, PATH_HEADER } from "@/lib/admins";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { IconProvider } from "@/components/icons/IconProvider";
@@ -26,6 +28,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const role = (session.user as any).role;
   // Admins and invited members (the sidebar keeps a member on their pages); anything else, like an old token, signs in again.
   if (!isAuthorizedUser(role)) redirect("/login");
+  // A member opening any other page goes to their own before it renders (the path comes from src/middleware.ts). On
+  // links within the app this layout doesn't run again; the sidebar does the same there.
+  if (isMember(role) && !memberCanOpen((await headers()).get(PATH_HEADER) ?? "")) redirect(MEMBER_HOME);
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
   const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h" };
