@@ -90,6 +90,9 @@ if (process.argv.includes("--write")) {
     ...missingDeps.map((d) => `${d.name} (${d.source}${d.dev ? ", dev" : ""}) has no credit`),
     ...missingSkills.map((s) => `skill source ${s} has no credit`),
     ...credits.entries.filter((e) => !e.name || !e.kind || !e.what).map((e) => `${e.name ?? "an entry"} needs name, kind and what`),
+    ...credits.entries.filter((e) => e.kind && !GROUPS.some(([kind]) => kind === e.kind)).map((e) => `${e.name}: kind "${e.kind}" isn't one of ${GROUPS.map(([k]) => k).join(", ")}`),
+    ...credits.entries.filter((e) => !["implemented", "reference"].includes(e.status)).map((e) => `${e.name}: status must be implemented or reference`),
+    ...[...new Set(credits.entries.map((e) => e.name).filter((n, i, all) => all.indexOf(n) !== i))].map((n) => `${n} is listed more than once`),
     ...(!hasMarkers ? ["README.md has no credits section markers"] : currentSection.replaceAll("\r\n", "\n") !== readmeSection(credits.entries) ? ["README.md's credits section is out of date"] : []),
   ];
   if (problems.length) {

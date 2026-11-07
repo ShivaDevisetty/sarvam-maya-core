@@ -14,7 +14,8 @@ type Repo = { name: string; url?: string; licence?: string; kind: Kind; status: 
 
 // Everything the project is built with or on, from src/data/credits.json (the README's credits come from the same
 // file; scripts/credits.mjs keeps both in step with the dependencies).
-const REPOS = credits.entries as Repo[];
+// check:credits refuses an unknown status; a bad one that slipped through shows as a reference instead of crashing.
+const REPOS = (credits.entries as Repo[]).map((repo) => (["implemented", "reference"].includes(repo.status) ? repo : { ...repo, status: "reference" as const }));
 
 const STATUS: Record<Status, { label: string; icon: IconName }> = {
   implemented: { label: "Implemented", icon: "used-repos" },
