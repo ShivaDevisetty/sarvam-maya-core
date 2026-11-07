@@ -53,6 +53,18 @@ jobs:
           echo "$files" | grep -qE '^(apps/mobile/|\.github/workflows/)' && flutter=true
           echo "web=$web" >> "$GITHUB_OUTPUT"; echo "flutter=$flutter" >> "$GITHUB_OUTPUT"
 
+  reviews:
+    name: "Reviews: changed UI, module/API and migration files have a record"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # .claude/skills-registry.json says which files need a review; .claude/review-log/ holds the records.
+      - env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/check-reviews.mjs "$BEFORE"
+
   web:
     name: Web
     needs: changes
@@ -67,9 +79,9 @@ jobs:
 
   dev:
     name: "DEV: deploy to Vercel + Neon"
-    needs: [web, flutter]
+    needs: [reviews, web, flutter]
     # Only after the web stage passed on this branch; a docs-only push has nothing new to deploy.
-    if: ${{ !cancelled() && needs.web.result == 'success' && needs.flutter.result != 'failure' && github.ref == 'refs/heads/feat/sarvam-maya-core' && github.event_name != 'pull_request' }}
+    if: ${{ !cancelled() && needs.reviews.result == 'success' && needs.web.result == 'success' && needs.flutter.result != 'failure' && github.ref == 'refs/heads/feat/sarvam-maya-core' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

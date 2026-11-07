@@ -34,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: read
     steps:
       - name: Refuse anything but a confirmed run from main
         env:
@@ -52,6 +53,19 @@ jobs:
           [ "$state" = active ] || { echo "::notice::DEV is paused ($state), so this run's own checks are the gate"; exit 0; }
           passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow dev.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
           [ "$passed" -gt 0 ] || { echo "$GITHUB_SHA hasn't passed the DEV pipeline, so it can't go live"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Every UI, module/API or migration file changed since the last release needs a review record
+      # (.claude/skills-registry.json, .claude/review-log/), checked before anything is built or staged.
+      - name: Refuse unreviewed changes since the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow prod.yml --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          node scripts/check-reviews.mjs "$base"
 
   web:
     name: Web
