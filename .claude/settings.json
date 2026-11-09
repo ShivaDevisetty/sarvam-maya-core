@@ -1,5 +1,5 @@
 {
-  "enabledPlugins": { "ponytail@ponytail": false },
+  "enabledPlugins": { "ponytail@ponytail": false, "typescript-lsp@claude-plugins-official": true },
   "permissions": {
     "deny": [
       "Edit(**/.claude/review-log/**)",
