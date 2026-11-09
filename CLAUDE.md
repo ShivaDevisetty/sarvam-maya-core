@@ -12,6 +12,7 @@ Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + Po
 | Type-check | `npx tsc --noEmit`. CI adds `--noUnusedLocals --noUnusedParameters` and has pre-existing failures: save that output before editing and compare after |
 | Build | `npm run build` (runs `prisma generate` first) |
 | Schema | `npx prisma validate`, `npx prisma generate`. New migration without a database: `npx prisma migrate diff --from-schema-datamodel <copy of old schema> --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<timestamp>_<name>/migration.sql` |
+| All logic checks | `npm run check:all`: every check below in CI's order (`scripts/check-all.mjs`, which CI's Checks stage runs too). The pre-push hook runs it and refuses the push if anything fails (install it once per clone with `npm run hooks:install`); never push with `--no-verify` |
 | Logic checks (no DB) | `npm run check:<env\|credits\|deps\|depgate\|rotate\|branches\|migrations\|storage\|calendar\|quickadd\|scan\|photoframe\|buddy\|identity\|vcard\|taskdates\|fitness\|notes\|categories\|categoryrules\|biomarkers\|cashew\|looks\|display\|sidebar\|vault\|webauthn\|push\|geocache\|quotas\|invites\|currency\|statement\|support\|palettes\|colors>` |
 | Against the DEV site | `AUDIT_URL=<DEV site> npm run check:storage-api`, `AUDIT_URL=<DEV site> npm run audit:ui`; the CI smoke test is the "Smoke test as the admin" step in `.github/workflows/stage-web.yml` |
 
