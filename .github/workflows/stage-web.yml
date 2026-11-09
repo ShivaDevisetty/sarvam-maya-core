@@ -153,6 +153,10 @@ jobs:
           AUDIT_EMAIL: admin@dashboard.local
           AUDIT_PASSWORD: changeme-admin
         run: npx --no-install playwright test
+      # The browser tests set up the admin's vault, and the access checks start by setting it up themselves: give them a
+      # fresh one. Only this job's throwaway database (DATABASE_URL above), never Neon.
+      - name: A fresh vault for the access checks
+        run: echo 'DELETE FROM vault_keys; DELETE FROM vault_view_secrets;' | npx --no-install prisma db execute --schema prisma/schema.prisma --stdin
       # Screenshots and traces of a failed test: the seeded test data only, kept 7 days.
       - name: Browser test report (on failure)
         if: failure()
