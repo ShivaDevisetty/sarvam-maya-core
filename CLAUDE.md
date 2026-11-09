@@ -27,7 +27,7 @@ Known traps:
 - Files: `src/lib/storage/backends.ts` (Drive or local), `googleDrive.ts`, `src/lib/uploadClient.ts` (browser uploads), `src/lib/fileStore.ts`, `src/lib/moduleDocs.ts` (module files claimed by id), `src/lib/storage.ts` (R2, read-only)
 - Prisma singleton `src/lib/prisma.ts`; encryption `src/lib/fieldCrypto.ts`; daily cron `src/app/api/cron/daily-runner` (jobs in `src/lib/cron.ts`)
 - UI: `src/components/ui/`, `src/components/icons/` (`AppIcon`), `src/lib/motion.ts`, `src/theme/palettes.ts`, `src/app/globals.css`, sidebar list `src/components/sidebar/nav-config.ts`
-- Docs: `DESIGN.md` (design system); in `docs/`: `ai-reference.md` (per-module notes), `data-storage.md`, `deploy.md`, `adr/` (index: `docs/README.md`)
+- Docs: `DESIGN.md` (design system); in `docs/`: `prd.md` (who uses what, and what's out of scope: check it before adding a feature), `test-plan.md` (what proves each module works; update it when a flow or check changes), `ai-reference.md` (per-module notes), `data-storage.md`, `deploy.md`, `adr/` (index: `docs/README.md`)
 
 ## Target platform: Vercel Hobby + Neon + Google Drive
 

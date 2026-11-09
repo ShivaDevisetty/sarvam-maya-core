@@ -4,6 +4,8 @@ Everything about how sarvam-maya-core is built, run and decided. The app itself 
 
 | Doc | What's in it |
 |---|---|
+| [prd.md](prd.md) | What the product is, who uses which modules, and what's out of scope |
+| [test-plan.md](test-plan.md) | What "working" means for each module, which check proves it, and what's still tested by hand |
 | [launch-checklist.md](launch-checklist.md) | Everything left for later: what to do when the app is done, and other open setup steps |
 | [deploy.md](deploy.md) | Putting it online: Neon, Google OAuth, Vercel, DEV and PROD, optional services, free-tier limits |
 | [security.md](security.md) | What's protected and from whom (threat model), every route by who can reach it (attack surface), open findings |

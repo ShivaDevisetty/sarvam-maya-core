@@ -1,0 +1,53 @@
+# Sarvix Core: product scope
+
+One private dashboard for the owner's life admin: calendar, to-dos, notes, fitness, spending, net worth, budget, contacts, travel, files, IDs and passwords. It runs on free services only, and nothing in it is shared with anyone who hasn't been given an account. How it's built is in `CLAUDE.md`, the ADRs (`docs/adr/`) and `docs/ai-reference.md`.
+
+## Who uses it
+
+| Who | How many | What they can open |
+|---|---|---|
+| The admin (the owner) | 1, the seeded account | Every module, Settings, and the invites and accounts of everyone else |
+| Members (family, friends) | Up to 14, by invite only (ADR 0010) | Spending, Fitness, My Journey and their own Account, each with only their own data (`MEMBER_ROUTES`, `lib/admins.ts`) |
+
+Each account keeps its files in its own Google Drive (ADR 0011). On phones the app is installed from the browser (ADR 0015); the Flutter client is frozen (ADR 0006).
+
+## Modules
+
+| Module | Route | For | What it does |
+|---|---|---|---|
+| Home | `/dashboard` | Admin | A full-screen video of the owner's choice with quick search and shortcuts |
+| To-Do | `/tasks` | Admin | Tasks with dates, lists and smart views (deadlines are tasks with a date) |
+| Calendar | `/calendar` | Admin | Events in day, week and month views, with US and India holidays |
+| Notes | `/notes` | Admin | Notes with tags, pins, checklists and a 30-day Recently Deleted |
+| Spending | `/expenses` | Everyone | Transactions, categories, budgets per category, statement import, bill alerts |
+| Budget | `/budget` | Admin | The Cashew app, embedded; its data stays in that browser (ADR 0007) |
+| Net Worth | `/banking` | Admin | Accounts, cards, loans and investments entered by hand; account numbers sealed |
+| Fitness | `/fitness` | Everyone | Weigh-ins, DEXA scans, blood reports, diets and notes on one timeline |
+| My Journey | `/profile/journey` | Everyone | Life milestones, on a timeline and an illustrated map |
+| Travel | `/trips` | Admin | Places dreamed of, planned and visited, on a map |
+| Contacts | `/contacts` | Admin | People, birthdays, anniversaries and when you last spoke; `.vcf` import and export |
+| Files | `/files` | Admin (members upload through their modules) | Photos, videos, documents and ZIPs from the account's own Drive |
+| My IDs | `/identity` | Admin | Passports, licences and other IDs, ranked by how soon they expire |
+| Vault | `/vault` | Admin | Passwords sealed in the browser under a master password (ADR 0014) |
+| Settings | `/settings` | Admin | Preferences, appearance, accounts and invites, storage, credits |
+
+## What success looks like
+
+- Every module above works on a phone, installed from the browser, and on a laptop.
+- No account can see or change another account's records (`docs/security.md`).
+- It costs nothing to run: Vercel Hobby, Neon free, Google Drive, GitHub Actions (CLAUDE.md, Target platform).
+- A release never loses data: reviewed, tested, a Neon restore point first, and a backup restored every month (`docs/deploy.md`).
+
+## Out of scope
+
+Not in this product unless this page changes first:
+
+- Paid services, or keys that cost money. Free tiers only, called from the server (`docs/free-resources.md`).
+- Connections to banks. Net Worth and Spending are entered by hand or imported from a statement file.
+- Records shared between accounts. Every account works on its own data; `users.dataOwnerId` stays unused and CI fails if anything sets it.
+- More than one admin, or more than 15 accounts (ADR 0010).
+- New Flutter features. The client is frozen; the installed web app replaced it on phones (ADR 0015).
+- An AI chatbot (removed, ADR 0003), Penpot (ADR 0002) and Vaultwarden (replaced by the native Vault, ADR 0012).
+- Budget synced with Spending. Cashew keeps its own data in the browser (ADR 0007).
+
+Planned for later: Vault release 2 (moving the older server-sealed entries to browser sealing, ADR 0014) and animated space backgrounds. The rest of the deferred work is in `docs/launch-checklist.md`.
