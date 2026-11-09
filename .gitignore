@@ -47,3 +47,8 @@ apps/web/.vercel/
 
 # This session's id for the review records (.claude/scripts/registry.mjs); the skill-run log itself is committed
 .claude/skill-runs/.session
+
+# Playwright (apps/web/e2e): the saved test session, report and results; CI uploads them only when a test fails.
+apps/web/e2e/.auth/
+apps/web/playwright-report/
+apps/web/test-results/

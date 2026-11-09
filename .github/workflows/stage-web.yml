@@ -6,11 +6,14 @@
 #   Stage 2, Build & test (only after Stage 1 passes): a FRESH database builds from the committed migrations (as Neon does) and seeds, the
 #                    production build starts, every module page and API answers for the admin, signed-out requests
 #                    and the daily cron without its secret are refused, and the Data & Storage API checks pass.
+#                    Browser tests (Playwright, apps/web/e2e) drive the real pages first, on a desktop and a touch phone.
+# Run it by hand, without a release: Actions > Web stages > Run workflow.
 
 name: Web stages
 
 on:
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -68,7 +71,7 @@ jobs:
     name: "Stage 2 · Build & test"
     needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/web
@@ -132,6 +135,35 @@ jobs:
             sleep 1
           done
           echo "app did not start"; cat "$GITHUB_WORKSPACE/app.log"; exit 1
+
+      # Browser tests (docs/test-plan.md): before the access checks, which set the admin's vault key with random bytes,
+      # so the browser can still set the vault up. Chromium is cached by the Playwright version in the lockfile.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Chromium for the browser tests (cached)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium and its system libraries
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Browser tests (desktop and phone)
+        env:
+          AUDIT_EMAIL: admin@dashboard.local
+          AUDIT_PASSWORD: changeme-admin
+        run: npx --no-install playwright test
+      # Screenshots and traces of a failed test: the seeded test data only, kept 7 days.
+      - name: Browser test report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Smoke test as the admin
         run: |

@@ -55,6 +55,7 @@
     "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
     "check:storage-api": "node scripts/storage-smoke.mjs",
     "audit:ui": "node scripts/ui-audit.mjs",
+    "e2e": "playwright test",
     "hooks:install": "node -e \"require('fs').copyFileSync('scripts/pre-push.sh', '../../.git/hooks/pre-push')\"",
     "demo": "ts-node -P scripts/tsconfig.node.json prisma/demoData.ts"
   },
@@ -85,6 +86,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.5.0",
     "@types/react": "^18.3.0",

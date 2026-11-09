@@ -1,0 +1,25 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// Browser tests (docs/test-plan.md, "Browser"): CI's Stage 2 runs them against the app it starts on its throwaway
+// database, signed in as the seeded admin (AUDIT_EMAIL / AUDIT_PASSWORD). Nothing runs them locally (CLAUDE.md).
+// One worker: there is one admin, one vault and one database, so the flows run in order.
+export default defineConfig({
+  testDir: "e2e",
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  retries: process.env.CI ? 1 : 0,
+  workers: 1,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]] : "list",
+  use: {
+    baseURL: process.env.BASE || "http://localhost:3000",
+    trace: "on-first-retry",
+    screenshot: "only-on-failure",
+    reducedMotion: "reduce", // steady screens; the swipe and drag still move with the finger
+  },
+  projects: [
+    { name: "setup", testMatch: /\.setup\.ts$/ },
+    { name: "desktop", testMatch: /desktop\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" } },
+    // A phone with touch input, at the width of most current iPhones (Chromium, so not Safari itself).
+    { name: "phone", testMatch: /phone\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
+  ],
+});
