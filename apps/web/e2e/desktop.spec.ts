@@ -9,7 +9,7 @@ test.describe("signed out", () => {
     await page.getByLabel("Email", { exact: true }).fill(ADMIN.email);
     await page.getByLabel("Password", { exact: true }).fill("not-the-admin-password");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("alert")).toHaveText("Invalid email or password");
+    await expect(page.getByRole("alert").filter({ hasText: "Invalid email or password" })).toBeVisible(); // Next's route announcer is an alert too
     await signIn(page, ADMIN.email, ADMIN.password);
   });
 });
@@ -26,7 +26,7 @@ test("a half-typed transaction survives hiding amounts, then saves", async ({ pa
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("12.34");
   await page.getByRole("button", { name: "Show amounts" }).click();
 
-  await page.getByLabel("Category", { exact: true }).selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: /^Category/ }).selectOption({ index: 1 }); // a select's name includes its chosen option
   await page.getByRole("button", { name: "Save transaction" }).click();
   await expect(page.getByText(description).first()).toBeVisible();
 });
@@ -36,10 +36,11 @@ test("a half-typed transaction survives hiding amounts, then saves", async ({ pa
 test("set up the vault, lock it, open it with the master password", async ({ page }) => {
   const master = "e2e marigold tram ladder 7419 quietly";
   await page.goto("/vault");
-  await expect(page.getByText("Checking how this vault opens…")).toHaveCount(0);
   const setUp = page.getByRole("heading", { name: "Choose a master password" });
   const locked = page.getByRole("heading", { name: "Vault locked" });
-  await expect(setUp.or(locked)).toBeVisible();
+  const masterField = page.getByLabel("Master password", { exact: true });
+  // While it loads, the lock screen already says "Vault locked"; only a finished check shows one of these.
+  await expect(setUp.or(masterField)).toBeVisible();
 
   if (await setUp.isVisible()) {
     await page.getByLabel("New master password").fill(master);

@@ -7,7 +7,7 @@ test("swiping a task right completes it", async ({ page }) => {
   await page.goto("/tasks");
   await page.getByLabel("Add a task").fill(title);
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  const name = page.getByRole("button", { name: title });
+  const name = page.getByRole("button", { name: title, exact: true }); // not "Mark … done" or the delete button
   await expect(name).toBeVisible();
 
   const { box } = await centre(name);
