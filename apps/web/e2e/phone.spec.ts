@@ -9,6 +9,8 @@ test("swiping a task right completes it", async ({ page }) => {
   await page.getByRole("button", { name: "Add", exact: true }).click();
   const name = page.getByRole("button", { name: title, exact: true }); // not "Mark … done" or the delete button
   await expect(name).toBeVisible();
+  // Into the middle of the screen: below the fold the finger would land off screen or on the bottom navigation.
+  await name.evaluate((el) => el.scrollIntoView({ block: "center" }));
 
   const { box } = await centre(name);
   const y = box.y + box.height / 2;
