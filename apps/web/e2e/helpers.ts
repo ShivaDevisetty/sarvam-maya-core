@@ -17,8 +17,10 @@ export const test = base.extend({
 });
 export { expect };
 
+// Waits for the page's scripts first: a click before React has hydrated submits the form natively, not through
+// NextAuth.
 export async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "networkidle" });
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();

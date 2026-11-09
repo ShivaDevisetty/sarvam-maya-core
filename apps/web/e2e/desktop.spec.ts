@@ -5,7 +5,7 @@ test.describe("signed out", () => {
 
   // One wrong password only: five lock the email for 15 minutes (lib/admins.ts), and the access test runs after this.
   test("a wrong password is refused, the right one signs in", async ({ page }) => {
-    await page.goto("/login");
+    await page.goto("/login", { waitUntil: "networkidle" });
     await page.getByLabel("Email", { exact: true }).fill(ADMIN.email);
     await page.getByLabel("Password", { exact: true }).fill("not-the-admin-password");
     await page.getByRole("button", { name: "Sign in" }).click();

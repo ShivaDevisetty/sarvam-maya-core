@@ -18,8 +18,14 @@ export function ServiceWorkerRegister() {
       if ("caches" in window) caches.keys().then((names) => names.forEach((n) => void caches.delete(n))).catch(() => undefined);
       return;
     }
+    // Reload when a new release takes over from the old one. Not when the first worker takes control on a first visit
+    // (sw.js claims open pages): nothing changed then, and reloading would wipe a half-typed form, such as sign-in.
+    let hadController = !!navigator.serviceWorker.controller;
     let reloading = false;
-    const onController = () => { if (!reloading) { reloading = true; window.location.reload(); } };
+    const onController = () => {
+      if (!hadController) { hadController = true; return; }
+      if (!reloading) { reloading = true; window.location.reload(); }
+    };
     navigator.serviceWorker.addEventListener("controllerchange", onController);
 
     let registration: ServiceWorkerRegistration | undefined;
