@@ -19,7 +19,7 @@ Nothing runs locally: DEV and PROD are both on Vercel and Neon (section 3a).
    ```
    The seed refuses to put the `changeme-*` placeholders into a database that isn't local. After that, the pipelines apply schema changes.
 
-Neon's free plan pauses the database when idle: the first request after a quiet spell takes a moment longer. Check neon.com/pricing for the current storage and compute allowances.
+Neon's free plan pauses the database after 5 minutes idle, so the first request after a quiet spell takes a moment longer. Its allowances (neon.com/docs/introduction/plans, checked 10 November 2026): 1 GB of storage per project, 100 compute-hours a month, 6 hours of restore history and 10 branches. Settings › System Telemetry shows how much of the 1 GB the database uses.
 
 ## 2. Google Drive (files)
 

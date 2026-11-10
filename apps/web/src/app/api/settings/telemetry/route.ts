@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 /**
  * GET /api/settings/telemetry
- * Admin-only telemetry meter measuring Neon 512 MB database consumption,
+ * Admin-only telemetry meter measuring the database against Neon's free 1 GB per project,
  * table row counts, and serverless pooling connectivity.
  */
 export async function GET() {
@@ -26,7 +26,7 @@ export async function GET() {
     const sizeBytes = Number(size.size_bytes);
 
     const sizeMb = Number((sizeBytes / (1024 * 1024)).toFixed(2));
-    const maxMb = 512; // Neon Free Tier limit
+    const maxMb = 1024; // Neon's free plan: 1 GB per project (neon.com/docs/introduction/plans, November 2026)
     const percentUsed = Number(Math.min(100, (sizeMb / maxMb) * 100).toFixed(1));
 
     // 2. Table row count breakdowns

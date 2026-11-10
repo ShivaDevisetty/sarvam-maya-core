@@ -3,6 +3,7 @@ import {
   sealEntry, setVaultKey, toB64, unlockWithPassword, unlockWithRecovery, type KeyRecord, type Sealed,
 } from "@/lib/vault/crypto";
 import { hostOf, type Account, type DecryptedSecret } from "@/lib/vault/model";
+import { payloadForSealing, sameSecret } from "@/lib/vault/move";
 import { passwordRisk } from "@/lib/vault/risk";
 
 export type Row = Account & {
@@ -387,6 +388,61 @@ export async function unlockWithDeviceSecret(secret: string): Promise<boolean> {
   return true;
 }
 
+// Vault release 2a (ADR 0014): moves the entries still sealed on the server to this browser's vault key. Each pass asks
+// the server for the next batch (opened with the master password's proof), seals them here and sends them back; the
+// server swaps an entry only if nobody changed it meanwhile. Afterwards every moved entry is fetched again and opened
+// here to check it holds the same secret. Safe to run again: it picks up whatever is still on the server's key.
+export type MoveResult = { moved: number; skipped: number; unreadable: number; failed: string[] };
+export async function moveToBrowserKey(password: string, onProgress: (moved: number) => void): Promise<MoveResult> {
+  const info = await keyInfo();
+  if (!info.setUp) throw new Error("Set up your master password first.");
+  const { auth } = await fromMasterPassword(password, info.record.salt, info.record.iterations);
+  const key = getVaultKey();
+  if (!key) throw new Locked("Vault is locked");
+
+  const sent = new Map<string, Record<string, unknown>>();
+  let after: string | null = null;
+  let skipped = 0;
+  let unreadable = 0;
+  for (;;) {
+    type Batch = { items: { id: string; updatedAt: string; payload: Record<string, unknown> }[]; unreadable: string[]; last: string | null; done: boolean };
+    const batch: Batch = await call<Batch>("/move", "POST", { auth, after });
+    unreadable += batch.unreadable.length;
+    if (batch.items.length) {
+      const items = await Promise.all(batch.items.map(async ({ id, updatedAt, payload }) => {
+        const secret = payloadForSealing(payload);
+        const sealed = await sealEntry(key, secret);
+        // Checked here before the server's copy is replaced: what was sealed opens to the same secret.
+        if (!sameSecret(secret, await openEntry<Record<string, unknown>>(key, sealed))) throw new Error("An entry didn't seal correctly; nothing in this batch was sent.");
+        sent.set(id, secret);
+        return { id, updatedAt, sealed };
+      }));
+      const r = await call<{ moved: string[]; skipped: string[] }>("/move", "PUT", { auth, items });
+      r.skipped.forEach((id) => sent.delete(id));
+      skipped += r.skipped.length;
+      onProgress(sent.size);
+    }
+    if (batch.done || !batch.last) break;
+    after = batch.last;
+  }
+
+  // The check: every moved entry, as the server now holds it, opens here to the secret it had before.
+  const res = await fetch("/api/vault/accounts", { cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 423) throw new Locked(data.error || "Vault is locked");
+  if (!res.ok) throw new Error(data.error || "The move finished but the check couldn't load the vault. Reload the page.");
+  const stored = new Map(((data.items || []) as RawVaultItem[]).map((i) => [i.id, i]));
+  const failed: string[] = [];
+  for (const [id, before] of sent) {
+    const row = stored.get(id);
+    const opened = row?.format === 2 && row.ciphertext && row.iv
+      ? await openEntry<Record<string, unknown>>(key, { ciphertext: row.ciphertext, iv: row.iv }).catch(() => null)
+      : null;
+    if (!opened || !sameSecret(before, opened)) failed.push(row?.title || id);
+  }
+  return { moved: sent.size, skipped, unreadable, failed };
+}
+
 // Opens format-2 entries in a list (the backup export) so they can go into an encrypted backup.
 export async function openSealedItems<T extends { sealed?: Sealed }>(items: T[]): Promise<Omit<T, "sealed">[]> {
   const key = getVaultKey();
@@ -414,6 +470,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "copy-version": "Copied an old version",
   "failed-view-password": "Wrong view password",
   "backup-export": "Exported an encrypted backup",
+  "move-read": "Opened entries to move them to the browser key",
+  move: "Moved entries to the browser key",
 };
 
 export const POLICY_LABEL: Record<string, string> = { "90": "90 days", "180": "180 days", "365": "365 days", never: "Never" };

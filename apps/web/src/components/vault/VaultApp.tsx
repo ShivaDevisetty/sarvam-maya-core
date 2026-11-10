@@ -10,6 +10,7 @@ import { AccountForm } from "./AccountForm";
 import { ActionDialog, type Action } from "./ActionDialog";
 import { ExportDialog } from "./ExportDialog";
 import { ImportBackupDialog } from "./ImportBackupDialog";
+import { MoveCard } from "./MoveCard";
 import { RecoveryKitDialog } from "./RecoveryKitDialog";
 import { ago, deviceSecret, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
 import { ChangeMasterDialog, LockScreen } from "./LockScreen";
@@ -451,6 +452,7 @@ export function VaultApp() {
                 .
               </div>
             )}
+            <MoveCard onExport={() => setExporting(true)} onMoved={loadRows} onLocked={locked} />
             {exportDue && status.viewPasswordSet && (
               <div className={`${s.note} flex flex-wrap items-center justify-between gap-3`}>
                 <span>This month&apos;s encrypted vault export is due.</span>

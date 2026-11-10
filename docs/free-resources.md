@@ -28,7 +28,7 @@ Nothing suitable found in these lists for Banking, Subscriptions or Bills (perso
 | Need | Option | Free tier (per free-for-dev) | Tradeoff |
 |---|---|---|---|
 | Hosting | [Vercel](https://vercel.com) Hobby | Personal, non-commercial | **In use** (ADR 0005). 4.5 MB body and 300 s per function, cron once a day. |
-| Database | [Neon](https://neon.com) | Free plan | **In use**. Pauses when idle; check its page for the storage and compute allowances. |
+| Database | [Neon](https://neon.com) | Free plan | **In use**. 1 GB of storage per project, 100 compute-hours a month, pauses after 5 minutes idle (checked 10 November 2026). |
 | Files | Google Drive API | Free with a Google account | **In use** (`drive.file` scope). Files are not encrypted by the app. |
 | Passwords | Native Vault (`/vault`) | Built in | **In use**; CyberArk-style vault, encrypted on the server with AES-256-GCM, with a password generator and encrypted backups. |
 | Older Fitness files (read-only) | [Cloudflare R2](https://developers.cloudflare.com/r2/) | 10 GB, no egress fees | **Optional** (`lib/storage.ts`, `docs/deploy.md` §3b). Read-only since 2026-11-06: new files go to each account's own Drive (ADR 0012). |

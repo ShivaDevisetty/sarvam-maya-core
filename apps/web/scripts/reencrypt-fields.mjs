@@ -97,8 +97,10 @@ async function main() {
     if (!apply) { console.log(`\nDry run: ${toReseal} value(s) would be re-sealed with the new key. Run again with apply to do it.`); return; }
 
     // One transaction: either every value is re-sealed, or none is. updatedAt is kept, so records don't look edited.
+    // The column's filter is part of the write too: a vault entry moved to the browser's key (format 2) after it was
+    // read isn't overwritten; the whole run stops instead (record not found) and can simply be run again.
     await prisma.$transaction(plan.flatMap(({ c, rows }) => rows.map((row) => prisma[c.model].update({
-      where: { id: row.id },
+      where: { id: row.id, ...(c.where ?? {}) },
       data: { ...reseal(c, row, newKey, oldKey), ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}) },
     }))));
     for (const c of COLUMNS) {

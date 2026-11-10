@@ -1,6 +1,6 @@
 # 0014. Vault entries encrypted in the browser
 
-- Status: accepted (release 1 of 2 built 2026-11-07; release 2, moving the older entries, is next)
+- Status: accepted (release 1 built 2026-11-07; release 2a, the move, built 2026-11-10; release 2b follows)
 - Date: 2026-11-07
 
 ## Context
@@ -35,8 +35,18 @@ Entries are sealed in the browser with a random 256-bit vault key (`apps/web/src
 
 Release 1 (this one): the key, browser unlock, recovery, passkeys, and new entries as format 2. Older entries stay
 format 1 (server-sealed) and keep working. An existing master password opens the vault one last time, and the
-owner then chooses the new one. Release 2: a one-time move of format 1 entries into format 2, after a Vault export;
-once it's verified, delete that plaintext export.
+owner then chooses the new one. Release 2 comes in two parts:
+
+- **2a, the move** (`/api/vault/move`, `lib/vault/move.ts`, `components/vault/MoveCard.tsx`). While format 1 entries
+  remain, the vault shows a card: export a backup, tick that it's done, and enter the master password. The browser
+  sends the unlock proof; the server checks it as `/unlock` does (wrong tries count towards the five) and hands back
+  the next 50 format 1 entries opened. The browser seals each with the vault key, opens it again to check it, and
+  sends them back with the `updatedAt` it was given. In one transaction the server swaps each entry only where it is still the owner's,
+  still format 1 and unchanged; anything edited meanwhile is skipped and comes round on the next run. The browser
+  then reloads the list, opens every moved entry and checks it holds the same secret. Entries the server key can't
+  open are left as they are and counted. Running it again picks up whatever is left. The format 1 read path stays.
+- **2b, after the owner confirms 2a:** imports sealed in the browser, the server refusing format 1, the
+  zero-knowledge claim in the docs, and a reminder to delete the plaintext export.
 
 ## Alternatives considered
 
@@ -51,6 +61,11 @@ once it's verified, delete that plaintext export.
   (each Show, Copy and Change is logged), not as protection.
 - A forgotten master password with no recovery key loses the vault for good. The owner must keep the recovery key
   offline.
-- Imports still arrive as format 1 until release 2. `scripts/vault-smoke.mjs` is an older local-stack script that
+- Imports still arrive as format 1 until release 2b; running the move again after an import moves them too.
+- Key rotation (`reencrypt-fields.mjs`) writes a vault entry only while it is still format 1, so an entry moved during
+  a rotation stops the rotation (nothing changes) instead of being overwritten; run the rotation again.
+- During the move, each format 1 entry's secret reaches the browser once more, after the master password's proof (the
+  view password isn't asked: the master password is the stronger of the two). Each batch is logged as `move-read`
+  and `move` in the vault's activity. `scripts/vault-smoke.mjs` is an older local-stack script that
   still sends the master password; it isn't run in CI.
 - `lib/vault/webauthn.ts` is older unused code (the app imports `lib/webauthnVault.ts`); left as it was.

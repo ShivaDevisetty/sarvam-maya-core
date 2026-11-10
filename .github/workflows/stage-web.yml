@@ -154,9 +154,10 @@ jobs:
           AUDIT_PASSWORD: changeme-admin
         run: npx --no-install playwright test
       # The browser tests set up the admin's vault, and the access checks start by setting it up themselves: give them a
-      # fresh one. Only this job's throwaway database (DATABASE_URL above), never Neon.
+      # fresh one, holding one entry still sealed on the server for the move checks (Vault release 2a). Only this job's
+      # throwaway database (DATABASE_URL above), never Neon.
       - name: A fresh vault for the access checks
-        run: echo 'DELETE FROM vault_keys; DELETE FROM vault_view_secrets;' | npx --no-install prisma db execute --schema prisma/schema.prisma --stdin
+        run: node scripts/ci-vault-format1.mjs | npx --no-install prisma db execute --schema prisma/schema.prisma --stdin
       # Screenshots and traces of a failed test: the seeded test data only, kept 7 days.
       - name: Browser test report (on failure)
         if: failure()
@@ -192,6 +193,7 @@ jobs:
           expect "$admin" "/api/settings/users" 200
           expect "$admin" "/api/vault/status" 200
           expect "$admin" "/api/vault/accounts" 423 # locked until the master password
+          expect "$admin" "/api/vault/move" 423 # the move to the browser key (Vault release 2a), locked likewise
           expect "$admin" "/api/settings/errors" 200 # the built-in error log (Settings > System Telemetry)
           for api in tasks notes profile/journey fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200
@@ -211,6 +213,7 @@ jobs:
           expect /dev/null "/api/support" 401
           for file in manifest.webmanifest sw.js offline.html icons/icon-192.png icons/icon-384.png icons/icon-512.png icons/maskable-512.png icons/apple-touch-icon.png; do expect /dev/null "/$file" 200; done
           expect /dev/null "/api/vault/accounts" 401
+          expect /dev/null "/api/vault/move" 401
           expect /dev/null "/api/settings/errors" 401
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
           if curl -s "$BASE/login" | grep -q "Personal Dashboard"; then echo "FAIL  the sign-in page has the old name"; fail=1; else echo "ok    the sign-in page has the app's name"; fi

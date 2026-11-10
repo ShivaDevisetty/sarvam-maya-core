@@ -121,6 +121,28 @@ check("member still can't read the vault", (await call("/api/vault/accounts", { 
   await vault("/lock", "POST", {});
   check("the old proof stops working", (await vault("/unlock", "POST", { auth })).status === 403);
   check("the new proof works, and the recovery seal is kept", (await vault("/unlock", "POST", { auth: newAuth })).status === 200 && (await vault("/key")).body.record.recoveryKey === record.recoveryKey);
+
+  // Vault release 2a: the entry stage-web.yml left sealed on the server moves to the browser's key.
+  check("a member can't use the move", (await call("/api/vault/move", { cookie: alice.cookie })).status === 401);
+  const toMove = await vault("/move");
+  check("the move counts the server-sealed entry", toMove.status === 200 && toMove.body.remaining === 1 && toMove.body.keyReady === true, JSON.stringify(toMove.body));
+  check("the move needs the master password's proof", (await vault("/move", "POST", { auth: b64(32) })).status === 403);
+  const batch = await vault("/move", "POST", { auth: newAuth });
+  const entry = batch.body?.items?.[0];
+  check("the proof opens it for the browser", batch.status === 200 && entry?.id === "ci-format1-entry" && entry.payload?.password === "ci-move-secret" && batch.body.done === true, JSON.stringify(batch.body));
+  const moveTo = { ciphertext: b64(80), iv: b64(12) };
+  check("a plain password can't be sent back", (await vault("/move", "PUT", { auth: newAuth, items: [{ id: entry?.id, updatedAt: entry?.updatedAt, password: "hunter2" }] })).status === 400);
+  check("sending it back needs the proof too", (await vault("/move", "PUT", { auth: b64(32), items: [{ id: entry?.id, updatedAt: entry?.updatedAt, sealed: moveTo }] })).status === 403);
+  check("a stale copy isn't stored", (await vault("/move", "PUT", { auth: newAuth, items: [{ id: entry?.id, updatedAt: new Date(0).toISOString(), sealed: moveTo }] })).body?.skipped?.[0] === entry?.id);
+  const sealedRow = (await vault("/accounts")).body.items?.find((i) => i.id === made.body.id);
+  check("an entry already on the browser's key isn't touched", (await vault("/move", "PUT", { auth: newAuth, items: [{ id: made.body.id, updatedAt: sealedRow?.updatedAt, sealed: moveTo }] })).body?.skipped?.[0] === made.body.id);
+  const moved = await vault("/move", "PUT", { auth: newAuth, items: [{ id: entry?.id, updatedAt: entry?.updatedAt, sealed: moveTo }] });
+  check("the sealed value replaces it", moved.status === 200 && moved.body.moved?.[0] === entry?.id, JSON.stringify(moved.body));
+  check("sending it again changes nothing", (await vault("/move", "PUT", { auth: newAuth, items: [{ id: entry?.id, updatedAt: entry?.updatedAt, sealed: { ciphertext: b64(80), iv: b64(12) } }] })).body?.skipped?.[0] === entry?.id);
+  const movedRow = (await vault("/accounts")).body.items?.find((i) => i.id === entry?.id);
+  check("it's stored sealed, as sent", movedRow?.format === 2 && movedRow.ciphertext === moveTo.ciphertext && !movedRow.password);
+  check("nothing is left to move", (await vault("/move")).body?.remaining === 0);
+  await vault(`/accounts/${entry?.id}`, "DELETE");
   await vault(`/accounts/${made.body.id}`, "DELETE");
   await vault("/lock", "POST", {});
 }
