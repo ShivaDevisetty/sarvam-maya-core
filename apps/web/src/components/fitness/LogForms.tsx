@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Loader2, Paperclip, Trash2, X } from "@/components/icons/lucide";
 import { BIOMARKER_RANGES, getBiomarkerBadgeTokens } from "./BiomarkerRanges";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetCloseButton, useSheetClose } from "@/components/ui/Sheet";
 
 // The small forms behind Fitness' buttons: log a weigh-in, upload a DEXA or blood report, start or edit a diet,
 // write a note. Each returns an error message (or null) from onSubmit; Escape or a click outside closes.
@@ -18,7 +18,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     <Sheet label={title} onClose={onClose}>
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <button type="button" aria-label="Close" onClick={onClose} className="hit grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-surface-muted"><X size={18} /></button>
+        <SheetCloseButton className="hit grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-surface-muted" />
       </div>
       {children}
     </Sheet>
@@ -26,10 +26,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 function Buttons({ busy, label, onCancel, onDelete }: { busy: boolean; label: string; onCancel: () => void; onDelete?: () => void }) {
+  const close = useSheetClose() ?? onCancel; // inside a sheet, Cancel closes it with its exit
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2">
       <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />}{label}</button>
-      <button type="button" onClick={onCancel} className="rounded-card border border-surface-muted px-4 py-2 text-sm hover:bg-surface-muted">Cancel</button>
+      <button type="button" onClick={close} className="rounded-card border border-surface-muted px-4 py-2 text-sm hover:bg-surface-muted">Cancel</button>
       {onDelete && <button type="button" onClick={onDelete} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-red-700 hover:bg-red-500/10 dark:text-red-400"><Trash2 size={15} />Delete</button>}
     </div>
   );

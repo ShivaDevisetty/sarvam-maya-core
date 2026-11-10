@@ -39,6 +39,7 @@ PROD runs these before anything goes live (`docs/deploy.md` §3a):
 | My IDs | Severity from the expiry date, proofs, activity log | `check:identity`, `check:scan` (ID text), Smoke |
 | Vault | Set up and unlock with the master password, recovery key, passkey unlock, entries never readable by the server | `check:vault`, `check:webauthn`, Access (vault key), Browser (set up, lock, open with the master password); passkey and recovery key by hand |
 | Settings | Display settings apply everywhere, sidebar layout, looks | `check:display`, `check:sidebar`, `check:looks`, `check:palettes`, `check:colors` |
+| Error log | Browser and server errors arrive scrubbed (no amounts, emails or members' messages), only the admin reads them, reports are bounded, rows go after 30 days | `check:errorlog`, Smoke (`/api/settings/errors`), Access (report, scrub, member refused) |
 | Installed app | Install offer, offline page, update prompt, kill switch, nothing private cached | `check:pwa`, Smoke (manifest, `sw.js` never cached, launch screens) |
 | Backups | Daily encrypted backup to the admin's Drive; monthly restore with sealed fields opening | `check:backup`, `restore-test.yml` |
 

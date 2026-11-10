@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SystemHealthMeter } from "@/components/admin/SystemHealthMeter";
+import { ErrorLogCard } from "@/components/settings/ErrorLogCard";
 import { MAX_USERS } from "@/lib/invitesCore";
 import {
   Lock,
@@ -170,6 +171,8 @@ export function SystemTelemetry() {
           </div>
         </div>
       </div>
+
+      <ErrorLogCard />
     </div>
   );
 }

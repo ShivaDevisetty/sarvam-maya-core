@@ -77,8 +77,9 @@ export const HIDDEN_AMOUNT = "••••";
 
 // hideAmounts hides money only (a currency is given): counts, grams and the Settings examples stay readable.
 export function formatAmount(amount: number, symbol: string, prefs: Pick<DisplayPrefs, "numberFormat" | "shortNumbers"> & { hideAmounts?: boolean }, opts: { short?: boolean; decimals?: number; currency?: string } = {}): string {
-  if (prefs.hideAmounts && opts.currency) return `${symbol}${HIDDEN_AMOUNT}`;
   const f = NUMBER_FORMATS.find((n) => n.id === prefs.numberFormat) ?? NUMBER_FORMATS[0];
+  // Hidden: no digits and no sign, the symbol where this format puts it.
+  if (prefs.hideAmounts && opts.currency) return !symbol ? HIDDEN_AMOUNT : f.symbolFirst ? `${symbol}${HIDDEN_AMOUNT}` : `${HIDDEN_AMOUNT} ${symbol}`;
   const abs = Math.abs(amount);
   let body: string;
   if (opts.short && prefs.shortNumbers && abs >= 10_000) {

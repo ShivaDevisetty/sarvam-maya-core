@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { dateLocale, hour12 } from "@/lib/displayState";
 import {
   isPushSupported,
   getPushPermission,
@@ -16,6 +17,14 @@ export function BillAlertsBanner() {
   const [dismissed, setDismissed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  // The daily check (08:00 UTC, vercel.json) in this device's time zone and the account's clock format; set after
+  // mount, so the server's HTML doesn't depend on a time zone.
+  const [checkTime, setCheckTime] = useState("08:00 UTC");
+  useEffect(() => {
+    const at = new Date();
+    at.setUTCHours(8, 0, 0, 0);
+    setCheckTime(at.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: hour12() }));
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -120,7 +129,7 @@ export function BillAlertsBanner() {
               {permission === "denied"
                 ? "Browser notifications are blocked. Enable them in site settings to receive reminders."
                 : isSubscribed
-                ? "Active: Sarvix checks daily at 08:00 UTC and alerts you 3 days before any subscription renews."
+                ? `Active: Sarvix checks daily at ${checkTime} and alerts you 3 days before any subscription renews.`
                 : "Receive 100% free web push alerts 3 days before subscriptions and recurring bills renew."}
             </p>
           </div>

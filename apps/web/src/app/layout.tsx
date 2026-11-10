@@ -4,6 +4,7 @@ import { Bruno_Ace_SC, Rajdhani } from "next/font/google";
 import "./globals.css";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { ErrorReporter } from "@/components/ErrorReporter";
 import { SPLASH_SEEN_SCRIPT } from "@/components/brand/AppSplash";
 import splashDevices from "@/data/splash-devices.json";
 
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ServiceWorkerRegister />
+        <ErrorReporter />
         {children}
       </body>
     </html>

@@ -1,13 +1,20 @@
 "use client";
 
 import { motion, useDragControls, useReducedMotionConfig, type PanInfo } from "framer-motion";
-import { useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { X } from "@/components/icons/lucide";
 
 // A dialog that's a bottom sheet on phones (drag its handle down, or tap outside, to close) and a centred card on wider
-// screens. A floating layer (.liquid-glass), never stacked. Escape closes it too.
+// screens. A floating layer (.liquid-glass), never stacked. Escape closes it too. However it closes, it leaves with a
+// short exit (slides down on a phone, fades on a wider screen), at once with reduced motion; the page behind doesn't
+// scroll while it's open.
 const PHONE = "(max-width: 639px)";
 const CLOSE_DISTANCE = 120; // px dragged down
 const CLOSE_SPEED = 600; // px/s flicked down
+
+// Lets a sheet's own buttons (its ✕, a form's Cancel) close it with the exit, not by vanishing.
+const SheetClose = createContext<(() => void) | null>(null);
+export const useSheetClose = () => useContext(SheetClose);
 
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   // Read on the first render, so a phone gets the slide-up rather than a centred card that jumps down. A sheet mounts
@@ -16,56 +23,91 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
   const drag = useDragControls();
   const reduce = useReducedMotionConfig(); // the app's Animations setting or the device's
   const [leaving, setLeaving] = useState(false);
+  const close = useCallback(() => {
+    if (reduce) onClose();
+    else setLeaving(true);
+  }, [reduce, onClose]);
+
   useEffect(() => {
     const query = window.matchMedia(PHONE);
     const update = () => setPhone(query.matches);
     update();
     query.addEventListener("change", update);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => { query.removeEventListener("change", update); window.removeEventListener("keydown", onKey); };
-  }, [onClose]);
+  }, [close]);
+
+  // If the exit is interrupted (a finger on the handle mid-exit), close anyway: an invisible backdrop would block the app.
+  useEffect(() => {
+    if (!leaving) return;
+    const fallback = window.setTimeout(onClose, 400);
+    return () => window.clearTimeout(fallback);
+  }, [leaving, onClose]);
+
+  // The page behind stays put: no wheel or finger scrolls it while the sheet is open. (Not touch-action on the
+  // backdrop: Safari combines it with the sheet's own, which would stop the sheet's content scrolling.)
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => { root.style.overflow = before; };
+  }, []);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (!(info.offset.y > CLOSE_DISTANCE || info.velocity.y > CLOSE_SPEED)) return;
-    // A flick carries on off the screen from where the finger let go, then closes; with reduced motion it just closes.
-    if (reduce) onClose();
-    else setLeaving(true);
+    // A flick carries on off the screen from where the finger let go, then closes.
+    if (info.offset.y > CLOSE_DISTANCE || info.velocity.y > CLOSE_SPEED) close();
   };
 
   return (
-    <div
-      className={`fixed inset-0 z-[60] grid bg-black/40 ${phone ? "items-end" : "place-items-center p-4"}`}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <motion.section
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        initial={phone ? { y: "100%" } : { opacity: 0, scale: 0.97 }}
-        animate={leaving ? { y: window.innerHeight } : phone ? { y: 0 } : { opacity: 1, scale: 1 }}
-        transition={{ duration: leaving ? 0.2 : 0.25, ease: [0.33, 1, 0.68, 1] }}
-        onAnimationComplete={() => { if (leaving) onClose(); }}
-        drag={phone ? "y" : false}
-        dragListener={false}
-        dragControls={drag}
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0, bottom: 0.6 }}
-        onDragEnd={onDragEnd}
-        className={
-          phone
-            ? "liquid-glass flex max-h-[90dvh] w-full flex-col rounded-t-card pb-[env(safe-area-inset-bottom,0px)]"
-            : "liquid-glass flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-card"
-        }
-      >
-        {phone && (
-          // The handle: drag it down to close. It owns the gesture, so the content below still scrolls.
-          <div className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-3" onPointerDown={(e) => drag.start(e)} aria-hidden>
-            <span className="h-1.5 w-10 rounded-full bg-line" />
-          </div>
-        )}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 pt-3 sm:pt-6">{children}</div>
-      </motion.section>
-    </div>
+    <SheetClose.Provider value={close}>
+      <div className={`fixed inset-0 z-[60] grid ${phone ? "items-end" : "place-items-center p-4"}`}>
+        {/* The dimmed backdrop: tap it to close. It fades out by opacity, which the GPU handles, as the sheet leaves. */}
+        <div
+          aria-hidden
+          onMouseDown={close}
+          className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ease-out motion-reduce:transition-none ${leaving ? "opacity-0" : "opacity-100"}`}
+        />
+        <motion.section
+          role="dialog"
+          aria-modal="true"
+          aria-label={label}
+          initial={phone ? { y: "100%" } : { opacity: 0, scale: 0.97 }}
+          animate={leaving ? (phone ? { y: window.innerHeight } : { opacity: 0, scale: 0.97 }) : phone ? { y: 0 } : { opacity: 1, scale: 1 }}
+          // Leaving is quicker than arriving: the person has already decided.
+          transition={{ duration: leaving ? (phone ? 0.2 : 0.15) : 0.25, ease: [0.33, 1, 0.68, 1] }}
+          onAnimationComplete={() => { if (leaving) onClose(); }}
+          drag={phone && !leaving ? "y" : false}
+          dragListener={false}
+          dragControls={drag}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0, bottom: 0.6 }}
+          onDragEnd={onDragEnd}
+          className={
+            phone
+              ? "liquid-glass relative flex max-h-[90dvh] w-full flex-col rounded-t-card pb-[env(safe-area-inset-bottom,0px)]"
+              : "liquid-glass relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-card"
+          }
+        >
+          {phone && (
+            // The handle: drag it down to close. It owns the gesture, so the content below still scrolls.
+            <div className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-3" onPointerDown={(e) => drag.start(e)} aria-hidden>
+              <span className="h-1.5 w-10 rounded-full bg-line" />
+            </div>
+          )}
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 pt-3 sm:pt-6">{children}</div>
+        </motion.section>
+      </div>
+    </SheetClose.Provider>
+  );
+}
+
+// The ✕ in a sheet's header: closes with the exit.
+export function SheetCloseButton({ className = "" }: { className?: string }) {
+  const close = useSheetClose();
+  return (
+    <button type="button" aria-label="Close" onClick={() => close?.()} className={className}>
+      <X size={18} />
+    </button>
   );
 }

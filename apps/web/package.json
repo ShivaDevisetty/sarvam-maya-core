@@ -30,6 +30,7 @@
     "check:cashew": "ts-node -P scripts/tsconfig.node.json src/lib/cashewSettings.check.ts",
     "check:budget": "ts-node -P scripts/tsconfig.node.json src/lib/budgetSections.check.ts",
     "check:display": "ts-node -P scripts/tsconfig.node.json src/lib/display.check.ts",
+    "check:errorlog": "ts-node -P scripts/tsconfig.node.json src/lib/errorLog.check.ts",
     "check:looks": "ts-node -P scripts/tsconfig.node.json src/lib/looks.check.ts",
     "check:categories": "ts-node -P scripts/tsconfig.node.json src/lib/cashewIcons.check.ts",
     "check:push": "ts-node -P scripts/tsconfig.node.json src/lib/push.check.ts",

@@ -258,7 +258,7 @@ function SwipeToComplete({ done, onSwipe, children }: { done: boolean; onSwipe: 
   const onDragEnd = (_: unknown, info: PanInfo) => { if (info.offset.x > SWIPE_DONE) onSwipe(); };
   return (
     <div className="relative overflow-hidden">
-      <motion.span aria-hidden style={{ opacity: hint }} className="absolute inset-y-0 left-0 flex items-center text-xs font-semibold text-income">{done ? "Not done" : "Done"}</motion.span>
+      <motion.span aria-hidden style={{ opacity: hint }} className={`absolute inset-y-0 left-0 flex items-center text-xs font-semibold ${done ? "text-muted" : "text-income"}`}>{done ? "Not done" : "Done"}</motion.span>
       <motion.div
         style={{ x }}
         drag="x"

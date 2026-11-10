@@ -65,7 +65,7 @@ export function ServiceWorkerRegister() {
       <button
         type="button"
         onClick={refresh}
-        className="liquid-glass pointer-events-auto flex items-center gap-3 rounded-full px-5 py-3 text-sm font-semibold text-fg shadow-lg transition-transform active:scale-95 motion-reduce:transition-none"
+        className="liquid-glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-full px-5 py-3 text-center text-sm font-semibold text-fg shadow-lg transition-transform active:scale-95 motion-reduce:transition-none"
       >
         <span>New version available</span>
         <span className="rounded-full bg-accent px-3 py-1 text-xs text-on-accent">Tap to refresh</span>

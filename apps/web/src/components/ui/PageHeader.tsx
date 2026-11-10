@@ -52,13 +52,14 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
       <>
         <div className="sticky top-0 z-30 grid h-[calc(4rem+env(safe-area-inset-top))] grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 pt-[env(safe-area-inset-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
           <span className="flex items-center gap-1">{backLink}{refresh}</span>
-          <h1 className="min-w-0 truncate text-center text-2xl font-bold">{title}</h1>
+          <h1 className="min-w-0 truncate text-center text-2xl font-bold max-sm:text-xl">{title}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <CurrencyPickerDropdown />
-            {actions}
+            {/* On phones the pinned bar keeps only the title and the bell; the rest sits just below it (and scrolls). */}
+            <span className="contents max-sm:hidden"><CurrencyPickerDropdown />{actions}</span>
             <NotificationCenter />
           </div>
         </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 px-5 pt-3 sm:hidden"><CurrencyPickerDropdown />{actions}</div>
         {subtitle && <p className="px-5 pt-3 text-center text-sm text-muted sm:px-8">{subtitle}</p>}
       </>
     );

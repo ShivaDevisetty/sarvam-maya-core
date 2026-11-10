@@ -81,6 +81,12 @@ Possible duplicates start unticked, and unreadable rows can't be ticked. `/api/e
 - Accounts, sessions, logs, storage credentials and thumbnails are never in the zip. Locked banking fields stay
   encrypted and only open with the same `FIELD_ENCRYPTION_KEY`.
 
+## Error log
+
+Errors are kept in `error_logs` in Neon and read in Settings › System Telemetry (admin only, `GET /api/settings/errors`). Browser errors (`components/ErrorReporter.tsx`, the error pages `app/global-error.tsx` and `(dashboard)/error.tsx`) are sent to `POST /api/errors`; server errors come from `src/instrumentation.ts` (`onRequestError`, Node runtime only). Each distinct error is one row, with how often it happened and when it was first and last seen.
+
+What's kept is reduced on the server (`lib/errorLog.ts`, `npm run check:errorlog`): the message's first line only, with digits, emails, quoted text and long tokens replaced, at most 300 characters; the route path without its query, ids replaced by `:id`; the top stack frame; "iPhone Safari"-style platform, never the user agent; the role, never the account; for members, no message at all. A hash of the address (HMAC with `NEXTAUTH_SECRET`) is kept only to rate-limit reports (20 new errors per address per 10 minutes, 300 an hour in all, 8 KB a report). The log keeps at most 2,000 groups: when full, the least recently seen go first. The daily cron deletes a row 30 days after its error was last seen.
+
 ## Audit log
 
 Who changed what (Data & Storage, accounts), filtered by admin and by action. The daily cron shows as "Daily cron".

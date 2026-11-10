@@ -17,6 +17,9 @@ assert.equal(formatAmount(123456.7, "₹", DISPLAY_DEFAULTS, { currency: "INR" }
 // The eye button: money is masked; a plain number (grams, counts) isn't.
 assert.equal(formatAmount(123456.7, "₹", { ...DISPLAY_DEFAULTS, hideAmounts: true }, { currency: "INR" }), "₹••••");
 assert.equal(formatAmount(140, "", { ...DISPLAY_DEFAULTS, hideAmounts: true }, { decimals: 0 }), "140");
+// Hidden amounts keep the format's symbol position, and hide the sign too.
+assert.equal(formatAmount(-99.5, "€", { ...DISPLAY_DEFAULTS, numberFormat: "1.000,00 $", hideAmounts: true }, { currency: "EUR" }), "•••• €");
+assert.equal(formatAmount(99.5, "", { ...DISPLAY_DEFAULTS, hideAmounts: true }, { currency: "EUR" }), "••••");
 assert.equal(formatAmount(999, "₹", DISPLAY_DEFAULTS, { currency: "INR" }), "₹999.00");
 assert.equal(formatAmount(123456.7, "$", DISPLAY_DEFAULTS, { currency: "USD" }), "$123,456.70");
 assert.equal(formatAmount(123456.7, "₹", { ...DISPLAY_DEFAULTS, numberFormat: "1,000.00" }, { currency: "INR" }), "₹123,456.70");

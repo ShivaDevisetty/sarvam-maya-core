@@ -1,6 +1,6 @@
 // One config drives the Banking (and Fitness) forms, lists and server-side validation for every section.
 // Pure data and small pure helpers only: imported by both the browser and the API routes.
-import { formatAmount } from "@/lib/display";
+import { formatAmount, HIDDEN_AMOUNT } from "@/lib/display";
 import { currentDisplay, inViewCurrency } from "@/lib/displayState";
 
 export type SectionKey = "accounts" | "cards" | "loans" | "investments" | "cash" | "transactions" | "cashflow";
@@ -61,7 +61,8 @@ export function formatMoney(value: number, from = "USD", opts: { short?: boolean
     const symbol = currency.formatToParts(0).find((part) => part.type === "currency")?.value ?? code;
     return formatAmount(amount, symbol, currentDisplay(), { currency: code, decimals: currency.resolvedOptions().maximumFractionDigits, ...opts });
   } catch {
-    return `${code} ${amount.toFixed(2)}`;
+    // A currency code Intl doesn't know: still plain, and still hidden when amounts are hidden.
+    return `${code} ${currentDisplay().hideAmounts ? HIDDEN_AMOUNT : amount.toFixed(2)}`;
   }
 }
 

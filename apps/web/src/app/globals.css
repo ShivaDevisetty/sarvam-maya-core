@@ -176,6 +176,9 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
    6px ring that still receives the click, so each target is at least 24px (WCAG 2.2 target size). Buttons only. */
 .hit:not(.absolute):not(.fixed) { position: relative; } /* absolute/fixed elements already anchor the ring */
 .hit::after { content: ""; position: absolute; inset: -6px; }
+/* A tap target of at least 44px square, centred on a smaller control, without changing how it looks (phones). */
+.hit-44 { position: relative; }
+.hit-44::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 
 /* Cashew's category icon tile (components/expenses/Chip.tsx): the category colour (--cat) lightened 55%, or darkened
    35% in dark mode (Cashew's dynamicPastel). */

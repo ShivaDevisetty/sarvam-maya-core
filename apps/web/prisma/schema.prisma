@@ -200,6 +200,32 @@ model LoginAttempt {
   @@map("login_attempts")
 }
 
+// The built-in error log (lib/errorLog.ts, Settings > System Telemetry): one row per distinct error, with how often
+// and when it was seen. Scrubbed on the server before it's written: no amounts, secrets or personal data, no user id
+// (role only) and no address (ipHash is an HMAC with NEXTAUTH_SECRET, for rate limits). Deleted 30 days after it was
+// last seen (lib/cron.ts).
+model ErrorLog {
+  id          String   @id @default(cuid())
+  fingerprint String   @unique
+  source      String // client | server
+  kind        String // boundary | window | promise | render | route | action | middleware
+  name        String
+  message     String
+  route       String?
+  frame       String?
+  platform    String?
+  role        String?
+  release     String?
+  count       Int      @default(1)
+  ipHash      String?
+  firstSeen   DateTime @default(now())
+  lastSeen    DateTime @default(now())
+
+  @@index([lastSeen])
+  @@index([ipHash, firstSeen])
+  @@map("error_logs")
+}
+
 model ActivityLog {
   id        String     @id @default(cuid())
   userId    String

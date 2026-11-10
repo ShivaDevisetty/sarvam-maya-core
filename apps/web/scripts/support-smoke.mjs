@@ -184,6 +184,22 @@ check("the status is saved", (await inbox()).status === "RESOLVED");
 check("a member's reply reopens it", (await call("/api/support", { json: { ticketId, content: "One more thing" }, cookie: alice.cookie })).status === 201 && (await inbox()).status === "OPEN");
 check("a missing ticket is not found", (await call("/api/support?ticketId=nope", { cookie: admin })).status === 404);
 
+// The built-in error log (lib/errorLog.ts): any page may report, only the admin reads it, and nothing private is kept.
+{
+  const report = (json, cookie) => fetch(BASE + "/api/errors", { method: "POST", headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify(json) });
+  check("a signed-out page can report an error", (await report({ kind: "window", name: "TypeError", message: `Smoke ${stamp} amount 1234.56 for someone@example.com`, route: "/login?next=1", stack: "at f (/x.js:1:2)" })).status === 204);
+  check("a report must be JSON", (await fetch(BASE + "/api/errors", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "x" })).status === 415);
+  check("a report that isn't one is refused", (await report({ kind: "route" })).status === 400);
+  check("an oversized report is refused", (await report({ kind: "window", message: "x".repeat(9000) })).status === 413);
+  check("a member's report is taken", (await report({ kind: "window", name: "RangeError", message: `Smoke ${stamp} the member's words`, route: "/expenses" }, alice.cookie)).status === 204);
+  check("a member can't read the error log", (await call("/api/settings/errors", { cookie: alice.cookie })).status === 403);
+  const log = (await call("/api/settings/errors", { cookie: admin })).body?.errors ?? [];
+  const signedOut = log.find((e) => e.name === "TypeError" && e.message.startsWith("Smoke # amount"));
+  check("the admin reads it, with the amount, the email and the query gone", signedOut?.message === "Smoke # amount #.# for [email]" && signedOut?.route === "/login", JSON.stringify(signedOut));
+  check("no hashed address leaves the server", !!signedOut && !("ipHash" in signedOut));
+  check("a member's error keeps no message", log.some((e) => e.name === "RangeError" && e.message === "" && e.role === "MEMBER"));
+}
+
 // One admin.
 const accounts = async () => (await call("/api/settings/users", { cookie: admin })).body.users;
 const adminId = (await accounts()).find((u) => u.role === "ADMIN").id;

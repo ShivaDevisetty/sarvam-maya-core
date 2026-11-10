@@ -1,0 +1,21 @@
+"use client";
+
+import { useEffect } from "react";
+import "./globals.css";
+import { reportError } from "@/lib/reportError";
+
+// The whole app crashed, the layout included, so this page brings its own <html>. The error goes to the error log.
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => reportError("boundary", error), [error]);
+  return (
+    <html lang="en">
+      <body className="grid min-h-screen place-items-center bg-surface-muted px-5 text-fg">
+        <main className="flex w-full max-w-sm flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
+          <h1 className="text-xl font-bold">Sarvix Core hit a problem</h1>
+          <p className="text-sm text-muted">It&apos;s been noted in the error log. Your data is safe; try again.</p>
+          <button type="button" onClick={reset} className="w-full rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent">Try again</button>
+        </main>
+      </body>
+    </html>
+  );
+}

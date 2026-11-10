@@ -61,7 +61,7 @@ export function CurrencyPickerDropdown() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-container px-3 py-1.5 text-xs font-bold text-on-container shadow-sm transition hover:opacity-90 focus:outline-none"
+        className="hit-44 flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-container px-3 py-1.5 text-xs font-bold text-on-container shadow-sm transition hover:opacity-90 focus:outline-none"
         aria-label="Select currency"
         aria-expanded={isOpen}
       >

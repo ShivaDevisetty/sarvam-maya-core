@@ -114,9 +114,9 @@ export function ExpensesShell() {
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
           <HideAmountsButton />
           <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
-            <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
+            <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="hit-44 rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
-            <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronRight size={16} /></button>
+            <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="hit-44 rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronRight size={16} /></button>
           </div>
           {!readOnly && (
             <button

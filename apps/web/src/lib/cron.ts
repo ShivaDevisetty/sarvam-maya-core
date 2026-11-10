@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { audit } from "@/lib/audit";
 import { billAlertText } from "@/lib/display";
+import { ERROR_LOG_DAYS } from "@/lib/errorLog";
 import { prisma } from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/pushServer";
 import { getSettings } from "@/lib/storage/settings";
@@ -56,13 +57,15 @@ export async function runRecurring() {
   return { checkedSubscriptions: upcomingSubscriptions.length, notificationsSent, prunedSubscriptions: prunedCount };
 }
 
-// Empties files trashed more than trashDays ago (each from its owner's own Drive) and drops failed sign-ins older
-// than a day (the rate limit needs 15 minutes).
+// Empties files trashed more than trashDays ago (each from its owner's own Drive), drops failed sign-ins older
+// than a day (the rate limit needs 15 minutes) and error-log groups not seen for 30 days.
 export async function runDaily() {
   const days = (await getSettings()).trashDays;
   const emptied = await emptyTrash({ olderThan: new Date(Date.now() - days * 86_400_000) });
   if (emptied) await audit(null, "data-storage", "trash.auto-empty", null, { count: emptied, days });
   const { count: attempts } = await prisma.loginAttempt.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 86_400_000) } } });
-  await audit(null, "system", "cron.daily", null, { emptied, attempts });
+  // The error log keeps an error group until it hasn't been seen for ERROR_LOG_DAYS (lib/errorLog.ts).
+  const { count: errors } = await prisma.errorLog.deleteMany({ where: { lastSeen: { lt: new Date(Date.now() - ERROR_LOG_DAYS * 86_400_000) } } });
+  await audit(null, "system", "cron.daily", null, { emptied, attempts, errors });
   return { emptied, attempts };
 }
