@@ -21,5 +21,8 @@ export default defineConfig({
     { name: "desktop", testMatch: /desktop\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" } },
     // A phone with touch input, at the width of most current iPhones (Chromium, so not Safari itself).
     { name: "phone", testMatch: /phone\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
+    // Screenshots of every page for design reviews (e2e/screens.spec.ts): skipped unless SCREENS=1.
+    { name: "screens-phone", testMatch: /screens\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
+    { name: "screens-laptop", testMatch: /screens\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: "e2e/.auth/admin.json" } },
   ],
 });
