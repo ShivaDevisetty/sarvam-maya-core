@@ -222,15 +222,15 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
         <p className="mt-1 text-sm text-muted">Home <span aria-hidden="true">›</span> Overview{today && ` · ${today}`}</p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,260px)_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,320px)_minmax(0,250px)_minmax(0,1fr)]">
         <section aria-label="Net worth" className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
           <Link href="/banking" className="text-xs font-bold uppercase tracking-[0.06em] text-muted hover:text-fg">Net worth</Link>
           <span className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{loading ? "…" : worth ?? DASH}</span>
           <span className="text-sm text-muted">Across your accounts</span>
           {/* The add form; it also takes a bank statement (CSV or PDF) dropped on it. */}
           <div className="mt-auto grid grid-cols-2 gap-2">
-            <Link href="/expenses?action=new" className="grid h-10 place-items-center rounded-xl bg-fg text-sm font-bold text-[var(--bg)]">Add transaction</Link>
-            <Link href="/expenses?action=new" className="grid h-10 place-items-center rounded-xl border border-line text-sm font-bold">Import statement</Link>
+            <Link href="/expenses?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-xl bg-fg px-2 text-[13px] font-bold text-[var(--bg)]">Add transaction</Link>
+            <Link href="/expenses?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-xl border border-line px-2 text-[13px] font-bold">Import statement</Link>
           </div>
         </section>
 
@@ -279,13 +279,13 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
           {loading ? <p className="text-sm text-muted">…</p> : !data.recent ? <p className="text-sm text-muted">Transactions couldn&apos;t load.</p> : !data.recent.length ? <p className="text-sm text-muted">No transactions yet.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-muted"><th className="py-2 font-semibold">Description</th><th className="font-semibold">Category</th><th className="font-semibold">Account</th><th className="font-semibold">Date</th><th className="text-right font-semibold">Amount</th></tr></thead>
+                <thead><tr className="text-left text-xs text-muted"><th className="py-2 font-semibold">Description</th><th className="font-semibold">Category</th><th className="hidden font-semibold xl:table-cell">Account</th><th className="font-semibold">Date</th><th className="text-right font-semibold">Amount</th></tr></thead>
                 <tbody>
                   {data.recent.map((t) => (
                     <tr key={t.id} className="border-t border-line">
                       <td className="max-w-[220px] truncate py-2.5 pr-3 font-semibold">{t.description || t.merchant || DASH}</td>
                       <td className="pr-3"><span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold">{t.category?.name ?? DASH}</span></td>
-                      <td className="max-w-[160px] truncate pr-3 text-muted">{t.account?.name ?? DASH}</td>
+                      <td className="hidden max-w-[160px] truncate pr-3 text-muted xl:table-cell">{t.account?.name ?? DASH}</td>
                       <td className="whitespace-nowrap pr-3 text-muted">{new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</td>
                       <td className={`whitespace-nowrap text-right font-bold tabular-nums ${t.type === "INCOME" ? "text-income" : t.type === "EXPENSE" ? "text-expense" : ""}`}>{t.type === "INCOME" ? "+" : t.type === "EXPENSE" ? "−" : ""}{formatMoney(Number(t.amount), t.currency)}</td>
                     </tr>

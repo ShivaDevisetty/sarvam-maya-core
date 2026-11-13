@@ -61,7 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <StartPageProvider value={isMember(role) ? { href: MEMBER_HOME, label: "Spending" } : { href: "/dashboard", label: "Home" }}>
                 {/* Laptops: search, quick add, the bell and the account above every page (phones keep them in each page). */}
                 <TopBar role={role} name={name} avatarUrl={profilePhotoUrl} />
-                <div className="min-w-0 md:flex-1 md:rounded-card md:bg-[var(--bg)]">{children}</div>
+                <div className="min-w-0 md:flex-1 md:overflow-clip md:rounded-card md:bg-[var(--bg)]">{children}</div>
               </StartPageProvider>
             </main>
             <CommandPalette role={role} />

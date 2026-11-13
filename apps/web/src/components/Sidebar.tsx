@@ -164,11 +164,12 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
       );
 
     return (
-      <div className={clsx("sb-glass flex h-full flex-col overflow-hidden text-sb", rail ? "rounded-card px-3 py-4" : "rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
+      // On a short laptop screen the whole panel scrolls, so no module hides inside an inner scroll area.
+      <div className={clsx("sb-glass flex h-full flex-col text-sb", rail ? "overflow-y-auto overflow-x-hidden rounded-card px-3 py-4 [scrollbar-width:thin]" : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
         {/* The Sarvix brand, the same for every account */}
-        <div className={clsx("relative flex items-center", rail ? "px-1.5 pb-3" : "px-3 pb-1 pt-4 pr-14")}>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <SarvixStag size={rail ? 44 : 60} />
+        <div className={clsx("relative flex items-center", rail ? "px-1 pb-3" : "px-3 pb-1 pt-4 pr-14")}>
+          <div className="flex min-w-0 items-center gap-2">
+            <SarvixStag size={rail ? 40 : 60} />
             <SarvixWordmark muted="text-sb-muted" />
           </div>
           {!rail && (
@@ -185,7 +186,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         </div>
 
         {/* Navigation */}
-        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col" onKeyDown={handleNavKeys}>
+        <nav aria-label="Main" className={clsx("flex flex-1 flex-col", !rail && "min-h-0")} onKeyDown={handleNavKeys}>
           {!rail && (
             <div className="mx-3 mt-3 flex items-center gap-2 rounded-full bg-sb-input py-1.5 pl-4 pr-1.5">
               <AppIcon name="search" size={20} className="shrink-0 text-sb-muted" />
@@ -200,12 +201,12 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
             </div>
           )}
 
-          <ul className={clsx("flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none]", rail ? "" : "mt-2 px-1.5 pb-2")}>
+          <ul className={clsx("flex flex-col gap-0.5", !rail && "mt-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1.5 pb-2 [scrollbar-width:none]")}>
             {(rail ? fullNav : drawerNav).map(renderNode)}
             {!rail && drawerNav.length === 0 && <li className="px-5 py-2 text-sm text-sb-muted">No matching modules</li>}
           </ul>
 
-          {!rail && <div className="mx-4 h-[3px] rounded-full bg-sb-line" />}
+          {rail ? <div className="flex-1" /> : <div className="mx-4 h-[3px] rounded-full bg-sb-line" />}
 
           {/* Vault, Settings and Sign out */}
           <ul className={clsx("flex flex-col gap-0.5", rail ? "pt-2" : "px-1.5 py-2")}>
