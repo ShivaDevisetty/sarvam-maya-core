@@ -242,7 +242,8 @@ export default function SettingsPage() {
               <ChevronRight size={20} className="shrink-0 opacity-70" />
             </button>
 
-            <nav className="flex flex-col gap-0.5" aria-label="Settings sections">
+            {/* Laptops: Cashew's pill list. Phones: one grouped card of rows, each with a chevron, sign out last in red. */}
+            <nav className="flex flex-col gap-0.5 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-card max-lg:bg-surface max-lg:shadow-card" aria-label="Settings sections">
               {visibleSections.map((item) => {
                 const Icon = item.icon;
                 const isActive = section === item.id;
@@ -255,19 +256,20 @@ export default function SettingsPage() {
                       setSection(item.id);
                       router.replace(`/settings?section=${item.id}`, { scroll: false });
                     }}
-                    className={`flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] ${
+                    className={`flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] max-lg:min-h-[52px] max-lg:rounded-none max-lg:border-line max-lg:[&:not(:first-child)]:border-t ${
                       isActive ? "bg-container font-semibold text-on-container" : "text-fg hover:bg-sb-hover"
                     }`}
                   >
                     <Icon size={22} className={isActive ? "" : "text-secondary"} />
                     <span className="flex-1 truncate">{item.label}</span>
+                    <ChevronRight size={18} aria-hidden="true" className="shrink-0 opacity-60 lg:hidden" />
                   </button>
                 );
               })}
               <button
                 type="button"
                 onClick={() => signOutAndClear()}
-                className="mt-3 flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] text-danger hover:bg-danger/10"
+                className="mt-3 flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] text-danger hover:bg-danger/10 max-lg:mt-0 max-lg:min-h-[52px] max-lg:rounded-none max-lg:border-t max-lg:border-line"
               >
                 <LogOut size={22} />
                 <span>Sign out</span>

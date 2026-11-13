@@ -25,12 +25,13 @@ PROD runs these before anything goes live (`docs/deploy.md` §3a):
 | Sign-in and accounts | Sign in, wrong password refused, five wrong tries lock the email (not a trusted browser), sign out ends the session on every device, invite sign-up, at most 15 accounts | Access, Browser (wrong then right password), `check:storage` (sign-in lock, a last admin kept), `check:invites` |
 | Recovery | The recovery key resets the admin's password; a wrong key is refused and rate limited | `check:storage` (recovery key set up, too many attempts), Smoke (`/recover` answers); a real reset by hand |
 | To-Do | Add with a typed date ("tomorrow 5pm"), group by when it's due, complete, swipe to complete on a phone, reorder undated tasks | `check:taskdates`, `check:quickadd`, Smoke, Browser (swipe to complete on a touch phone, and lifting the finger doesn't open the editor) |
-| Calendar | Add, move and delete events; holidays load; overlapping events sit side by side | `check:calendar`, Smoke |
+| Home | The summary tiles, what's due and Keep in touch fill from their modules (a dash when one can't load); the next renewal opens as a sheet; `?video=1` plays a video | Smoke (`/dashboard`, `/dashboard?video=1`); the tiles by hand |
+| Calendar | Add, move and delete events; holidays load; overlapping events sit side by side; on a phone the month view shows dots and lists the tapped day | `check:calendar`, Smoke; the phone month view by hand |
 | Notes | Autosave, tags, checklists, pin, Recently Deleted for 30 days | `check:notes`, Smoke |
 | Spending | Add a transaction, categories by type, statement import keeps money out with spending categories and money in with income ones, budgets, hide amounts | `check:categories`, `check:categoryrules`, `check:statement`, `check:currency`, `check:scan` (receipt text), `check:quotas`, `check:display`, Smoke, Access, Browser (add a transaction; hiding amounts keeps a half-typed form) |
 | Bill alerts | Alerts three days before a renewal show the bill name and due date, never the amount; sign-out turns them off on the device | `check:display`, `check:push`; delivery by hand |
 | Budget (Cashew) | The app loads with this account's colours and font | `check:cashew`, Smoke (the Cashew files answer) |
-| Net Worth | Accounts, cards, loans; account numbers sealed and shown only after the password | `check:rotate` (sealing), Smoke; reveal by hand |
+| Net Worth | Accounts, cards, loans; account numbers sealed and shown only after the password; a card's limit used in ten segments | `check:rotate` (sealing), Smoke; reveal by hand |
 | Fitness | Log a weigh-in, upload a report, start and end a diet, target bands, odd weigh-ins flagged | `check:fitness`, `check:biomarkers`, Smoke, Access, Browser (the Log weight sheet closes when dragged down) |
 | My Journey | Add, edit and delete milestones, each account its own | `check:journey`, Access |
 | Travel | Add a place from the map, geocoding at most once per save | `check:geocache`, Smoke |

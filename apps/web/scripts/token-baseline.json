@@ -19,7 +19,7 @@
  "components/banking/BankingOverview.tsx": 66,
  "components/banking/CashflowView.tsx": 53,
  "components/banking/DocumentsPanel.tsx": 14,
- "components/banking/FlipCreditCard.tsx": 30,
+ "components/banking/FlipCreditCard.tsx": 24,
  "components/banking/InteractiveWallet.tsx": 17,
  "components/banking/SectionView.tsx": 23,
  "components/banking/TripleWalletShowcase.tsx": 8,
