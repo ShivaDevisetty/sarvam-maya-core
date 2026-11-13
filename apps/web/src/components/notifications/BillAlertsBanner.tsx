@@ -109,7 +109,7 @@ export function BillAlertsBanner() {
   };
 
   return (
-    <div className="relative mb-6 overflow-hidden rounded-card border border-line bg-container p-4 text-on-container shadow-sm transition-all sm:p-5">
+    <div className="relative overflow-hidden rounded-card bg-surface p-4 text-fg shadow-card sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3 sm:items-center">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
