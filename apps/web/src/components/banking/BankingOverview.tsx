@@ -341,7 +341,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
 
               {/* Cash & Liquid */}
-              <div className="flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:p-5">
+              <div className="col-span-2 flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:col-span-1 sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">Liquid Cash</span>
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
