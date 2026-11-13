@@ -12,6 +12,7 @@ import { VideoIcon } from "@/components/files/VideoIcon";
 import { ZipIcon } from "@/components/files/ZipIcon";
 import { RecordsIcon } from "@/components/files/RecordsIcon";
 import { ModuleIcon } from "@/components/icons/ModuleIcon";
+import { AppIcon } from "@/components/icons/AppIcon";
 import { RECORDS, isRecord, recordsHref } from "@/lib/moduleFolders";
 import { AddButton } from "@/components/files/FxButtons";
 import { CategoryView } from "@/components/files/CategoryView";
@@ -19,12 +20,14 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { formatBytes, type StoredFile } from "@/components/files/FilePreview";
 import { uploadFiles } from "@/lib/uploadClient";
 
-const SHELVES: { key: FileKind; label: string; description: string; color: string }[] = [
-  { key: "PHOTO", label: "Photos", description: "Images and memories", color: "from-rose-500 to-orange-400" },
-  { key: "VIDEO", label: "Videos", description: "Clips and recordings", color: "from-rose-500 to-pink-600" },
-  { key: "DOCUMENT", label: "Documents", description: "Every document type", color: "from-blue-500 to-sky-600" },
-  { key: "ZIP", label: "Zips", description: "ZIP and other compressed files", color: "from-emerald-400 to-teal-500" },
+const SHELVES: { key: FileKind; label: string; description: string }[] = [
+  { key: "PHOTO", label: "Photos", description: "Images and memories" },
+  { key: "VIDEO", label: "Videos", description: "Clips and recordings" },
+  { key: "DOCUMENT", label: "Documents", description: "Every document type" },
+  { key: "ZIP", label: "Zips", description: "ZIP and other compressed files" },
 ];
+// The shelves' tiles: scheme tints, in the canvas order (photos, videos, documents, zips).
+const SHELF_TINT = ["bg-tint-lilac", "bg-tint-peach", "bg-surface", "bg-tint-mint"];
 const toKind = (value: string | null) => (value && FILE_KINDS.includes(value as FileKind) ? (value as FileKind) : null);
 
 export default function FilesPage() {
@@ -110,7 +113,7 @@ export default function FilesPage() {
             <PageHeader title="Files" />
             <div className="mx-auto max-w-7xl p-5 sm:p-8">
             {/* Storage breakdown bar */}
-            <div className="mb-6 rounded-2xl border border-surface-muted bg-surface p-4 shadow-sm">
+            <div className="mb-6 rounded-card bg-surface p-4 shadow-card">
               <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Storage Usage</span>
                 <p className="text-xs tabular-nums text-muted">
@@ -132,11 +135,11 @@ export default function FilesPage() {
             </div>
 
             {/* The four shelves: click to open, + Add to upload straight into one */}
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {SHELVES.map((item) => (
-                <div key={item.key} className="group relative overflow-hidden rounded-[24px] bg-surface p-5 shadow-md transition hover:-translate-y-0.5">
-                  <button type="button" onClick={() => router.push(`/files?cat=${item.key}`)} aria-label={`Open ${item.label}`} className="absolute inset-0 z-0 rounded-[24px]" />
-                  <div className={`pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${item.color} opacity-20 blur-xl transition group-hover:scale-125`} />
+            {/* The four shelves as tinted tiles, two across on a phone */}
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {SHELVES.map((item, i) => (
+                <div key={item.key} className={`group relative overflow-hidden rounded-card p-4 shadow-card sm:p-5 ${SHELF_TINT[i % SHELF_TINT.length]}`}>
+                  <button type="button" onClick={() => router.push(`/files?cat=${item.key}`)} aria-label={`Open ${item.label}`} className="absolute inset-0 z-0 rounded-card" />
                   <div className="pointer-events-none relative flex items-start justify-between">
                     <div className="flex h-12 w-12 items-center justify-center">
                       {item.key === "DOCUMENT" && <FolderIcon iconOnly size="xs" />}
@@ -146,10 +149,10 @@ export default function FilesPage() {
                     </div>
                     <span className="text-2xl font-bold text-fg">{byKind[item.key].length}</span>
                   </div>
-                  <div className="relative mt-5 flex items-end justify-between gap-3">
-                    <div className="pointer-events-none">
+                  <div className="relative mt-4 flex items-end justify-between gap-2">
+                    <div className="pointer-events-none min-w-0">
                       <p className="font-semibold">{item.label}</p>
-                      <p className="mt-1 text-xs text-gray-500">{item.description}</p>
+                      <p className="mt-1 text-xs text-muted max-sm:hidden">{item.description}</p>
                     </div>
                     <AddButton title={`Add ${item.label.toLowerCase()}`} className="relative z-10" onClick={(event) => { event.stopPropagation(); pickers.current[item.key]?.click(); }} />
                   </div>
@@ -165,22 +168,23 @@ export default function FilesPage() {
                 <RecordsIcon size={46} />
                 <div>
                   <h2 id="records-title" className="text-xl font-bold tracking-tight">Records</h2>
-                  <p className="text-xs text-gray-500">Files your modules keep · {records.length} {records.length === 1 ? "item" : "items"}</p>
+                  <p className="text-xs text-muted">Files your modules keep · {records.length} {records.length === 1 ? "item" : "items"}</p>
                 </div>
               </div>
             </section>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {/* One grouped list, a row per module */}
+            <div className="overflow-hidden rounded-card bg-surface shadow-card">
               {RECORDS.map((r) => {
                 const count = records.filter((f) => f.folder === r.folder).length;
                 return (
-                  <Link key={r.folder} href={recordsHref(r.folder)} className="mi-host group relative flex items-center gap-4 overflow-hidden rounded-[24px] bg-surface p-4 shadow-md transition hover:-translate-y-0.5">
-                    <div className="pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 opacity-15 blur-xl transition group-hover:scale-125" />
-                    <ModuleIcon name={r.icon} size={46} />
-                    <div className="relative min-w-0 flex-1">
+                  <Link key={r.folder} href={recordsHref(r.folder)} className="mi-host flex min-h-16 items-center gap-3 border-line px-4 py-2.5 hover:bg-surface-muted [&:not(:first-child)]:border-t">
+                    <ModuleIcon name={r.icon} size={38} />
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold">{r.folder}</p>
-                      <p className="truncate text-xs text-gray-500">{r.description}</p>
+                      <p className="truncate text-xs text-muted">{r.description}</p>
                     </div>
-                    <span className="relative text-2xl font-bold text-fg">{count}</span>
+                    <span className="text-lg font-bold tabular-nums text-fg">{count}</span>
+                    <AppIcon name="arrow-right" size={18} className="text-muted" />
                   </Link>
                 );
               })}

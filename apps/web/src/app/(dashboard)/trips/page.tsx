@@ -148,12 +148,12 @@ export default function TripsPage() {
       <div className="flex flex-col gap-6 p-5 sm:p-8">
 
       {/* Lifetime progress */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="On the list" value={<CountUp value={stats.total} />} sub={`${stats.listed} ${stats.listed === 1 ? "country" : "countries"} · ${stats.planned} planned`} />
         <Stat label="Visited" value={<CountUp value={stats.visited} />} sub={stats.total ? `${percent(stats.visited / stats.total)} of your list` : "Nothing yet"} bar={stats.total ? stats.visited / stats.total : 0} color={STATUS.visited.pin} />
         <Stat label="Countries visited" value={<><CountUp value={stats.countries} /><span className="text-base font-medium text-gray-400">/{COUNTRY_TOTAL}</span></>} sub={`${((stats.countries / COUNTRY_TOTAL) * 100).toFixed(1)}% of the world`} bar={stats.countries / COUNTRY_TOTAL} color="var(--accent)" />
-        <div className="rounded-card bg-surface p-4 shadow-[var(--shadow)]">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">World regions</p>
+        <div className="rounded-card bg-surface p-4 shadow-card max-xl:col-span-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">World regions</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">{stats.regions.size}<span className="text-base font-medium text-gray-400">/{REGIONS.length}</span></p>
           <div className="mt-2 flex flex-wrap gap-1">
             {REGIONS.map((r) => <span key={r} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${stats.regions.has(r) ? "bg-accent text-on-accent" : "bg-surface-muted text-gray-500"}`}>{r}</span>)}
@@ -311,11 +311,11 @@ export default function TripsPage() {
 
 function Stat({ label, value, sub, bar, color }: { label: string; value: React.ReactNode; sub: string; bar?: number; color?: string }) {
   return (
-    <div className="rounded-card bg-surface p-4 shadow-[var(--shadow)]">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+    <div className="min-w-0 rounded-card bg-surface p-3.5 shadow-card sm:p-4">
+      <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
       {bar !== undefined && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className="anim-grow h-full rounded-full" style={{ width: `${Math.max(bar * 100, bar > 0 ? 2 : 0)}%`, background: color }} /></div>}
-      <p className="mt-1.5 text-xs text-gray-500">{sub}</p>
+      <p className="mt-1.5 text-xs text-muted">{sub}</p>
     </div>
   );
 }

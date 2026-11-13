@@ -480,11 +480,12 @@ export default function FitnessPage() {
           </div>
         ) : (
           <>
-            {/* Quick Action Toolbar (Pill Actions Matching Cashew M3 Style) */}
-            <div className="flex flex-wrap items-center gap-2.5 rounded-card bg-surface p-3.5 shadow-[var(--shadow)]">
+            {/* The actions as one row of pills (it scrolls sideways on a phone); logging weight is the main one. */}
+            <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
               <ActionButton
                 onClick={() => setDialog({ kind: "weight" })}
                 icon={<Scale size={16} />}
+                primary
               >
                 Log weight
               </ActionButton>
@@ -515,7 +516,7 @@ export default function FitnessPage() {
 
               <a
                 href={recordsHref(FITNESS_FOLDER)}
-                className="hit ml-auto flex items-center gap-1.5 self-center text-xs font-semibold text-muted hover:text-accent transition-colors"
+                className="hit ml-auto flex shrink-0 items-center gap-1.5 self-center whitespace-nowrap px-2 text-xs font-semibold text-muted transition-colors hover:text-accent"
                 title="Every health report and diet plan is safely organized in Files › Records › Fitness"
               >
                 <FolderOpen size={16} />
@@ -681,6 +682,7 @@ export default function FitnessPage() {
 function ActionButton({
   onClick,
   icon,
+  primary = false,
   children,
 }: {
   onClick: () => void;
@@ -693,7 +695,7 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className="hit inline-flex items-center gap-2 rounded-full bg-tint-peach px-4 py-2 text-[13px] font-medium text-fg transition-all duration-150 hover:opacity-90 active:scale-95"
+      className={`hit inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold shadow-card transition-transform duration-150 active:scale-95 ${primary ? "bg-accent text-on-accent" : "bg-surface text-fg"}`}
     >
       <span className="shrink-0">{icon}</span>
       <span>{children}</span>
