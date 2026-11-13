@@ -33,7 +33,7 @@ export function QuickAddFab({ role }: { role: string }) {
         onClick={() => setOpen(true)}
         aria-label="Quick add"
         aria-haspopup="dialog"
-        className={`fixed ${bottom} right-[18px] z-30 grid h-14 w-14 place-items-center rounded-full bg-container text-on-container shadow-sm transition-transform active:scale-95 md:hidden`}
+        className={`fixed ${bottom} right-[18px] z-30 grid h-[60px] w-[60px] place-items-center rounded-2xl bg-container text-on-container shadow-card transition-transform active:scale-95 md:hidden`}
       >
         <AppIcon name="add" size={26} />
       </button>

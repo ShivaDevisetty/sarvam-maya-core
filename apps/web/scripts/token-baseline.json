@@ -83,7 +83,7 @@
  "components/ui/Card.tsx": 1,
  "components/ui/CategoryPicker.tsx": 2,
  "components/ui/charts/CategoryPieChart.tsx": 1,
- "components/ui/Fab.tsx": 3,
+ "components/ui/Fab.tsx": 1,
  "components/ui/IconChip.tsx": 8,
  "components/ui/IconPicker.tsx": 3,
  "components/ui/LookBadge.tsx": 4,
