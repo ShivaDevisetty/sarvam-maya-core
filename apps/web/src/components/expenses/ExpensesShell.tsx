@@ -136,13 +136,14 @@ export function ExpensesShell() {
 
       <BillAlertsBanner />
 
-      {!readOnly && <StatementDropZone onFile={setStatementFile} />}
+      {/* Statement import where transactions are added, not on every tab */}
+      {!readOnly && (tab === "transactions" || tab === "add") && <StatementDropZone onFile={setStatementFile} />}
       {statementFile && <BatchCsvImportModal initialFile={statementFile} onClose={() => setStatementFile(null)} onImported={refreshAll} />}
 
       <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
 
       {loading ? (
-        <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading...</p>
+        <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading...</p>
       ) : (
         <PerCurrency currencies={shownCurrencies} tab={tab}>
           {(cur) => {
@@ -177,7 +178,7 @@ export function ExpensesShell() {
       {!loading && tab === "add" && !readOnly && (
         <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
       )}
-      {readOnly && tab === "add" && <p className="rounded-card border border-surface-muted bg-surface p-6 text-sm text-gray-500">You have read-only access to Spending.</p>}
+      {readOnly && tab === "add" && <p className="rounded-card bg-surface p-6 text-sm text-muted shadow-card">You have read-only access to Spending.</p>}
       </div>
       {!readOnly && (
         <CashewQuickAdd

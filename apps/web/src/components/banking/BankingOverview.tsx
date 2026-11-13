@@ -174,44 +174,6 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
 
   return (
     <div className="flex w-full flex-col gap-8">
-      {/* 3 Distinct Wallets Showcase */}
-      <TripleWalletShowcase
-        creditCards={data.cards}
-        debitCards={data.accounts}
-        otherCards={[
-          ...data.investments.map((i) => ({
-            id: i.id,
-            cardName: i.institution || "Investment",
-            issuer: i.accountType || "Brokerage",
-            currentBalance: i.currentValue ?? 0,
-            currency: i.currency ?? "USD",
-            last4: "INV",
-            cardholder: "PORTFOLIO",
-          })),
-          ...data.cash.map((c) => ({
-            id: c.id,
-            cardName: `Cash (${c.location || "Holding"})`,
-            issuer: "Liquid Reserve",
-            currentBalance: c.amount ?? 0,
-            currency: c.currency ?? "USD",
-            last4: "CASH",
-            cardholder: "CASH ON HAND",
-          })),
-          ...data.loans.map((l) => ({
-            id: l.id,
-            cardName: l.lender || "Loan",
-            issuer: String(l.loanType || "Loan").replace(/_/g, " "),
-            currentBalance: l.currentBalance ?? 0,
-            currency: l.currency ?? "USD",
-            last4: "LOAN",
-            cardholder: "LIABILITY",
-          })),
-        ]}
-        activeTab="overview"
-        currency={currencies[0] ?? "USD"}
-        onSelectTab={onGoto}
-      />
-
       {currencies.length === 0 && (
         <div className="rounded-card border border-surface-muted bg-surface p-12 text-center text-sm text-muted">
           Nothing recorded yet.{" "}
@@ -317,9 +279,9 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             )}
 
             {/* 4 Hero Stat Cards in Cashew Style */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {/* Net Worth */}
-              <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)]">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {/* Net Worth: the whole row on a phone, the other three share the rows under it */}
+              <div className="col-span-2 flex flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:col-span-1 sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">Net Worth</span>
                   <div className={`flex h-8 w-8 items-center justify-center rounded-full ${w.net >= 0 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-600 dark:text-rose-400"}`}>
@@ -327,7 +289,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-bold tracking-tight text-fg">
+                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">
                     {w.net < 0 ? "−" : ""}
                     {ms(Math.abs(w.net))}
                   </div>
@@ -347,7 +309,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
 
               {/* Assets */}
-              <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)]">
+              <div className="flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">Total Assets</span>
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -355,7 +317,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-bold tracking-tight text-fg">{ms(w.assets)}</div>
+                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">{ms(w.assets)}</div>
                   <div className="mt-1 text-xs text-muted">
                     {percent(w.assets > 0 ? Math.max(0, w.net) / w.assets : 0)} unencumbered equity
                   </div>
@@ -363,7 +325,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
 
               {/* Liabilities */}
-              <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)]">
+              <div className="flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">Total Liabilities</span>
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">
@@ -371,7 +333,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-bold tracking-tight text-fg">{ms(w.liabilities)}</div>
+                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">{ms(w.liabilities)}</div>
                   <div className="mt-1 text-xs text-muted">
                     {of(data.cards).length} cards · {of(data.loans).length} loans
                   </div>
@@ -379,7 +341,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
 
               {/* Cash & Liquid */}
-              <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)]">
+              <div className="flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">Liquid Cash</span>
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -387,7 +349,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   </div>
                 </div>
                 <div className="mt-3">
-                  <div className="text-2xl font-bold tracking-tight text-fg">{ms(w.liquid)}</div>
+                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">{ms(w.liquid)}</div>
                   <div className="mt-1 text-xs text-muted">Bank balances + cash on hand</div>
                 </div>
               </div>
@@ -626,6 +588,44 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
           </div>
         );
       })}
+
+      {/* The wallets, under the totals and charts (the page opens on the numbers) */}
+      <TripleWalletShowcase
+        creditCards={data.cards}
+        debitCards={data.accounts}
+        otherCards={[
+          ...data.investments.map((i) => ({
+            id: i.id,
+            cardName: i.institution || "Investment",
+            issuer: i.accountType || "Brokerage",
+            currentBalance: i.currentValue ?? 0,
+            currency: i.currency ?? "USD",
+            last4: "INV",
+            cardholder: "PORTFOLIO",
+          })),
+          ...data.cash.map((c) => ({
+            id: c.id,
+            cardName: `Cash (${c.location || "Holding"})`,
+            issuer: "Liquid Reserve",
+            currentBalance: c.amount ?? 0,
+            currency: c.currency ?? "USD",
+            last4: "CASH",
+            cardholder: "CASH ON HAND",
+          })),
+          ...data.loans.map((l) => ({
+            id: l.id,
+            cardName: l.lender || "Loan",
+            issuer: String(l.loanType || "Loan").replace(/_/g, " "),
+            currentBalance: l.currentBalance ?? 0,
+            currency: l.currency ?? "USD",
+            last4: "LOAN",
+            cardholder: "LIABILITY",
+          })),
+        ]}
+        activeTab="overview"
+        currency={currencies[0] ?? "USD"}
+        onSelectTab={onGoto}
+      />
 
       {/* Coming Up, Statements & Security Panels */}
       {currencies.length > 0 && (
