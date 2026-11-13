@@ -16,6 +16,7 @@ import { SarvixStag, SarvixWordmark } from "./brand/SarvixLockup";
 import { AppIcon } from "./icons/AppIcon";
 import type { IconName } from "./icons/iconRegistry";
 import { Buddy } from "@/components/buddy/Buddy";
+import { useDesktop } from "@/lib/useDesktop";
 
 interface SidebarProps {
   role: "ADMIN" | "MEMBER";
@@ -25,16 +26,12 @@ interface SidebarProps {
   navLayout?: NavLayout | null; // User.preferences.sidebar: this account's groups (null = nav-config's)
 }
 
-const STORAGE_KEY = "sidebar-collapsed";
-const EXPANDED_WIDTH = 296; // the 280px card plus its 16px inset
-const COLLAPSED_WIDTH = 86; // the folded 70px card plus its inset
 const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Cashew's 250 ms switch
 // Phone navigation bar, like Cashew's Home · Transactions · Budgets · More. More opens the full list.
 const PHONE_BAR = ["dashboard", "expenses", "calendar", "tasks"];
 const BAR_LABEL: Record<string, string> = { expenses: "Money" }; // shorter names in the phone bar
 
 type NavLink = Extract<NavNode, { route: string }>;
-interface Flyout { label: string; top: number; left: number }
 
 // A link is active on its page and any page below it (e.g. /settings?section=data highlights Settings).
 function isRouteActive(route: string, pathname: string) {
@@ -69,33 +66,54 @@ function handleNavKeys(event: ReactKeyboardEvent<HTMLElement>) {
   items[next]?.focus();
 }
 
-// Selected item: Cashew's secondaryContainer pill, which glides to the new item.
-function Pill({ id }: { id: string }) {
+// Selected item: a dark pill (Cashew's on laptops, rounder in the phone drawer) that glides to the new item.
+function Pill({ id, rail }: { id: string; rail: boolean }) {
   return (
     <motion.span
       layoutId={id}
       aria-hidden
       transition={PILL_MOVE}
-      className="pointer-events-none absolute inset-0 rounded-full bg-sb-active"
+      className={clsx("pointer-events-none absolute inset-0 bg-sb-active", rail ? "rounded-xl" : "rounded-full")}
     />
   );
+}
+
+// Laptops only: the open tasks due by tonight (the To-Do count) and whether this account's Drive is connected (the card
+// at the bottom). Both come from routes that check the role; the count refreshes on each page change.
+function useRailData(member: boolean, pathname: string) {
+  const desktop = useDesktop();
+  const [due, setDue] = useState<number | null>(null);
+  const [drive, setDrive] = useState<{ connected: boolean; email?: string } | null>(null);
+  useEffect(() => {
+    if (!desktop || member) return;
+    fetch("/api/tasks?view=planned", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((tasks: { completed: boolean; dueDate: string | null }[] | null) => {
+        if (!Array.isArray(tasks)) return;
+        const tonight = new Date();
+        tonight.setHours(24, 0, 0, 0);
+        setDue(tasks.filter((t) => !t.completed && t.dueDate && new Date(t.dueDate) < tonight).length);
+      })
+      .catch(() => undefined);
+  }, [desktop, member, pathname]);
+  useEffect(() => {
+    if (!desktop) return;
+    fetch("/api/storage/status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => s && setDrive({ connected: Boolean(s.connected), email: s.email ?? undefined }))
+      .catch(() => undefined);
+  }, [desktop]);
+  return { due, drive };
 }
 
 export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayout = null }: SidebarProps) {
   const pathname = usePathname();
   const search = useSearchParams();
-  const [collapsed, setCollapsed] = useState(false);
-  const [animate, setAnimate] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [flyout, setFlyout] = useState<Flyout | null>(null);
-  const asideRef = useRef<HTMLElement>(null);
-  const flyoutRef = useRef<HTMLDivElement>(null);
-  const flyoutTrigger = useRef<HTMLElement | null>(null);
-  const closeTimer = useRef<number | undefined>(undefined);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
-  // Admins see every item, in this account's groups; a member sees their pages. The filter applies the search box.
+  // Admins see every item, in this account's groups; a member sees their pages. The filter applies the drawer's search box.
   const member = role === "MEMBER";
   const memberNav = (nodes: NavNode[]) => nodes.filter((node, i) => {
     if (!member) return true;
@@ -103,7 +121,9 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     const nextHeading = nodes.findIndex((other, j) => j > i && other.heading);
     return nodes.slice(i + 1, nextHeading < 0 ? undefined : nextHeading).some((other) => !other.heading && memberCanOpen(other.route));
   });
-  const nav = useMemo(() => filterNav(memberNav(navFromLayout(navLayout)), query), [navLayout, query, member]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fullNav = useMemo(() => memberNav(navFromLayout(navLayout)), [navLayout, member]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drawerNav = useMemo(() => filterNav(fullNav, query), [fullNav, query]);
+  const { due, drive } = useRailData(member, pathname);
 
   // A member who lands on another page (Home, a bookmark) goes to their own. The pages' APIs refuse them anyway.
   const router = useRouter();
@@ -118,17 +138,8 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   useEffect(() => setAvatarFailed(false), [avatarUrl]);
   const searchKey = search.toString();
 
-  useEffect(() => {
-    try { setCollapsed(localStorage.getItem(STORAGE_KEY) === "1"); } catch { /* storage unavailable */ }
-    const frame = requestAnimationFrame(() => setAnimate(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  // Close the drawer and any flyout after navigating.
-  useEffect(() => {
-    setDrawerOpen(false);
-    setFlyout(null);
-  }, [pathname, searchKey]);
+  // Close the drawer after navigating.
+  useEffect(() => setDrawerOpen(false), [pathname, searchKey]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -138,76 +149,29 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
-  const toggleCollapsed = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    setFlyout(null);
-    try { localStorage.setItem(STORAGE_KEY, next ? "1" : "0"); } catch { /* storage unavailable */ }
-  };
-
-  const cancelClose = () => window.clearTimeout(closeTimer.current);
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimer.current = window.setTimeout(() => setFlyout(null), 120);
-  };
-
-  // Folded sidebar: hovering or focusing an icon shows its name beside it.
-  const openFlyout = (label: string, element: HTMLElement) => {
-    cancelClose();
-    flyoutTrigger.current = element;
-    const rowTop = element.getBoundingClientRect().top;
-    const panelRight = asideRef.current?.getBoundingClientRect().right ?? 0;
-    setFlyout({ label, top: Math.max(8, Math.min(rowTop + 10, window.innerHeight - 42)), left: panelRight + 12 });
-  };
-
-  const renderPanel = (isCollapsed: boolean, isDrawer: boolean) => {
-    const idPrefix = isDrawer ? "drawer" : "rail";
-    const pillId = `sb-pill-${idPrefix}`;
-    const hoverProps = (label: string) =>
-      isCollapsed
-        ? {
-            onMouseEnter: (event: React.MouseEvent<HTMLElement>) => openFlyout(label, event.currentTarget),
-            onFocus: (event: React.FocusEvent<HTMLElement>) => openFlyout(label, event.currentTarget),
-            onMouseLeave: scheduleClose,
-            onBlur: scheduleClose,
-          }
-        : {};
-
+  // `rail` is the laptop sidebar (the web layout: compact rows, counts, the Drive card); otherwise the phone's More drawer.
+  const renderPanel = (rail: boolean) => {
+    const pillId = rail ? "sb-pill-rail" : "sb-pill-drawer";
     const renderNode = (node: NavNode) =>
       node.heading ? (
-        // A section heading; folded, it becomes a short divider.
-        isCollapsed ? (
-          <li key={node.id} aria-hidden className="mx-4 my-2 h-[3px] rounded-full bg-sb-line" />
-        ) : (
-          <li key={node.id} className="px-5 pb-1 pt-4 text-xs font-bold uppercase tracking-[0.06em] text-sb-muted">
-            {node.label}
-          </li>
-        )
+        <li key={node.id} className={clsx("font-bold uppercase tracking-[0.06em] text-sb-muted", rail ? "px-3 pb-1 pt-3 text-[11px]" : "px-5 pb-1 pt-4 text-xs")}>
+          {node.label}
+        </li>
       ) : (
         <li key={node.id}>
-          <NavLeaf
-            node={node}
-            pillId={pillId}
-            active={isRouteActive(node.route, pathname)}
-            collapsed={isCollapsed}
-            hoverProps={hoverProps(node.label)}
-          />
+          <NavLeaf node={node} pillId={pillId} rail={rail} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null} />
         </li>
       );
 
     return (
-      <div className={clsx("sb-glass flex h-full flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sb", isDrawer ? "rounded-r-[16px] border-r-0" : "rounded-card border-r-0 shadow-card")}>
+      <div className={clsx("sb-glass flex h-full flex-col overflow-hidden text-sb", rail ? "rounded-card px-3 py-4" : "rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
         {/* The Sarvix brand, the same for every account */}
-        <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4", isDrawer && "pr-14")}>
-          {isCollapsed ? (
-            <SarvixStag size={44} alt="Sarvix Core" />
-          ) : (
-            <div className="flex min-w-0 items-center gap-3">
-              <SarvixStag size={60} />
-              <SarvixWordmark muted="text-sb-muted" />
-            </div>
-          )}
-          {isDrawer && (
+        <div className={clsx("relative flex items-center", rail ? "px-1.5 pb-3" : "px-3 pb-1 pt-4 pr-14")}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <SarvixStag size={rail ? 44 : 60} />
+            <SarvixWordmark muted="text-sb-muted" />
+          </div>
+          {!rail && (
             <button
               ref={drawerCloseRef}
               type="button"
@@ -222,7 +186,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
         {/* Navigation */}
         <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col" onKeyDown={handleNavKeys}>
-          {!isCollapsed ? (
+          {!rail && (
             <div className="mx-3 mt-3 flex items-center gap-2 rounded-full bg-sb-input py-1.5 pl-4 pr-1.5">
               <AppIcon name="search" size={20} className="shrink-0 text-sb-muted" />
               <input
@@ -234,31 +198,17 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
                 className="min-w-0 flex-1 bg-transparent py-1 text-sm text-sb outline-none placeholder:text-sb-dim"
               />
             </div>
-          ) : (
-            <div className="mx-auto mt-2">
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("palette:open"))}
-                title="Search"
-                aria-label="Search"
-                className="grid h-12 w-12 place-items-center rounded-full text-sb-icon hover:bg-sb-hover"
-              >
-                <AppIcon name="search" size={24} />
-              </button>
-            </div>
           )}
 
-          <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-1.5 pb-2 [scrollbar-width:none]">
-            {nav.map(renderNode)}
-            {nav.length === 0 && !isCollapsed && (
-              <li className="px-5 py-2 text-sm text-sb-muted">No matching modules</li>
-            )}
+          <ul className={clsx("flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none]", rail ? "" : "mt-2 px-1.5 pb-2")}>
+            {(rail ? fullNav : drawerNav).map(renderNode)}
+            {!rail && drawerNav.length === 0 && <li className="px-5 py-2 text-sm text-sb-muted">No matching modules</li>}
           </ul>
 
-          <div className="mx-4 h-[3px] rounded-full bg-sb-line" />
+          {!rail && <div className="mx-4 h-[3px] rounded-full bg-sb-line" />}
 
           {/* Vault, Settings and Sign out */}
-          <ul className="flex flex-col gap-0.5 px-1.5 py-2">
+          <ul className={clsx("flex flex-col gap-0.5", rail ? "pt-2" : "px-1.5 py-2")}>
             {(member ? MEMBER_BOTTOM_NAV : BOTTOM_NAV).map(renderNode)}
             <li>
               <button
@@ -266,35 +216,44 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
                 data-nav-item
                 onClick={() => signOutAndClear()}
                 className={clsx(
-                  "relative flex w-full items-center rounded-full text-sb hover:bg-danger/10 hover:text-sb-danger",
-                  isCollapsed ? "h-12 justify-center" : "gap-[15px] px-5 py-2.5 text-base"
+                  "relative flex w-full items-center text-sb-danger hover:bg-danger/10",
+                  rail ? "h-[34px] gap-3 rounded-xl px-3 text-sm font-medium" : "gap-[15px] rounded-full px-5 py-2.5 text-base",
                 )}
-                {...hoverProps("Sign out")}
               >
-                <AppIcon name="logout" size={24} className="shrink-0 text-sb-danger" />
-                {!isCollapsed && <span className="truncate whitespace-nowrap">Sign out</span>}
+                <AppIcon name="logout" size={rail ? 18 : 24} className="shrink-0" />
+                <span className="truncate whitespace-nowrap">Sign out</span>
               </button>
             </li>
           </ul>
         </nav>
 
-        <div className="mx-4 h-[3px] rounded-full bg-sb-line" />
-
-        {/* Profile and buddy */}
-        <div className={clsx("flex items-center px-4 py-3 transition-[gap,padding]", isCollapsed ? "justify-center" : "gap-3")}>
-          {avatarUrl && !avatarFailed ? (
-            <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-9 w-9 rounded-full" />
-          ) : (
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-container text-sm font-bold text-on-container">
-              {initial}
-            </div>
-          )}
-          <div className={clsx("min-w-0 flex-1", isCollapsed && "hidden")}>
-            <p className="truncate text-sm font-semibold text-sb">{displayName}</p>
-            <p className="truncate text-xs text-sb-muted">{roleLabel}</p>
+        {rail ? (
+          // This account's own Google Drive, where its files go (ADR 0011).
+          <div className="mt-3 flex flex-col gap-2 rounded-2xl bg-accent p-3.5 text-on-accent">
+            <span className="text-[13.5px] font-bold">Your Google Drive</span>
+            <span className="truncate text-xs">{drive === null ? "…" : drive.connected ? drive.email ?? "Connected" : "Not connected"}</span>
+            <Link href={member ? "/account" : "/files"} className="grid h-[34px] place-items-center rounded-xl bg-on-accent text-[13px] font-bold text-accent">
+              {member ? "Open Account" : "Open Files"}
+            </Link>
           </div>
-          {!isCollapsed && <Buddy initial={buddyOutfit} />}
-        </div>
+        ) : (
+          <>
+            <div className="mx-4 h-[3px] rounded-full bg-sb-line" />
+            {/* Profile and buddy */}
+            <div className="flex items-center gap-3 px-4 py-3">
+              {avatarUrl && !avatarFailed ? (
+                <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-9 w-9 rounded-full" />
+              ) : (
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-container text-sm font-bold text-on-container">{initial}</div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-sb">{displayName}</p>
+                <p className="truncate text-xs text-sb-muted">{roleLabel}</p>
+              </div>
+              <Buddy initial={buddyOutfit} />
+            </div>
+          </>
+        )}
       </div>
     );
   };
@@ -304,36 +263,9 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
   return (
     <>
-      <motion.aside
-        ref={asideRef}
-        initial={false}
-        animate={{ width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
-        transition={{ duration: animate ? 0.28 : 0, ease: [0.33, 1, 0.68, 1] }}
-        className="sticky top-0 z-40 hidden h-dvh shrink-0 self-start py-4 pl-4 md:block"
-      >
-        {renderPanel(collapsed, false)}
-
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!collapsed}
-          className="absolute -right-4 top-6 z-10 grid h-8 w-8 place-items-center rounded-full bg-surface text-fg shadow-sm"
-        >
-          <AppIcon name="arrow-left" size={18} className={clsx("transition-transform duration-300", collapsed && "rotate-180")} />
-        </button>
-      </motion.aside>
-
-      {/* Folded sidebar: the item's name in a Material tooltip */}
-      {collapsed && flyout && (
-        <div
-          ref={flyoutRef}
-          style={{ top: flyout.top, left: flyout.left }}
-          className="pointer-events-none fixed z-50 hidden md:flex"
-        >
-          <span className="rounded-lg bg-fg px-3 py-1.5 text-sm font-medium text-[var(--bg)] shadow-md">{flyout.label}</span>
-        </div>
-      )}
+      <aside className="sticky top-0 z-40 hidden h-dvh w-[284px] shrink-0 self-start py-4 pl-4 md:block">
+        {renderPanel(true)}
+      </aside>
 
       {/* Phone: Cashew's navigation bar */}
       <nav
@@ -368,7 +300,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               transition={{ duration: 0.28, ease: [0.33, 1, 0.68, 1] }}
               className="fixed bottom-0 left-0 top-0 z-50 w-[min(300px,calc(100vw-3rem))]"
             >
-              {renderPanel(false, true)}
+              {renderPanel(false)}
             </motion.aside>
           </div>
         )}
@@ -377,27 +309,9 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   );
 }
 
-interface HoverProps {
-  onMouseEnter?: (event: React.MouseEvent<HTMLElement>) => void;
-  onMouseLeave?: () => void;
-  onFocus?: (event: React.FocusEvent<HTMLElement>) => void;
-  onBlur?: () => void;
-}
-
-// A sidebar link: Cashew's pill row (24px icon, 16px label); folded, the icon alone.
-function NavLeaf({
-  node,
-  pillId,
-  active,
-  collapsed,
-  hoverProps,
-}: {
-  node: NavLink;
-  pillId: string;
-  active: boolean;
-  collapsed: boolean;
-  hoverProps: HoverProps;
-}) {
+// A sidebar link: on laptops a compact 34px row (18px icon, 14px label, the To-Do count); in the phone drawer Cashew's
+// pill row (24px icon, 16px label).
+function NavLeaf({ node, pillId, rail, active, count }: { node: NavLink; pillId: string; rail: boolean; active: boolean; count: number | null }) {
   return (
     <Link
       href={node.route}
@@ -405,15 +319,17 @@ function NavLeaf({
       aria-current={active ? "page" : undefined}
       onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
       className={clsx(
-        "mi-host group relative flex items-center rounded-full",
-        collapsed ? "h-12 justify-center" : "gap-[15px] px-5 py-2.5 text-base",
-        active ? "font-semibold text-sb-active-fg" : "text-sb hover:bg-sb-hover"
+        "mi-host group relative flex items-center",
+        rail ? "h-[34px] gap-3 rounded-xl px-3 text-sm" : "gap-[15px] rounded-full px-5 py-2.5 text-base",
+        active ? "font-bold text-sb-active-fg" : "font-medium text-sb hover:bg-sb-hover"
       )}
-      {...hoverProps}
     >
-      {active && <Pill id={pillId} />}
-      <SidebarIcon name={node.icon} size={24} className={clsx("relative", active ? "text-sb-active-fg" : "text-sb-icon")} />
-      {!collapsed && <span className="relative truncate whitespace-nowrap">{node.label}</span>}
+      {active && <Pill id={pillId} rail={rail} />}
+      <SidebarIcon name={node.icon} size={rail ? 18 : 24} className={clsx("relative", active ? "text-sb-active-fg" : "text-sb-icon")} />
+      <span className="relative min-w-0 flex-1 truncate whitespace-nowrap">{node.label}</span>
+      {count !== null && (
+        <span aria-label={`${count} due`} className={clsx("relative grid h-5 min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-bold", active ? "bg-sb-active-fg/20 text-sb-active-fg" : "bg-surface-muted text-muted")}>{count}</span>
+      )}
     </Link>
   );
 }

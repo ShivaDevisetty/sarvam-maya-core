@@ -30,7 +30,7 @@ export function TopBar({ role, name, avatarUrl }: { role: string; name: string |
   if (!desktop) return null;
   const displayName = name || "Account";
   return (
-    <div className="flex items-center gap-3 rounded-card bg-surface px-4 py-3 shadow-card">
+    <div className="flex items-center gap-3 rounded-card bg-surface px-4 py-3.5">
       <button type="button" onClick={() => window.dispatchEvent(new Event("palette:open"))}
         className="flex h-11 w-[min(360px,40%)] items-center gap-2.5 rounded-xl bg-surface-muted px-3.5 text-left text-sm text-muted">
         <AppIcon name="search" size={18} />
@@ -55,7 +55,7 @@ export function TopBar({ role, name, avatarUrl }: { role: string; name: string |
           </ul>
         )}
       </div>
-      <NotificationCenter />
+      <span className="grid h-11 w-11 place-items-center rounded-full bg-surface-muted"><NotificationCenter /></span>
       <div className="flex items-center gap-2.5 pl-1">
         {avatarUrl && !photoFailed ? (
           <FramedPhoto url={avatarUrl} onError={() => setPhotoFailed(true)} className="h-10 w-10 rounded-full" />

@@ -11,6 +11,8 @@ import { daysSince, nextOccurrence } from "@/lib/contactSections";
 import { dateLocale } from "@/lib/displayState";
 import { total, useFx } from "@/lib/useFx";
 import { loadSavings, type SavingsInfo } from "@/components/mood/infoData";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { useDesktop } from "@/lib/useDesktop";
 
 // Home (admin only, (dashboard)/dashboard/page.tsx): a 2x2 summary of the modules the day starts with, a strip of what's
 // due, and the people to get back in touch with. Everything comes from the modules' own routes, which check the role and
@@ -24,7 +26,7 @@ type Task = { title: string; dueDate: string | null; completed: boolean };
 type Contact = { id: string; name: string; birthday?: string | null; lastContacted?: string | null };
 type Data = {
   savings: SavingsInfo | null; spent: number | null; tasksDue: number | null; tasksToday: number | null;
-  next: Sub | null | undefined; billsThisWeek: number | null; people: { id: string; name: string; why: string; badge: string }[] | null;
+  next: Sub | null | undefined; billsThisWeek: number | null; renewalsThisWeek: number | null; people: { id: string; name: string; why: string; badge: string }[] | null;
   income: number | null; trend: { month: string; expense: number }[] | null; recent: Tx[] | null; upcoming: Upcoming[] | null;
 };
 
@@ -75,6 +77,7 @@ async function load(currency: string): Promise<Data> {
     tasksDue: open ? open.filter((t) => new Date(t.dueDate!).getTime() < endOfToday).length : null,
     tasksToday: open ? open.filter((t) => { const d = new Date(t.dueDate!).getTime(); return d >= today.getTime() && d < endOfToday; }).length : null,
     next: subs ? upcoming?.[0] ?? null : undefined,
+    renewalsThisWeek: upcoming ? upcoming.filter((s) => localDay(s.nextRenewal).getTime() < today.getTime() + 7 * DAY).length : null,
     billsThisWeek: bills ? bills.filter((b) => b.paid !== "true" && b.dueDate && localDay(b.dueDate) >= today && localDay(b.dueDate).getTime() < today.getTime() + 7 * DAY).length : null,
     people,
   };
@@ -82,6 +85,7 @@ async function load(currency: string): Promise<Data> {
 
 export function HomeBento({ name }: { name: string }) {
   const display = useDisplay();
+  const desktop = useDesktop(); // laptops have the bell in the top bar
   const currency = display.currency === "USD" ? "USD" : "INR";
   const fx = useFx();
   const [data, setData] = useState<Data | null>(null);
@@ -112,14 +116,12 @@ export function HomeBento({ name }: { name: string }) {
     <DesktopHome data={data} worth={worth} currency={currency} onRenewal={(u) => u.key === `s${next?.id}` && setSheet(true)} />
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-10 pt-6 sm:px-6 md:hidden">
       <header className="flex items-center gap-3">
-        <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container">{initials(name)}</span>
+        <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container">{initials(name).charAt(0)}</span>
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted">{greeting}</p>
           <h1 className="truncate text-xl font-bold">{name}</h1>
         </div>
-        <Link href="/dashboard?video=1" className="flex h-11 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold shadow-card">
-          <AppIcon name="image" size={18} /> Videos
-        </Link>
+        {!desktop && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface shadow-card"><NotificationCenter /></span>}
       </header>
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-3">
@@ -152,7 +154,7 @@ export function HomeBento({ name }: { name: string }) {
         {[
           ["Due today", data?.tasksToday],
           ["Bills this week", data?.billsThisWeek],
-          ["Birthdays soon", data?.people ? data.people.filter((p) => p.why.startsWith("Birthday")).length : null],
+          ["Renewals", data?.renewalsThisWeek],
         ].map(([label, n], i) => (
           <div key={label as string} className={`flex flex-col items-center gap-0.5 px-1 ${i ? "border-l border-line" : ""}`}>
             <span className="text-xl font-extrabold tabular-nums">{loading ? "…" : n === null || n === undefined ? DASH : String(n)}</span>
@@ -208,39 +210,38 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
   const shown = trend.find((t) => t.month === picked) ?? trend[trend.length - 1];
   const monthName = (m: string, style: "short" | "long") => new Date(`${m}-01T00:00`).toLocaleDateString(dateLocale(), { month: style });
   const stats = [
-    { label: "Spent this month", value: money(data?.spent), href: "/expenses", icon: "expenses" as const },
-    { label: "Income this month", value: money(data?.income), href: "/expenses", icon: "receive" as const },
-    { label: "Tasks due", value: loading ? "…" : data.tasksDue === null ? DASH : String(data.tasksDue), href: "/tasks", icon: "tasks" as const },
+    { label: "Spent", value: money(data?.spent), hint: "This month", href: "/expenses", icon: "expenses" as const },
+    { label: "Income", value: money(data?.income), hint: "This month", href: "/expenses", icon: "receive" as const },
+    { label: "Tasks due", value: loading ? "…" : data.tasksDue === null ? DASH : String(data.tasksDue), hint: data?.tasksToday ? `${data.tasksToday} today` : "Including overdue", href: "/tasks", icon: "tasks" as const },
   ];
 
   return (
     <div className="hidden flex-col gap-4 px-6 pb-8 pt-5 md:flex">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[30px] font-bold leading-tight">Overview</h1>
-          <p className="mt-1 text-sm text-muted">Home <span aria-hidden="true">›</span> Overview{today && ` · ${today}`}</p>
-        </div>
-        <Link href="/dashboard?video=1" className="flex h-10 items-center gap-2 rounded-xl bg-surface px-4 text-sm font-semibold shadow-card"><AppIcon name="image" size={18} /> Videos</Link>
+      <div>
+        <h1 className="text-[30px] font-bold leading-tight">Overview</h1>
+        <p className="mt-1 text-sm text-muted">Home <span aria-hidden="true">›</span> Overview{today && ` · ${today}`}</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,260px)_minmax(0,1fr)]">
         <section aria-label="Net worth" className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
-          <span className="text-xs font-bold uppercase tracking-[0.06em] text-muted">Net worth</span>
+          <Link href="/banking" className="text-xs font-bold uppercase tracking-[0.06em] text-muted hover:text-fg">Net worth</Link>
           <span className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{loading ? "…" : worth ?? DASH}</span>
           <span className="text-sm text-muted">Across your accounts</span>
+          {/* The add form; it also takes a bank statement (CSV or PDF) dropped on it. */}
           <div className="mt-auto grid grid-cols-2 gap-2">
-            <Link href="/expenses" className="grid h-10 place-items-center rounded-xl bg-fg text-sm font-bold text-[var(--bg)]">Add transaction</Link>
-            <Link href="/banking" className="grid h-10 place-items-center rounded-xl bg-surface-muted text-sm font-bold">Net Worth</Link>
+            <Link href="/expenses?action=new" className="grid h-10 place-items-center rounded-xl bg-fg text-sm font-bold text-[var(--bg)]">Add transaction</Link>
+            <Link href="/expenses?action=new" className="grid h-10 place-items-center rounded-xl border border-line text-sm font-bold">Import statement</Link>
           </div>
         </section>
 
         <div className="flex flex-col gap-3">
           {stats.map((s) => (
             <Link key={s.label} href={s.href} className="flex flex-1 items-center gap-3 rounded-card bg-surface px-4 py-3 shadow-card">
-              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-container text-on-container"><AppIcon name={s.icon} size={20} /></span>
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"><AppIcon name={s.icon} size={20} /></span>
               <span className="min-w-0">
                 <span className="block text-xs text-muted">{s.label}</span>
                 <span className="block text-lg font-extrabold tabular-nums [overflow-wrap:anywhere]">{s.value}</span>
+                <span className="block text-xs text-muted">{s.hint}</span>
               </span>
             </Link>
           ))}
@@ -274,7 +275,7 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-labelledby="recent-tx" className="min-w-0 rounded-card bg-surface p-5 shadow-card">
-          <div className="mb-2 flex items-center justify-between"><h2 id="recent-tx" className="text-base font-bold">Recent transactions</h2><Link href="/expenses" className="text-sm font-semibold text-accent">All</Link></div>
+          <div className="mb-2 flex items-center justify-between gap-3"><h2 id="recent-tx" className="text-base font-bold">Recent transactions</h2><Link href="/expenses" className="flex h-8 items-center rounded-lg border border-line px-3 text-xs font-semibold">All transactions</Link></div>
           {loading ? <p className="text-sm text-muted">…</p> : !data.recent ? <p className="text-sm text-muted">Transactions couldn&apos;t load.</p> : !data.recent.length ? <p className="text-sm text-muted">No transactions yet.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -296,13 +297,29 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
         </section>
 
         <section aria-labelledby="upcoming" className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
-          <h2 id="upcoming" className="text-base font-bold">Upcoming bills</h2>
-          {loading ? <p className="text-sm text-muted">…</p> : !data.upcoming ? <p className="text-sm text-muted">Bills couldn&apos;t load.</p> : !data.upcoming.length ? <p className="text-sm text-muted">Nothing due. Bills and subscriptions are kept in Budget.</p> : data.upcoming.map((u) => (
-            <button key={u.key} type="button" onClick={() => onRenewal(u)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
-              <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-bold">{u.name}</span><span className="shrink-0 rounded-md bg-surface-muted px-2 py-0.5 text-xs font-semibold">{u.cycle === "bill" ? "Bill" : u.cycle}</span></span>
-              <span className="flex items-center justify-between gap-2 text-xs text-muted"><span>{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span><span className="text-base font-extrabold tabular-nums text-fg">{formatMoney(u.amount, u.currency)}</span></span>
-            </button>
-          ))}
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="upcoming" className="text-base font-bold">Upcoming bills</h2>
+            <Link href="/budget" aria-label="Add a bill in Budget" className="grid h-8 w-8 place-items-center rounded-lg border border-line"><AppIcon name="add" size={18} /></Link>
+          </div>
+          {loading ? <p className="text-sm text-muted">…</p> : !data.upcoming ? <p className="text-sm text-muted">Bills couldn&apos;t load.</p> : !data.upcoming.length ? <p className="text-sm text-muted">Nothing due. Bills and subscriptions are kept in Budget.</p> : data.upcoming.map((u) => {
+            const dueToday = u.when.getTime() === startOfToday().getTime();
+            return (
+              <button key={u.key} type="button" onClick={() => onRenewal(u)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
+                <span className="flex items-center gap-2.5">
+                  <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"><AppIcon name={u.cycle === "bill" ? "receipt" : "refresh"} size={18} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold">{u.name}</span>
+                    <span className="block text-xs text-muted">{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} · {u.cycle === "bill" ? "bill" : u.cycle}</span>
+                  </span>
+                  <ChevronRight size={16} className="shrink-0 text-muted" />
+                </span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-base font-extrabold tabular-nums">{formatMoney(u.amount, u.currency)}</span>
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${dueToday ? "bg-tint-peach" : "bg-surface-muted"}`}>{dueToday ? "Due today" : "Scheduled"}</span>
+                </span>
+              </button>
+            );
+          })}
           <Link href="/budget" className="mt-auto grid h-10 place-items-center rounded-xl bg-surface-muted text-sm font-bold">View all</Link>
         </section>
       </div>

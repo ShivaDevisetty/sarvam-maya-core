@@ -86,7 +86,7 @@ export default function NotesPage() {
   const when = (iso: string) => (iso.slice(0, 10) === today ? new Date(iso).toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "2-digit", minute: "2-digit" }) : new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }));
 
   return (
-    <div className="flex min-h-screen flex-col lg:h-[calc(100dvh-84px)] lg:min-h-0">
+    <div className="flex min-h-screen flex-col lg:h-[calc(100dvh-120px)] lg:min-h-0">
       <PageHeader title="Notes" />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* Folders and #tags */}

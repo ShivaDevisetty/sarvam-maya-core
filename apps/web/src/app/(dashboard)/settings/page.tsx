@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
+import Link from "next/link";
 import {
   Bell,
   ChevronRight,
@@ -478,11 +479,11 @@ function DashboardPrefsPanel() {
   return (
     <MacCard
       title="Home page video"
-      description="Your Files › Videos play full screen on the Home page, under the clock and info bar."
+      description="Your Files › Videos play full screen on the video Home, under the clock and info bar."
     >
       <MacRow
         label="Default video"
-        sub={videos.length ? "Plays when the Home page opens. You can also switch it there." : "Upload a video to Files › Videos to use it here."}
+        sub={videos.length ? <>Plays on the video Home, where you can also switch it. <Link href="/dashboard?video=1" className="font-semibold text-accent">Open it</Link></> : "Upload a video to Files › Videos to use it here."}
       >
         <select
           value={videos.some((v) => v.id === prefs.mood) ? prefs.mood : videos[0]?.id ?? ""}

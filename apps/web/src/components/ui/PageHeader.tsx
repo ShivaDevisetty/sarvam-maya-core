@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { sectionOf } from "@/components/sidebar/nav-config";
 import { ArrowLeft } from "@/components/icons/lucide";
 import { useDisplay } from "@/components/DisplayProvider";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
@@ -24,6 +26,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
   const { compactHeader } = useDisplay();
   const desktop = useDesktop();
   const start = useStartPage();
+  const section = sectionOf(usePathname());
   const picker = currency && <CurrencyPickerDropdown />;
   const bell = !desktop && <NotificationCenter />;
 
@@ -75,7 +78,8 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
 
   return (
     <>
-      <div className="sticky top-0 z-30 h-0">
+      {/* Phones only: laptops keep the top bar above the page instead. */}
+      <div className="sticky top-0 z-30 h-0 md:hidden">
         <div
           aria-hidden
           className={clsx(
@@ -91,7 +95,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
         <div className="min-w-0 text-center md:text-left">
           <h1 className="text-[32px] font-bold leading-tight sm:text-[38px] md:text-[30px]">{title}</h1>
           <nav aria-label="Breadcrumb" className="mt-1 hidden text-sm text-muted md:block">
-            <Link href={start.href} className="hover:text-fg">{start.label}</Link> <span aria-hidden="true">›</span> {title}
+            {section ?? <Link href={start.href} className="hover:text-fg">{start.label}</Link>} <span aria-hidden="true">›</span> {title}
           </nav>
         </div>
         {/* On phones the title would be squeezed under the actions, so they take a row of their own below it; the bell

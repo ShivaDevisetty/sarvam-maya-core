@@ -3,7 +3,7 @@
 Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/theme/palettes.ts` (the colour scheme), `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 
 ## 1. Visual Theme & Atmosphere
-**Cashew's style** ([Cashew](https://github.com/jameskokoska/Cashew), ADR 0008): Material 3 colours generated from one accent colour, the Montserrat font (§2), Material rounded icons, and Cashew's shapes.
+**Cashew's style** ([Cashew](https://github.com/jameskokoska/Cashew), ADR 0008): Material 3 colours generated from one accent colour, Montserrat text with Metropolis headings (§2), Material rounded icons, and Cashew's shapes.
 - **Page:** plain white (or black in dark mode). With Material You on, the background is a pastel of the accent.
 - **Cards:** the card colour with a soft all-round shadow.
 - **Buttons:** rounded pills in the accent's light tint (secondaryContainer).
@@ -45,7 +45,7 @@ They are saved per account: `User.accentColor` (null = default), `User.palette` 
 - Category colours (expense categories, workout types, file kinds) are fixed, distinct hues, not scheme colours.
 
 ## 3. Typography
-**Montserrat** (SIL Open Font Licence) for everything, the Sarvix wordmark and tagline included (`.brand-wordmark` at 800, `.brand-tagline` at 600): downloaded by `next/font/google` at build time and served from the app as `--font-app` (weights 400–800, `app/layout.tsx`). It replaced Metropolis in November 2026 at the owner's choice; Budget (Cashew's own build) and the Flutter app keep Metropolis. My Journey (`/profile/journey`) styles its title and subtitles with `.brand-wordmark` and `.brand-tagline`, and its hero takes one of three atmospheres built only from scheme tokens: Dawn `bg-tint-peach`, Day `bg-tint-yellow`, Twilight `bg-on-container text-container` (`container` / `on-container` swapped in dark mode, so night stays dark). The Living Realm map is an illustration, so like the category colours its landscape (hills, river, buildings, gold, lanterns) uses fixed hues from `theme/realmPalette.ts`, one palette per atmosphere, with gradients only inside that picture; its pills, sheets and buttons stay on scheme tokens. Nowhere else uses any of this. The startup screen (`components/brand/AppSplash.tsx`) plays "Head forms" inside the app (not on the sign-in pages), once per browser tab and again right after signing in, on the palette's own background:
+**Montserrat** (SIL Open Font Licence) for text, as `--font-app` (weights 400–800), and **Metropolis**, the old mobile UI's font, for every heading (`h1`–`h3`, `--font-heading`, weights 600–800, `app/fonts/`). The Sarvix brand is locked: the SARVIX CORE wordmark is Bruno Ace SC (`.brand-wordmark`, one weight made bold by a thin outline in the text's colour) and the tagline Rajdhani 600 (`.brand-tagline`), as in the original logo; nothing in Settings changes them. All four are served from the app (`next/font`, `app/layout.tsx`), never from Google at run time. Budget (Cashew's own build) and the Flutter app use Metropolis throughout. My Journey (`/profile/journey`) styles its title and subtitles with `.brand-wordmark` and `.brand-tagline`, and its hero takes one of three atmospheres built only from scheme tokens: Dawn `bg-tint-peach`, Day `bg-tint-yellow`, Twilight `bg-on-container text-container` (`container` / `on-container` swapped in dark mode, so night stays dark). The Living Realm map is an illustration, so like the category colours its landscape (hills, river, buildings, gold, lanterns) uses fixed hues from `theme/realmPalette.ts`, one palette per atmosphere, with gradients only inside that picture; its pills, sheets and buttons stay on scheme tokens. Nowhere else uses any of this. The startup screen (`components/brand/AppSplash.tsx`) plays "Head forms" inside the app (not on the sign-in pages), once per browser tab and again right after signing in, on the palette's own background:
 - The stag builds from three layers cut from the logo (`public/brand/stag-body|face|antlers.webp`): the shield settles, the face grows in, the antlers grow out of it.
 - SARVIX CORE rises, a light sweeps across the stag, and Fluent-style dots in the stag's orange orbit underneath.
 - It lasts 5.3 s (at most 8 s). Under reduced motion it holds still.
@@ -77,12 +77,13 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - Display settings (Settings › Preferences › Formatting and › Appearance › Accessibility & motion, `DisplayProvider`): `[data-contrast="more"]` darkens muted and grey text, `[data-motion="off"]` stops CSS motion (Minimal stops framer-motion movement), and compact headers make `PageHeader` the tinted bar from the start. `CountUp` honours Number animation.
   - `Fab`: the page's main add action, a 60px (70px from `md`) rounded square in `secondary` at the bottom right. Put it last on the page; one per page.
 - **Switches:** Material 3 (`MacToggle`): an accent track with an on-accent thumb when on; outlined when off.
-- **Sidebar:** `.sb-glass` panel.
-  - Rows are 24px icons in `secondary` with 16px labels.
-  - The selected item is a rounded `bg-sb-active` pill that glides (tween, no spring).
-  - Folded, it is 70px of icons with Material tooltips (`bg-fg`, page-coloured text).
+- **Laptop layout (md and up):** a grey frame (`bg-surface-strong/50`) holding the sidebar, the top bar (`components/TopBar.tsx`: search, quick add, bell, account) and each page's rounded panel (`bg-[var(--bg)]`). Cards there carry a hairline border instead of a shadow (`--shadow-card`, globals.css). Page headers are left-aligned with a breadcrumb of the page's section (`sectionOf`, `sidebar/nav-config.ts`).
+- **Sidebar:** `.sb-glass` panel, 268px on laptops.
+  - Laptop rows are 34px: 18px icons, 14px labels, uppercase section headings, the To-Do due count; Vault, Settings and a red Sign out at the bottom, then the account's Google Drive card in the accent. It doesn't fold.
+  - The phone's More drawer keeps 24px icons with 16px labels, the module search and the profile with the buddy.
+  - The selected item is a `bg-sb-active` pill (rounded-xl on laptops, round in the drawer) that glides (tween, no spring).
 - **Phone navigation bar:**
-  - Four destinations: Home, Spending, Budget, More.
+  - Four destinations: Home, Money, Calendar, To-Do, then More.
   - The selected one has a 64×32 `--nav-indicator` pill behind its icon and a bold 13px label.
   - More opens the full list as a drawer.
 - **Floating layers** (dialogs, popovers, command palette, toasts): `.liquid-glass`, which is now solid like Cashew's popups (page background, deep soft shadow). Never stack them.

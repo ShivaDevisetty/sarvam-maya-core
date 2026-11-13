@@ -70,7 +70,7 @@ const config: Config = {
         "2xl": "var(--neu-lg)",
         inner: "var(--neu-inset)",
         pressed: "var(--neu-pressed)",
-        card: "var(--shadow)", // the cards' shadow (globals.css --shadow), e.g. Settings > System Telemetry
+        card: "var(--shadow-card)", // the cards' shadow on phones, a hairline border on laptops (globals.css --shadow-card)
       },
       borderRadius: {
         card: "var(--radius-card)", // 20px, Cashew's containers; 24px inside .legacy-theme

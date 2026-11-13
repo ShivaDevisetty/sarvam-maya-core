@@ -27,6 +27,16 @@ export const NAV: NavNode[] = [
   { id: "identity", label: "My IDs", icon: "identity", route: "/identity" },
 ];
 
+// The section a page sits under ("Money" for /expenses), for the laptop breadcrumb; null for pages outside a section.
+export function sectionOf(pathname: string): string | null {
+  let heading: string | null = null;
+  for (const node of NAV) {
+    if (node.heading) heading = node.label;
+    else if (pathname === node.route || pathname.startsWith(`${node.route}/`)) return node.id === "dashboard" ? null : heading;
+  }
+  return null;
+}
+
 // Pinned to the bottom, under a divider. Sign out and the profile row are added by the Sidebar.
 // Settings is one link: its sections (and Credits, the old Used Repos page) live on the Settings page.
 export const BOTTOM_NAV: NavNode[] = [

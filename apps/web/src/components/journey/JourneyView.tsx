@@ -180,7 +180,7 @@ function Horizons({ list, onEdit }: { list: Milestone[]; onEdit: (m: Milestone) 
     <div className="grid gap-4 lg:grid-cols-3">
       {bands.map(([key, label]) => (
         <section key={key} className="flex flex-col gap-3">
-          <h2 className="brand-tagline text-lg">{label}</h2>
+          <h2 className="text-lg font-bold">{label}</h2>
           {list.filter((m) => horizonOf(m.year, now) === key).map((m) => <MilestoneCard key={m.id} m={m} onEdit={onEdit} />)}
         </section>
       ))}
