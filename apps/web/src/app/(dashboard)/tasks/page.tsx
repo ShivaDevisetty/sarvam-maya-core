@@ -133,14 +133,14 @@ export default function TasksPage() {
       <div className="flex flex-1 flex-col lg:flex-row">
       <aside className="w-full px-4 pb-2 pt-3 lg:w-72 lg:shrink-0 lg:pt-4">
         {/* The smart lists as tiles: count and name, the open one filled in the accent colour. */}
-        <div className="grid grid-cols-5 gap-2 lg:grid-cols-2">
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-2 lg:overflow-visible lg:pb-0">
           {SMART.map((s) => {
             const on = sel.kind === "smart" && sel.key === s.key;
             return (
               <button key={s.key} type="button" onClick={() => pick({ kind: "smart", key: s.key })} aria-pressed={on}
-                className={`flex min-w-0 flex-col items-center gap-0.5 rounded-2xl px-1 py-2.5 shadow-card lg:items-start lg:px-3.5 ${on ? "bg-accent text-on-accent" : "bg-surface text-fg"} ${s.key === "completed" ? "lg:col-span-2" : ""}`}>
+                className={`flex min-w-[92px] shrink-0 flex-col items-center gap-0.5 rounded-2xl px-3 py-2.5 shadow-card lg:min-w-0 lg:items-start lg:px-3.5 ${on ? "bg-accent text-on-accent" : "bg-surface text-fg"} ${s.key === "completed" ? "lg:col-span-2" : ""}`}>
                 <b className="text-xl tabular-nums">{today ? counts[s.key] : ""}</b>
-                <span className="max-w-full truncate text-[11.5px] font-semibold lg:text-sm">{s.label}</span>
+                <span className="whitespace-nowrap text-[12.5px] font-semibold lg:text-sm">{s.label}</span>
               </button>
             );
           })}
