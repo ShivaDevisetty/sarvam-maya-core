@@ -8,16 +8,24 @@ import { useDisplay } from "@/components/DisplayProvider";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { CurrencyPickerDropdown } from "@/components/ui/CurrencyPickerDropdown";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { useStartPage } from "@/components/StartPage";
+import { useDesktop } from "@/lib/useDesktop";
 
 // Cashew's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
 // the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
 // overlays the page (no height change, so nothing jumps), and the header sits outside the page's padding so the bar
 // spans the whole width. With compact headers on (Settings > Appearance, Cashew's header height), the tinted bar shows
 // from the start instead of the big title.
-export function PageHeader({ title, subtitle, actions, back }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+// The ₹ picker shows only where amounts are (`currency`, the money pages). Laptops have the bell in the top bar
+// (components/TopBar.tsx), so the header shows it on phones only, and a breadcrumb under a left-aligned title.
+export function PageHeader({ title, subtitle, actions, back, currency = false }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; currency?: boolean }) {
   const header = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const { compactHeader } = useDisplay();
+  const desktop = useDesktop();
+  const start = useStartPage();
+  const picker = currency && <CurrencyPickerDropdown />;
+  const bell = !desktop && <NotificationCenter />;
 
   useEffect(() => {
     const el = header.current;
@@ -55,11 +63,11 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
           <h1 className="min-w-0 truncate text-center text-2xl font-bold max-sm:text-xl">{title}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {/* On phones the pinned bar keeps only the title and the bell; the rest sits just below it (and scrolls). */}
-            <span className="contents max-sm:hidden"><CurrencyPickerDropdown />{actions}</span>
-            <NotificationCenter />
+            <span className="contents max-sm:hidden">{picker}{actions}</span>
+            {bell}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2 px-5 pt-3 sm:hidden"><CurrencyPickerDropdown />{actions}</div>
+        <div className="flex flex-wrap items-center justify-center gap-2 px-5 pt-3 empty:hidden sm:hidden">{picker}{actions}</div>
         {subtitle && <p className="px-5 pt-3 text-center text-sm text-muted sm:px-8">{subtitle}</p>}
       </>
     );
@@ -78,17 +86,22 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
           <span className="truncate text-2xl font-bold">{title}</span>
         </div>
       </div>
-      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-sm:relative px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)]">
+      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-sm:relative px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)] md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-end md:px-6 md:pt-5">
         <span className="flex items-center gap-1">{backLink}{refresh}</span>
-        <h1 className="min-w-0 text-center text-[32px] font-bold leading-tight sm:text-[38px]">{title}</h1>
+        <div className="min-w-0 text-center md:text-left">
+          <h1 className="text-[32px] font-bold leading-tight sm:text-[38px] md:text-[30px]">{title}</h1>
+          <nav aria-label="Breadcrumb" className="mt-1 hidden text-sm text-muted md:block">
+            <Link href={start.href} className="hover:text-fg">{start.label}</Link> <span aria-hidden="true">›</span> {title}
+          </nav>
+        </div>
         {/* On phones the title would be squeezed under the actions, so they take a row of their own below it; the bell
             stays beside the title. From sm up, all of them sit at the right. */}
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden max-sm:col-span-3 max-sm:row-start-2 max-sm:justify-center">
-            <CurrencyPickerDropdown />
+            {picker}
             {actions}
           </div>
-          <span className="flex max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end"><NotificationCenter /></span>
+          {bell && <span className="flex max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end">{bell}</span>}
         </div>
       </div>
       {subtitle && <p className="px-5 text-center text-sm text-muted sm:px-8">{subtitle}</p>}

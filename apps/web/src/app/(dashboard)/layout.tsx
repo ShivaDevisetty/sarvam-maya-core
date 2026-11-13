@@ -19,6 +19,7 @@ import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
 import { DisplayProvider } from "@/components/DisplayProvider";
 import { StartPageProvider } from "@/components/StartPage";
+import { TopBar } from "@/components/TopBar";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { toDisplayPrefs } from "@/lib/display";
 
@@ -56,7 +57,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
             {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
             <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:pb-0">
               {/* Where this account starts, for links like the crash page's (the role comes from the server). */}
-              <StartPageProvider value={isMember(role) ? { href: MEMBER_HOME, label: "Spending" } : { href: "/dashboard", label: "Home" }}>{children}</StartPageProvider>
+              <StartPageProvider value={isMember(role) ? { href: MEMBER_HOME, label: "Spending" } : { href: "/dashboard", label: "Home" }}>
+                {/* Laptops: search, quick add, the bell and the account above every page (phones keep them in each page). */}
+                <div className="md:px-6 md:pt-4"><TopBar role={role} name={name} avatarUrl={profilePhotoUrl} /></div>
+                {children}
+              </StartPageProvider>
             </main>
             <CommandPalette role={role} />
             <SessionKeepAlive />

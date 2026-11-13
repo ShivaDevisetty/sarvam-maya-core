@@ -157,7 +157,8 @@ function sidebarVars(accent: string, mode: Mode): Record<string, string> {
   const colors = PALETTE_ACCENTS.find((p) => p.accent === accent.toUpperCase())?.sidebar[mode];
   if (!colors) {
     return {
-      "--sb-bg": "var(--bg)", "--sb-text": "var(--text)", "--sb-active-bg": "var(--container)", "--sb-active-text": "var(--on-container)",
+      // A white card with a dark pill for the open page (the web layout, docs/pending.md, section C).
+      "--sb-bg": "var(--surface)", "--sb-text": "var(--text)", "--sb-active-bg": "var(--text)", "--sb-active-text": "var(--bg)",
       "--sb-muted": "var(--text-muted)", "--sb-dim": "var(--text-muted)", "--sb-icon": "var(--secondary)", "--sb-danger": "var(--danger)",
       "--sb-divider": "var(--sb-border)", "--sb-hover": "color-mix(in oklab, var(--text) 6%, transparent)", "--sb-input-bg": "var(--surface-2)",
     };

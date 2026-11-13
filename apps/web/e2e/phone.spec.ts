@@ -47,7 +47,7 @@ for (const width of [390, 320]) {
         const range = document.createRange();
         range.selectNodeContents(h1);
         const text = range.getBoundingClientRect(); // the words themselves, even if they spill out of the h1's box
-        const header = h1.parentElement!;
+        const header = h1.parentElement!.parentElement!; // the title sits in a wrapper with its (laptop-only) breadcrumb
         const covered = [...header.querySelectorAll("button, a")].filter((el) => {
           const r = el.getBoundingClientRect();
           return r.width > 0 && r.left < text.right && r.right > text.left && r.top < text.bottom && r.bottom > text.top;
