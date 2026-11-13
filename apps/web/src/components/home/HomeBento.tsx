@@ -279,13 +279,13 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
           {loading ? <p className="text-sm text-muted">…</p> : !data.recent ? <p className="text-sm text-muted">Transactions couldn&apos;t load.</p> : !data.recent.length ? <p className="text-sm text-muted">No transactions yet.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-muted"><th className="py-2 font-semibold">Description</th><th className="font-semibold">Category</th><th className="hidden font-semibold xl:table-cell">Account</th><th className="font-semibold">Date</th><th className="text-right font-semibold">Amount</th></tr></thead>
+                <thead><tr className="text-left text-xs text-muted"><th className="py-2 font-semibold">Description</th><th className="font-semibold">Category</th><th className="hidden font-semibold 2xl:table-cell">Account</th><th className="font-semibold">Date</th><th className="text-right font-semibold">Amount</th></tr></thead>
                 <tbody>
                   {data.recent.map((t) => (
                     <tr key={t.id} className="border-t border-line">
                       <td className="max-w-[220px] truncate py-2.5 pr-3 font-semibold">{t.description || t.merchant || DASH}</td>
                       <td className="pr-3"><span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold">{t.category?.name ?? DASH}</span></td>
-                      <td className="hidden max-w-[160px] truncate pr-3 text-muted xl:table-cell">{t.account?.name ?? DASH}</td>
+                      <td className="hidden max-w-[160px] truncate pr-3 text-muted 2xl:table-cell">{t.account?.name ?? DASH}</td>
                       <td className="whitespace-nowrap pr-3 text-muted">{new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</td>
                       <td className={`whitespace-nowrap text-right font-bold tabular-nums ${t.type === "INCOME" ? "text-income" : t.type === "EXPENSE" ? "text-expense" : ""}`}>{t.type === "INCOME" ? "+" : t.type === "EXPENSE" ? "−" : ""}{formatMoney(Number(t.amount), t.currency)}</td>
                     </tr>
