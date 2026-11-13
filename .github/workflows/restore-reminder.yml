@@ -1,0 +1,37 @@
+# Reminder (docs/pending.md, section A): on 25 November, a week before the monthly restore test (restore-test.yml, on
+# the 2nd) needs it, opens an issue if the repository secret NEON_RESTORE_READER_URL is still missing. It reads only
+# whether the secret is set, never its value, and opens nothing if that issue is already open. The schedule comes round
+# each year; once the secret is set, the run does nothing. No Neon access, a few seconds of Actions time.
+
+name: Restore test reminder
+
+on:
+  schedule:
+    - cron: "0 6 25 11 *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  remind:
+    name: "Secret for the restore test"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HAS_SECRET: ${{ secrets.NEON_RESTORE_READER_URL != '' }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: "Add the restore_reader role and NEON_RESTORE_READER_URL secret before 2 Dec"
+    steps:
+      - name: Open the issue while the secret is missing
+        run: |
+          if [ "$HAS_SECRET" = "true" ]; then echo "NEON_RESTORE_READER_URL is set; nothing to do."; exit 0; fi
+          if gh issue list --state open --search "in:title $TITLE" --json title -q '.[].title' | grep -Fxq "$TITLE"; then
+            echo "The issue is already open."; exit 0
+          fi
+          gh issue create --title "$TITLE" --body "The monthly restore test (\`.github/workflows/restore-test.yml\`, on the 2nd) stops at its first step without the repository secret \`NEON_RESTORE_READER_URL\`.
+
+          1. Make the read-only \`restore_reader\` role in the Neon SQL Editor on the production branch (\`docs/deploy.md\`, section 5).
+          2. Add its connection string as the repository secret \`NEON_RESTORE_READER_URL\` (Settings, Secrets and variables, Actions).
+          3. Run the restore test by hand once, then close this issue and mark the item done in \`docs/pending.md\`."

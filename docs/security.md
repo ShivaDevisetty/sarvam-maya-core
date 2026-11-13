@@ -63,7 +63,7 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 | Uploads | Browser → the account's own Drive (`lib/uploadClient.ts`), then `/api/files/uploads/finish` | Owner and folder from Drive's `appProperties`; size, type and quota checked |
 | Outside services | Google OAuth and Drive, Nominatim, Frankfurter, holiday feeds, Web Push, R2 (read-only) | Called from the server only; no private data sent (CLAUDE.md, External services) |
 | Clients | Web app; Flutter app (`apps/mobile/lib/services/api_client.dart`, session kept in memory only) | Same routes and guards |
-| Pipelines | `prod.yml`, `backup.yml`, `rotate-key.yml`, `monitor.yml`, `restore-test.yml` (monthly: newest backup from the admin's Drive into a Postgres inside the job; prints counts only, masks the Drive token, shreds the dump and sampled rows) | By hand from `main` (PROD, rotation) or on a schedule; secrets in GitHub; private repository, no pull-request trigger on jobs that hold secrets |
+| Pipelines | `prod.yml`, `backup.yml`, `rotate-key.yml`, `monitor.yml`, `restore-reminder.yml` (25 November: opens an issue while `NEON_RESTORE_READER_URL` is unset; sees only whether it exists), `restore-test.yml` (monthly: newest backup from the admin's Drive into a Postgres inside the job; prints counts only, masks the Drive token, shreds the dump and sampled rows) | By hand from `main` (PROD, rotation) or on a schedule; secrets in GitHub; private repository, no pull-request trigger on jobs that hold secrets |
 
 ## Open findings (2026-11-07)
 
