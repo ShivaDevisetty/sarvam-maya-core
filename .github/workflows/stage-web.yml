@@ -7,13 +7,19 @@
 #                    production build starts, every module page and API answers for the admin, signed-out requests
 #                    and the daily cron without its secret are refused, and the Data & Storage API checks pass.
 #                    Browser tests (Playwright, apps/web/e2e) drive the real pages first, on a desktop and a touch phone.
-# Run it by hand, without a release: Actions > Web stages > Run workflow.
+# Run it by hand, without a release: Actions > Web stages > Run workflow. Tick "screens" for a picture of every page at
+# phone and laptop width (the "screens" artifact, kept 7 days): seeded test data only, for design reviews.
 
 name: Web stages
 
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      screens:
+        description: "Also take a screenshot of every page (phone and laptop)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -153,6 +159,21 @@ jobs:
           AUDIT_EMAIL: admin@dashboard.local
           AUDIT_PASSWORD: changeme-admin
         run: npx --no-install playwright test
+      # By hand only: a picture of every page (e2e/screens.spec.ts). Releases call this workflow without the input.
+      - name: Screenshots of every page
+        if: inputs.screens
+        env:
+          AUDIT_EMAIL: admin@dashboard.local
+          AUDIT_PASSWORD: changeme-admin
+          SCREENS: "1"
+        run: npx --no-install playwright test --project=screens-phone --project=screens-laptop
+      - name: Upload the screenshots
+        if: inputs.screens
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: screens
+          path: apps/web/screens
+          retention-days: 7
       # The browser tests set up the admin's vault, and the access checks start by setting it up themselves: give them a
       # fresh one. Only this job's throwaway database (DATABASE_URL above), never Neon.
       - name: A fresh vault for the access checks
