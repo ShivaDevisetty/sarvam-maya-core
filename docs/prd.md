@@ -15,7 +15,7 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 
 | Module | Route | For | What it does |
 |---|---|---|---|
-| Home | `/dashboard` | Admin | A full-screen video of the owner's choice with quick search and shortcuts |
+| Home | `/dashboard` | Admin | The day's summary: net worth, this month's spending, tasks due and the next renewal (its detail opens as a sheet), what's due this week, and people to get back in touch with. `/dashboard?video=1` plays a video of the owner's choice full screen |
 | To-Do | `/tasks` | Admin | Tasks with dates, lists and smart views (deadlines are tasks with a date) |
 | Calendar | `/calendar` | Admin | Events in day, week and month views, with US and India holidays |
 | Notes | `/notes` | Admin | Notes with tags, pins, checklists and a 30-day Recently Deleted |

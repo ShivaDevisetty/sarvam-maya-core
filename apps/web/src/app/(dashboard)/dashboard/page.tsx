@@ -5,13 +5,15 @@ import { shelfOf } from "@/lib/fileKinds";
 import { getDashboardPrefs } from "@/lib/preferences";
 import { DASHBOARD_DEFAULTS, videoTitle, type HomeVideo } from "@/components/mood/prefs";
 import { MoodDashboard } from "@/components/mood/MoodDashboard";
+import { HomeBento } from "@/components/home/HomeBento";
 
-// The Home page plays one of the user's Files › Videos full screen. Auth is enforced by the (dashboard) layout.
-// Preferences and the video list are read here so the first render already has them. Files are admin-only (like
-// /api/files), so other roles get no videos; hidden and trashed files are left out.
-export default async function DashboardPage() {
+// Home: the day's summary (components/home/HomeBento.tsx). /dashboard?video=1 plays one of the user's Files › Videos
+// full screen, as Home used to. Auth is enforced by the (dashboard) layout, and members never reach Home (lib/admins.ts).
+// Files are admin-only (like /api/files), so other roles get no videos; hidden and trashed files are left out.
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ video?: string }> }) {
   const session = await getServerSession(authOptions);
-  const user = session?.user as { id?: string; role?: string } | undefined;
+  const user = session?.user as { id?: string; role?: string; name?: string | null } | undefined;
+  if ((await searchParams).video !== "1") return <HomeBento name={user?.name || "Welcome"} />;
   if (!user?.id) return <MoodDashboard initialPrefs={DASHBOARD_DEFAULTS} videos={[]} />;
 
   const [prefs, files] = await Promise.all([

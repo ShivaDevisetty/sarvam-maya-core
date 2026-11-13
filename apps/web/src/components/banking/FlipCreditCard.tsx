@@ -281,27 +281,20 @@ export function FlipCreditCard({
               <span
                 className={`font-semibold ${
                   (utilization ?? 0) > 70
-                    ? "text-red-600"
+                    ? "text-expense"
                     : (utilization ?? 0) > 30
-                    ? "text-amber-600"
-                    : "text-emerald-600"
+                    ? "text-fg"
+                    : "text-income"
                 }`}
               >
                 {utilization}% used
               </span>
             </div>
-            {/* Utilization progress bar */}
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  (utilization ?? 0) > 70
-                    ? "bg-red-500"
-                    : (utilization ?? 0) > 30
-                    ? "bg-amber-500"
-                    : "bg-emerald-500"
-                }`}
-                style={{ width: `${Math.min(100, Math.max(2, utilization ?? 0))}%` }}
-              />
+            {/* Utilization in ten segments (one per 10% used), coloured as the label: under 30%, to 70%, over 70% */}
+            <div role="img" aria-label={`${utilization}% of the limit used`} className="grid grid-cols-10 gap-1">
+              {Array.from({ length: 10 }, (_, i) => (
+                <span key={i} className={`h-2 rounded-full ${i < Math.max((utilization ?? 0) > 0 ? 1 : 0, Math.round((utilization ?? 0) / 10)) ? ((utilization ?? 0) > 70 ? "bg-expense" : (utilization ?? 0) > 30 ? "bg-warning" : "bg-income") : "bg-surface-muted"}`} />
+              ))}
             </div>
             {availableCredit !== null && (
               <span className="text-[11px] text-gray-400">

@@ -72,7 +72,7 @@ export function MonthlyBars({ rows, average, currency }: { rows: { month: string
   return (
     <div className="relative flex flex-col gap-2">
       {/* Bars container */}
-      <div className="relative flex h-36 items-end justify-between gap-3 overflow-x-auto pt-6 pb-1">
+      <div className="relative flex h-36 items-end justify-between gap-2 overflow-x-auto pt-6 pb-1 sm:gap-3">
         {/* Average line */}
         {average > 0 && (
           <div
@@ -90,11 +90,16 @@ export function MonthlyBars({ rows, average, currency }: { rows: { month: string
           const isHovered = hoveredMonth === row.month;
 
           return (
-            <div
+            <button
+              type="button"
               key={row.month}
-              className="relative flex min-w-[56px] flex-1 flex-col items-center gap-1.5 cursor-pointer"
-              onMouseEnter={() => setHoveredMonth(row.month)}
-              onMouseLeave={() => setHoveredMonth(null)}
+              aria-pressed={isHovered}
+              aria-label={`${new Date(`${row.month}-01`).toLocaleDateString(dateLocale(), { month: "long" })}: earned ${formatMoney(row.income, currency)}, spent ${formatMoney(row.expense, currency)}`}
+              className="relative flex h-full min-w-[40px] flex-1 flex-col items-center gap-1.5 sm:min-w-[56px]"
+              // Hover is for a mouse; a tap (which also fires enter) selects and a second tap clears.
+              onPointerEnter={(e) => e.pointerType === "mouse" && setHoveredMonth(row.month)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && setHoveredMonth(null)}
+              onClick={(e) => e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType === "mouse" ? undefined : setHoveredMonth((current) => (current === row.month ? null : row.month))}
             >
               {/* Floating Tooltip */}
               {isHovered && (
@@ -114,12 +119,12 @@ export function MonthlyBars({ rows, average, currency }: { rows: { month: string
               <div className="relative flex h-full w-full items-end justify-center gap-1.5">
                 {/* Income Bar */}
                 <div
-                  className="w-3.5 rounded-t-full bg-income/85 transition-all duration-200 hover:opacity-100"
+                  className="w-3.5 rounded-full bg-income/85"
                   style={{ height: `${Math.max(4, (row.income / max) * 100)}%` }}
                 />
                 {/* Expense Bar */}
                 <div
-                  className={`w-3.5 rounded-t-full transition-all duration-200 hover:opacity-100 ${
+                  className={`w-3.5 rounded-full transition-transform duration-200 ease-out ${
                     isAboveAvg ? "bg-expense shadow-sm" : "bg-accent"
                   } ${isHovered ? "ring-2 ring-accent scale-x-110" : ""}`}
                   style={{ height: `${Math.max(4, (row.expense / max) * 100)}%` }}
@@ -127,10 +132,10 @@ export function MonthlyBars({ rows, average, currency }: { rows: { month: string
               </div>
 
               {/* Month Label */}
-              <span className={`text-[11px] font-medium transition-colors ${isHovered ? "font-bold text-fg" : "text-muted"}`}>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${isHovered ? "bg-container font-bold text-on-container" : "text-muted"}`}>
                 {new Date(`${row.month}-01`).toLocaleDateString(dateLocale(), { month: "short" })}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>

@@ -188,6 +188,7 @@ jobs:
           for page in dashboard calendar tasks notes fitness profile/journey files identity banking trips contacts expenses budget vault settings account; do expect "$admin" "/$page" 200; done
           for file in cashew/index.html cashew/main.dart.js cashew/canvaskit/canvaskit.wasm; do expect "$admin" "/$file" 200; done # Money > Budget (Cashew, apps/web/public/cashew)
           for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits
+          expect "$admin" "/dashboard?video=1" 200 # the video page Home used to be
           expect "$admin" "/api/notifications" 200
           expect "$admin" "/api/settings/users" 200
           expect "$admin" "/api/vault/status" 200

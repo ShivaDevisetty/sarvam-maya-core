@@ -1,6 +1,7 @@
 "use client";
 
-import { EVENT_COLORS, coversDay, dateKey, timeLabel, type CalendarEvent, type Holiday } from "@/lib/calendar";
+import { useState } from "react";
+import { EVENT_COLORS, HOLIDAY_COLORS, coversDay, dateKey, timeLabel, type CalendarEvent, type Holiday } from "@/lib/calendar";
 import { HolidayChip } from "./TimeGrid";
 import { dateLocale } from "@/lib/displayState";
 
@@ -14,7 +15,9 @@ export function MonthGrid({ month, days, events, holidays, onEvent, onHoliday, o
 }) {
   const todayKey = dateKey(new Date());
   return (
-    <div className="flex h-full min-h-[560px] flex-col">
+    <>
+    <PhoneMonth key={`${month.getFullYear()}-${month.getMonth()}`} month={month} days={days} events={events} holidays={holidays} onEvent={onEvent} onHoliday={onHoliday} />
+    <div className="flex h-full min-h-[560px] flex-col max-sm:hidden">
       <div className="grid grid-cols-7 border-b border-surface-muted">
         {days.slice(0, 7).map((d) => <span key={d.getDay()} className="px-2 py-2 text-xs font-medium text-gray-500">{d.toLocaleDateString(dateLocale(), { weekday: "long" })}</span>)}
       </div>
@@ -53,6 +56,72 @@ export function MonthGrid({ month, days, events, holidays, onEvent, onHoliday, o
           );
         })}
       </div>
+    </div>
+    </>
+  );
+}
+
+const onDayOf = (e: CalendarEvent, key: string) => (e.allDay ? coversDay(e, key) : dateKey(new Date(e.startsAt)) === key);
+
+// Phones: seven 44px columns can't hold chips, so each day shows up to three dots (events in their colours, holidays in
+// their country's), and the picked day's events and holidays are listed underneath. Tapping one opens it as on desktop.
+function PhoneMonth({ month, days, events, holidays, onEvent, onHoliday }: {
+  month: Date; days: Date[]; events: CalendarEvent[]; holidays: Holiday[]; onEvent: (event: CalendarEvent) => void; onHoliday: (holiday: Holiday) => void;
+}) {
+  const todayKey = dateKey(new Date());
+  const inMonth = (d: Date) => d.getMonth() === month.getMonth();
+  const [picked, setPicked] = useState(() => (inMonth(new Date()) ? todayKey : dateKey(days.find(inMonth) ?? days[0])));
+  const dayHolidays = holidays.filter((h) => h.date === picked);
+  const dayEvents = events.filter((e) => onDayOf(e, picked)).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.startsAt.localeCompare(b.startsAt));
+  const pickedDate = new Date(`${picked}T00:00`);
+  return (
+    <div className="h-full overflow-y-auto p-2 sm:hidden">
+      <div className="grid grid-cols-7">
+        {days.slice(0, 7).map((d) => <span key={d.getDay()} className="pb-1 text-center text-[11px] font-semibold text-muted">{d.toLocaleDateString(dateLocale(), { weekday: "narrow" })}</span>)}
+        {days.map((day) => {
+          const key = dateKey(day);
+          const dots = [
+            ...holidays.filter((h) => h.date === key).map((h) => HOLIDAY_COLORS[h.country]),
+            ...events.filter((e) => onDayOf(e, key)).map((e) => EVENT_COLORS[e.color] ?? EVENT_COLORS.lavender),
+          ].slice(0, 3);
+          const isPicked = key === picked;
+          return (
+            <button key={key} type="button" onClick={() => setPicked(key)} aria-pressed={isPicked}
+              aria-label={`${day.toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric" })}${dots.length ? `, ${dots.length === 3 ? "3 or more" : dots.length} ${dots.length === 1 ? "item" : "items"}` : ""}`}
+              className="flex h-11 flex-col items-center justify-center gap-[3px]">
+              <span className={`grid h-7 min-w-8 place-items-center rounded-full px-1 text-[13px] tabular-nums ${isPicked ? "bg-accent font-bold text-on-accent" : key === todayKey ? "bg-container font-bold text-on-container" : inMonth(day) ? "font-medium" : "text-muted"}`}>{day.getDate()}</span>
+              <span aria-hidden="true" className="flex h-[5px] gap-[3px]">
+                {dots.map((color, i) => <span key={i} className="h-[5px] w-[5px] rounded-full" style={{ background: color }} />)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <h3 className="mt-3 px-1 text-sm font-bold">{pickedDate.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" })}</h3>
+      {dayHolidays.length + dayEvents.length === 0 ? (
+        <p className="px-1 py-2 text-sm text-muted">Nothing on this day.</p>
+      ) : (
+        <ul className="mt-1 flex flex-col">
+          {dayHolidays.map((h) => (
+            <li key={h.country + h.name}>
+              <button type="button" onClick={() => onHoliday(h)} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left">
+                <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: HOLIDAY_COLORS[h.country] }} />
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{h.name}</span>
+                <span className="shrink-0 text-xs text-muted">Holiday</span>
+              </button>
+            </li>
+          ))}
+          {dayEvents.map((e) => (
+            <li key={e.id + e.startsAt}>
+              <button type="button" onClick={() => onEvent(e)} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left">
+                <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: EVENT_COLORS[e.color] ?? EVENT_COLORS.lavender }} />
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{e.title}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted">{e.allDay ? "All day" : timeLabel(new Date(e.startsAt))}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
