@@ -695,7 +695,7 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`hit inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold shadow-card transition-transform duration-150 active:scale-95 ${primary ? "bg-accent text-on-accent" : "bg-surface text-fg"}`}
+      className={`hit inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold transition-transform duration-150 active:scale-95 ${primary ? "bg-accent text-on-accent" : "bg-surface text-fg ring-1 ring-line"}`}
     >
       <span className="shrink-0">{icon}</span>
       <span>{children}</span>

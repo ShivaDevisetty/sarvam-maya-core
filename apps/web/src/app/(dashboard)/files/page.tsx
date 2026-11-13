@@ -149,7 +149,7 @@ export default function FilesPage() {
                     </div>
                     <span className="text-2xl font-bold text-fg">{byKind[item.key].length}</span>
                   </div>
-                  <div className="relative mt-4 flex items-end justify-between gap-2">
+                  <div className="relative mt-4 flex items-end justify-between gap-2 max-sm:flex-col max-sm:items-start">
                     <div className="pointer-events-none min-w-0">
                       <p className="font-semibold">{item.label}</p>
                       <p className="mt-1 text-xs text-muted max-sm:hidden">{item.description}</p>
