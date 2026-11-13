@@ -10,7 +10,7 @@ const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/prof
 const VIEWS: [string, string, string][] = [["calendar-month", "/calendar", "Month"], ["expenses-reports", "/expenses", "Reports"]];
 
 async function shoot(page: import("@playwright/test").Page, project: string, name: string) {
-  await page.waitForLoadState("networkidle").catch(() => {}); // a page that keeps polling still gets its picture
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {}); // the app keeps polling: 5 s at most
   await page.waitForTimeout(800);
   await page.screenshot({ path: `screens/${project}/${name}.png`, fullPage: true });
 }
