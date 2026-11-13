@@ -80,6 +80,8 @@ export default function NotesPage() {
   }
 
   const item = (on: boolean) => `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm ${on ? SEL_ROW : "hover:bg-surface"}`;
+  // Phones: the three folders as one segmented control; laptops keep them as a list.
+  const folder = (on: boolean) => `${item(on)} max-lg:min-h-9 max-lg:flex-1 max-lg:justify-center max-lg:rounded-full ${on ? "max-lg:bg-surface max-lg:text-fg max-lg:shadow-sm" : "max-lg:hover:bg-transparent"}`;
   const pickView = (v: View) => { setView(v); setMobileOpen(false); };
   const when = (iso: string) => (iso.slice(0, 10) === today ? new Date(iso).toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "2-digit", minute: "2-digit" }) : new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }));
 
@@ -88,11 +90,11 @@ export default function NotesPage() {
       <PageHeader title="Notes" />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* Folders and #tags */}
-      <aside className={`w-full shrink-0 border-b border-surface-muted bg-surface-muted/50 p-3 lg:w-56 lg:overflow-y-auto lg:border-b-0 lg:border-r ${mobileOpen ? "max-lg:hidden" : ""}`}>
-        <nav aria-label="Notes folders" className="flex flex-col gap-0.5 max-lg:flex-row max-lg:flex-wrap">
-          <button type="button" className={item(view.kind === "all")} onClick={() => pickView({ kind: "all" })}><NotebookPen size={15} className={YELLOW_TEXT} /><span className="flex-1">All Notes</span><span className="text-xs text-gray-500">{live.length}</span></button>
-          <button type="button" className={item(view.kind === "pinned")} onClick={() => pickView({ kind: "pinned" })}><Pin size={15} className={YELLOW_TEXT} /><span className="flex-1">Pinned</span><span className="text-xs text-gray-500">{live.filter((n) => n.pinned).length}</span></button>
-          <button type="button" className={item(view.kind === "deleted")} onClick={() => pickView({ kind: "deleted" })}><Trash2 size={15} className="text-gray-500" /><span className="flex-1">Recently Deleted</span><span className="text-xs text-gray-500">{trash.length || ""}</span></button>
+      <aside className={`w-full shrink-0 px-4 pb-1 pt-3 lg:w-56 lg:overflow-y-auto lg:p-3 ${mobileOpen ? "max-lg:hidden" : ""}`}>
+        <nav aria-label="Notes folders" className="flex flex-col gap-0.5 max-lg:flex-row max-lg:gap-1 max-lg:rounded-full max-lg:bg-surface-muted max-lg:p-1">
+          <button type="button" className={folder(view.kind === "all")} onClick={() => pickView({ kind: "all" })}><NotebookPen size={15} className={`${YELLOW_TEXT} max-lg:hidden`} /><span className="lg:flex-1">All<span className="max-lg:hidden"> Notes</span></span><span className="text-xs text-muted">{live.length}</span></button>
+          <button type="button" className={folder(view.kind === "pinned")} onClick={() => pickView({ kind: "pinned" })}><Pin size={15} className={`${YELLOW_TEXT} max-lg:hidden`} /><span className="lg:flex-1">Pinned</span><span className="text-xs text-muted">{live.filter((n) => n.pinned).length}</span></button>
+          <button type="button" className={folder(view.kind === "deleted")} onClick={() => pickView({ kind: "deleted" })}><Trash2 size={15} className="text-muted max-lg:hidden" /><span className="lg:flex-1"><span className="max-lg:hidden">Recently </span>Deleted</span><span className="text-xs text-muted">{trash.length || ""}</span></button>
         </nav>
         {tags.length > 0 && <p className="mb-1 mt-4 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gray-500">Tags</p>}
         <nav aria-label="Tags" className="flex flex-col gap-0.5 max-lg:flex-row max-lg:flex-wrap">
@@ -108,35 +110,37 @@ export default function NotesPage() {
       </aside>
 
       {/* Note list */}
-      <section aria-label="Notes" className={`w-full shrink-0 border-b border-surface-muted lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r ${mobileOpen ? "max-lg:hidden" : ""}`}>
-        <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg)] p-3">
-          <label className="flex flex-1 items-center gap-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-sm">
-            <Search size={14} className="text-gray-500" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search notes" className="w-full !border-0 !bg-transparent !p-0 !shadow-none outline-none" />
+      <section aria-label="Notes" className={`w-full shrink-0 pb-4 lg:w-80 lg:overflow-y-auto ${mobileOpen ? "max-lg:hidden" : ""}`}>
+        <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--bg)] px-4 py-3 lg:px-3">
+          <label className="flex h-11 flex-1 items-center gap-2 rounded-2xl bg-surface px-3.5 text-sm shadow-card">
+            <Search size={16} className="text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search notes" className="w-full !border-0 !bg-transparent !p-0 !shadow-none outline-none" />
           </label>
         </div>
         {loading || !today ? <p className="p-6 text-sm text-gray-500">Loading…</p>
           : groups.length === 0 ? (
             <p className="p-6 text-center text-sm text-gray-500">{q ? "No notes match." : view.kind === "deleted" ? "Nothing in Recently Deleted." : view.kind === "pinned" ? "Pin a note to keep it at the top." : "No notes yet. Start one with the pencil button."}</p>
           ) : groups.map(([name, list]) => (
-            <div key={name}>
-              <h2 className="px-5 pb-1 pt-3 text-xs font-bold">{name}</h2>
+            <div key={name} className="px-4 lg:px-3">
+              <h2 className="px-1 pb-1.5 pt-3 text-xs font-bold uppercase tracking-[0.06em] text-muted">{name}</h2>
+              <div className="overflow-hidden rounded-card bg-surface shadow-card">
               {list.map((n) => {
                 const on = n.id === open?.id;
                 return (
                   <button key={n.id} type="button" onClick={() => { setOpenId(n.id); setFresh(null); setMobileOpen(true); }} aria-current={on || undefined}
-                    className={`mx-2 block w-[calc(100%-1rem)] rounded-lg border-b border-surface-muted px-3 py-2.5 text-left last:border-b-0 ${on ? "border-transparent bg-container text-on-container" : "hover:bg-surface-muted/60"}`}>
+                    className={`block w-full border-line px-4 py-3 text-left [&:not(:first-child)]:border-t ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
                     <span className="block truncate text-[14.5px] font-semibold">{n.pinned && view.kind !== "deleted" && <Pin size={12} className="mr-1 inline -translate-y-px" />}{n.title}</span>
-                    <span className={`line-clamp-2 text-[12.5px] leading-snug ${on ? "opacity-75" : "text-gray-500"}`}><b className={`mr-1.5 font-semibold ${on ? "" : "text-[var(--text)]"}`}>{when(n.updatedAt)}</b>{preview(n.content) || "No additional text"}</span>
+                    <span className={`line-clamp-2 text-[12.5px] leading-snug ${on ? "opacity-75" : "text-muted"}`}><b className={`mr-1.5 font-semibold ${on ? "" : "text-[var(--text)]"}`}>{when(n.updatedAt)}</b>{preview(n.content) || "No additional text"}</span>
                     {n.tags.length > 0 && <span className={`mt-0.5 block truncate text-[11.5px] ${on ? "opacity-70" : YELLOW_TEXT}`}>{n.tags.map((t) => "#" + t).join(" ")}</span>}
                   </button>
                 );
               })}
+              </div>
             </div>
           ))}
       </section>
 
       {/* Editor */}
-      <main className={`min-w-0 flex-1 bg-surface lg:overflow-y-auto ${mobileOpen ? "" : "max-lg:hidden"}`}>
+      <main className={`min-w-0 flex-1 bg-surface lg:m-3 lg:overflow-y-auto lg:rounded-card lg:shadow-card ${mobileOpen ? "" : "max-lg:hidden"}`}>
         {open ? (
           <NoteEditor key={open.id} note={open} autoEdit={fresh === open.id} onSave={(p) => patch(open.id, p)} onPin={() => pin(open)} onTrash={() => trashNote(open)}
             onRestore={() => restore(open)} onDeleteForever={() => deleteForever(open)} onBack={() => setMobileOpen(false)} />

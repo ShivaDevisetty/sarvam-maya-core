@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, Reorder, useDragControls, useMotionValue, useTransform, type PanInfo } from "framer-motion";
-import { CalendarClock, CalendarDays, CalendarPlus, Check, CheckCheck, GripVertical, Inbox, ListPlus, Plus, Sparkles, Star, Trash2, X } from "@/components/icons/lucide";
+import { CalendarDays, CalendarPlus, Check, GripVertical, ListPlus, Plus, Sparkles, Star, Trash2, X } from "@/components/icons/lucide";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { dayLabel, daysBetween, localYmd, WHEN_GROUPS, whenGroup, type WhenGroup } from "@/lib/taskDates";
 import { PlanDate } from "@/components/tasks/PlanDate";
@@ -10,7 +10,6 @@ import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskE
 import { PageHeader } from "@/components/ui/PageHeader";
 import { LookBadge } from "@/components/ui/LookBadge";
 import { useLooks } from "@/lib/useLooks";
-import { onAccentFor } from "@/theme/palettes";
 import { dateLocale } from "@/lib/displayState";
 
 // To-Do, Apple Reminders × Notion: smart lists (Today, Scheduled, Important, All, Completed) and your own lists on the
@@ -18,12 +17,12 @@ import { dateLocale } from "@/lib/displayState";
 
 type Smart = "today" | "scheduled" | "important" | "all" | "completed";
 type Sel = { kind: "smart"; key: Smart } | { kind: "list"; name: string };
-const SMART: { key: Smart; label: string; color: string; icon: React.ReactNode }[] = [
-  { key: "today", label: "Today", color: "#42A5F5", icon: <CalendarDays size={15} /> },
-  { key: "scheduled", label: "Scheduled", color: "#EF5350", icon: <CalendarClock size={15} /> },
-  { key: "important", label: "Important", color: "#FFA726", icon: <Star size={15} /> },
-  { key: "all", label: "All", color: "#78909C", icon: <Inbox size={15} /> },
-  { key: "completed", label: "Completed", color: "#BDBDBD", icon: <CheckCheck size={15} /> },
+const SMART: { key: Smart; label: string }[] = [
+  { key: "today", label: "Today" },
+  { key: "scheduled", label: "Scheduled" },
+  { key: "important", label: "Important" },
+  { key: "all", label: "All" },
+  { key: "completed", label: "Completed" },
 ];
 const GROUP_COLOR: Record<WhenGroup, string> = { overdue: "#e03e3e", today: "#d9730d", week: "#cb912f", month: "#2383e2", later: "#9f6b53", none: "#787774", done: "#448361" };
 const dayOf = (t: Task) => (t.dueDate ? t.dueDate.slice(0, 10) : null); // stored as UTC midnight of the day
@@ -132,30 +131,29 @@ export default function TasksPage() {
     <div className="flex min-h-screen flex-col">
       <PageHeader title="To-Do" />
       <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="w-full border-b border-surface-muted bg-surface-muted/40 p-4 lg:w-72 lg:shrink-0 lg:border-b-0 lg:border-r">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-2">
+      <aside className="w-full px-4 pb-2 pt-3 lg:w-72 lg:shrink-0 lg:pt-4">
+        {/* The smart lists as tiles: count and name, the open one filled in the accent colour. */}
+        <div className="grid grid-cols-5 gap-2 lg:grid-cols-2">
           {SMART.map((s) => {
             const on = sel.kind === "smart" && sel.key === s.key;
             return (
               <button key={s.key} type="button" onClick={() => pick({ kind: "smart", key: s.key })} aria-pressed={on}
-                className={`grid grid-cols-[auto_1fr] items-center gap-y-1.5 rounded-xl p-2.5 text-left transition hover:-translate-y-px ${on ? "bg-surface" : "bg-surface/60"} ${s.key === "completed" ? "lg:col-span-2" : ""}`}
-                style={on ? { boxShadow: `0 0 0 2px ${s.color}, var(--shadow)` } : undefined}>
-                <span className="grid h-7 w-7 place-items-center rounded-full" style={{ background: s.color, color: onAccentFor(s.color) }}>{s.icon}</span>
-                <b className="justify-self-end text-xl">{today ? counts[s.key] : ""}</b>
-                <span className="col-span-2 text-sm font-semibold text-gray-500">{s.label}</span>
+                className={`flex min-w-0 flex-col items-center gap-0.5 rounded-2xl px-1 py-2.5 shadow-card lg:items-start lg:px-3.5 ${on ? "bg-accent text-on-accent" : "bg-surface text-fg"} ${s.key === "completed" ? "lg:col-span-2" : ""}`}>
+                <b className="text-xl tabular-nums">{today ? counts[s.key] : ""}</b>
+                <span className="max-w-full truncate text-[11.5px] font-semibold lg:text-sm">{s.label}</span>
               </button>
             );
           })}
         </div>
-        <p className="mb-1 mt-5 px-1 text-xs font-semibold text-gray-500">My Lists</p>
-        <nav className="flex flex-col gap-0.5" aria-label="My lists">
+        <p className="mb-1.5 mt-5 px-1 text-xs font-bold uppercase tracking-[0.06em] text-muted">My lists</p>
+        <nav className="flex flex-col overflow-hidden rounded-card bg-surface shadow-card" aria-label="My lists">
           {lists.map((l) => {
             const on = sel.kind === "list" && sel.name === l;
             return (
-              <div key={l} className={`flex items-center gap-1 rounded-lg pl-1 ${on ? "bg-surface shadow-sm" : "hover:bg-surface/70"}`}>
+              <div key={l} className={`flex items-center gap-1 border-line pl-2 [&:not(:first-child)]:border-t ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
                 <LookBadge kind="task-list" lookKey={l} name={l} size={28} />
                 <button type="button" onClick={() => pick({ kind: "list", name: l })} aria-current={on || undefined}
-                  className={`flex min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-left text-sm ${on ? "font-semibold" : ""}`}>
+                  className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-left text-sm ${on ? "font-semibold" : ""}`}>
                   <span className="flex-1 truncate">{l}</span>
                   <span className="text-xs text-gray-500">{open.filter((t) => t.list === l).length}</span>
                 </button>
@@ -163,9 +161,9 @@ export default function TasksPage() {
             );
           })}
           {newList === null ? (
-            <button type="button" onClick={() => setNewList("")} className="mt-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-500 hover:bg-surface/70 hover:text-accent"><ListPlus size={16} />Add list</button>
+            <button type="button" onClick={() => setNewList("")} className="flex min-h-11 items-center gap-2 border-t border-line px-3 text-sm font-semibold text-accent hover:bg-surface-muted"><ListPlus size={16} />Add list</button>
           ) : (
-            <form className="mt-1 flex gap-1" onSubmit={(e) => { e.preventDefault(); const n = newList.trim(); if (!n) return setNewList(null); setExtraLists((x) => [...x, n]); pick({ kind: "list", name: n }); }}>
+            <form className="flex gap-1 border-t border-line p-1.5" onSubmit={(e) => { e.preventDefault(); const n = newList.trim(); if (!n) return setNewList(null); setExtraLists((x) => [...x, n]); pick({ kind: "list", name: n }); }}>
               <input autoFocus value={newList} onChange={(e) => setNewList(e.target.value)} maxLength={40} placeholder="List name" aria-label="New list name" className="min-w-0 flex-1 rounded-lg border border-surface-muted bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent" />
               <button type="button" aria-label="Cancel" onClick={() => setNewList(null)} className="hit grid w-8 place-items-center rounded-lg text-gray-500 hover:bg-surface"><X size={15} /></button>
             </form>
@@ -178,7 +176,7 @@ export default function TasksPage() {
         <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
         <p className="mb-5 mt-1 text-sm text-gray-500">{shown.filter((t) => !t.completed).length} open · {shown.filter((t) => t.completed).length} done{sel.kind === "smart" && sel.key === "today" ? " · overdue tasks stay here until they're done" : ""}</p>
 
-        <form onSubmit={addTask} className="mb-6 flex items-center gap-2 rounded-card border border-surface-muted bg-surface p-2.5 pl-4 shadow-sm focus-within:border-accent">
+        <form onSubmit={addTask} className="mb-6 flex items-center gap-2 rounded-card bg-surface p-2 pl-4 shadow-card focus-within:ring-2 focus-within:ring-accent">
           <Plus className="shrink-0 text-accent" size={19} />
           <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder={`New in ${title}: “Renew passport next Friday”, “pay rent by Oct 5 !”`} aria-label="Add a task" className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-gray-400" />
           {pickedDate ? (
@@ -187,12 +185,12 @@ export default function TasksPage() {
             </span>
           ) : parsed?.date && <span className="hidden shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent sm:flex" title={`Understood "${parsed.matched}"`}><Sparkles size={12} />{describeWhen(parsed)}{parsed.important ? " · !" : ""}</span>}
           {today && <PlanDate value={pickedDate} today={today} onChange={setPickedDate} label="Plan a date for the new task" className="hit grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-surface-muted hover:text-accent"><CalendarPlus size={18} /></PlanDate>}
-          <button type="submit" disabled={!newTitle.trim()} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40">Add</button>
+          <button type="submit" disabled={!newTitle.trim()} className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:cursor-not-allowed disabled:opacity-40">Add</button>
         </form>
 
-        {loading || !today ? <p className="rounded-card border border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">Loading…</p>
+        {loading || !today ? <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading…</p>
           : groups.length === 0 ? (
-            <div className="rounded-card border border-dashed border-surface-muted p-12 text-center">
+            <div className="rounded-card bg-surface p-12 text-center shadow-card">
               <Check className="mx-auto mb-2 text-accent" size={28} />
               <p className="text-sm font-medium">{sel.kind === "smart" && sel.key === "today" ? "Nothing due today" : sel.kind === "smart" && sel.key === "completed" ? "Nothing completed yet" : "Nothing here"}</p>
               <p className="mt-1 text-xs text-gray-500">Add one above. Give it a date with the calendar button or type it: “call Amma tomorrow”.</p>
@@ -206,7 +204,7 @@ export default function TasksPage() {
                     : <>{g.label}<span className="text-xs font-medium text-gray-500">{g.tasks.length}</span></>}
                 </h3>
                 {!collapsed && (
-                  <div className="overflow-x-auto rounded-xl border border-surface-muted bg-surface">
+                  <div className="overflow-x-auto rounded-card bg-surface shadow-card">
                     <table className="w-full table-fixed border-collapse text-sm">
                       <thead><tr className="text-left text-xs text-gray-500 [&>th]:border-b [&>th]:border-surface-muted [&>th]:px-3 [&>th]:py-2 [&>th]:font-normal [&>th]:whitespace-nowrap">
                         <th className="w-[44%]">Name</th><th className="w-[19%]">Due</th><th className="w-[14%] max-md:hidden">List</th><th className="w-[14%] max-sm:hidden">Status</th><th className="w-[9%] text-right max-sm:hidden">Days left</th><th className="w-14"><span className="sr-only">Actions</span></th>
@@ -290,7 +288,7 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
         <SwipeToComplete done={t.completed} onSwipe={() => onPatch(t.id, { completed: !t.completed })}>
           {grip}
           <button type="button" aria-label={t.completed ? `Mark "${t.title}" not done` : `Mark "${t.title}" done`} onClick={() => onPatch(t.id, { completed: !t.completed })}
-            className={`hit grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-2 transition ${t.completed ? "border-emerald-500 bg-emerald-500 text-white" : "border-gray-300 hover:border-accent"}`}>{t.completed && <Check size={11} strokeWidth={3} />}</button>
+            className={`hit grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-2 transition ${t.completed ? "border-accent bg-accent text-on-accent" : "border-muted/60 hover:border-accent"}`}>{t.completed && <Check size={11} strokeWidth={3} />}</button>
           <button type="button" onClick={() => onEdit(t)} className="min-w-0 text-left">
             <span className={`block truncate font-medium ${t.completed ? "text-gray-400 line-through" : ""}`}>{t.title}</span>
             {t.notes && <span className="block truncate text-xs text-gray-500">{t.notes}</span>}
