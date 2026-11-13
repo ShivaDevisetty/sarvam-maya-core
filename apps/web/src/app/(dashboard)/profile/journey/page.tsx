@@ -9,7 +9,7 @@ export default async function JourneyPage() {
   const session = await getServerSession(authOptions);
   return (
     <div className="flex min-h-screen flex-col pb-16">
-      <PageHeader title={<span className="brand-wordmark">Life Odyssey &amp; Profile</span>} subtitle={<span className="brand-tagline">My Journey</span>} />
+      <PageHeader title="My Journey" subtitle="Life Odyssey &amp; Profile" />
       <JourneyView name={session?.user?.name ?? "My resume"} />
     </div>
   );
