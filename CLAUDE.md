@@ -1,5 +1,7 @@
 # sarvam-maya-core
 
+Before starting work, read docs/pending.md and tell me about any section A item due within 14 days.
+
 Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + PostgreSQL, NextAuth v4. Hosted on Vercel Hobby with Neon Postgres, each account's own Google Drive for files (ADR 0011; Cloudflare R2 only still serves older Fitness files, read-only) and a native CyberArk-style Vault for passwords. Code lives in `apps/web/`. Setup: `README.md`, `docs/deploy.md`.
 
 **Tradeoff:** bias toward caution over speed. For trivial tasks, use judgment.
