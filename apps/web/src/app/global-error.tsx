@@ -12,6 +12,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     // The layout is gone, so this page applies the saved colours itself (light, dark or the system's), as the layout does.
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* The layout's viewport export is gone too; without this a phone draws the page at desktop width, zoomed out. */}
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
       </head>
       <body className="grid min-h-dvh place-items-center bg-surface-muted px-4 text-fg sm:px-5">
