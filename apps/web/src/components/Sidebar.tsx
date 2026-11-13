@@ -26,11 +26,12 @@ interface SidebarProps {
 }
 
 const STORAGE_KEY = "sidebar-collapsed";
-const EXPANDED_WIDTH = 280;
-const COLLAPSED_WIDTH = 70; // Cashew's folded sidebar
+const EXPANDED_WIDTH = 296; // the 280px card plus its 16px inset
+const COLLAPSED_WIDTH = 86; // the folded 70px card plus its inset
 const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Cashew's 250 ms switch
 // Phone navigation bar, like Cashew's Home · Transactions · Budgets · More. More opens the full list.
-const PHONE_BAR = ["dashboard", "expenses", "budget"];
+const PHONE_BAR = ["dashboard", "expenses", "calendar", "tasks"];
+const BAR_LABEL: Record<string, string> = { expenses: "Money" }; // shorter names in the phone bar
 
 type NavLink = Extract<NavNode, { route: string }>;
 interface Flyout { label: string; top: number; left: number }
@@ -178,7 +179,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         isCollapsed ? (
           <li key={node.id} aria-hidden className="mx-4 my-2 h-[3px] rounded-full bg-sb-line" />
         ) : (
-          <li key={node.id} className="px-5 pb-1 pt-4 text-sm font-semibold text-sb-muted">
+          <li key={node.id} className="px-5 pb-1 pt-4 text-xs font-bold uppercase tracking-[0.06em] text-sb-muted">
             {node.label}
           </li>
         )
@@ -195,7 +196,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
       );
 
     return (
-      <div className={clsx("sb-glass flex h-full flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sb", isDrawer && "rounded-r-[16px] border-r-0")}>
+      <div className={clsx("sb-glass flex h-full flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sb", isDrawer ? "rounded-r-[16px] border-r-0" : "rounded-card border-r-0 shadow-card")}>
         {/* The Sarvix brand, the same for every account */}
         <div className={clsx("relative flex items-center", isCollapsed ? "justify-center px-2 pb-2 pt-5" : "px-3 pb-1 pt-4", isDrawer && "pr-14")}>
           {isCollapsed ? (
@@ -232,22 +233,14 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
                 aria-label="Filter modules"
                 className="min-w-0 flex-1 bg-transparent py-1 text-sm text-sb outline-none placeholder:text-sb-dim"
               />
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("palette:open"))}
-                title="Command Palette (⌘K)"
-                className="hidden rounded-full bg-container px-2.5 py-1 text-xs font-semibold text-on-container sm:inline-flex"
-              >
-                ⌘K
-              </button>
             </div>
           ) : (
             <div className="mx-auto mt-2">
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("palette:open"))}
-                title="Command Palette (⌘K)"
-                aria-label="Open Command Palette"
+                title="Search"
+                aria-label="Search"
                 className="grid h-12 w-12 place-items-center rounded-full text-sb-icon hover:bg-sb-hover"
               >
                 <AppIcon name="search" size={24} />
@@ -316,7 +309,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         initial={false}
         animate={{ width: collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH }}
         transition={{ duration: animate ? 0.28 : 0, ease: [0.33, 1, 0.68, 1] }}
-        className="sticky top-0 z-40 hidden h-dvh shrink-0 self-start md:block"
+        className="sticky top-0 z-40 hidden h-dvh shrink-0 self-start py-4 pl-4 md:block"
       >
         {renderPanel(collapsed, false)}
 
@@ -348,7 +341,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         className="fixed inset-x-0 bottom-0 z-40 flex bg-[var(--nav-bg)] pb-[env(safe-area-inset-bottom)] shadow-sm md:hidden"
       >
         {barLinks.map((node) => (
-          <BarItem key={node.id} href={node.route} icon={node.icon} label={node.label} active={!drawerOpen && isRouteActive(node.route, pathname)} />
+          <BarItem key={node.id} href={node.route} icon={node.icon} label={BAR_LABEL[node.id] ?? node.label} active={!drawerOpen && isRouteActive(node.route, pathname)} />
         ))}
         <BarItem icon="menu" label="More" active={drawerOpen || !onBarPage} onClick={() => setDrawerOpen(true)} expanded={drawerOpen} />
       </nav>
@@ -429,13 +422,13 @@ function NavLeaf({
 function BarItem({ href, icon, label, active, onClick, expanded }: { href?: string; icon: IconName; label: string; active: boolean; onClick?: () => void; expanded?: boolean }) {
   const body = (
     <>
-      <span className={clsx("grid h-8 w-16 place-items-center rounded-full transition-colors duration-200", active && "bg-[var(--nav-indicator)] text-on-container")}>
+      <span className={clsx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-200", active && "bg-[var(--nav-indicator)] text-on-container")}>
         <AppIcon name={icon} size={24} />
       </span>
-      <span className={clsx("text-[13px]", active && "font-bold")}>{label}</span>
+      <span className={clsx("max-w-full truncate text-[12px]", active && "font-bold")}>{label}</span>
     </>
   );
-  const className = "flex h-20 flex-1 flex-col items-center justify-center gap-1 text-fg";
+  const className = "flex h-20 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-fg";
   return href ? (
     <Link href={href} aria-current={active ? "page" : undefined} className={className}>{body}</Link>
   ) : (

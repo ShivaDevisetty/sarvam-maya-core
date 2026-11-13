@@ -61,7 +61,7 @@ export default function BankingPage() {
   return (
     <>
       <motion.div {...pageEnter} className="flex min-h-screen flex-col">
-        <PageHeader
+        <PageHeader currency
           title="Net Worth"
           subtitle="Everything is entered by hand. Nothing connects to your bank. Account and loan numbers are encrypted and only shown after you re-enter your password."
           actions={<HideAmountsButton />}

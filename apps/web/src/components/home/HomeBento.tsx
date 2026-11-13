@@ -17,12 +17,15 @@ import { loadSavings, type SavingsInfo } from "@/components/mood/infoData";
 // scope to the data owner; a section that fails or isn't allowed shows a dash instead of a zero.
 
 type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string; notes: string };
-type Bill = { dueDate: string; paid: string };
+type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; paid: string };
+type Tx = { id: string; type: string; description: string; merchant: string | null; currency: string; amount: string; date: string; category?: { name: string } | null; account?: { name: string } | null };
+type Upcoming = { key: string; name: string; when: Date; amount: number; currency: string; cycle: string };
 type Task = { title: string; dueDate: string | null; completed: boolean };
 type Contact = { id: string; name: string; birthday?: string | null; lastContacted?: string | null };
 type Data = {
   savings: SavingsInfo | null; spent: number | null; tasksDue: number | null; tasksToday: number | null;
   next: Sub | null | undefined; billsThisWeek: number | null; people: { id: string; name: string; why: string; badge: string }[] | null;
+  income: number | null; trend: { month: string; expense: number }[] | null; recent: Tx[] | null; upcoming: Upcoming[] | null;
 };
 
 const json = async <T,>(url: string): Promise<T | null> => {
@@ -38,14 +41,16 @@ const figure = (v: string) => `block font-extrabold leading-tight tabular-nums [
 
 async function load(currency: string): Promise<Data> {
   const today = startOfToday();
-  const [savings, summary, tasks, subs, bills, contacts] = await Promise.all([
+  const [savings, summary, tasks, subs, bills, contacts, recent] = await Promise.all([
     loadSavings(),
-    json<{ currencies: Record<string, { totals: { expense: number } }> }>(`/api/expenses/summary?currency=${encodeURIComponent(currency)}`),
+    json<{ currencies: Record<string, { totals: { expense: number; income: number }; trend: { month: string; expense: number }[] }> }>(`/api/expenses/summary?currency=${encodeURIComponent(currency)}`),
     json<Task[]>("/api/tasks?view=planned"),
     json<Sub[]>("/api/budget/subscriptions"),
     json<Bill[]>("/api/budget/scheduled"),
     json<Contact[]>("/api/contacts"),
+    json<Tx[]>("/api/expenses/transactions?take=6"),
   ]);
+  const mine = summary?.currencies?.[currency];
   const open = tasks?.filter((t) => !t.completed && t.dueDate) ?? null;
   const endOfToday = today.getTime() + DAY;
   const upcoming = subs?.filter((s) => s.active === "true" && s.nextRenewal && localDay(s.nextRenewal) >= today)
@@ -59,7 +64,14 @@ async function load(currency: string): Promise<Data> {
   }).sort((a, b) => a.sort - b.sort).slice(0, 4).map(({ sort: _sort, ...p }) => p) ?? null;
   return {
     savings,
-    spent: summary?.currencies?.[currency]?.totals.expense ?? null,
+    spent: mine?.totals.expense ?? null,
+    income: mine?.totals.income ?? null,
+    trend: mine?.trend ?? null,
+    recent,
+    upcoming: subs || bills ? [
+      ...(upcoming ?? []).map((u) => ({ key: `s${u.id}`, name: u.name, when: localDay(u.nextRenewal), amount: u.amount, currency: u.currency, cycle: u.billingCycle.toLowerCase() })),
+      ...(bills ?? []).filter((b) => b.paid !== "true" && b.dueDate && localDay(b.dueDate) >= today).map((b) => ({ key: `b${b.id}`, name: b.name, when: localDay(b.dueDate), amount: b.amount, currency: b.currency, cycle: "bill" })),
+    ].sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, 3) : null,
     tasksDue: open ? open.filter((t) => new Date(t.dueDate!).getTime() < endOfToday).length : null,
     tasksToday: open ? open.filter((t) => { const d = new Date(t.dueDate!).getTime(); return d >= today.getTime() && d < endOfToday; }).length : null,
     next: subs ? upcoming?.[0] ?? null : undefined,
@@ -96,7 +108,9 @@ export function HomeBento({ name }: { name: string }) {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-10 pt-6 sm:px-6">
+    <>
+    <DesktopHome data={data} worth={worth} currency={currency} onRenewal={(u) => u.key === `s${next?.id}` && setSheet(true)} />
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-10 pt-6 sm:px-6 md:hidden">
       <header className="flex items-center gap-3">
         <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container">{initials(name)}</span>
         <div className="min-w-0 flex-1">
@@ -171,12 +185,127 @@ export function HomeBento({ name }: { name: string }) {
           </ul>
         )}
       </section>
+    </div>
+    {sheet && next && (
+      <Sheet label={next.name} onClose={() => setSheet(false)}>
+        <RenewalDetail sub={next} days={days ?? 0} />
+      </Sheet>
+    )}
+    </>
+  );
+}
 
-      {sheet && next && (
-        <Sheet label={next.name} onClose={() => setSheet(false)}>
-          <RenewalDetail sub={next} days={days ?? 0} />
-        </Sheet>
-      )}
+// Laptops (md and up): the overview in the web layout, under the top bar (components/TopBar.tsx). Net worth, this month's
+// spending and income, six months of spending, recent transactions and what's due next. Phones keep the summary above.
+function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; worth: string | null; currency: string; onRenewal: (u: Upcoming) => void }) {
+  const loading = data === null;
+  const [today, setToday] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setToday(new Date().toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" })), []);
+  const money = (v: number | null | undefined) => (loading ? "…" : v === null || v === undefined ? DASH : formatMoney(v, currency));
+  const trend = data?.trend ?? [];
+  const top = Math.max(1, ...trend.map((t) => t.expense));
+  const shown = trend.find((t) => t.month === picked) ?? trend[trend.length - 1];
+  const monthName = (m: string, style: "short" | "long") => new Date(`${m}-01T00:00`).toLocaleDateString(dateLocale(), { month: style });
+  const stats = [
+    { label: "Spent this month", value: money(data?.spent), href: "/expenses", icon: "expenses" as const },
+    { label: "Income this month", value: money(data?.income), href: "/expenses", icon: "receive" as const },
+    { label: "Tasks due", value: loading ? "…" : data.tasksDue === null ? DASH : String(data.tasksDue), href: "/tasks", icon: "tasks" as const },
+  ];
+
+  return (
+    <div className="hidden flex-col gap-4 px-6 pb-8 pt-5 md:flex">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[30px] font-bold leading-tight">Overview</h1>
+          <p className="mt-1 text-sm text-muted">Home <span aria-hidden="true">›</span> Overview{today && ` · ${today}`}</p>
+        </div>
+        <Link href="/dashboard?video=1" className="flex h-10 items-center gap-2 rounded-xl bg-surface px-4 text-sm font-semibold shadow-card"><AppIcon name="image" size={18} /> Videos</Link>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,260px)_minmax(0,1fr)]">
+        <section aria-label="Net worth" className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
+          <span className="text-xs font-bold uppercase tracking-[0.06em] text-muted">Net worth</span>
+          <span className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{loading ? "…" : worth ?? DASH}</span>
+          <span className="text-sm text-muted">Across your accounts</span>
+          <div className="mt-auto grid grid-cols-2 gap-2">
+            <Link href="/expenses" className="grid h-10 place-items-center rounded-xl bg-fg text-sm font-bold text-[var(--bg)]">Add transaction</Link>
+            <Link href="/banking" className="grid h-10 place-items-center rounded-xl bg-surface-muted text-sm font-bold">Net Worth</Link>
+          </div>
+        </section>
+
+        <div className="flex flex-col gap-3">
+          {stats.map((s) => (
+            <Link key={s.label} href={s.href} className="flex flex-1 items-center gap-3 rounded-card bg-surface px-4 py-3 shadow-card">
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-container text-on-container"><AppIcon name={s.icon} size={20} /></span>
+              <span className="min-w-0">
+                <span className="block text-xs text-muted">{s.label}</span>
+                <span className="block text-lg font-extrabold tabular-nums [overflow-wrap:anywhere]">{s.value}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <figure className="flex min-h-[230px] flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
+          <figcaption className="flex items-start justify-between gap-3">
+            <span>
+              <span className="block text-sm text-muted">{shown ? `Spent in ${monthName(shown.month, "long")}` : "Spending"}</span>
+              <span className="block text-2xl font-extrabold tabular-nums">{loading ? "…" : shown ? formatMoney(shown.expense, currency) : DASH}</span>
+            </span>
+            <Link href="/expenses" className="rounded-lg bg-surface-muted px-3 py-1.5 text-xs font-bold">Reports</Link>
+          </figcaption>
+          {trend.length > 0 ? (
+            <div className="grid flex-1 grid-cols-6 items-end gap-3" role="group" aria-label="Spending per month">
+              {trend.map((t) => {
+                const on = t.month === shown?.month;
+                return (
+                  <button key={t.month} type="button" onClick={() => setPicked(t.month)} aria-pressed={on}
+                    aria-label={`${monthName(t.month, "long")}: ${formatMoney(t.expense, currency)}`}
+                    className="flex h-full flex-col items-center justify-end gap-2">
+                    <span className={`w-full max-w-[44px] rounded-b-sm rounded-t-lg ${on ? "bg-accent" : "bg-accent/20"}`} style={{ height: `${Math.max(6, (t.expense / top) * 100)}%` }} />
+                    <span className={`text-xs ${on ? "font-bold" : "text-muted"}`}>{monthName(t.month, "short")}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : <p className="text-sm text-muted">{loading ? "…" : "No spending logged yet."}</p>}
+        </figure>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section aria-labelledby="recent-tx" className="min-w-0 rounded-card bg-surface p-5 shadow-card">
+          <div className="mb-2 flex items-center justify-between"><h2 id="recent-tx" className="text-base font-bold">Recent transactions</h2><Link href="/expenses" className="text-sm font-semibold text-accent">All</Link></div>
+          {loading ? <p className="text-sm text-muted">…</p> : !data.recent ? <p className="text-sm text-muted">Transactions couldn&apos;t load.</p> : !data.recent.length ? <p className="text-sm text-muted">No transactions yet.</p> : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="text-left text-xs text-muted"><th className="py-2 font-semibold">Description</th><th className="font-semibold">Category</th><th className="font-semibold">Account</th><th className="font-semibold">Date</th><th className="text-right font-semibold">Amount</th></tr></thead>
+                <tbody>
+                  {data.recent.map((t) => (
+                    <tr key={t.id} className="border-t border-line">
+                      <td className="max-w-[220px] truncate py-2.5 pr-3 font-semibold">{t.description || t.merchant || DASH}</td>
+                      <td className="pr-3"><span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold">{t.category?.name ?? DASH}</span></td>
+                      <td className="max-w-[160px] truncate pr-3 text-muted">{t.account?.name ?? DASH}</td>
+                      <td className="whitespace-nowrap pr-3 text-muted">{new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</td>
+                      <td className={`whitespace-nowrap text-right font-bold tabular-nums ${t.type === "INCOME" ? "text-income" : t.type === "EXPENSE" ? "text-expense" : ""}`}>{t.type === "INCOME" ? "+" : t.type === "EXPENSE" ? "−" : ""}{formatMoney(Number(t.amount), t.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="upcoming" className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
+          <h2 id="upcoming" className="text-base font-bold">Upcoming bills</h2>
+          {loading ? <p className="text-sm text-muted">…</p> : !data.upcoming ? <p className="text-sm text-muted">Bills couldn&apos;t load.</p> : !data.upcoming.length ? <p className="text-sm text-muted">Nothing due. Bills and subscriptions are kept in Budget.</p> : data.upcoming.map((u) => (
+            <button key={u.key} type="button" onClick={() => onRenewal(u)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
+              <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-bold">{u.name}</span><span className="shrink-0 rounded-md bg-surface-muted px-2 py-0.5 text-xs font-semibold">{u.cycle === "bill" ? "Bill" : u.cycle}</span></span>
+              <span className="flex items-center justify-between gap-2 text-xs text-muted"><span>{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span><span className="text-base font-extrabold tabular-nums text-fg">{formatMoney(u.amount, u.currency)}</span></span>
+            </button>
+          ))}
+          <Link href="/budget" className="mt-auto grid h-10 place-items-center rounded-xl bg-surface-muted text-sm font-bold">View all</Link>
+        </section>
+      </div>
     </div>
   );
 }

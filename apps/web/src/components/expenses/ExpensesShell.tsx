@@ -107,7 +107,7 @@ export function ExpensesShell() {
 
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col">
-      <PageHeader
+      <PageHeader currency
         title="Spending"
         subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
         actions={

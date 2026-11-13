@@ -25,7 +25,7 @@
 
   /* Sidebar: Cashew's plain panel with a 3px edge; the selected item is a secondaryContainer pill. An old palette
      colour paints it in that palette's colours instead (sidebarVars in palettes.ts sets all of these). */
-  --sb-bg: var(--bg); --sb-text: var(--text); --sb-active-bg: var(--container); --sb-active-text: var(--on-container);
+  --sb-bg: var(--surface); --sb-text: var(--text); --sb-active-bg: var(--text); --sb-active-text: var(--bg);
   --sb-muted: var(--text-muted);
   --sb-dim: var(--text-muted);
   --sb-icon: var(--secondary); --sb-danger: var(--danger);
@@ -85,7 +85,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-metropolis), "Metropolis", sans-serif; /* one of Cashew's fonts, self-hosted by next/font (layout.tsx) */
+  font-family: var(--font-app), "Montserrat", sans-serif; /* self-hosted by next/font (layout.tsx) */
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -1951,8 +1951,8 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 
 /* The Sarvix lockup (components/brand/SarvixLockup.tsx). Bruno Ace SC has one weight, so a thin outline in the
    text's own colour makes it bold. */
-.brand-wordmark { font-family: var(--font-brand), var(--font-metropolis), sans-serif; letter-spacing: 0.03em; -webkit-text-stroke: 0.55px currentColor; paint-order: stroke fill; }
-.brand-tagline { font-family: var(--font-tagline), var(--font-metropolis), sans-serif; font-weight: 600; letter-spacing: 0.03em; line-height: 1.25; }
+.brand-wordmark { font-family: var(--font-app), sans-serif; font-weight: 800; letter-spacing: 0.04em; }
+.brand-tagline { font-family: var(--font-app), sans-serif; font-weight: 600; letter-spacing: 0.01em; line-height: 1.25; }
 
 /* The startup screen (components/brand/AppSplash.tsx): the stag forms (shield 0-1.35 s, face 0.75-2.4 s, antlers
    1.65-3.45 s), SARVIX CORE rises at 2.4 s, a light sweeps across at 3.15-4.95 s, and Fluent-style dots orbit underneath,

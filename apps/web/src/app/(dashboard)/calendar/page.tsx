@@ -112,7 +112,7 @@ export default function CalendarPage() {
   const grid = { days, events: shownEvents, holidays: shownHolidays, onEvent: setOpenEvent, onHoliday: setOpenHoliday, onCreate: create, onDay: openDay };
 
   return (
-    <div className="flex h-[100dvh] min-h-[640px] flex-col">
+    <div className="flex h-[100dvh] min-h-[640px] flex-col md:h-[calc(100dvh-84px)]">
       <PageHeader title="Calendar" />
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6">
       {/* Toolbar */}

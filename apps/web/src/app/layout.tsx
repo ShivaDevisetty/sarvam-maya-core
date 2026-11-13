@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
-import { Bruno_Ace_SC, Rajdhani } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -30,30 +29,15 @@ export const metadata: Metadata = {
 // interactiveWidget: Android's keyboard shrinks the layout, as iPhone's does, so bottom-pinned fields stay above it.
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
 
-// Metropolis (public domain, fonts/METROPOLIS-LICENSE.txt), one of Cashew's fonts, also set in Budget. Served from this app.
-const metropolis = localFont({
-  src: [
-    { path: "./fonts/metropolis-latin-300-normal.woff2", weight: "300" },
-    { path: "./fonts/metropolis-latin-400-normal.woff2", weight: "400" },
-    { path: "./fonts/metropolis-latin-500-normal.woff2", weight: "500" },
-    { path: "./fonts/metropolis-latin-600-normal.woff2", weight: "600" },
-    { path: "./fonts/metropolis-latin-700-normal.woff2", weight: "700" },
-    { path: "./fonts/metropolis-latin-800-normal.woff2", weight: "800" },
-  ],
-  variable: "--font-metropolis",
-  display: "swap",
-});
-
-// The Sarvix wordmark (Bruno Ace SC) and tagline (Rajdhani): open-licence fonts that Next downloads at build time and
-// serves from this app, never from Google. Used only by components/brand/SarvixLockup.tsx.
-const brandFont = Bruno_Ace_SC({ weight: "400", subsets: ["latin"], variable: "--font-brand", display: "swap" });
-const taglineFont = Rajdhani({ weight: "600", subsets: ["latin"], variable: "--font-tagline", display: "swap" });
+// Montserrat (SIL Open Font Licence) for everything, the Sarvix wordmark and tagline included: Next downloads it at build
+// time and serves it from this app, never from Google.
+const appFont = Montserrat({ weight: ["400", "500", "600", "700", "800"], subsets: ["latin"], variable: "--font-app", display: "swap" });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // The inline script sets the colour variables from the last cached choice before first paint (no flash);
     // it changes attributes on <html>, hence suppressHydrationWarning.
-    <html lang="en" className={`${metropolis.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
+    <html lang="en" className={appFont.variable} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#F9F9F9" />
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
