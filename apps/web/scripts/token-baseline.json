@@ -41,7 +41,7 @@
  "components/expenses/CategoryEditor.tsx": 5,
  "components/expenses/charts.tsx": 5,
  "components/expenses/DigitalReceiptDrawer.tsx": 31,
- "components/expenses/ExpensesCashewOverview.tsx": 38,
+ "components/expenses/ExpensesCashewOverview.tsx": 30,
  "components/expenses/ExpensesShell.tsx": 6,
  "components/expenses/ExportTab.tsx": 14,
  "components/expenses/ReportsTab.tsx": 8,

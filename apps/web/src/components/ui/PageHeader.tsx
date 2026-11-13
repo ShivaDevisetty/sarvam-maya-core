@@ -104,7 +104,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
           {bell && <span className="flex max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end">{bell}</span>}
         </div>
       </div>
-      {subtitle && <p className="px-5 text-center text-sm text-muted sm:px-8 md:px-6 md:text-left">{subtitle}</p>}
+      {subtitle && <p className="px-5 text-center text-sm text-muted sm:px-8 md:pl-9 md:pr-6 md:text-left">{subtitle}</p>}
     </>
   );
 }

@@ -100,7 +100,7 @@ function CurrencyOverviewBlock({
       {/* Hero Stats in Cashew Material 3 Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Spent */}
-        <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)] transition-all">
+        <div className="flex flex-col justify-between rounded-card bg-surface p-5 shadow-card transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Total Spent</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">
@@ -125,7 +125,7 @@ function CurrencyOverviewBlock({
         </div>
 
         {/* Income */}
-        <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)] transition-all">
+        <div className="flex flex-col justify-between rounded-card bg-surface p-5 shadow-card transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Total Income</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -141,7 +141,7 @@ function CurrencyOverviewBlock({
         </div>
 
         {/* Net Saved */}
-        <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)] transition-all">
+        <div className="flex flex-col justify-between rounded-card bg-surface p-5 shadow-card transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Net Cashflow</span>
             <div className={`flex h-8 w-8 items-center justify-center rounded-full ${totals.net >= 0 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-600 dark:text-rose-400"}`}>
@@ -161,7 +161,7 @@ function CurrencyOverviewBlock({
         </div>
 
         {/* Savings Rate */}
-        <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-5 shadow-[var(--shadow)] transition-all">
+        <div className="flex flex-col justify-between rounded-card bg-surface p-5 shadow-card transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">Savings Rate</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-container text-on-container">
@@ -183,9 +183,10 @@ function CurrencyOverviewBlock({
       </div>
 
       {/* Main Charts Row */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Side by side only on wide screens: beside the sidebar a third of the row is too narrow for the donut and its list */}
+      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-12">
         {/* 6-Month Spending Line Chart (8 cols) */}
-        <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-8">
+        <div className="flex flex-col rounded-card bg-surface p-6 shadow-card 2xl:col-span-8">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-fg">Spending Trend</h3>
@@ -206,7 +207,7 @@ function CurrencyOverviewBlock({
         </div>
 
         {/* Spending by Category Donut Chart (4 cols) */}
-        <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-4">
+        <div className="flex flex-col rounded-card bg-surface p-6 shadow-card 2xl:col-span-4">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-fg">By Category</h3>
@@ -237,7 +238,7 @@ function CurrencyOverviewBlock({
       {/* Budgets & Top Merchants */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Budgets Progress (6 cols) */}
-        <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-6">
+        <div className="flex flex-col rounded-card bg-surface p-6 shadow-card lg:col-span-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-fg">Active Budgets</h3>
@@ -299,7 +300,7 @@ function CurrencyOverviewBlock({
         </div>
 
         {/* Top Merchants (6 cols) */}
-        <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-6">
+        <div className="flex flex-col rounded-card bg-surface p-6 shadow-card lg:col-span-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-fg">Top Merchants</h3>
