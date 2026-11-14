@@ -22,7 +22,7 @@ export function MerchantAvatar({ name, fallback, otherwise, size = 40, className
   if (domain && broken !== domain && !failed.has(domain)) {
     return (
       // White on purpose, in dark mode too: brand logos are drawn for a white ground.
-      <span aria-hidden="true" style={box} className={clsx("grid shrink-0 place-items-center overflow-hidden rounded-full bg-white p-[12%] ring-1 ring-line", className)}>
+      <span aria-hidden="true" style={{ ...box, padding: Math.round(size * 0.14) }} className={clsx("grid shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-1 ring-line", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a small logo from our own route, cached by the browser */}
         <img src={`/api/logos?domain=${encodeURIComponent(domain)}`} alt="" loading="lazy" className="h-full w-full object-contain"
           onError={() => { failed.add(domain); setBroken(domain); }} />
