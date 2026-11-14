@@ -141,7 +141,11 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
         </div>
 
         {/* The brand's logo (or a letter) beside the description, changing as you type the description or merchant. */}
-        <Field label="Description"><span className="flex items-center gap-2.5"><MerchantAvatar name={merchant || description} size={40} /><input required value={description} onChange={(e) => onDescChange(e.target.value)} placeholder="Charger cable" className={inputClass} /></span></Field>
+        {/* Outside the label, so the field's name stays just "Description". */}
+        <div className="flex items-end gap-2.5">
+          <MerchantAvatar name={merchant || description} size={40} className="mb-3" />
+          <div className="min-w-0 flex-1"><Field label="Description"><input required value={description} onChange={(e) => onDescChange(e.target.value)} placeholder="Charger cable" className={inputClass} /></Field></div>
+        </div>
 
         {isTransfer ? (
           <Field label="To account"><select required value={toAccountId} onChange={(e) => setToAccountId(e.target.value)} className={inputClass}><option value="">Choose an account</option>{accounts.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
