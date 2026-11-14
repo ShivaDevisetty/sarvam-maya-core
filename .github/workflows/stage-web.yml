@@ -226,7 +226,9 @@ jobs:
           expect "$admin" "/api/logos?name=Ramesh%20Tailors" 404
           # Brand suggestions: too short is an empty list; "swi" finds Swiggy on the app's own list first.
           expect "$admin" "/api/logos/search?q=s" 200
-          if curl -s -b "$admin" "$BASE/api/logos/search?q=swi" | grep -q '"domain":"swiggy.com"'; then echo "ok    /api/logos/search?q=swi suggests Swiggy"; else echo "FAIL  /api/logos/search?q=swi doesn't suggest Swiggy"; fail=1; fi
+          curl -s -D /tmp/suggest-headers -o /tmp/suggest-body -b "$admin" "$BASE/api/logos/search?q=swi"
+          if grep -q '"domain":"swiggy.com"' /tmp/suggest-body; then echo "ok    /api/logos/search?q=swi suggests Swiggy"; else echo "FAIL  /api/logos/search?q=swi doesn't suggest Swiggy"; fail=1; fi
+          if grep -qi '^x-suggest-sources: list' /tmp/suggest-headers; then echo "ok    /api/logos/search tells the admin the brand list answered"; else echo "FAIL  /api/logos/search has no X-Suggest-Sources: list for the admin"; fail=1; fi
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401

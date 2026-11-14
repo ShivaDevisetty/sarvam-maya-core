@@ -121,6 +121,12 @@ assert.equal(top("mmtc"), "mmtcpamp.com"); // bullion
 assert.equal(top("amex"), "americanexpress.com");
 assert.equal(searchBrands("instamart")[0].name, "Swiggy"); // a short form shows the brand's name
 assert.deepEqual(searchBrands("🙂🙂"), []);
+// Text inside a word counts only from 4 letters: "qua" doesn't put Square Enix above the outside services' Qualtrics
+// or Qualcomm, but joined names still answer to their inner word.
+assert.ok(searchBrands("trip").some((s) => s.domain === "makemytrip.com"));
+assert.equal(top("basket"), "bigbasket.com");
+assert.equal(searchBrands("qua").some((s) => s.domain === "square-enix.com"), false);
+assert.equal(top("enix"), "square-enix.com");
 assert.ok(searchBrands("ban", 6).length === 6);
 // Fast enough for every keystroke: after the list is compiled, a search averages well under a millisecond (typically
 // a few hundredths); the bar is loose so a busy CI runner can't fail it.
@@ -163,6 +169,10 @@ assert.equal(normalizeDomain(""), null);
 assert.deepEqual(parseSuggestions([{ name: " Swiggy ", domain: "swiggy.com", logo: "https://x/logo.png?token=sk_123" }, { name: "Bad", domain: "http://evil" }, { name: "", domain: "a.com" }, null]),
   [{ name: "Swiggy", domain: "swiggy.com" }]);
 assert.deepEqual(parseSuggestions({ results: [{ name: "Zomato", domain: "zomato.com" }] }), [{ name: "Zomato", domain: "zomato.com" }]);
+// Logo.dev's search answers { data: [...], metadata } (docs: logo.dev/docs/brand-search); its logo_url is dropped.
+assert.deepEqual(parseSuggestions({ data: [{ object: "search_result", name: "Sweetgreen", domain: "sweetgreen.com", logo_url: "https://img.logo.dev/sweetgreen.com?token=pk_x" }], metadata: { request_id: "r" } }),
+  [{ name: "Sweetgreen", domain: "sweetgreen.com" }]);
+assert.deepEqual(parseSuggestions({ data: [] }), []);
 assert.deepEqual(parseSuggestions("nonsense"), []);
 assert.deepEqual(parseSuggestions({ results: "no" }), []);
 assert.deepEqual(mergeSuggestions([[{ name: "Swiggy", domain: "swiggy.com" }], [{ name: "Swiggy Inc", domain: "swiggy.com" }, { name: "SwimOutlet", domain: "swimoutlet.com" }]], 6),

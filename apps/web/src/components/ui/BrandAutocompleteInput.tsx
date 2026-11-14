@@ -32,10 +32,12 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
   const q = value.trim();
   const local = useMemo(() => searchBrands(q, 6), [q]);
   const items = useMemo(() => {
-    // The site's answer to shorter text stays (filtered) until the new one arrives, so appended rows don't blink.
+    // The site's answer to shorter text stays until the new one arrives, so appended rows don't blink: only rows whose
+    // name has a word, or whose domain, starting with the new text.
     const lower = q.toLowerCase();
+    const stillFits = (r: BrandSuggestion) => r.domain.startsWith(lower) || r.name.toLowerCase().split(/[\s&+.\-']+/).some((w) => w.startsWith(lower));
     const carried = remote.q === q ? remote.results
-      : remote.q && lower.startsWith(remote.q.toLowerCase()) ? remote.results.filter((r) => `${r.name} ${r.domain}`.toLowerCase().includes(lower)) : [];
+      : remote.q && lower.startsWith(remote.q.toLowerCase()) ? remote.results.filter(stillFits) : [];
     return mergeSuggestions([local, carried], 6); // the site answers six at most, its own list's first
   }, [q, local, remote]);
   const shown = open && items.length > 0;

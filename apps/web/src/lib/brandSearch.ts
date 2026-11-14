@@ -5,10 +5,12 @@ import { normalizeDomain } from "./brandLogos";
 
 export type BrandSuggestion = { name: string; domain: string };
 
-// A source's answer → suggestions. Accepts a plain list or { results: [...] } (Logo.dev's search, Clearbit's suggest),
-// keeps items with a usable name and domain, and drops everything else in them.
+// A source's answer → suggestions. Accepts a plain list (Clearbit's suggest), { data: [...] } (Logo.dev's search, per
+// its docs) or { results: [...] }; keeps items with a usable name and domain, and drops everything else in them (Logo.dev
+// sends a logo address carrying the publishable key, which is never passed on).
 export function parseSuggestions(json: unknown): BrandSuggestion[] {
-  const list = Array.isArray(json) ? json : json && typeof json === "object" && Array.isArray((json as { results?: unknown }).results) ? (json as { results: unknown[] }).results : [];
+  const box = json && typeof json === "object" ? (json as { data?: unknown; results?: unknown }) : {};
+  const list = Array.isArray(json) ? json : Array.isArray(box.data) ? box.data : Array.isArray(box.results) ? box.results : [];
   const out: BrandSuggestion[] = [];
   for (const item of list.slice(0, 20)) {
     if (!item || typeof item !== "object") continue;

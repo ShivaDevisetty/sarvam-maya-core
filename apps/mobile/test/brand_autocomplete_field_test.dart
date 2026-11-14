@@ -84,6 +84,10 @@ void main() {
     expect(top('mmtc'), 'mmtcpamp.com');
     expect(searchLocalBrands('instamart').first.name, 'Swiggy');
     expect(searchLocalBrands('s'), isEmpty);
+    expect(searchLocalBrands('qua').any((b) => b.domain == 'square-enix.com'), isFalse); // not inside a word under 4 letters
+    expect(top('enix'), 'square-enix.com');
+    expect(searchLocalBrands('trip').any((b) => b.domain == 'makemytrip.com'), isTrue); // inside a word from 4 letters
+    expect(top('basket'), 'bigbasket.com');
     expect(searchLocalBrands('ban').length, 6);
   });
 

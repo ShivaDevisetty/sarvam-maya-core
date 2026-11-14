@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
-import { authOptions, isAuthorizedUser } from "@/lib/auth";
+import { authOptions, isAdmin, isAuthorizedUser } from "@/lib/auth";
 import { searchBrands } from "@/lib/brandLogos";
 import { mergeSuggestions, parseSuggestions, searchQuery, type BrandSuggestion } from "@/lib/brandSearch";
 
@@ -10,7 +10,8 @@ import { mergeSuggestions, parseSuggestions, searchQuery, type BrandSuggestion }
 // LOGO_DEV_SECRET_KEY; by prefix, then by best match when that finds nothing) and to Clearbit's free suggest service
 // at the same time, 2.5 seconds per call. Only names and domains come back, never a source's addresses or keys; logos
 // are fetched through /api/logos. The browser keeps an answer an hour.
-// Logo.dev's search address is from the owner's spec and unchecked against its docs; a wrong one just adds nothing.
+// Logo.dev's search (GET /v2/search, q, method, limit, Bearer secret key; answers { data: [...] }) checked against its
+// docs, logo.dev/docs/brand-search, on 2026-11-14.
 export const maxDuration = 15;
 
 export async function GET(req: NextRequest) {
@@ -20,20 +21,33 @@ export async function GET(req: NextRequest) {
   const q = searchQuery(req.nextUrl.searchParams.get("q"));
   const asked = Number(req.nextUrl.searchParams.get("limit"));
   const limit = Number.isInteger(asked) && asked >= 1 && asked <= 6 ? asked : 6;
-  const reply = (results: BrandSuggestion[]) => NextResponse.json({ results }, { headers: { "Cache-Control": "private, max-age=3600" } });
+  // For the admin's network panel only (it shows which outside keys are set): X-Suggest-Sources names the sources that
+  // supplied a row of the answer (list, logo.dev, clearbit), or "none".
+  const named: [string, BrandSuggestion[]][] = [];
+  const reply = (results: BrandSuggestion[]) => {
+    const headers: Record<string, string> = { "Cache-Control": "private, max-age=3600" };
+    if (isAdmin(user.role)) {
+      const from = new Set(results.map((r) => named.find(([, list]) => list.some((s) => s.domain === r.domain))?.[0]));
+      headers["X-Suggest-Sources"] = Array.from(from).filter(Boolean).join(", ") || "none";
+    }
+    return NextResponse.json({ results }, { headers });
+  };
   if (!q) return reply([]);
 
   const lists: BrandSuggestion[][] = [searchBrands(q, limit)];
+  named.push(["list", lists[0]]);
   const filled = () => mergeSuggestions(lists, limit).length >= limit;
 
   // Both outside sources at once (2.5 seconds, or 5 when Logo.dev's best-match search follows), merged in trust order:
   // Logo.dev's before Clearbit's.
   if (!filled()) {
     const secret = process.env.LOGO_DEV_SECRET_KEY;
-    lists.push(...(await Promise.all([
+    const [logoDev, clearbit] = await Promise.all([
       secret ? fromLogoDev(q, limit, secret) : Promise.resolve([]),
       fromSource(`https://autocomplete.clearbit.com/v1/companies/suggest?query=${encodeURIComponent(q)}`).then((r) => r ?? []),
-    ])));
+    ]);
+    named.push(["logo.dev", logoDev], ["clearbit", clearbit]);
+    lists.push(logoDev, clearbit);
   }
 
   return reply(mergeSuggestions(lists, limit));

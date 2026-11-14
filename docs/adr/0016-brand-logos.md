@@ -36,18 +36,23 @@ the app's rule is that outside services never receive people's private data.
   the web, so live typing stays local. Transaction rows keep their category picture unless the merchant is a known
   brand.
 
-- **Suggestions while typing (2026-11-14).** `GET /api/logos/search?q=` (signed-in accounts) suggests brands as a
-  merchant is typed ("swi" → Swiggy): the brand list first (`searchBrands`, no outside call), then Logo.dev's search
-  (only with the server-only `LOGO_DEV_SECRET_KEY`; `method=typeahead`, then `method=match` only when that finds
-  nothing) and Clearbit's free suggest service, 2.5 seconds per call, six results, kept an hour by the browser. Both
-  apps search their own copy of the list on every keystroke from two characters ("sw" → Swiggy, well under a
-  millisecond) and ask the route 200 ms after typing stops, adding its answers below, one per domain. **The owner explicitly approved sending the typed text (2 to 50 characters) to those two
-  services**, an exception to the rule above for this route only; logos still go out by domain alone. Only a name and
-  a domain are kept from each answer. Picking a suggestion hands its domain to the avatar, so `/api/logos` now takes
-  any plain public domain (`normalizeDomain`: no paths, ports, addresses or `localhost`), still only to the logo
-  sources; theSVG and Simple Icons go by short name, so they're asked only about listed brands (swift.com is not the
-  Swift language). Logo.dev and Clearbit are asked in parallel, so a suggestion takes 2.5 seconds at most. The web's `BrandAutocompleteInput` is on Spending's add form; Flutter's `BrandAutocompleteField` is ready
-  for an add-transaction sheet, which the phone app doesn't have yet.
+- **Suggestions while typing (2026-11-14).** Both apps search their own copy of the brand list on every keystroke
+  from two characters ("sw" → Swiggy, well under a millisecond). The list matches the start of a brand's name or of a
+  word in it, and text inside a word only from four letters ("trip" → MakeMyTrip), so "qua" doesn't offer Square Enix.
+  200 ms after typing stops they ask `GET /api/logos/search?q=` (signed-in accounts), and its answers are added below,
+  one per domain, six rows in all. The route answers from the list first, with no outside call. When the list has
+  fewer than six, it asks Logo.dev's search (only with the server-only `LOGO_DEV_SECRET_KEY`) and Clearbit's free
+  suggest service in parallel, 2.5 seconds per call. Logo.dev is asked with `method=typeahead`, and with `method=match`
+  only when that answered with nothing, so a suggestion can take 5 seconds. Its answer is `{ "data": [...] }`, checked
+  against its docs on 2026-11-14. Only a name and a domain are kept from each answer, and the browser keeps the result
+  an hour. List matches come before outside answers. For the admin only, the `X-Suggest-Sources` header names the
+  sources that supplied a row (`list`, `logo.dev`, `clearbit`, or `none`).
+  **The owner explicitly approved sending the typed text (2 to 50 characters) to those two services**, an exception to
+  the rule above for this route only; logos still go out by domain alone. Picking a suggestion hands its domain to the
+  avatar, so `/api/logos` now takes any plain public domain (`normalizeDomain`: no paths, ports, addresses or
+  `localhost`), still only to the logo sources. theSVG and Simple Icons go by short name, so they're asked only about
+  listed brands (swift.com is not the Swift language). The web's `BrandAutocompleteInput` is on Spending's add form;
+  Flutter's `BrandAutocompleteField` is ready for an add-transaction sheet, which the phone app doesn't have yet.
 
 ## Alternatives considered
 

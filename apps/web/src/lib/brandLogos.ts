@@ -85,15 +85,16 @@ function lookup(name: string): string | null {
 export const brandSlug = (domain: string) => list().byDomain.get(domain)?.slug ?? domain.split(".")[0].replace(/[^a-z0-9]/g, "");
 
 // Suggestions from the list for what someone has typed so far ("sw" → Swiggy), at once and without leaving the app:
-// names starting with it first, then names with a word starting with it, then (from 3 letters) names containing it;
-// one per brand, shortest name first, shown under the brand's own name. Well under a millisecond for the whole list.
+// names starting with it first, then names with a word starting with it, then (from 4 letters, so "qua" isn't Square
+// Enix but "trip" is MakeMyTrip) names containing it; one per brand, shortest name first, shown under the brand's own name. Well under a
+// millisecond for the whole list.
 export function searchBrands(query: string, limit = 6): { name: string; domain: string }[] {
   const q = (query ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   if (Array.from(q).length < 2) return [];
   const best = new Map<string, { brand: Brand; rank: number; len: number; order: number }>();
   list().brands.forEach((brand, order) => {
     for (const key of brand.keys) {
-      const rank = key.startsWith(q) ? 0 : key.split(/[\s&+.\-']+/).some((w) => w.startsWith(q)) ? 1 : q.length >= 3 && key.includes(q) ? 2 : -1;
+      const rank = key.startsWith(q) ? 0 : key.split(/[\s&+.\-']+/).some((w) => w.startsWith(q)) ? 1 : q.length >= 4 && key.includes(q) ? 2 : -1;
       if (rank < 0) continue;
       const had = best.get(brand.domain);
       if (!had || rank < had.rank || (rank === had.rank && key.length < had.len)) best.set(brand.domain, { brand, rank, len: key.length, order });

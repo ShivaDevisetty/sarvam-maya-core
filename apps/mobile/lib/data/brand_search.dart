@@ -2,8 +2,8 @@ import 'brands.g.dart';
 
 /// Brand suggestions from the app's own list for what someone has typed so far ("sw" → Swiggy), at once and without
 /// any network call: the same ranking as the web app's searchBrands (apps/web/src/lib/brandLogos.ts). Names starting
-/// with it first, then names with a word starting with it, then (from 3 letters) names containing it; one per brand,
-/// shortest name first, shown under the brand's own name.
+/// with it first, then names with a word starting with it, then (from 4 letters, so "qua" isn't Square Enix but "trip"
+/// is MakeMyTrip) names containing it; one per brand, shortest name first, shown under the brand's own name.
 List<({String name, String domain})> searchLocalBrands(String query, {int limit = 6}) {
   final q = query.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
   if (q.runes.length < 2) return const [];
@@ -16,7 +16,7 @@ List<({String name, String domain})> searchLocalBrands(String query, {int limit 
           ? 0
           : key.split(_wordBreak).any((w) => w.startsWith(q))
               ? 1
-              : q.length >= 3 && key.contains(q)
+              : q.length >= 4 && key.contains(q)
                   ? 2
                   : -1;
       if (rank < 0) continue;
