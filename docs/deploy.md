@@ -52,6 +52,7 @@ The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth 
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
    | `CRON_SECRET` | `openssl rand -hex 32` |
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
+   | `NEXT_LOGO_DEV_TOKEN` | optional: a free key from logo.dev (500,000 logos a month), for brand logos (ADR 0016); server-only, so never `NEXT_PUBLIC_`. Without it every avatar shows its letter |
 
 4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` turns off Vercel's automatic deploys for every branch.
 5. The one daily cron (`apps/web/vercel.json`, 08:00 UTC, give or take an hour on Hobby) calls `/api/cron/daily-runner` with `Authorization: Bearer <CRON_SECRET>`. It runs two jobs in order (`lib/cron.ts`): renewal push notices, then the cleanup that empties files trashed longer than the Trash setting (each from its owner's own Drive) drops old failed-login rows and deletes error-log rows not seen for 30 days (`lib/errorLog.ts`). Without `CRON_SECRET` the route refuses everyone. Both jobs leave an audit row on every run, and Settings › System Telemetry shows when each last ran (in red after 36 hours; Vercel runs crons on production only, so DEV always shows "Hasn't run yet").

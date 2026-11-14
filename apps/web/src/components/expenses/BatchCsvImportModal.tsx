@@ -11,6 +11,8 @@ import {
   buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseCsv,
   type ColumnMap, type DateOrder, type MoneyOut,
 } from "@/lib/statementCsv";
+import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
+import { cleanMerchantName } from "@/lib/brandLogos";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const fieldClass = "w-full rounded-xl border border-line bg-surface px-2.5 py-2 text-sm text-fg outline-none focus:border-accent";
@@ -287,8 +289,15 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                             </td>
                             <td className="whitespace-nowrap p-2 tabular-nums">{row.date ?? "—"}</td>
                             <td className="max-w-[260px] p-2">
-                              <span className="block truncate">{row.description || "—"}</span>
-                              {row.problem && <span className="font-semibold text-expense">{row.problem}</span>}
+                              {/* The brand's logo or a letter, and under the raw line the merchant it was cleaned to. */}
+                              <span className="flex min-w-0 items-center gap-2">
+                                {row.description && <MerchantAvatar name={row.description} size={28} />}
+                                <span className="min-w-0">
+                                  <span className="block truncate">{row.description || "—"}</span>
+                                  {row.description && cleanMerchantName(row.description) !== row.description.trim() && <span className="block truncate text-xs font-semibold text-muted">{cleanMerchantName(row.description)}</span>}
+                                </span>
+                              </span>
+                              {row.problem &&<span className="font-semibold text-expense">{row.problem}</span>}
                               {row.duplicate && <span className="font-semibold text-muted">Already added? Tick it to add it anyway.</span>}
                             </td>
                             <td className={`whitespace-nowrap p-2 text-right font-semibold tabular-nums ${row.type === "INCOME" ? "text-income" : ""}`}>

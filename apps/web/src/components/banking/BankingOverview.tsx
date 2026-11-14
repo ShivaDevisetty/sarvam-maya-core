@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DOC_TYPES, formatMoney, type DocumentDto, type Row, type SectionKey } from "@/lib/bankingSections";
 import { rateNote, total, useFx } from "@/lib/useFx";
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
+import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { Segmented } from "@/components/ui/Segmented";
 import { percent } from "@/lib/displayState";
 import { dateLocale } from "@/lib/displayState";
@@ -301,7 +302,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   const tone = used === null ? "bg-accent" : used >= 0.7 ? "bg-expense" : used >= 0.3 ? "bg-warning" : "bg-accent";
                   return (
                     <div key={r.id} className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
-                      <div className="flex items-baseline justify-between gap-2"><span className="truncate text-[15px] font-bold">{r.cardName}</span><span className="shrink-0 text-xs text-muted">{[r.last4 && `•••• ${r.last4}`, r.paymentDueDay && `bill on day ${r.paymentDueDay}`].filter(Boolean).join(" · ")}</span></div>
+                      <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2.5"><MerchantAvatar name={String(r.issuer || r.cardName || "")} size={32} /><span className="truncate text-[15px] font-bold">{r.cardName}</span></span><span className="shrink-0 text-xs text-muted">{[r.last4 && `•••• ${r.last4}`, r.paymentDueDay && `bill on day ${r.paymentDueDay}`].filter(Boolean).join(" · ")}</span></div>
                       {used !== null && (
                         <div role="img" aria-label={`${r.cardName}: ${percent(used)} of the limit used`} className="grid grid-cols-10 gap-1">
                           {Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < Math.round(used * 10) ? tone : "bg-surface-muted"}`} />)}
@@ -319,7 +320,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   const repaid = r.originalAmount > 0 ? Math.max(0, Math.min(1, 1 - r.currentBalance / r.originalAmount)) : null;
                   return (
                     <div key={r.id} className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
-                      <div className="flex items-baseline justify-between gap-2"><span className="truncate text-[15px] font-bold">{r.lender}</span><span className="shrink-0 text-xs capitalize text-muted">{String(r.loanType ?? "").replace(/_/g, " ")}{r.monthlyPayment ? ` · ${m(r.monthlyPayment)} a month` : ""}</span></div>
+                      <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2.5"><MerchantAvatar name={String(r.lender || "")} size={32} /><span className="truncate text-[15px] font-bold">{r.lender}</span></span><span className="shrink-0 text-xs capitalize text-muted">{String(r.loanType ?? "").replace(/_/g, " ")}{r.monthlyPayment ? ` · ${m(r.monthlyPayment)} a month` : ""}</span></div>
                       {repaid !== null && (
                         <div role="img" aria-label={`${r.lender}: ${percent(repaid)} repaid`} className="grid grid-cols-10 gap-1">
                           {Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < Math.round(repaid * 10) ? "bg-income" : "bg-surface-muted"}`} />)}
@@ -338,7 +339,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                 </div>
                 {holdings.length === 0 ? <p className="py-2 text-sm text-muted">No accounts or holdings in {cu}.</p> : holdings.map(({ kind, row }, i) => (
                   <button key={kind + row.id} type="button" onClick={() => onGoto(kind)} className={`flex min-h-[52px] items-center gap-3 text-left ${i ? "border-t border-line" : ""}`}>
-                    <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-muted text-[11.5px] font-extrabold uppercase">{String(row.accountName || row.institution || row.location || "?").slice(0, 2)}</span>
+                    <MerchantAvatar name={String(row.institution || row.accountName || row.location || (kind === "cash" ? "Cash" : "?"))} size={36} />
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{row.accountName || row.institution || (kind === "cash" ? `Cash${row.location ? ` (${row.location})` : ""}` : "Holding")}</span><span className="block truncate text-xs text-muted">{KIND_LABEL[kind]}{row.institution && row.accountName ? ` · ${row.institution}` : ""}</span></span>
                     <span className="shrink-0 text-sm font-bold tabular-nums">{m(value(kind, row) ?? 0)}</span>
                   </button>
@@ -352,6 +353,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                   {comingCu.slice(0, 6).map((x) => (
                     <div key={x.key} className="flex items-center gap-3 rounded-2xl border border-line p-3">
+                      <MerchantAvatar name={String(x.name || "")} size={36} />
                       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{x.name}</span><span className="block truncate text-xs capitalize text-muted">{x.what}</span></span>
                       <span className="grid shrink-0 justify-items-end gap-1">
                         <span className="text-sm font-extrabold tabular-nums">{x.amount ? m(x.amount) : "—"}</span>

@@ -6,6 +6,7 @@ import { CURRENCY_SYMBOL, type TransactionDto } from "@/lib/expensesTypes";
 import { percent } from "@/lib/displayState";
 import { dateLocale } from "@/lib/displayState";
 import { ChevronRight } from "@/components/icons/lucide";
+import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 
 const PALETTE = ["#22c55e", "#3b82f6", "#eab308", "#f97316", "#ec4899", "#14b8a6", "#ef4444", "#06b6d4"];
 const short = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "short", timeZone: "UTC" });
@@ -162,7 +163,7 @@ function CurrencyOverviewBlock({
             <tbody>
               {recent.map((t) => (
                 <tr key={t.id} className="border-t border-line">
-                  <td className="max-w-[240px] truncate py-2.5 pr-3 font-semibold">{t.description || t.merchant || "—"}</td>
+                  <td className="max-w-[260px] py-2 pr-3 font-semibold"><span className="flex min-w-0 items-center gap-2.5"><MerchantAvatar name={t.merchant || t.description} size={30} /><span className="truncate">{t.description || t.merchant || "—"}</span></span></td>
                   <td className="pr-3"><span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold">{t.category?.name ?? "—"}</span></td>
                   <td className="hidden max-w-[160px] truncate pr-3 text-muted 2xl:table-cell">{t.account?.name ?? "—"}</td>
                   <td className="whitespace-nowrap pr-3 text-muted">{new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</td>

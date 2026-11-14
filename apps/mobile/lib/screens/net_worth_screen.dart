@@ -7,6 +7,7 @@ import '../models/transaction.dart';
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
+import '../widgets/merchant_avatar.dart';
 
 /// Net Worth: personal wallets whose cards fan out on hover/tap, stat cards that count up, and a donut breakdown.
 /// Connected to live accounts and cash flow via ApiClient with graceful offline fallback.
@@ -534,6 +535,8 @@ class _CardFace extends StatelessWidget {
           children: [
             Row(
               children: [
+                MerchantAvatar(name: card.name, size: 22),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     card.name.toUpperCase(),

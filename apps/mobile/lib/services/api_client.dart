@@ -128,6 +128,13 @@ class ApiClient {
     }
   }
 
+  /// A brand's logo for a merchant, bank or bill name (ADR 0016). The server decides whether the name is a known brand
+  /// and fetches the logo itself; unknown names get a 404 and the widget shows a letter instead.
+  String logoUrl(String name) => '$baseUrl/api/logos?name=${Uri.encodeQueryComponent(name)}';
+
+  /// The sign-in headers for images loaded from the site (logos), without the JSON content type.
+  Map<String, String> imageHeaders() => _buildHeaders()..remove('Content-Type');
+
   /// The signed-in account's own Google Drive (ADR 0011), loaded after sign-in and again when the app comes back from
   /// connecting. null = not known yet (offline, or before the first check).
   final ValueNotifier<StorageStatus?> storage = ValueNotifier(null);

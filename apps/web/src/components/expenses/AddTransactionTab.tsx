@@ -8,6 +8,7 @@ import { BatchCsvImportModal } from "./BatchCsvImportModal";
 import { dayFirstLocale, parseReceipt } from "@/lib/scan";
 import { expensesApi } from "@/lib/expensesClient";
 import { matchCategoryRule } from "@/lib/categoryRules";
+import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TxType } from "@/lib/expensesTypes";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
@@ -139,7 +140,8 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
           ))}
         </div>
 
-        <Field label="Description"><input required value={description} onChange={(e) => onDescChange(e.target.value)} placeholder="Charger cable" className={inputClass} /></Field>
+        {/* The brand's logo (or a letter) beside the description, changing as you type the description or merchant. */}
+        <Field label="Description"><span className="flex items-center gap-2.5"><MerchantAvatar name={merchant || description} size={40} /><input required value={description} onChange={(e) => onDescChange(e.target.value)} placeholder="Charger cable" className={inputClass} /></span></Field>
 
         {isTransfer ? (
           <Field label="To account"><select required value={toAccountId} onChange={(e) => setToAccountId(e.target.value)} className={inputClass}><option value="">Choose an account</option>{accounts.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>

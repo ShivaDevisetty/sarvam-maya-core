@@ -13,6 +13,7 @@ import { total, useFx } from "@/lib/useFx";
 import { loadSavings, type SavingsInfo } from "@/components/mood/infoData";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { useDesktop } from "@/lib/useDesktop";
+import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 
 // Home (admin only, (dashboard)/dashboard/page.tsx): a 2x2 summary of the modules the day starts with, a strip of what's
 // due, and the people to get back in touch with. Everything comes from the modules' own routes, which check the role and
@@ -283,7 +284,7 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
                 <tbody>
                   {data.recent.map((t) => (
                     <tr key={t.id} className="border-t border-line">
-                      <td className="max-w-[220px] truncate py-2.5 pr-3 font-semibold">{t.description || t.merchant || DASH}</td>
+                      <td className="max-w-[240px] py-2 pr-3 font-semibold"><span className="flex min-w-0 items-center gap-2.5"><MerchantAvatar name={t.merchant || t.description} size={30} /><span className="truncate">{t.description || t.merchant || DASH}</span></span></td>
                       <td className="pr-3"><span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold">{t.category?.name ?? DASH}</span></td>
                       <td className="hidden max-w-[160px] truncate pr-3 text-muted 2xl:table-cell">{t.account?.name ?? DASH}</td>
                       <td className="whitespace-nowrap pr-3 text-muted">{new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</td>
@@ -306,7 +307,7 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
             return (
               <button key={u.key} type="button" onClick={() => onRenewal(u)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
                 <span className="flex items-center gap-2.5">
-                  <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"><AppIcon name={u.cycle === "bill" ? "receipt" : "refresh"} size={18} /></span>
+                  <MerchantAvatar name={u.name} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold">{u.name}</span>
                     <span className="block text-xs text-muted">{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} · {u.cycle === "bill" ? "bill" : u.cycle}</span>
