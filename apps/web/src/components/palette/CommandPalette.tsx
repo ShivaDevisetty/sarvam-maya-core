@@ -249,7 +249,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
         title: "Replay the Home video",
         category: "Quick Actions",
         icon: <RotateCcw size={16} />,
-        route: "/dashboard",
+        route: "/files", // videos come from Files, which only the admin has
         keywords: ["video", "replay", "restart", "home"],
         perform: () => {
           router.push("/dashboard");

@@ -22,6 +22,7 @@ import type { WidgetId } from "@/lib/homeLayout";
 // ---- Shared data ----
 type Res<T> = { ok: true; data: T } | { ok: false };
 export const HomeData = createContext<Map<string, Promise<Res<unknown>>>>(new Map());
+export const HomeRole = createContext("ADMIN"); // the account's role, from the server page
 function useJson<T>(url: string | null): { data: T | null; loading: boolean; failed: boolean } {
   const cache = useContext(HomeData);
   const [state, setState] = useState<{ data: T | null; loading: boolean; failed: boolean }>({ data: null, loading: Boolean(url), failed: false });
@@ -139,7 +140,7 @@ function TransactionDays() {
   const { firstDay, dateFormat } = useDisplay();
   const month = now ? ymd(now).slice(0, 7) : null;
   const txs = useMonthTransactions(month);
-  const bills = useJson<Bill[]>("/api/budget/scheduled");
+  const bills = useJson<Bill[]>(useContext(HomeRole) === "MEMBER" ? null : "/api/budget/scheduled"); // bills are the admin's
   if (!now || !month) return <Card id="txdays" title="Transaction days"><Note>…</Note></Card>;
   const first = new Date(now.getFullYear(), now.getMonth(), 1);
   const length = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();

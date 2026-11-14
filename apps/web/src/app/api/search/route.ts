@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   if (!q) return NextResponse.json({ groups: [] });
 
   const role = user.role as string;
-  const can = (module: SearchModule) => roleCanOpen(role, SEARCH_GROUPS.find((g) => g.module === module)!.route);
+  const can = (module: SearchModule) => roleCanOpen(role, SEARCH_GROUPS.find((g) => g.module === module)!.gate);
   const admin = isAdmin(role);
   const userId = await dataOwnerOf(user.id);
   const has = { contains: q, mode: "insensitive" as const };

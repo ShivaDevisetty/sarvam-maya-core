@@ -7,19 +7,20 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { Sheet, SheetCloseButton } from "@/components/ui/Sheet";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { useDesktop } from "@/lib/useDesktop";
+import { useDebouncedSave } from "@/lib/useDebouncedSave";
 import { dateLocale } from "@/lib/displayState";
-import { DEFAULT_HOME, HOME_WIDGETS, moveWidget, placeNear, resizeWidget, showWidget, SIZES, sizeLabel, type HomeWidget, type WidgetId } from "@/lib/homeLayout";
-import { HomeData, WIDGET_VIEWS } from "./widgets";
+import { defaultHome, HOME_WIDGETS, moveWidget, placeNear, resizeWidget, showWidget, SIZES, sizeLabel, type HomeWidget, type WidgetId } from "@/lib/homeLayout";
+import { HomeData, HomeRole, WIDGET_VIEWS } from "./widgets";
 
-// Home (admin only, (dashboard)/dashboard/page.tsx; ADR 0018): this account's widgets in its own order and sizes, kept in
-// User.preferences.home. Customize shows a handle to drag each card (or arrows to move it), a size picker and a hide
+// Home ((dashboard)/dashboard/page.tsx; ADR 0018): this account's widgets in its own order and sizes, kept in
+// User.preferences.home; a member's layout only ever holds the widgets their data allows (cleaned on the server). Customize shows a handle to drag each card (or arrows to move it), a size picker and a hide
 // button; Add widget brings back hidden ones; Reset returns to the default. Cards flow through 3 columns on wide
 // laptops, 2 on smaller ones and 1 on phones, so nothing overlaps and every size fits every screen.
 
 const SPAN: Record<string, string> = { "1": "", "2": "md:col-span-2", "3": "md:col-span-2 xl:col-span-3" };
 const title = (id: WidgetId) => HOME_WIDGETS.find((w) => w.id === id)!.title;
 
-export function HomeBento({ name, initialLayout }: { name: string; initialLayout: HomeWidget[] }) {
+export function HomeBento({ name, role, initialLayout }: { name: string; role: string; initialLayout: HomeWidget[] }) {
   const desktop = useDesktop(); // laptops have the bell in the top bar
   const [cache] = useState(() => new Map());
   const [layout, setLayout] = useState(initialLayout);
@@ -37,20 +38,15 @@ export function HomeBento({ name, initialLayout }: { name: string; initialLayout
     setToday(now.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" }));
   }, []);
 
-  // Saved shortly after each change (one request for a burst of moves), and once more when Customize closes.
-  const saveTimer = useRef(0);
-  const save = (next: HomeWidget[]) => {
-    setLayout(next);
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      fetch("/api/preferences/home", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ widgets: next }) })
-        .then((r) => setNotice(r.ok ? "" : "Couldn't save the layout. It's kept on this screen."))
-        .catch(() => setNotice("Couldn't save the layout. It's kept on this screen."));
-    }, 400);
-  };
+  // Saved shortly after each change, and right away when the page is hidden or closed (lib/useDebouncedSave.ts).
+  const failed = () => setNotice("Couldn't save the layout. It's kept on this screen.");
+  const saver = useDebouncedSave<HomeWidget[]>(400, (widgets, keepalive) =>
+    fetch("/api/preferences/home", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ widgets }), keepalive })
+      .then((r) => (r.ok ? setNotice("") : failed()), failed));
+  const save = (next: HomeWidget[]) => { setLayout(next); saver.schedule(next); };
   const reset = async () => {
-    window.clearTimeout(saveTimer.current);
-    setLayout(DEFAULT_HOME);
+    setLayout(defaultHome(role));
+    await saver.cancel(); // a save already on its way lands first, so it can't undo the reset
     const r = await fetch("/api/preferences/home", { method: "DELETE" }).catch(() => null);
     setNotice(r?.ok ? "Back to the default layout." : "Couldn't reset the saved layout.");
   };
@@ -74,7 +70,7 @@ export function HomeBento({ name, initialLayout }: { name: string; initialLayout
   );
 
   return (
-    <HomeData.Provider value={cache}>
+    <HomeRole.Provider value={role}><HomeData.Provider value={cache}>
       <div className="flex flex-col gap-4 px-4 pb-10 pt-6 sm:px-6 md:pt-5">
         {/* Phones: the greeting and the bell; laptops: the page title (the bell is in the top bar). */}
         <header className="flex flex-wrap items-center gap-3">
@@ -168,6 +164,6 @@ export function HomeBento({ name, initialLayout }: { name: string; initialLayout
           </div>
         </Sheet>
       )}
-    </HomeData.Provider>
+    </HomeData.Provider></HomeRole.Provider>
   );
 }

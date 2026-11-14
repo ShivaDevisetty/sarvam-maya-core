@@ -1,6 +1,6 @@
 // npm run check:homelayout — Home's widget layout (lib/homeLayout.ts).
 import assert from "node:assert/strict";
-import { DEFAULT_HOME, HOME_WIDGETS, moveWidget, placeNear, resizeWidget, showWidget, sizeLabel, toHomeLayout } from "./homeLayout";
+import { DEFAULT_HOME, defaultHome, HOME_WIDGETS, moveWidget, widgetAllowed, placeNear, resizeWidget, showWidget, sizeLabel, toHomeLayout } from "./homeLayout";
 
 // The default: every widget once, the old Home's cards and the new ones shown, the rest hidden.
 assert.equal(DEFAULT_HOME.length, HOME_WIDGETS.length);
@@ -8,10 +8,10 @@ assert.equal(new Set(DEFAULT_HOME.map((x) => x.id)).size, HOME_WIDGETS.length);
 assert.deepEqual(DEFAULT_HOME.filter((x) => x.visible).map((x) => x.id), ["networth", "txdays", "spent", "tasks", "circle", "birthdays", "chart", "upcoming", "recent"]);
 
 // Saved layouts are cleaned.
-assert.equal(toHomeLayout(null), null);
-assert.equal(toHomeLayout({}), null);
-assert.equal(toHomeLayout([]), null);
-const saved = toHomeLayout({ widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "nope", w: 1, h: 1 }, { id: "recent", w: 1, h: 1 }, { id: "chart", w: 9, h: 9, visible: false }, "x"] })!;
+assert.equal(toHomeLayout(null, "ADMIN"), null);
+assert.equal(toHomeLayout({}, "ADMIN"), null);
+assert.equal(toHomeLayout([], "ADMIN"), null);
+const saved = toHomeLayout({ widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "nope", w: 1, h: 1 }, { id: "recent", w: 1, h: 1 }, { id: "chart", w: 9, h: 9, visible: false }, "x"] }, "ADMIN")!;
 assert.deepEqual(saved.slice(0, 2), [{ id: "recent", w: 3, h: 1, visible: true }, { id: "chart", w: 1, h: 1, visible: false }]); // odd size → 1×1
 assert.equal(saved.length, HOME_WIDGETS.length); // the others appended…
 assert.ok(saved.slice(2).every((x) => !x.visible)); // …hidden
@@ -34,5 +34,17 @@ const hidden = showWidget(DEFAULT_HOME, "tasks", false);
 assert.equal(shownIds(hidden).includes("tasks"), false);
 const added = showWidget(hidden, "notes", true);
 assert.equal(shownIds(added).at(-1), "notes");
+
+// A member's Home: only the widgets their data allows (Spending, Fitness, Journey), whatever is sent.
+const member = defaultHome("MEMBER");
+assert.deepEqual(member.filter((x) => x.visible).map((x) => x.id), ["txdays", "spent", "budget", "chart", "recent"]);
+assert.ok(member.every((x) => widgetAllowed("MEMBER", x.id)));
+assert.equal(widgetAllowed("MEMBER", "networth"), false);
+assert.equal(widgetAllowed("ADMIN", "networth"), true);
+const sent = toHomeLayout({ widgets: [{ id: "networth", w: 1, h: 2 }, { id: "fitness", w: 1, h: 1, visible: true }] }, "MEMBER")!;
+assert.equal(sent[0].id, "fitness");
+assert.ok(!sent.some((x) => x.id === "networth" || x.id === "notes"));
+assert.equal(sent.length, member.length);
+assert.equal(toHomeLayout({ widgets: [{ id: "notes", w: 1, h: 1 }] }, "MEMBER"), null); // nothing a member may have
 
 console.log("homelayout: all checks pass");

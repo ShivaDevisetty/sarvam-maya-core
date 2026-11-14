@@ -32,7 +32,7 @@ assert.equal(patchSchema.safeParse({ ticketId: "t", read: true }).success, true)
 assert.equal(memberCanOpen("/expenses"), true);
 assert.equal(memberCanOpen("/fitness"), true);
 assert.equal(memberCanOpen("/vault"), false);
-assert.equal(memberCanOpen("/dashboard"), false);
+assert.equal(memberCanOpen("/dashboard"), true, "members have Home too, with their own widgets (ADR 0018)");
 assert.equal(memberCanOpen("/account"), true);
 assert.equal(memberCanOpen("/profile/journey"), true, "every member keeps their own journey");
 assert.equal(memberCanOpen("/profile"), false, "only the journey, not a whole profile area");

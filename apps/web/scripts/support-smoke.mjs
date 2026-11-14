@@ -49,12 +49,12 @@ async function member(name) {
 const alice = await member("alice"), bob = await member("bob");
 
 // Members can reach their pages now, and the rest of the API still refuses them.
-for (const page of ["/expenses", "/fitness", "/profile/journey"]) {
+for (const page of ["/expenses", "/dashboard", "/fitness", "/profile/journey"]) {
   const res = await fetch(BASE + page, { redirect: "manual", headers: { Cookie: alice.cookie } });
   check(`member opens ${page}`, res.status === 200, `status ${res.status}`);
 }
 // The server keeps a member off every other page, before any of it renders ((dashboard)/layout.tsx).
-for (const page of ["/dashboard", "/vault", "/notes", "/settings"]) {
+for (const page of ["/vault", "/notes", "/settings"]) {
   const res = await fetch(BASE + page, { redirect: "manual", headers: { Cookie: alice.cookie } });
   check(`member is sent from ${page} to their own pages`, res.status === 307 && new URL(res.headers.get("location") ?? "", BASE).pathname === "/expenses", `status ${res.status}`);
 }
@@ -178,7 +178,14 @@ check("the admin's search doesn't find a member's ticket", !(await searchFor(adm
 check("search needs a sign-in", (await call("/api/search?q=rent")).status === 401);
 
 // Home's layout and the sidebar's width (ADR 0018): Home is the admin's; every account keeps its own sidebar width.
-check("a member can't read Home's layout", (await call("/api/preferences/home", { cookie: alice.cookie })).status === 401);
+const adminBefore = JSON.stringify((await call("/api/preferences/home", { cookie: admin })).body);
+const aliceHome = await call("/api/preferences/home", { cookie: alice.cookie });
+check("a member reads their own Home layout, member widgets only", aliceHome.status === 200 && aliceHome.body?.widgets?.length > 0 && !aliceHome.body.widgets.some((w) => w.id === "networth" || w.id === "notes"), JSON.stringify(aliceHome.body?.widgets?.map((w) => w.id)));
+const aliceSaved = await call("/api/preferences/home", { method: "PUT", json: { userId: "someone-else", widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "networth", w: 1, h: 2, visible: true }] }, cookie: alice.cookie });
+check("a member saves their own layout, admin widgets dropped", aliceSaved.status === 200 && aliceSaved.body?.widgets?.[0]?.id === "recent" && !aliceSaved.body.widgets.some((w) => w.id === "networth"), JSON.stringify(aliceSaved.body?.widgets?.slice(0, 2)));
+check("a member's layout is theirs alone", (await call("/api/preferences/home", { cookie: bob.cookie })).body?.custom === false);
+check("the admin's layout is untouched by a member's save", JSON.stringify((await call("/api/preferences/home", { cookie: admin })).body) === adminBefore);
+check("Home's layout needs a sign-in", (await call("/api/preferences/home")).status === 401);
 check("Home's layout refuses nonsense", (await call("/api/preferences/home", { method: "PUT", json: { widgets: "all" }, cookie: admin })).status === 400);
 const laid = await call("/api/preferences/home", { method: "PUT", json: { widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "bogus", w: 1, h: 1 }] }, cookie: admin });
 check("Home's layout saves, cleaned", laid.status === 200 && laid.body?.widgets?.[0]?.id === "recent" && !laid.body.widgets.some((w) => w.id === "bogus"), JSON.stringify(laid.body?.widgets?.slice(0, 2)));

@@ -47,7 +47,7 @@ assert.deepEqual(grouped({ vault: [{ id: "v", title: "Bank", href: "/vault?open=
 assert.deepEqual(grouped({}), []);
 
 // A member's search covers only pages a member can open: Spending's groups, not Notes, Contacts, Calendar or Vault.
-const memberGroups = SEARCH_GROUPS.filter((g) => roleCanOpen("MEMBER", g.route)).map((g) => g.module);
+const memberGroups = SEARCH_GROUPS.filter((g) => roleCanOpen("MEMBER", g.gate)).map((g) => g.module);
 assert.deepEqual(memberGroups, ["transactions", "accounts"]);
 assert.equal(roleCanOpen("MEMBER", "/profile/journey"), true);
 assert.equal(roleCanOpen("MEMBER", "/banking"), false);

@@ -18,7 +18,7 @@ icon rail and can be dragged to any width. A preview was approved first.
   phones, with dense packing, so every size fits every screen and nothing overlaps. The owner chose this over free x/y
   placement, which needed a new library. Customize shows a drag handle (laptops), up and down arrows (everywhere), a
   size picker (1×1, 2×1, 1×2, 2×2, full width) and hide; Add widget brings hidden ones back; Reset returns to the
-  default. `GET/PUT/DELETE /api/preferences/home` (admin only, like Home) saves it, cleaned by `toHomeLayout`; the page
+  default. `GET/PUT/DELETE /api/preferences/home` (every signed-in account, its own layout) saves it, cleaned by `toHomeLayout`; the page
   renders the saved layout on the server, so nothing moves on load.
 - **Your circle** shows contacts pinned with a new `Contact.pinned` column (migration `contact_pinned`, a plain added
   column with a default; the Contacts page has a pin button). Quick actions: view, log a split (Net Worth › Owed &
@@ -41,6 +41,12 @@ icon rail and can be dragged to any width. A preview was approved first.
 
 - Each widget fetches what it needs; widgets asking for the same address share one request. A Home with every widget
   shown makes about 15 small requests, against the 7 before.
-- The sidebar folds and unfolds at once. Animating its width re-lays out the whole page on every frame, and folding
-  is often done with Ctrl+B (the motion review). Dragging follows the pointer.
+- The sidebar folds and unfolds with a 200 ms width transition (off with reduced motion, and while dragging, which
+  follows the pointer). The motion review flagged it: width is a layout property, so the page is laid out again on
+  every frame, and the change also runs from Ctrl+B. The owner chose to keep it.
+- Unsaved layout and width changes are sent with `keepalive` when the page is hidden or closed, so a change made just
+  before closing isn't lost.
+- Members have Home too (2026-11-14): `/dashboard` is in `MEMBER_ROUTES`, their layout offers only the widgets their
+  data allows (Spending, Fitness, Journey; `widgetAllowed`), and `/api/preferences/home` takes every signed-in account,
+  always under its own id. Members still start in Spending.
 - `check:homelayout` and the sidebar check cover the layout rules; the smoke tests cover the routes and the pin.

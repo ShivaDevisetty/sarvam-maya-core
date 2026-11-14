@@ -13,6 +13,7 @@ import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-
 import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
 import { afterDrag, DEFAULT_SIDEBAR_SIZE, SIDEBAR, type SidebarSize } from "./sidebar/sidebarSize";
 import { ChevronLeft, ChevronRight } from "./icons/lucide";
+import { useDebouncedSave } from "@/lib/useDebouncedSave";
 import { SidebarIcon } from "./icons/SidebarIcon";
 import { SarvixStag, SarvixWordmark } from "./brand/SarvixLockup";
 import { AppIcon } from "./icons/AppIcon";
@@ -114,14 +115,11 @@ function useRailData(member: boolean, pathname: string) {
 function useSidebarSize(initial: SidebarSize) {
   const [size, setSize] = useState(initial);
   const [dragging, setDragging] = useState<number | null>(null); // the panel's width while the edge is being dragged
-  const saveTimer = useRef(0);
-  const save = (next: SidebarSize) => {
-    setSize(next);
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      fetch("/api/preferences/sidebar/size", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }).catch(() => undefined);
-    }, 300);
-  };
+  // Saved once a burst of arrow keys or toggles settles, and right away when the page is hidden, closed or left
+  // (lib/useDebouncedSave.ts).
+  const saver = useDebouncedSave<SidebarSize>(300, (next, keepalive) =>
+    fetch("/api/preferences/sidebar/size", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive }));
+  const save = (next: SidebarSize) => { setSize(next); saver.schedule(next); };
   const toggle = () => save({ ...size, collapsed: !size.collapsed });
   // Ctrl+B folds and unfolds it, except while typing (a text editor's Ctrl+B is bold).
   useEffect(() => {
@@ -201,7 +199,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     const renderNode = (node: NavNode) =>
       node.heading ? (
         iconsOnly ? <li key={node.id} aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" /> : (
-        <li key={node.id} className={clsx("font-bold uppercase tracking-[0.06em] text-sb-muted", rail ? "px-3 pb-1 pt-3 text-[11px]" : "px-5 pb-1 pt-4 text-xs")}>
+        <li key={node.id} className={clsx("truncate whitespace-nowrap font-bold uppercase tracking-[0.06em] text-sb-muted", rail ? "px-3 pb-1 pt-3 text-[11px]" : "px-5 pb-1 pt-4 text-xs")}>
           {node.label}
         </li>
         )
@@ -325,7 +323,8 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
   return (
     <>
-      <aside style={{ width: panel.width + 16 }} className="sticky top-0 z-40 hidden h-dvh shrink-0 self-start py-4 pl-4 md:block">
+      {/* Folding and unfolding glide (200 ms, the owner's choice); a drag follows the pointer with no transition. */}
+      <aside style={{ width: panel.width + 16 }} className={clsx("sticky top-0 z-40 hidden h-dvh shrink-0 self-start py-4 pl-4 md:block", panel.dragging ? "transition-none" : "transition-[width] duration-200 ease-out motion-reduce:transition-none")}>
         {renderPanel(true)}
         {/* The edge: drag to any width from 200 to 320 px (below 140 px it folds to the rail); arrow keys too. */}
         <div

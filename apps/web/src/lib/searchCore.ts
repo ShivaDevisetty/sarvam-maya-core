@@ -14,16 +14,17 @@ export type SearchItem = {
 };
 export type SearchGroup = { module: string; label: string; items: SearchItem[] };
 
-// The groups in the order they're shown, each with the page it opens (roleCanOpen leaves a member's out).
+// The groups in the order they're shown, each with `gate`: the page whose access decides who may search the group
+// (roleCanOpen), which isn't always where its results open (bills open on Home but are kept in Budget, the admin's).
 export const SEARCH_GROUPS = [
-  { module: "transactions", label: "Transactions", route: "/expenses" },
-  { module: "accounts", label: "Accounts & Cards", route: "/expenses" },
-  { module: "bills", label: "Bills & Subscriptions", route: "/dashboard" },
-  { module: "notes", label: "Notes & Goals", route: "/notes" },
-  { module: "people", label: "Contacts", route: "/contacts" },
-  { module: "trips", label: "Travel", route: "/trips" },
-  { module: "calendar", label: "Calendar", route: "/calendar" },
-  { module: "vault", label: "Vault", route: "/vault" },
+  { module: "transactions", label: "Transactions", gate: "/expenses" },
+  { module: "accounts", label: "Accounts & Cards", gate: "/expenses" },
+  { module: "bills", label: "Bills & Subscriptions", gate: "/budget" },
+  { module: "notes", label: "Notes & Goals", gate: "/notes" },
+  { module: "people", label: "Contacts", gate: "/contacts" },
+  { module: "trips", label: "Travel", gate: "/trips" },
+  { module: "calendar", label: "Calendar", gate: "/calendar" },
+  { module: "vault", label: "Vault", gate: "/vault" },
 ] as const;
 export type SearchModule = (typeof SEARCH_GROUPS)[number]["module"];
 

@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { DASHBOARD_DEFAULTS, toDashboardPrefs, type DashboardPrefs } from "@/components/mood/prefs";
 import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
-import { DEFAULT_HOME, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
+import { defaultHome, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
 import { toSidebarSize, type SidebarSize } from "@/components/sidebar/sidebarSize";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
@@ -65,10 +65,10 @@ export async function updateDisplayPrefs(userId: string, patch: unknown): Promis
   return next;
 }
 
-// Home's cards (lib/homeLayout.ts): this account's layout, or the default.
-export async function getHomeLayout(userId: string): Promise<{ widgets: HomeWidget[]; custom: boolean }> {
-  const saved = toHomeLayout((await read(userId)).home);
-  return { widgets: saved ?? DEFAULT_HOME, custom: Boolean(saved) };
+// Home's cards (lib/homeLayout.ts): this account's layout, or its role's default; a member's never holds admin widgets.
+export async function getHomeLayout(userId: string, role: string): Promise<{ widgets: HomeWidget[]; custom: boolean }> {
+  const saved = toHomeLayout((await read(userId)).home, role);
+  return { widgets: saved ?? defaultHome(role), custom: Boolean(saved) };
 }
 
 // Save a layout (cleaned by toHomeLayout), or null to go back to the default.

@@ -1,25 +1,26 @@
 // Home's widgets (ADR 0018): which cards an account shows, in what order and at what size, kept in
-// User.preferences.home. Cards flow in order through the grid (3 columns on wide laptops, 2 on smaller ones, 1 on
+// User.preferences.home. A member's Home offers only the widgets marked `member` (Spending, Fitness and Journey, whose
+// routes admit members); the rest read admin-only routes. Cards flow in order through the grid (3 columns on wide laptops, 2 on smaller ones, 1 on
 // phones), so a layout is an ordered list, never coordinates. No "@/" imports: homeLayout.check.ts runs this under
 // plain ts-node.
 
 export const HOME_WIDGETS = [
   { id: "networth", title: "Net worth cards", module: "Net Worth" },
-  { id: "txdays", title: "Transaction days", module: "Spending" },
-  { id: "spent", title: "Spent & income", module: "Spending" },
+  { member: true, id: "txdays", title: "Transaction days", module: "Spending" },
+  { member: true, id: "spent", title: "Spent & income", module: "Spending" },
   { id: "tasks", title: "Tasks due", module: "To-Do" },
   { id: "circle", title: "Your circle", module: "Contacts" },
   { id: "birthdays", title: "Birthdays & anniversaries", module: "Contacts" },
-  { id: "chart", title: "Monthly spending", module: "Spending" },
+  { member: true, id: "chart", title: "Monthly spending", module: "Spending" },
   { id: "upcoming", title: "Upcoming bills", module: "Budget" },
-  { id: "recent", title: "Recent transactions", module: "Spending" },
-  { id: "budget", title: "Budget", module: "Spending" },
+  { member: true, id: "recent", title: "Recent transactions", module: "Spending" },
+  { member: true, id: "budget", title: "Budget", module: "Spending" },
   { id: "week", title: "This week", module: "To-Do, Budget" },
   { id: "keepintouch", title: "Keep in touch", module: "Contacts" },
   { id: "notes", title: "Pinned notes", module: "Notes" },
   { id: "today", title: "Today", module: "Calendar" },
-  { id: "fitness", title: "Fitness", module: "Fitness" },
-  { id: "journey", title: "Journey milestones", module: "My Journey" },
+  { member: true, id: "fitness", title: "Fitness", module: "Fitness" },
+  { member: true, id: "journey", title: "Journey milestones", module: "My Journey" },
   { id: "travel", title: "Upcoming travel", module: "Travel" },
 ] as const;
 export type WidgetId = (typeof HOME_WIDGETS)[number]["id"];
@@ -43,22 +44,35 @@ export const DEFAULT_HOME: HomeWidget[] = [
 ];
 
 const KNOWN = new Set<string>(HOME_WIDGETS.map((x) => x.id));
+const MEMBER_WIDGETS = new Set<string>(HOME_WIDGETS.filter((x) => "member" in x && x.member).map((x) => x.id));
+const MEMBER_SHOWN: [WidgetId, 1 | 2 | 3, 1 | 2][] = [["txdays", 1, 2], ["spent", 1, 1], ["budget", 1, 1], ["chart", 2, 1], ["recent", 2, 1]];
 
-// A saved layout, cleaned: unknown, repeated or malformed entries dropped, sizes kept to the presets, and any widget
-// the list doesn't mention (one added in a later release) appended hidden. null when there's nothing usable.
-export function toHomeLayout(raw: unknown): HomeWidget[] | null {
+// Which widgets a role may have, and the layout it starts with.
+export const widgetAllowed = (role: string, id: string) => role !== "MEMBER" || MEMBER_WIDGETS.has(id);
+export function defaultHome(role: string): HomeWidget[] {
+  if (role !== "MEMBER") return DEFAULT_HOME;
+  return [
+    ...MEMBER_SHOWN.map(([id, w, h]) => ({ id, w, h, visible: true })),
+    ...DEFAULT_HOME.filter((x) => MEMBER_WIDGETS.has(x.id) && !MEMBER_SHOWN.some(([id]) => id === x.id)).map((x) => ({ ...x, visible: false })),
+  ];
+}
+
+// A saved layout, cleaned: unknown, repeated, malformed or (for a member) admin-only entries dropped, sizes kept to the
+// presets, and any widget the list doesn't mention (one added in a later release) appended hidden. null when there's
+// nothing usable.
+export function toHomeLayout(raw: unknown, role: string): HomeWidget[] | null {
   const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray((raw as { widgets?: unknown }).widgets) ? (raw as { widgets: unknown[] }).widgets : null;
   if (!list) return null;
   const out: HomeWidget[] = [];
   for (const item of list.slice(0, 60)) {
     if (!item || typeof item !== "object") continue;
     const { id, w, h, visible } = item as Record<string, unknown>;
-    if (typeof id !== "string" || !KNOWN.has(id) || out.some((x) => x.id === id)) continue;
+    if (typeof id !== "string" || !KNOWN.has(id) || !widgetAllowed(role, id) || out.some((x) => x.id === id)) continue;
     const size = SIZES.find((s) => s.w === w && s.h === h) ?? SIZES[0];
     out.push({ id: id as WidgetId, w: size.w, h: size.h, visible: visible !== false });
   }
   if (!out.length) return null;
-  for (const x of DEFAULT_HOME) if (!out.some((y) => y.id === x.id)) out.push({ ...x, visible: false });
+  for (const x of defaultHome(role)) if (!out.some((y) => y.id === x.id)) out.push({ ...x, visible: false });
   return out;
 }
 
