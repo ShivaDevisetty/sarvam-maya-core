@@ -9,7 +9,6 @@ import { ExpenseIcon, ICON_KEYS, PALETTE } from "@/lib/expenseIcons";
 import { uploadFiles } from "@/lib/uploadClient";
 import { Chip } from "./Chip";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
-import { brandDomain } from "@/lib/brandLogos";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
 
@@ -36,7 +35,7 @@ export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; o
                 <tr key={a.id}><td colSpan={4}><AccountForm account={a} onDone={() => { setEditingId(null); onChanged(); }} onCancel={() => setEditingId(null)} /></td></tr>
               ) : (
                 <tr key={a.id} className="border-t border-surface-muted">
-                  <td className="py-2.5"><div className="flex items-center gap-3">{!a.logoUrl && brandDomain(a.name) ? <MerchantAvatar name={a.name} size={32} /> : <Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={32} />}<div><p className="font-medium">{a.name}{a.archived && <span className="ml-1.5 text-xs text-gray-400">(archived)</span>}</p><p className="text-xs text-gray-500">{ACCOUNT_KIND_LABEL[a.kind as keyof typeof ACCOUNT_KIND_LABEL]}</p></div></div></td>
+                  <td className="py-2.5"><div className="flex items-center gap-3">{a.logoUrl ? <Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={32} /> : <MerchantAvatar name={a.name} size={32} otherwise={<Chip icon={a.icon} color={a.color} size={32} />} />}<div><p className="font-medium">{a.name}{a.archived && <span className="ml-1.5 text-xs text-gray-400">(archived)</span>}</p><p className="text-xs text-gray-500">{ACCOUNT_KIND_LABEL[a.kind as keyof typeof ACCOUNT_KIND_LABEL]}</p></div></div></td>
                   <td className="py-2.5">{a.currency}</td>
                   <td className="py-2.5 text-right">{formatMoney(Number(a.openingBalance), a.currency as Currency)}</td>
                   <td className="py-2.5 text-right"><div className="flex justify-end gap-1"><button onClick={() => setEditingId(a.id)} aria-label={`Edit ${a.name}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent"><Pencil size={15} /></button><DeleteAccountButton account={a} onDone={onChanged} /></div></td>

@@ -81,7 +81,19 @@ export function cleanMerchantName(raw: string): string {
 }
 
 // The brand's domain for a name, or null (unknown names keep their monogram and never leave the app).
+// Remembered per name (lists re-render on every keystroke in their search), up to 2,000 names.
+const seen = new Map<string, string | null>();
 export function brandDomain(name: string): string | null {
+  const raw = name ?? "";
+  const known = seen.get(raw);
+  if (known !== undefined) return known;
+  const found = lookup(raw);
+  if (seen.size >= 2000) seen.clear();
+  seen.set(raw, found);
+  return found;
+}
+
+function lookup(name: string): string | null {
   const lower = cleanMerchantName(name).toLowerCase();
   if (lower.length < 2) return null;
   if (BRAND_DOMAINS[lower]) return BRAND_DOMAINS[lower];

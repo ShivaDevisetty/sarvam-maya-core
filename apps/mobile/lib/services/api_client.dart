@@ -128,19 +128,19 @@ class ApiClient {
     }
   }
 
-  /// A brand's logo for a merchant, bank or bill name (ADR 0016), or null when there's none (not a known brand, every
-  /// source failed, offline). The server matches the name against its brand list and tries the logo sources itself, so
-  /// the name never leaves the app's own site. SVG logos (Simple Icons, theSVG) come back marked as such.
+  /// A brand's logo for a merchant, bank or bill name (ADR 0016), or null when there's definitely none (not a known
+  /// brand, or no source has one). The server matches the name against its brand list and tries the logo sources
+  /// itself, so the name never leaves the app's own site. SVG logos (Simple Icons, theSVG) come back marked as such.
+  /// Throws when the answer is only for now (offline, a timeout, the server's 503), so the caller can ask again later.
   Future<({Uint8List bytes, bool svg})?> fetchLogo(String name) async {
-    try {
-      final uri = Uri.parse('$baseUrl/api/logos?name=${Uri.encodeQueryComponent(name)}');
-      final res = await _client.get(uri, headers: _buildHeaders()..remove('Content-Type')).timeout(const Duration(seconds: 20));
-      final type = res.headers['content-type'] ?? '';
-      if (res.statusCode != 200 || !type.startsWith('image/') || res.bodyBytes.isEmpty) return null;
-      return (bytes: res.bodyBytes, svg: type.startsWith('image/svg'));
-    } catch (_) {
-      return null;
+    final uri = Uri.parse('$baseUrl/api/logos?name=${Uri.encodeQueryComponent(name)}');
+    final res = await _client.get(uri, headers: _buildHeaders()..remove('Content-Type')).timeout(const Duration(seconds: 25));
+    if (res.statusCode == 404) return null;
+    final type = res.headers['content-type'] ?? '';
+    if (res.statusCode != 200 || !type.startsWith('image/') || res.bodyBytes.isEmpty) {
+      throw http.ClientException('logo ${res.statusCode}', uri);
     }
+    return (bytes: res.bodyBytes, svg: type.startsWith('image/svg'));
   }
 
   /// The signed-in account's own Google Drive (ADR 0011), loaded after sign-in and again when the app comes back from

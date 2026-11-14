@@ -219,6 +219,9 @@ jobs:
           expect "$admin" "/api/settings/errors" 200 # the built-in error log (Settings > System Telemetry)
           for api in tasks notes profile/journey fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200
+          # Brand logos (ADR 0016): an unlisted domain or name is a 404 without any outside request.
+          expect "$admin" "/api/logos?domain=evil.example.com" 404
+          expect "$admin" "/api/logos?name=Ramesh%20Tailors" 404
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401
@@ -237,6 +240,7 @@ jobs:
           expect /dev/null "/api/vault/accounts" 401
           expect /dev/null "/api/vault/move" 401
           expect /dev/null "/api/settings/errors" 401
+          expect /dev/null "/api/logos?domain=netflix.com" 401
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
           if curl -s "$BASE/login" | grep -q "Personal Dashboard"; then echo "FAIL  the sign-in page has the old name"; fail=1; else echo "ok    the sign-in page has the app's name"; fi
           if curl -s "$BASE/login" | grep -q apple-mobile-web-app-capable; then echo "ok    the iPhone full-screen tag is there"; else echo "FAIL  no apple-mobile-web-app-capable tag"; fail=1; fi

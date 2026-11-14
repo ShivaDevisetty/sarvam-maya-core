@@ -8,7 +8,8 @@ import '../theme/tokens.dart';
 
 /// A merchant's, bank's or bill's picture (ADR 0016): the brand's logo from the site's /api/logos route, which tries
 /// Logo.dev, theSVG, Simple Icons, CompanyEnrich and Google's favicon in turn, or the name's first letter on one of the
-/// theme's tints when there's no logo (or no connection). Each name is asked for once while the app runs.
+/// theme's tints when there's no logo, while it loads, or when it won't draw. A brand with no logo is asked for once while
+/// the app runs; a failed request is asked again on the next build.
 class MerchantAvatar extends StatelessWidget {
   const MerchantAvatar({super.key, required this.name, this.size = 40, this.fetch});
 
@@ -44,15 +45,22 @@ class MerchantAvatar extends StatelessWidget {
     );
     if (key.length < 2) return monogram;
 
-    final logo = fetch != null ? fetch!(name) : _cache.putIfAbsent(key, () => ApiClient.instance.fetchLogo(name));
+    // A definite "no logo" is remembered while the app runs; a failure (offline, timeout) is forgotten so the next
+    // build asks again.
+    final logo = fetch != null
+        ? fetch!(name)
+        : _cache.putIfAbsent(key, () => ApiClient.instance.fetchLogo(name).catchError((Object _) {
+              _cache.remove(key);
+              return null;
+            }));
     return FutureBuilder<({Uint8List bytes, bool svg})?>(
       future: logo,
       builder: (context, snap) {
         final got = snap.data;
         if (got == null) return monogram; // loading, no logo, or offline
         final picture = got.svg
-            ? SvgPicture.memory(got.bytes, fit: BoxFit.contain, placeholderBuilder: (_) => const SizedBox.shrink())
-            : Image.memory(got.bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink());
+            ? SvgPicture.memory(got.bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => FittedBox(child: monogram))
+            : Image.memory(got.bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => FittedBox(child: monogram));
         return Container(
           width: size,
           height: size,
