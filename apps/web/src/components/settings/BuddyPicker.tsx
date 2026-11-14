@@ -19,7 +19,7 @@ export function BuddyPicker({ initial }: { initial: string | null }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-gray-500">Buddy</p>
-          <p className="text-xs text-gray-500">The character beside your name in the sidebar. Changes apply immediately.</p>
+          <p className="text-xs text-gray-500">The character beside your name in the phone menu. Changes apply immediately.</p>
         </div>
         <button type="button" onClick={() => choose(null)} aria-pressed={!pinned}
           className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${!pinned ? "bg-accent text-on-accent shadow-sm" : "border border-line text-gray-600 hover:bg-surface-muted"}`}>

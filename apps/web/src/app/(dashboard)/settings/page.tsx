@@ -679,13 +679,13 @@ function AccountPanel({
 
       <MacCard
         title="Avatars & iconography"
-        description="Your photo in the sidebar footer."
+        description="Your photo in the top bar, and in the menu on phones."
       >
         <div className="grid gap-4 p-4 sm:grid-cols-2">
           <PhotoPicker
             name="profilePhotoUrl"
             label="Profile photo"
-            shownWhere="Displayed in the sidebar footer"
+            shownWhere="Shown in the top bar and the phone menu"
             defaultValue={profile.profilePhotoUrl || ""}
             initial={(profile.name || "?").charAt(0).toUpperCase()}
           />
