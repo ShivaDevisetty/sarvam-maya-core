@@ -415,78 +415,8 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
             </div>
 
-            {/* Utilization, Loans & Owed/Lent Cards */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              {/* Card Utilization */}
-              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)]">
-                <div className="mb-3 flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-fg">Credit Utilization</h4>
-                  <span className="text-xs text-muted">Goal: &lt; 30%</span>
-                </div>
-                <div className="flex flex-col gap-3">
-                  {of(data.cards).length === 0 ? (
-                    <p className="py-6 text-center text-xs text-muted">No credit cards recorded</p>
-                  ) : (
-                    of(data.cards).map((r) => {
-                      const u = r.creditLimit ? r.currentBalance / r.creditLimit : 0;
-                      const isHigh = u > 0.5;
-                      return (
-                        <div key={r.id} className="flex flex-col gap-1 rounded-xl bg-surface-muted/40 p-3">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-fg">{r.cardName}</span>
-                            <span className="font-bold text-fg">{r.creditLimit ? percent(u) : "—"}</span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                            <div
-                              className={`h-full rounded-full transition-all duration-300 ${isHigh ? "bg-rose-500" : u > 0.3 ? "bg-amber-500" : "bg-accent"}`}
-                              style={{ width: `${Math.min(100, u * 100)}%` }}
-                            />
-                          </div>
-                          <div className="flex justify-between text-[11px] text-muted">
-                            <span>{m(r.currentBalance)} balance</span>
-                            <span>{r.creditLimit ? `${m(r.creditLimit)} limit` : "No limit"}</span>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              {/* Loans Payoff */}
-              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)]">
-                <div className="mb-3 flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-fg">Loans Payoff</h4>
-                  <button type="button" onClick={() => onGoto("loans")} className="text-xs font-semibold text-accent hover:underline">
-                    View
-                  </button>
-                </div>
-                <div className="flex flex-col gap-3">
-                  {of(data.loans).length === 0 ? (
-                    <p className="py-6 text-center text-xs text-muted">No active loans</p>
-                  ) : (
-                    of(data.loans).map((l) => {
-                      const paid = l.originalAmount ? Math.max(0, 1 - l.currentBalance / l.originalAmount) : 0;
-                      return (
-                        <div key={l.id} className="flex flex-col gap-1 rounded-xl bg-surface-muted/40 p-3">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-fg">{l.lender}</span>
-                            <span className="font-bold text-emerald-600 dark:text-emerald-400">{percent(paid)} paid</span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                            <div className="h-full rounded-full bg-emerald-500 transition-all duration-300" style={{ width: `${Math.min(100, paid * 100)}%` }} />
-                          </div>
-                          <div className="flex justify-between text-[11px] text-muted">
-                            <span>{m(l.currentBalance)} remaining</span>
-                            <span>{l.originalAmount ? m(l.originalAmount) : "—"}</span>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
+            {/* Owed & Lent (cards and loans are in the section at the top) */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Owed & Lent (Cashflow) */}
               <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)]">
                 <div className="mb-3 flex items-center justify-between">
