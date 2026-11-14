@@ -31,10 +31,12 @@ export function MerchantAvatar({ name, fallback, otherwise, size = 40, className
   }
   if (otherwise) return <>{otherwise}</>;
   const { initial, tint } = monogram(fallback || name);
+  // Nothing typed yet: an empty tint, not a "?".
+  const shown = /[\p{L}\p{N}]/u.test(fallback || name) ? initial : "";
   return (
     <span aria-hidden="true" style={{ ...box, fontSize: Math.round(size * 0.42) }}
       className={clsx("grid shrink-0 place-items-center rounded-full font-bold text-fg", TINTS[tint], className)}>
-      {initial}
+      {shown}
     </span>
   );
 }

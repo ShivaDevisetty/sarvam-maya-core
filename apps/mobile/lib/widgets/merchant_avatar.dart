@@ -21,9 +21,11 @@ class MerchantAvatar extends StatelessWidget {
 
   static final Map<String, Future<({Uint8List bytes, bool svg})?>> _cache = {};
 
+  /// The first letter or digit in any script (स for स्विगी, م for متجر), upper case; empty when there's none, so an
+  /// empty name shows a plain tint rather than a "?".
   static String initialOf(String name) {
-    final match = RegExp(r'[A-Za-z0-9]').firstMatch(name);
-    return match == null ? '?' : match.group(0)!.toUpperCase();
+    final match = RegExp(r'[\p{L}\p{N}]', unicode: true).firstMatch(name);
+    return match == null ? '' : match.group(0)!.toUpperCase();
   }
 
   @override

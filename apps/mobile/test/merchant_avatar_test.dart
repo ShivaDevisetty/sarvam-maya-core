@@ -41,8 +41,12 @@ void main() {
     expect(find.text('N'), findsNothing);
   });
 
-  test('initialOf skips symbols and copes with nothing', () {
+  test('initialOf skips symbols, reads any script and copes with nothing', () {
     expect(MerchantAvatar.initialOf('#7-Eleven'), '7');
-    expect(MerchantAvatar.initialOf('—'), '?');
+    expect(MerchantAvatar.initialOf('🍕 pizza'), 'P');
+    expect(MerchantAvatar.initialOf('स्विगी'), 'स');
+    expect(MerchantAvatar.initialOf('متجر'), 'م');
+    expect(MerchantAvatar.initialOf('—'), '');
+    expect(MerchantAvatar.initialOf(''), '');
   });
 }
