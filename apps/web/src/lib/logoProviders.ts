@@ -14,6 +14,14 @@ export function logoCandidates(domain: string, slug: string, token?: string | nu
   ];
 }
 
+// Which source a candidate address belongs to, for the route's X-Logo-Source header (lets anyone check, in the
+// browser's network panel, whether Logo.dev and its key are in use).
+export function logoSource(url: string): "logo.dev" | "thesvg" | "simpleicons" | "companyenrich" | "google" | null {
+  const host = (() => { try { return new URL(url).hostname; } catch { return ""; } })();
+  return host === "img.logo.dev" ? "logo.dev" : host === "thesvg.org" ? "thesvg" : host === "cdn.simpleicons.org" ? "simpleicons"
+    : host === "api.companyenrich.com" ? "companyenrich" : host === "www.google.com" ? "google" : null;
+}
+
 // Where a logo may come from, after any redirect (Google's favicons redirect to gstatic.com).
 const HOSTS = new Set(["img.logo.dev", "thesvg.org", "cdn.simpleicons.org", "api.companyenrich.com", "www.google.com"]);
 export function isAllowedLogoHost(url: string): boolean {

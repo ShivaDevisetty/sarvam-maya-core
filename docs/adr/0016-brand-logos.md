@@ -22,7 +22,9 @@ the app's rule is that outside services never receive people's private data.
   without it), theSVG and Simple Icons (open-source SVGs, by icon name), CompanyEnrich, then Google's 128px favicon,
   whose generic 16px globe counts as no logo. Each source is asked only for the brand's domain or icon name; redirects
   are followed only to those hosts (and `gstatic.com`). It accepts PNG, JPEG, WebP or SVG under 256 KB, serves an SVG
-  with a policy that runs nothing, and answers 404 when every source fails; the browser keeps a logo for 30 days. No
+  with a policy that runs nothing, and answers 404 when every source fails; the browser keeps a logo for 30 days. Each logo carries an
+  `X-Logo-Source` header (`logo.dev`, `thesvg`, `simpleicons`, `companyenrich` or `google`), so the browser's network
+  panel shows which source answered, and whether the Logo.dev key is in use. No
   outside service ever sees a merchant name, and the token never reaches a browser or the phone.
 - `components/ui/MerchantAvatar.tsx` (web) and `lib/widgets/merchant_avatar.dart` (Flutter, which renders SVG logos with
   `flutter_svg`) show the logo in a white

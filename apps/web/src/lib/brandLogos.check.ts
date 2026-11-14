@@ -1,7 +1,7 @@
 // npm run check:brandlogos — the brand lookup behind MerchantAvatar and /api/logos (ADR 0016).
 import assert from "node:assert/strict";
 import { brandDomain, brandSlug, cleanMerchantName, isKnownBrandDomain, monogram } from "./brandLogos";
-import { acceptLogo, isAllowedLogoHost, logoCandidates, pngWidth } from "./logoProviders";
+import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource, pngWidth } from "./logoProviders";
 
 // Statement lines lose their payment rail, web suffix and reference numbers.
 assert.equal(cleanMerchantName("UPI/SWIGGY/1234567890/Payment"), "SWIGGY Payment");
@@ -84,5 +84,10 @@ assert.equal(acceptLogo("text/html", png(128), google), null);
 assert.equal(acceptLogo("image/svg+xml; charset=utf-8", new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>'), "https://cdn.simpleicons.org/x"), "image/svg+xml");
 assert.equal(acceptLogo("image/svg+xml", new TextEncoder().encode("<html><body>not an svg at all, just a page</body></html>"), "https://thesvg.org/x"), null);
 assert.equal(acceptLogo("image/png", new Uint8Array(10), "https://thesvg.org/x"), null);
+
+// The header naming the source that answered.
+assert.deepEqual(withKey.map(logoSource), ["logo.dev", "thesvg", "simpleicons", "companyenrich", "google"]);
+assert.equal(logoSource("https://example.com/x"), null);
+assert.equal(logoSource("not a url"), null);
 
 console.log("brand logos: all checks pass");

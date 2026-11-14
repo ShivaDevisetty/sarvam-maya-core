@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
 import { brandDomain, brandSlug, isKnownBrandDomain } from "@/lib/brandLogos";
-import { acceptLogo, isAllowedLogoHost, logoCandidates } from "@/lib/logoProviders";
+import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource } from "@/lib/logoProviders";
 
 // GET /api/logos?domain=netflix.com (the web app) or ?name=UPI/NETFLIX/123 (the phone app): a brand's logo for the
 // signed-in account's own lists (ADR 0016). Only brands on lib/brandLogos.ts's list are looked up, through five sources
@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
         "Content-Type": type,
         "Cache-Control": "private, max-age=2592000, immutable",
         "X-Content-Type-Options": "nosniff",
+        "X-Logo-Source": logoSource(first) ?? "unknown", // which of the five answered (lib/logoProviders.ts)
         // An SVG opened on its own runs nothing: no scripts, no outside loads (inside an <img> it never could).
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
       },
