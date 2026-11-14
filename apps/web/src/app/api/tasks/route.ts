@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { cleanListName, DEFAULT_LIST } from "@/lib/taskLists";
 
 async function getUser() {
   const session = await getServerSession(authOptions);
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
       position: first._min.position === null ? null : first._min.position - 1,
       title,
       notes: typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null,
-      list: typeof body.list === "string" && body.list.trim() ? body.list.trim() : "Tasks",
+      list: cleanListName(body.list) ?? DEFAULT_LIST,
       dueDate: due,
       important: body.important === true,
     },
@@ -88,6 +89,7 @@ export async function PATCH(request: Request) {
   if (typeof body.title === "string" && !body.title.trim()) return NextResponse.json({ error: "A task needs a title" }, { status: 400 });
   const due = body.dueDate === undefined ? undefined : dueFrom(body.dueDate);
   if (due === "bad") return NextResponse.json({ error: "That date is not valid" }, { status: 400 });
+  const list = cleanListName(body.list);
 
   const task = await prisma.task.update({
     where: { id: body.id },
@@ -96,7 +98,7 @@ export async function PATCH(request: Request) {
       ...(typeof body.notes === "string" ? { notes: body.notes.trim() || null } : {}),
       ...(typeof body.completed === "boolean" ? { completed: body.completed } : {}),
       ...(typeof body.important === "boolean" ? { important: body.important } : {}),
-      ...(typeof body.list === "string" && body.list.trim() ? { list: body.list.trim() } : {}),
+      ...(list ? { list } : {}),
       ...(due !== undefined ? { dueDate: due } : {}),
     },
   });

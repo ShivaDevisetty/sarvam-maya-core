@@ -105,6 +105,7 @@ model User {
 
   calendarEvents     CalendarEvent[]
   tasks              Task[]
+  taskLists          TaskList[]
   notes              Note[]
   files              FileRecord[]
   transactions       Transaction[]
@@ -427,6 +428,20 @@ model Task {
   @@index([userId, completed])
   @@index([userId, list])
   @@map("tasks")
+}
+
+// To-Do's own lists ("categories"), saved even while empty; tasks name theirs in Task.list. Colour and icon are the
+// list's ItemLook (kind "task-list"). "Tasks" is the built-in list and has no row.
+model TaskList {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, name])
+  @@map("task_lists")
 }
 
 // =========================================================

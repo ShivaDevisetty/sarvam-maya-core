@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, Reorder, useDragControls, useMotionValue, useTransform, type PanInfo } from "framer-motion";
-import { CalendarDays, CalendarPlus, Check, GripVertical, ListPlus, Plus, Sparkles, Star, Trash2, X } from "@/components/icons/lucide";
+import { CalendarDays, CalendarPlus, Check, GripVertical, ListPlus, Pencil, Plus, Sparkles, Star, Trash2, X } from "@/components/icons/lucide";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { dayLabel, daysBetween, localYmd, WHEN_GROUPS, whenGroup, type WhenGroup } from "@/lib/taskDates";
 import { PlanDate } from "@/components/tasks/PlanDate";
 import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskEditor";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { LookBadge } from "@/components/ui/LookBadge";
-import { useLooks } from "@/lib/useLooks";
+import { reloadLooks, useLooks } from "@/lib/useLooks";
+import { DEFAULT_LIST } from "@/lib/taskLists";
 import { dateLocale } from "@/lib/displayState";
 
 // To-Do, Apple Reminders × Notion: smart lists (Today, Scheduled, Important, All, Completed) and your own lists on the
@@ -47,10 +48,16 @@ export default function TasksPage() {
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
-  const [extraLists, setExtraLists] = useState<string[]>([]); // lists made here that have no tasks yet
+  const [savedLists, setSavedLists] = useState<string[]>([DEFAULT_LIST]); // GET /api/tasks/lists: saved even while empty
   const [newList, setNewList] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);
+  const [addTo, setAddTo] = useState<string | null>(null); // the list a new task goes to; null = the open list
   const [toast, setToast] = useState("");
 
+  const loadLists = useCallback(async () => {
+    const res = await fetch("/api/tasks/lists");
+    if (res.ok) setSavedLists(((await res.json()) as { lists: string[] }).lists);
+  }, []);
   const load = useCallback(async () => {
     const res = await fetch("/api/tasks?view=all");
     if (res.ok) setTasks(await res.json());
@@ -64,7 +71,8 @@ export default function TasksPage() {
     if (l) setSel({ kind: "list", name: l });
     else if (SMART.some((s) => s.key === v)) setSel({ kind: "smart", key: v as Smart });
     load();
-  }, [load]);
+    loadLists();
+  }, [load, loadLists]);
   // Tasks added from the command palette (Ctrl+K) show up straight away.
   useEffect(() => { window.addEventListener("quickadd:created", load); return () => window.removeEventListener("quickadd:created", load); }, [load]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
@@ -76,7 +84,7 @@ export default function TasksPage() {
     today: (t) => !t.completed && isDueByToday(t), scheduled: (t) => !t.completed && !!dayOf(t), important: (t) => !t.completed && t.important,
     all: () => true, completed: (t) => t.completed,
   };
-  const lists = useMemo(() => [...new Set(["Tasks", ...tasks.map((t) => t.list), ...extraLists])].sort((a, b) => (a === "Tasks" ? -1 : b === "Tasks" ? 1 : a.localeCompare(b))), [tasks, extraLists]);
+  const lists = useMemo(() => [...new Set([...savedLists, ...tasks.map((t) => t.list)])], [tasks, savedLists]);
   const inSel = (t: Task) => (sel.kind === "smart" ? smartFilter[sel.key](t) : t.list === sel.name);
   const shown = today ? tasks.filter(inSel) : [];
   const groups = WHEN_GROUPS.map((g) => ({ ...g, tasks: shown.filter((t) => whenGroup(dayOf(t), today, t.completed) === g.key) }))
@@ -93,7 +101,7 @@ export default function TasksPage() {
     // In Today and Scheduled a task without a date is due today, so it stays in view.
     const dueDate = pickedDate ?? typed ?? (sel.kind === "smart" && (sel.key === "today" || sel.key === "scheduled") ? today : null);
     const res = await fetch("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: parsed?.title ?? newTitle, list: sel.kind === "list" ? sel.name : "Tasks", dueDate, important: (parsed?.important ?? false) || (sel.kind === "smart" && sel.key === "important") }) });
+      body: JSON.stringify({ title: parsed?.title ?? newTitle, list: addTo ?? (sel.kind === "list" ? sel.name : DEFAULT_LIST), dueDate, important: (parsed?.important ?? false) || (sel.kind === "smart" && sel.key === "important") }) });
     if (!res.ok) return setToast("Couldn't add it.");
     const task: Task = await res.json();
     setTasks((cur) => [task, ...cur]);
@@ -125,7 +133,40 @@ export default function TasksPage() {
   const saveOrder = (list: Task[]) => fetch("/api/tasks", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: list.map((t) => t.id) }) });
 
   const counts: Record<Smart, number> = { today: open.filter(isDueByToday).length, scheduled: open.filter((t) => !!dayOf(t)).length, important: open.filter((t) => t.important).length, all: open.length, completed: tasks.length - open.length };
-  const pick = (next: Sel) => { setSel(next); setNewList(null); };
+  const pick = (next: Sel) => { setSel(next); setNewList(null); setRenaming(null); setAddTo(null); };
+
+  // Lists (categories) are saved on their own (/api/tasks/lists): they stay while empty, and can be renamed or deleted.
+  async function createList(raw: string) {
+    const name = raw.trim();
+    if (!name) return setNewList(null);
+    const res = await fetch("/api/tasks/lists", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setToast(data.error ?? "Couldn't add the list.");
+    await loadLists();
+    pick({ kind: "list", name: data.name });
+  }
+  async function renameList(from: string, raw: string) {
+    const to = raw.trim();
+    setRenaming(null);
+    if (!to || to === from) return;
+    const res = await fetch("/api/tasks/lists", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: from, newName: to }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setToast(data.error ?? "Couldn't rename the list.");
+    setTasks((cur) => cur.map((t) => (t.list === from ? { ...t, list: data.name } : t)));
+    setSel((s) => (s.kind === "list" && s.name === from ? { kind: "list", name: data.name } : s));
+    await Promise.all([loadLists(), reloadLooks()]);
+  }
+  async function deleteList(name: string) {
+    const count = tasks.filter((t) => t.list === name).length;
+    if (!window.confirm(count ? `Delete the list "${name}"? Its ${count} task${count === 1 ? "" : "s"} move to ${DEFAULT_LIST}.` : `Delete the list "${name}"?`)) return;
+    const res = await fetch(`/api/tasks/lists?name=${encodeURIComponent(name)}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setToast(data.error ?? "Couldn't delete the list.");
+    setTasks((cur) => cur.map((t) => (t.list === name ? { ...t, list: DEFAULT_LIST } : t)));
+    setSel((s) => (s.kind === "list" && s.name === name ? { kind: "list", name: DEFAULT_LIST } : s));
+    setToast(count ? `Deleted "${name}". Its tasks are in ${DEFAULT_LIST}.` : `Deleted "${name}".`);
+    await Promise.all([loadLists(), reloadLooks()]);
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -150,22 +191,37 @@ export default function TasksPage() {
         <nav className="flex flex-col overflow-hidden rounded-card bg-surface shadow-card" aria-label="My lists">
           {lists.map((l) => {
             const on = sel.kind === "list" && sel.name === l;
+            const sub = on ? "text-on-container" : "text-muted";
             return (
-              <div key={l} className={`flex items-center gap-1 border-line pl-2 [&:not(:first-child)]:border-t ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
+              <div key={l} className={`group flex items-center gap-1 border-line pl-2 pr-1 [&:not(:first-child)]:border-t ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
                 <LookBadge kind="task-list" lookKey={l} name={l} size={28} />
-                <button type="button" onClick={() => pick({ kind: "list", name: l })} aria-current={on || undefined}
-                  className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-left text-sm ${on ? "font-semibold" : ""}`}>
-                  <span className="flex-1 truncate">{l}</span>
-                  <span className="text-xs text-gray-500">{open.filter((t) => t.list === l).length}</span>
-                </button>
+                {renaming?.from === l ? (
+                  <form className="flex min-w-0 flex-1 gap-1 py-1.5" onSubmit={(e) => { e.preventDefault(); renameList(l, renaming.to); }}>
+                    <input autoFocus value={renaming.to} onChange={(e) => setRenaming({ from: l, to: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }} aria-label={`New name for ${l}`} className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 py-1.5 text-base text-fg outline-none focus:border-accent lg:text-sm" />
+                    <button type="submit" aria-label="Save the name" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-accent hover:bg-surface"><Check size={16} /></button>
+                    <button type="button" aria-label="Cancel the rename" onClick={() => setRenaming(null)} className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${sub} hover:bg-surface`}><X size={15} /></button>
+                  </form>
+                ) : (
+                  <button type="button" onClick={() => pick({ kind: "list", name: l })} aria-current={on || undefined}
+                    className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-left text-sm ${on ? "font-semibold" : ""}`}>
+                    <span className="flex-1 truncate" title={l}>{l}</span>
+                    <span className={`text-xs tabular-nums ${sub}`}>{open.filter((t) => t.list === l).length}</span>
+                  </button>
+                )}
+                {l !== DEFAULT_LIST && renaming?.from !== l && (
+                  <span className={`flex shrink-0 focus-within:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100 ${on ? "" : "opacity-0"}`}>
+                    <button type="button" onClick={() => setRenaming({ from: l, to: l })} aria-label={`Rename ${l}`} title="Rename" className={`grid h-9 w-9 place-items-center rounded-lg ${sub} hover:bg-surface hover:text-fg`}><Pencil size={14} /></button>
+                    <button type="button" onClick={() => deleteList(l)} aria-label={`Delete ${l}`} title="Delete" className={`grid h-9 w-9 place-items-center rounded-lg ${sub} hover:bg-surface hover:text-danger`}><Trash2 size={14} /></button>
+                  </span>
+                )}
               </div>
             );
           })}
           {newList === null ? (
             <button type="button" onClick={() => setNewList("")} className="flex min-h-11 items-center gap-2 border-t border-line px-3 text-sm font-semibold text-accent hover:bg-surface-muted"><ListPlus size={16} />Add list</button>
           ) : (
-            <form className="flex gap-1 border-t border-line p-1.5" onSubmit={(e) => { e.preventDefault(); const n = newList.trim(); if (!n) return setNewList(null); setExtraLists((x) => [...x, n]); pick({ kind: "list", name: n }); }}>
-              <input autoFocus value={newList} onChange={(e) => setNewList(e.target.value)} maxLength={40} placeholder="List name" aria-label="New list name" className="min-w-0 flex-1 rounded-lg border border-surface-muted bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent" />
+            <form className="flex gap-1 border-t border-line p-1.5" onSubmit={(e) => { e.preventDefault(); createList(newList); }}>
+              <input autoFocus value={newList} onChange={(e) => setNewList(e.target.value)} placeholder="List name" aria-label="New list name" className="min-w-0 flex-1 rounded-lg border border-surface-muted bg-surface px-2 py-1.5 text-base outline-none focus:border-accent lg:text-sm" />
               <button type="button" aria-label="Cancel" onClick={() => setNewList(null)} className="hit grid w-8 place-items-center rounded-lg text-gray-500 hover:bg-surface"><X size={15} /></button>
             </form>
           )}
@@ -185,6 +241,12 @@ export default function TasksPage() {
               <button type="button" aria-label="Clear the date" onClick={() => setPickedDate(null)} className="hit grid h-5 w-5 place-items-center rounded-full hover:bg-accent/20"><X size={12} /></button>
             </span>
           ) : parsed?.date && <span className="hidden shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent sm:flex" title={`Understood "${parsed.matched}"`}><Sparkles size={12} />{describeWhen(parsed)}{parsed.important ? " · !" : ""}</span>}
+          <label className="hidden shrink-0 sm:block">
+            <span className="sr-only">List for the new task</span>
+            <select value={addTo ?? (sel.kind === "list" ? sel.name : DEFAULT_LIST)} onChange={(e) => setAddTo(e.target.value)} className="h-9 max-w-[140px] truncate rounded-full bg-surface-muted px-3 text-xs font-semibold text-fg">
+              {lists.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </label>
           {today && <PlanDate value={pickedDate} today={today} onChange={setPickedDate} label="Plan a date for the new task" className="hit grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-surface-muted hover:text-accent"><CalendarPlus size={18} /></PlanDate>}
           <button type="submit" disabled={!newTitle.trim()} className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:cursor-not-allowed disabled:opacity-40">Add</button>
         </form>

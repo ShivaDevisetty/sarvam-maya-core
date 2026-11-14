@@ -193,6 +193,22 @@ check("Home's layout resets", (await call("/api/preferences/home", { method: "DE
 const narrow = await call("/api/preferences/sidebar/size", { method: "PATCH", json: { width: 9999, collapsed: "yes" }, cookie: alice.cookie });
 check("a member's sidebar width is kept in range", narrow.status === 200 && narrow.body?.width === 320 && narrow.body?.collapsed === false, JSON.stringify(narrow.body));
 check("the sidebar width needs a sign-in", (await call("/api/preferences/sidebar/size", { method: "PATCH", json: { width: 200 } })).status === 401);
+// To-Do's lists are saved even while empty, can be renamed (tasks follow) and deleted (tasks move to Tasks).
+const listName = `Smoke list ${stamp}`;
+check("a member can't touch To-Do's lists", (await call("/api/tasks/lists", { cookie: alice.cookie })).status === 401);
+check("an empty list is saved", (await call("/api/tasks/lists", { json: { name: listName }, cookie: admin })).status === 201 && (await call("/api/tasks/lists", { cookie: admin })).body?.lists?.includes(listName));
+const listTask = await call("/api/tasks", { json: { title: "In the smoke list", list: listName }, cookie: admin });
+const renamed = await call("/api/tasks/lists", { method: "PATCH", json: { name: listName, newName: `${listName} 2` }, cookie: admin });
+check("a list renames with its tasks", renamed.status === 200 && (await call("/api/tasks?view=all", { cookie: admin })).body?.some?.((t) => t.id === listTask.body?.id && t.list === `${listName} 2`), JSON.stringify(renamed.body));
+check("a list that isn't there can't be renamed", (await call("/api/tasks/lists", { method: "PATCH", json: { name: `${listName} gone`, newName: `${listName} 3` }, cookie: admin })).status === 404);
+await call("/api/tasks/lists", { json: { name: `${listName} other` }, cookie: admin });
+check("a rename onto a taken name is refused", (await call("/api/tasks/lists", { method: "PATCH", json: { name: `${listName} 2`, newName: `${listName} other` }, cookie: admin })).status === 409);
+await call(`/api/tasks/lists?name=${encodeURIComponent(`${listName} other`)}`, { method: "DELETE", cookie: admin });
+check("Tasks can't be renamed",(await call("/api/tasks/lists", { method: "PATCH", json: { name: "Tasks", newName: "Mine" }, cookie: admin })).status === 400);
+const dropped = await call(`/api/tasks/lists?name=${encodeURIComponent(`${listName} 2`)}`, { method: "DELETE", cookie: admin });
+check("a deleted list's tasks move to Tasks", dropped.status === 200 && dropped.body?.moved === 1 && (await call("/api/tasks?view=all", { cookie: admin })).body?.some?.((t) => t.id === listTask.body?.id && t.list === "Tasks"));
+await call(`/api/tasks?id=${encodeURIComponent(listTask.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
+
 // Pinning a contact puts them in Home's "Your circle".
 const friend = await call("/api/contacts", { json: { name: `Circle test ${stamp}` }, cookie: admin });
 const pinnedOne = await call("/api/contacts", { method: "PATCH", json: { id: friend.body?.id, pinned: true }, cookie: admin });

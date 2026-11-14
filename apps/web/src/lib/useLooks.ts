@@ -16,14 +16,19 @@ function publish(next: Looks) {
   listeners.forEach((listener) => listener(next));
 }
 
+const fetchLooks = () => fetch("/api/looks")
+  .then((res) => (res.ok ? res.json() : []))
+  .then((rows: { kind: LookKind; key: string; icon: string; color: string }[]) => publish(new Map(rows.map((r) => [id(r.kind, r.key), { icon: r.icon, color: r.color }]))))
+  .catch(() => { loading = null; });
+
+// Fetches the looks again, after the server moved or removed some (renaming or deleting a To-Do list).
+export function reloadLooks() { loading = fetchLooks(); return loading; }
+
 export function useLooks() {
   const [looks, setLooks] = useState(current);
   useEffect(() => {
     listeners.add(setLooks);
-    loading ??= fetch("/api/looks")
-      .then((res) => (res.ok ? res.json() : []))
-      .then((rows: { kind: LookKind; key: string; icon: string; color: string }[]) => publish(new Map(rows.map((r) => [id(r.kind, r.key), { icon: r.icon, color: r.color }]))))
-      .catch(() => { loading = null; });
+    loading ??= fetchLooks();
     return () => { listeners.delete(setLooks); };
   }, []);
   return {
