@@ -110,7 +110,7 @@ function Row({
   onReceipt: () => void;
 }) {
   return (
-    <div className={`flex items-center gap-3 py-2.5 ${overBudget ? "rounded-xl bg-red-50 px-2" : ""}`}>
+    <div data-search-id={tx.id} className={`flex items-center gap-3 py-2.5 ${overBudget ? "rounded-xl bg-red-50 px-2" : ""}`}>
       {/* A known brand shows its logo; anything else keeps its category's picture. */}
       <MerchantAvatar name={tx.merchant || tx.description} size={34} otherwise={<Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "#9ca3af"} size={34} />} />
       <div className="min-w-0 flex-1">
@@ -118,7 +118,7 @@ function Row({
         <p className="truncate text-xs text-gray-500">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
       </div>
       <Amount direction={tx.type === "INCOME" ? "in" : tx.type === "EXPENSE" ? "out" : null} className={`shrink-0 text-sm ${tx.type === "TRANSFER" ? "text-muted" : ""}`}>{formatMoney(Number(tx.amount), tx.currency as Currency)}</Amount>
-      <button onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View Digital Receipt (Stripe Slip)" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Receipt size={15} /></button>
+      <button data-search-open onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View Digital Receipt (Stripe Slip)" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Receipt size={15} /></button>
       <button onClick={onEdit} aria-label={`Edit ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Pencil size={15} /></button>
       <button onClick={onDelete} aria-label={`Delete ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600 transition-colors"><Trash2 size={15} /></button>
     </div>

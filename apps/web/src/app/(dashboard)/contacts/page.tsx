@@ -216,10 +216,10 @@ export default function ContactsPage() {
                 </thead>
                 <tbody>
                   {shown.map(({ c, b, quiet }) => (
-                    <tr key={c.id} className={selected.has(c.id!) || open?.id === c.id ? s.sel : ""}>
+                    <tr key={c.id} data-search-id={c.id} className={selected.has(c.id!) || open?.id === c.id ? s.sel : ""}>
                       <td><input type="checkbox" aria-label={`Select ${c.name}`} checked={selected.has(c.id!)} onChange={(e) => setSelected((cur) => { const n = new Set(cur); if (e.target.checked) n.add(c.id!); else n.delete(c.id!); return n; })} /></td>
                       <td>
-                        <button type="button" className={`${s.link} flex items-center gap-2.5 text-left`} onClick={() => setOpen({ id: c.id, editing: false })}>
+                        <button type="button" data-search-open className={`${s.link} flex items-center gap-2.5 text-left`} onClick={() => setOpen({ id: c.id, editing: false })}>
                           <Avatar c={c} />
                           <span className="min-w-0"><span className="block font-semibold">{c.name}</span>{(c.company || c.city) && <span className={`block text-[12px] ${s.muted}`}>{[c.company, c.city].filter(Boolean).join(" · ")}</span>}</span>
                         </button>

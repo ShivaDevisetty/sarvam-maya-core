@@ -7,7 +7,9 @@ import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { IconProvider } from "@/components/icons/IconProvider";
 import { MotionProvider } from "@/components/MotionProvider";
+import { Suspense } from "react";
 import { CommandPalette } from "@/components/palette/CommandPalette";
+import { SearchTarget } from "@/components/palette/SearchTarget";
 import { SupportDrawer } from "@/components/support/SupportDrawer";
 import { QuickAddFab } from "@/components/ui/QuickAddFab";
 import { SessionKeepAlive } from "@/components/SessionKeepAlive";
@@ -65,6 +67,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </StartPageProvider>
             </main>
             <CommandPalette role={role} />
+            <Suspense fallback={null}><SearchTarget /></Suspense>
             <SessionKeepAlive />
             <RememberMeGate />
             <InstallPrompt />

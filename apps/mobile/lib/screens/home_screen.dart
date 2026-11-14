@@ -273,24 +273,6 @@ class _HomeScreenState extends State<HomeScreen>
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.surface2,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '⌘K',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: c.muted,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   )

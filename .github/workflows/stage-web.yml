@@ -229,6 +229,9 @@ jobs:
           curl -s -D /tmp/suggest-headers -o /tmp/suggest-body -b "$admin" "$BASE/api/logos/search?q=swi"
           if grep -q '"domain":"swiggy.com"' /tmp/suggest-body; then echo "ok    /api/logos/search?q=swi suggests Swiggy"; else echo "FAIL  /api/logos/search?q=swi doesn't suggest Swiggy"; fail=1; fi
           if grep -qi '^x-suggest-sources: list' /tmp/suggest-headers; then echo "ok    /api/logos/search tells the admin the brand list answered"; else echo "FAIL  /api/logos/search has no X-Suggest-Sources: list for the admin"; fail=1; fi
+          # Search everything: one letter asks nothing; a seeded transaction is found, with where it opens.
+          if curl -s -b "$admin" "$BASE/api/search?q=s" | grep -q '^{"groups":\[\]}$'; then echo "ok    /api/search?q=s is empty"; else echo "FAIL  /api/search?q=s isn't empty"; fail=1; fi
+          if curl -s -b "$admin" "$BASE/api/search?q=charger" | grep -q '"href":"/expenses?tab=transactions'; then echo "ok    /api/search?q=charger finds the seeded transaction"; else echo "FAIL  /api/search?q=charger doesn't find the seeded transaction"; fail=1; fi
 
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401
@@ -249,6 +252,7 @@ jobs:
           expect /dev/null "/api/settings/errors" 401
           expect /dev/null "/api/logos?domain=netflix.com" 401
           expect /dev/null "/api/logos/search?q=swi" 401
+          expect /dev/null "/api/search?q=rent" 401
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
           if curl -s "$BASE/login" | grep -q "Personal Dashboard"; then echo "FAIL  the sign-in page has the old name"; fail=1; else echo "ok    the sign-in page has the app's name"; fi
           if curl -s "$BASE/login" | grep -q apple-mobile-web-app-capable; then echo "ok    the iPhone full-screen tag is there"; else echo "FAIL  no apple-mobile-web-app-capable tag"; fail=1; fi

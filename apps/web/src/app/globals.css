@@ -2202,3 +2202,8 @@ a.rw-title:hover { color: var(--rw-a); }
   body:has(.journey-resume) .journey-resume, body:has(.journey-resume) .journey-resume * { visibility: visible; }
   .journey-resume { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; box-shadow: none; }
 }
+
+/* A search result's row on its page, ringed for a moment (components/palette/SearchTarget.tsx). A colour fade, no
+   movement, so it stays with reduced motion. */
+.search-hit { outline: 2px solid transparent; outline-offset: 2px; border-radius: 12px; animation: search-hit 2.4s ease-out; }
+@keyframes search-hit { 0%, 60% { outline-color: var(--accent); } 100% { outline-color: transparent; } }

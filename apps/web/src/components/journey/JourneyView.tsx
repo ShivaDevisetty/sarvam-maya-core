@@ -57,6 +57,8 @@ export function JourneyView({ name }: { name: string }) {
       const saved = localStorage.getItem(ATMOSPHERE_KEY); if (saved && saved in ATMOSPHERES) setAtmosphere(saved as Atmosphere);
       const savedView = localStorage.getItem(VIEW_KEY); if (savedView === "realm" || savedView === "chronicles") setView(savedView);
     } catch { /* private mode */ }
+    // A search result (?open=<id>) is found on the timeline.
+    if (new URLSearchParams(window.location.search).get("open")) { setView("chronicles"); setTab("all"); }
   }, [load]);
   const chooseView = (value: View) => { setView(value); try { localStorage.setItem(VIEW_KEY, value); } catch { /* private mode */ } };
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(""), 3500); return () => window.clearTimeout(t); }, [toast]);
@@ -119,7 +121,7 @@ export function JourneyView({ name }: { name: string }) {
       {view === "chronicles" && milestones && !["horizons", "assets", "resume"].includes(tab) && shown.length > 0 && (
         <ol className="relative flex flex-col gap-4 border-l-2 border-line pl-6">
           {shown.map((m) => (
-            <li key={m.id} className="relative">
+            <li key={m.id} data-search-id={m.id} className="relative">
               <span aria-hidden className="absolute -left-[33px] top-5 h-4 w-4 rounded-full border-4 border-surface bg-accent" />
               <MilestoneCard m={m} onEdit={setEditing} />
             </li>

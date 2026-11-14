@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
+  ArrowLeft,
   Calendar,
   CheckSquare,
   CreditCard,
@@ -26,18 +27,25 @@ import {
   Settings,
   Shield,
   Users,
+  X,
 } from "@/components/icons/lucide";
+import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { roleCanOpen } from "@/lib/admins";
 import type { UserRole } from "@/lib/auth";
+import { formatMoney } from "@/lib/expensesClient";
+import { dateLocale } from "@/lib/displayState";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
+import { SUPPORT_HREF, type SearchGroup } from "@/lib/searchCore";
 import { applyPalette } from "@/theme/applyPalette";
 import { DEFAULT_PALETTE } from "@/theme/palettes";
 
 interface CommandItem {
   id: string;
   title: string;
-  category: "Quick add" | "Navigation" | "Quick Actions";
+  category: string; // "Quick add", "Navigation", "Quick Actions", or a record group's label (Transactions, Vault...)
   shortcut?: string;
+  subtitle?: string;
+  trailing?: React.ReactNode;
   icon: React.ReactNode;
   perform: () => void;
   keywords?: string[];
@@ -50,15 +58,22 @@ export function CommandPalette({ role }: { role: UserRole }) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
+  const [records, setRecords] = useState<{ q: string; groups: SearchGroup[] }>({ q: "", groups: [] });
+  const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  // Listen for Cmd+K / Ctrl+K, '?' cheat sheet, and custom trigger event
+  // Ctrl+K (and the Mac's own modifier) or "/" outside a text field opens it; "?" shows the cheat sheet.
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "") || !!target?.isContentEditable;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((prev) => !prev);
+      } else if (e.key === "/" && !typing && !open) {
+        e.preventDefault();
+        setOpen(true);
       } else if (e.key === "Escape") {
         if (showCheatSheet) {
           setShowCheatSheet(false);
@@ -277,6 +292,53 @@ export function CommandPalette({ role }: { role: UserRole }) {
     ];
   }, [query, role]);
 
+  // The account's own records (GET /api/search), 200 ms after typing stops; an answer to older text is dropped.
+  const typed = query.trim();
+  useEffect(() => {
+    if (Array.from(typed).length < 2) { setSearching(false); return; }
+    const request = new AbortController();
+    setSearching(true);
+    const timer = window.setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(Array.from(typed).slice(0, 60).join(""))}`, { signal: request.signal })
+        .then((res) => (res.ok ? res.json() : { groups: [] }))
+        .then((data: { groups?: SearchGroup[] }) => { setRecords({ q: typed, groups: Array.isArray(data.groups) ? data.groups : [] }); setSearching(false); })
+        .catch(() => { if (!request.signal.aborted) setSearching(false); }); // offline: the modules and actions stay
+    }, 200);
+    return () => { window.clearTimeout(timer); request.abort(); };
+  }, [typed]);
+
+  // Records as palette rows, below the instant matches so those never move. Money rows wear the brand's logo. While the
+  // answer to longer text is on its way, the last answer's rows that still match stay, so the groups don't blink.
+  const recordItems = useMemo<CommandItem[]>(() => {
+    const lower = typed.toLowerCase();
+    const fresh = records.q === typed;
+    if (!fresh && !(records.q && lower.startsWith(records.q.toLowerCase()))) return [];
+    const glyph: Record<string, React.ReactNode> = { notes: <FileText size={16} />, people: <Users size={16} />, trips: <Plane size={16} />, calendar: <Calendar size={16} />, vault: <Key size={16} /> };
+    const money = new Set(["transactions", "accounts", "bills"]);
+    const fits = (item: SearchGroup["items"][number]) => fresh || `${item.title} ${item.subtitle ?? ""}`.toLowerCase().includes(lower);
+    return records.groups.flatMap((group) => group.items.filter(fits).map((item): CommandItem => {
+      // Events are moments (shown in this browser's time zone); the rest are calendar days stored at UTC midnight.
+      const when = item.date ? new Date(item.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: group.module === "calendar" ? undefined : "UTC" }) : "";
+      return {
+        id: `rec-${group.module}-${item.id}`,
+        title: item.title,
+        category: group.label,
+        subtitle: [item.subtitle, when, item.badge].filter(Boolean).join(" · "),
+        trailing: item.amount !== undefined ? formatMoney(item.amount, item.currency) : undefined,
+        icon: money.has(group.module) || item.domain ? <MerchantAvatar name={item.title} domain={item.domain} size={28} /> : glyph[group.module] ?? <Search size={16} />,
+        perform: () => {
+          const ticket = item.href.match(SUPPORT_HREF);
+          if (ticket) window.dispatchEvent(new CustomEvent("support:open", { detail: decodeURIComponent(ticket[1]) }));
+          // Pages read the month, tab or day they need when they load, so a result on the page that's already open
+          // loads it afresh instead of a client-side navigation that wouldn't remount it.
+          else if (new URL(item.href, window.location.origin).pathname === window.location.pathname) window.location.assign(item.href);
+          else router.push(item.href);
+          setOpen(false);
+        },
+      };
+    }));
+  }, [records, typed, router]);
+
   // Filter commands
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -286,8 +348,8 @@ export function CommandPalette({ role }: { role: UserRole }) {
       if (cmd.category.toLowerCase().includes(q)) return true;
       if (cmd.keywords?.some((k) => k.toLowerCase().includes(q))) return true;
       return false;
-    })];
-  }, [commands, query, quick]);
+    }), ...recordItems];
+  }, [commands, query, quick, recordItems]);
 
   // Group filtered results
   const grouped = useMemo(() => {
@@ -319,6 +381,11 @@ export function CommandPalette({ role }: { role: UserRole }) {
     }
   };
 
+  // Arrow keys keep the highlighted row in view in a long list.
+  useEffect(() => {
+    if (open) document.querySelector(`[data-palette-index="${activeIndex}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, open]);
+
   if (!open) return null;
 
   let flatIndex = -1;
@@ -343,9 +410,10 @@ export function CommandPalette({ role }: { role: UserRole }) {
           transition={{ type: "spring", damping: 28, stiffness: 350 }}
           className="relative w-full max-w-xl overflow-hidden rounded-3xl liquid-glass"
         >
-          {/* Search Header */}
-          <div className="flex items-center gap-3 border-b border-white/15 px-4 py-3.5">
-            <Search size={18} className="text-gray-400 shrink-0" />
+          {/* Search bar (Material 3): back arrow on phones, search icon on laptops, clear once something is typed. */}
+          <div className="flex items-center gap-2 border-b border-white/15 px-2 py-2 sm:px-4 sm:py-3">
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close search" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-fg hover:bg-surface-muted sm:hidden"><ArrowLeft size={20} /></button>
+            <Search size={18} className="hidden shrink-0 text-muted sm:block" />
             <input
               ref={inputRef}
               type="text"
@@ -356,13 +424,14 @@ export function CommandPalette({ role }: { role: UserRole }) {
               }}
               onKeyDown={handleKeyDown}
               placeholder="Search, or add: “dentist tomorrow 4pm”, “pay rent by Oct 5 !”"
-              aria-label="Search or quick add"
-              className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-gray-400"
+              aria-label="Search everything or quick add"
+              className="w-full min-w-0 bg-transparent text-base font-medium outline-none placeholder:text-muted sm:text-sm"
             />
-            <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-mono font-medium text-gray-400">
-              ESC
-            </kbd>
+            {query && (
+              <button type="button" onClick={() => { setQuery(""); setActiveIndex(0); inputRef.current?.focus(); }} aria-label="Clear search" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-fg"><X size={18} /></button>
+            )}
           </div>
+          <p role="status" aria-live="polite" className="sr-only">{searching ? "Searching your records" : ""}</p>
 
           {notice && <p role="status" className={`border-b border-white/15 px-4 py-2 text-xs font-medium ${notice.ok ? "text-emerald-700 dark:text-emerald-300" : "text-danger"}`}>{notice.text}</p>}
 
@@ -385,8 +454,8 @@ export function CommandPalette({ role }: { role: UserRole }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-muted font-medium">Command Palette</span>
-                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">⌘K / Ctrl+K</kbd>
+                  <span className="text-muted font-medium">Search everything</span>
+                  <kbd className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] text-fg">Ctrl+K or /</kbd>
                 </div>
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/10">
                   <span className="text-muted font-medium">Shortcuts Cheat Sheet</span>
@@ -421,7 +490,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
           ) : (
             <div className="max-h-[55vh] overflow-y-auto p-2 scrollbar-thin">
               {filtered.length === 0 ? (
-                <p className="p-8 text-center text-xs text-gray-400">No results found for &ldquo;{query}&rdquo;</p>
+                <p className="p-8 text-center text-xs text-gray-400">{searching ? "Searching…" : <>No results found for &ldquo;{query}&rdquo;</>}</p>
               ) : (
                 grouped.map((group) => (
                   <div key={group.category} className="mb-2">
@@ -436,19 +505,25 @@ export function CommandPalette({ role }: { role: UserRole }) {
                         return (
                           <button
                             key={item.id}
+                            data-palette-index={itemIdx}
+                            title={item.subtitle ? `${item.title} · ${item.subtitle}` : item.title}
                             type="button"
                             onClick={item.perform}
                             onMouseEnter={() => setActiveIndex(itemIdx)}
-                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
+                            className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
                               isCurrent
                                 ? "bg-accent text-on-accent shadow-sm"
                                 : "text-gray-700 hover:bg-white/15 dark:text-fg"
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <span className={isCurrent ? "text-white" : "text-gray-400"}>{item.icon}</span>
-                              <span className="truncate">{item.title}</span>
+                              <span className={`grid w-7 shrink-0 place-items-center ${isCurrent ? "text-white" : "text-gray-400"}`}>{item.icon}</span>
+                              <span className="min-w-0">
+                                <span className="block truncate">{item.title}</span>
+                                {item.subtitle && <span className={`block truncate text-[11px] font-normal ${isCurrent ? "text-on-accent/80" : "text-muted"}`}>{item.subtitle}</span>}
+                              </span>
                             </div>
+                            {item.trailing && <span className="ml-3 shrink-0 tabular-nums">{item.trailing}</span>}
                             {item.shortcut && (
                               <kbd
                                 className={`rounded px-1.5 py-0.5 text-[9px] font-mono ${

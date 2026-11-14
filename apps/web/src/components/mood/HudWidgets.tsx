@@ -24,7 +24,6 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       >
         <Search size={13} className="text-accent" />
         <span className="font-medium">Quick Command</span>
-        <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 text-[9px] font-mono text-muted">⌘K</kbd>
       </button>
 
       {/* 2. Quick Action Floating Pill (Linear style shortcuts) */}

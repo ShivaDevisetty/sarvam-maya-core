@@ -40,7 +40,14 @@ export function ExpensesShell() {
   // The month comes from the browser's clock after mount: the server runs in UTC, so in the evening (US time) at a
   // month end it would render next month and the page would fail to hydrate. "" until then.
   const [month, setMonth] = useState("");
-  useEffect(() => setMonth(currentMonth()), []);
+  // A search result names its month and tab (?month=2026-03&tab=transactions, lib/searchCore.ts).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const asked = params.get("month");
+    setMonth(asked && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : currentMonth());
+    const askedTab = params.get("tab");
+    if (TABS.some((t) => t.value === askedTab)) setTab(askedTab as Tab);
+  }, []);
 
   useEffect(() => {
     function handleNewExpense() {
@@ -60,6 +67,10 @@ export function ExpensesShell() {
   );
 
   useEffect(() => {
+    // A search result opening a transaction names its currency, so the row is on the list.
+    const params = new URLSearchParams(window.location.search);
+    const asked = params.get("currency");
+    if (params.get("open") && (asked === "USD" || asked === "INR")) return setCurrency(asked);
     if (selectedCurrency === "USD" || selectedCurrency === "INR") {
       setCurrency(selectedCurrency);
     } else {

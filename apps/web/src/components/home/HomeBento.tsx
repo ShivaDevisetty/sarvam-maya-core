@@ -305,7 +305,7 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
           {loading ? <p className="text-sm text-muted">…</p> : !data.upcoming ? <p className="text-sm text-muted">Bills couldn&apos;t load.</p> : !data.upcoming.length ? <p className="text-sm text-muted">Nothing due. Bills and subscriptions are kept in Budget.</p> : data.upcoming.map((u) => {
             const dueToday = u.when.getTime() === startOfToday().getTime();
             return (
-              <button key={u.key} type="button" onClick={() => onRenewal(u)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
+              <button key={u.key} data-search-id={u.key.slice(1)} data-search-open type="button" onClick={() => onRenewal(u)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
                 <span className="flex items-center gap-2.5">
                   <MerchantAvatar name={u.name} size={36} />
                   <span className="min-w-0 flex-1">

@@ -27,6 +27,11 @@ export function SupportDrawer() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
+    const show = (e: Event) => { const id = (e as CustomEvent<string>).detail; setView(typeof id === "string" && id ? id : "list"); setOpen(true); };
+    window.addEventListener("support:open", show);
+    return () => window.removeEventListener("support:open", show);
+  }, []);
+  useEffect(() => {
     if (!open) return;
     load();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };

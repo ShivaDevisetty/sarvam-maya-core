@@ -237,14 +237,14 @@ type RowProps = { t: Task; today: string; onPatch: (id: string, data: Partial<Ta
 function DraggableRow({ onDrop, ...row }: RowProps & { onDrop: () => void }) {
   const controls = useDragControls();
   return (
-    <Reorder.Item as="tr" value={row.t} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="group border-b border-surface-muted bg-surface last:border-b-0">
+    <Reorder.Item as="tr" data-search-id={row.t.id} value={row.t} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="group border-b border-surface-muted bg-surface last:border-b-0">
       <RowCells {...row} grip={<button type="button" aria-label={`Move "${row.t.title}"`} onPointerDown={(e) => controls.start(e)} className="hit -ml-1 cursor-grab touch-none text-gray-300 opacity-60 hover:text-gray-500 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><GripVertical size={15} /></button>} />
     </Reorder.Item>
   );
 }
 
 function TaskRow(row: RowProps) {
-  return <tr className="group border-b border-surface-muted last:border-b-0 hover:bg-surface-muted/30"><RowCells {...row} /></tr>;
+  return <tr data-search-id={row.t.id} className="group border-b border-surface-muted last:border-b-0 hover:bg-surface-muted/30"><RowCells {...row} /></tr>;
 }
 
 // Swipe a task right with a finger to mark it done (or not done again), as in the phone app. Only touch starts it, so a

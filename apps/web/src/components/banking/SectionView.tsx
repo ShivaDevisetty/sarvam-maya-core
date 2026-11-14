@@ -297,7 +297,7 @@ export function SectionView({
                 const sign = cfg.key !== "transactions" ? "" : TRANSACTION_IN.includes(row.type) ? "+" : TRANSACTION_OUT.includes(row.type) ? "-" : "";
                 const badge = filterField ? display(filterField, row, accountOptions) : null;
                 return (
-                  <li key={row.id} className="flex flex-col gap-3 p-4">
+                  <li key={row.id} data-search-id={row.id} className="flex flex-col gap-3 p-4">
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{cfg.title(row)}</p>
@@ -316,7 +316,7 @@ export function SectionView({
           ) : (
             <motion.div key={filter} variants={listContainer} initial="initial" animate="animate" className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((row) => (
-                <motion.div key={row.id} variants={listItem} {...(docsOpen === row.id ? {} : cardHover)}>
+                <motion.div key={row.id} data-search-id={row.id} variants={listItem} {...(docsOpen === row.id ? {} : cardHover)}>
                   {isCardOrAccount ? (
                     <div id={`card-${row.id}`} className="transition-all duration-300 rounded-2xl">
                       <FlipCreditCard

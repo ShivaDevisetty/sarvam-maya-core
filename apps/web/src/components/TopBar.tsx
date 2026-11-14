@@ -32,7 +32,7 @@ export function TopBar({ role, name, avatarUrl }: { role: string; name: string |
   return (
     <div className="flex items-center gap-3 rounded-card bg-surface px-4 py-3.5">
       <button type="button" onClick={() => window.dispatchEvent(new Event("palette:open"))}
-        className="flex h-11 w-[min(360px,40%)] items-center gap-2.5 rounded-xl bg-surface-muted px-3.5 text-left text-sm text-muted">
+        className="flex h-11 w-[min(360px,40%)] items-center gap-2.5 rounded-full bg-surface-muted px-4 text-left text-sm text-muted">
         <AppIcon name="search" size={18} />
         <span>Search everything</span>
       </button>

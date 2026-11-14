@@ -211,7 +211,7 @@ export default function TripsPage() {
       ) : (
         <motion.div key={`${filter}${category}${sort}`} variants={listContainer} initial="initial" animate="animate" className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((trip) => (
-            <motion.div key={trip.id} variants={listItem}>
+            <motion.div key={trip.id} data-search-id={trip.id} variants={listItem}>
               <DestinationCard trip={trip} readOnly={readOnly} selected={focus === trip.id} onSelect={() => setFocus(trip.id)}
                 onEdit={() => openEdit(trip)} onDelete={() => remove(trip)} onRetry={() => request("PATCH", { id: trip.id, retryLocation: true }).then(load)} onPatch={(data) => patch(trip, data)} />
             </motion.div>

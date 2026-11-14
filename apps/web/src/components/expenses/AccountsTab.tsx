@@ -34,7 +34,7 @@ export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; o
               {accounts.map((a) => editingId === a.id ? (
                 <tr key={a.id}><td colSpan={4}><AccountForm account={a} onDone={() => { setEditingId(null); onChanged(); }} onCancel={() => setEditingId(null)} /></td></tr>
               ) : (
-                <tr key={a.id} className="border-t border-surface-muted">
+                <tr key={a.id} data-search-id={a.id} className="border-t border-surface-muted">
                   <td className="py-2.5"><div className="flex items-center gap-3">{a.logoUrl ? <Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={32} /> : <MerchantAvatar name={a.name} size={32} otherwise={<Chip icon={a.icon} color={a.color} size={32} />} />}<div><p className="font-medium">{a.name}{a.archived && <span className="ml-1.5 text-xs text-gray-400">(archived)</span>}</p><p className="text-xs text-gray-500">{ACCOUNT_KIND_LABEL[a.kind as keyof typeof ACCOUNT_KIND_LABEL]}</p></div></div></td>
                   <td className="py-2.5">{a.currency}</td>
                   <td className="py-2.5 text-right">{formatMoney(Number(a.openingBalance), a.currency as Currency)}</td>

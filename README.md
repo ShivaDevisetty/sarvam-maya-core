@@ -59,7 +59,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 
 ## What it does
 
-- **Home.** One of your own videos from Files plays full-screen behind a glass info bar: the time, days left in the year, today's reminders, and your net worth (tap to switch between ₹ and $). Press **⌘K** (Ctrl+K) anywhere for the command palette.
+- **Home.** One of your own videos from Files plays full-screen behind a glass info bar: the time, days left in the year, today's reminders, and your net worth (tap to switch between ₹ and $). Press **Ctrl+K** or **/** anywhere to search everything: modules, actions and your own records.
 - **Calendar.** Day, work-week, week and month views, repeating events, and United States and India public holidays you can switch on and off.
 - **To-Do.** Smart lists (Today, Scheduled, Important, All, Completed) and your own lists. Type "pay rent by Oct 5 !" and the date and importance are worked out for you. Overdue tasks stay on Today until they're done.
 - **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.

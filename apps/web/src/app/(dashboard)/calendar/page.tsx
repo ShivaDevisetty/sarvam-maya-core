@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "@/components/icons/lucide";
 import { EventDetail } from "@/components/calendar/EventDetail";
 import { EventForm } from "@/components/calendar/EventForm";
@@ -50,8 +50,13 @@ export default function CalendarPage() {
   const [form, setForm] = useState<{ event: CalendarEvent | null; start: Date } | null>(null);
 
   // Today's date and the locale differ between server and browser, so everything renders after mount.
+  const wanted = useRef<string | null>(null);
   useEffect(() => {
     setMounted(true);
+    const params = new URLSearchParams(window.location.search);
+    const at = new Date(params.get("at") ?? "");
+    if (!Number.isNaN(at.getTime())) { setAnchor(at); setMini(at); }
+    wanted.current = params.get("open");
     try { setLayers({ ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") }); } catch { /* keep defaults */ }
   }, []);
   function toggle(key: keyof Layers) {
@@ -66,7 +71,19 @@ export default function CalendarPage() {
 
   async function loadEvents() {
     const response = await fetch(`/api/calendar?start=${rangeStart.toISOString()}&end=${rangeEnd.toISOString()}`);
-    if (response.ok) setEvents(await response.json());
+    if (!response.ok) return;
+    const rows: CalendarEvent[] = await response.json();
+    setEvents(rows);
+    // A search result (?at=...&open=<id>): opened if this first range has it, and not waited for after that.
+    if (wanted.current) {
+      const found = rows.find((e) => e.id === wanted.current);
+      wanted.current = null;
+      if (found) setOpenEvent(found);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("open");
+      url.searchParams.delete("at");
+      window.history.replaceState(window.history.state, "", url);
+    }
   }
   useEffect(() => { if (mounted) loadEvents(); }, [mounted, rangeStart.getTime(), rangeEnd.getTime()]);
 

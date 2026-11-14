@@ -167,6 +167,16 @@ const opened = await call("/api/support", { json: { subject: "More transactions 
 const ticketId = opened.body?.id;
 check("member opens a ticket", opened.status === 201 && !!ticketId, JSON.stringify(opened.body));
 
+// Search everything (GET /api/search): a member finds their own ticket, only in the groups a member can open; another
+// member and the admin don't see it.
+const searchFor = async (cookie, q) => (await call(`/api/search?q=${encodeURIComponent(q)}`, { cookie })).body?.groups ?? [];
+const aliceGroups = await searchFor(alice.cookie, "More transactions");
+check("a member's search finds their own ticket", aliceGroups.some((g) => g.items.some((i) => i.id === ticketId)), JSON.stringify(aliceGroups));
+check("a member's search stays in a member's modules", aliceGroups.every((g) => ["transactions", "accounts", "notes"].includes(g.module)), aliceGroups.map((g) => g.module).join(","));
+check("another member's search doesn't find it", !(await searchFor(bob.cookie, "More transactions")).some((g) => g.items.some((i) => i.id === ticketId)));
+check("the admin's search doesn't find a member's ticket", !(await searchFor(admin, "More transactions")).some((g) => g.items.some((i) => i.id === ticketId)));
+check("search needs a sign-in", (await call("/api/search?q=rent")).status === 401);
+
 // Privacy between members.
 check("another member's list is empty", (await call("/api/support", { cookie: bob.cookie })).body.tickets.length === 0);
 check("another member can't read the thread", (await call(`/api/support?ticketId=${ticketId}`, { cookie: bob.cookie })).status === 404);

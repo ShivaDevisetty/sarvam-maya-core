@@ -126,7 +126,7 @@ export default function NotesPage() {
               {list.map((n) => {
                 const on = n.id === open?.id;
                 return (
-                  <button key={n.id} type="button" onClick={() => { setOpenId(n.id); setFresh(null); setMobileOpen(true); }} aria-current={on || undefined}
+                  <button key={n.id} data-search-id={n.id} data-search-open type="button" onClick={() => { setOpenId(n.id); setFresh(null); setMobileOpen(true); }} aria-current={on || undefined}
                     className={`block w-full border-line px-4 py-3 text-left [&:not(:first-child)]:border-t ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
                     <span className="block truncate text-[14.5px] font-semibold">{n.pinned && view.kind !== "deleted" && <Pin size={12} className="mr-1 inline -translate-y-px" />}{n.title}</span>
                     <span className={`line-clamp-2 text-[12.5px] leading-snug ${on ? "opacity-75" : "text-muted"}`}><b className={`mr-1.5 font-semibold ${on ? "" : "text-[var(--text)]"}`}>{when(n.updatedAt)}</b>{preview(n.content) || "No additional text"}</span>

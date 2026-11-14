@@ -30,6 +30,11 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
 
 export default function BankingPage() {
   const [tab, setTab] = useState<Tab>("overview");
+  // A search result names its tab (?tab=cards, lib/searchCore.ts).
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("tab");
+    if (TABS.some((t) => t.value === asked)) setTab(asked as Tab);
+  }, []);
   const { selectedCurrency } = useCurrency();
   const [currency, setCurrency] = useState<CurrencyView>(
     selectedCurrency === "USD" || selectedCurrency === "INR" ? (selectedCurrency as CurrencyView) : "ALL"
