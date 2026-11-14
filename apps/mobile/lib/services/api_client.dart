@@ -128,12 +128,20 @@ class ApiClient {
     }
   }
 
-  /// A brand's logo for a merchant, bank or bill name (ADR 0016). The server decides whether the name is a known brand
-  /// and fetches the logo itself; unknown names get a 404 and the widget shows a letter instead.
-  String logoUrl(String name) => '$baseUrl/api/logos?name=${Uri.encodeQueryComponent(name)}';
-
-  /// The sign-in headers for images loaded from the site (logos), without the JSON content type.
-  Map<String, String> imageHeaders() => _buildHeaders()..remove('Content-Type');
+  /// A brand's logo for a merchant, bank or bill name (ADR 0016), or null when there's none (not a known brand, every
+  /// source failed, offline). The server matches the name against its brand list and tries the logo sources itself, so
+  /// the name never leaves the app's own site. SVG logos (Simple Icons, theSVG) come back marked as such.
+  Future<({Uint8List bytes, bool svg})?> fetchLogo(String name) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/logos?name=${Uri.encodeQueryComponent(name)}');
+      final res = await _client.get(uri, headers: _buildHeaders()..remove('Content-Type')).timeout(const Duration(seconds: 20));
+      final type = res.headers['content-type'] ?? '';
+      if (res.statusCode != 200 || !type.startsWith('image/') || res.bodyBytes.isEmpty) return null;
+      return (bytes: res.bodyBytes, svg: type.startsWith('image/svg'));
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// The signed-in account's own Google Drive (ADR 0011), loaded after sign-in and again when the app comes back from
   /// connecting. null = not known yet (offline, or before the first check).

@@ -49,7 +49,7 @@ export const BRAND_DOMAINS: Record<string, string> = {
   fidelity: "fidelity.com", vanguard: "vanguard.com", schwab: "schwab.com", "charles schwab": "schwab.com", robinhood: "robinhood.com",
   "e*trade": "etrade.com", etrade: "etrade.com", coinbase: "coinbase.com", "interactive brokers": "interactivebrokers.com",
   // Banks and cards (US, UK, worldwide)
-  chase: "chase.com", "bank of america": "bankofamerica.com", bofa: "bankofamerica.com", "wells fargo": "wellsfargo.com",
+  chase: "chase.com", regions: "regions.com", "regions bank": "regions.com", "fifth third": "53.com", "td bank": "td.com", "bank of america": "bankofamerica.com", bofa: "bankofamerica.com", "wells fargo": "wellsfargo.com",
   citi: "citi.com", citibank: "citi.com", "capital one": "capitalone.com", "american express": "americanexpress.com", amex: "americanexpress.com",
   "discover card": "discover.com", "us bank": "usbank.com", usbank: "usbank.com", pnc: "pnc.com", truist: "truist.com", sofi: "sofi.com",
   "ally bank": "ally.com", chime: "chime.com", paypal: "paypal.com", venmo: "venmo.com", "cash app": "cash.app", stripe: "stripe.com",
@@ -88,6 +88,15 @@ export function brandDomain(name: string): string | null {
   for (const { name: key, re } of MATCHERS) if (re.test(lower)) return BRAND_DOMAINS[key];
   return null;
 }
+
+// The icon libraries' name for a brand (Simple Icons, theSVG): its domain's first word, unless it's known to differ.
+const SLUG_OVERRIDES: Record<string, string> = {
+  "aws.amazon.com": "amazonwebservices", "pay.google.com": "googlepay", "one.google.com": "googleone",
+  "workspace.google.com": "googleworkspace", "cloud.google.com": "googlecloud", "tv.apple.com": "appletv",
+  "max.com": "hbomax", "53.com": "fifththird", "x.com": "x", "cash.app": "cashapp", "t-mobile.com": "tmobile",
+  "marksandspencer.com": "marksandspencer", "bestbuy.com": "bestbuy", "ubereats.com": "ubereats",
+};
+export const brandSlug = (domain: string) => SLUG_OVERRIDES[domain] ?? domain.split(".")[0].replace(/[^a-z0-9]/g, "");
 
 // Whether a domain is one of the list's (the route fetches nothing else).
 export const isKnownBrandDomain = (domain: string) => ALLOWED.has(domain);

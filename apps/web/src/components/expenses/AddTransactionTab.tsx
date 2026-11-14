@@ -159,7 +159,11 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
         </div>
 
         <Field label="Date"><input required type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} /></Field>
-        <Field label="Account"><select required value={accountId} onChange={(e) => setAccountId(e.target.value)} className={inputClass}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+        {/* The paying account's bank logo (or its letter), outside the label so the field keeps its name. */}
+        <div className="flex items-end gap-2.5">
+          <MerchantAvatar name={accounts.find((a) => a.id === accountId)?.name ?? ""} size={40} className="mb-3" />
+          <div className="min-w-0 flex-1"><Field label="Account"><select required value={accountId} onChange={(e) => setAccountId(e.target.value)} className={inputClass}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field></div>
+        </div>
         {!isTransfer && <Field label="Merchant (optional)"><input value={merchant} onChange={(e) => onMerchantChange(e.target.value)} placeholder="Best Buy" className={inputClass} /></Field>}
         <Field label="Tags (optional)"><input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="goa-trip, reimbursable" className={inputClass} /></Field>
         <Field label="Notes (optional)"><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} /></Field>

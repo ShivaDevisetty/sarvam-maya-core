@@ -1,6 +1,7 @@
 // npm run check:brandlogos — the brand lookup behind MerchantAvatar and /api/logos (ADR 0016).
 import assert from "node:assert/strict";
-import { brandDomain, cleanMerchantName, isKnownBrandDomain, monogram } from "./brandLogos";
+import { brandDomain, brandSlug, cleanMerchantName, isKnownBrandDomain, monogram } from "./brandLogos";
+import { acceptLogo, isAllowedLogoHost, logoCandidates, pngWidth } from "./logoProviders";
 
 // Statement lines lose their payment rail, web suffix and reference numbers.
 assert.equal(cleanMerchantName("UPI/SWIGGY/1234567890/Payment"), "SWIGGY Payment");
@@ -43,5 +44,45 @@ assert.equal(monogram("7-Eleven").initial, "7");
 assert.equal(monogram("").initial, "?");
 assert.equal(monogram("Ramesh Tailors").tint, monogram("Ramesh Tailors").tint);
 assert.ok(monogram("Anything at all").tint >= 0 && monogram("Anything at all").tint < 5);
+
+
+// Icon names for the icon libraries: the domain's first word, or a known exception.
+assert.equal(brandSlug("netflix.com"), "netflix");
+assert.equal(brandSlug("hdfcbank.com"), "hdfcbank");
+assert.equal(brandSlug("aws.amazon.com"), "amazonwebservices");
+assert.equal(brandSlug("sbi.co.in"), "sbi");
+assert.equal(brandDomain("Regions Bank"), "regions.com");
+
+// The five sources, in order; Logo.dev only with a key, and only the domain or icon name in each address.
+const withKey = logoCandidates("netflix.com", "netflix", "pk_test");
+assert.equal(withKey.length, 5);
+assert.ok(withKey[0].startsWith("https://img.logo.dev/netflix.com?token=pk_test"));
+assert.equal(withKey[1], "https://thesvg.org/icons/netflix/default.svg");
+assert.equal(withKey[2], "https://cdn.simpleicons.org/netflix");
+assert.equal(withKey[3], "https://api.companyenrich.com/logo/netflix.com");
+assert.equal(withKey[4], "https://www.google.com/s2/favicons?domain=netflix.com&sz=128");
+assert.deepEqual(logoCandidates("netflix.com", "netflix", ""), withKey.slice(1));
+assert.deepEqual(logoCandidates("netflix.com", "netflix", undefined), withKey.slice(1));
+
+// Only the logo hosts, over https, may answer (redirects included).
+assert.equal(isAllowedLogoHost("https://t1.gstatic.com/faviconV2?url=x"), true);
+assert.equal(isAllowedLogoHost("https://cdn.simpleicons.org/netflix"), true);
+assert.equal(isAllowedLogoHost("http://cdn.simpleicons.org/netflix"), false);
+assert.equal(isAllowedLogoHost("https://evilgstatic.com/x"), false);
+assert.equal(isAllowedLogoHost("https://169.254.169.254/latest"), false);
+assert.equal(isAllowedLogoHost("not a url"), false);
+
+// A PNG's width from its header; Google's 16px globe counts as no logo, a 128px favicon does.
+const png = (w: number) => { const b = new Uint8Array(80); b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0); b.set([0, 0, 0, w], 16); return b; };
+assert.equal(pngWidth(png(16)), 16);
+assert.equal(pngWidth(new Uint8Array(80)), null);
+const google = "https://t1.gstatic.com/faviconV2?url=https://netflix.com";
+assert.equal(acceptLogo("image/png", png(16), google), null);
+assert.equal(acceptLogo("image/png", png(128), google), "image/png");
+assert.equal(acceptLogo("image/png", png(16), "https://api.companyenrich.com/logo/x.com"), "image/png"); // small is fine elsewhere
+assert.equal(acceptLogo("text/html", png(128), google), null);
+assert.equal(acceptLogo("image/svg+xml; charset=utf-8", new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>'), "https://cdn.simpleicons.org/x"), "image/svg+xml");
+assert.equal(acceptLogo("image/svg+xml", new TextEncoder().encode("<html><body>not an svg at all, just a page</body></html>"), "https://thesvg.org/x"), null);
+assert.equal(acceptLogo("image/png", new Uint8Array(10), "https://thesvg.org/x"), null);
 
 console.log("brand logos: all checks pass");

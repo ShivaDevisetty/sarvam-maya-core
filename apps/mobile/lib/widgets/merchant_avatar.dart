@@ -1,18 +1,24 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
 
-/// A merchant's, bank's or bill's picture (ADR 0016): the brand's logo from the site's /api/logos route, or the name's
-/// first letter on one of the theme's tints when there's no logo (or no connection). A name that fails once isn't
-/// asked for again while the app runs.
+/// A merchant's, bank's or bill's picture (ADR 0016): the brand's logo from the site's /api/logos route, which tries
+/// Logo.dev, theSVG, Simple Icons, CompanyEnrich and Google's favicon in turn, or the name's first letter on one of the
+/// theme's tints when there's no logo (or no connection). Each name is asked for once while the app runs.
 class MerchantAvatar extends StatelessWidget {
-  const MerchantAvatar({super.key, required this.name, this.size = 40});
+  const MerchantAvatar({super.key, required this.name, this.size = 40, this.fetch});
 
   final String name;
   final double size;
 
-  static final Set<String> _failed = <String>{};
+  /// How the logo is fetched; tests pass their own.
+  final Future<({Uint8List bytes, bool svg})?> Function(String name)? fetch;
+
+  static final Map<String, Future<({Uint8List bytes, bool svg})?>> _cache = {};
 
   static String initialOf(String name) {
     final match = RegExp(r'[A-Za-z0-9]').firstMatch(name);
@@ -26,40 +32,38 @@ class MerchantAvatar extends StatelessWidget {
     final tints = [c.tintMint, c.tintPeach, c.tintSky, c.tintPink, c.tintYellow];
     final tint = tints[key.codeUnits.fold<int>(0, (h, u) => (h * 31 + u) & 0x7fffffff) % tints.length];
 
-    Widget monogram() => Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-          child: Text(
-            initialOf(name),
-            style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: size * .42),
-          ),
-        );
-
-    if (key.length < 2 || _failed.contains(key)) return monogram();
-    return Image.network(
-      ApiClient.instance.logoUrl(name),
-      headers: ApiClient.instance.imageHeaders(),
+    final monogram = Container(
       width: size,
       height: size,
-      // The letter shows until a logo arrives, and stays when there's none; a logo sits in a white ring.
-      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) => frame == null && !wasSynchronouslyLoaded
-          ? monogram()
-          : Container(
-              width: size,
-              height: size,
-              padding: EdgeInsets.all(size * .12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.black.withValues(alpha: .08)),
-              ),
-              child: ClipOval(child: FittedBox(fit: BoxFit.contain, child: child)),
-            ),
-      errorBuilder: (context, error, stack) {
-        _failed.add(key);
-        return monogram();
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+      child: Text(
+        initialOf(name),
+        style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: size * .42),
+      ),
+    );
+    if (key.length < 2) return monogram;
+
+    final logo = fetch != null ? fetch!(name) : _cache.putIfAbsent(key, () => ApiClient.instance.fetchLogo(name));
+    return FutureBuilder<({Uint8List bytes, bool svg})?>(
+      future: logo,
+      builder: (context, snap) {
+        final got = snap.data;
+        if (got == null) return monogram; // loading, no logo, or offline
+        final picture = got.svg
+            ? SvgPicture.memory(got.bytes, fit: BoxFit.contain, placeholderBuilder: (_) => const SizedBox.shrink())
+            : Image.memory(got.bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink());
+        return Container(
+          width: size,
+          height: size,
+          padding: EdgeInsets.all(size * .14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.black.withValues(alpha: .08)),
+          ),
+          child: ClipOval(child: picture),
+        );
       },
     );
   }

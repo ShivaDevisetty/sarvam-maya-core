@@ -1,4 +1,4 @@
-# 0016. Brand logos from a fixed list, fetched by the server
+# 0016. Brand logos from a fixed list, fetched by the server from five sources
 
 - Status: accepted
 - Date: 2026-11-14
@@ -17,11 +17,15 @@ the app's rule is that outside services never receive people's private data.
   the UK, each mapped to its public web address) get a logo. `cleanMerchantName` first strips payment rails (`UPI/`,
   `NEFT-`, `ACH`, `POS`), web suffixes and reference numbers, so a statement line still finds its brand.
 - The browser and the phone app ask the app's own route, `GET /api/logos` (`?domain=` from the web, `?name=` from the
-  Flutter app), for signed-in accounts only (`isAuthorizedUser`). The route fetches from `img.logo.dev` with the
-  server-only `NEXT_LOGO_DEV_TOKEN`, only for domains on the list, accepts only PNG, JPEG or WebP under 256 KB, and
-  answers 404 for anything else; the browser keeps a logo for 30 days. Logo.dev only ever sees a brand's public address,
-  never a merchant name, and the token never reaches a browser.
-- `components/ui/MerchantAvatar.tsx` (web) and `lib/widgets/merchant_avatar.dart` (Flutter) show the logo in a white
+  Flutter app), for signed-in accounts only (`isAuthorizedUser`). For a brand on the list it tries five sources in
+  order (`lib/logoProviders.ts`, updated 2026-11-14): Logo.dev with the server-only `NEXT_LOGO_DEV_TOKEN` (skipped
+  without it), theSVG and Simple Icons (open-source SVGs, by icon name), CompanyEnrich, then Google's 128px favicon,
+  whose generic 16px globe counts as no logo. Each source is asked only for the brand's domain or icon name; redirects
+  are followed only to those hosts (and `gstatic.com`). It accepts PNG, JPEG, WebP or SVG under 256 KB, serves an SVG
+  with a policy that runs nothing, and answers 404 when every source fails; the browser keeps a logo for 30 days. No
+  outside service ever sees a merchant name, and the token never reaches a browser or the phone.
+- `components/ui/MerchantAvatar.tsx` (web) and `lib/widgets/merchant_avatar.dart` (Flutter, which renders SVG logos with
+  `flutter_svg`) show the logo in a white
   circle, or the first letter on one of the scheme's tints. A name that isn't on the list makes no request at all on
   the web, so live typing stays local. Transaction rows keep their category picture unless the merchant is a known
   brand.
@@ -30,11 +34,15 @@ the app's rule is that outside services never receive people's private data.
 
 - Logo.dev's name search from the browser, as first specified: more merchants matched, but every typed and imported
   merchant name would leave the app, and the key would be public.
+- The five-source chain run in each browser and phone (a later spec): the key would have to be public, and each
+  viewer's address would reach five companies; the server runs the same chain instead.
 - No logos: the category pictures already distinguish rows, but banks, cards and bills had nothing.
 
 ## Consequences
 
 - Unlisted merchants show a letter until someone adds them to the list (`check:brandlogos` covers the matching).
-- Each new logo costs one function call and one Logo.dev request per account every 30 days, far inside both free plans.
-- With no `NEXT_LOGO_DEV_TOKEN`, every avatar shows its letter and nothing else changes.
-- The Flutter app gets the same logos on Net Worth's cards through the same route (its freeze was lifted for this).
+- Each new logo costs one function call and up to five source requests per account every 30 days; the four keyless
+  sources carry no quota of their own beyond fair use.
+- With no `NEXT_LOGO_DEV_TOKEN`, the chain starts at theSVG; a brand none of the five knows shows its letter.
+- The Flutter app gets the same logos on Net Worth's cards and Home's subscriptions through the same route (its freeze
+  was lifted for this), and adds the `flutter_svg` package for the SVG sources.

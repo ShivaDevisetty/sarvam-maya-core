@@ -11,6 +11,7 @@ import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
 import '../widgets/common.dart';
+import '../widgets/merchant_avatar.dart';
 
 /// Home: a drifting ambient gradient behind Cashew's info bar and live transaction/subscription cards.
 class HomeScreen extends StatefulWidget {
@@ -470,11 +471,7 @@ class _HomeScreenState extends State<HomeScreen>
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Row(
                               children: [
-                                CategoryTile(
-                                  icon: 'bills',
-                                  colour: c.accent,
-                                  size: 38,
-                                ),
+                                MerchantAvatar(name: sub.name, size: 38),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
