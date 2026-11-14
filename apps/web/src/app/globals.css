@@ -116,7 +116,7 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
   .bg-surface {
     background-color: var(--surface);
     border-color: transparent;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow-card); /* a hairline on laptops (the web layout), the soft shadow on phones */
   }
 
   /* Sidebar: Cashew's navigation sidebar, the page background with a 3px edge. */

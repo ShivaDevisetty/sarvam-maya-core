@@ -62,7 +62,7 @@ export function SystemTelemetry() {
 
   if (loading && !data) {
     return (
-      <div className="rounded-card bg-surface p-8 text-center shadow-[var(--shadow)]">
+      <div className="rounded-card bg-surface p-8 text-center shadow-card">
         <p className="text-xs font-medium text-muted animate-pulse">Metering instance consumption…</p>
       </div>
     );
@@ -70,7 +70,7 @@ export function SystemTelemetry() {
 
   if (error || !data) {
     return (
-      <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)]">
+      <div className="rounded-card bg-surface p-6 shadow-card">
         <p className="text-xs font-semibold text-danger">{error || "Unable to load telemetry"}</p>
         <button
           type="button"
@@ -90,7 +90,7 @@ export function SystemTelemetry() {
       <SystemHealthMeter activeUsers={tables.activeUsers} totalUsers={tables.users} storage={dbSize} crons={crons} loading={loading} onRefresh={fetchTelemetry} />
 
       {/* 2. Neon Connection Pooling Status */}
-      <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
+      <div className="rounded-card bg-surface p-6 shadow-card sm:p-7">
         <div className="flex items-center gap-2.5 mb-4">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-container text-on-container">
             <Zap size={18} />
@@ -118,7 +118,7 @@ export function SystemTelemetry() {
       </div>
 
       {/* 3. Table Row Counts & Soft Quota Headroom */}
-      <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
+      <div className="rounded-card bg-surface p-6 shadow-card sm:p-7">
         <h3 className="text-base font-bold text-fg mb-1">Instance Table Breakdown</h3>
         <p className="text-xs text-muted mb-5">
           Cumulative rows across all tenant partitions in Postgres.

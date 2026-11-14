@@ -135,7 +135,7 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
     </>
   );
   const errorLine = error && <p className="w-full text-left text-xs font-medium text-danger" role="alert">{error}</p>;
-  const card = "flex w-full max-w-[420px] flex-col items-center gap-5 rounded-card bg-surface p-8 text-center shadow-[var(--shadow)]";
+  const card = "flex w-full max-w-[420px] flex-col items-center gap-5 rounded-card bg-surface p-8 text-center shadow-card";
 
   return (
     <div className="flex justify-center px-4 py-16">

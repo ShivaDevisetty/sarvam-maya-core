@@ -7,7 +7,7 @@ export { formatBytes } from "@/components/files/FilePreview";
 
 export function Card({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-card border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
+    <section className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="text-lg font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-muted">{description}</p>}</div>
         {action}

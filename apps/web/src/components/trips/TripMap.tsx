@@ -101,5 +101,5 @@ export default function TripMap({ trips, focus, onPick, onSelect }: { trips: Tri
   useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
 
   // isolate keeps Leaflet's high z-index panes from covering the sidebar drawer
-  return <div ref={container} role="application" aria-label="World map of your bucket list. Click a spot to add a place there." className="trip-map isolate h-[min(440px,55vh)] min-h-72 w-full cursor-crosshair overflow-hidden rounded-card shadow-[var(--shadow)]" />;
+  return <div ref={container} role="application" aria-label="World map of your bucket list. Click a spot to add a place there." className="trip-map isolate h-[min(440px,55vh)] min-h-72 w-full cursor-crosshair overflow-hidden rounded-card shadow-card" />;
 }

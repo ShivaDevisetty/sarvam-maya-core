@@ -1057,7 +1057,7 @@ function AdminPanel({ data }: { data: SettingsData }) {
   return (
     <div className="space-y-6">
       {/* Multi-Tenant Control Hub Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
         <div>
           <h3 className="text-sm font-bold text-fg">Multi-Tenant User Management</h3>
           <p className="text-xs text-muted">Generate 1-time invite links, manage tenant accounts, and monitor soft quotas.</p>

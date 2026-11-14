@@ -19,7 +19,7 @@ export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; o
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Paid from</h2>
           <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><Plus size={13} /> Add account</button>
@@ -45,7 +45,7 @@ export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; o
         )}
       </div>
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
         <h2 className="mb-2 text-sm font-semibold">Net position</h2>
         <p className="mb-3 text-xs text-gray-500">Totals below are opening balances only, grouped by currency, never converted or summed together. Live balances (including transactions) are computed automatically and shown on Overview.</p>
         <div className="flex flex-wrap gap-4">

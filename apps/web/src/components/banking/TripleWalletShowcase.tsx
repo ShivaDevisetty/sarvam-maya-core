@@ -128,7 +128,7 @@ export function TripleWalletShowcase({
 
   return (
     <div
-      className={`rounded-card bg-surface p-6 shadow-[var(--shadow)] transition ${className}`}
+      className={`rounded-card bg-surface p-6 shadow-card transition ${className}`}
     >
       {/* Header bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-surface-muted pb-4">

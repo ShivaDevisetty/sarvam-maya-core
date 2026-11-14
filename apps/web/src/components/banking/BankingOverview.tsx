@@ -184,7 +184,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
 
       {/* Combined Converted View */}
       {combined && combined.every((v) => v !== null) && (
-        <div className="rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)]">
+        <div className="rounded-card border border-surface-muted/40 bg-surface p-6 shadow-card">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-surface-muted pb-3">
             <div>
               <h3 className="text-base font-bold text-fg">Combined Balance Sheet</h3>
@@ -367,7 +367,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             {/* Charts Row */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Net Worth Trend (8 cols) */}
-              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-8">
+              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-card lg:col-span-8">
                 <div className="mb-4 flex items-center justify-between">
                   <div>
                     <h3 className="text-base font-bold text-fg">Net Worth History</h3>
@@ -394,7 +394,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
 
               {/* Asset Allocation Pie (4 cols) */}
-              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-4">
+              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-card lg:col-span-4">
                 <div className="mb-4 flex items-center justify-between">
                   <div>
                     <h3 className="text-base font-bold text-fg">Asset Mix</h3>
@@ -418,7 +418,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             {/* Owed & Lent (cards and loans are in the section at the top) */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Owed & Lent (Cashflow) */}
-              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)]">
+              <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-card">
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="text-sm font-bold text-fg">Owed & Lent</h4>
                   <button type="button" onClick={() => onGoto("cashflow")} className="flex items-center gap-0.5 text-xs font-semibold text-accent hover:underline">
@@ -506,7 +506,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
           {/* Recent Documents (4 cols) */}
-          <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-8">
+          <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-card lg:col-span-8">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h4 className="text-base font-bold text-fg">Recent Statements</h4>
@@ -542,7 +542,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
           </div>
 
           {/* Security (3 cols) */}
-          <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-4">
+          <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-6 shadow-card lg:col-span-4">
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h4 className="text-base font-bold text-fg">Security</h4>

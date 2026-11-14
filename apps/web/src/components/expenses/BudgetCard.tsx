@@ -33,7 +33,7 @@ export function BudgetCard({
       whileHover={{ y: -2 }}
       transition={{ type: "spring", stiffness: 350, damping: 25 }}
       onClick={onClick}
-      className={`rounded-card bg-surface p-5 shadow-[var(--shadow)] transition-colors ${
+      className={`rounded-card bg-surface p-5 shadow-card transition-colors ${
         onClick ? "cursor-pointer hover:bg-surface-muted/30" : ""
       }`}
     >

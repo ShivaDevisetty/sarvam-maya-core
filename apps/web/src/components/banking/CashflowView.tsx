@@ -67,7 +67,7 @@ export function CashflowView({ currency }: { currency: CurrencyView }) {
           const list = rows.filter((r) => r.direction === direction && currencies.includes(r.currency ?? ""))
             .sort((a, b) => CASHFLOW_URGENCY[a.status as CashflowStatus] - CASHFLOW_URGENCY[b.status as CashflowStatus] || (a.days ?? 9999) - (b.days ?? 9999));
           return (
-            <section key={direction} className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+            <section key={direction} className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-md" style={{ background: col.chip }}><AppIcon name={col.icon} size={19} /></span>

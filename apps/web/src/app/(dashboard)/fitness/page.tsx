@@ -475,7 +475,7 @@ export default function FitnessPage() {
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-5 sm:p-8">
         {loading || !today ? (
-          <div className="rounded-card bg-surface p-12 text-center shadow-[var(--shadow)]">
+          <div className="rounded-card bg-surface p-12 text-center shadow-card">
             <p className="text-sm font-medium text-muted animate-pulse">Loading fitness data…</p>
           </div>
         ) : (
@@ -533,7 +533,7 @@ export default function FitnessPage() {
             />
 
             {/* Activity Timeline Section with Cashew Filter Pills Matching Screenshot */}
-            <section className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
+            <section className="rounded-card bg-surface p-6 shadow-card sm:p-7">
               <div className="flex flex-col gap-4 pb-5">
                 <div>
                   <h2 className="text-lg font-bold text-fg">Activity & Records</h2>

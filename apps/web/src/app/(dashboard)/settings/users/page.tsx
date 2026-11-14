@@ -224,7 +224,7 @@ export default function UserManagementPage() {
         )}
 
         {/* Quick Action Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface p-5 shadow-card sm:p-6">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-tint-peach text-fg">
               <Users size={20} />
@@ -264,7 +264,7 @@ export default function UserManagementPage() {
         </div>
 
         {/* User List Table */}
-        <div className="overflow-hidden rounded-card bg-surface shadow-[var(--shadow)]">
+        <div className="overflow-hidden rounded-card bg-surface shadow-card">
           <div className="border-b border-line px-6 py-4">
             <h3 className="text-sm font-bold text-fg">Active Accounts</h3>
           </div>
@@ -380,7 +380,7 @@ export default function UserManagementPage() {
         </div>
 
         {/* Pending Invites Section */}
-        <div className="overflow-hidden rounded-card bg-surface shadow-[var(--shadow)]">
+        <div className="overflow-hidden rounded-card bg-surface shadow-card">
           <div className="border-b border-line px-6 py-4">
             <h3 className="text-sm font-bold text-fg">Active 1-Time Invite Links</h3>
             <p className="text-xs text-muted">Single-use links. Once claimed or expired, they can no longer be used.</p>

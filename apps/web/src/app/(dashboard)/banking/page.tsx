@@ -75,7 +75,7 @@ export default function BankingPage() {
         ) : tab === "cashflow" ? (
           <CashflowView currency={currency} />
         ) : tab === "documents" ? (
-          <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)]">
+          <div className="rounded-card bg-surface p-6 shadow-card">
             <DocumentsPanel defaultDocType="bank_statement" linkOptions={accountOptions} />
           </div>
         ) : (

@@ -27,7 +27,7 @@ export function DestinationCard({ trip, readOnly, selected, onSelect, onEdit, on
 
   return (
     <motion.article layout onClick={onSelect}
-      className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-card bg-surface shadow-[var(--shadow)] transition ${selected ? "ring-2 ring-accent" : ""}`}>
+      className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-card bg-surface shadow-card transition ${selected ? "ring-2 ring-accent" : ""}`}>
       {/* Status band: the colour matches the map pin */}
       <div className="h-1.5 w-full" style={{ background: s.pin }} />
 

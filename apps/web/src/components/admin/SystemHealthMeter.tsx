@@ -28,7 +28,7 @@ export function SystemHealthMeter({ activeUsers, totalUsers, storage, crons, loa
   const now = Date.now();
   const when = (at: string) => new Date(at).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: hour12() });
   return (
-    <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
+    <div className="rounded-card bg-surface p-6 shadow-card sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-tint-peach text-fg">

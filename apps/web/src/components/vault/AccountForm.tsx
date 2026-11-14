@@ -113,7 +113,7 @@ export function AccountForm({
 
       <form
         onSubmit={save}
-        className="flex flex-col gap-5 rounded-card bg-surface p-6 sm:p-8 shadow-[var(--shadow)]"
+        className="flex flex-col gap-5 rounded-card bg-surface p-6 sm:p-8 shadow-card"
       >
         <div>
           <h2 className="text-xl font-bold tracking-tight text-fg">

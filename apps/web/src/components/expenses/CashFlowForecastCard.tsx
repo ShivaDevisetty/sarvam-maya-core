@@ -77,7 +77,7 @@ export function CashFlowForecastCard({
   const polylinePts = forecastPoints.map((p) => `${getX(p.day)},${getY(p.balance)}`).join(" ");
 
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
+    <div className="flex flex-col gap-4 rounded-card border border-surface-muted bg-surface p-5 shadow-card sm:p-6">
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>

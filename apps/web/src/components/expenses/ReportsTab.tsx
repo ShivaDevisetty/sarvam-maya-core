@@ -28,19 +28,19 @@ export function ReportsTab({ currency, summary }: { currency: Currency; summary:
     <div className="flex flex-col gap-5">
       <CashFlowForecastCard currency={currency} summary={summary} />
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
         <h2 className="mb-1 text-sm font-semibold">Income vs spending, last 6 months</h2>
         <p className="mb-3 text-xs text-gray-500">Average monthly spend: {formatMoney(summary.average.average, currency)}. Months above average are red.</p>
         <MonthlyBars rows={summary.trend} average={summary.average.average} currency={currency} />
       </div>
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
         <h2 className="mb-3 text-sm font-semibold">Spending trend</h2>
         <TrendChart rows={summary.trend} currency={currency} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
           <h2 className="mb-1 text-sm font-semibold">Category breakdown</h2>
           {summary.byCategory.length === 0 ? (
             <p className="text-sm text-muted">No spending yet.</p>
@@ -70,7 +70,7 @@ export function ReportsTab({ currency, summary }: { currency: Currency; summary:
             </div>
           )}
         </div>
-        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
           <h2 className="mb-3 text-sm font-semibold">Top merchants</h2>
           {summary.byMerchant.length === 0 ? <p className="text-sm text-gray-500">No merchants recorded yet.</p> : (
             <ol className="flex flex-col gap-2.5 text-sm">

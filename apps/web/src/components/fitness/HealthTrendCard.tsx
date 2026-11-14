@@ -94,7 +94,7 @@ export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }
   })();
 
   return (
-    <section className="flex flex-col gap-4 rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
+    <section className="flex flex-col gap-4 rounded-card bg-surface p-6 shadow-card sm:p-7">
       {/* Top Header & Range Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
@@ -137,14 +137,14 @@ export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }
       {/* Summary Metric Pills */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {/* Metric 1: Current value */}
-        <div className="flex flex-col rounded-2xl bg-container/60 p-3">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+        <div className="flex flex-col rounded-2xl bg-accent p-3 text-on-accent">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             <Scale size={13} />
             <span>Current</span>
           </div>
-          <p className="mt-1 text-xl font-extrabold text-fg sm:text-2xl">
+          <p className="mt-1 text-xl font-extrabold sm:text-2xl">
             {latest ? <CountUp value={latest.value} format={(v) => Number(v).toFixed(1)} /> : "—"}{" "}
-            <small className="text-xs font-normal text-muted">{unit}</small>
+            <small className="text-xs font-normal opacity-80">{unit}</small>
           </p>
         </div>
 
@@ -164,25 +164,25 @@ export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }
         <button
           type="button"
           onClick={() => onSetTarget(metric)}
-          className="hit flex flex-col rounded-2xl bg-container/60 p-3 text-left transition-opacity hover:opacity-80"
+          className="hit flex flex-col rounded-2xl bg-tint-mint p-3 text-left transition-opacity hover:opacity-80"
         >
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-fg">
             <AppIcon name="target" size={13} />
             <span>{goals[metric] ? "Target Band" : "Set a Target"}</span>
           </span>
           <span className="mt-1 text-xl font-extrabold text-fg sm:text-2xl">
-            {band ? `${band.low}–${band.high}` : "—"} <small className="text-xs font-normal text-muted">{unit}</small>
+            {band ? `${band.low}–${band.high}` : "—"} <small className="text-xs font-normal text-fg">{unit}</small>
           </span>
         </button>
 
         {/* Metric 4: Total Recorded Logs */}
-        <div className="flex flex-col rounded-2xl bg-surface-muted p-3">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+        <div className="flex flex-col rounded-2xl bg-tint-peach p-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
             <Calendar size={13} />
             <span>Total Records</span>
           </div>
           <p className="mt-1 text-xl font-extrabold text-fg sm:text-2xl">
-            <CountUp value={totalLogs} /> <small className="text-xs font-normal text-muted">logs</small>
+            <CountUp value={totalLogs} /> <small className="text-xs font-normal text-fg">logs</small>
           </p>
         </div>
       </div>

@@ -50,7 +50,7 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
   return (
     <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
       <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-5 rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+        <div className="flex items-center gap-5 rounded-card border border-surface-muted bg-surface p-5 shadow-card">
           <BudgetRing pct={totalLimit > 0 ? totalSpent / totalLimit : 0} size={110} />
           <div>
             <p className="text-sm font-semibold">{formatMoney(totalSpent, currency)} of {formatMoney(totalLimit, currency)} spent</p>
@@ -75,7 +75,7 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
           </div>
         )}
 
-        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+        <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
           <h2 className="mb-3 text-sm font-semibold">Budget Details &amp; Limits</h2>
           {budgets.length === 0 && <p className="mb-3 text-sm text-gray-500">No budgets yet.</p>}
           {budgets.map((b) => {
@@ -110,7 +110,7 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
         </div>
       </div>
 
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-[var(--shadow)]">
+      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
         <h2 className="mb-3 text-sm font-semibold">Unbudgeted categories</h2>
         <p className="mb-3 text-xs text-gray-500">Spending happened here this month, but there's no limit set.</p>
         {unbudgeted.length === 0 ? <p className="text-sm text-gray-500">Everything you spent on this month has a budget.</p> : unbudgeted.map((c) => (

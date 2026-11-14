@@ -403,7 +403,7 @@ export function VaultApp() {
 
       <div className="flex flex-col gap-6 p-5 sm:p-8">
         {!status ? (
-          <div className="rounded-card bg-surface p-12 text-center text-sm text-muted shadow-[var(--shadow)]">
+          <div className="rounded-card bg-surface p-12 text-center text-sm text-muted shadow-card">
             Checking vault security status…
           </div>
         ) : status.status === "offline" ? (
@@ -437,7 +437,7 @@ export function VaultApp() {
               }}
             />
           ) : (
-            <div className="rounded-card bg-surface p-12 text-center text-sm text-muted shadow-[var(--shadow)]">
+            <div className="rounded-card bg-surface p-12 text-center text-sm text-muted shadow-card">
               Loading account…
             </div>
           )
@@ -772,7 +772,7 @@ function RowMenu({
 function Offline({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex justify-center px-4 py-16">
-      <div className="flex max-w-[440px] flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-[var(--shadow)]">
+      <div className="flex max-w-[440px] flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
         <div className="grid h-14 w-14 place-items-center rounded-2xl bg-surface-muted text-danger">
           <AppIcon name="alert" size={28} />
         </div>
@@ -791,7 +791,7 @@ function Offline({ onRetry }: { onRetry: () => void }) {
 function NotLoggedIn() {
   return (
     <div className="flex justify-center px-4 py-16">
-      <div className="flex max-w-[460px] flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-[var(--shadow)]">
+      <div className="flex max-w-[460px] flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
         <div className="grid h-14 w-14 place-items-center rounded-2xl bg-surface-muted text-muted">
           <AppIcon name="lock" size={28} />
         </div>

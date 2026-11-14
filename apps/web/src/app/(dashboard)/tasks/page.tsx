@@ -130,22 +130,23 @@ export default function TasksPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <PageHeader title="To-Do" />
+      {/* The smart lists as tiles, the open one filled in the accent colour: a scrolling row on phones, one row of
+          cards across the page on laptops (name at the left, count at the right). */}
+      <div className="flex gap-2 overflow-x-auto px-4 pb-1 pt-3 [scrollbar-width:none] lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:px-5 lg:pb-0 lg:pt-4">
+        {SMART.map((s) => {
+          const on = sel.kind === "smart" && sel.key === s.key;
+          return (
+            <button key={s.key} type="button" onClick={() => pick({ kind: "smart", key: s.key })} aria-pressed={on}
+              className={`flex min-w-[92px] shrink-0 flex-col items-center gap-0.5 rounded-2xl px-3 py-2.5 shadow-card lg:min-w-0 lg:flex-row-reverse lg:items-center lg:justify-between lg:rounded-card lg:px-4 lg:py-4 ${on ? "bg-accent text-on-accent" : "bg-surface text-fg"}`}>
+              <b className="text-xl tabular-nums lg:text-2xl">{today ? counts[s.key] : ""}</b>
+              <span className="whitespace-nowrap text-[12.5px] font-semibold lg:text-sm">{s.label}</span>
+            </button>
+          );
+        })}
+      </div>
       <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="w-full px-4 pb-2 pt-3 lg:w-72 lg:shrink-0 lg:pt-4">
-        {/* The smart lists as tiles: count and name, the open one filled in the accent colour. */}
-        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-2 lg:overflow-visible lg:pb-0">
-          {SMART.map((s) => {
-            const on = sel.kind === "smart" && sel.key === s.key;
-            return (
-              <button key={s.key} type="button" onClick={() => pick({ kind: "smart", key: s.key })} aria-pressed={on}
-                className={`flex min-w-[92px] shrink-0 flex-col items-center gap-0.5 rounded-2xl px-3 py-2.5 shadow-card lg:min-w-0 lg:items-start lg:px-3.5 ${on ? "bg-accent text-on-accent" : "bg-surface text-fg"} ${s.key === "completed" ? "lg:col-span-2" : ""}`}>
-                <b className="text-xl tabular-nums">{today ? counts[s.key] : ""}</b>
-                <span className="whitespace-nowrap text-[12.5px] font-semibold lg:text-sm">{s.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="mb-1.5 mt-5 px-1 text-xs font-bold uppercase tracking-[0.06em] text-muted">My lists</p>
+      <aside className="w-full px-4 pb-2 pt-3 lg:w-72 lg:shrink-0 lg:pl-5 lg:pr-0 lg:pt-5">
+        <p className="mb-1.5 mt-2 px-1 text-xs font-bold uppercase tracking-[0.06em] text-muted lg:mt-0">My lists</p>
         <nav className="flex flex-col overflow-hidden rounded-card bg-surface shadow-card" aria-label="My lists">
           {lists.map((l) => {
             const on = sel.kind === "list" && sel.name === l;

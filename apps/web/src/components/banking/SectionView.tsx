@@ -267,7 +267,7 @@ export function SectionView({
         <>
           {/* Interactive Leather Wallet Showcase */}
           {isCardOrAccount && (
-            <div className="flex flex-col items-center justify-center rounded-card bg-surface p-6 shadow-[var(--shadow)]">
+            <div className="flex flex-col items-center justify-center rounded-card bg-surface p-6 shadow-card">
               <InteractiveWallet
                 rows={rows}
                 sectionKey={cfg.key}
@@ -292,7 +292,7 @@ export function SectionView({
           {present.length > 1 && <FilterPills<string> value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, ...present.map((option) => ({ value: option.value, label: option.label }))]} />}
 
           {cfg.layout === "rows" ? (
-            <ul className="divide-y divide-surface-muted rounded-card bg-surface shadow-[var(--shadow)]">
+            <ul className="divide-y divide-surface-muted rounded-card bg-surface shadow-card">
               {shown.map((row) => {
                 const sign = cfg.key !== "transactions" ? "" : TRANSACTION_IN.includes(row.type) ? "+" : TRANSACTION_OUT.includes(row.type) ? "-" : "";
                 const badge = filterField ? display(filterField, row, accountOptions) : null;

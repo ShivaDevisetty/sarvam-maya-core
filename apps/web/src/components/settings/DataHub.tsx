@@ -20,7 +20,7 @@ export function DataHub() {
   const [tab, setTab] = useState<TabMode>("bank_csv");
 
   return (
-    <div className="rounded-card bg-surface p-6 shadow-[var(--shadow)] sm:p-7" id="migration">
+    <div className="rounded-card bg-surface p-6 shadow-card sm:p-7" id="migration">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
         <div>

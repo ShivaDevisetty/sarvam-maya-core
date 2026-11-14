@@ -21,7 +21,7 @@ export function TripPlannerCard({ onPlanTrip, className = "" }: TripPlannerCardP
 
   return (
     <div
-      className={`flex flex-col gap-3 rounded-card bg-surface p-5 shadow-[var(--shadow)] border border-line ${className}`}
+      className={`flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card border border-line ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>

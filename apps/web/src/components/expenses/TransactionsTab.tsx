@@ -56,7 +56,7 @@ export function TransactionsTab({
       </div>
 
       {groups.length === 0 ? <p className="rounded-card border border-dashed border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">No transactions match.</p> : (
-        <div className="rounded-card border border-surface-muted bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+        <div className="rounded-card border border-surface-muted bg-surface p-4 shadow-card sm:p-5">
           {groups.map(([date, rows]) => {
             const net = rows.reduce((sum, t) => sum + (t.type === "INCOME" ? Number(t.amount) : t.type === "EXPENSE" ? -Number(t.amount) : 0), 0);
             return (
