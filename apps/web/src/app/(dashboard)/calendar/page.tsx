@@ -13,7 +13,7 @@ import { Fab } from "@/components/ui/Fab";
 import { useDisplay } from "@/components/DisplayProvider";
 import { daysIntoWeek, weekStart } from "@/lib/display";
 import { COUNTRY_NAME, HOLIDAY_COLORS, addDays, dateKey, startOfDay, type CalendarEvent, type Holiday, type HolidayCountry } from "@/lib/calendar";
-import { dateLocale } from "@/lib/displayState";
+import { dateLocale, hour12 } from "@/lib/displayState";
 
 type View = "day" | "workweek" | "week" | "month";
 const VIEWS: { value: View; label: string }[] = [{ value: "day", label: "Day" }, { value: "workweek", label: "Work week" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }];
@@ -39,7 +39,7 @@ function step(view: View, anchor: Date, dir: 1 | -1) {
 export default function CalendarPage() {
   const [mounted, setMounted] = useState(false);
   const [anchor, setAnchor] = useState(() => new Date());
-  const [view, setView] = useState<View>("week");
+  const [view, setView] = useState<View>("month");
   const [mini, setMini] = useState(() => new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [holidays, setHolidays] = useState<Record<number, Holiday[]>>({});
@@ -52,7 +52,6 @@ export default function CalendarPage() {
   // Today's date and the locale differ between server and browser, so everything renders after mount.
   useEffect(() => {
     setMounted(true);
-    if (window.innerWidth < 640) setView("day");
     try { setLayers({ ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") }); } catch { /* keep defaults */ }
   }, []);
   function toggle(key: keyof Layers) {
@@ -89,6 +88,9 @@ export default function CalendarPage() {
   const marks = useMemo(() => new Set([...shownHolidays.map((h) => h.date), ...shownEvents.map((e) => dateKey(new Date(e.startsAt)))]), [shownHolidays, shownEvents]);
   const todayKey = dateKey(new Date());
   const upcoming = shownHolidays.filter((h) => h.date >= todayKey && h.kind === "public").sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+  // Today's agenda for the laptop panel (today's events are loaded whenever today is in the shown range).
+  const todayEvents = shownEvents.filter((e) => dateKey(new Date(e.startsAt)) === todayKey).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const todayHolidays = shownHolidays.filter((h) => h.date === todayKey);
 
   async function saveEvent(payload: Record<string, unknown>) {
     const response = await fetch(payload.id ? `/api/calendar/${payload.id}` : "/api/calendar", { method: payload.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -127,9 +129,25 @@ export default function CalendarPage() {
         <Segmented label="Calendar view" value={view} onChange={setView} options={VIEWS.map((v) => ({ value: v.value, label: v.label, className: v.value === "workweek" ? "max-sm:hidden" : undefined }))} />
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[250px_minmax(0,1fr)]">
-        {/* Sidebar: two months, calendar layers, upcoming holidays */}
-        <aside className="hidden min-h-0 space-y-5 overflow-y-auto rounded-card bg-surface p-4 shadow-md lg:block">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {/* Panel at the right (laptops): today's agenda, two months, calendar layers, upcoming holidays */}
+        <aside className="hidden min-h-0 space-y-5 overflow-y-auto rounded-card bg-surface p-4 shadow-card lg:order-last lg:block">
+          <section aria-labelledby="today-agenda">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <h3 id="today-agenda" className="text-base font-bold">{new Date().toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric" })}</h3>
+              <span className="text-xs text-muted">Today · {todayEvents.length + todayHolidays.length} items</span>
+            </div>
+            {todayEvents.length + todayHolidays.length === 0 ? <p className="text-sm text-muted">Nothing today.</p> : (
+              <ul className="space-y-2">
+                {todayHolidays.map((h) => (
+                  <li key={h.country + h.name}><button type="button" onClick={() => setOpenHoliday(h)} className="flex w-full items-center gap-2.5 rounded-xl bg-surface-muted px-3 py-2 text-left"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: HOLIDAY_COLORS[h.country] }} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{h.name}</span><span className="block text-xs text-muted">All day · {COUNTRY_NAME[h.country]}</span></span></button></li>
+                ))}
+                {todayEvents.map((e) => (
+                  <li key={e.id}><button type="button" onClick={() => setOpenEvent(e)} className="flex w-full items-center gap-2.5 rounded-xl bg-surface-muted px-3 py-2 text-left"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{e.title}</span><span className="block truncate text-xs text-muted">{e.allDay ? "All day" : new Date(e.startsAt).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: hour12() })}{e.location ? ` · ${e.location}` : ""}</span></span></button></li>
+                ))}
+              </ul>
+            )}
+          </section>
           <MiniMonth month={mini} range={[dateKey(days[0]), dateKey(days[days.length - 1])]} marks={marks} onPick={(d) => { setAnchor(d); if (view === "month") setMini(d); }}
             onPrev={() => setMini(new Date(mini.getFullYear(), mini.getMonth() - 1, 1))} onNext={() => setMini(new Date(mini.getFullYear(), mini.getMonth() + 1, 1))} />
           <MiniMonth month={new Date(mini.getFullYear(), mini.getMonth() + 1, 1)} range={[dateKey(days[0]), dateKey(days[days.length - 1])]} marks={marks} onPick={setAnchor} />
@@ -162,7 +180,7 @@ export default function CalendarPage() {
           <p className="text-[10px] leading-relaxed text-gray-400">Holidays: Nager.Date (US) and Google Calendar&apos;s public India holiday feed, refreshed daily.</p>
         </aside>
 
-        <main className="min-h-0 overflow-hidden rounded-card bg-surface shadow-md">
+        <main className="min-h-0 overflow-hidden rounded-card bg-surface shadow-card">
           {view === "month" ? <MonthGrid month={anchor} {...grid} /> : <TimeGrid key={view} {...grid} />}
         </main>
       </div>

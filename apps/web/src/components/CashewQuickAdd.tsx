@@ -218,7 +218,7 @@ export function CashewQuickAdd({
           onClick={handleOpen}
           aria-label="Cashew Quick Add"
           title="Cashew Quick Add"
-          className="hit fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-4 z-30 grid h-[60px] w-[60px] place-items-center rounded-[18px] bg-secondary text-on-secondary shadow-[0_6px_18px_rgb(0_0_0/0.22)] transition-transform hover:scale-105 active:scale-95 md:bottom-8 md:right-8 md:h-[70px] md:w-[70px] md:rounded-[22px]"
+          className="hit fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-4 z-30 grid h-[60px] w-[60px] place-items-center rounded-2xl bg-container text-on-container shadow-[0_6px_18px_rgb(0_0_0/0.22)] transition-transform hover:scale-105 active:scale-95 md:bottom-8 md:right-8 md:h-[70px] md:w-[70px] md:rounded-3xl"
         >
           <Plus size={30} />
         </button>

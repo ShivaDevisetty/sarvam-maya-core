@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, ShoppingBag, Sparkles, TrendingUp, Wallet } from "@/components/icons/lucide";
+import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, ShoppingBag, TrendingUp, Wallet } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
@@ -118,16 +118,12 @@ export function ExpensesShell() {
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
             <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="hit-44 rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronRight size={16} /></button>
           </div>
+          {/* Laptops: the add form, which also takes a dropped statement; phones and quick entry use the + button. */}
           {!readOnly && (
-            <button
-              type="button"
-              onClick={() => setQuickAddOpen(true)}
-              className="hit inline-flex items-center gap-1.5 rounded-[15px] bg-accent px-3 py-2 text-xs font-bold text-on-accent hover:opacity-90 transition-opacity shadow-sm"
-              title="Natural language quick expense entry"
-            >
-              <Sparkles size={14} />
-              <span>Quick Add</span>
-            </button>
+            <>
+              <button type="button" onClick={() => setTab("add")} className="hidden h-10 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-bold md:inline-flex">Import statement</button>
+              <button type="button" onClick={() => setTab("add")} className="hidden h-10 items-center rounded-xl bg-fg px-4 text-[13px] font-bold text-[var(--bg)] md:inline-flex">Add transaction</button>
+            </>
           )}
         </div>
         }
@@ -160,7 +156,7 @@ export function ExpensesShell() {
 
       {/* Overview: Cashew Material 3 dashboard */}
       {!loading && tab === "overview" && (
-        <ExpensesCashewOverview currencies={shownCurrencies} summaries={summaries} month={month} onGoto={setTab} />
+        <ExpensesCashewOverview currencies={shownCurrencies} summaries={summaries} month={month} transactions={transactions} onGoto={setTab} />
       )}
 
       {!loading && tab === "transactions" && (

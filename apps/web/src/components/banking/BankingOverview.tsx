@@ -5,11 +5,10 @@ import { DOC_TYPES, formatMoney, type DocumentDto, type Row, type SectionKey } f
 import { rateNote, total, useFx } from "@/lib/useFx";
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
 import { Segmented } from "@/components/ui/Segmented";
-import { Amount } from "@/components/ui/Amount";
 import { percent } from "@/lib/displayState";
 import { dateLocale } from "@/lib/displayState";
 import { CategoryPieChart, SpendingLineChart, type CategorySlice, type SpendingLinePoint } from "@/components/ui/charts";
-import { AlertTriangle, ArrowUpRight, Calendar, ChevronRight, FileText, Landmark, ShieldCheck, TrendingUp, Wallet } from "@/components/icons/lucide";
+import { AlertTriangle, ArrowUpRight, ChevronRight, FileText, ShieldCheck, Wallet } from "@/components/icons/lucide";
 
 export type CurrencyView = "USD" | "INR" | "ALL";
 type Tab = SectionKey | "overview" | "documents";
@@ -239,21 +238,13 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
         const change = first !== undefined && history.length > 1 ? w.net - first : null;
         const rec = cashflowTotals(data, "RECEIVABLE", cu);
         const pay = cashflowTotals(data, "PAYABLE", cu);
-        const records = (["accounts", "cards", "loans", "investments", "cash"] as const).flatMap((kind) =>
-          of(data[kind]).map((row) => ({ kind, row }))
-        );
         const value = (kind: keyof typeof KIND_LABEL, r: Row) =>
           kind === "investments" ? r.currentValue : kind === "cash" ? r.amount : r.currentBalance;
-        const detail = (kind: keyof typeof KIND_LABEL, r: Row) =>
-          kind === "cards" && r.creditLimit
-            ? `${percent(r.currentBalance / r.creditLimit)} of ${m(r.creditLimit)} used`
-            : kind === "loans" && r.originalAmount
-            ? `${percent(1 - r.currentBalance / r.originalAmount)} paid${r.interestRate ? ` · ${r.interestRate}%` : ""}`
-            : kind === "investments" && r.costBasis
-            ? `${r.currentValue >= r.costBasis ? "+" : "−"}${m(Math.abs(r.currentValue - r.costBasis))} gain`
-            : kind === "accounts" && r.apy != null
-            ? `${r.apy}% APY`
-            : "";
+        // What the money is in (cards and loans have their own list), largest first.
+        const holdings = (["accounts", "investments", "cash"] as const)
+          .flatMap((kind) => of(data[kind]).map((row) => ({ kind, row })))
+          .sort((a, b) => Math.abs(value(b.kind, b.row) ?? 0) - Math.abs(value(a.kind, a.row) ?? 0));
+        const comingCu = coming.filter((x) => x.cu === cu);
 
         const assetPieSlices: CategorySlice[] = [
           { id: "accounts", name: "Bank accounts", amount: Math.max(0, w.accounts), color: "#22c55e", icon: "landmark" },
@@ -278,82 +269,100 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
             )}
 
-            {/* 4 Hero Stat Cards in Cashew Style */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              {/* Net Worth: the whole row on a phone, the other three share the rows under it */}
-              <div className="col-span-2 flex flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:col-span-1 sm:p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">Net Worth</span>
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-full ${w.net >= 0 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-600 dark:text-rose-400"}`}>
-                    <Landmark size={16} />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">
-                    {w.net < 0 ? "−" : ""}
-                    {ms(Math.abs(w.net))}
-                  </div>
-                  <div className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                    {change === null ? (
-                      "Assets minus debts"
-                    ) : (
-                      <>
-                        <span className={`inline-flex items-center font-semibold ${change >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                          {change >= 0 ? "▲" : "▼"} {m(Math.abs(change))}
-                        </span>
-                        <span>in {history.length - 1} months</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Assets */}
-              <div className="flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">Total Assets</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                    <TrendingUp size={16} />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">{ms(w.assets)}</div>
-                  <div className="mt-1 text-xs text-muted">
-                    {percent(w.assets > 0 ? Math.max(0, w.net) / w.assets : 0)} unencumbered equity
-                  </div>
-                </div>
-              </div>
-
-              {/* Liabilities */}
-              <div className="flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">Total Liabilities</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                    <Wallet size={16} />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">{ms(w.liabilities)}</div>
-                  <div className="mt-1 text-xs text-muted">
-                    {of(data.cards).length} cards · {of(data.loans).length} loans
-                  </div>
-                </div>
-              </div>
-
-              {/* Cash & Liquid */}
-              <div className="col-span-2 flex min-w-0 flex-col justify-between rounded-card bg-surface p-4 shadow-card sm:col-span-1 sm:p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted">Liquid Cash</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                    <Wallet size={16} />
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <div className="text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl text-fg">{ms(w.liquid)}</div>
-                  <div className="mt-1 text-xs text-muted">Bank balances + cash on hand</div>
-                </div>
-              </div>
+            {/* The approved layout: the total and three figures, the cards and loans beside the accounts, then what's
+                coming up. Phones show each card and loan as its own card; laptops group them in one (never nested). */}
+            <div className="grid grid-cols-3 gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:gap-4">
+              <section aria-label="Total net worth" className="col-span-3 flex min-w-0 flex-col gap-1 rounded-card bg-container p-4 text-on-container lg:col-span-1 lg:bg-accent lg:p-5 lg:text-on-accent">
+                <span className="text-[13px] font-semibold">Total net worth</span>
+                <span className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{w.net < 0 ? "−" : ""}{ms(Math.abs(w.net))}</span>
+                <span className="text-[12.5px]">Assets {ms(w.assets)} · Owed {ms(w.liabilities)}{change !== null && ` · ${change >= 0 ? "▲" : "▼"} ${ms(Math.abs(change))} in ${history.length - 1} months`}</span>
+              </section>
+              {[
+                { label: "Due soon", value: String(comingCu.length), hint: "Card bills, instalments, IOUs", fg: "text-fg" },
+                { label: "Overdue", value: String(pay.overdue), hint: pay.overdue ? "Money you owe, past due" : "Nothing late", fg: pay.overdue ? "text-expense" : "text-income" },
+                { label: "Total owed", value: ms(w.liabilities), hint: `${of(data.cards).length} cards · ${of(data.loans).length} loans`, fg: "text-fg" },
+              ].map((s) => (
+                <section key={s.label} aria-label={s.label} className="flex min-w-0 flex-col gap-0.5 rounded-card bg-surface p-3 shadow-card lg:p-5">
+                  <span className="text-[11.5px] font-semibold text-muted lg:text-[13px]">{s.label}</span>
+                  <span className={`text-[17px] font-extrabold tabular-nums [overflow-wrap:anywhere] lg:text-2xl ${s.fg}`}>{s.value}</span>
+                  <span className="hidden text-xs text-muted lg:block">{s.hint}</span>
+                </section>
+              ))}
             </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <section aria-label="Credit cards and loans" className="flex flex-col gap-3 lg:rounded-card lg:bg-surface lg:p-5 lg:shadow-card">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-[17px] font-bold text-fg lg:text-base">Credit cards</h3>
+                  <button type="button" onClick={() => onGoto("cards")} className="text-[13px] font-semibold text-accent">All</button>
+                </div>
+                {of(data.cards).length === 0 ? <p className="rounded-card bg-surface p-4 text-sm text-muted shadow-card lg:bg-transparent lg:p-0 lg:shadow-none">No credit cards recorded.</p> : of(data.cards).map((r) => {
+                  const used = r.creditLimit > 0 ? r.currentBalance / r.creditLimit : null;
+                  const tone = used === null ? "bg-accent" : used >= 0.7 ? "bg-expense" : used >= 0.3 ? "bg-warning" : "bg-accent";
+                  return (
+                    <div key={r.id} className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
+                      <div className="flex items-baseline justify-between gap-2"><span className="truncate text-[15px] font-bold">{r.cardName}</span><span className="shrink-0 text-xs text-muted">{[r.last4 && `•••• ${r.last4}`, r.paymentDueDay && `bill on day ${r.paymentDueDay}`].filter(Boolean).join(" · ")}</span></div>
+                      {used !== null && (
+                        <div role="img" aria-label={`${r.cardName}: ${percent(used)} of the limit used`} className="grid grid-cols-10 gap-1">
+                          {Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < Math.round(used * 10) ? tone : "bg-surface-muted"}`} />)}
+                        </div>
+                      )}
+                      <div className="flex justify-between gap-2 text-[12.5px]"><span className="tabular-nums"><b>{m(r.currentBalance)}</b>{r.creditLimit ? ` used of ${m(r.creditLimit)}` : " owed"}</span>{used !== null && <span className="font-bold">{percent(used)}</span>}</div>
+                    </div>
+                  );
+                })}
+                <div className="mt-1 flex items-baseline justify-between">
+                  <h3 className="text-[17px] font-bold text-fg lg:text-base">Loans</h3>
+                  <button type="button" onClick={() => onGoto("loans")} className="text-[13px] font-semibold text-accent">All</button>
+                </div>
+                {of(data.loans).length === 0 ? <p className="rounded-card bg-surface p-4 text-sm text-muted shadow-card lg:bg-transparent lg:p-0 lg:shadow-none">No loans recorded.</p> : of(data.loans).map((r) => {
+                  const repaid = r.originalAmount > 0 ? Math.max(0, Math.min(1, 1 - r.currentBalance / r.originalAmount)) : null;
+                  return (
+                    <div key={r.id} className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
+                      <div className="flex items-baseline justify-between gap-2"><span className="truncate text-[15px] font-bold">{r.lender}</span><span className="shrink-0 text-xs capitalize text-muted">{String(r.loanType ?? "").replace(/_/g, " ")}{r.monthlyPayment ? ` · ${m(r.monthlyPayment)} a month` : ""}</span></div>
+                      {repaid !== null && (
+                        <div role="img" aria-label={`${r.lender}: ${percent(repaid)} repaid`} className="grid grid-cols-10 gap-1">
+                          {Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-2.5 rounded-full ${i < Math.round(repaid * 10) ? "bg-income" : "bg-surface-muted"}`} />)}
+                        </div>
+                      )}
+                      <div className="text-[12.5px] tabular-nums">{repaid !== null && <><b>{percent(repaid)}</b> repaid · </>}{m(r.currentBalance)} left</div>
+                    </div>
+                  );
+                })}
+              </section>
+
+              <section aria-label="Accounts" className="flex flex-col rounded-card bg-surface p-4 shadow-card lg:order-first lg:p-5">
+                <div className="mb-1 flex items-baseline justify-between">
+                  <h3 className="text-[17px] font-bold text-fg lg:text-base">Accounts</h3>
+                  <button type="button" onClick={() => onGoto("accounts")} className="text-[13px] font-semibold text-accent">All</button>
+                </div>
+                {holdings.length === 0 ? <p className="py-2 text-sm text-muted">No accounts or holdings in {cu}.</p> : holdings.map(({ kind, row }, i) => (
+                  <button key={kind + row.id} type="button" onClick={() => onGoto(kind)} className={`flex min-h-[52px] items-center gap-3 text-left ${i ? "border-t border-line" : ""}`}>
+                    <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-muted text-[11.5px] font-extrabold uppercase">{String(row.accountName || row.institution || row.location || "?").slice(0, 2)}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{row.accountName || row.institution || (kind === "cash" ? `Cash${row.location ? ` (${row.location})` : ""}` : "Holding")}</span><span className="block truncate text-xs text-muted">{KIND_LABEL[kind]}{row.institution && row.accountName ? ` · ${row.institution}` : ""}</span></span>
+                    <span className="shrink-0 text-sm font-bold tabular-nums">{m(value(kind, row) ?? 0)}</span>
+                  </button>
+                ))}
+              </section>
+            </div>
+
+            <section aria-label="Coming up" className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card lg:p-5">
+              <h3 className="text-[17px] font-bold text-fg lg:text-base">Coming up</h3>
+              {comingCu.length === 0 ? <p className="text-sm text-muted">Nothing scheduled or due soon.</p> : (
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                  {comingCu.slice(0, 6).map((x) => (
+                    <div key={x.key} className="flex items-center gap-3 rounded-2xl border border-line p-3">
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{x.name}</span><span className="block truncate text-xs capitalize text-muted">{x.what}</span></span>
+                      <span className="grid shrink-0 justify-items-end gap-1">
+                        <span className="text-sm font-extrabold tabular-nums">{x.amount ? m(x.amount) : "—"}</span>
+                        <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${x.overdue ? "bg-tint-peach" : "bg-surface-muted"}`}>{x.overdue ? "Overdue" : x.day === 99 ? "No date" : `Day ${x.day}`}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-[11px] text-muted">Based on your own records. No payments are made automatically.</p>
+            </section>
 
             {/* Charts Row */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -520,71 +529,6 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
               </div>
             </div>
 
-            {/* Everything You Track Full-Width List */}
-            <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)]">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-fg">Everything You Track</h3>
-                  <p className="text-xs text-muted">{records.length} records entered by hand</p>
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-surface-muted text-xs font-semibold uppercase tracking-wider text-muted">
-                      <th className="pb-3 pr-4">Type</th>
-                      <th className="pb-3 pr-4">Name</th>
-                      <th className="pb-3 pr-4">Institution / Lender</th>
-                      <th className="pb-3 pr-4 text-right">Balance</th>
-                      <th className="pb-3">Details</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-surface-muted/40">
-                    {records.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-8 text-center text-sm text-muted">
-                          No accounts or holdings in {cu}
-                        </td>
-                      </tr>
-                    ) : (
-                      records
-                        .sort((a, b) => Math.abs(value(b.kind, b.row) ?? 0) - Math.abs(value(a.kind, a.row) ?? 0))
-                        .map(({ kind, row }) => {
-                          const liability = kind === "cards" || kind === "loans";
-                          const v = value(kind, row) ?? 0;
-                          return (
-                            <tr key={kind + row.id} className="transition-colors hover:bg-surface-muted/40">
-                              <td className="py-3 pr-4 text-xs font-medium text-muted">{KIND_LABEL[kind]}</td>
-                              <td className="py-3 pr-4 font-semibold text-fg">
-                                <button
-                                  type="button"
-                                  onClick={() => onGoto(kind)}
-                                  className="text-accent hover:underline"
-                                >
-                                  {row.accountName ||
-                                    row.cardName ||
-                                    (kind === "loans" ? `${String(row.loanType ?? "").replace(/_/g, " ")} loan` : "") ||
-                                    row.name ||
-                                    row.institution}
-                                </button>
-                              </td>
-                              <td className="py-3 pr-4 text-xs text-muted">
-                                {row.institution || row.issuer || row.lender || String(row.holdingType ?? "").replace(/_/g, " ")}
-                              </td>
-                              <td className="py-3 pr-4 text-right font-bold text-fg">
-                                <Amount direction={liability ? "out" : null}>
-                                  {m(Math.abs(v))}
-                                </Amount>
-                              </td>
-                              <td className="py-3 text-xs text-muted">{detail(kind, row)}</td>
-                            </tr>
-                          );
-                        })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
           </div>
         );
       })}
@@ -630,41 +574,9 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
       {/* Coming Up, Statements & Security Panels */}
       {currencies.length > 0 && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Coming Up (5 cols) */}
-          <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-5">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h4 className="text-base font-bold text-fg">Coming Up</h4>
-                <p className="text-xs text-muted">{coming.length} upcoming obligations</p>
-              </div>
-              <Calendar size={18} className="text-muted" />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              {coming.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted">Nothing scheduled or due soon</p>
-              ) : (
-                coming.map((x) => (
-                  <div key={x.key} className="flex items-center justify-between rounded-xl bg-surface-muted/30 p-2.5 text-xs">
-                    <div className="flex items-center gap-3">
-                      <span className={`flex h-6 w-8 items-center justify-center rounded-md font-bold ${x.overdue ? "bg-rose-500/20 text-rose-600 dark:text-rose-400" : "bg-surface-muted text-fg"}`}>
-                        {x.overdue ? "!" : x.day === 99 ? "—" : x.day}
-                      </span>
-                      <div>
-                        <div className="font-semibold text-fg">{x.name}</div>
-                        <div className="text-[10px] capitalize text-muted">{x.what}</div>
-                      </div>
-                    </div>
-                    <span className="font-bold text-fg">{x.amount ? formatMoney(x.amount, x.cu) : "—"}</span>
-                  </div>
-                ))
-              )}
-            </div>
-            <p className="mt-3 text-[11px] text-muted">Based on your manual records. No payments are made automatically.</p>
-          </div>
 
           {/* Recent Documents (4 cols) */}
-          <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-4">
+          <div className="flex flex-col rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-8">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h4 className="text-base font-bold text-fg">Recent Statements</h4>
@@ -700,7 +612,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
           </div>
 
           {/* Security (3 cols) */}
-          <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-3">
+          <div className="flex flex-col justify-between rounded-card border border-surface-muted/40 bg-surface p-6 shadow-[var(--shadow)] lg:col-span-4">
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h4 className="text-base font-bold text-fg">Security</h4>
