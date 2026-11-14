@@ -5,7 +5,7 @@ import { brandDomain, brandSlug, isKnownBrandDomain, normalizeDomain } from "@/l
 import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource } from "@/lib/logoProviders";
 
 // GET /api/logos?domain=netflix.com (the web app) or ?name=UPI/NETFLIX/123 (the phone app): a brand's logo for the
-// signed-in account's own lists (ADR 0016). A brand on lib/brandLogos.ts's list, or a domain picked from the brand
+// signed-in account's own lists (ADR 0016). A brand on the list (data/brands.json), or a domain picked from the brand
 // suggestions (any plain public domain, never a path or an address), is looked up through five sources
 // in order (lib/logoProviders.ts: Logo.dev with the server-only NEXT_LOGO_DEV_TOKEN, theSVG, Simple Icons, CompanyEnrich,
 // Google's favicon), each asked only for the brand's domain or icon name, so no merchant text and no key ever leaves

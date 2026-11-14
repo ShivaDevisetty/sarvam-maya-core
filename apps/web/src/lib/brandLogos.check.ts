@@ -1,6 +1,6 @@
 // npm run check:brandlogos — the brand lookup behind MerchantAvatar and /api/logos (ADR 0016).
 import assert from "node:assert/strict";
-import { brandDisplayName, brandDomain, brandSlug, cleanMerchantName, isKnownBrandDomain, monogram, normalizeDomain, searchBrands } from "./brandLogos";
+import { brandDomain, brandSlug, cleanMerchantName, isKnownBrandDomain, monogram, normalizeDomain, searchBrands } from "./brandLogos";
 import { mergeSuggestions, parseSuggestions, searchQuery } from "./brandSearch";
 import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource, pngWidth } from "./logoProviders";
 
@@ -98,13 +98,56 @@ assert.equal(logoSource("not a url"), null);
 assert.deepEqual(searchBrands("swi")[0], { name: "Swiggy", domain: "swiggy.com" });
 assert.deepEqual(searchBrands("hdf")[0], { name: "HDFC Bank", domain: "hdfcbank.com" });
 assert.equal(searchBrands("bank of am")[0].domain, "bankofamerica.com");
-assert.equal(searchBrands("am")[0].name.startsWith("Am"), true); // names starting with it come before names with a word starting with it
+assert.equal(searchBrands("am")[0].name.toLowerCase().startsWith("am"), true); // names starting with it come before names with a word starting with it
 assert.deepEqual(searchBrands("s"), []);
 assert.ok(searchBrands("goo").length <= 6);
 const doms = searchBrands("zo", 6).map((s) => s.domain);
 assert.equal(new Set(doms).size, doms.length);
-assert.equal(brandDisplayName("bank of america"), "Bank of America");
-assert.equal(brandDisplayName("swiggy"), "Swiggy");
+// Two letters are enough, and every group of the list answers (shown under the brand's own name).
+assert.deepEqual(searchBrands("sw")[0], { name: "Swiggy", domain: "swiggy.com" });
+const top = (q: string) => searchBrands(q)[0]?.domain;
+assert.equal(top("insta"), "instagram.com"); // social
+assert.equal(top("valor"), "riotgames.com"); // gaming, by a short form
+assert.equal(top("stea"), "store.steampowered.com");
+assert.equal(top("notio"), "notion.so"); // software
+assert.equal(top("tind"), "tinder.com"); // dating
+assert.equal(top("headsp"), "headspace.com"); // spiritual and wellbeing
+assert.equal(top("peloto"), "onepeloton.com"); // fitness
+assert.equal(top("chas"), "chase.com"); // banking
+assert.equal(top("flipk"), "flipkart.com"); // shopping
+assert.equal(top("geic"), "geico.com"); // insurance
+assert.equal(top("tesl"), "tesla.com"); // auto
+assert.equal(top("mmtc"), "mmtcpamp.com"); // bullion
+assert.equal(top("amex"), "americanexpress.com");
+assert.equal(searchBrands("instamart")[0].name, "Swiggy"); // a short form shows the brand's name
+assert.deepEqual(searchBrands("🙂🙂"), []);
+assert.ok(searchBrands("ban", 6).length === 6);
+// Fast enough for every keystroke: after the list is compiled, a search averages well under a millisecond (typically
+// a few hundredths); the bar is loose so a busy CI runner can't fail it.
+searchBrands("warm up");
+const t0 = performance.now();
+for (let i = 0; i < 200; i++) searchBrands(["sw", "hdf", "bank of", "zo", "netf"][i % 5] + (i % 3 ? "" : "i"));
+const perSearch = (performance.now() - t0) / 200;
+assert.ok(perSearch < 1, `searchBrands takes ${perSearch.toFixed(3)} ms`);
+// Generic words are a brand only as the whole name; two-letter names too.
+assert.equal(brandDomain("Wise"), "wise.com");
+assert.equal(brandDomain("Max Hospital"), null);
+assert.equal(brandDomain("EE"), "ee.co.uk");
+assert.equal(brandDomain("Coffee"), null);
+// Distinctive brand words still match inside a statement line, as before the list moved to brands.json.
+assert.equal(brandDomain("ZOOM.US 888-799-9666"), "zoom.us");
+assert.equal(brandDomain("NOTION LABS INC"), "notion.so");
+assert.equal(brandDomain("SHELL OIL 57444"), "shell.com");
+assert.equal(brandDomain("TARGET STORE"), "target.com");
+assert.equal(brandDomain("DISCOVER E-PAYMENT"), "discover.com");
+assert.equal(brandDomain("Steam Purchase"), "store.steampowered.com");
+assert.equal(brandDomain("WISE TRANSFER"), "wise.com");
+assert.equal(brandDomain("AU SMALL FINANCE"), "aubank.in");
+assert.equal(brandDomain("PAYPAL *SPOTIFY"), "spotify.com");
+assert.equal(brandDomain("Booking.com"), "booking.com");
+assert.equal(brandSlug("store.steampowered.com"), "steam");
+assert.equal(brandSlug("canarabank.com"), "canarabank");
+assert.equal(isKnownBrandDomain("swiggy.com"), true);
 
 // Domains from suggestions or the page: plain public domains only.
 assert.equal(normalizeDomain("WWW.Swiggy.com"), "swiggy.com");

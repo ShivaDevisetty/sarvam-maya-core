@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
-import type { BrandSuggestion } from "@/lib/brandSearch";
+import { searchBrands } from "@/lib/brandLogos";
+import { mergeSuggestions, type BrandSuggestion } from "@/lib/brandSearch";
 
-// A text field that suggests brands while typing ("swi" → Swiggy, swiggy.com) from /api/logos/search (ADR 0016), as an
-// accessible combobox: arrows move, Enter picks, Escape or a click outside closes. Picking fills in the brand's name and
-// hands back its domain so the logo shows at once; typing anything else keeps exactly what was typed. Searches 250 ms
-// after typing stops and drops answers to older text. Give the field its own <label htmlFor={id}> outside it, so the
+// A text field that suggests brands while typing ("sw" → Swiggy, swiggy.com), as an accessible combobox (ADR 0016):
+// arrows move, Enter picks, Escape or a click outside closes. The app's own brand list answers on every keystroke;
+// 200 ms after typing stops, /api/logos/search adds outside suggestions below them, one per domain, and answers to
+// older text are dropped. Picking fills in the brand's name and hands back its domain so the logo shows at once; typing
+// anything else keeps exactly what was typed. Give the field its own <label htmlFor={id}> outside it, so the
 // suggestions never become part of the field's name.
 export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholder, className }: {
   id: string;
@@ -18,33 +20,42 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
   placeholder?: string;
   className?: string;
 }) {
-  const [items, setItems] = useState<BrandSuggestion[]>([]);
+  const [remote, setRemote] = useState<{ q: string; results: BrandSuggestion[] }>({ q: "", results: [] });
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const justPicked = useRef(false); // the picked name isn't searched again
+  const typed = useRef(false); // typed since the last pick, so focusing a filled field doesn't reopen the list
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const listId = `${id}-suggestions`;
 
+  const q = value.trim();
+  const local = useMemo(() => searchBrands(q, 6), [q]);
+  const items = useMemo(() => {
+    // The site's answer to shorter text stays (filtered) until the new one arrives, so appended rows don't blink.
+    const lower = q.toLowerCase();
+    const carried = remote.q === q ? remote.results
+      : remote.q && lower.startsWith(remote.q.toLowerCase()) ? remote.results.filter((r) => `${r.name} ${r.domain}`.toLowerCase().includes(lower)) : [];
+    return mergeSuggestions([local, carried], 6); // the site answers six at most, its own list's first
+  }, [q, local, remote]);
+  const shown = open && items.length > 0;
+
   useEffect(() => {
     if (justPicked.current) { justPicked.current = false; return; }
-    const q = value.trim();
-    if (q.length < 2) { setItems([]); setOpen(false); return; }
+    if (Array.from(q).length < 2 || local.length >= 6) return; // six from the list: the site would add nothing
     const request = new AbortController();
     const timer = window.setTimeout(() => {
       // Whole characters, so an emoji is never cut in half (encodeURIComponent would throw).
       fetch(`/api/logos/search?q=${encodeURIComponent(Array.from(q).slice(0, 50).join(""))}&limit=6`, { signal: request.signal })
         .then((res) => (res.ok ? res.json() : { results: [] }))
         .then((data: { results?: BrandSuggestion[] }) => {
-          const results = Array.isArray(data.results) ? data.results : [];
-          setItems(results);
-          setActive(-1);
-          setOpen(results.length > 0 && document.activeElement === input.current);
+          setRemote({ q, results: Array.isArray(data.results) ? data.results : [] });
+          setActive((at) => (at >= local.length ? -1 : at)); // a highlighted site row may now be a different brand
         })
-        .catch(() => undefined); // aborted by newer typing, or offline: no suggestions
-    }, 250);
+        .catch(() => undefined); // aborted by newer typing, or offline: the list's matches stay
+    }, 200);
     return () => { window.clearTimeout(timer); request.abort(); };
-  }, [value]);
+  }, [q, local]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,8 +66,9 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
 
   const pick = (brand: BrandSuggestion) => {
     justPicked.current = true;
+    typed.current = false;
     setOpen(false);
-    setItems([]);
+    setActive(-1);
     onPick(brand);
   };
 
@@ -67,10 +79,10 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
       setOpen(true);
       const step = event.key === "ArrowDown" ? 1 : -1;
       setActive((current) => (current + step + items.length) % items.length);
-    } else if (event.key === "Enter" && open && active >= 0) {
+    } else if (event.key === "Enter" && shown && active >= 0 && items[active]) {
       event.preventDefault(); // pick, don't submit the form
       pick(items[active]);
-    } else if (event.key === "Escape" && open) {
+    } else if (event.key === "Escape" && shown) {
       event.preventDefault();
       setOpen(false);
     }
@@ -83,21 +95,21 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
         id={id}
         role="combobox"
         aria-autocomplete="list"
-        aria-expanded={open}
+        aria-expanded={shown}
         aria-controls={listId}
-        aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
+        aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
         autoComplete="off"
         value={value}
         placeholder={placeholder}
-        // Typing closes the old list, so Enter can't pick a stale highlight, until the new suggestions arrive.
-        onChange={(event) => { justPicked.current = false; setOpen(false); setActive(-1); onChange(event.target.value); }}
+        // Typing shows the list's matches at once and drops the highlight, so Enter can't pick a stale row.
+        onChange={(event) => { justPicked.current = false; typed.current = true; setOpen(true); setActive(-1); onChange(event.target.value); }}
         onKeyDown={onKeyDown}
-        onFocus={() => { if (items.length) setOpen(true); }}
+        onFocus={() => { if (typed.current && items.length) setOpen(true); }}
         // Tabbing away closes the list (options pick on mouse-down without taking focus, so a click still lands).
         onBlur={() => setOpen(false)}
         className={className}
       />
-      {open && (
+      {shown && (
         <ul id={listId} role="listbox" aria-label="Brand suggestions" className="liquid-glass absolute inset-x-0 top-full z-40 mt-1 max-h-72 overflow-y-auto rounded-2xl p-1.5">
           {items.map((brand, i) => (
             <li

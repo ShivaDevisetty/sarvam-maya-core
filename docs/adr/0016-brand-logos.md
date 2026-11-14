@@ -13,8 +13,12 @@ the app's rule is that outside services never receive people's private data.
 
 ## Decision
 
-- Only names on a fixed list in `apps/web/src/lib/brandLogos.ts` (a few hundred brands and banks in the US, India and
-  the UK, each mapped to its public web address) get a logo. `cleanMerchantName` first strips payment rails (`UPI/`,
+- Only names on a fixed list get a logo: `apps/web/src/data/brands.json` (since 2026-11-14 about 600 brands in 19
+  groups, from social apps and banks to gaming, dating, insurance and bullion), each entry its display name, public
+  web address, icon-library short name and other names (`brandLogos.ts` reads it on first use). Everyday words and
+  two-letter names (Wise, Max, EE) count only as the whole name. The Flutter app has a generated copy
+  (`apps/mobile/lib/data/brands.g.dart`, written by `apps/web/scripts/brands-dart.mjs`; `check:brandlogos` fails when
+  it's stale). `cleanMerchantName` first strips payment rails (`UPI/`,
   `NEFT-`, `ACH`, `POS`), web suffixes and reference numbers, so a statement line still finds its brand.
 - The browser and the phone app ask the app's own route, `GET /api/logos` (`?domain=` from the web, `?name=` from the
   Flutter app), for signed-in accounts only (`isAuthorizedUser`). For a brand on the list it tries five sources in
@@ -34,8 +38,10 @@ the app's rule is that outside services never receive people's private data.
 
 - **Suggestions while typing (2026-11-14).** `GET /api/logos/search?q=` (signed-in accounts) suggests brands as a
   merchant is typed ("swi" → Swiggy): the brand list first (`searchBrands`, no outside call), then Logo.dev's search
-  (only with the server-only `LOGO_DEV_SECRET_KEY`) and Clearbit's free suggest service, 2.5 seconds each, six results,
-  kept an hour by the browser. **The owner explicitly approved sending the typed text (2 to 50 characters) to those two
+  (only with the server-only `LOGO_DEV_SECRET_KEY`; `method=typeahead`, then `method=match` only when that finds
+  nothing) and Clearbit's free suggest service, 2.5 seconds per call, six results, kept an hour by the browser. Both
+  apps search their own copy of the list on every keystroke from two characters ("sw" → Swiggy, well under a
+  millisecond) and ask the route 200 ms after typing stops, adding its answers below, one per domain. **The owner explicitly approved sending the typed text (2 to 50 characters) to those two
   services**, an exception to the rule above for this route only; logos still go out by domain alone. Only a name and
   a domain are kept from each answer. Picking a suggestion hands its domain to the avatar, so `/api/logos` now takes
   any plain public domain (`normalizeDomain`: no paths, ports, addresses or `localhost`), still only to the logo
