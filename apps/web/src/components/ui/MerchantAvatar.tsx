@@ -11,7 +11,9 @@ import { brandDomain, monogram } from "@/lib/brandLogos";
 const failed = new Set<string>();
 const TINTS = ["bg-tint-mint", "bg-tint-peach", "bg-tint-lilac", "bg-tint-pink", "bg-tint-yellow"];
 
-export function MerchantAvatar({ name, size = 40, className = "" }: { name: string; size?: number; className?: string }) {
+// `fallback` is the text written beside it, when that differs from the name looked up (a row titled "Petrol" whose
+// merchant is Shell): its letter is the one shown when there's no logo.
+export function MerchantAvatar({ name, fallback, size = 40, className = "" }: { name: string; fallback?: string; size?: number; className?: string }) {
   const domain = brandDomain(name);
   const [broken, setBroken] = useState<string | null>(null);
   const box = { width: size, height: size };
@@ -25,7 +27,7 @@ export function MerchantAvatar({ name, size = 40, className = "" }: { name: stri
       </span>
     );
   }
-  const { initial, tint } = monogram(name);
+  const { initial, tint } = monogram(fallback || name);
   return (
     <span aria-hidden="true" style={{ ...box, fontSize: Math.round(size * 0.42) }}
       className={clsx("grid shrink-0 place-items-center rounded-full font-bold text-fg", TINTS[tint], className)}>

@@ -143,7 +143,7 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
         {/* The brand's logo (or a letter) beside the description, changing as you type the description or merchant. */}
         {/* Outside the label, so the field's name stays just "Description". */}
         <div className="flex items-end gap-2.5">
-          <MerchantAvatar name={merchant || description} size={40} className="mb-3" />
+          <MerchantAvatar name={merchant || description} fallback={description} size={40} className="mb-3" />
           <div className="min-w-0 flex-1"><Field label="Description"><input required value={description} onChange={(e) => onDescChange(e.target.value)} placeholder="Charger cable" className={inputClass} /></Field></div>
         </div>
 

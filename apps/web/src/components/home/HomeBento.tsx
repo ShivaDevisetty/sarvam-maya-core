@@ -284,7 +284,7 @@ function DesktopHome({ data, worth, currency, onRenewal }: { data: Data | null; 
                 <tbody>
                   {data.recent.map((t) => (
                     <tr key={t.id} className="border-t border-line">
-                      <td className="max-w-[240px] py-2 pr-3 font-semibold"><span className="flex min-w-0 items-center gap-2.5"><MerchantAvatar name={t.merchant || t.description} size={30} /><span className="truncate">{t.description || t.merchant || DASH}</span></span></td>
+                      <td className="max-w-[240px] py-2 pr-3 font-semibold"><span className="flex min-w-0 items-center gap-2.5"><MerchantAvatar name={t.merchant || t.description} fallback={t.description || t.merchant || ""} size={30} /><span className="truncate">{t.description || t.merchant || DASH}</span></span></td>
                       <td className="pr-3"><span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold">{t.category?.name ?? DASH}</span></td>
                       <td className="hidden max-w-[160px] truncate pr-3 text-muted 2xl:table-cell">{t.account?.name ?? DASH}</td>
                       <td className="whitespace-nowrap pr-3 text-muted">{new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</td>

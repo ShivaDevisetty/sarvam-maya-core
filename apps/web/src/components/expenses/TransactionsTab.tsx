@@ -113,7 +113,7 @@ function Row({
   return (
     <div className={`flex items-center gap-3 py-2.5 ${overBudget ? "rounded-xl bg-red-50 px-2" : ""}`}>
       {/* A known brand shows its logo; anything else keeps its category's picture. */}
-      {brandDomain(tx.merchant || tx.description) ? <MerchantAvatar name={tx.merchant || tx.description} size={34} /> : <Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "#9ca3af"} size={34} />}
+      {brandDomain(tx.merchant || tx.description) ? <MerchantAvatar name={tx.merchant || tx.description} fallback={tx.description} size={34} /> : <Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "#9ca3af"} size={34} />}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">over budget</span>}</p>
         <p className="truncate text-xs text-gray-500">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
