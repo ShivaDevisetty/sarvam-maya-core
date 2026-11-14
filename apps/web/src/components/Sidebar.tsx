@@ -425,9 +425,10 @@ function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, ...tip 
     >
       {active && <Pill id={pillId} rail={rail} />}
       <SidebarIcon name={node.icon} size={rail ? 18 : 24} className={clsx("relative", active ? "text-sb-active-fg" : "text-sb-icon")} />
-      <span className={clsx("relative min-w-0 flex-1 truncate whitespace-nowrap", iconsOnly && "sr-only")}>{node.label}</span>
+      {/* In the rail the name is for screen readers only: no layout classes, so the icon stays centred. */}
+      <span className={iconsOnly ? "sr-only" : "relative min-w-0 flex-1 truncate whitespace-nowrap"}>{node.label}</span>
       {count !== null && (iconsOnly ? (
-        <span aria-label={`${count} due`} className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">{count}</span>
+        <span aria-label={`${count} due`} className="absolute left-1/2 top-0 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">{count}</span>
       ) : (
         <span aria-label={`${count} due`} className={clsx("relative grid h-5 min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-bold", active ? "bg-sb-active-fg/20 text-sb-active-fg" : "bg-surface-muted text-muted")}>{count}</span>
       ))}
