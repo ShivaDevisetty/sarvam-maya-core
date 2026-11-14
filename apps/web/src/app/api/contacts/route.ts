@@ -4,13 +4,15 @@ import { getContactsUser as getUser, logContacts as log } from "@/lib/contactsSe
 import { bad, cleanBody, toDto } from "@/lib/bankingServer";
 import { CONTACTS as cfg } from "@/lib/contactSections";
 
-// Contacts. Same shape as the Banking/Fitness section routes; .vcf import/export is in ./vcf.
+// Contacts. Same shape as the Banking/Fitness section routes; .vcf import/export is in ./vcf. `pinned` (Home's "Your
+// circle", ADR 0018) is a yes/no outside the shared field engine, so it's read and written here.
+const dto = (row: Parameters<typeof toDto>[1] & { pinned?: boolean }) => ({ ...toDto(cfg, row), pinned: row.pinned === true });
 // GET /api/contacts
 export async function GET() {
   const auth = await getUser();
   if (auth.error) return auth.error;
   const rows = await prisma.contact.findMany({ where: { userId: auth.userId }, orderBy: cfg.orderBy, take: 5000 });
-  return NextResponse.json(rows.map((row) => toDto(cfg, row)));
+  return NextResponse.json(rows.map(dto));
 }
 
 // POST /api/contacts
@@ -24,10 +26,10 @@ export async function POST(req: NextRequest) {
   if (cleaned.error) return bad(cleaned.error);
   const row = await prisma.contact.create({ data: { userId, ...(cleaned.data as any) } });
   await log(userId, "created", row.id, `Added contact ${row.name}`);
-  return NextResponse.json(toDto(cfg, row), { status: 201 });
+  return NextResponse.json(dto(row), { status: 201 });
 }
 
-// PATCH /api/contacts { id, ...fields }
+// PATCH /api/contacts { id, ...fields, pinned? }
 export async function PATCH(req: NextRequest) {
   const auth = await getUser();
   if (auth.error) return auth.error;
@@ -38,10 +40,15 @@ export async function PATCH(req: NextRequest) {
   if (!existing) return bad("Not found", 404);
   const cleaned = await cleanBody(cfg, body, userId, true);
   if (cleaned.error) return bad(cleaned.error);
-  if (Object.keys(cleaned.data!).length === 0) return bad("Nothing to update");
-  const row = await prisma.contact.update({ where: { id: existing.id }, data: cleaned.data as any });
-  await log(userId, "updated", row.id, `Updated contact ${row.name}`);
-  return NextResponse.json(toDto(cfg, row));
+  const data: Record<string, unknown> = { ...cleaned.data! };
+  if ("pinned" in body) {
+    if (typeof body.pinned !== "boolean") return bad("pinned must be true or false");
+    data.pinned = body.pinned;
+  }
+  if (Object.keys(data).length === 0) return bad("Nothing to update");
+  const row = await prisma.contact.update({ where: { id: existing.id }, data: data as any });
+  await log(userId, "updated", row.id, "pinned" in body && Object.keys(data).length === 1 ? `${row.pinned ? "Pinned" : "Unpinned"} ${row.name}` : `Updated contact ${row.name}`);
+  return NextResponse.json(dto(row));
 }
 
 // DELETE /api/contacts?id=...

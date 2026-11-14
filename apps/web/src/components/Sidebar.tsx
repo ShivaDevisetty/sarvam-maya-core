@@ -11,6 +11,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import clsx from "clsx";
 import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
+import { afterDrag, DEFAULT_SIDEBAR_SIZE, SIDEBAR, type SidebarSize } from "./sidebar/sidebarSize";
+import { ChevronLeft, ChevronRight } from "./icons/lucide";
 import { SidebarIcon } from "./icons/SidebarIcon";
 import { SarvixStag, SarvixWordmark } from "./brand/SarvixLockup";
 import { AppIcon } from "./icons/AppIcon";
@@ -24,6 +26,7 @@ interface SidebarProps {
   avatarUrl?: string | null; // User.profilePhotoUrl; the initial shows when there is none
   buddyOutfit?: string | null; // User.buddyOutfit: the buddy's chosen outfit (null = automatic)
   navLayout?: NavLayout | null; // User.preferences.sidebar: this account's groups (null = nav-config's)
+  size?: SidebarSize; // User.preferences.sidebarSize: the laptop panel's width, or folded to the icon rail
 }
 
 const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Cashew's 250 ms switch
@@ -106,7 +109,40 @@ function useRailData(member: boolean, pathname: string) {
   return { due, drive };
 }
 
-export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayout = null }: SidebarProps) {
+// Laptops: the panel's width (dragged from 200 to 320 px) or the 72 px icon rail, saved to this account. The server
+// renders it at the saved width, so nothing shifts on load; a drag shows live and is saved when let go.
+function useSidebarSize(initial: SidebarSize) {
+  const [size, setSize] = useState(initial);
+  const [dragging, setDragging] = useState<number | null>(null); // the panel's width while the edge is being dragged
+  const saveTimer = useRef(0);
+  const save = (next: SidebarSize) => {
+    setSize(next);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      fetch("/api/preferences/sidebar/size", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }).catch(() => undefined);
+    }, 300);
+  };
+  const toggle = () => save({ ...size, collapsed: !size.collapsed });
+  // Ctrl+B folds and unfolds it, except while typing (a text editor's Ctrl+B is bold).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "b" || event.altKey || event.shiftKey) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "") || target?.isContentEditable) return;
+      if (!window.matchMedia("(min-width: 768px)").matches) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  const width = dragging ?? (size.collapsed ? SIDEBAR.rail : size.width);
+  return { size, width, compact: width < SIDEBAR.min, dragging: dragging !== null, setDragging, save, toggle };
+}
+
+export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayout = null, size: savedSize = DEFAULT_SIDEBAR_SIZE }: SidebarProps) {
+  const panel = useSidebarSize(savedSize);
+  const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
   const pathname = usePathname();
   const search = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -149,29 +185,48 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
+  // Folded to the icon rail: a name tooltip beside each icon on hover or keyboard focus.
+  const compact = panel.compact;
+  const tipFor = (label: string) => compact ? {
+    onMouseEnter: (event: React.MouseEvent<HTMLElement>) => { const r = event.currentTarget.getBoundingClientRect(); setTip({ label, x: r.right + 10, y: r.top + r.height / 2 }); },
+    onFocus: (event: React.FocusEvent<HTMLElement>) => { const r = event.currentTarget.getBoundingClientRect(); setTip({ label, x: r.right + 10, y: r.top + r.height / 2 }); },
+    onMouseLeave: () => setTip(null), onBlur: () => setTip(null),
+  } : {};
+  useEffect(() => { if (!compact) setTip(null); }, [compact]);
+
   // `rail` is the laptop sidebar (the web layout: compact rows, counts, the Drive card); otherwise the phone's More drawer.
   const renderPanel = (rail: boolean) => {
     const pillId = rail ? "sb-pill-rail" : "sb-pill-drawer";
+    const iconsOnly = rail && compact;
     const renderNode = (node: NavNode) =>
       node.heading ? (
+        iconsOnly ? <li key={node.id} aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" /> : (
         <li key={node.id} className={clsx("font-bold uppercase tracking-[0.06em] text-sb-muted", rail ? "px-3 pb-1 pt-3 text-[11px]" : "px-5 pb-1 pt-4 text-xs")}>
           {node.label}
         </li>
+        )
       ) : (
         <li key={node.id}>
-          <NavLeaf node={node} pillId={pillId} rail={rail} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null} />
+          <NavLeaf node={node} pillId={pillId} rail={rail} iconsOnly={iconsOnly} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null}
+            {...tipFor(rail && node.id === "tasks" && due ? `${node.label} · ${due} due` : node.label)} />
         </li>
       );
 
     return (
       // On a short laptop screen the whole panel scrolls, so no module hides inside an inner scroll area.
-      <div className={clsx("sb-glass flex h-full flex-col text-sb", rail ? "overflow-y-auto overflow-x-hidden rounded-card px-3 py-4 [scrollbar-width:thin]" : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
+      <div onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex h-full flex-col text-sb", rail ? clsx("overflow-y-auto overflow-x-hidden rounded-card py-4 [scrollbar-width:thin]", iconsOnly ? "px-2" : "px-3") : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
         {/* The Sarvix brand, the same for every account */}
-        <div className={clsx("relative flex items-center", rail ? "px-1 pb-3" : "px-3 pb-1 pt-4 pr-14")}>
-          <div className="flex min-w-0 items-center gap-2">
-            <SarvixStag size={rail ? 40 : 60} />
-            <SarvixWordmark muted="text-sb-muted" />
+        <div className={clsx("relative flex", iconsOnly ? "flex-col items-center gap-2 pb-3" : "items-center", rail ? (iconsOnly ? "" : "px-1 pb-3") : "px-3 pb-1 pt-4 pr-14")}>
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+            <SarvixStag size={rail ? (iconsOnly ? 36 : 40) : 60} />
+            {!iconsOnly && <SarvixWordmark muted="text-sb-muted" />}
           </div>
+          {rail && (
+            <button type="button" onClick={panel.toggle} aria-label={iconsOnly ? "Expand the sidebar" : "Fold the sidebar to icons"} aria-keyshortcuts="Control+B" title={iconsOnly ? "Expand (Ctrl+B)" : "Fold to icons (Ctrl+B)"}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-sb hover:bg-sb-hover">
+              {iconsOnly ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </button>
+          )}
           {!rail && (
             <button
               ref={drawerCloseRef}
@@ -216,19 +271,25 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
                 type="button"
                 data-nav-item
                 onClick={() => signOutAndClear()}
+                {...tipFor("Sign out")}
                 className={clsx(
                   "relative flex w-full items-center text-sb-danger hover:bg-danger/10",
-                  rail ? "h-[34px] gap-3 rounded-xl px-3 text-sm font-medium" : "gap-[15px] rounded-full px-5 py-2.5 text-base",
+                  rail ? clsx("h-[34px] gap-3 rounded-xl text-sm font-medium", iconsOnly ? "justify-center" : "px-3") : "gap-[15px] rounded-full px-5 py-2.5 text-base",
                 )}
               >
                 <AppIcon name="logout" size={rail ? 18 : 24} className="shrink-0" />
-                <span className="truncate whitespace-nowrap">Sign out</span>
+                <span className={clsx("truncate whitespace-nowrap", iconsOnly && "sr-only")}>Sign out</span>
               </button>
             </li>
           </ul>
         </nav>
 
-        {rail ? (
+        {rail && iconsOnly ? (
+          <Link href={member ? "/account" : "/files"} aria-label={`Your Google Drive: ${drive === null ? "checking" : drive.connected ? "connected" : "not connected"}`} {...tipFor("Your Google Drive")}
+            className="mt-3 grid h-11 place-items-center rounded-xl bg-accent text-on-accent">
+            <AppIcon name="files" size={20} />
+          </Link>
+        ) : rail ? (
           // This account's own Google Drive, where its files go (ADR 0011).
           <div className="mt-3 flex flex-col gap-2 rounded-2xl bg-accent p-3.5 text-on-accent">
             <span className="text-[13.5px] font-bold">Your Google Drive</span>
@@ -264,8 +325,45 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
   return (
     <>
-      <aside className="sticky top-0 z-40 hidden h-dvh w-[284px] shrink-0 self-start py-4 pl-4 md:block">
+      <aside style={{ width: panel.width + 16 }} className="sticky top-0 z-40 hidden h-dvh shrink-0 self-start py-4 pl-4 md:block">
         {renderPanel(true)}
+        {/* The edge: drag to any width from 200 to 320 px (below 140 px it folds to the rail); arrow keys too. */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Sidebar width"
+          aria-valuemin={SIDEBAR.rail}
+          aria-valuemax={SIDEBAR.max}
+          aria-valuenow={Math.round(panel.width)}
+          tabIndex={0}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            const left = (event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0) + 16;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.dataset.left = String(left);
+            panel.setDragging(panel.width);
+          }}
+          onPointerMove={(event) => {
+            if (!panel.dragging) return;
+            const left = Number(event.currentTarget.dataset.left ?? 0);
+            panel.setDragging(Math.min(SIDEBAR.max, Math.max(SIDEBAR.rail, event.clientX - left)));
+          }}
+          onPointerUp={() => { if (panel.dragging) { panel.save(afterDrag(panel.width, panel.size)); panel.setDragging(null); } }}
+          onPointerCancel={() => panel.setDragging(null)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+              event.preventDefault();
+              if (panel.size.collapsed) { if (event.key === "ArrowRight") panel.toggle(); return; } // the rail opens to its last width
+              panel.save(afterDrag(panel.size.width + (event.key === "ArrowRight" ? 16 : -16), panel.size));
+            } else if (event.key === "Enter") { event.preventDefault(); panel.toggle(); }
+          }}
+          className="group absolute bottom-8 right-[-5px] top-8 z-10 flex w-[10px] cursor-col-resize touch-none justify-center outline-none"
+        >
+          <span className={clsx("w-1 rounded-full transition-colors", panel.dragging ? "bg-accent" : "bg-transparent group-hover:bg-line group-focus-visible:bg-accent")} />
+        </div>
+        {tip && (
+          <span role="tooltip" style={{ left: tip.x, top: tip.y }} className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-[var(--bg)] shadow-md">{tip.label}</span>
+        )}
       </aside>
 
       {/* Phone: Cashew's navigation bar */}
@@ -312,25 +410,28 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
 // A sidebar link: on laptops a compact 34px row (18px icon, 14px label, the To-Do count); in the phone drawer Cashew's
 // pill row (24px icon, 16px label).
-function NavLeaf({ node, pillId, rail, active, count }: { node: NavLink; pillId: string; rail: boolean; active: boolean; count: number | null }) {
+function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, ...tip }: { node: NavLink; pillId: string; rail: boolean; iconsOnly?: boolean; active: boolean; count: number | null } & Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", (event: never) => void>>) {
   return (
     <Link
       href={node.route}
       data-nav-item
       aria-current={active ? "page" : undefined}
       onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
+      {...(tip as object)}
       className={clsx(
         "mi-host group relative flex items-center",
-        rail ? "h-[34px] gap-3 rounded-xl px-3 text-sm" : "gap-[15px] rounded-full px-5 py-2.5 text-base",
+        rail ? clsx("h-[34px] gap-3 rounded-xl text-sm", iconsOnly ? "justify-center" : "px-3") : "gap-[15px] rounded-full px-5 py-2.5 text-base",
         active ? "font-bold text-sb-active-fg" : "font-medium text-sb hover:bg-sb-hover"
       )}
     >
       {active && <Pill id={pillId} rail={rail} />}
       <SidebarIcon name={node.icon} size={rail ? 18 : 24} className={clsx("relative", active ? "text-sb-active-fg" : "text-sb-icon")} />
-      <span className="relative min-w-0 flex-1 truncate whitespace-nowrap">{node.label}</span>
-      {count !== null && (
+      <span className={clsx("relative min-w-0 flex-1 truncate whitespace-nowrap", iconsOnly && "sr-only")}>{node.label}</span>
+      {count !== null && (iconsOnly ? (
+        <span aria-label={`${count} due`} className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">{count}</span>
+      ) : (
         <span aria-label={`${count} due`} className={clsx("relative grid h-5 min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-bold", active ? "bg-sb-active-fg/20 text-sb-active-fg" : "bg-surface-muted text-muted")}>{count}</span>
-      )}
+      ))}
     </Link>
   );
 }

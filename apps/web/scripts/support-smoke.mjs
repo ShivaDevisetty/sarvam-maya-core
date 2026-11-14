@@ -177,6 +177,22 @@ check("another member's search doesn't find it", !(await searchFor(bob.cookie, "
 check("the admin's search doesn't find a member's ticket", !(await searchFor(admin, "More transactions")).some((g) => g.items.some((i) => i.id === ticketId)));
 check("search needs a sign-in", (await call("/api/search?q=rent")).status === 401);
 
+// Home's layout and the sidebar's width (ADR 0018): Home is the admin's; every account keeps its own sidebar width.
+check("a member can't read Home's layout", (await call("/api/preferences/home", { cookie: alice.cookie })).status === 401);
+check("Home's layout refuses nonsense", (await call("/api/preferences/home", { method: "PUT", json: { widgets: "all" }, cookie: admin })).status === 400);
+const laid = await call("/api/preferences/home", { method: "PUT", json: { widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "bogus", w: 1, h: 1 }] }, cookie: admin });
+check("Home's layout saves, cleaned", laid.status === 200 && laid.body?.widgets?.[0]?.id === "recent" && !laid.body.widgets.some((w) => w.id === "bogus"), JSON.stringify(laid.body?.widgets?.slice(0, 2)));
+check("Home's layout resets", (await call("/api/preferences/home", { method: "DELETE", cookie: admin })).body?.custom === false);
+const narrow = await call("/api/preferences/sidebar/size", { method: "PATCH", json: { width: 9999, collapsed: "yes" }, cookie: alice.cookie });
+check("a member's sidebar width is kept in range", narrow.status === 200 && narrow.body?.width === 320 && narrow.body?.collapsed === false, JSON.stringify(narrow.body));
+check("the sidebar width needs a sign-in", (await call("/api/preferences/sidebar/size", { method: "PATCH", json: { width: 200 } })).status === 401);
+// Pinning a contact puts them in Home's "Your circle".
+const friend = await call("/api/contacts", { json: { name: `Circle test ${stamp}` }, cookie: admin });
+const pinnedOne = await call("/api/contacts", { method: "PATCH", json: { id: friend.body?.id, pinned: true }, cookie: admin });
+check("a contact can be pinned", pinnedOne.status === 200 && pinnedOne.body?.pinned === true, JSON.stringify(pinnedOne.body));
+check("pinned must be true or false", (await call("/api/contacts", { method: "PATCH", json: { id: friend.body?.id, pinned: "yes" }, cookie: admin })).status === 400);
+await call(`/api/contacts?id=${encodeURIComponent(friend.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
+
 // Privacy between members.
 check("another member's list is empty", (await call("/api/support", { cookie: bob.cookie })).body.tickets.length === 0);
 check("another member can't read the thread", (await call(`/api/support?ticketId=${ticketId}`, { cookie: bob.cookie })).status === 404);

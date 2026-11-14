@@ -19,6 +19,7 @@ import { AppSplash } from "@/components/brand/AppSplash";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
+import { toSidebarSize } from "@/components/sidebar/sidebarSize";
 import { DisplayProvider } from "@/components/DisplayProvider";
 import { StartPageProvider } from "@/components/StartPage";
 import { TopBar } from "@/components/TopBar";
@@ -56,7 +57,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <AppSplash />
           {/* Laptops: a grey frame holding the sidebar, the top bar and the page's own rounded panel. */}
           <div className="flex md:bg-surface-strong/50">
-            <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
+            <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} size={toSidebarSize((preferences as { sidebarSize?: unknown } | null)?.sidebarSize)} />
             {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
             <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:flex md:min-h-dvh md:flex-col md:gap-4 md:py-4 md:pl-5 md:pr-4">
               {/* Where this account starts, for links like the crash page's (the role comes from the server). */}

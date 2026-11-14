@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { NAV } from "./nav-config";
 import { DEFAULT_LAYOUT, MAX_LABEL, MAX_SECTIONS, navFromLayout, toNavLayout } from "./navLayout";
+import { afterDrag, DEFAULT_SIDEBAR_SIZE, toSidebarSize } from "./sidebarSize";
 
 const linkIds = NAV.filter((n) => !n.heading).map((n) => n.id);
 const allItems = (layout: { sections: { items: string[] }[] }) => layout.sections.flatMap((s) => s.items);
@@ -43,3 +44,13 @@ assert.deepEqual(nodes.filter((n) => n.heading).map((n) => n.label), ["Rest"]);
 assert.equal(nodes[0].id, "dashboard");
 
 console.log("navLayout: all checks passed");
+
+// The sidebar's width (sidebarSize.ts): 200–320 px, the 72 px rail below 140 px, odd saved values back to the default.
+assert.deepEqual(toSidebarSize(null), DEFAULT_SIDEBAR_SIZE);
+assert.deepEqual(toSidebarSize({ collapsed: "yes", width: "wide" }), { collapsed: false, width: 240 });
+assert.deepEqual(toSidebarSize({ collapsed: true, width: 999 }), { collapsed: true, width: 320 });
+assert.deepEqual(toSidebarSize({ width: 150.4 }), { collapsed: false, width: 200 });
+assert.deepEqual(afterDrag(139, { collapsed: false, width: 280 }), { collapsed: true, width: 280 }); // keeps the open width
+assert.deepEqual(afterDrag(150, { collapsed: false, width: 280 }), { collapsed: false, width: 200 });
+assert.deepEqual(afterDrag(287.6, { collapsed: true, width: 240 }), { collapsed: false, width: 288 });
+console.log("sidebar size: all checks pass");

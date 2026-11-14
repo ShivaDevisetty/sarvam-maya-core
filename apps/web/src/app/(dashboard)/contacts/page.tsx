@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, Loader2, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from "@/components/icons/lucide";
+import { Download, Loader2, Pencil, Pin, Plus, RefreshCw, Search, Trash2, Upload } from "@/components/icons/lucide";
 import { contactDate, daysSince, nextOccurrence, RELATIONSHIPS, when } from "@/lib/contactSections";
 import { Avatar, ContactBlade, relLabel, STALE_DAYS, type Contact, type ContactFields } from "@/components/contacts/ContactBlade";
 import { Checks, ColumnFilter, Radios } from "@/components/identity/ColumnFilter";
@@ -14,10 +14,10 @@ import { dateLocale } from "@/lib/displayState";
 // Contacts in the My IDs (Azure) frame: tiles that filter, a table, and a blade per contact. iPhone and
 // Android address books come in and go out as .vcf files (api/contacts/vcf).
 
-type Saved = { id: string; name: string; relationship: string; phone: string | null; email: string | null; birthday: string | null; anniversary: string | null; company: string | null; city: string | null; lastContacted: string | null; notes: string | null; createdAt: string; lastUpdated: string | null };
+type Saved = { id: string; name: string; relationship: string; phone: string | null; email: string | null; birthday: string | null; anniversary: string | null; company: string | null; city: string | null; lastContacted: string | null; notes: string | null; createdAt: string; lastUpdated: string | null; pinned?: boolean };
 type View = "all" | "birthdays" | "anniversaries" | "quiet" | "unreachable";
 const day = (v: string | null) => (v ? v.slice(0, 10) : "");
-const toContact = (r: Saved): Contact => ({ id: r.id, name: r.name, relationship: r.relationship, phone: r.phone ?? "", email: r.email ?? "", birthday: day(r.birthday), anniversary: day(r.anniversary), company: r.company ?? "", city: r.city ?? "", lastContacted: day(r.lastContacted), notes: r.notes ?? "", createdAt: r.createdAt, lastUpdated: r.lastUpdated });
+const toContact = (r: Saved): Contact => ({ id: r.id, name: r.name, relationship: r.relationship, phone: r.phone ?? "", email: r.email ?? "", birthday: day(r.birthday), anniversary: day(r.anniversary), company: r.company ?? "", city: r.city ?? "", lastContacted: day(r.lastContacted), notes: r.notes ?? "", createdAt: r.createdAt, lastUpdated: r.lastUpdated, pinned: r.pinned === true });
 const blank = (): Contact => ({ id: null, name: "", relationship: "friend", phone: "", email: "", birthday: "", anniversary: "", company: "", city: "", lastContacted: "", notes: "", createdAt: null, lastUpdated: null });
 const todayYmd = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; };
 const TILES: { key: View; label: string; color: string }[] = [
@@ -98,6 +98,13 @@ export default function ContactsPage() {
     if (!contact.id) setOpen({ id: next.id, editing: false });
     setToast({ ok: true, text: `${next.name} saved.` });
     return null;
+  }
+  // Pinned contacts are Home's "Your circle".
+  async function pin(contact: Contact) {
+    const r = await send(contact.id, { pinned: !contact.pinned });
+    if (r.error) return setToast({ ok: false, text: r.error });
+    replace(r.saved!);
+    setToast({ ok: true, text: contact.pinned ? `${contact.name} left your circle on Home.` : `${contact.name} is in your circle on Home.` });
   }
   async function touched(contact: Contact) {
     const r = await send(contact.id, { lastContacted: todayYmd() });
@@ -229,7 +236,7 @@ export default function ContactsPage() {
                       <td className="max-lg:hidden">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : <span className={s.muted}>—</span>}</td>
                       <td className="max-sm:hidden whitespace-nowrap">{b ? <>{b.date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} <span className={s.muted}>· {when(b.days)}</span>{b.days <= 7 && <span className={`${s.badge} ml-2 !min-w-0`} style={{ background: "var(--sev-med)" }}>SOON</span>}</> : <span className={s.muted}>—</span>}</td>
                       <td className="max-xl:hidden whitespace-nowrap">{c.lastContacted ? <span style={quiet! > STALE_DAYS ? { color: "var(--sev-med)" } : undefined}>{contactDate(c.lastContacted)} <span className={s.muted}>· {quiet === 0 ? "today" : `${quiet}d ago`}</span></span> : <span className={s.muted}>—</span>}</td>
-                      <td className="text-right"><button type="button" className={`${s.cmdBtn} !h-7`} aria-label={`Edit ${c.name}`} onClick={() => setOpen({ id: c.id, editing: true })}><Pencil size={14} /><span className="max-2xl:hidden">Edit</span></button></td>
+                      <td className="whitespace-nowrap text-right"><button type="button" className={`${s.cmdBtn} !h-7 ${c.pinned ? "text-accent" : ""}`} aria-pressed={!!c.pinned} aria-label={`Pin ${c.name} to your circle on Home`} title={c.pinned ? "In your circle on Home" : "Pin to your circle on Home"} onClick={() => pin(c)}><Pin size={14} /></button> <button type="button" className={`${s.cmdBtn} !h-7`} aria-label={`Edit ${c.name}`} onClick={() => setOpen({ id: c.id, editing: true })}><Pencil size={14} /><span className="max-2xl:hidden">Edit</span></button></td>
                     </tr>
                   ))}
                   {!shown.length && <tr><td colSpan={8} className={`py-6 text-center ${s.muted}`}>No contacts match these filters.</td></tr>}

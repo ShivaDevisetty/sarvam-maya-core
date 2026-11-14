@@ -11,6 +11,7 @@ import { dateLocale, hour12 } from "@/lib/displayState";
 export type Contact = {
   id: string | null; name: string; relationship: string; phone: string; email: string; birthday: string; anniversary: string;
   company: string; city: string; lastContacted: string; notes: string; createdAt: string | null; lastUpdated: string | null;
+  pinned?: boolean; // in Home's "Your circle"
 };
 export type ContactFields = Omit<Contact, "id" | "createdAt" | "lastUpdated">;
 

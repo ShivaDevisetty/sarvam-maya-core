@@ -233,6 +233,9 @@ jobs:
           if curl -s -b "$admin" "$BASE/api/search?q=s" | grep -q '^{"groups":\[\]}$'; then echo "ok    /api/search?q=s is empty"; else echo "FAIL  /api/search?q=s isn't empty"; fail=1; fi
           if curl -s -b "$admin" "$BASE/api/search?q=charger" | grep -q '"href":"/expenses?tab=transactions'; then echo "ok    /api/search?q=charger finds the seeded transaction"; else echo "FAIL  /api/search?q=charger doesn't find the seeded transaction"; fail=1; fi
 
+          # Home's layout (ADR 0018): the admin's saved or default widgets.
+          if curl -s -b "$admin" "$BASE/api/preferences/home" | grep -q '"id":"networth"'; then echo "ok    /api/preferences/home lists the widgets"; else echo "FAIL  /api/preferences/home doesn't list the widgets"; fail=1; fi
+
           echo "== Signed out =="
           expect /dev/null "/api/notes" 401
           expect /dev/null "/api/looks" 401
@@ -253,6 +256,7 @@ jobs:
           expect /dev/null "/api/logos?domain=netflix.com" 401
           expect /dev/null "/api/logos/search?q=swi" 401
           expect /dev/null "/api/search?q=rent" 401
+          expect /dev/null "/api/preferences/home" 401
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
           if curl -s "$BASE/login" | grep -q "Personal Dashboard"; then echo "FAIL  the sign-in page has the old name"; fail=1; else echo "ok    the sign-in page has the app's name"; fi
           if curl -s "$BASE/login" | grep -q apple-mobile-web-app-capable; then echo "ok    the iPhone full-screen tag is there"; else echo "FAIL  no apple-mobile-web-app-capable tag"; fail=1; fi

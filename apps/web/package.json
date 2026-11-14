@@ -54,6 +54,7 @@
     "check:migrations": "node ../../scripts/check-migrations.check.mjs",
     "check:sidebar":"ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
     "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
+    "check:homelayout": "ts-node -P scripts/tsconfig.node.json src/lib/homeLayout.check.ts",
     "check:search": "ts-node -P scripts/tsconfig.node.json src/lib/search.check.ts",
     "check:brandlogos": "ts-node -P scripts/tsconfig.node.json src/lib/brandLogos.check.ts && node scripts/brands-dart.mjs --check",
     "check:storage-api": "node scripts/storage-smoke.mjs",
