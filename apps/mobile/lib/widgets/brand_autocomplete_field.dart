@@ -17,6 +17,7 @@ class BrandAutocompleteField extends StatefulWidget {
     required this.controller,
     this.label = 'Merchant',
     this.onPicked,
+    this.onUnpicked,
     this.search,
     this.logoFetch,
   });
@@ -26,6 +27,9 @@ class BrandAutocompleteField extends StatefulWidget {
 
   /// Called with the brand's name and domain when a suggestion is picked.
   final void Function(String name, String domain)? onPicked;
+
+  /// Called when the text is edited after a pick, so the parent drops the picked brand's domain.
+  final VoidCallback? onUnpicked;
 
   /// How suggestions are found; tests pass their own.
   final BrandSearch? search;
@@ -79,7 +83,10 @@ class _BrandAutocompleteFieldState extends State<BrandAutocompleteField> {
               focusNode: focusNode,
               decoration: InputDecoration(labelText: widget.label),
               textInputAction: TextInputAction.next,
-              onChanged: (_) => setState(() => _domain = null),
+              onChanged: (_) {
+                if (_domain != null) widget.onUnpicked?.call();
+                setState(() => _domain = null);
+              },
               onSubmitted: (_) => onSubmitted(),
             ),
             optionsViewBuilder: (context, onSelected, options) => Align(

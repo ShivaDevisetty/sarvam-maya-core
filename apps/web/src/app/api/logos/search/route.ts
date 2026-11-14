@@ -9,6 +9,7 @@ import { mergeSuggestions, parseSuggestions, searchQuery, type BrandSuggestion }
 // text (2 to 50 characters; the owner approved sending it) goes to Logo.dev's search (only with the server-only
 // LOGO_DEV_SECRET_KEY) and then to Clearbit's free suggest service, each with 2.5 seconds. Only names and domains come
 // back, never a source's addresses or keys; logos are fetched through /api/logos. The browser keeps an answer an hour.
+// Logo.dev's search address is from the owner's spec and unchecked against its docs; a wrong one just adds nothing.
 export const maxDuration = 15;
 
 export async function GET(req: NextRequest) {
@@ -24,11 +25,14 @@ export async function GET(req: NextRequest) {
   const lists: BrandSuggestion[][] = [searchBrands(q, limit)];
   const filled = () => mergeSuggestions(lists, limit).length >= limit;
 
-  const secret = process.env.LOGO_DEV_SECRET_KEY;
-  if (!filled() && secret) {
-    lists.push(await fromSource(`https://api.logo.dev/v2/search?q=${encodeURIComponent(q)}&method=typeahead&limit=${limit}`, { Authorization: `Bearer ${secret}` }));
+  // Both outside sources at once (2.5 seconds at most), merged in trust order: Logo.dev's before Clearbit's.
+  if (!filled()) {
+    const secret = process.env.LOGO_DEV_SECRET_KEY;
+    lists.push(...(await Promise.all([
+      secret ? fromSource(`https://api.logo.dev/v2/search?q=${encodeURIComponent(q)}&method=typeahead&limit=${limit}`, { Authorization: `Bearer ${secret}` }) : Promise.resolve([]),
+      fromSource(`https://autocomplete.clearbit.com/v1/companies/suggest?query=${encodeURIComponent(q)}`),
+    ])));
   }
-  if (!filled()) lists.push(await fromSource(`https://autocomplete.clearbit.com/v1/companies/suggest?query=${encodeURIComponent(q)}`));
 
   return reply(mergeSuggestions(lists, limit));
 }
@@ -37,6 +41,7 @@ export async function GET(req: NextRequest) {
 async function fromSource(url: string, headers: Record<string, string> = {}): Promise<BrandSuggestion[]> {
   const res = await fetch(url, { headers: { Accept: "application/json", ...headers }, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(2500) }).catch(() => null);
   if (!res?.ok || !(res.headers.get("content-type") ?? "").includes("json")) return [];
+  if (Number(res.headers.get("content-length") ?? 0) > 64 * 1024) { void res.body?.cancel().catch(() => undefined); return []; }
   const text = await res.text().catch(() => "");
   if (!text || text.length > 64 * 1024) return [];
   try {

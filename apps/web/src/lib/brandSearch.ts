@@ -37,6 +37,7 @@ export function mergeSuggestions(lists: BrandSuggestion[][], limit: number): Bra
 
 // What someone typed, as a search: trimmed, single-spaced, at most 50 characters; null when shorter than 2.
 export function searchQuery(raw: string | null): string | null {
-  const q = (raw ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
+  // Cut at 50 whole characters, so an emoji is never split in half.
+  const q = Array.from((raw ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()).slice(0, 50).join("").trim();
   return q.length >= 2 ? q : null;
 }

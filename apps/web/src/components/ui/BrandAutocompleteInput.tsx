@@ -32,7 +32,8 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
     if (q.length < 2) { setItems([]); setOpen(false); return; }
     const request = new AbortController();
     const timer = window.setTimeout(() => {
-      fetch(`/api/logos/search?q=${encodeURIComponent(q.slice(0, 50))}&limit=6`, { signal: request.signal })
+      // Whole characters, so an emoji is never cut in half (encodeURIComponent would throw).
+      fetch(`/api/logos/search?q=${encodeURIComponent(Array.from(q).slice(0, 50).join(""))}&limit=6`, { signal: request.signal })
         .then((res) => (res.ok ? res.json() : { results: [] }))
         .then((data: { results?: BrandSuggestion[] }) => {
           const results = Array.isArray(data.results) ? data.results : [];
@@ -88,9 +89,12 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
         autoComplete="off"
         value={value}
         placeholder={placeholder}
-        onChange={(event) => { justPicked.current = false; onChange(event.target.value); }}
+        // Typing closes the old list, so Enter can't pick a stale highlight, until the new suggestions arrive.
+        onChange={(event) => { justPicked.current = false; setOpen(false); setActive(-1); onChange(event.target.value); }}
         onKeyDown={onKeyDown}
         onFocus={() => { if (items.length) setOpen(true); }}
+        // Tabbing away closes the list (options pick on mouse-down without taking focus, so a click still lands).
+        onBlur={() => setOpen(false)}
         className={className}
       />
       {open && (
@@ -101,6 +105,7 @@ export function BrandAutocompleteInput({ id, value, onChange, onPick, placeholde
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
+              title={`${brand.name} · ${brand.domain}`}
               onMouseDown={(event) => { event.preventDefault(); pick(brand); }}
               onMouseEnter={() => setActive(i)}
               className={clsx("flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2", i === active && "bg-surface-muted")}

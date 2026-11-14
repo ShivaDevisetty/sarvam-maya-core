@@ -63,6 +63,8 @@ assert.equal(withKey[2], "https://cdn.simpleicons.org/netflix");
 assert.equal(withKey[3], "https://api.companyenrich.com/logo/netflix.com");
 assert.equal(withKey[4], "https://www.google.com/s2/favicons?domain=netflix.com&sz=128");
 assert.deepEqual(logoCandidates("netflix.com", "netflix", ""), withKey.slice(1));
+// A domain off the list skips the icon libraries (a short name could be someone else's).
+assert.deepEqual(logoCandidates("swift.com", null, "").map(logoSource), ["companyenrich", "google"]);
 assert.deepEqual(logoCandidates("netflix.com", "netflix", undefined), withKey.slice(1));
 
 // Only the logo hosts, over https, may answer (redirects included).
@@ -129,6 +131,7 @@ assert.equal(searchQuery(" s "), null);
 assert.equal(searchQuery(null), null);
 assert.equal(searchQuery("  swi  "), "swi");
 assert.equal(searchQuery("x".repeat(80))!.length, 50);
+assert.equal(Array.from(searchQuery("x".repeat(49) + "🍕🍕")!).length, 50); // never half an emoji
 assert.equal(searchQuery("swi\nggy"), "swi ggy");
 
 console.log("brand logos: all checks pass");

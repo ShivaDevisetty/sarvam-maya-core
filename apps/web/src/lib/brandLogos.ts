@@ -154,7 +154,6 @@ export function searchBrands(query: string, limit = 6): { name: string; domain: 
 // ports, addresses, "localhost") is refused, so a logo source is never asked for anything but a domain.
 export function normalizeDomain(raw: string): string | null {
   const d = (raw ?? "").trim().toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
-  if (d.length < 4 || d.length > 253) return null;
   return /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(d) ? d : null;
 }
 

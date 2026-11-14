@@ -38,8 +38,9 @@ the app's rule is that outside services never receive people's private data.
   kept an hour by the browser. **The owner explicitly approved sending the typed text (2 to 50 characters) to those two
   services**, an exception to the rule above for this route only; logos still go out by domain alone. Only a name and
   a domain are kept from each answer. Picking a suggestion hands its domain to the avatar, so `/api/logos` now takes
-  any plain public domain (`normalizeDomain`: no paths, ports, addresses or `localhost`), still only to the five logo
-  sources. The web's `BrandAutocompleteInput` is on Spending's add form; Flutter's `BrandAutocompleteField` is ready
+  any plain public domain (`normalizeDomain`: no paths, ports, addresses or `localhost`), still only to the logo
+  sources; theSVG and Simple Icons go by short name, so they're asked only about listed brands (swift.com is not the
+  Swift language). Logo.dev and Clearbit are asked in parallel, so a suggestion takes 2.5 seconds at most. The web's `BrandAutocompleteInput` is on Spending's add form; Flutter's `BrandAutocompleteField` is ready
   for an add-transaction sheet, which the phone app doesn't have yet.
 
 ## Alternatives considered

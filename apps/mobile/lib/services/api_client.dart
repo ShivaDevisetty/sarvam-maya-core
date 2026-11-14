@@ -153,7 +153,9 @@ class ApiClient {
     final q = query.trim();
     if (q.length < 2) return const [];
     try {
-      final uri = Uri.parse('$baseUrl/api/logos/search?q=${Uri.encodeQueryComponent(q.length > 50 ? q.substring(0, 50) : q)}&limit=6');
+      // At most 50 whole characters, so an emoji is never cut in half.
+      final cut = String.fromCharCodes(q.runes.take(50));
+      final uri = Uri.parse('$baseUrl/api/logos/search?q=${Uri.encodeQueryComponent(cut)}&limit=6');
       final res = await _client.get(uri, headers: _buildHeaders()).timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return const [];
       final results = (jsonDecode(res.body) as Map<String, dynamic>)['results'];

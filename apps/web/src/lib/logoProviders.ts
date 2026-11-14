@@ -3,12 +3,13 @@
 // No "@/" imports: brandLogos.check.ts runs this under plain ts-node.
 
 // 1 Logo.dev (only with the server's key), 2 theSVG, 3 Simple Icons, 4 CompanyEnrich, 5 Google's high-res favicon.
-export function logoCandidates(domain: string, slug: string, token?: string | null): string[] {
-  const d = encodeURIComponent(domain), s = encodeURIComponent(slug);
+// The icon libraries (2, 3) go by short name, so they're asked only about brands on the list (`slug` given); for any
+// other domain a short name could belong to someone else (swift.com is not the Swift language).
+export function logoCandidates(domain: string, slug: string | null, token?: string | null): string[] {
+  const d = encodeURIComponent(domain);
   return [
     ...(token ? [`https://img.logo.dev/${d}?token=${encodeURIComponent(token)}&size=128&format=png&fallback=404`] : []),
-    `https://thesvg.org/icons/${s}/default.svg`,
-    `https://cdn.simpleicons.org/${s}`,
+    ...(slug ? [`https://thesvg.org/icons/${encodeURIComponent(slug)}/default.svg`, `https://cdn.simpleicons.org/${encodeURIComponent(slug)}`] : []),
     `https://api.companyenrich.com/logo/${d}`,
     `https://www.google.com/s2/favicons?domain=${d}&sz=128`,
   ];

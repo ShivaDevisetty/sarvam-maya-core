@@ -37,6 +37,26 @@ void main() {
     expect(find.text('swimoutlet.com'), findsNothing); // the list closed
   });
 
+  testWidgets('editing after a pick tells the parent the pick is gone', (tester) async {
+    final controller = TextEditingController();
+    var unpicked = 0;
+    await tester.pumpWidget(host(BrandAutocompleteField(
+      controller: controller,
+      search: fakeSearch,
+      logoFetch: (_) async => null,
+      onUnpicked: () => unpicked++,
+    )));
+    await tester.enterText(find.byType(TextField), 'swi');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Swiggy'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Swim Club');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(unpicked, 1);
+  });
+
   testWidgets('a name with no suggestion keeps what was typed and shows its letter', (tester) async {
     final controller = TextEditingController();
     await tester.pumpWidget(host(BrandAutocompleteField(controller: controller, search: fakeSearch, logoFetch: (_) async => null)));

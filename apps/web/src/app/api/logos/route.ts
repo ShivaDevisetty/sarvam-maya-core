@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
-import { brandDomain, brandSlug, normalizeDomain } from "@/lib/brandLogos";
+import { brandDomain, brandSlug, isKnownBrandDomain, normalizeDomain } from "@/lib/brandLogos";
 import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource } from "@/lib/logoProviders";
 
 // GET /api/logos?domain=netflix.com (the web app) or ?name=UPI/NETFLIX/123 (the phone app): a brand's logo for the
@@ -28,7 +28,8 @@ export async function GET(req: NextRequest) {
   if (!domain) return none();
 
   let transient = false;
-  for (const first of logoCandidates(domain, brandSlug(domain), process.env.NEXT_LOGO_DEV_TOKEN)) {
+  // Icon libraries only for brands on the list (their short names are reliable there).
+  for (const first of logoCandidates(domain, isKnownBrandDomain(domain) ? brandSlug(domain) : null, process.env.NEXT_LOGO_DEV_TOKEN)) {
     if (Date.now() > deadline - 500) { transient = true; break; }
     const got = await fetchLogo(first, deadline);
     if (got === "error") transient = true;
