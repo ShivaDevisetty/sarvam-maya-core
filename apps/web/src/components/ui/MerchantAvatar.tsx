@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import clsx from "clsx";
-import { brandDomain, monogram } from "@/lib/brandLogos";
+import { brandDomain, monogram, normalizeDomain } from "@/lib/brandLogos";
 
 // A merchant's, bank's or subscription's picture (ADR 0016): the brand's logo when the name is on the brand list
 // (lib/brandLogos.ts, fetched through /api/logos), otherwise its first letter on one of the scheme's tints. Unknown names
@@ -14,8 +14,10 @@ const TINTS = ["bg-tint-mint", "bg-tint-peach", "bg-tint-lilac", "bg-tint-pink",
 // `fallback` is the text written beside it, when that differs from the name looked up (a row titled "Petrol" whose
 // merchant is Shell): its letter is the one shown when there's no logo.
 // `otherwise` replaces the letter when there's no logo (a transaction row keeps its category picture).
-export function MerchantAvatar({ name, fallback, otherwise, size = 40, className = "" }: { name: string; fallback?: string; otherwise?: React.ReactNode; size?: number; className?: string }) {
-  const domain = brandDomain(name);
+// `domain` is a brand picked from the suggestions (BrandAutocompleteInput): its logo shows even when the name isn't on
+// the brand list.
+export function MerchantAvatar({ name, domain: picked, fallback, otherwise, size = 40, className = "" }: { name: string; domain?: string | null; fallback?: string; otherwise?: React.ReactNode; size?: number; className?: string }) {
+  const domain = (picked && normalizeDomain(picked)) || brandDomain(name);
   const [broken, setBroken] = useState<string | null>(null);
   const box = { width: size, height: size };
 

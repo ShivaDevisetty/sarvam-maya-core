@@ -32,6 +32,16 @@ the app's rule is that outside services never receive people's private data.
   the web, so live typing stays local. Transaction rows keep their category picture unless the merchant is a known
   brand.
 
+- **Suggestions while typing (2026-11-14).** `GET /api/logos/search?q=` (signed-in accounts) suggests brands as a
+  merchant is typed ("swi" → Swiggy): the brand list first (`searchBrands`, no outside call), then Logo.dev's search
+  (only with the server-only `LOGO_DEV_SECRET_KEY`) and Clearbit's free suggest service, 2.5 seconds each, six results,
+  kept an hour by the browser. **The owner explicitly approved sending the typed text (2 to 50 characters) to those two
+  services**, an exception to the rule above for this route only; logos still go out by domain alone. Only a name and
+  a domain are kept from each answer. Picking a suggestion hands its domain to the avatar, so `/api/logos` now takes
+  any plain public domain (`normalizeDomain`: no paths, ports, addresses or `localhost`), still only to the five logo
+  sources. The web's `BrandAutocompleteInput` is on Spending's add form; Flutter's `BrandAutocompleteField` is ready
+  for an add-transaction sheet, which the phone app doesn't have yet.
+
 ## Alternatives considered
 
 - Logo.dev's name search from the browser, as first specified: more merchants matched, but every typed and imported
@@ -43,6 +53,8 @@ the app's rule is that outside services never receive people's private data.
 ## Consequences
 
 - Unlisted merchants show a letter until someone adds them to the list (`check:brandlogos` covers the matching).
+- A brand picked from Clearbit's suggestions shows its logo on the add form, but the domain isn't stored with the
+  transaction, so lists show it by name (its letter, unless the name is on the brand list).
 - Each new logo costs one function call and up to five source requests per account every 30 days; the four keyless
   sources carry no quota of their own beyond fair use.
 - With no `NEXT_LOGO_DEV_TOKEN`, the chain starts at theSVG; a brand none of the five knows shows its letter.

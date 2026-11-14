@@ -52,6 +52,7 @@ The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth 
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from step 2 |
    | `CRON_SECRET` | `openssl rand -hex 32` |
    | `NOMINATIM_USER_AGENT` | `sarvam-maya-core (you@example.com)` |
+   | `LOGO_DEV_SECRET_KEY` | optional: Logo.dev's secret key (`sk_…`), for brand suggestions while typing (`/api/logos/search`, ADR 0016); server-only. Without it, suggestions come from the app's brand list and Clearbit |
    | `NEXT_LOGO_DEV_TOKEN` | optional: a free key from logo.dev (500,000 logos a month), for brand logos (ADR 0016); server-only, so never `NEXT_PUBLIC_`. Without it, logos come from the four keyless sources that follow Logo.dev |
 
 4. Deploy the first time from Vercel. After that the live site changes only through the PROD pipeline (section 3a): `apps/web/vercel.json` turns off Vercel's automatic deploys for every branch.

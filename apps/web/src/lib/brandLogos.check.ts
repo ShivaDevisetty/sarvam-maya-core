@@ -1,6 +1,7 @@
 // npm run check:brandlogos — the brand lookup behind MerchantAvatar and /api/logos (ADR 0016).
 import assert from "node:assert/strict";
-import { brandDomain, brandSlug, cleanMerchantName, isKnownBrandDomain, monogram } from "./brandLogos";
+import { brandDisplayName, brandDomain, brandSlug, cleanMerchantName, isKnownBrandDomain, monogram, normalizeDomain, searchBrands } from "./brandLogos";
+import { mergeSuggestions, parseSuggestions, searchQuery } from "./brandSearch";
 import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource, pngWidth } from "./logoProviders";
 
 // Statement lines lose their payment rail, web suffix and reference numbers.
@@ -89,5 +90,45 @@ assert.equal(acceptLogo("image/png", new Uint8Array(10), "https://thesvg.org/x")
 assert.deepEqual(withKey.map(logoSource), ["logo.dev", "thesvg", "simpleicons", "companyenrich", "google"]);
 assert.equal(logoSource("https://example.com/x"), null);
 assert.equal(logoSource("not a url"), null);
+
+
+// Suggestions from the app's own list: "swi" finds Swiggy first, nothing for one letter, one per brand.
+assert.deepEqual(searchBrands("swi")[0], { name: "Swiggy", domain: "swiggy.com" });
+assert.deepEqual(searchBrands("hdf")[0], { name: "HDFC Bank", domain: "hdfcbank.com" });
+assert.equal(searchBrands("bank of am")[0].domain, "bankofamerica.com");
+assert.equal(searchBrands("am")[0].name.startsWith("Am"), true); // names starting with it come before names with a word starting with it
+assert.deepEqual(searchBrands("s"), []);
+assert.ok(searchBrands("goo").length <= 6);
+const doms = searchBrands("zo", 6).map((s) => s.domain);
+assert.equal(new Set(doms).size, doms.length);
+assert.equal(brandDisplayName("bank of america"), "Bank of America");
+assert.equal(brandDisplayName("swiggy"), "Swiggy");
+
+// Domains from suggestions or the page: plain public domains only.
+assert.equal(normalizeDomain("WWW.Swiggy.com"), "swiggy.com");
+assert.equal(normalizeDomain("pay.google.com"), "pay.google.com");
+assert.equal(normalizeDomain("localhost"), null);
+assert.equal(normalizeDomain("169.254.169.254"), null);
+assert.equal(normalizeDomain("netflix.com/../x"), null);
+assert.equal(normalizeDomain("netflix.com:8080"), null);
+assert.equal(normalizeDomain("-bad.com"), null);
+assert.equal(normalizeDomain(""), null);
+
+// Outside answers keep only a clean name and domain; logo addresses and anything else are dropped.
+assert.deepEqual(parseSuggestions([{ name: " Swiggy ", domain: "swiggy.com", logo: "https://x/logo.png?token=sk_123" }, { name: "Bad", domain: "http://evil" }, { name: "", domain: "a.com" }, null]),
+  [{ name: "Swiggy", domain: "swiggy.com" }]);
+assert.deepEqual(parseSuggestions({ results: [{ name: "Zomato", domain: "zomato.com" }] }), [{ name: "Zomato", domain: "zomato.com" }]);
+assert.deepEqual(parseSuggestions("nonsense"), []);
+assert.deepEqual(parseSuggestions({ results: "no" }), []);
+assert.deepEqual(mergeSuggestions([[{ name: "Swiggy", domain: "swiggy.com" }], [{ name: "Swiggy Inc", domain: "swiggy.com" }, { name: "SwimOutlet", domain: "swimoutlet.com" }]], 6),
+  [{ name: "Swiggy", domain: "swiggy.com" }, { name: "SwimOutlet", domain: "swimoutlet.com" }]);
+assert.equal(mergeSuggestions([[{ name: "A", domain: "a.com" }, { name: "B", domain: "b.com" }]], 1).length, 1);
+
+// What's sent out: 2 to 50 characters, trimmed, no control characters.
+assert.equal(searchQuery(" s "), null);
+assert.equal(searchQuery(null), null);
+assert.equal(searchQuery("  swi  "), "swi");
+assert.equal(searchQuery("x".repeat(80))!.length, 50);
+assert.equal(searchQuery("swi\nggy"), "swi ggy");
 
 console.log("brand logos: all checks pass");

@@ -11,9 +11,12 @@ import '../theme/tokens.dart';
 /// theme's tints when there's no logo, while it loads, or when it won't draw. A brand with no logo is asked for once while
 /// the app runs; a failed request is asked again on the next build.
 class MerchantAvatar extends StatelessWidget {
-  const MerchantAvatar({super.key, required this.name, this.size = 40, this.fetch});
+  const MerchantAvatar({super.key, required this.name, this.domain, this.size = 40, this.fetch});
 
   final String name;
+
+  /// A brand picked from the suggestions (BrandAutocompleteField): its logo is fetched by this domain.
+  final String? domain;
   final double size;
 
   /// How the logo is fetched; tests pass their own.
@@ -49,10 +52,11 @@ class MerchantAvatar extends StatelessWidget {
 
     // A definite "no logo" is remembered while the app runs; a failure (offline, timeout) is forgotten so the next
     // build asks again.
+    final cacheKey = domain != null && domain!.isNotEmpty ? 'domain:${domain!.toLowerCase()}' : key;
     final logo = fetch != null
         ? fetch!(name)
-        : _cache.putIfAbsent(key, () => ApiClient.instance.fetchLogo(name).catchError((Object _) {
-              _cache.remove(key);
+        : _cache.putIfAbsent(cacheKey, () => ApiClient.instance.fetchLogo(name, domain: domain).catchError((Object _) {
+              _cache.remove(cacheKey);
               return null;
             }));
     return FutureBuilder<({Uint8List bytes, bool svg})?>(

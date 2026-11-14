@@ -1,11 +1,12 @@
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
-import { brandDomain, brandSlug, isKnownBrandDomain } from "@/lib/brandLogos";
+import { brandDomain, brandSlug, normalizeDomain } from "@/lib/brandLogos";
 import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource } from "@/lib/logoProviders";
 
 // GET /api/logos?domain=netflix.com (the web app) or ?name=UPI/NETFLIX/123 (the phone app): a brand's logo for the
-// signed-in account's own lists (ADR 0016). Only brands on lib/brandLogos.ts's list are looked up, through five sources
+// signed-in account's own lists (ADR 0016). A brand on lib/brandLogos.ts's list, or a domain picked from the brand
+// suggestions (any plain public domain, never a path or an address), is looked up through five sources
 // in order (lib/logoProviders.ts: Logo.dev with the server-only NEXT_LOGO_DEV_TOKEN, theSVG, Simple Icons, CompanyEnrich,
 // Google's favicon), each asked only for the brand's domain or icon name, so no merchant text and no key ever leaves
 // the app. The first real logo wins; none, or no listed brand, is a 404 and the page shows its letter. The browser keeps
@@ -20,7 +21,9 @@ export async function GET(req: NextRequest) {
 
   const params = req.nextUrl.searchParams;
   const asked = (params.get("domain") ?? "").slice(0, 100);
-  const domain = asked ? (isKnownBrandDomain(asked) ? asked : null) : brandDomain((params.get("name") ?? "").slice(0, 200));
+  // A domain (a listed brand, or one picked from /api/logos/search's suggestions) must be a plain public domain; a
+  // name is looked up in the brand list on the server.
+  const domain = asked ? normalizeDomain(asked) : brandDomain((params.get("name") ?? "").slice(0, 200));
   const none = () => new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, max-age=86400" } });
   if (!domain) return none();
 

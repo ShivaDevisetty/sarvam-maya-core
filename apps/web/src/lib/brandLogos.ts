@@ -110,6 +110,54 @@ const SLUG_OVERRIDES: Record<string, string> = {
 };
 export const brandSlug = (domain: string) => SLUG_OVERRIDES[domain] ?? domain.split(".")[0].replace(/[^a-z0-9]/g, "");
 
+// How a brand's name is shown in suggestions: the list's name in title case, with short forms written as their brands
+// write them.
+const DISPLAY: Record<string, string> = {
+  hdfc: "HDFC Bank", icici: "ICICI Bank", sbi: "SBI", "state bank of india": "State Bank of India", pnb: "PNB", idfc: "IDFC FIRST Bank",
+  "idfc first": "IDFC FIRST Bank", kotak: "Kotak Mahindra Bank", bsnl: "BSNL", irctc: "IRCTC", aws: "AWS", amex: "American Express",
+  bofa: "Bank of America", hsbc: "HSBC", dbs: "DBS Bank", pnc: "PNC", "us bank": "U.S. Bank", usbank: "U.S. Bank", kfc: "KFC",
+  "at&t": "AT&T", "t-mobile": "T-Mobile", "m&s": "M&S", tfl: "TfL", gpay: "Google Pay", phonepe: "PhonePe", bhim: "BHIM",
+  "hbo max": "HBO Max", "disney+": "Disney+", "prime video": "Prime Video", zee5: "ZEE5", sonyliv: "SonyLIV", jiocinema: "JioCinema",
+  icloud: "iCloud", chatgpt: "ChatGPT", openai: "OpenAI", github: "GitHub", linkedin: "LinkedIn", youtube: "YouTube",
+  "youtube premium": "YouTube Premium", playstation: "PlayStation", makemytrip: "MakeMyTrip", redbus: "redBus", dmart: "DMart",
+  bigbasket: "BigBasket", "mcdonald's": "McDonald's", mcdonalds: "McDonald's", "domino's": "Domino's", dominos: "Domino's",
+  ebay: "eBay", "e*trade": "E*TRADE", etrade: "E*TRADE", sofi: "SoFi", tsspdcl: "TSSPDCL", "act fibernet": "ACT Fibernet",
+  "booking.com": "Booking.com", "au small finance": "AU Small Finance Bank", ikea: "IKEA",
+};
+const titleCase = (key: string) => key.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\b(Of|And|The)\b/g, (w) => w.toLowerCase());
+export const brandDisplayName = (key: string) => DISPLAY[key] ?? titleCase(key);
+
+// Suggestions from the list for what someone has typed so far ("swi" → Swiggy): names starting with it come first,
+// then names with a word starting with it; one per brand, shortest name first. Nothing leaves the app.
+export function searchBrands(query: string, limit = 6): { name: string; domain: string }[] {
+  const q = query.trim().toLowerCase().replace(/\s+/g, " ");
+  if (q.length < 2) return [];
+  const scored: { key: string; domain: string; rank: number }[] = [];
+  for (const [key, domain] of Object.entries(BRAND_DOMAINS)) {
+    const rank = key.startsWith(q) ? 0 : key.split(/[\s&+.-]+/).some((word) => word.startsWith(q)) ? 1 : -1;
+    if (rank >= 0) scored.push({ key, domain, rank });
+  }
+  scored.sort((a, b) => a.rank - b.rank || a.key.length - b.key.length || a.key.localeCompare(b.key));
+  const seenDomains = new Set<string>();
+  const out: { name: string; domain: string }[] = [];
+  for (const { key, domain } of scored) {
+    if (seenDomains.has(domain)) continue;
+    seenDomains.add(domain);
+    out.push({ name: brandDisplayName(key), domain });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// A public company's web address as suggested by an autocomplete source or picked by someone: lower case, no "www.",
+// letters, digits and hyphens in dot-separated parts, ending in a letter-only top-level domain. Anything else (paths,
+// ports, addresses, "localhost") is refused, so a logo source is never asked for anything but a domain.
+export function normalizeDomain(raw: string): string | null {
+  const d = (raw ?? "").trim().toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+  if (d.length < 4 || d.length > 253) return null;
+  return /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(d) ? d : null;
+}
+
 // Whether a domain is one of the list's (the route fetches nothing else).
 export const isKnownBrandDomain = (domain: string) => ALLOWED.has(domain);
 

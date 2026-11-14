@@ -9,6 +9,7 @@ import { dayFirstLocale, parseReceipt } from "@/lib/scan";
 import { expensesApi } from "@/lib/expensesClient";
 import { matchCategoryRule } from "@/lib/categoryRules";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
+import { BrandAutocompleteInput } from "@/components/ui/BrandAutocompleteInput";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TxType } from "@/lib/expensesTypes";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
@@ -18,6 +19,7 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
   const [type, setType] = useState<TxType>("EXPENSE");
   const [description, setDescription] = useState("");
   const [merchant, setMerchant] = useState("");
+  const [merchantDomain, setMerchantDomain] = useState<string | null>(null); // a brand picked from the suggestions
   const [categoryId, setCategoryId] = useState("");
   const [currency, setCurrency] = useState<"USD" | "INR">("USD");
   const [amount, setAmount] = useState("");
@@ -48,7 +50,7 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
     });
     setSaving(false);
     if (err) { setError(err); return; }
-    setDescription(""); setMerchant(""); setAmount(""); setTags(""); setNotes(""); setIsRecurring(false);
+    setDescription(""); setMerchant(""); setMerchantDomain(null); setAmount(""); setTags(""); setNotes(""); setIsRecurring(false);
     onSaved(date.slice(0, 7), currency);
   }
 
@@ -61,7 +63,7 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
     if (r.date) setDate(r.date);
     if (r.currency) setCurrency(r.currency);
     if (r.merchant) {
-      setMerchant(r.merchant);
+      setMerchant(r.merchant); setMerchantDomain(null);
       setDescription((current) => current || r.merchant!);
       const matched = matchCategoryRule(r.merchant, availableCategories);
       if (matched) setCategoryId(matched.categoryId);
@@ -97,7 +99,7 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
     if (parsed.date) setDate(parsed.date);
     if (parsed.currency) setCurrency(parsed.currency);
     if (parsed.merchant) {
-      setMerchant(parsed.merchant);
+      setMerchant(parsed.merchant); setMerchantDomain(null);
       setDescription((current) => current || parsed.merchant);
     }
     if (parsed.categoryId) {
@@ -143,7 +145,7 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
         {/* The brand's logo (or a letter) beside the description, changing as you type the description or merchant. */}
         {/* Outside the label, so the field's name stays just "Description". */}
         <div className="flex items-end gap-2.5">
-          <MerchantAvatar name={merchant || description} fallback={description} size={40} className="mb-3" />
+          <MerchantAvatar name={merchant || description} domain={merchantDomain} fallback={description} size={40} className="mb-3" />
           <div className="min-w-0 flex-1"><Field label="Description"><input required value={description} onChange={(e) => onDescChange(e.target.value)} placeholder="Charger cable" className={inputClass} /></Field></div>
         </div>
 
@@ -164,7 +166,15 @@ export function AddTransactionTab({ accounts, categories, onSaved, onImported }:
           <MerchantAvatar name={accounts.find((a) => a.id === accountId)?.name ?? ""} size={40} className="mb-3" />
           <div className="min-w-0 flex-1"><Field label="Account"><select required value={accountId} onChange={(e) => setAccountId(e.target.value)} className={inputClass}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field></div>
         </div>
-        {!isTransfer && <Field label="Merchant (optional)"><input value={merchant} onChange={(e) => onMerchantChange(e.target.value)} placeholder="Best Buy" className={inputClass} /></Field>}
+        {/* Brand suggestions while typing (ADR 0016); its label is outside the combobox so the field keeps its name. */}
+        {!isTransfer && (
+          <div className="mb-3 flex flex-col gap-1 text-sm">
+            <label htmlFor="tx-merchant" className="text-xs text-muted">Merchant (optional)</label>
+            <BrandAutocompleteInput id="tx-merchant" value={merchant} placeholder="Best Buy" className={inputClass}
+              onChange={(text) => { setMerchantDomain(null); onMerchantChange(text); }}
+              onPick={(brand) => { onMerchantChange(brand.name); setMerchantDomain(brand.domain); }} />
+          </div>
+        )}
         <Field label="Tags (optional)"><input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="goa-trip, reimbursable" className={inputClass} /></Field>
         <Field label="Notes (optional)"><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} /></Field>
 

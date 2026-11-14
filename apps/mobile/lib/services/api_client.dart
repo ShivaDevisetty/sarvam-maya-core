@@ -132,8 +132,12 @@ class ApiClient {
   /// brand, or no source has one). The server matches the name against its brand list and tries the logo sources
   /// itself, so the name never leaves the app's own site. SVG logos (Simple Icons, theSVG) come back marked as such.
   /// Throws when the answer is only for now (offline, a timeout, the server's 503), so the caller can ask again later.
-  Future<({Uint8List bytes, bool svg})?> fetchLogo(String name) async {
-    final uri = Uri.parse('$baseUrl/api/logos?name=${Uri.encodeQueryComponent(name)}');
+  /// [domain] is a brand picked from [searchBrands]: its logo is fetched by domain instead of by name.
+  Future<({Uint8List bytes, bool svg})?> fetchLogo(String name, {String? domain}) async {
+    final query = domain != null && domain.isNotEmpty
+        ? 'domain=${Uri.encodeQueryComponent(domain)}'
+        : 'name=${Uri.encodeQueryComponent(name)}';
+    final uri = Uri.parse('$baseUrl/api/logos?$query');
     final res = await _client.get(uri, headers: _buildHeaders()..remove('Content-Type')).timeout(const Duration(seconds: 25));
     if (res.statusCode == 404) return null;
     final type = res.headers['content-type'] ?? '';
@@ -141,6 +145,26 @@ class ApiClient {
       throw http.ClientException('logo ${res.statusCode}', uri);
     }
     return (bytes: res.bodyBytes, svg: type.startsWith('image/svg'));
+  }
+
+  /// Brand suggestions while typing a merchant ("swi" → Swiggy, swiggy.com), from the site's /api/logos/search
+  /// (ADR 0016): the app's own brand list first, then outside suggestions. Empty for under 2 characters or on any error.
+  Future<List<({String name, String domain})>> searchBrands(String query) async {
+    final q = query.trim();
+    if (q.length < 2) return const [];
+    try {
+      final uri = Uri.parse('$baseUrl/api/logos/search?q=${Uri.encodeQueryComponent(q.length > 50 ? q.substring(0, 50) : q)}&limit=6');
+      final res = await _client.get(uri, headers: _buildHeaders()).timeout(const Duration(seconds: 10));
+      if (res.statusCode != 200) return const [];
+      final results = (jsonDecode(res.body) as Map<String, dynamic>)['results'];
+      if (results is! List) return const [];
+      return [
+        for (final r in results)
+          if (r is Map && r['name'] is String && r['domain'] is String) (name: r['name'] as String, domain: r['domain'] as String),
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// The signed-in account's own Google Drive (ADR 0011), loaded after sign-in and again when the app comes back from
