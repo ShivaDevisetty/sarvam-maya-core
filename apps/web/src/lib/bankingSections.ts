@@ -92,6 +92,10 @@ function monthsUntil(isoDate: string) {
 export const TRANSACTION_IN = ["income", "refund", "deposit"];
 export const TRANSACTION_OUT = ["expense", "withdrawal"];
 
+// How a rate is quoted, and what unpaid interest does (ADR 0020).
+const INTEREST_OPTIONS = opts([["NONE", "No interest"], ["IN_MONTHLY", "% a month (Indian vaddi)"], ["US_APR", "% a year (APR, p.a.)"], ["UK_AER", "% AER (UK)"], ["UK_APR", "% APR (UK)"]]);
+const ROLLOVER_OPTIONS = opts([["SIMPLE", "Simple: carries over, earns nothing"], ["COMPOUND", "Compound: joins the principal"]]);
+
 export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
   accounts: {
     key: "accounts", label: "Bank Accounts", singular: "account",
@@ -165,6 +169,8 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
       { key: "endDate", label: "End date", kind: "date" },
       { key: "loanNumber", label: "Loan number", kind: "secret" },
       notes,
+      { key: "interestStyle", label: "Rate quoted as", kind: "select", required: true, default: "NONE", options: INTEREST_OPTIONS },
+      { key: "interestRollover", label: "A missed EMI's interest", kind: "select", required: true, default: "SIMPLE", options: ROLLOVER_OPTIONS },
     ],
     derived: (r) => {
       const out: { label: string; value: string }[] = [];
@@ -256,6 +262,12 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
       { key: "currency", label: "Currency", kind: "select", required: true, default: "USD", options: opts([["USD", "$ USD"], ["INR", "₹ INR"]]) },
       { key: "dueDate", label: "Due date", kind: "date" },
       notes,
+      // Interest and instalments (ADR 0020, lib/interestSchedule.ts)
+      { key: "startDate", label: "Lent or borrowed on", kind: "date" },
+      { key: "interestStyle", label: "Interest", kind: "select", required: true, default: "NONE", options: INTEREST_OPTIONS },
+      { key: "interestRate", label: "Interest rate (%)", kind: "number", max: 999.999 },
+      { key: "interestRollover", label: "Unpaid interest", kind: "select", required: true, default: "SIMPLE", options: ROLLOVER_OPTIONS },
+      { key: "monthlyDue", label: "Instalment a month", kind: "money" },
     ],
     summary: () => [],
   },

@@ -3,21 +3,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatMoney } from "@/lib/expensesClient";
 import { dateLocale } from "@/lib/displayState";
-import { SECTIONS } from "@/lib/bankingSections";
 import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION } from "@/lib/budgetSections";
 import { SectionView } from "@/components/banking/SectionView";
-import { CashflowView } from "@/components/banking/CashflowView";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { Chip } from "@/components/expenses/Chip";
-import { ProgressCard, Tile } from "./cards";
+import { Tile } from "./cards";
 
-// Budget › Subscriptions, Scheduled and Loans in Cashew's look (ADR 0019): summary tiles and rows over the existing
+// Budget › Subscriptions and Scheduled in Cashew's look (ADR 0019): summary tiles and rows over the existing
 // routes. Adding and editing stay in each section's own form (SectionView), folded under "Add or edit"; the rows load
 // again when it's closed.
 type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string };
 type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; recurring: string; paid: string };
-type Loan = { id: string; lender: string; loanType: string; currency: string; originalAmount: number | null; currentBalance: number; monthlyPayment: number | null };
-type Owed = { id: string; direction: "RECEIVABLE" | "PAYABLE"; currency: string; outstanding: number };
 
 const PER_MONTH: Record<string, number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -39,7 +35,7 @@ const perCurrency = (rows: { amount: number; currency: string }[]) => {
   return totals.size ? [...totals.entries()].map(([cur, total]) => formatMoney(total, cur)).join(" · ") : formatMoney(0, "USD");
 };
 
-function Manage({ label, onClosed, children }: { label: string; onClosed: () => void; children: React.ReactNode }) {
+export function Manage({ label, onClosed, children }: { label: string; onClosed: () => void; children: React.ReactNode }) {
   return (
     // Not a card: the form inside draws its own cards, and cards don't nest.
     <details className="group" onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) onClosed(); }}>
@@ -135,40 +131,6 @@ export function ScheduledTab() {
           : <>{group("Overdue", overdue, true)}{group("Upcoming", upcoming, true)}{group("Paid", paid, false)}</>}
       </section>
       <Manage label="Add or edit scheduled bills" onClosed={reload}><SectionView cfg={SCHEDULED_SECTION} apiBase="/api/budget" docs={null} /></Manage>
-    </div>
-  );
-}
-
-export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
-  const [loans, reloadLoans] = useList<Loan>("/api/banking/loans");
-  const [owed] = useList<Owed>("/api/banking/cashflow");
-  const open = (owed ?? []).filter((o) => o.outstanding > 0);
-  const sum = (dir: Owed["direction"]) => perCurrency(open.filter((o) => o.direction === dir).map((o) => ({ amount: o.outstanding, currency: o.currency })));
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Tile title="Lent" value={sum("RECEIVABLE")} note="Owed to you" tone="text-income" tint="bg-tint-mint" />
-        <Tile title="Borrowed" value={sum("PAYABLE")} note="You owe" tone="text-expense" tint="bg-tint-peach" />
-        <Tile title="Loans left" value={perCurrency((loans ?? []).map((l) => ({ amount: l.currentBalance, currency: l.currency })))} note={`${(loans ?? []).length} loan${(loans ?? []).length === 1 ? "" : "s"}`} />
-      </div>
-      {(loans ?? []).length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {(loans ?? []).map((l) => {
-            const total = l.originalAmount ?? l.currentBalance;
-            return (
-              <ProgressCard key={l.id} title={l.lender} icon="hand-coins" color="var(--expense)" label="paid off" currency={l.currency}
-                note={[l.loanType ? l.loanType[0].toUpperCase() + l.loanType.slice(1) : "", l.monthlyPayment ? `${formatMoney(l.monthlyPayment, l.currency)}/month` : ""].filter(Boolean).join(" · ")}
-                done={Math.max(0, total - l.currentBalance)} total={total}
-                footer={<span className="text-xs font-semibold tabular-nums text-muted">{formatMoney(l.currentBalance, l.currency)} left</span>} />
-            );
-          })}
-        </div>
-      )}
-      <section aria-label="Owed and lent" className="flex flex-col gap-3">
-        <h2 className="px-1 text-lg font-bold">Owed &amp; lent</h2>
-        <CashflowView currency={currency} />
-      </section>
-      <Manage label="Add or edit long-term loans" onClosed={reloadLoans}><SectionView cfg={SECTIONS.loans} apiBase="/api/banking" docs={null} /></Manage>
     </div>
   );
 }

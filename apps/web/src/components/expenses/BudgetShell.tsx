@@ -8,7 +8,8 @@ import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type 
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { askedBudgetTab, type BudgetTab as TabName } from "@/lib/budgetTabs";
 import { GoalsTab } from "./GoalsTab";
-import { LoansTab, ScheduledTab, SubscriptionsTab } from "@/components/budget/RecordsTabs";
+import { ScheduledTab, SubscriptionsTab } from "@/components/budget/RecordsTabs";
+import { LoansTab } from "@/components/budget/LoansTab";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
 import { ReportsTab } from "./ReportsTab";

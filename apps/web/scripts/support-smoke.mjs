@@ -109,6 +109,24 @@ check("nor can they record a repayment on it", (await call(`/api/banking/cashflo
 check("its owner records a repayment", (await call(`/api/banking/cashflow/${encodeURIComponent(owed.body?.id ?? "")}/payments`, { json: { amount: 10, paidOn: today }, cookie: alice.cookie })).status === 201);
 check("and deletes it", (await call(`/api/banking/cashflow?id=${encodeURIComponent(owed.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
 
+// Interest, loan payments and proof (ADR 0020).
+const monthsAgo = (n) => { const d = new Date(`${today}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
+const vaddi = await call("/api/banking/cashflow", { json: { direction: "RECEIVABLE", person: "Smoke Raju", amount: 1000, currency: "INR", startDate: monthsAgo(2), interestStyle: "IN_MONTHLY", interestRate: 2, interestRollover: "SIMPLE" }, cookie: alice.cookie });
+check("a member lends at 2% a month, and what's owed includes the interest", vaddi.status === 201 && vaddi.body?.outstanding > 1000, `${vaddi.status} ${JSON.stringify(vaddi.body)}`);
+check("interest needs a rate", (await call("/api/banking/cashflow", { json: { direction: "RECEIVABLE", person: "Smoke", amount: 10, currency: "USD", interestStyle: "US_APR" }, cookie: alice.cookie })).status === 400);
+check("a payment can't be more than what's owed", (await call(`/api/banking/cashflow/${encodeURIComponent(vaddi.body?.id ?? "")}/payments`, { json: { amount: 5000, paidOn: today }, cookie: alice.cookie })).status === 400);
+check("a payment can't claim a file that wasn't uploaded", (await call(`/api/banking/cashflow/${encodeURIComponent(vaddi.body?.id ?? "")}/payments`, { json: { amount: 20, paidOn: today, fileIds: ["not-a-file"] }, cookie: alice.cookie })).status === 400);
+check("another member can't attach files to it", (await call("/api/banking/attachments", { json: { parent: "cashflow", parentId: vaddi.body?.id, fileIds: ["not-a-file"] }, cookie: bob.cookie })).status === 404);
+check("nor take a file off one", (await call("/api/banking/attachments?id=not-theirs", { method: "DELETE", cookie: bob.cookie })).status === 404);
+check("its owner deletes it", (await call(`/api/banking/cashflow?id=${encodeURIComponent(vaddi.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+const termLoan = await call("/api/banking/loans", { json: { lender: "Smoke Finance", loanType: "auto", currency: "USD", originalAmount: 1200, currentBalance: 1200, startDate: monthsAgo(1), endDate: monthsAgo(-11), interestStyle: "NONE" }, cookie: alice.cookie });
+check("a member adds a loan with a term", termLoan.status === 201, `${termLoan.status} ${JSON.stringify(termLoan.body)}`);
+check("another member can't pay into it", (await call(`/api/banking/loans/${encodeURIComponent(termLoan.body?.id ?? "")}/payments`, { json: { amount: 100, paidOn: today }, cookie: bob.cookie })).status === 404);
+const emiPaid = await call(`/api/banking/loans/${encodeURIComponent(termLoan.body?.id ?? "")}/payments`, { json: { amount: 100, paidOn: today, note: "Smoke EMI" }, cookie: alice.cookie });
+check("an EMI lowers the loan's balance from its payments", emiPaid.status === 201 && emiPaid.body?.currentBalance === 1100 && emiPaid.body?.payments?.length === 1, `${emiPaid.status} ${JSON.stringify(emiPaid.body)}`);
+check("its payment can be removed", (await call(`/api/banking/loans/${encodeURIComponent(termLoan.body?.id ?? "")}/payments/${encodeURIComponent(emiPaid.body?.payments?.[0]?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+check("and the loan deleted", (await call(`/api/banking/loans?id=${encodeURIComponent(termLoan.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+
 // Sample data (ADR 0019 release 3): per account, loaded once, cleared without touching the account's own records.
 check("sample data starts off", (await call("/api/expenses/sample", { cookie: alice.cookie })).body?.on === false);
 check("a member loads sample data", (await call("/api/expenses/sample", { json: { today }, cookie: alice.cookie })).status === 201);

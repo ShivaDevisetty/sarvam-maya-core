@@ -4,6 +4,7 @@ import { askedBudgetTab, budgetHrefFor } from "./budgetTabs";
 import { budgetPace, budgetStatus, currentWindow, goalSaved, isDateKey, recentWindows, spentIn } from "./budgetPeriods";
 import { SAMPLE_ACCOUNTS, SAMPLE_CATEGORIES, sampleCounts, sampleRecords, sampleTransactions } from "./budgetSampleCore";
 import { amountOf, countsToward, evalExpr, exprFrom, kindFor, missing, pressKey, typesFor, type AddDraft } from "./quickAddCore";
+import { addMonths, emi, loanBalance, monthsLeft, schedule, scheduledStatus, storyMonths, type Terms } from "./interestSchedule";
 
 // Subscriptions config checks
 assert.equal(SUBSCRIPTION_SECTION.key, "subscriptions");
@@ -146,3 +147,40 @@ assert.deepEqual(countsToward(budgets, "c1", "USD"), ["Food", "All"]);
 assert.deepEqual(countsToward(budgets, "c2", "USD"), ["All"]);
 assert.deepEqual(countsToward(budgets, "", "USD"), []);
 console.log("budget add flow: all checks pass");
+
+// Interest on Owed & lent and long-term loans (interestSchedule, ADR 0020), on the preview's worked examples
+const T = "2026-11-15", rupees = (n: number) => `₹${n}`;
+const after = (start: string, k: number, days: number) => new Date(Date.parse(`${addMonths(start, k)}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+assert.equal(addMonths("2026-01-31", 1), "2026-02-28", "31 Jan + 1 month");
+const raju: Terms = { style: "IN_MONTHLY", rate: 2, rollover: "SIMPLE", start: "2026-06-15", monthly: null };
+const rajuPaid = [{ amount: 2000, paidOn: after(raju.start, 0, 20) }, { amount: 1000, paidOn: after(raju.start, 1, 25) }, { amount: 5000, paidOn: after(raju.start, 3, 10) }];
+const rs = schedule(100000, rajuPaid, raju, T);
+assert.deepEqual([rs.owed, rs.principal, rs.interestOwed, rs.behind, rs.nextDue], [104000, 100000, 4000, 2000, 6000], "2% vaddi: a short month and a missed one carry over");
+assert.deepEqual(rs.months.map((m) => m.state), ["paid", "partial", "unpaid", "paid", "unpaid", "due", "next"]);
+assert.equal(scheduledStatus(rs, raju, T, rupees).text, "₹2000 behind");
+const rc = schedule(100000, rajuPaid, { ...raju, rollover: "COMPOUND" }, T);
+assert.deepEqual([rc.owed, rc.nextDue, rc.months[2].open], [104123.65, 2082.47, 101000], "compound: unpaid interest joins the principal");
+const caughtUp = schedule(100000, [...rajuPaid, { amount: 4000, paidOn: T }], raju, T);
+assert.deepEqual([caughtUp.behind, scheduledStatus(caughtUp, raju, T, rupees).text], [0, "Paid this month"], "a payment clears the oldest shortfall first");
+const mike: Terms = { style: "US_APR", rate: 18, rollover: "COMPOUND", start: "2026-08-15", monthly: 500 };
+const ms = schedule(5000, [{ amount: 500, paidOn: "2026-09-09" }, { amount: 500, paidOn: "2026-10-11" }, { amount: 200, paidOn: "2026-11-11" }], mike, T);
+assert.deepEqual([ms.months[0].interest, ms.months[3].due, ms.owed, ms.behind], [75, 800, 4065.87, 300], "18% APR with a $500 instalment");
+const oliver = schedule(2000, [], { style: "UK_AER", rate: 6, rollover: "SIMPLE", start: "2026-09-15", monthly: null }, T);
+assert.deepEqual([oliver.months[0].interest, oliver.behind], [9.74, 19.48], "6% AER is 0.487% a month");
+assert.equal(schedule(500, [], { style: "IN_MONTHLY", rate: 1.5, rollover: "SIMPLE", start: "2026-12-05", monthly: null }, T).owed, 500, "not started yet");
+assert.equal(schedule(300, [{ amount: 300, paidOn: "2026-10-15" }], { style: "UK_APR", rate: 0, rollover: "SIMPLE", start: "2026-08-15", monthly: 100 }, T).owed, 0, "paid off early");
+assert.deepEqual([emi(5000000, "US_APR", 8.5, 240), emi(12000, "US_APR", 7.9, 60), emi(1200, "NONE", 0, 12), emi(0, "NONE", 0, 12)], [43391.16, 242.74, 100, null], "EMIs");
+const hdfc: Terms = { style: "US_APR", rate: 8.5, rollover: "SIMPLE", start: "2025-09-15", monthly: 43391.16 };
+const hs = schedule(5000000, Array.from({ length: 14 }, (_, k) => ({ amount: 43391.16, paidOn: after(hdfc.start, k, 5) })), hdfc, T);
+assert.deepEqual([loanBalance(hs), monthsLeft(loanBalance(hs), hdfc)], [4883068.36, 226], "a home loan 14 EMIs in");
+assert.equal(monthsLeft(1000, { ...hdfc, monthly: 5 }), Infinity, "an EMI below the interest never pays it off");
+const hdfcNow = schedule(5000000, [...Array.from({ length: 14 }, (_, k) => ({ amount: 43391.16, paidOn: after(hdfc.start, k, 5) })), { amount: 43391.16, paidOn: T }], hdfc, T);
+const thisMonthsInterest = hs.months.find((m) => m.current)!.interest;
+assert.equal(loanBalance(hdfcNow), Math.round((4883068.36 - (43391.16 - thisMonthsInterest)) * 100) / 100, "this month's EMI lowers the balance at once");
+assert.equal(loanBalance(schedule(1200, [{ amount: 100, paidOn: "2026-11-15" }], { style: "NONE", rate: 0, rollover: "SIMPLE", start: "2026-10-15", monthly: 100 }, T)), 1100, "no interest: the balance is what's left");
+const car: Terms = { style: "US_APR", rate: 7.9, rollover: "SIMPLE", start: "2026-01-15", monthly: 242.74 };
+const carPaid = [0, 1, 2, 3, 4, 5, 6, 8, 9].map((k) => ({ amount: k === 6 ? 100 : k === 8 ? 485.48 : 242.74, paidOn: after(car.start, k, 4) }));
+const cs = schedule(12000, carPaid, car, T);
+assert.equal(cs.behind, 142.74, "a short EMI stays behind until it's made up");
+assert.deepEqual(storyMonths(cs).map((m) => (m.kind === "paid" || m.kind === "kept" ? `${m.kind} ${m.first}-${m.last}` : `${m.kind} ${m.n}`)), ["paid 1-6", "short 7", "short 8", "kept 9-10", "current 11"], "the story folds runs of months");
+console.log("interest and loans: all checks pass");

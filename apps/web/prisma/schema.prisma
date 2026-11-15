@@ -102,6 +102,7 @@ model User {
   supportMessages   SupportMessage[]         @relation("UserSupportMessages")
   storageConnection StorageConnection?
   lifeMilestones    LifeMilestone[]
+  loanAttachments   LoanAttachment[]
 
   calendarEvents     CalendarEvent[]
   tasks              Task[]
@@ -505,6 +506,7 @@ model FileRecord {
   healthDocument      HealthDocument? // set when the file is a Fitness report or diet plan
   financialDocument   FinancialDocument? // set when the file is a Net Worth statement or document
   lifeMilestones      LifeMilestone[] // set when the file is a My Journey certificate, blueprint or photo
+  loanAttachment      LoanAttachment? // set when the file is proof or a document in Budget › Loans
 
   @@map("files")
 }
@@ -830,6 +832,11 @@ model Loan {
   isSample       Boolean   @default(false)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  interestStyle    InterestStyle    @default(NONE) // how interestRate is quoted (ADR 0020)
+  interestRollover InterestRollover @default(SIMPLE) // what a missed EMI's interest does
+
+  payments    LoanPayment[]
+  attachments LoanAttachment[]
 
   @@index([userId])
   @@map("loans")
@@ -921,6 +928,22 @@ enum CashflowDirection {
   PAYABLE
 }
 
+// How a rate is quoted (ADR 0020): % a month (Indian vaddi), % a year ÷ 12 (US APR, an Indian bank's % p.a.), or an
+// effective yearly rate (UK AER, and a UK APR). NONE: no interest.
+enum InterestStyle {
+  NONE
+  IN_MONTHLY
+  US_APR
+  UK_AER
+  UK_APR
+}
+
+// What a month's unpaid interest does: carry over without earning interest, or join the principal.
+enum InterestRollover {
+  SIMPLE
+  COMPOUND
+}
+
 model CashflowEntry {
   id          String            @id @default(cuid())
   userId      String
@@ -935,8 +958,15 @@ model CashflowEntry {
   isSample    Boolean           @default(false)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
+  // Interest and instalments (ADR 0020); the monthly breakdown is worked out from these and the payments.
+  startDate        DateTime?        @db.Date // when the money changed hands; null: createdAt
+  interestStyle    InterestStyle    @default(NONE)
+  interestRate     Decimal?         @db.Decimal(7, 4) // % a month for IN_MONTHLY, % a year otherwise
+  interestRollover InterestRollover @default(SIMPLE)
+  monthlyDue       Decimal?         @db.Decimal(14, 2) // an agreed instalment; null: interest only
 
-  payments CashflowPayment[]
+  payments    CashflowPayment[]
+  attachments LoanAttachment[]
 
   @@index([userId, direction])
   @@map("cashflow_entries")
@@ -951,8 +981,53 @@ model CashflowPayment {
   note      String? // "UPI", "cash", "Venmo"
   createdAt DateTime      @default(now())
 
+  attachments LoanAttachment[]
+
   @@index([entryId])
   @@map("cashflow_payments")
+}
+
+// A payment on a long-term loan (ADR 0020). While a loan has its amount, start and term, its currentBalance is worked
+// out from these and kept in that column for Net Worth, Home and the app.
+model LoanPayment {
+  id        String   @id @default(cuid())
+  loanId    String
+  loan      Loan     @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  amount    Decimal  @db.Decimal(14, 2)
+  paidOn    DateTime @db.Date
+  note      String?
+  createdAt DateTime @default(now())
+
+  attachments LoanAttachment[]
+
+  @@index([loanId])
+  @@map("loan_payments")
+}
+
+// Proof and documents for Budget › Loans (ADR 0020): one row per file, on exactly one of an owed/lent entry, its
+// payment, a loan or its payment (a CHECK in the migration). The file lives in Files › Documents › Loans.
+model LoanAttachment {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileId            String           @unique
+  file              FileRecord       @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  cashflowEntryId   String?
+  cashflowEntry     CashflowEntry?   @relation(fields: [cashflowEntryId], references: [id], onDelete: Cascade)
+  cashflowPaymentId String?
+  cashflowPayment   CashflowPayment? @relation(fields: [cashflowPaymentId], references: [id], onDelete: Cascade)
+  loanId            String?
+  loan              Loan?            @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  loanPaymentId     String?
+  loanPayment       LoanPayment?     @relation(fields: [loanPaymentId], references: [id], onDelete: Cascade)
+  createdAt         DateTime         @default(now())
+
+  @@index([userId])
+  @@index([cashflowEntryId])
+  @@index([cashflowPaymentId])
+  @@index([loanId])
+  @@index([loanPaymentId])
+  @@map("loan_attachments")
 }
 
 model Subscription {

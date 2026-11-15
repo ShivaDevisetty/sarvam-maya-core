@@ -3,7 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
-import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
+import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type CashflowStatus, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
+import { emi, loanBalance, monthsBetween, r2, schedule, scheduled, scheduledStatus, type InterestStyle, type Rollover, type Terms } from "@/lib/interestSchedule";
 
 // Banking is the admin's, except loans and owed/lent money: every account keeps its own in Budget › Loans (ADR 0019).
 export const MEMBER_SECTIONS: readonly string[] = ["loans", "cashflow"];
@@ -37,9 +38,12 @@ export const delegates: Record<SectionKey, any> = {
   cashflow: prisma.cashflowEntry,
 };
 
+// Proof and documents (ADR 0020): only files not in the Trash.
+const ATTACHMENTS = { where: { file: { deletedAt: null } }, orderBy: { createdAt: "asc" }, select: { id: true, file: { select: { id: true, fileName: true, mimeType: true } } } } as const;
 // Extra relations a section's list and DTO need.
 export const SECTION_INCLUDE: Partial<Record<SectionKey, object>> = {
-  cashflow: { payments: { orderBy: { paidOn: "asc" } } },
+  cashflow: { payments: { orderBy: { paidOn: "asc" }, include: { attachments: ATTACHMENTS } }, attachments: ATTACHMENTS },
+  loans: { payments: { orderBy: { paidOn: "asc" }, include: { attachments: ATTACHMENTS } }, attachments: ATTACHMENTS },
 };
 
 const cap = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -148,12 +152,70 @@ export function toDto(cfg: SectionConfig<string>, row: Record<string, any>) {
     const value = row[field.key];
     out[field.key] = value && typeof value === "object" && "toNumber" in value ? value.toNumber() : value ?? null;
   }
+  const files = (list: any[] | undefined) => (list ?? []).map((a) => ({ id: a.id, fileId: a.file.id, name: a.file.fileName, type: a.file.mimeType }));
+  if ((cfg.key === "cashflow" || cfg.key === "loans") && Array.isArray(row.payments)) {
+    out.payments = row.payments.map((p: any) => ({ id: p.id, amount: Number(p.amount), paidOn: p.paidOn.toISOString().slice(0, 10), note: p.note, files: files(p.attachments) }));
+    out.files = files(row.attachments);
+  }
   if (cfg.key === "cashflow" && Array.isArray(row.payments)) {
-    const payments = row.payments.map((p: any) => ({ id: p.id, amount: Number(p.amount), paidOn: p.paidOn.toISOString().slice(0, 10), note: p.note }));
+    const payments = out.payments as { amount: number; paidOn: string }[];
     const dueDate = row.dueDate ? row.dueDate.toISOString().slice(0, 10) : null;
-    Object.assign(out, { payments }, cashflowState(Number(row.amount), payments, dueDate, todayUtc()));
+    const plain = cashflowState(Number(row.amount), payments, dueDate, todayUtc());
+    const terms = entryTerms(row);
+    if (!scheduled(terms)) Object.assign(out, plain);
+    else {
+      // With interest or an instalment, what's outstanding includes the interest, and the status follows the months.
+      const s = schedule(Number(row.amount), payments, terms, todayUtc());
+      const status = scheduledStatus(s, terms, todayUtc(), (n) => n.toFixed(2));
+      Object.assign(out, plain, { outstanding: s.owed, status: STATUS_OF[status.id] });
+    }
   }
   return out;
+}
+
+const STATUS_OF: Record<ReturnType<typeof scheduledStatus>["id"], CashflowStatus> = { settled: "SETTLED", overdue: "OVERDUE", soon: "DUE_SOON", partial: "PARTIAL", open: "OPEN" };
+const dateKey = (value: unknown) => (value instanceof Date ? value.toISOString().slice(0, 10) : null);
+
+// An owed/lent entry's terms: interest runs from startDate (else when it was added).
+export function entryTerms(row: Record<string, any>): Terms {
+  return {
+    style: (row.interestStyle ?? "NONE") as InterestStyle, rate: Number(row.interestRate ?? 0), rollover: (row.interestRollover ?? "SIMPLE") as Rollover,
+    start: dateKey(row.startDate) ?? dateKey(row.createdAt) ?? todayUtc(), monthly: row.monthlyDue == null ? null : Number(row.monthlyDue),
+  };
+}
+// A loan's terms, or null while it can't be worked out month by month: it needs the amount borrowed, a start date and a
+// monthly payment (typed, or the EMI from its end date).
+export function loanTerms(row: Record<string, any>): Terms | null {
+  const start = dateKey(row.startDate), end = dateKey(row.endDate), amount = Number(row.originalAmount ?? 0);
+  const style = (row.interestStyle ?? "NONE") as InterestStyle, rate = Number(row.interestRate ?? 0);
+  const monthly = row.monthlyPayment != null ? Number(row.monthlyPayment) : start && end ? emi(amount, style, rate, monthsBetween(start, end)) : null;
+  return amount > 0 && start && monthly ? { style, rate, rollover: (row.interestRollover ?? "SIMPLE") as Rollover, start, monthly } : null;
+}
+// What's left to pay now: on an entry with interest, the interest too.
+export function outstandingOf(cfg: "cashflow" | "loans", row: Record<string, any>) {
+  const payments = (row.payments ?? []).map((p: any) => ({ amount: Number(p.amount), paidOn: dateKey(p.paidOn) ?? todayUtc() }));
+  if (cfg === "loans") {
+    const terms = loanTerms(row);
+    return terms ? loanBalance(schedule(Number(row.originalAmount), payments, terms, todayUtc())) : Number(row.currentBalance);
+  }
+  const terms = entryTerms(row);
+  return scheduled(terms) ? schedule(Number(row.amount), payments, terms, todayUtc()).owed : r2(Number(row.amount) - payments.reduce((t: number, p: { amount: number }) => t + p.amount, 0));
+}
+// A loan with its terms and at least one recorded payment keeps currentBalance worked out from them, so Net Worth,
+// Home and the app (which read that column) follow the payments. A loan without payments keeps its typed balance.
+export async function syncLoanBalance(userId: string, loanId: string) {
+  const loan = await prisma.loan.findFirst({ where: { id: loanId, userId }, include: { payments: true } });
+  if (!loan || !loan.payments.length || !loanTerms(loan)) return;
+  const balance = Math.max(0, outstandingOf("loans", loan));
+  if (Math.abs(balance - Number(loan.currentBalance)) < 0.005) return;
+  const row = await prisma.loan.update({ where: { id: loan.id }, data: { currentBalance: balance } });
+  await snapshotRecord(userId, "loans", row);
+}
+// The cross-field rules the database also checks: a rate when there's interest, and an instalment above 0.
+export function interestProblem(data: Record<string, unknown>) {
+  if (data.interestStyle && data.interestStyle !== "NONE" && (data.interestRate === null || data.interestRate === undefined)) return "Interest rate: needed when there's interest";
+  if (data.monthlyDue !== null && data.monthlyDue !== undefined && !(Number(data.monthlyDue) > 0)) return "Instalment a month: must be above 0, or left empty";
+  return null;
 }
 
 export const todayUtc = () => new Date().toISOString().slice(0, 10);

@@ -5,7 +5,7 @@ export const USER_QUOTAS = {
   MAX_HEALTH_RECORDS: 500,
   MAX_VAULT_ITEMS: 200,
   MAX_JOURNEY_MILESTONES: 500,
-  MAX_BUDGET_RECORDS: 500, // budgets, goals, subscriptions, scheduled bills, loans and owed/lent entries together (ADR 0019)
+  MAX_BUDGET_RECORDS: 500, // budgets, goals, subscriptions, scheduled bills, loans, loan payments and owed/lent entries together (ADR 0019, 0020)
 } as const;
 
 export type QuotaCheckResult =

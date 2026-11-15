@@ -15,7 +15,7 @@ const delegate = (table: Table) => prisma[table] as unknown as {
 // A file that fails the module's own rules goes to the Trash, so nothing half-saved is left in the folder.
 export async function claimModuleFile(userId: string, fileId: unknown, folder: string, rules: { allowed: RegExp; maxBytes: number; typesText: string }) {
   if (typeof fileId !== "string" || !fileId) return { error: "Choose a file" };
-  const file = await prisma.fileRecord.findFirst({ where: { id: fileId, userId, folder, deletedAt: null, healthDocument: { is: null }, financialDocument: { is: null }, lifeMilestones: { none: {} } } });
+  const file = await prisma.fileRecord.findFirst({ where: { id: fileId, userId, folder, deletedAt: null, healthDocument: { is: null }, financialDocument: { is: null }, lifeMilestones: { none: {} }, loanAttachment: { is: null } } });
   if (!file) return { error: "Upload the file first" };
   const problem = file.sizeBytes > rules.maxBytes ? `File is larger than ${Math.round(rules.maxBytes / 1048576)} MB` : !rules.allowed.test(file.fileName) ? `Allowed types: ${rules.typesText}` : null;
   if (problem) { await moveToTrash([file.id]); return { error: problem }; }

@@ -45,7 +45,7 @@ export async function checkVaultQuota(userId: string): Promise<QuotaCheckResult>
  * owed/lent entry (ADR 0019).
  */
 export async function checkBudgetRecordQuota(userId: string): Promise<QuotaCheckResult> {
-  return evaluateQuota(await budgetRecordCount(userId), USER_QUOTAS.MAX_BUDGET_RECORDS, "budgets, goals, subscriptions, bills, loans and owed/lent entries");
+  return evaluateQuota(await budgetRecordCount(userId), USER_QUOTAS.MAX_BUDGET_RECORDS, "budgets, goals, subscriptions, bills, loans, loan payments and owed/lent entries");
 }
 
 // Budget's records, the ones MAX_BUDGET_RECORDS limits.
@@ -57,6 +57,7 @@ export async function budgetRecordCount(userId: string) {
     prisma.bill.count({ where: { userId } }),
     prisma.loan.count({ where: { userId } }),
     prisma.cashflowEntry.count({ where: { userId } }),
+    prisma.loanPayment.count({ where: { loan: { userId } } }), // ADR 0020
   ]);
   return counts.reduce((sum, n) => sum + n, 0);
 }
@@ -68,7 +69,7 @@ export async function checkSampleQuota(userId: string, adding: { transactions: n
   const [transactions, records] = await Promise.all([prisma.expenseTransaction.count({ where: { userId } }), budgetRecordCount(userId)]);
   const forTransactions = evaluateBatchQuota(transactions, adding.transactions, USER_QUOTAS.MAX_EXPENSES, "expense transactions");
   if (!forTransactions.allowed) return forTransactions;
-  return evaluateBatchQuota(records, adding.budgetRecords, USER_QUOTAS.MAX_BUDGET_RECORDS, "budgets, goals, subscriptions, bills, loans and owed/lent entries");
+  return evaluateBatchQuota(records, adding.budgetRecords, USER_QUOTAS.MAX_BUDGET_RECORDS, "budgets, goals, subscriptions, bills, loans, loan payments and owed/lent entries");
 }
 
 /**
