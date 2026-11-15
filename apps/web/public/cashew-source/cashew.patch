@@ -844,6 +844,150 @@ index 0000000..4fd9028
 +  loadingIndeterminateKey.currentState?.setVisibility(false);
 +  await updateSettings("dashboardSample", false, updateGlobalState: false);
 +}
+diff --git a/budget/lib/pages/homePage/homePageBudgets.dart b/budget/lib/pages/homePage/homePageBudgets.dart
+index 51ecebd..4074d14 100644
+--- a/budget/lib/pages/homePage/homePageBudgets.dart
++++ b/budget/lib/pages/homePage/homePageBudgets.dart
+@@ -8,6 +8,7 @@ import 'package:budget/struct/settings.dart';
+ import 'package:budget/widgets/framework/popupFramework.dart';
+ import 'package:budget/widgets/util/keepAliveClientMixin.dart';
+ import 'package:budget/widgets/budgetContainer.dart';
++import 'package:budget/widgets/fittedCardGrid.dart';
+ import 'package:budget/widgets/openBottomSheet.dart';
+ import 'package:budget/widgets/openPopup.dart';
+ import 'package:budget/widgets/selectItems.dart';
+@@ -109,9 +110,22 @@ class _HomePageBudgetsState extends State<HomePageBudgets> {
+                             height = size.height;
+                           });
+                         },
+-                        child: BudgetContainer(
+-                          budget: snapshot.data![0],
+-                        ),
++                        child: getIsFullScreen(context)
++                            ? FittedCardMeasure(
++                                count: budgetItems.length,
++                                minWidth: 320,
++                                maxWidth: 500,
++                                child: Padding(
++                                  padding: const EdgeInsetsDirectional.symmetric(
++                                      horizontal: 3),
++                                  child: BudgetContainer(
++                                    budget: snapshot.data![0],
++                                  ),
++                                ),
++                              )
++                            : BudgetContainer(
++                                budget: snapshot.data![0],
++                              ),
+                       ),
+                     ),
+                   ),
+@@ -119,27 +133,11 @@ class _HomePageBudgetsState extends State<HomePageBudgets> {
+                 Padding(
+                   padding: const EdgeInsetsDirectional.only(bottom: 13),
+                   child: getIsFullScreen(context)
+-                      ? SizedBox(
++                      ? FittedCardGrid(
+                           height: height,
+-                          child: ListView(
+-                            addAutomaticKeepAlives: true,
+-                            clipBehavior: Clip.none,
+-                            scrollDirection: Axis.horizontal,
+-                            children: [
+-                              for (Widget widget in budgetItems)
+-                                Padding(
+-                                  padding:
+-                                      const EdgeInsetsDirectional.only(end: 7),
+-                                  child: SizedBox(
+-                                    width: 500,
+-                                    child: widget,
+-                                  ),
+-                                )
+-                            ],
+-                            padding: EdgeInsetsDirectional.symmetric(
+-                              horizontal: 10,
+-                            ),
+-                          ),
++                          minWidth: 320,
++                          maxWidth: 500,
++                          children: budgetItems,
+                         )
+                       : CarouselSlider(
+                           options: CarouselOptions(
+diff --git a/budget/lib/pages/homePage/homePageObjectives.dart b/budget/lib/pages/homePage/homePageObjectives.dart
+index 1445f2e..b474419 100644
+--- a/budget/lib/pages/homePage/homePageObjectives.dart
++++ b/budget/lib/pages/homePage/homePageObjectives.dart
+@@ -8,6 +8,7 @@ import 'package:budget/pages/objectivesListPage.dart';
+ import 'package:budget/struct/databaseGlobal.dart';
+ import 'package:budget/struct/settings.dart';
+ import 'package:budget/widgets/framework/popupFramework.dart';
++import 'package:budget/widgets/fittedCardGrid.dart';
+ import 'package:budget/widgets/tappable.dart';
+ import 'package:budget/widgets/util/keepAliveClientMixin.dart';
+ import 'package:budget/widgets/openBottomSheet.dart';
+@@ -132,10 +133,25 @@ class _HomePageObjectivesState extends State<HomePageObjectives> {
+                                 height = size.height;
+                               });
+                             },
+-                            child: ObjectiveContainer(
+-                              objective: snapshot.data![0],
+-                              index: 0,
+-                            ),
++                            child: getIsFullScreen(context)
++                                ? FittedCardMeasure(
++                                    count: objectiveItems.length,
++                                    minWidth: 280,
++                                    maxWidth: 400,
++                                    child: Padding(
++                                      padding:
++                                          const EdgeInsetsDirectional.symmetric(
++                                              horizontal: 3),
++                                      child: ObjectiveContainer(
++                                        objective: snapshot.data![0],
++                                        index: 0,
++                                      ),
++                                    ),
++                                  )
++                                : ObjectiveContainer(
++                                    objective: snapshot.data![0],
++                                    index: 0,
++                                  ),
+                           ),
+                         ),
+                       ),
+@@ -143,27 +159,11 @@ class _HomePageObjectivesState extends State<HomePageObjectives> {
+                     Padding(
+                       padding: const EdgeInsetsDirectional.only(bottom: 13),
+                       child: getIsFullScreen(context)
+-                          ? SizedBox(
++                          ? FittedCardGrid(
+                               height: height,
+-                              child: ListView(
+-                                addAutomaticKeepAlives: true,
+-                                clipBehavior: Clip.none,
+-                                scrollDirection: Axis.horizontal,
+-                                children: [
+-                                  for (Widget widget in objectiveItems)
+-                                    Padding(
+-                                      padding: const EdgeInsetsDirectional.only(
+-                                          end: 7),
+-                                      child: SizedBox(
+-                                        width: 400,
+-                                        child: widget,
+-                                      ),
+-                                    )
+-                                ],
+-                                padding: EdgeInsetsDirectional.symmetric(
+-                                  horizontal: 10,
+-                                ),
+-                              ),
++                              minWidth: 280,
++                              maxWidth: 400,
++                              children: objectiveItems,
+                             )
+                           : CarouselSlider(
+                               options: CarouselOptions(
 diff --git a/budget/lib/pages/settingsPage.dart b/budget/lib/pages/settingsPage.dart
 index 96bf077..a4c6711 100644
 --- a/budget/lib/pages/settingsPage.dart
@@ -1147,6 +1291,97 @@ index a760c19..e1588bb 100644
      if (getPlatform() == PlatformOS.isIOS) {
        return IntrinsicHeight(
          child: Container(
+diff --git a/budget/lib/widgets/fittedCardGrid.dart b/budget/lib/widgets/fittedCardGrid.dart
+new file mode 100644
+index 0000000..92164be
+--- /dev/null
++++ b/budget/lib/widgets/fittedCardGrid.dart
+@@ -0,0 +1,85 @@
++import 'dart:math';
++
++import 'package:flutter/material.dart';
++
++// Home's wide rows (budgets, goals, loans) were sideways lists of fixed 500/400px cards drawn past their column
++// (dashboard patch): the last card ran off the frame, and the goals row ran under the right-hand pane. On wide screens
++// they are now a grid: each card takes the width that fits as many whole cards across the column as it allows (at
++// least minWidth, at most maxWidth), and further cards wrap onto the next line, so every card shows in full.
++const double _gap = 7;
++const double _side = 10;
++
++double _cardWidth(double rowWidth, int count, double minWidth, double maxWidth) {
++  final int fits = max(1, ((rowWidth - _side * 2 + _gap) / (minWidth + _gap)).floor());
++  final int perRow = min(fits, max(1, count));
++  // Floored so rounding can't push the last card of a line onto the next.
++  return min(maxWidth, (rowWidth - _side * 2 - _gap * (perRow - 1)) / perRow).floorToDouble();
++}
++
++class FittedCardGrid extends StatelessWidget {
++  const FittedCardGrid({
++    super.key,
++    required this.height,
++    required this.minWidth,
++    required this.maxWidth,
++    required this.children,
++  });
++  final double height;
++  final double minWidth;
++  final double maxWidth;
++  final List<Widget> children;
++
++  @override
++  Widget build(BuildContext context) {
++    return LayoutBuilder(builder: (context, constraints) {
++      final double width = _cardWidth(constraints.maxWidth, children.length, minWidth, maxWidth);
++      // The last child is Cashew's add card. Alone on a new line it would be a full-height empty card, so it's drawn
++      // as short as the account row's add card.
++      final int perRow = max(1, ((constraints.maxWidth - _side * 2 + _gap) / (width + _gap)).floor());
++      final bool addCardAlone = children.length > perRow && (children.length - 1) % perRow == 0;
++      // The column's full width, so a line with room to spare starts at the edge instead of being centred.
++      return Container(
++        width: constraints.maxWidth,
++        padding: const EdgeInsetsDirectional.symmetric(horizontal: _side),
++        child: Wrap(
++          spacing: _gap,
++          // The cards carry 3px of their own padding at each side; this matches the 13px between them across.
++          runSpacing: 13,
++          children: [
++            for (int i = 0; i < children.length; i++)
++              SizedBox(
++                width: width,
++                height: addCardAlone && i == children.length - 1 ? min(height, 90) : height,
++                child: children[i],
++              ),
++          ],
++        ),
++      );
++    });
++  }
++}
++
++// The hidden card Home measures for the cards' height, laid out at the width the grid will give it.
++class FittedCardMeasure extends StatelessWidget {
++  const FittedCardMeasure({
++    super.key,
++    required this.count,
++    required this.minWidth,
++    required this.maxWidth,
++    required this.child,
++  });
++  final int count;
++  final double minWidth;
++  final double maxWidth;
++  final Widget child;
++
++  @override
++  Widget build(BuildContext context) {
++    return LayoutBuilder(
++      builder: (context, constraints) => SizedBox(
++        width: _cardWidth(constraints.maxWidth, count, minWidth, maxWidth),
++        child: child,
++      ),
++    );
++  }
++}
 diff --git a/budget/lib/widgets/navigationFramework.dart b/budget/lib/widgets/navigationFramework.dart
 index 97f74c5..7c5f5b6 100644
 --- a/budget/lib/widgets/navigationFramework.dart

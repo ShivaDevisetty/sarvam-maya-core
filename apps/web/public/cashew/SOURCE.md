@@ -13,7 +13,9 @@ screen has no Cashew logo. Since 2026-11-14 `lib/database/dashboardSample.dart` 
 clears sample data when the dashboard asks (`{"cashewSample": "load" | "clear"}`, answered `"busy" | "on" | "off"`): it never
 writes the main account "0", and clearing removes only what it tagged `MethodAdded.preview` and the sample accounts. Embedded and wider than 700px,
 `getHorizontalPaddingConstrained` gives 16px gutters and centres content at up to 1280px instead of Cashew's sidebar-sized
-margins, so Budget's screens use a laptop's width; phones keep Cashew's own padding. The complete corresponding source is
+margins, so Budget's screens use a laptop's width; phones keep Cashew's own padding. Since 2026-11-15 Home's budget and
+goals/loans rows are grids on wide screens (`lib/widgets/fittedCardGrid.dart`), with cards sized so whole cards fit the
+column, instead of fixed-width sideways lists that ran past it. The complete corresponding source is
 that commit of the repository above with that patch applied. The patch is served with the app at
 `/cashew-source/cashew.patch`, next to this file and the licence (`/cashew/LICENSE`). The Budget page linked to all three until
 2026-11-14, when the owner had that notice line removed (docs/adr/0007-cashew-budget.md).

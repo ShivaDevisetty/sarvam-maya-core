@@ -101,6 +101,12 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   phones keep Cashew's padding, and Home and All Spending keep Cashew's two columns. Deeper per-tab layouts (KPI strips,
   ledger tables, card grids) would mean rewriting Cashew's screens or native views on a data bridge; the owner chose
   this small step first.
+- **Home on wide screens (2026-11-15):** with the wider content, Home's budget row and goals/loans row (sideways lists of
+  fixed 500px and 400px cards, unclipped) ran their last card off the frame and the goals row under the right-hand
+  transactions pane. On wide screens these rows are now grids (`lib/widgets/fittedCardGrid.dart`): each card is as wide
+  as lets whole cards fill the column (budgets 320–500px, goals and loans 280–400px) and further cards wrap onto the
+  next line. Phones keep Cashew's carousels. The Budget page itself no longer scrolls around the frame on laptops, so a
+  scroll inside Budget can't slide its top under the sticky header.
 - **A separate GPL-3.0 program (2026-11-07):** the owner chose a hybrid over removing Cashew or putting the whole app
   under the GPL. Budget stays Cashew's build in its frame, talking to the dashboard only through this site's
   localStorage and same-origin `postMessage`, so it is a program separate from the dashboard. The

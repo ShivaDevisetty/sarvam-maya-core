@@ -80,7 +80,7 @@ export function CashewFrame({ look }: { look: AppLook }) {
   const hasTableViewOption = page === "5" || page === "16" || page === "17";
 
   return (
-    <div className="flex h-[calc(100dvh-80px-env(safe-area-inset-bottom))] flex-col overflow-y-auto md:h-[calc(100dvh-120px)]">
+    <div className="flex h-[calc(100dvh-80px-env(safe-area-inset-bottom))] flex-col overflow-y-auto md:h-[calc(100dvh-120px)] md:overflow-hidden">
       <PageHeader
         title="Budget"
         subtitle="Budgets, goals and loans."
@@ -130,8 +130,10 @@ export function CashewFrame({ look }: { look: AppLook }) {
       </div>
 
       {/* Main View Area */}
-      {/* At least 420px tall: on a short phone the header and tabs scroll away instead of squeezing Budget. */}
-      <div className={useTableView ? "hidden" : "block min-h-[420px] w-full flex-1"}>
+      {/* At least 420px tall on phones: on a short phone the header and tabs scroll away instead of squeezing Budget.
+          On laptops Budget fills what's left and nothing around it scrolls, so a scroll inside Budget can't slide its top
+          under the sticky header. */}
+      <div className={useTableView ? "hidden" : "block min-h-[420px] w-full flex-1 md:min-h-0"}>
         <iframe
           ref={frame}
           key={src}
