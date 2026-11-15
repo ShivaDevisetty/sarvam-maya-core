@@ -77,6 +77,10 @@ export function BudgetToolsPanel({ look, initial }: { look: Omit<AppLook, "displ
       <div className="flex flex-col gap-3">
         <FilterPills<Screen> value={screen} onChange={open} options={SCREENS.map(({ value, label }) => ({ value, label }))} wrap />
         {hint && <p className="text-sm text-muted">{hint}</p>}
+        {/* Test data for Budget (public/budget-sample.csv, Cashew's CSV template): it stays in this browser, never on the server. */}
+        <p className="text-sm text-muted">
+          Test data: <a href="/budget-sample.csv" download className="font-semibold text-accent underline">download the sample file</a>, then open More › Import CSV File and pick it. Its 90 transactions say &ldquo;Sample data&rdquo; in their note.
+        </p>
         <div className="h-[70dvh] min-h-[480px] overflow-hidden rounded-card border border-line">
           {src && <iframe ref={frame} key={src} src={src} title="Budget tools" className="block h-full w-full border-0" />}
         </div>

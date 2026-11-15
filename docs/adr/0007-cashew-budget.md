@@ -87,6 +87,10 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   the source stay reachable. The files themselves are still served (`/cashew/LICENSE`, `/cashew/SOURCE.md`,
   `/cashew-source/cashew.patch`) and Cashew's own About screen is in Settings › Budget tools, but no page links to them
   any more. This changes the next point's "always visible" notice.
+- **Sample data (2026-11-14):** `public/budget-sample.csv` (90 transactions, 1 Sep to 14 Nov 2026, three accounts, Cashew's
+  CSV template: Date, Amount, Category, Title, Note, Account; every note says "Sample data") is linked from Settings ›
+  Budget tools and imported with More › Import CSV File. It lives in the browser's Budget database like any Budget data,
+  never on the server; the owner chose this over writing sample rows into production.
 - **A separate GPL-3.0 program (2026-11-07):** the owner chose a hybrid over removing Cashew or putting the whole app
   under the GPL. Budget stays Cashew's build in its frame, talking to the dashboard only through this site's
   localStorage and same-origin `postMessage`, so it is a program separate from the dashboard. The
