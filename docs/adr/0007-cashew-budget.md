@@ -87,10 +87,14 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   the source stay reachable. The files themselves are still served (`/cashew/LICENSE`, `/cashew/SOURCE.md`,
   `/cashew-source/cashew.patch`) and Cashew's own About screen is in Settings › Budget tools, but no page links to them
   any more. This changes the next point's "always visible" notice.
-- **Sample data (2026-11-14):** `public/budget-sample.csv` (90 transactions, 1 Sep to 14 Nov 2026, three accounts, Cashew's
-  CSV template: Date, Amount, Category, Title, Note, Account; every note says "Sample data") is linked from Settings ›
-  Budget tools and imported with More › Import CSV File. It lives in the browser's Budget database like any Budget data,
-  never on the server; the owner chose this over writing sample rows into production.
+- **Sample data (2026-11-14):** the Budget header has a Load sample data / Clear sample data pill (and a "Sample data
+  active" badge). The patch adds `lib/database/dashboardSample.dart`, built from Cashew's own `generatePreviewData`:
+  everything it makes is tagged `MethodAdded.preview`; it never writes the owner's account "0" (Cashew's original
+  overwrote it as a USD "Bank"), puts the samples in a "Sample Bank" (the main account's currency), Euros and Bitcoin
+  account, adds three loans, and keeps its state in its own "dashboardSample" setting (not "previewDemo", whose banner
+  runs the original delete). Clear removes the tagged transactions and the sample accounts, budgets and goal only; it
+  doesn't reset the main account or onboarding. The page asks with `{"cashewSample": "load" | "clear"}` and Cashew answers
+  `"busy" | "on" | "off"`. All of it stays in the browser; the earlier sample CSV and its Settings link are gone.
 - **A separate GPL-3.0 program (2026-11-07):** the owner chose a hybrid over removing Cashew or putting the whole app
   under the GPL. Budget stays Cashew's build in its frame, talking to the dashboard only through this site's
   localStorage and same-origin `postMessage`, so it is a program separate from the dashboard. The

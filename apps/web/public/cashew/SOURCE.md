@@ -2,14 +2,16 @@
 
 This folder is the web build of [Cashew](https://github.com/jameskokoska/Cashew) by James Kokoska, version
 5.4.3+416, commit [9cfbe50](https://github.com/jameskokoska/Cashew/tree/9cfbe50c16d95429891d44faf5f2c77a3abdb93b), licensed under the GNU
-General Public License v3 (LICENSE in this folder), modified by this project on 2026-10-25. The changes are in
+General Public License v3 (LICENSE in this folder), modified by this project on 2026-10-25 and 2026-11-14. The changes are in
 `apps/web/public/cashew-source/cashew.patch`: Google login, Settings and About are removed from Cashew's menus, About's licences and
 "Delete all data" move into Cashew's Settings, `?page=settings` opens Settings, and the settings the app now owns
 (theme, language, formatting, animations, contrast, header height) or that don't work on the web (notifications,
 biometric lock, email and notification transactions, widgets) are removed from Cashew's Settings. With `?embedded=1`
 (the dashboard's Budget page) Cashew shows no sidebar, clock or bottom bar, keeps its wide layout on wide screens, and
 switches pages through same-origin `postMessage` (`{"cashewPage": n}`) from the dashboard's Budget tabs; the startup
-screen has no Cashew logo. The complete corresponding source is
+screen has no Cashew logo. Since 2026-11-14 `lib/database/dashboardSample.dart` (from Cashew's `generatePreviewData`) loads and
+clears sample data when the dashboard asks (`{"cashewSample": "load" | "clear"}`, answered `"busy" | "on" | "off"`): it never
+writes the main account "0", and clearing removes only what it tagged `MethodAdded.preview` and the sample accounts. The complete corresponding source is
 that commit of the repository above with that patch applied. The patch is served with the app at
 `/cashew-source/cashew.patch`, next to this file and the licence (`/cashew/LICENSE`). The Budget page linked to all three until
 2026-11-14, when the owner had that notice line removed (docs/adr/0007-cashew-budget.md).

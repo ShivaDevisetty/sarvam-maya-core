@@ -15,17 +15,37 @@ export function applyCashewLook(look: AppLook) {
   }
 }
 
-// The page number Cashew says it shows, or null when the message isn't Cashew's (another origin, another frame, not ours).
-export function shownCashewPage(event: MessageEvent, frame: HTMLIFrameElement | null): number | null {
-  if (event.origin !== window.location.origin || event.source !== frame?.contentWindow || typeof event.data !== "string") return null;
+// A message from this frame's Cashew (same origin, that frame's window, a JSON object), or null for anything else.
+type CashewEvent = Pick<MessageEvent, "origin" | "source" | "data">;
+function cashewMessage(event: CashewEvent, frame: Pick<HTMLIFrameElement, "contentWindow"> | null): Record<string, unknown> | null {
+  if (event.origin !== window.location.origin || !frame?.contentWindow || event.source !== frame.contentWindow || typeof event.data !== "string") return null;
   try {
-    const shown = JSON.parse(event.data)?.cashewPage;
-    return Number.isInteger(shown) ? shown : null;
+    const data = JSON.parse(event.data);
+    return data && typeof data === "object" ? data : null;
   } catch {
     return null;
   }
 }
 
+// The page number Cashew says it shows, or null.
+export function shownCashewPage(event: CashewEvent, frame: Pick<HTMLIFrameElement, "contentWindow"> | null): number | null {
+  const shown = cashewMessage(event, frame)?.cashewPage;
+  return typeof shown === "number" && Number.isInteger(shown) ? shown : null;
+}
+
 export function openCashewPage(frame: HTMLIFrameElement | null, page: number) {
   frame?.contentWindow?.postMessage(JSON.stringify({ cashewPage: page }), window.location.origin);
+}
+
+// Sample data (the patch's lib/database/dashboardSample.dart): the page asks Cashew to load or clear it, and Cashew says
+// whether it's there ("on" / "off") or still working ("busy"), on start and after each change.
+export type CashewSampleState = "busy" | "on" | "off";
+
+export function cashewSampleState(event: CashewEvent, frame: Pick<HTMLIFrameElement, "contentWindow"> | null): CashewSampleState | null {
+  const state = cashewMessage(event, frame)?.cashewSample;
+  return state === "busy" || state === "on" || state === "off" ? state : null;
+}
+
+export function askCashewSample(frame: HTMLIFrameElement | null, action: "load" | "clear") {
+  frame?.contentWindow?.postMessage(JSON.stringify({ cashewSample: action }), window.location.origin);
 }

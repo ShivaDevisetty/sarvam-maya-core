@@ -214,7 +214,6 @@ jobs:
           expect "$admin" "/budget?open=settings" 307 # Budget's settings moved to Settings › Budget tools (2026-11-14)
           expect "$admin" "/budget?tab=categories" 307 # so did Categories
           expect "$admin" "/budget?tab=edit-titles" 307 # and Edit Titles
-          expect "$admin" "/budget-sample.csv" 200 # Budget's test data, linked from Settings › Budget tools
           expect "$admin" "/api/notifications" 200
           expect "$admin" "/api/settings/users" 200
           expect "$admin" "/api/vault/status" 200

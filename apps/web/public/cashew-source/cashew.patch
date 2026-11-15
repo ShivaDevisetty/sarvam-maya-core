@@ -1,3 +1,849 @@
+diff --git a/budget/lib/database/dashboardSample.dart b/budget/lib/database/dashboardSample.dart
+new file mode 100644
+index 0000000..4fd9028
+--- /dev/null
++++ b/budget/lib/database/dashboardSample.dart
+@@ -0,0 +1,840 @@
++// sarvam-maya-core: sample data for the dashboard's Budget page (its "Load sample data" / "Clear sample data" pill),
++// from Cashew's own generatePreviewData. Everything it makes is tagged MethodAdded.preview; unlike the original it never
++// writes the owner's account "0", keeps its state in "dashboardSample" (not "previewDemo"), and adds loans.
++import 'dart:math';
++import 'package:budget/database/initializeDefaultDatabase.dart';
++import 'package:budget/database/tables.dart';
++import 'package:budget/struct/defaultCategories.dart';
++import 'package:budget/functions.dart';
++import 'package:budget/struct/databaseGlobal.dart';
++import 'package:budget/struct/settings.dart';
++import 'package:budget/widgets/navigationFramework.dart';
++
++Future _writeDashboardSample() async {
++  // The owner's accounts are never written. The samples get a "Sample Bank" in the primary account's currency, placed
++  // after the owner's accounts, budgets and goals.
++  final List<TransactionWallet> wallets = await database.getAllWallets();
++  final TransactionWallet primary = wallets.firstWhere((w) => w.walletPk == appStateSettings["selectedWalletPk"], orElse: () => wallets.first);
++  final int firstOrder = wallets.length;
++  final int firstBudgetOrder = (await database.getAllBudgets()).length;
++  final int firstGoalOrder = (await database.getAllObjectives(objectiveType: ObjectiveType.goal)).length;
++  // Default categories the sample needs but the owner has deleted: made again for it, and removed again on clear.
++  final List<String> madeCategories = [];
++  for (final TransactionCategory category in defaultCategories()) {
++    try {
++      await database.getCategory(category.categoryPk).$2;
++    } catch (e) {
++      madeCategories.add(category.categoryPk);
++    }
++  }
++  await updateSettings("dashboardSampleCategories", madeCategories, updateGlobalState: false);
++  loadingIndeterminateKey.currentState?.setVisibility(true);
++  await createDefaultCategories();
++  await database.createOrUpdateWallet(
++    TransactionWallet(
++      walletPk: "12",
++      name: "Sample Bank",
++      colour: null,
++      iconName: null,
++      dateCreated: DateTime.now(),
++      dateTimeModified: null,
++      order: firstOrder,
++      currency: primary.currency,
++      decimals: primary.decimals,
++      homePageWidgetDisplay: defaultWalletHomePageWidgetDisplay,
++    ),
++  );
++  await database.createOrUpdateWallet(
++    TransactionWallet(
++      walletPk: "10",
++      name: "Euros",
++      colour: "0xff66bb6a",
++      iconName: null,
++      dateCreated: DateTime.now(),
++      dateTimeModified: null,
++      order: firstOrder + 1,
++      currency: "eur",
++      decimals: 2,
++      homePageWidgetDisplay: defaultWalletHomePageWidgetDisplay,
++    ),
++  );
++  await database.createOrUpdateWallet(
++    TransactionWallet(
++      walletPk: "11",
++      name: "Bitcoin",
++      colour: "0xffef5350",
++      iconName: null,
++      dateCreated: DateTime.now(),
++      dateTimeModified: null,
++      order: firstOrder + 2,
++      currency: "btc",
++      decimals: 7,
++      homePageWidgetDisplay: defaultWalletHomePageWidgetDisplay,
++    ),
++  );
++  DateTime tripStart = DateTime.now().subtract(Duration(days: 7));
++  DateTime tripEnd = DateTime.now().add(Duration(days: 14));
++  await database.createOrUpdateBudget(
++    updateSharedEntry: false,
++    Budget(
++      budgetPk: "10",
++      name: "Vacation",
++      amount: 2500.0,
++      colour: "0xffef5350",
++      startDate: tripStart.subtract(Duration(minutes: 24)),
++      endDate: tripEnd,
++      categoryFks: [],
++      addedTransactionsOnly: true,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.custom,
++      dateCreated: DateTime.now(),
++      dateTimeModified: null,
++      pinned: true,
++      order: firstBudgetOrder + 1,
++      walletFk: "12",
++      isAbsoluteSpendingLimit: true,
++      income: false,
++      archived: false,
++    ),
++  );
++  await database.createOrUpdateObjective(
++    Objective(
++      objectivePk: "10",
++      name: "Trip Savings Jar",
++      amount: 500.0,
++      order: firstGoalOrder,
++      colour: "0xff66bb6a",
++      dateCreated: DateTime.now().subtract(Duration(days: 5)),
++      dateTimeModified: DateTime.now(),
++      iconName: "coconut-tree.png",
++      emojiIconName: null,
++      income: true,
++      pinned: true,
++      walletFk: "12",
++      archived: false,
++      type: ObjectiveType.goal,
++    ),
++  );
++  await database.createOrUpdateObjective(
++    Objective(
++      objectivePk: "11",
++      name: "Car Payment Loan",
++      amount: 1000.0,
++      order: firstGoalOrder + 1,
++      colour: "0xffff7043",
++      dateCreated: DateTime.now().subtract(Duration(days: 25)),
++      dateTimeModified: DateTime.now(),
++      iconName: "car.png",
++      emojiIconName: null,
++      income: false,
++      pinned: true,
++      walletFk: "12",
++      archived: false,
++      type: ObjectiveType.goal,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      objectiveFk: "10",
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Vacation savings",
++      amount: 520.0,
++      note: "Some extra money to put towards a trip!",
++      categoryFk: "11",
++      walletFk: "12",
++      dateCreated: DateTime.now().subtract(Duration(days: 4)),
++      dateTimeModified: null,
++      income: true,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      objectiveFk: "11",
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Car Payment",
++      amount: -500.0,
++      note: "",
++      categoryFk: "6",
++      walletFk: "12",
++      dateCreated: tripStart.subtract(Duration(days: 4)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      objectiveFk: "11",
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Car Payment",
++      amount: -200.0,
++      note: "",
++      categoryFk: "6",
++      walletFk: "12",
++      dateCreated: DateTime.now().subtract(Duration(days: 10)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Plane Ticket",
++      amount: -1000.0,
++      note: "",
++      categoryFk: "10",
++      walletFk: "12",
++      dateCreated: tripStart.subtract(Duration(minutes: 41)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++      sharedReferenceBudgetPk: "10",
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++        methodAdded: MethodAdded.preview,
++        transactionPk: "-1",
++        name: "Phone Bill",
++        amount: -25.6,
++        note: "Extra fees",
++        categoryFk: "6",
++        walletFk: "12",
++        dateCreated:
++            tripStart.add(Duration(days: 2)).subtract(Duration(minutes: 41)),
++        dateTimeModified: null,
++        income: false,
++        periodLength: 1,
++        reoccurrence: BudgetReoccurence.monthly,
++        upcomingTransactionNotification: true,
++        type: null,
++        paid: true,
++        createdAnotherFutureTransaction: false,
++        skipPaid: true,
++        sharedReferenceBudgetPk: "10"),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Coffee",
++      amount: -6,
++      note: "",
++      categoryFk: "1",
++      walletFk: "10",
++      dateCreated:
++          tripStart.add(Duration(days: 2)).subtract(Duration(minutes: 39)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++      sharedReferenceBudgetPk: "10",
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Coffee",
++      amount: -10.0,
++      note: "",
++      categoryFk: "1",
++      walletFk: "10",
++      dateCreated:
++          tripStart.add(Duration(days: 4)).subtract(Duration(minutes: 34)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++      sharedReferenceBudgetPk: "10",
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Restaurant",
++      amount: -50.0,
++      note: "",
++      categoryFk: "1",
++      walletFk: "10",
++      dateCreated:
++          tripStart.add(Duration(days: 1)).subtract(Duration(minutes: 27)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++      sharedReferenceBudgetPk: "10",
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "",
++      amount: -22.0,
++      note: "",
++      categoryFk: "2",
++      walletFk: "10",
++      dateCreated:
++          tripStart.add(Duration(days: 4)).subtract(Duration(minutes: 23)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++      sharedReferenceBudgetPk: "10",
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "",
++      amount: -15,
++      note: "",
++      categoryFk: "4",
++      walletFk: "10",
++      dateCreated:
++          tripStart.add(Duration(days: 3)).subtract(Duration(minutes: 8)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++      sharedReferenceBudgetPk: "10",
++    ),
++  );
++  int monthlySpendingDayStart = DateTime.now().day <= 10 ? 15 : 2;
++  await database.createOrUpdateBudget(
++    updateSharedEntry: false,
++    Budget(
++        budgetPk: "11",
++        name: "Monthly Spending",
++        amount: 500.0,
++        colour: null,
++        startDate: DateTime(DateTime.now().year, DateTime.now().month,
++                monthlySpendingDayStart)
++            .subtract(Duration(minutes: 19)),
++        endDate: DateTime.now(),
++        categoryFks: null,
++        addedTransactionsOnly: false,
++        periodLength: 1,
++        reoccurrence: BudgetReoccurence.monthly,
++        dateCreated: DateTime.now(),
++        dateTimeModified: null,
++        pinned: true,
++        order: firstBudgetOrder,
++        walletFk: "12",
++        budgetTransactionFilters: [],
++        memberTransactionFilters: null,
++        sharedKey: null,
++        sharedOwnerMember: null,
++        sharedDateUpdated: null,
++        sharedMembers: null,
++        sharedAllMembersEver: null,
++        isAbsoluteSpendingLimit: false,
++        income: false,
++        archived: false),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Payroll",
++      amount: 580.89,
++      note: "",
++      categoryFk: "11",
++      walletFk: "12",
++      dateCreated: DateTime(DateTime.now().year, DateTime.now().month - 2, 1)
++          .subtract(Duration(minutes: 17)),
++      dateTimeModified: null,
++      income: true,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Payroll",
++      amount: 780.55,
++      note: "",
++      categoryFk: "11",
++      walletFk: "12",
++      dateCreated: DateTime(DateTime.now().year, DateTime.now().month - 1, 1)
++          .subtract(Duration(minutes: 13)),
++      dateTimeModified: null,
++      income: true,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Payroll",
++      amount: 650.45,
++      note: "",
++      categoryFk: "11",
++      walletFk: "12",
++      dateCreated:
++          DateTime.now().firstDayOfMonth().subtract(Duration(minutes: 35)),
++      dateTimeModified: null,
++      income: true,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Extra income",
++      amount: 0.005,
++      note: "",
++      categoryFk: "11",
++      walletFk: "11",
++      dateCreated: DateTime.now()
++          .justDay(dayOffset: -20)
++          .subtract(Duration(minutes: 40)),
++      dateTimeModified: null,
++      income: true,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Clothes",
++      amount: -95.0,
++      note: "Department store",
++      categoryFk: "3",
++      walletFk: "12",
++      dateCreated: DateTime.now()
++          .subtract(Duration(days: 5))
++          .subtract(Duration(minutes: 30)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "",
++      amount: -32.0,
++      note: "",
++      categoryFk: "1",
++      walletFk: "12",
++      dateCreated: DateTime.now()
++          .subtract(Duration(days: 9))
++          .subtract(Duration(minutes: 5)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "",
++      amount: -8.53,
++      note: "",
++      categoryFk: "1",
++      walletFk: "12",
++      dateCreated: DateTime.now()
++          .subtract(Duration(days: 11))
++          .subtract(Duration(minutes: 10)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: null,
++      paid: true,
++      createdAnotherFutureTransaction: false,
++      skipPaid: true,
++    ),
++  );
++  await database.createOrUpdateTransaction(
++    updateSharedEntry: false,
++    insert: true,
++    Transaction(
++      methodAdded: MethodAdded.preview,
++      transactionPk: "-1",
++      name: "Movie streaming service",
++      amount: -15.0,
++      note: "",
++      categoryFk: "5",
++      walletFk: "12",
++      dateCreated:
++          DateTime.now().add(Duration(days: 2)).subtract(Duration(minutes: 20)),
++      dateTimeModified: null,
++      income: false,
++      periodLength: 1,
++      reoccurrence: BudgetReoccurence.monthly,
++      upcomingTransactionNotification: true,
++      type: TransactionSpecialType.subscription,
++      paid: false,
++      createdAnotherFutureTransaction: false,
++      skipPaid: false,
++    ),
++  );
++  await database.createOrUpdateCategoryLimit(
++    insert: true,
++    CategoryBudgetLimit(
++      categoryLimitPk: "-1",
++      categoryFk: "1",
++      budgetFk: "11",
++      amount: 20.0,
++      dateTimeModified: DateTime.now(),
++      walletFk: "12",
++    ),
++  );
++  await database.createOrUpdateCategoryLimit(
++    insert: true,
++    CategoryBudgetLimit(
++      categoryLimitPk: "-1",
++      categoryFk: "2",
++      budgetFk: "11",
++      amount: 35.0,
++      dateTimeModified: DateTime.now(),
++      walletFk: "12",
++    ),
++  );
++  await database.createOrUpdateCategoryLimit(
++    insert: true,
++    CategoryBudgetLimit(
++      categoryLimitPk: "-1",
++      categoryFk: "3",
++      budgetFk: "11",
++      amount: 25.0,
++      dateTimeModified: DateTime.now(),
++      walletFk: "12",
++    ),
++  );
++  await database.createOrUpdateCategoryLimit(
++    insert: true,
++    CategoryBudgetLimit(
++      categoryLimitPk: "-1",
++      categoryFk: "10",
++      budgetFk: "10",
++      amount: 1100,
++      dateTimeModified: DateTime.now(),
++      walletFk: "12",
++    ),
++  );
++  loadingIndeterminateKey.currentState?.setVisibility(false);
++  for (int i = 0; i < 20; i++) {
++    List<int> moreCommonCategories = [1, 2, 3, 4, 5];
++    List<int> moreCommonCommonCategories = [1, 2, 4];
++    await database.createOrUpdateTransaction(
++      updateSharedEntry: false,
++      insert: true,
++      Transaction(
++        methodAdded: MethodAdded.preview,
++        transactionPk: "-1",
++        name: "",
++        amount: (5 + Random().nextDouble() * 10) * -1,
++        note: "",
++        categoryFk: (Random().nextInt(2) == 0
++                ? Random().nextInt(2) == 0
++                    ? moreCommonCategories[
++                        Random().nextInt(moreCommonCommonCategories.length)]
++                    : moreCommonCategories[
++                        Random().nextInt(moreCommonCategories.length)]
++                : Random().nextInt(11) + 1)
++            .toString(),
++        walletFk: "12",
++        dateCreated: DateTime.now()
++            .subtract(Duration(days: i))
++            .subtract(Duration(minutes: i * 13)),
++        income: false,
++        paid: true,
++        skipPaid: true,
++      ),
++    );
++  }
++  for (int i = 5; i < 300; i = i + Random().nextInt(4)) {
++    List<int> moreCommonCategories = [1, 2, 3, 4, 5];
++    List<int> moreCommonCommonCategories = [1, 2, 4];
++    loadingProgressKey.currentState?.setProgressPercentage(i / 300);
++    await database.createOrUpdateTransaction(
++      updateSharedEntry: false,
++      insert: true,
++      Transaction(
++        methodAdded: MethodAdded.preview,
++        transactionPk: "-1",
++        name: "",
++        amount: (1 + Random().nextDouble() * 45) * -1,
++        note: "",
++        categoryFk: (Random().nextInt(2) == 0
++                ? Random().nextInt(2) == 0
++                    ? moreCommonCategories[
++                        Random().nextInt(moreCommonCommonCategories.length)]
++                    : moreCommonCategories[
++                        Random().nextInt(moreCommonCategories.length)]
++                : Random().nextInt(11) + 1)
++            .toString(),
++        walletFk: "12",
++        dateCreated: DateTime.now()
++            .subtract(Duration(days: i))
++            .subtract(Duration(minutes: i * 2)),
++        income: false,
++        paid: true,
++        skipPaid: true,
++      ),
++    );
++  }
++  loadingProgressKey.currentState?.setProgressPercentage(0);
++
++  for (int i = 90; i < 320; i = i + 25 + Random().nextInt(10)) {
++    loadingIndeterminateKey.currentState?.setVisibility(true);
++    await database.createOrUpdateTransaction(
++      updateSharedEntry: false,
++      insert: true,
++      Transaction(
++        methodAdded: MethodAdded.preview,
++        transactionPk: "-1",
++        name: "",
++        amount: 300 + Random().nextDouble() * 200,
++        note: "",
++        categoryFk: (Random().nextInt(2) == 0 ? 6 : 10).toString(),
++        walletFk: "12",
++        dateCreated: DateTime.now()
++            .subtract(Duration(days: i))
++            .subtract(Duration(minutes: i * 2)),
++        income: true,
++        paid: true,
++        skipPaid: true,
++      ),
++    );
++  }
++
++
++  loadingIndeterminateKey.currentState?.setVisibility(false);
++
++  // Loans for the Loans tab: lent and borrowed, tagged like every sample so they clear with the rest.
++  final List<List<dynamic>> loans = [
++    ["Lent to Arjun", -200.0, TransactionSpecialType.credit, 12, "6"],
++    ["Borrowed from Priya", 150.0, TransactionSpecialType.debt, 25, "11"],
++    ["Lent to Meera for tickets", -80.0, TransactionSpecialType.credit, 40, "6"],
++  ];
++  for (final loan in loans) {
++    await database.createOrUpdateTransaction(
++      updateSharedEntry: false,
++      insert: true,
++      Transaction(
++        methodAdded: MethodAdded.preview,
++        transactionPk: "-1",
++        name: loan[0] as String,
++        amount: loan[1] as double,
++        note: "",
++        categoryFk: loan[4] as String, // a default category (6 Bills & Fees, 11 Income) that always exists
++        walletFk: "12",
++        dateCreated: DateTime.now().subtract(Duration(days: loan[3] as int)),
++        income: (loan[1] as double) > 0,
++        type: loan[2] as TransactionSpecialType,
++        paid: true,
++        skipPaid: false,
++      ),
++    );
++  }
++}
++
++// Loads the sample once (a Sample Bank already there means it's loaded, from this tab or another). The flag is set
++// only after everything is written; if a write fails, what was written is cleared again.
++Future dashboardLoadSample() async {
++  if (await _sampleLoaded()) {
++    await updateSettings("dashboardSample", true, updateGlobalState: false);
++    return;
++  }
++  try {
++    await _writeDashboardSample();
++    await updateSettings("dashboardSample", true, updateGlobalState: false);
++  } catch (e) {
++    await dashboardClearSample(force: true);
++    rethrow;
++  } finally {
++    loadingIndeterminateKey.currentState?.setVisibility(false);
++    loadingProgressKey.currentState?.setProgressPercentage(0);
++  }
++}
++
++Future<bool> _sampleLoaded() async {
++  try {
++    await database.getWalletInstance("12");
++    return true;
++  } catch (e) {
++    return false;
++  }
++}
++
++// Clears what dashboardLoadSample made: every transaction tagged as a sample, the sample accounts (with anything in
++// them), budgets and goal, and default categories it had to make again. The owner's accounts, reminders, onboarding and
++// other settings are left as they are.
++Future dashboardClearSample({bool force = false}) async {
++  if (!force && appStateSettings["dashboardSample"] != true && !(await _sampleLoaded())) return;
++  loadingIndeterminateKey.currentState?.setVisibility(true);
++  try {
++    final List<Transaction> samples = await database.getAllPreviewTransactions();
++    await database.deleteTransactions(samples.map((t) => t.transactionPk).toList(), updateSharedEntry: false);
++  } catch (e) {
++    print(e.toString());
++  }
++  for (final String walletPk in ["12", "11", "10"]) {
++    try {
++      final TransactionWallet wallet = await database.getWalletInstance(walletPk);
++      await database.deleteWallet(walletPk, wallet.order);
++    } catch (e) {
++      print(e.toString());
++    }
++  }
++  try {
++    await database.forceDeleteBudgets(["10", "11"]);
++  } catch (e) {
++    print(e.toString());
++  }
++  try {
++    await database.forceDeleteObjectives(["10", "11"]);
++  } catch (e) {
++    print(e.toString());
++  }
++  for (final categoryPk in (appStateSettings["dashboardSampleCategories"] as List? ?? const [])) {
++    try {
++      final TransactionCategory category = await database.getCategory(categoryPk.toString()).$2;
++      await database.deleteCategory(category.categoryPk, category.order);
++    } catch (e) {
++      print(e.toString());
++    }
++  }
++  await updateSettings("dashboardSampleCategories", [], updateGlobalState: false);
++  loadingIndeterminateKey.currentState?.setVisibility(false);
++  await updateSettings("dashboardSample", false, updateGlobalState: false);
++}
 diff --git a/budget/lib/pages/settingsPage.dart b/budget/lib/pages/settingsPage.dart
 index 96bf077..a4c6711 100644
 --- a/budget/lib/pages/settingsPage.dart
@@ -302,17 +1148,21 @@ index a760c19..e1588bb 100644
        return IntrinsicHeight(
          child: Container(
 diff --git a/budget/lib/widgets/navigationFramework.dart b/budget/lib/widgets/navigationFramework.dart
-index 97f74c5..fefe4c8 100644
+index 97f74c5..7c5f5b6 100644
 --- a/budget/lib/widgets/navigationFramework.dart
 +++ b/budget/lib/widgets/navigationFramework.dart
-@@ -1,3 +1,6 @@
+@@ -1,6 +1,10 @@
 +import 'package:universal_html/html.dart' as html;
 +import 'dart:convert';
 +import 'dart:async';
  import 'package:animations/animations.dart';
  import 'package:budget/colors.dart';
  import 'package:budget/database/initializeDefaultDatabase.dart';
-@@ -396,19 +399,53 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
++import 'package:budget/database/dashboardSample.dart';
+ import 'package:budget/database/tables.dart';
+ import 'package:budget/functions.dart';
+ import 'package:budget/main.dart';
+@@ -396,19 +400,87 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
        previousPage = currentPage;
        currentPage = page;
      });
@@ -330,10 +1180,41 @@ index 97f74c5..fefe4c8 100644
 +    html.window.parent?.postMessage(jsonEncode({"cashewPage": page}), html.window.location.origin);
 +  }
 +
++  // sarvam-maya-core: the dashboard's Budget page loads and clears sample data ({"cashewSample": "load" | "clear"}), and
++  // hears back what's there ({"cashewSample": "busy" | "on" | "off"}), so its pill is right after a reload too.
++  bool _sampleBusy = false;
++
++  void _tellSample(String state) {
++    if (!cashewEmbedded) return;
++    html.window.parent?.postMessage(jsonEncode({"cashewSample": state}), html.window.location.origin);
++  }
++
++  String _sampleState() => appStateSettings["dashboardSample"] == true ? "on" : "off";
++
++  Future<void> _runSample(String action) async {
++    if (_sampleBusy) return; // one at a time: a second click while loading is ignored
++    _sampleBusy = true;
++    _tellSample("busy");
++    try {
++      if (action == "load") await dashboardLoadSample();
++      if (action == "clear") await dashboardClearSample();
++    } catch (e) {
++      print(e.toString());
++    }
++    _sampleBusy = false;
++    _tellSample(_sampleState());
++  }
++
 +  void _openFromDashboard(html.MessageEvent event) {
 +    if (event.origin != html.window.location.origin || event.data is! String) return;
 +    try {
-+      final page = (jsonDecode(event.data as String) as Map)["cashewPage"];
++      final message = jsonDecode(event.data as String) as Map;
++      final sample = message["cashewSample"];
++      if (sample == "load" || sample == "clear") {
++        _runSample(sample as String);
++        return;
++      }
++      final page = message["cashewPage"];
 +      if (page is! int || page < 0 || page >= pages.length + pagesExtended.length) return;
 +      navigatorKey.currentState?.popUntil((route) => route.isFirst);
 +      changePage(page);
@@ -351,7 +1232,10 @@ index 97f74c5..fefe4c8 100644
      super.initState();
 +    if (cashewEmbedded) {
 +      _dashboardMessages = html.window.onMessage.listen(_openFromDashboard);
-+      Future.delayed(Duration.zero, () => _tellDashboard(currentPage));
++      Future.delayed(Duration.zero, () {
++        _tellDashboard(currentPage);
++        _tellSample(_sampleState());
++      });
 +    }
  
      // Functions to run after entire UI loaded

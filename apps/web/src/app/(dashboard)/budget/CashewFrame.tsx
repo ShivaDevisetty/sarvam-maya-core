@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { type AppLook } from "@/lib/cashewSettings";
-import { applyCashewLook, CASHEW_FRAME, openCashewPage, shownCashewPage } from "@/lib/cashewFrame";
+import { applyCashewLook, askCashewSample, CASHEW_FRAME, cashewSampleState, openCashewPage, shownCashewPage, type CashewSampleState } from "@/lib/cashewFrame";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
@@ -40,17 +40,22 @@ export function CashewFrame({ look }: { look: AppLook }) {
   const [src, setSrc] = useState<string | null>(null);
   const [page, setPage] = useState("0");
   const [useTableView, setUseTableView] = useState(false);
+  // Sample data, as Budget reports it (null until it has: the pill waits). `asked` words the busy pill.
+  const [sample, setSample] = useState<CashewSampleState | null>(null);
+  const [asked, setAsked] = useState<"load" | "clear">("load");
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     applyCashewLook(look);
-    setSrc(CASHEW_FRAME);
+    setSrc(CASHEW_FRAME); // the same frame: the sample state it last reported still holds
   }, [look.palette, look.theme, look.accent, look.language, look.timeFormat, JSON.stringify(look.display)]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       const shown = shownCashewPage(event, frame.current);
       if (shown !== null) setPage(String(shown));
+      const state = cashewSampleState(event, frame.current);
+      if (state) setSample(state);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -63,12 +68,38 @@ export function CashewFrame({ look }: { look: AppLook }) {
     openCashewPage(frame.current, Number(value));
   }
 
+  function toggleSample() {
+    if (sample === "on" && !window.confirm("Clear the sample data? Your own accounts, budgets and transactions stay. Anything you added to the sample accounts (Sample Bank, Euros, Bitcoin) goes with them.")) return;
+    const action = sample === "on" ? "clear" : "load";
+    setAsked(action);
+    setSample("busy");
+    askCashewSample(frame.current, action);
+  }
+
   if (!src) return null;
   const hasTableViewOption = page === "5" || page === "16" || page === "17";
 
   return (
     <div className="flex h-[calc(100dvh-80px-env(safe-area-inset-bottom))] flex-col overflow-y-auto md:h-[calc(100dvh-120px)]">
-      <PageHeader title="Budget" subtitle="Budgets, goals and loans." />
+      <PageHeader
+        title="Budget"
+        subtitle="Budgets, goals and loans."
+        actions={
+          // Sample data lives only in Budget, in this browser (the patch's dashboardSample.dart); never on the server.
+          <div className="flex flex-wrap items-center justify-end gap-2 max-sm:justify-center">
+            {sample === "on" && (
+              <span role="status" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-tint-peach px-3 text-xs font-semibold text-fg">
+                <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />
+                Sample data active
+              </span>
+            )}
+            <button type="button" onClick={toggleSample} disabled={sample === null || sample === "busy"} title={sample === null ? "Budget is still starting. If this stays, reload the page." : undefined}
+              className="h-10 rounded-full bg-surface-muted px-4 text-[13px] font-bold text-fg hover:bg-container/60 disabled:cursor-default disabled:text-muted disabled:hover:bg-surface-muted">
+              {sample === "busy" ? (asked === "clear" ? "Clearing sample data…" : "Loading sample data…") : sample === "on" ? "Clear sample data" : "Load sample data"}
+            </button>
+          </div>
+        }
+      />
       {/* The tabs as on Spending, with nothing around them that scrolls: they wrap on wider screens and swipe on phones. */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 sm:px-8">
         <div className="min-w-0 max-w-full">

@@ -2,6 +2,7 @@
 // Run: npm run check:cashew
 import assert from "node:assert/strict";
 import { withAppLook } from "./cashewSettings";
+import { cashewSampleState, shownCashewPage } from "./cashewFrame";
 
 const read = (stored: string) => JSON.parse(JSON.parse(stored));
 
@@ -46,5 +47,22 @@ assert.equal(broken.materialYou, false);
 assert.equal(broken.theme, "system");
 assert.equal(broken.accentColor, "0xff1b447a");
 assert.equal(broken.locale, "te");
+
+// Messages from Budget's frame: only that frame's Cashew, same origin, JSON, known values.
+(globalThis as { window?: unknown }).window = { location: { origin: "https://app.example" } };
+const cashewWindow = {} as Window, otherWindow = {} as Window;
+const frame = { contentWindow: cashewWindow };
+const from = (data: unknown, origin = "https://app.example", source: Window = cashewWindow) => ({ origin, source, data: typeof data === "string" ? data : JSON.stringify(data) });
+assert.equal(shownCashewPage(from({ cashewPage: 7 }), frame), 7);
+assert.equal(shownCashewPage(from({ cashewPage: 1.5 }), frame), null, "whole page numbers only");
+assert.equal(shownCashewPage(from({ cashewPage: "7" }), frame), null);
+assert.equal(cashewSampleState(from({ cashewSample: "on" }), frame), "on");
+assert.equal(cashewSampleState(from({ cashewSample: "busy" }), frame), "busy");
+assert.equal(cashewSampleState(from({ cashewSample: "maybe" }), frame), null, "known states only");
+assert.equal(cashewSampleState(from({ cashewSample: "on" }, "https://evil.example"), frame), null, "another origin");
+assert.equal(cashewSampleState(from({ cashewSample: "on" }, "https://app.example", otherWindow), frame), null, "another window");
+assert.equal(cashewSampleState(from("not json"), frame), null);
+assert.equal(cashewSampleState(from(null), frame), null);
+assert.equal(cashewSampleState(from({ cashewSample: "on" }), { contentWindow: null }), null, "no frame yet");
 
 console.log("cashewSettings: all checks pass");
