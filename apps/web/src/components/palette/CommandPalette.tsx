@@ -149,6 +149,9 @@ export function CommandPalette({ role }: { role: UserRole }) {
       navItem("Data Migration Hub", "/settings?section=data#migration", <HardDrive size={16} />, ["migration", "data", "csv", "import", "statement", "export", "backup"]),
       navItem("Settings", "/settings", <Settings size={16} />, ["preferences", "theme", "profile", "users", "access", "icons", "export"]),
       navItem("Credits", "/settings?section=credits", <Folder size={16} />, ["used repos", "open source", "attribution"]),
+      navItem("Budget tools", "/settings?section=budget-tools", <Settings size={16} />, ["budget settings", "backup", "notifications", "activity log", "about", "more", "cashew"]),
+      navItem("Budget guide & FAQ", "/settings?section=guide", <Folder size={16} />, ["help", "faq", "rollover", "budget"]),
+      navItem("Budget feedback", "/settings?section=feedback", <Folder size={16} />, ["feedback", "suggestion", "budget"]),
       ...(role === "MEMBER" ? [navItem("Account", "/account", <Key size={16} />, ["password", "profile", "sign in"])] : []),
 
       // Global Action Shortcuts
