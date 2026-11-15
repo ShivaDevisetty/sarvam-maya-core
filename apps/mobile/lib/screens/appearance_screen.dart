@@ -24,7 +24,7 @@ class AppearanceScreen extends StatelessWidget {
         final you = settings.style != ColourStyle.standard;
         return PageFrame(
           title: 'Appearance',
-          subtitle: 'Colours, theme and the sidebar, as in Cashew.',
+          subtitle: 'Colours, theme and the sidebar.',
           children: [
             SurfaceCard(
               padding: const EdgeInsets.symmetric(vertical: 8),

@@ -1,6 +1,6 @@
 # Icon sources and licenses
 
-The app renders every icon through `<AppIcon name="..." />` (`apps/web/src/components/icons/`). The user picks a style in Settings > Appearance > Icons. Any name a style doesn't cover falls back to the default Cashew (Material rounded) icon, and so does any asset that fails to load.
+The app renders every icon through `<AppIcon name="..." />` (`apps/web/src/components/icons/`). The user picks a style in Settings > Appearance > Icons. Any name a style doesn't cover falls back to the default Rounded (Material Icons Round) icon, and so does any asset that fails to load.
 
 Licenses were checked on 2026-09-28 from each repository's `LICENSE` file and the GitHub API. Re-check them before adding more assets.
 

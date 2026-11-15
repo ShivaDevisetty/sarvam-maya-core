@@ -26,7 +26,7 @@ export function parseLook(body: unknown): { kind: LookKind; key: string; icon: s
   if (!isLookKind(b.kind)) return { error: "Unknown kind" };
   const key = typeof b.key === "string" ? b.key.trim() : "";
   if (!key || key.length > 200) return { error: "Key must be 1–200 characters" };
-  if (typeof b.icon !== "string" || !isCategoryIcon(b.icon)) return { error: "Pick a Cashew picture or one emoji" };
+  if (typeof b.icon !== "string" || !isCategoryIcon(b.icon)) return { error: "Pick a category picture or one emoji" };
   if (!isHexColor(b.color)) return { error: "Colour must be #RRGGBB" };
   return { kind: b.kind, key, icon: b.icon, color: b.color.toUpperCase() };
 }

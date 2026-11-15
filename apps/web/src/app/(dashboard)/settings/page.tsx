@@ -949,7 +949,7 @@ function AppearancePanel({
     <div className="space-y-6">
       <MacCard
         title="Appearance & theme"
-        description="Accent colour, Material You and theme, like Cashew."
+        description="Accent colour, Material You and theme."
       >
         <div className="p-4 sm:p-5">
           <AppearanceControls
