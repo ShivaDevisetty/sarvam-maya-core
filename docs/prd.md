@@ -19,7 +19,7 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 | To-Do | `/tasks` | Admin | Tasks with dates, lists and smart views (deadlines are tasks with a date) |
 | Calendar | `/calendar` | Admin | Events in day, week and month views, with US and India holidays |
 | Notes | `/notes` | Admin | Notes with tags, pins, checklists and a 30-day Recently Deleted |
-| Budget | `/budget` | Everyone | Transactions, categories, budgets, all spending, subscriptions, scheduled bills, loans and accounts; statement import, receipt OCR, bill alerts. `/expenses` (Spending) redirects here (ADR 0019) |
+| Budget | `/budget` | Everyone | Transactions, categories, budgets (weekly, monthly or custom; several categories; history), all spending, subscriptions, scheduled bills, savings goals, loans and money owed and lent, and accounts; statement import, receipt OCR, bill alerts. `/expenses` (Spending) redirects here (ADR 0019) |
 | Net Worth | `/banking` | Admin | Accounts, cards, loans and investments entered by hand; account numbers sealed |
 | Fitness | `/fitness` | Everyone | Weigh-ins, DEXA scans, blood reports, diets and notes on one timeline |
 | My Journey | `/profile/journey` | Everyone | Life milestones, on a timeline and an illustrated map |

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isCategoryIcon } from "./cashewIcons";
 import { getCurrencySymbol } from "./currencies";
+import { isDateKey } from "./budgetPeriods";
 
 export const TX_TYPES = ["EXPENSE", "INCOME", "TRANSFER"] as const;
 export type TxType = (typeof TX_TYPES)[number];
@@ -60,10 +61,31 @@ export const categorySchema = z.object({
   color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
+// A budget (ADR 0019): a limit for a period over some categories, or over all spending when there are none.
+const dateKeySchema = z.string().refine(isDateKey, "Use a real YYYY-MM-DD date");
+export const BUDGET_PERIODS = ["WEEKLY", "MONTHLY", "CUSTOM"] as const;
 export const budgetSchema = z.object({
-  categoryId: z.string().trim().min(1),
+  name: z.string().trim().min(1, "Name is required").max(60),
+  categoryIds: z.array(z.string().trim().min(1)).max(30).default([]),
   currency: z.enum(CURRENCIES),
   amount: z.number().finite().positive().max(1e12),
+  period: z.enum(BUDGET_PERIODS).default("MONTHLY"),
+  startDate: dateKeySchema.nullish(),
+  endDate: dateKeySchema.nullish(),
+  pinned: z.boolean().default(false),
+}).refine((b) => b.period !== "CUSTOM" || (b.startDate && b.endDate && b.startDate <= b.endDate), "A custom budget needs a start and an end date, the start first");
+
+// A savings goal (ADR 0019).
+export const goalSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(60),
+  targetAmount: z.number().finite().positive("Target must be greater than 0").max(1e12),
+  startAmount: z.number().finite().min(0).max(1e12).default(0),
+  currency: z.enum(CURRENCIES),
+  targetDate: dateKeySchema.nullish(),
+  accountId: z.string().trim().min(1).nullish(),
+  categoryId: z.string().trim().min(1).nullish(),
+  icon: iconField.optional(),
+  color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
 const descriptionSchema = z.string().trim().min(1, "Description is required").max(120);
@@ -119,7 +141,16 @@ export type AccountDto = {
 };
 
 export type CategoryDto = { id: string; name: string; group: string; isIncome: boolean; icon: string; color: string; sortOrder: number };
-export type BudgetDto = { id: string; categoryId: string; currency: string; amount: string };
+export type BudgetWindowDto = { start: string; end: string; spent: number };
+export type BudgetDto = {
+  id: string; name: string; categoryIds: string[]; currency: string; amount: string; period: (typeof BUDGET_PERIODS)[number];
+  startDate: string | null; endDate: string | null; pinned: boolean;
+  current: BudgetWindowDto; history: BudgetWindowDto[]; // history: oldest first, ending with current
+};
+export type GoalDto = {
+  id: string; name: string; targetAmount: string; startAmount: string; currency: string; targetDate: string | null;
+  accountId: string | null; categoryId: string | null; icon: string; color: string; saved: number;
+};
 export type TransactionDto = {
   id: string; type: string; description: string; merchant: string | null; categoryId: string | null;
   currency: string; amount: string; date: string; accountId: string; toAccountId: string | null;

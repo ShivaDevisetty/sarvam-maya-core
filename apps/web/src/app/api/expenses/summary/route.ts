@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { CURRENCIES } from "@/lib/expensesTypes";
 import { accountBalance, getExpensesUser } from "@/lib/expensesServer";
+import { budgetStatus } from "@/lib/budgetPeriods";
 
 const num = (value: unknown) => Number(value ?? 0);
 const monthRange = (month: string) => {
@@ -32,7 +33,8 @@ export async function GET(req: NextRequest) {
   const [categories, accounts, budgetRows] = await Promise.all([
     prisma.expenseCategory.findMany({ where: { userId } }),
     prisma.expenseAccount.findMany({ where: { userId }, orderBy: [{ archived: "asc" }, { sortOrder: "asc" }, { name: "asc" }] }),
-    prisma.expenseBudget.findMany({ where: { userId } }),
+    // Monthly budgets only: this is a month's summary. The Budgets tab shows every period (/api/expenses/budgets).
+    prisma.expenseBudget.findMany({ where: { userId, period: "MONTHLY" }, include: { categories: { select: { id: true } } }, orderBy: [{ pinned: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }] }),
   ]);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
@@ -70,12 +72,12 @@ export async function GET(req: NextRequest) {
     const variancePct = average > 0 ? ((thisMonthExpense - average) / average) * 100 : 0;
 
     const budgets = budgetRows.filter((b) => b.currency === currency).map((b) => {
-      const cat = categoryById.get(b.categoryId);
-      const spent = byCategory.find((row) => row.categoryId === b.categoryId)?.total ?? 0;
+      const categoryIds = b.categories.map((c) => c.id);
+      // No categories: a limit on all of the month's spending.
+      const spent = categoryIds.length ? byCategory.filter((row) => categoryIds.includes(row.categoryId)).reduce((sum, row) => sum + row.total, 0) : thisMonthExpense;
+      const first = categoryIds.length ? categoryById.get(categoryIds[0]) : undefined;
       const limit = num(b.amount);
-      const pct = limit > 0 ? (spent / limit) * 100 : 0;
-      const status = pct > 100 ? "over" : pct > 85 ? "close" : "ok";
-      return { categoryId: b.categoryId, name: cat?.name ?? "Unknown", icon: cat?.icon ?? "more-horizontal", color: cat?.color ?? "#5b6b7f", limit, spent, status };
+      return { id: b.id, name: b.name, categoryIds, pinned: b.pinned, icon: first?.icon ?? "piggy-bank", color: first?.color ?? "#5b6b7f", limit, spent, status: budgetStatus(spent, limit) };
     });
 
     const accountsOut = [];

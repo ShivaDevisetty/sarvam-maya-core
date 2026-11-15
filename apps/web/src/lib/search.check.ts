@@ -47,10 +47,11 @@ assert.deepEqual(grouped({ vault: [{ id: "v", title: "Bank", href: "/vault?open=
 assert.deepEqual(grouped({}), []);
 
 // A member's search covers only pages a member can open: Budget's groups, not Notes, Contacts, Calendar or Vault.
-// (Bills: /api/search still answers them for the admin only, whose results open on Home; ADR 0019 phase 2.)
+// Bills: the admin's open on Home, a member's on Budget's Subscriptions or Scheduled tab (ADR 0019).
 const memberGroups = SEARCH_GROUPS.filter((g) => roleCanOpen("MEMBER", g.gate)).map((g) => g.module);
 assert.deepEqual(memberGroups, ["transactions", "accounts", "bills"]);
 assert.equal(roleCanOpen("MEMBER", "/profile/journey"), true);
 assert.equal(roleCanOpen("MEMBER", "/banking"), false);
 
+assert.equal(searchHref.budgetTab("scheduled"), "/budget?tab=scheduled");
 console.log("search: all checks pass");

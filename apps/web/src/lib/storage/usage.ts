@@ -3,7 +3,7 @@ import { shelfOf } from "@/lib/fileKinds";
 
 // Space used per module for Storage overview. Files come from their recorded sizes, database modules from
 // Postgres' own table sizes.
-const FINANCE_TABLES = ["transactions", "expense_accounts", "expense_categories", "expense_budgets", "expense_transactions", "bank_accounts", "credit_cards", "loans", "investment_accounts", "cash_holdings", "financial_documents", "balance_snapshots", "cashflow_entries", "cashflow_payments", "subscriptions", "bills", "fx_rates"];
+const FINANCE_TABLES = ["transactions", "expense_accounts", "expense_categories", "expense_budgets", "_BudgetCategories", "savings_goals", "expense_transactions", "bank_accounts", "credit_cards", "loans", "investment_accounts", "cash_holdings", "financial_documents", "balance_snapshots", "cashflow_entries", "cashflow_payments", "subscriptions", "bills", "fx_rates"];
 
 async function tableSizes() {
   const rows = await prisma.$queryRaw<{ name: string; bytes: bigint }[]>`

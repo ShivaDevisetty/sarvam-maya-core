@@ -60,41 +60,36 @@ export async function GET() {
       });
     }
 
-    // 2. Budget: category spending reaching >= 80% or >= 100% of defined envelopes
+    // 2. Budget: a monthly budget's spending (its categories, or everything when it has none) reaching 80% or 100%
     const budgets = await prisma.expenseBudget.findMany({
-      where: { userId: ownerId },
-      include: { category: true },
+      where: { userId: ownerId, period: "MONTHLY" },
+      include: { categories: { select: { id: true } } },
     });
 
     if (budgets.length > 0) {
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
       const startOfMonth = monthStart.toISOString().slice(0, 10);
       const categorySpend = await prisma.expenseTransaction.groupBy({
-        by: ["categoryId"],
+        by: ["categoryId", "currency"],
         where: {
           userId: ownerId,
           type: "EXPENSE",
           date: { gte: monthStart },
-          categoryId: { not: null },
         },
         _sum: {
           amount: true,
         },
       });
 
-      const spendMap = new Map<string, number>();
-      for (const item of categorySpend) {
-        if (item.categoryId) {
-          spendMap.set(item.categoryId, Number(item._sum.amount ?? 0));
-        }
-      }
-
       for (const b of budgets) {
-        const spent = spendMap.get(b.categoryId) || 0;
+        const ids = new Set(b.categories.map((c) => c.id));
+        const spent = categorySpend
+          .filter((item) => item.currency === b.currency && (ids.size === 0 || (item.categoryId !== null && ids.has(item.categoryId))))
+          .reduce((sum, item) => sum + Number(item._sum.amount ?? 0), 0);
         const budgetAmount = Number(b.amount);
         if (budgetAmount <= 0) continue;
         const ratio = spent / budgetAmount;
-        const categoryName = b.category?.name || "Category";
+        const categoryName = b.name;
 
         if (ratio >= 1.0) {
           alerts.push({

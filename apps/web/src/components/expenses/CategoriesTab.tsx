@@ -23,10 +23,11 @@ export function CategoriesTab({ categories, summary, onChanged }: { categories: 
     return [...byGroup.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [categories]);
   const income = categories.filter((c) => c.isIncome);
-  const overBudget = new Map(summary.budgets.filter((b) => b.status === "over").map((b) => [b.categoryId, b.spent - b.limit]));
+  // A category in an over-limit monthly budget shows that budget's overspend (a budget may cover several categories).
+  const overBudget = new Map(summary.budgets.filter((b) => b.status === "over").flatMap((b) => b.categoryIds.map((id) => [id, b.spent - b.limit] as const)));
 
   async function remove(cat: CategoryDto) {
-    if (!window.confirm(`Delete "${cat.name}"? Its transactions keep their other details but lose this category, and any budget for it is removed.`)) return;
+    if (!window.confirm(`Delete "${cat.name}"? Its transactions keep their other details but lose this category; a budget with only this category is removed, and one with others just loses it.`)) return;
     const { data, error: err } = await expensesApi.deleteCategory(cat.id);
     if (!err && data && data.orphanedTransactions > 0) window.alert(`${data.orphanedTransactions} transaction(s) no longer have a category. Recategorize them from the Transactions tab.`);
     setEditing(null);

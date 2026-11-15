@@ -76,6 +76,38 @@ check("another member doesn't see it", bobLoans.status === 200 && Array.isArray(
 check("nor can they delete it", (await call(`/api/banking/loans?id=${encodeURIComponent(aliceLoan.body?.id ?? "")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
 check("its owner can", (await call(`/api/banking/loans?id=${encodeURIComponent(aliceLoan.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
 for (const section of ["accounts", "cards", "investments"]) check(`a member is refused /api/banking/${section}`, (await call(`/api/banking/${section}`, { cookie: alice.cookie })).status === 403);
+
+// Budgets with periods and several categories, goals, and money owed and lent (ADR 0019 release 2), each member on
+// their own.
+const today = new Date().toISOString().slice(0, 10);
+const wallet = await call("/api/expenses/accounts", { json: { name: `Smoke wallet ${stamp}`, currency: "USD" }, cookie: alice.cookie });
+const food = await call("/api/expenses/categories", { json: { name: `Smoke food ${stamp}`, group: "Food & dining" }, cookie: alice.cookie });
+const fun = await call("/api/expenses/categories", { json: { name: `Smoke fun ${stamp}`, group: "Leisure" }, cookie: alice.cookie });
+check("a member adds an account and two categories", wallet.status === 201 && food.status === 201 && fun.status === 201, `${wallet.status} ${food.status} ${fun.status}`);
+for (const [categoryId, amount] of [[food.body?.id, 12.5], [fun.body?.id, 7.5]]) {
+  const tx = await call("/api/expenses/transactions", { json: { type: "EXPENSE", description: "Smoke spend", currency: "USD", amount, date: today, accountId: wallet.body?.id, categoryId }, cookie: alice.cookie });
+  check(`a member logs ${amount}`, tx.status === 201, `${tx.status} ${JSON.stringify(tx.body)}`);
+}
+const week = await call("/api/expenses/budgets", { json: { name: "Smoke week", categoryIds: [food.body?.id, fun.body?.id], currency: "USD", amount: 100, period: "WEEKLY" }, cookie: alice.cookie });
+check("a member adds a weekly budget over two categories", week.status === 201, `${week.status} ${JSON.stringify(week.body)}`);
+const aliceBudgets = await call(`/api/expenses/budgets?today=${today}`, { cookie: alice.cookie });
+const listed = Array.isArray(aliceBudgets.body) ? aliceBudgets.body.find((b) => b.id === week.body?.id) : null;
+check("its week counts both categories", listed?.current?.spent === 20 && listed?.history?.length === 6, JSON.stringify(listed));
+check("a budget can't use another member's category", (await call("/api/expenses/budgets", { json: { name: "Smoke stolen", categoryIds: [food.body?.id], currency: "USD", amount: 5 }, cookie: bob.cookie })).status === 400);
+check("another member doesn't see the budget", (await call(`/api/expenses/budgets?today=${today}`, { cookie: bob.cookie })).body?.every?.((b) => b.id !== week.body?.id) === true);
+check("nor can they delete it", (await call(`/api/expenses/budgets?id=${encodeURIComponent(week.body?.id ?? "")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
+const goal = await call("/api/expenses/goals", { json: { name: "Smoke trip", targetAmount: 1000, startAmount: 100, currency: "USD", categoryId: fun.body?.id }, cookie: alice.cookie });
+check("a goal linked to a category counts its transactions", goal.status === 201 && goal.body?.saved === 107.5, `${goal.status} ${JSON.stringify(goal.body)}`);
+check("a goal can't link another member's category", (await call("/api/expenses/goals", { json: { name: "Smoke stolen", targetAmount: 5, currency: "USD", categoryId: fun.body?.id }, cookie: bob.cookie })).status === 400);
+check("another member doesn't see the goal", (await call("/api/expenses/goals", { cookie: bob.cookie })).body?.every?.((g) => g.id !== goal.body?.id) === true);
+check("nor can they delete it", (await call(`/api/expenses/goals?id=${encodeURIComponent(goal.body?.id ?? "")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
+check("its owner can", (await call(`/api/expenses/goals?id=${encodeURIComponent(goal.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+const owed = await call("/api/banking/cashflow", { json: { direction: "RECEIVABLE", person: "Smoke Sam", amount: 50, currency: "USD" }, cookie: alice.cookie });
+check("a member records money they lent", owed.status === 201, `${owed.status} ${JSON.stringify(owed.body)}`);
+check("another member doesn't see it", (await call("/api/banking/cashflow", { cookie: bob.cookie })).body?.every?.((row) => row.id !== owed.body?.id) === true);
+check("nor can they record a repayment on it", (await call(`/api/banking/cashflow/${encodeURIComponent(owed.body?.id ?? "")}/payments`, { json: { amount: 10, paidOn: today }, cookie: bob.cookie })).status === 404);
+check("its owner records a repayment", (await call(`/api/banking/cashflow/${encodeURIComponent(owed.body?.id ?? "")}/payments`, { json: { amount: 10, paidOn: today }, cookie: alice.cookie })).status === 201);
+check("and deletes it", (await call(`/api/banking/cashflow?id=${encodeURIComponent(owed.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
 check("the admin still opens /vault", (await fetch(BASE + "/vault", { redirect: "manual", headers: { Cookie: admin } })).status === 200);
 
 // Register answers the same for an email that has an account, uses the invite up, and makes no second account.

@@ -46,7 +46,9 @@ removed. It ships in three releases:
 - Every account's money is in Neon, backed up and the same on every device; the Flutter app's `/api/expenses/*` and
   `/api/budget/subscriptions` calls keep working (the latter now answers members too, not only the admin).
 - The deploy is 67 MB smaller, there's no GPL-3.0 program to keep apart, and no Flutter 3.19.6 rebuilds.
-- Cashew-only features (its budget periods and history, goals, lent and borrowed) are missing until release 2.
+- Cashew-only features (budget periods and history, goals, lent and borrowed) were missing until release 2, which
+  added them on 2026-11-15 (migration `20261115120000_budget_goals_periods`, which also adds release 3's `isSample`
+  columns so that release needs no migration).
 - The app keeps Cashew's look (ADR 0008) and the Freepik category pictures, credited in Settings › Credits.
 - Account logos stay in the Drive folder called "Spending" (`MODULE_FOLDERS.expenses`): renaming it would split
   existing files across two folders.

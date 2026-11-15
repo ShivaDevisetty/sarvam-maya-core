@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CalendarClock, ChevronLeft, ChevronRight, Download, FileText, HandCoins, Home, Landmark, Receipt, Repeat, ShoppingBag, Wallet } from "@/components/icons/lucide";
+import { CalendarClock, ChevronLeft, ChevronRight, Download, FileText, HandCoins, Home, Landmark, PiggyBank, Receipt, Repeat, ShoppingBag, Wallet } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
@@ -10,6 +10,8 @@ import { askedBudgetTab, type BudgetTab as TabName } from "@/lib/budgetTabs";
 import { SECTIONS } from "@/lib/bankingSections";
 import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION } from "@/lib/budgetSections";
 import { SectionView } from "@/components/banking/SectionView";
+import { CashflowView } from "@/components/banking/CashflowView";
+import { GoalsTab } from "./GoalsTab";
 import { ExpensesCashewOverview } from "./ExpensesCashewOverview";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
@@ -38,6 +40,7 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "all-spending", label: "All Spending", icon: <Receipt size={14} /> },
   { value: "subscriptions", label: "Subscriptions", icon: <Repeat size={14} /> },
   { value: "scheduled", label: "Scheduled", icon: <CalendarClock size={14} /> },
+  { value: "goals", label: "Goals", icon: <PiggyBank size={14} /> },
   { value: "loans", label: "Loans", icon: <HandCoins size={14} /> },
   { value: "accounts", label: "Accounts", icon: <Landmark size={14} /> },
 ];
@@ -132,17 +135,17 @@ export function BudgetShell() {
   const shownCurrencies: Currency[] = currency === "ALL" ? CURRENCIES.filter((c) => summaries[c]) : [currency];
   const transactionCountMonth = transactions.length;
   const overspendByCurrency = new Map<Currency, Set<string>>();
-  for (const cur of shownCurrencies) overspendByCurrency.set(cur, new Set((summaries[cur]?.budgets ?? []).filter((b) => b.status === "over").map((b) => b.categoryId)));
+  for (const cur of shownCurrencies) overspendByCurrency.set(cur, new Set((summaries[cur]?.budgets ?? []).filter((b) => b.status === "over").flatMap((b) => b.categoryIds)));
 
   if (!month) return null;
-  // Subscriptions, scheduled bills and loans aren't kept by month: no month switcher or month loading there.
-  const monthBound = tab !== "subscriptions" && tab !== "scheduled" && tab !== "loans";
+  // Subscriptions, scheduled bills, goals and loans aren't kept by month: no month switcher or month loading there.
+  const monthBound = tab !== "subscriptions" && tab !== "scheduled" && tab !== "goals" && tab !== "loans";
 
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col">
       <PageHeader currency
         title="Budget"
-        subtitle={monthBound ? `${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.` : "Subscriptions, scheduled bills and loans."}
+        subtitle={monthBound ? `${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.` : "Subscriptions, scheduled bills, goals and loans."}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
           <HideAmountsButton />
@@ -221,7 +224,20 @@ export function BudgetShell() {
       {/* Subscriptions, scheduled bills and loans: Neon records of their own, not month-bound. */}
       {tab === "subscriptions" && <SectionView key="subscriptions" cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} />}
       {tab === "scheduled" && <SectionView key="scheduled" cfg={SCHEDULED_SECTION} apiBase="/api/budget" docs={null} />}
-      {tab === "loans" && <SectionView key="loans" cfg={SECTIONS.loans} apiBase="/api/banking" docs={null} />}
+      {!loading && tab === "goals" && <GoalsTab accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
+      {tab === "loans" && (
+        <div className="flex flex-col gap-8">
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold">Long-term loans</h2>
+            <SectionView key="loans" cfg={SECTIONS.loans} apiBase="/api/banking" docs={null} />
+          </section>
+          {/* Money lent and borrowed, with part payments: Banking's own ledger (ADR 0019). */}
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold">Owed &amp; lent</h2>
+            <CashflowView currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />
+          </section>
+        </div>
+      )}
       {!loading && tab === "accounts" && <AccountsTab accounts={accounts} onChanged={refreshAll} />}
       {!loading && tab === "add" && !readOnly && (
         <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />

@@ -47,7 +47,9 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
 
   const [orphaned] = await prisma.$transaction([
     prisma.expenseTransaction.updateMany({ where: { userId, categoryId: id }, data: { categoryId: null } }),
-    prisma.expenseBudget.deleteMany({ where: { userId, categoryId: id } }),
+    // A budget whose only category this is goes too (with none left it would cover all spending); a budget with
+    // other categories just loses this one when the category row is deleted (the join rows cascade).
+    prisma.expenseBudget.deleteMany({ where: { userId, categories: { some: { id }, every: { id } } } }),
     prisma.expenseCategory.delete({ where: { id } }),
   ]);
 

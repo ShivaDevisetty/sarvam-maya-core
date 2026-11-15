@@ -40,7 +40,7 @@ function useJson<T>(url: string | null): { data: T | null; loading: boolean; fai
 }
 const useAfterMount = () => { const [now, setNow] = useState<Date | null>(null); useEffect(() => setNow(new Date()), []); return now; };
 
-type Summary = { currencies?: Record<string, { totals: { expense: number; income: number }; trend: { month: string; expense: number }[]; budgets?: { categoryId: string; name: string; limit: number; spent: number; status: string }[] }> };
+type Summary = { currencies?: Record<string, { totals: { expense: number; income: number }; trend: { month: string; expense: number }[]; budgets?: { id: string; name: string; limit: number; spent: number; status: string }[] }> };
 type Tx = { id: string; type: string; description: string; merchant: string | null; currency: string; amount: string; date: string; category?: { name: string } | null; account?: { name: string } | null };
 type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string; notes: string };
 type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; paid: string };
@@ -450,7 +450,7 @@ function Budget() {
       {loading ? <Note>…</Note> : !budgets.length ? <Note>No budgets set for this month.</Note> : (
         <ul className="flex flex-col gap-3">
           {budgets.slice(0, 5).map((b) => (
-            <li key={b.categoryId} className="flex flex-col gap-1">
+            <li key={b.id} className="flex flex-col gap-1">
               <span className="flex justify-between gap-2 text-sm font-semibold"><span className="truncate">{b.name}</span><span className="shrink-0 tabular-nums text-muted">{formatMoney(b.spent, currency)} / {formatMoney(b.limit, currency)}</span></span>
               <span className="h-2 overflow-hidden rounded-full bg-surface-muted"><span className={`block h-full rounded-full ${b.status === "over" ? "bg-expense" : "bg-accent"}`} style={{ width: `${Math.min(100, b.limit > 0 ? (b.spent / b.limit) * 100 : 0)}%` }} /></span>
             </li>

@@ -5,8 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
 import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
 
-// Banking is the admin's, except loans: every account keeps its own in Budget › Loans (ADR 0019).
-export const MEMBER_SECTIONS: readonly string[] = ["loans"];
+// Banking is the admin's, except loans and owed/lent money: every account keeps its own in Budget › Loans (ADR 0019).
+export const MEMBER_SECTIONS: readonly string[] = ["loans", "cashflow"];
 
 export async function getBankingUser(section?: string) {
   const session = await getServerSession(authOptions);

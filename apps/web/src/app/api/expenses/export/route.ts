@@ -59,10 +59,11 @@ export async function GET(req: NextRequest) {
     return new Response(lines.join("\n"), { headers: { "Content-Type": "text/csv", "Content-Disposition": `attachment; filename="${filename}"` } });
   }
 
-  const [accounts, categories, budgets, transactions] = await Promise.all([
+  const [accounts, categories, budgets, goals, transactions] = await Promise.all([
     prisma.expenseAccount.findMany({ where: { userId } }),
     prisma.expenseCategory.findMany({ where: { userId } }),
-    prisma.expenseBudget.findMany({ where: { userId } }),
+    prisma.expenseBudget.findMany({ where: { userId }, include: { categories: { select: { id: true } } } }),
+    prisma.savingsGoal.findMany({ where: { userId } }),
     prisma.expenseTransaction.findMany({ where: whereClause, include: { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } }, orderBy: { date: "desc" } }),
   ]);
 
@@ -70,7 +71,8 @@ export async function GET(req: NextRequest) {
     version: 1, exportedAt: new Date().toISOString(),
     accounts: accounts.map((row) => accountDto(row, null)),
     categories: categories.map(categoryDto),
-    budgets: budgets.map((row) => ({ id: row.id, categoryId: row.categoryId, currency: row.currency, amount: String(row.amount) })),
+    budgets: budgets.map((row) => ({ id: row.id, name: row.name, categoryIds: row.categories.map((c) => c.id), currency: row.currency, amount: String(row.amount), period: row.period, startDate: row.startDate, endDate: row.endDate, pinned: row.pinned })),
+    goals: goals.map((row) => ({ id: row.id, name: row.name, targetAmount: String(row.targetAmount), startAmount: String(row.startAmount), currency: row.currency, targetDate: row.targetDate, accountId: row.accountId, categoryId: row.categoryId })),
     transactions: transactions.map(transactionDto),
   }, null, 2);
   const filename = `expenses-backup-${stamp}.json`;

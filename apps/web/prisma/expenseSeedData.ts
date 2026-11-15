@@ -123,6 +123,8 @@ export async function seedExpenses(prisma: PrismaClient, userId: string) {
     ["Subscriptions", "USD", 60], ["Groceries", "INR", 8000], ["Fuel", "INR", 4000], ["Utilities", "INR", 3000],
   ];
   for (const [name, currency, amount] of budgets) {
-    await prisma.expenseBudget.upsert({ where: { userId_categoryId_currency: { userId, categoryId: cat(name), currency } }, update: {}, create: { userId, categoryId: cat(name), currency, amount } });
+    // Monthly, over one category each (ADR 0019); kept if the seed runs again.
+    if (await prisma.expenseBudget.findFirst({ where: { userId, name, currency }, select: { id: true } })) continue;
+    await prisma.expenseBudget.create({ data: { userId, name, currency, amount, categories: { connect: [{ id: cat(name) }] } } });
   }
 }

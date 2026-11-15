@@ -32,8 +32,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
-  // Loans count towards Budget's records limit: members add them too (ADR 0019).
-  if (cfg.key === "loans") {
+  // Loans and owed/lent entries count towards Budget's records limit: members add them too (ADR 0019).
+  if (cfg.key === "loans" || cfg.key === "cashflow") {
     const quota = await checkBudgetRecordQuota(userId);
     if (!quota.allowed) return bad(quota.error, 403);
   }

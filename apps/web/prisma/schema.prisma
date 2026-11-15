@@ -132,6 +132,7 @@ model User {
   cashflowEntries     CashflowEntry[]
   expenseCategories   ExpenseCategory[]
   expenseBudgets      ExpenseBudget[]
+  savingsGoals        SavingsGoal[]
   expenseTransactions ExpenseTransaction[]
   itemLooks           ItemLook[]
 
@@ -617,11 +618,13 @@ model ExpenseAccount {
   logoFile       FileRecord?     @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
   sortOrder      Int             @default(0)
   archived       Boolean         @default(false)
+  isSample       Boolean         @default(false) // Budget's sample data (ADR 0019 release 3)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
   transactions ExpenseTransaction[] @relation("ExpenseTxAccount")
   transfersIn  ExpenseTransaction[] @relation("ExpenseTxToAccount")
+  goals        SavingsGoal[]
 
   @@unique([userId, name])
   @@index([userId])
@@ -638,49 +641,89 @@ model ExpenseCategory {
   icon      String   @default("dots")
   color     String   @default("#5b6b7f")
   sortOrder Int      @default(0)
+  isSample  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   transactions ExpenseTransaction[]
-  budgets      ExpenseBudget[]
+  budgets      ExpenseBudget[]      @relation("BudgetCategories")
+  goals        SavingsGoal[]
 
   @@unique([userId, name])
   @@index([userId])
   @@map("expense_categories")
 }
 
+// A spending limit for a period (ADR 0019): over its categories, or over all spending when it has none.
 model ExpenseBudget {
-  id         String          @id @default(cuid())
+  id         String            @id @default(cuid())
   userId     String
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  categoryId String
-  category   ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  categories ExpenseCategory[] @relation("BudgetCategories")
   currency   ExpenseCurrency
-  amount     Decimal         @db.Decimal(14, 2)
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  amount     Decimal           @db.Decimal(14, 2)
+  period     BudgetPeriod      @default(MONTHLY)
+  startDate  DateTime?         @db.Date // CUSTOM: the first day; WEEKLY and MONTHLY ignore it
+  endDate    DateTime?         @db.Date // CUSTOM: the last day
+  pinned     Boolean           @default(false)
+  sortOrder  Int               @default(0)
+  isSample   Boolean           @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
 
-  @@unique([userId, categoryId, currency])
   @@index([userId])
   @@map("expense_budgets")
 }
 
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+  CUSTOM
+}
+
+// A savings goal (ADR 0019). Progress: the linked account's balance, else the starting amount plus the linked
+// category's transactions, else the starting amount alone (lib/budgetPeriods.ts goalSaved).
+model SavingsGoal {
+  id           String           @id @default(cuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  targetAmount Decimal          @db.Decimal(14, 2)
+  startAmount  Decimal          @default(0) @db.Decimal(14, 2)
+  currency     ExpenseCurrency
+  targetDate   DateTime?        @db.Date
+  accountId    String?
+  account      ExpenseAccount?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  category     ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  icon         String           @default("piggy-bank")
+  color        String           @default("#5b6b7f")
+  sortOrder    Int              @default(0)
+  isSample     Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([userId])
+  @@map("savings_goals")
+}
+
 model ExpenseTransaction {
-  id            String           @id @default(cuid())
-  userId        String
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type          TxType
-  description   String
-  merchant      String?
-  categoryId    String? // null only for TRANSFER
-  category      ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  currency      ExpenseCurrency
-  amount        Decimal          @db.Decimal(14, 2) // always positive; type carries the sign
-  date          DateTime         @db.Date
-  accountId     String // the "from" account for a transfer
-  account       ExpenseAccount   @relation("ExpenseTxAccount", fields: [accountId], references: [id], onDelete: Restrict)
-  toAccountId   String? // required for TRANSFER, null otherwise
-  toAccount     ExpenseAccount?  @relation("ExpenseTxToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type            TxType
+  description     String
+  merchant        String?
+  categoryId      String? // null only for TRANSFER
+  category        ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  currency        ExpenseCurrency
+  amount          Decimal          @db.Decimal(14, 2) // always positive; type carries the sign
+  date            DateTime         @db.Date
+  accountId       String // the "from" account for a transfer
+  account         ExpenseAccount   @relation("ExpenseTxAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  toAccountId     String? // required for TRANSFER, null otherwise
+  toAccount       ExpenseAccount?  @relation("ExpenseTxToAccount", fields: [toAccountId], references: [id], onDelete: Restrict)
   tags            String[]         @default([])
   notes           String?
   isRecurring     Boolean          @default(false)
@@ -694,6 +737,7 @@ model ExpenseTransaction {
   amountTag       String?
   merchantBlind   String?
   merchantEnc     String?
+  isSample        Boolean          @default(false)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -783,6 +827,7 @@ model Loan {
   endDate        DateTime?
   loanNumberEnc  String?
   notes          String?
+  isSample       Boolean   @default(false)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -887,6 +932,7 @@ model CashflowEntry {
   currency    String // USD or INR
   dueDate     DateTime?         @db.Date
   notes       String?
+  isSample    Boolean           @default(false)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
@@ -922,6 +968,7 @@ model Subscription {
   active          Boolean   @default(true)
   autoRenew       Boolean   @default(true)
   notes           String?
+  isSample        Boolean   @default(false)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -954,6 +1001,7 @@ model Bill {
   recurring Boolean  @default(false)
   paid      Boolean  @default(false)
   shared    Boolean  @default(false)
+  isSample  Boolean  @default(false)
 
   @@map("bills")
 }

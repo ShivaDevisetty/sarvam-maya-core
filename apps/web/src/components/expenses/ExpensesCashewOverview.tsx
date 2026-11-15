@@ -206,7 +206,7 @@ function CurrencyOverviewBlock({
                   onClick={() => onGoto("budgets")}
                   className="mt-2 text-xs font-semibold text-accent hover:underline"
                 >
-                  Create a category budget
+                  Create a budget
                 </button>
               </div>
             ) : (
@@ -214,7 +214,7 @@ function CurrencyOverviewBlock({
                 const pct = b.limit > 0 ? Math.min(100, Math.round((b.spent / b.limit) * 100)) : 0;
                 const isOver = b.status === "over";
                 return (
-                  <div key={b.categoryId} className="flex flex-col gap-1.5 rounded-2xl bg-surface-muted/40 p-3.5">
+                  <div key={b.id} className="flex flex-col gap-1.5 rounded-2xl bg-surface-muted/40 p-3.5">
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-semibold text-fg">{b.name}</span>
                       <div className="flex items-center gap-1.5">

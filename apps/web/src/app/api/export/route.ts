@@ -30,6 +30,7 @@ export async function GET() {
       loans,
       subscriptions,
       bills,
+      goals,
     ] = await Promise.all([
       prisma.expenseTransaction.findMany({
         where: { userId },
@@ -37,6 +38,7 @@ export async function GET() {
       }),
       prisma.expenseBudget.findMany({
         where: { userId },
+        include: { categories: { select: { id: true } } }, // a budget's categories (ADR 0019)
       }),
       prisma.expenseCategory.findMany({
         where: { userId },
@@ -76,6 +78,9 @@ export async function GET() {
       prisma.bill.findMany({
         where: { userId },
       }),
+      prisma.savingsGoal.findMany({
+        where: { userId },
+      }),
     ]);
 
     const backup = {
@@ -96,6 +101,7 @@ export async function GET() {
         loans,
         subscriptions,
         bills,
+        goals,
       },
     };
 

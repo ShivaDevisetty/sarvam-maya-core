@@ -58,19 +58,19 @@ export async function GET(req: NextRequest) {
       id: c.id, title: c.cardName, subtitle: [c.issuer, "Credit card"].filter(Boolean).join(" · "), domain: brandDomain(c.issuer || c.cardName) ?? undefined,
       amount: money(c.currentBalance), currency: c.currency, href: searchHref.card(c.id),
     }))) : none,
-    admin && can("bills") ? prisma.subscription.findMany({
+    can("bills") ? prisma.subscription.findMany({
       where: { userId, OR: [{ name: has }, { notes: has }, ...(amount !== null ? [{ amount }] : [])] }, orderBy: { name: "asc" }, take,
       select: { id: true, name: true, amount: true, currency: true, billingCycle: true, nextRenewal: true, nextBillingDate: true, active: true },
     }).then((rows) => rows.map((s): SearchItem => ({
       id: s.id, title: s.name, subtitle: `Subscription · ${s.billingCycle.toLowerCase()}`, badge: s.active ? undefined : "Inactive", domain: brandDomain(s.name) ?? undefined,
-      amount: money(s.amount), currency: s.currency, date: (s.nextRenewal ?? s.nextBillingDate)?.toISOString(), href: searchHref.upcoming(s.id),
+      amount: money(s.amount), currency: s.currency, date: (s.nextRenewal ?? s.nextBillingDate)?.toISOString(), href: admin ? searchHref.upcoming(s.id) : searchHref.budgetTab("subscriptions"),
     }))) : none,
-    admin && can("bills") ? prisma.bill.findMany({
+    can("bills") ? prisma.bill.findMany({
       where: { userId, OR: [{ name: has }, ...(amount !== null ? [{ amount }] : [])] }, orderBy: { dueDate: "desc" }, take,
       select: { id: true, name: true, amount: true, currency: true, dueDate: true, paid: true },
     }).then((rows) => rows.map((b): SearchItem => ({
       id: b.id, title: b.name, subtitle: "Bill", badge: b.paid ? "Paid" : undefined, domain: brandDomain(b.name) ?? undefined,
-      amount: money(b.amount), currency: b.currency, date: b.dueDate.toISOString(), href: searchHref.upcoming(b.id),
+      amount: money(b.amount), currency: b.currency, date: b.dueDate.toISOString(), href: admin ? searchHref.upcoming(b.id) : searchHref.budgetTab("scheduled"),
     }))) : none,
     admin && can("notes") ? prisma.note.findMany({ where: { userId, deletedAt: null, OR: [{ title: has }, { content: has }, { tags: { has: q.toLowerCase() } }] }, orderBy: { updatedAt: "desc" }, take, select: { id: true, title: true, content: true } })
       .then((rows) => rows.map((n): SearchItem => ({ id: n.id, title: n.title || "Untitled note", subtitle: `Note · ${snippet(n.content, q)}`, href: searchHref.note(n.id) }))) : none,

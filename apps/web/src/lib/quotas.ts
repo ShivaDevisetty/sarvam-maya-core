@@ -41,15 +41,19 @@ export async function checkVaultQuota(userId: string): Promise<QuotaCheckResult>
 }
 
 /**
- * Checks whether the user can add another subscription, scheduled bill or loan (Budget, ADR 0019).
+ * Checks whether the user can add another of Budget's records: a budget, goal, subscription, scheduled bill, loan or
+ * owed/lent entry (ADR 0019).
  */
 export async function checkBudgetRecordQuota(userId: string): Promise<QuotaCheckResult> {
-  const [subscriptions, bills, loans] = await Promise.all([
+  const counts = await Promise.all([
+    prisma.expenseBudget.count({ where: { userId } }),
+    prisma.savingsGoal.count({ where: { userId } }),
     prisma.subscription.count({ where: { userId } }),
     prisma.bill.count({ where: { userId } }),
     prisma.loan.count({ where: { userId } }),
+    prisma.cashflowEntry.count({ where: { userId } }),
   ]);
-  return evaluateQuota(subscriptions + bills + loans, USER_QUOTAS.MAX_BUDGET_RECORDS, "subscriptions, bills and loans");
+  return evaluateQuota(counts.reduce((sum, n) => sum + n, 0), USER_QUOTAS.MAX_BUDGET_RECORDS, "budgets, goals, subscriptions, bills, loans and owed/lent entries");
 }
 
 /**

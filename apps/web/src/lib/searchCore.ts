@@ -15,7 +15,7 @@ export type SearchItem = {
 export type SearchGroup = { module: string; label: string; items: SearchItem[] };
 
 // The groups in the order they're shown, each with `gate`: the page whose access decides who may search the group
-// (roleCanOpen), which isn't always where its results open (bills open on Home but are kept in Budget).
+// (roleCanOpen), which isn't always where its results open (the admin's bills open on Home, a member's in Budget).
 export const SEARCH_GROUPS = [
   { module: "transactions", label: "Transactions", gate: "/budget" },
   { module: "accounts", label: "Accounts & Cards", gate: "/budget" },
@@ -72,7 +72,8 @@ export const searchHref = {
   spendingAccount: (id: string) => `/budget?tab=accounts&open=${enc(id)}`,
   bankAccount: (id: string) => `/banking?tab=accounts&open=${enc(id)}`,
   card: (id: string) => `/banking?tab=cards&open=${enc(id)}`,
-  upcoming: (id: string) => `/dashboard?open=${enc(id)}`,
+  upcoming: (id: string) => `/dashboard?open=${enc(id)}`, // the admin's Home sheet
+  budgetTab: (tab: "subscriptions" | "scheduled") => `/budget?tab=${tab}`, // a member's bills and renewals (ADR 0019)
   note: (id: string) => `/notes?open=${enc(id)}`,
   task: (id: string, list: string, completed: boolean) => `/tasks?${completed ? "view=completed" : `list=${enc(list)}`}&open=${enc(id)}`,
   milestone: (id: string) => `/profile/journey?open=${enc(id)}`,

@@ -1,6 +1,6 @@
 "use client";
 
-import { CURRENCY_DECIMALS, CURRENCY_SYMBOL, type AccountDto, type BudgetDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
+import { CURRENCY_DECIMALS, CURRENCY_SYMBOL, type AccountDto, type BudgetDto, type CategoryDto, type GoalDto, type TransactionDto } from "@/lib/expensesTypes";
 import { formatAmount } from "@/lib/display";
 import { currentDisplay, inViewCurrency } from "@/lib/displayState";
 import { dateLocale } from "./displayState";
@@ -47,9 +47,14 @@ export const expensesApi = {
   updateCategory: (id: string, body: unknown) => api<CategoryDto>(`/api/expenses/categories/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   deleteCategory: (id: string) => api<{ ok: true; orphanedTransactions: number }>(`/api/expenses/categories/${id}`, { method: "DELETE" }),
 
-  budgets: () => api<BudgetDto[]>("/api/expenses/budgets"),
-  setBudget: (body: unknown) => api<BudgetDto>("/api/expenses/budgets", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-  deleteBudget: (id: string) => api<{ ok: true }>(`/api/expenses/budgets?id=${id}`, { method: "DELETE" }),
+  // today: the browser's own YYYY-MM-DD, so each budget's period follows this account's day (ADR 0019).
+  budgets: (today: string) => api<BudgetDto[]>(`/api/expenses/budgets?today=${today}`),
+  saveBudget: (body: { id?: string } & Record<string, unknown>) => api<{ id: string }>("/api/expenses/budgets", { method: body.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteBudget: (id: string) => api<{ ok: true }>(`/api/expenses/budgets?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  goals: () => api<GoalDto[]>("/api/expenses/goals"),
+  saveGoal: (body: { id?: string } & Record<string, unknown>) => api<GoalDto>("/api/expenses/goals", { method: body.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteGoal: (id: string) => api<{ ok: true }>(`/api/expenses/goals?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   transactions: (params: Record<string, string | undefined>) => {
     const search = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])));
@@ -68,7 +73,7 @@ export type CurrencySummary = {
   byMerchant: { merchant: string; total: number }[];
   trend: { month: string; income: number; expense: number }[];
   average: { average: number; thisMonth: number; variancePct: number };
-  budgets: { categoryId: string; name: string; icon: string; color: string; limit: number; spent: number; status: "ok" | "close" | "over" }[];
+  budgets: { id: string; name: string; categoryIds: string[]; pinned: boolean; icon: string; color: string; limit: number; spent: number; status: "ok" | "close" | "over" }[];
   accounts: { id: string; name: string; kind: string; icon: string; color: string; logoUrl: string | null; balance: number; inThisMonth: number; outThisMonth: number; archived: boolean }[];
 };
 export type SummaryResponse = { month: string; currencies: Record<string, CurrencySummary> };
