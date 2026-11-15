@@ -211,6 +211,13 @@ await call(`/api/tasks?id=${encodeURIComponent(listTask.body?.id ?? "")}`, { met
 // A task's time of day (reminderAt): saved with its day, refused when it isn't a time, and dropped with the day.
 const timed = await call("/api/tasks", { json: { title: "Smoke timed task", dueDate: "2030-01-02", reminderAt: "2030-01-02T13:30:00.000Z" }, cookie: admin });
 check("a task keeps its time", timed.status === 201 && timed.body?.reminderAt === "2030-01-02T13:30:00.000Z", JSON.stringify(timed.body));
+// Calendar's To-Do layer reads a range of days (to not included, at most 62 days).
+const inRange = await call("/api/tasks?from=2030-01-01&to=2030-01-03", { cookie: admin });
+check("Calendar finds a task in its range", inRange.status === 200 && inRange.body?.some?.((t) => t.id === timed.body?.id), JSON.stringify(inRange.body));
+const outRange = await call("/api/tasks?from=2030-01-03&to=2030-01-05", { cookie: admin });
+check("and not outside it", outRange.status === 200 && !outRange.body?.some?.((t) => t.id === timed.body?.id));
+check("a bad range is refused", (await call("/api/tasks?from=2030-01-01&to=2030-06-01", { cookie: admin })).status === 400);
+check("a member can't read the range", (await call("/api/tasks?from=2030-01-01&to=2030-01-03", { cookie: alice.cookie })).status === 401);
 check("a bad time is refused", (await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, reminderAt: "half past" }, cookie: admin })).status === 400);
 const undated = await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, dueDate: null }, cookie: admin });
 check("taking the date away takes the time", undated.status === 200 && undated.body?.dueDate === null && undated.body?.reminderAt === null, JSON.stringify(undated.body));

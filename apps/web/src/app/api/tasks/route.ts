@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cleanListName, DEFAULT_LIST } from "@/lib/taskLists";
+import { taskRange } from "@/lib/calendarTasks";
 
 async function getUser() {
   const session = await getServerSession(authOptions);
@@ -28,11 +29,17 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const view = searchParams.get("view") ?? "all";
   const list = searchParams.get("list");
-  const where: { userId: string; completed?: boolean; important?: boolean; dueDate?: { not: null }; list?: string } = { userId: user.id };
+  const where: { userId: string; completed?: boolean; important?: boolean; dueDate?: { not: null } | { gte: Date; lt: Date }; list?: string } = { userId: user.id };
+  // ?from=YYYY-MM-DD&to=YYYY-MM-DD (to not included, at most 62 days): the days Calendar shows, for its To-Do layer.
+  if (searchParams.has("from") || searchParams.has("to")) {
+    const range = taskRange(searchParams.get("from"), searchParams.get("to"));
+    if (!range) return NextResponse.json({ error: "from and to must be dates (YYYY-MM-DD), to after from, at most 62 days apart" }, { status: 400 });
+    where.dueDate = { gte: range.from, lt: range.to };
+  }
 
   if (view === "active" || view === "my-day") where.completed = false;
   if (view === "important") where.important = true;
-  if (view === "planned") where.dueDate = { not: null };
+  if (view === "planned" && !where.dueDate) where.dueDate = { not: null };
   if (list) where.list = list;
 
   const tasks = await prisma.task.findMany({

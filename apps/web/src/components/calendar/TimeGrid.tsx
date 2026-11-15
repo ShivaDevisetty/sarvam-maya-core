@@ -4,16 +4,20 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Repeat } from "@/components/icons/lucide";
 import { COUNTRY_NAME, EVENT_COLORS, HOLIDAY_COLORS, coversDay, dateKey, layoutDay, minutesOn, timeLabel, tint, type CalendarEvent, type Holiday } from "@/lib/calendar";
 import { dateLocale, hour12 } from "@/lib/displayState";
+import { taskSpan, type CalendarTask } from "@/lib/calendarTasks";
+import { TaskBlock, TaskChip } from "./TaskChip";
 
 const HOUR = 48; // px per hour
 const LINE = "color-mix(in oklab, var(--text) 11%, transparent)";
 const HALF = "color-mix(in oklab, var(--text) 5%, transparent)";
 
 // Outlook-style day / week grid: day headers, an all-day row (holidays, all-day events), then 24 hour rows with
-// timed events placed by start and end. Overlapping events share the column. Click an empty slot to add an event.
-export function TimeGrid({ days, events, holidays, onEvent, onHoliday, onCreate, onDay }: {
-  days: Date[]; events: CalendarEvent[]; holidays: Holiday[];
-  onEvent: (event: CalendarEvent) => void; onHoliday: (holiday: Holiday) => void; onCreate: (start: Date) => void; onDay: (day: Date) => void;
+// timed events placed by start and end, and To-Do tasks with a time at that time (tasks without one go in the all-day
+// row). Overlapping items share the column. Click an empty slot to add an event.
+type Slot = { kind: "event"; event: CalendarEvent } | { kind: "task"; task: CalendarTask };
+export function TimeGrid({ days, events, holidays, tasks, taskColor, onEvent, onHoliday, onTask, onCreate, onDay }: {
+  days: Date[]; events: CalendarEvent[]; holidays: Holiday[]; tasks: Map<string, CalendarTask[]>; taskColor: (task: CalendarTask) => string;
+  onEvent: (event: CalendarEvent) => void; onHoliday: (holiday: Holiday) => void; onTask: (task: CalendarTask) => void; onCreate: (start: Date) => void; onDay: (day: Date) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(new Date());
@@ -57,6 +61,7 @@ export function TimeGrid({ days, events, holidays, onEvent, onHoliday, onCreate,
                   return <button key={e.id + e.startsAt} type="button" onClick={() => onEvent(e)} style={{ background: tint(color, 26), borderLeft: `3px solid ${color}` }}
                     className="block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-semibold text-fg">{e.title}</button>;
                 })}
+                {(tasks.get(key) ?? []).filter((t) => !taskSpan(t)).map((t) => <TaskChip key={t.id} task={t} color={taskColor(t)} onClick={onTask} />)}
               </div>
             );
           })}
@@ -73,15 +78,21 @@ export function TimeGrid({ days, events, holidays, onEvent, onHoliday, onCreate,
         </div>
         {days.map((day) => {
           const key = dateKey(day);
-          const placed = layoutDay(events.filter((e) => !e.allDay).flatMap((e) => {
-            const span = minutesOn(e, day);
-            return span ? [{ item: e, start: span[0], end: Math.max(span[1], span[0] + 30) }] : [];
-          }));
+          const placed = layoutDay<Slot>([
+            ...events.filter((e) => !e.allDay).flatMap((e) => {
+              const span = minutesOn(e, day);
+              return span ? [{ item: { kind: "event" as const, event: e }, start: span[0], end: Math.max(span[1], span[0] + 30) }] : [];
+            }),
+            ...(tasks.get(key) ?? []).flatMap((t) => { const span = taskSpan(t); return span ? [{ item: { kind: "task" as const, task: t }, start: span[0], end: span[1] }] : []; }),
+          ]);
           const nowMinutes = now.getHours() * 60 + now.getMinutes();
           return (
             <div key={key} onClick={(event) => create(event, day)} className="relative cursor-cell border-l border-surface-muted"
               style={{ height: HOUR * 24, backgroundImage: `linear-gradient(${LINE} 1px, transparent 1px), linear-gradient(${HALF} 1px, transparent 1px)`, backgroundSize: `100% ${HOUR}px, 100% ${HOUR / 2}px`, backgroundColor: key === todayKey ? tint("var(--accent)", 6) : undefined }}>
-              {placed.map(({ item: e, start, end, col, cols: n }) => {
+              {placed.map(({ item, start, end, col, cols: n }) => {
+                const box = { top: (start / 60) * HOUR + 1, height: ((end - start) / 60) * HOUR - 2, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)` };
+                if (item.kind === "task") return <TaskBlock key={`task-${item.task.id}`} task={item.task} color={taskColor(item.task)} onClick={onTask} style={box} />;
+                const e = item.event;
                 const color = EVENT_COLORS[e.color] ?? EVENT_COLORS.lavender;
                 const height = ((end - start) / 60) * HOUR - 2;
                 return (
