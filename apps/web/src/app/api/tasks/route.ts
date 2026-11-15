@@ -53,6 +53,8 @@ export async function POST(request: Request) {
   if (!title) return NextResponse.json({ error: "Title is required" }, { status: 400 });
   const due = body.dueDate === undefined ? null : dueFrom(body.dueDate);
   if (due === "bad") return NextResponse.json({ error: "That date is not valid" }, { status: 400 });
+  const at = body.reminderAt === undefined ? null : dueFrom(body.reminderAt); // the task's time of day, an instant
+  if (at === "bad") return NextResponse.json({ error: "That time is not valid" }, { status: 400 });
 
   // Once you've reordered, a new task goes to the top of your order.
   const first = await prisma.task.aggregate({ where: { userId: user.id, completed: false }, _min: { position: true } });
@@ -64,6 +66,7 @@ export async function POST(request: Request) {
       notes: typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null,
       list: cleanListName(body.list) ?? DEFAULT_LIST,
       dueDate: due,
+      reminderAt: due ? at : null, // a time needs a day
       important: body.important === true,
     },
   });
@@ -89,6 +92,12 @@ export async function PATCH(request: Request) {
   if (typeof body.title === "string" && !body.title.trim()) return NextResponse.json({ error: "A task needs a title" }, { status: 400 });
   const due = body.dueDate === undefined ? undefined : dueFrom(body.dueDate);
   if (due === "bad") return NextResponse.json({ error: "That date is not valid" }, { status: 400 });
+  // A time needs a day: no day (now or after this change) means no time, and a new day sent without a time drops the
+  // old one (clients send the time moved to the new day).
+  const sentAt = body.reminderAt === undefined ? undefined : dueFrom(body.reminderAt);
+  if (sentAt === "bad") return NextResponse.json({ error: "That time is not valid" }, { status: 400 });
+  const day = due === undefined ? existing.dueDate : due;
+  const at = !day ? (existing.reminderAt || sentAt ? null : undefined) : sentAt !== undefined ? sentAt : due !== undefined ? null : undefined;
   const list = cleanListName(body.list);
 
   const task = await prisma.task.update({
@@ -100,6 +109,7 @@ export async function PATCH(request: Request) {
       ...(typeof body.important === "boolean" ? { important: body.important } : {}),
       ...(list ? { list } : {}),
       ...(due !== undefined ? { dueDate: due } : {}),
+      ...(at !== undefined ? { reminderAt: at } : {}),
     },
   });
 

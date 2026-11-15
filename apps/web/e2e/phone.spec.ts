@@ -4,7 +4,8 @@ import { centre, expect, test, touchDrag } from "./helpers";
 // doesn't open the task's editor.
 test("swiping a task right completes it", async ({ page }) => {
   const title = `E2E swipe ${Date.now()}`;
-  await page.goto("/tasks");
+  // In All a new task has no date, so it lands in a day card (in Today it would be the Next up card, which has no swipe).
+  await page.goto("/tasks?view=all");
   await page.getByLabel("Add a task").fill(title);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   const name = page.getByRole("button", { name: title, exact: true }); // not "Mark … done" or the delete button

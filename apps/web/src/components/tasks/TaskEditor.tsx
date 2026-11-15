@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { Loader2, Star, Trash2, X } from "@/components/icons/lucide";
 
-export type Task = { id: string; title: string; notes: string | null; list: string; dueDate: string | null; completed: boolean; important: boolean };
-export type TaskFields = { title: string; notes: string; list: string; dueDate: string | null; important: boolean; completed: boolean };
+export type Task = { id: string; title: string; notes: string | null; list: string; dueDate: string | null; reminderAt: string | null; completed: boolean; important: boolean; updatedAt?: string };
+export type TaskFields = { title: string; notes: string; list: string; dueDate: string | null; reminderAt: string | null; important: boolean; completed: boolean };
+// The browser-local "HH:MM" of a task's time, for a time input.
+const clock = (at: string | null) => { if (!at) return ""; const d = new Date(at); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 const INPUT = "w-full rounded-xl border border-surface-muted bg-surface-muted px-3 py-2 text-sm outline-none focus:border-accent";
 
@@ -12,17 +14,19 @@ const INPUT = "w-full rounded-xl border border-surface-muted bg-surface-muted px
 export function TaskEditor({ task, lists, onSave, onDelete, onClose }: {
   task: Task; lists: string[]; onSave: (fields: TaskFields) => Promise<string | null>; onDelete: () => void; onClose: () => void;
 }) {
-  const [form, setForm] = useState<TaskFields>({ title: task.title, notes: task.notes ?? "", list: task.list, dueDate: task.dueDate?.slice(0, 10) ?? null, important: task.important, completed: task.completed });
+  const [form, setForm] = useState<Omit<TaskFields, "reminderAt">>({ title: task.title, notes: task.notes ?? "", list: task.list, dueDate: task.dueDate?.slice(0, 10) ?? null, important: task.important, completed: task.completed });
+  const [time, setTime] = useState(clock(task.reminderAt));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (patch: Partial<TaskFields>) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<Omit<TaskFields, "reminderAt">>) => setForm((f) => ({ ...f, ...patch }));
   useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onClose]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form.title.trim()) return setError("Give the task a title.");
     setBusy(true); setError("");
-    const problem = await onSave({ ...form, title: form.title.trim(), list: form.list.trim() || "Tasks" });
+    const reminderAt = form.dueDate && time ? new Date(`${form.dueDate}T${time}`).toISOString() : null; // local day + clock time
+    const problem = await onSave({ ...form, reminderAt, title: form.title.trim(), list: form.list.trim() || "Tasks" });
     setBusy(false);
     if (problem) setError(problem);
   }
@@ -40,11 +44,12 @@ export function TaskEditor({ task, lists, onSave, onDelete, onClose }: {
         <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">Notes
           <textarea className={INPUT} rows={3} value={form.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={2000} />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">Due
             <span className="flex gap-2">
               <input className={INPUT} type="date" value={form.dueDate ?? ""} onChange={(e) => set({ dueDate: e.target.value || null })} />
-              {form.dueDate && <button type="button" onClick={() => set({ dueDate: null })} className="shrink-0 rounded-xl px-2 text-xs text-gray-500 hover:bg-surface-muted">Clear</button>}
+              {form.dueDate && <input className={`${INPUT} w-32 shrink-0`} type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time (optional)" />}
+              {form.dueDate && <button type="button" onClick={() => { set({ dueDate: null }); setTime(""); }} className="shrink-0 rounded-xl px-2 text-xs text-gray-500 hover:bg-surface-muted">Clear</button>}
             </span>
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">List

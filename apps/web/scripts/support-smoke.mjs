@@ -208,6 +208,15 @@ check("Tasks can't be renamed",(await call("/api/tasks/lists", { method: "PATCH"
 const dropped = await call(`/api/tasks/lists?name=${encodeURIComponent(`${listName} 2`)}`, { method: "DELETE", cookie: admin });
 check("a deleted list's tasks move to Tasks", dropped.status === 200 && dropped.body?.moved === 1 && (await call("/api/tasks?view=all", { cookie: admin })).body?.some?.((t) => t.id === listTask.body?.id && t.list === "Tasks"));
 await call(`/api/tasks?id=${encodeURIComponent(listTask.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
+// A task's time of day (reminderAt): saved with its day, refused when it isn't a time, and dropped with the day.
+const timed = await call("/api/tasks", { json: { title: "Smoke timed task", dueDate: "2030-01-02", reminderAt: "2030-01-02T13:30:00.000Z" }, cookie: admin });
+check("a task keeps its time", timed.status === 201 && timed.body?.reminderAt === "2030-01-02T13:30:00.000Z", JSON.stringify(timed.body));
+check("a bad time is refused", (await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, reminderAt: "half past" }, cookie: admin })).status === 400);
+const undated = await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, dueDate: null }, cookie: admin });
+check("taking the date away takes the time", undated.status === 200 && undated.body?.dueDate === null && undated.body?.reminderAt === null, JSON.stringify(undated.body));
+const noDay = await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, reminderAt: "2030-01-03T08:00:00.000Z" }, cookie: admin });
+check("a task without a day takes no time", noDay.status === 200 && noDay.body?.reminderAt === null, JSON.stringify(noDay.body));
+await call(`/api/tasks?id=${encodeURIComponent(timed.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
 
 // Pinning a contact puts them in Home's "Your circle".
 const friend = await call("/api/contacts", { json: { name: `Circle test ${stamp}` }, cookie: admin });

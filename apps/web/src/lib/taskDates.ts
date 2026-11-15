@@ -33,3 +33,33 @@ export function dayLabel(day: string, today: string) {
   if (d > 1 && d <= 6) return date.toLocaleDateString(dateLocale(), { weekday: "long", timeZone: "UTC" });
   return date.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }), timeZone: "UTC" }).replace(/,/g, "");
 }
+
+// The 7 days of the week holding `today`, starting on `start` (0 Sunday, 1 Monday, 6 Saturday): To-Do's week strip.
+export function weekDays(today: string, start: number): string[] {
+  const first = addDays(today, -((toDate(today).getUTCDay() - start + 7) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+}
+
+// A task's time of day is its reminderAt (an instant; nothing fires yet). Moving the task to another day keeps the
+// clock time in the browser's zone; no day means no time.
+export function timeOnDay(reminderAt: string | null, day: string | null): string | null {
+  if (!reminderAt || !day) return null;
+  const t = new Date(reminderAt);
+  if (Number.isNaN(t.getTime())) return null;
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d, t.getHours(), t.getMinutes()).toISOString();
+}
+
+// "Next up" among open tasks (in the page's order): the soonest timed task today that hasn't started; else the first
+// task due today; else the oldest overdue one; else the soonest planned one (by day, then time). Undated tasks never are.
+type Dated = { dueDate: string | null; reminderAt: string | null; completed: boolean };
+export function nextUp<T extends Dated>(tasks: T[], today: string, now: number): T | null {
+  const open = tasks.filter((t) => !t.completed && t.dueDate);
+  const day = (t: T) => t.dueDate!.slice(0, 10);
+  const at = (t: T) => (t.reminderAt ? new Date(t.reminderAt).getTime() : NaN);
+  const dueToday = open.filter((t) => day(t) === today);
+  const coming = dueToday.filter((t) => at(t) >= now).sort((a, b) => at(a) - at(b));
+  const byWhen = (a: T, b: T) => day(a).localeCompare(day(b)) || (at(a) || Infinity) - (at(b) || Infinity);
+  const others = open.filter((t) => day(t) !== today).sort(byWhen); // overdue first (oldest), then planned (soonest)
+  return coming[0] ?? dueToday[0] ?? others[0] ?? null;
+}
