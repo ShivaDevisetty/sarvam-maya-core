@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { gradientFor } from "@/lib/expenseIcons";
 import { formatMoney, type Currency } from "@/lib/expensesClient";
 import { percent } from "@/lib/displayState";
 import { dateLocale } from "@/lib/displayState";
@@ -25,25 +24,6 @@ export function BudgetRing({ pct, size = 148 }: { pct: number; size?: number }) 
       <text x={c} y={c - 3} textAnchor="middle" fontSize={26} fontWeight={600} fill="currentColor">{percent(pct)}</text>
       <text x={c} y={c + 15} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.55}>of budget</text>
     </svg>
-  );
-}
-
-// A gradient pill sized to its share of the group total, with the icon riding inside. Used for the
-// category ranking on Overview and the breakdown on Reports.
-export function GradientBar({ icon, color, label, value, pct, currency }: { icon: React.ReactNode; color: string; label: string; value: number; pct: number; currency: Currency }) {
-  return (
-    <div className="flex items-center gap-3 border-t border-surface-muted py-2.5 first:border-t-0">
-      <div className="min-w-0 flex-1">
-        <div
-          className="flex h-8 items-center gap-2 overflow-hidden whitespace-nowrap rounded-full px-3 text-xs font-semibold text-white shadow-[0_3px_10px_color-mix(in_oklab,var(--text)_14%,transparent)] transition-[width] duration-500"
-          style={{ background: gradientFor(color), width: `${Math.max(22, pct)}%`, minWidth: 74 }}
-        >
-          {icon}<span className="truncate">{label}</span>
-        </div>
-      </div>
-      <span className="w-20 shrink-0 text-right text-sm font-semibold">{formatMoney(value, currency)}</span>
-      <span className="w-10 shrink-0 text-right text-xs text-gray-500">{Math.round(pct)}%</span>
-    </div>
   );
 }
 

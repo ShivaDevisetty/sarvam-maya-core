@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import { BUDGET_PERIODS, type BudgetDto, type CategoryDto } from "@/lib/expensesTypes";
-import { budgetStatus } from "@/lib/budgetPeriods";
 import { dateLocale } from "@/lib/displayState";
 import { BudgetHistoryBarChart } from "@/components/ui/charts/BudgetHistoryBarChart";
 import { Chip } from "./Chip";
 import { BudgetRing } from "./charts";
+import { BudgetPaceCard } from "@/components/budget/BudgetPaceCard";
 
 // Budgets (ADR 0019): weekly, monthly or custom limits over some spending categories, or over all spending; pinned
 // first. Each shows its current period and, weekly and monthly, the 6 before it.
@@ -134,39 +134,28 @@ export function BudgetTab({ currency, summary, categories, onChanged }: { curren
         {budgets === null ? <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading…</p>
           : list.length === 0 && !draft ? <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">No budgets in {currency} yet. Add one for a few categories, or one limit for all your spending.</p>
           : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-4">
               {list.map((b) => {
                 const limit = Number(b.amount);
-                const status = budgetStatus(b.current.spent, limit);
-                const pct = limit > 0 ? Math.min(100, (b.current.spent / limit) * 100) : 0;
-                const left = limit - b.current.spent;
                 const first = b.categoryIds.length ? categoryById.get(b.categoryIds[0]) : undefined;
                 const names = b.categoryIds.map((id) => categoryById.get(id)?.name).filter(Boolean).join(", ");
                 return (
-                  <article key={b.id} className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
-                    <header className="flex items-start gap-3">
-                      <Chip icon={first?.icon ?? "piggy-bank"} color={first?.color ?? "#5b6b7f"} size={40} />
-                      <div className="min-w-0 flex-1">
-                        <h3 className="flex items-center gap-2 text-base font-bold"><span className="truncate" title={b.name}>{b.name}</span>{b.pinned && <span className="shrink-0 rounded-full bg-container px-2 py-0.5 text-[11px] font-semibold text-on-container">Pinned</span>}</h3>
-                        <p className="truncate text-xs text-muted" title={names || "All spending"}>{PERIOD_LABEL[b.period]} · {windowLabel(b.period, b.current.start, b.current.end)} · {names || "All spending"}</p>
-                      </div>
-                      <button type="button" onClick={() => edit(b)} aria-label={`Edit ${b.name}`} className="hit rounded-full p-2 text-muted hover:bg-surface-muted hover:text-fg"><Pencil size={15} /></button>
-                      <button type="button" onClick={() => remove(b)} aria-label={`Remove ${b.name}`} className="hit rounded-full p-2 text-muted hover:bg-surface-muted hover:text-expense"><Trash2 size={15} /></button>
-                    </header>
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-bold tabular-nums">{formatMoney(b.current.spent, currency)} <span className="font-normal text-muted">of {formatMoney(limit, currency)}</span></span>
-                        <span className={`tabular-nums text-xs font-semibold ${left < 0 ? "text-expense" : "text-muted"}`}>{left < 0 ? "Over by " : "Left "}{formatMoney(Math.abs(left), currency)}</span>
-                      </div>
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label={`${b.name}: ${Math.round(pct)}% used`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-                        <div className={`h-full rounded-full ${status === "over" ? "bg-expense" : "bg-accent"}`} style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
+                  <BudgetPaceCard key={b.id} budget={b} color={first?.color ?? "var(--accent)"} today={todayKey()} currency={currency}
+                    actions={<>
+                      <button type="button" onClick={() => edit(b)} aria-label={`Edit ${b.name}`} className="hit rounded-full p-2 text-fg hover:bg-surface/60"><Pencil size={15} /></button>
+                      <button type="button" onClick={() => remove(b)} aria-label={`Remove ${b.name}`} className="hit rounded-full p-2 text-fg hover:bg-surface/60"><Trash2 size={15} /></button>
+                    </>}>
+                    <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted">
+                      {b.pinned && <span className="shrink-0 rounded-full bg-container px-2 py-0.5 text-[11px] font-semibold text-on-container">Pinned</span>}
+                      <span className="truncate" title={names || "All spending"}>{PERIOD_LABEL[b.period]} · {names || "All spending"}</span>
+                    </p>
                     {b.history.length > 1 && (
-                      <BudgetHistoryBarChart height={110} currencyCode={currency}
-                        data={b.history.map((w) => ({ period: windowLabel(b.period, w.start, w.end, true), spent: w.spent, budget: limit }))} />
+                      <div className="mt-3">
+                        <BudgetHistoryBarChart height={110} currencyCode={currency}
+                          data={b.history.map((w) => ({ period: windowLabel(b.period, w.start, w.end, true), spent: w.spent, budget: limit }))} />
+                      </div>
                     )}
-                  </article>
+                  </BudgetPaceCard>
                 );
               })}
             </div>

@@ -44,7 +44,11 @@ screens are being rebuilt in Cashew's layouts on the same APIs, in three UI rele
    loan cards, Upcoming / Overdue / Lent / Borrowed tiles, and `ActivityFeed` beside them on laptops) and
    `QuickAddDrawer` behind a `Fab` on every tab (expense, income, transfer, goal funds as the goal is linked, money
    owed; receipt scan and "type it"). The natural-language quick add and the old overview were removed.
-2. Transactions, All Spending, Budgets and Accounts. 3. Goals, Loans, Subscriptions and Scheduled.
+2. Transactions, All Spending, Budgets and Accounts (2026-11-15): Transactions in pill filters with the feed's day
+   headings and round pictures; All Spending leads with the category donut beside a ranked list, a picked category's
+   transactions below; Budgets are full-width `BudgetPaceCard`s with edit, remove and history; Accounts is a card grid
+   with live balance, transaction count and the month's money in and out. No new routes.
+3. Goals, Loans, Subscriptions and Scheduled.
 
 ## Alternatives considered
 

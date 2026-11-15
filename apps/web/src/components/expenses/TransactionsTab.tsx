@@ -5,10 +5,10 @@ import { Check, Pencil, Receipt, Search, Trash2, X } from "@/components/icons/lu
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { CURRENCIES, FREQUENCIES, FREQUENCY_LABEL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
+import { dayLabel } from "@/components/budget/ActivityFeed";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { DigitalReceiptDrawer } from "./DigitalReceiptDrawer";
 import { Amount } from "@/components/ui/Amount";
-import { dateLocale } from "@/lib/displayState";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
 
@@ -22,6 +22,7 @@ export function TransactionsTab({
   const [accountId, setAccountId] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [receiptTx, setReceiptTx] = useState<TransactionDto | null>(null);
+  const today = new Date().toLocaleDateString("en-CA"); // the list renders after mount, in the browser's day
 
   const filtered = useMemo(() => transactions.filter((t) => {
     if (categoryId && t.categoryId !== categoryId) return false;
@@ -48,22 +49,23 @@ export function TransactionsTab({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        <div className="flex min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-surface-muted bg-surface px-3 py-2">
-          <Search size={14} className="text-gray-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search description, merchant, tags" className="w-full bg-transparent text-sm outline-none" />
-        </div>
-        <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={`${inputClass} max-w-[180px] border bg-surface`}><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={`${inputClass} max-w-[180px] border bg-surface`}><option value="">All accounts</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+        <label className="flex h-11 min-w-[160px] flex-1 items-center gap-2 rounded-full bg-surface-muted px-4">
+          <Search size={16} className="shrink-0 text-muted" />
+          <span className="sr-only">Search</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search description, merchant, tags" className="w-full bg-transparent text-base outline-none lg:text-sm" />
+        </label>
+        <select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="h-11 max-w-[200px] rounded-full bg-surface-muted px-4 text-base lg:text-sm"><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select aria-label="Account" value={accountId} onChange={(e) => setAccountId(e.target.value)} className="h-11 max-w-[200px] rounded-full bg-surface-muted px-4 text-base lg:text-sm"><option value="">All accounts</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
       </div>
 
-      {groups.length === 0 ? <p className="rounded-card border border-dashed border-surface-muted bg-surface p-10 text-center text-sm text-gray-500">No transactions match.</p> : (
-        <div className="rounded-card border border-surface-muted bg-surface p-4 shadow-card sm:p-5">
+      {groups.length === 0 ? <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">No transactions match.</p> : (
+        <div className="rounded-card bg-surface p-3 shadow-card sm:p-4">
           {groups.map(([date, rows]) => {
             const net = rows.reduce((sum, t) => sum + (t.type === "INCOME" ? Number(t.amount) : t.type === "EXPENSE" ? -Number(t.amount) : 0), 0);
             return (
               <div key={date}>
-                <div className="mt-4 flex justify-between border-t border-surface-muted pt-3 text-xs font-medium text-gray-500 first:mt-0 first:border-t-0 first:pt-0">
-                  <span>{new Date(`${date}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</span>
+                <div className="flex justify-between px-2 pb-1 pt-3 text-[13px] font-semibold text-muted">
+                  <h3>{dayLabel(date.slice(0, 10), today)}</h3>
                   {net === 0 ? <span>—</span> : <Amount direction={net > 0 ? "in" : "out"} className="font-medium">{formatMoney(Math.abs(net), (rows[0].currency as Currency))}</Amount>}
                 </div>
                 {rows.map((t) => editingId === t.id ? (
@@ -110,17 +112,17 @@ function Row({
   onReceipt: () => void;
 }) {
   return (
-    <div data-search-id={tx.id} className={`flex items-center gap-3 py-2.5 ${overBudget ? "rounded-xl bg-red-50 px-2" : ""}`}>
+    <div data-search-id={tx.id} className={`flex items-center gap-3 rounded-2xl px-2 py-2 ${overBudget ? "bg-expense/10" : ""}`}>
       {/* A known brand shows its logo; anything else keeps its category's picture. */}
-      <MerchantAvatar name={tx.merchant || tx.description} size={34} otherwise={<Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "#9ca3af"} size={34} />} />
+      <MerchantAvatar name={tx.merchant || tx.description} size={40} otherwise={<Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "var(--muted)"} size={40} round />} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">over budget</span>}</p>
-        <p className="truncate text-xs text-gray-500">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
+        <p className="truncate text-sm font-semibold" title={tx.description}>{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-expense/15 px-2 py-0.5 text-[10px] font-semibold text-expense">over budget</span>}</p>
+        <p className="truncate text-xs text-muted">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
       </div>
       <Amount direction={tx.type === "INCOME" ? "in" : tx.type === "EXPENSE" ? "out" : null} className={`shrink-0 text-sm ${tx.type === "TRANSFER" ? "text-muted" : ""}`}>{formatMoney(Number(tx.amount), tx.currency as Currency)}</Amount>
-      <button data-search-open onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View Digital Receipt (Stripe Slip)" className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Receipt size={15} /></button>
-      <button onClick={onEdit} aria-label={`Edit ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent transition-colors"><Pencil size={15} /></button>
-      <button onClick={onDelete} aria-label={`Delete ${tx.description}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600 transition-colors"><Trash2 size={15} /></button>
+      <button data-search-open onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View digital receipt" className="hit rounded-full p-2 text-muted transition-colors hover:bg-surface-muted hover:text-fg"><Receipt size={15} /></button>
+      <button onClick={onEdit} aria-label={`Edit ${tx.description}`} className="hit rounded-full p-2 text-muted transition-colors hover:bg-surface-muted hover:text-fg"><Pencil size={15} /></button>
+      <button onClick={onDelete} aria-label={`Delete ${tx.description}`} className="hit rounded-full p-2 text-muted transition-colors hover:bg-surface-muted hover:text-expense"><Trash2 size={15} /></button>
     </div>
   );
 }

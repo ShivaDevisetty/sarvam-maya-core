@@ -212,7 +212,7 @@ export function BudgetShell() {
             if (!summary) return null;
             switch (tab) {
               case "budgets": return <BudgetTab currency={cur} summary={summary} categories={categories} onChanged={refreshAll} />;
-              case "all-spending": return <ReportsTab currency={cur} summary={summary} />;
+              case "all-spending": return <ReportsTab currency={cur} summary={summary} transactions={transactions} />;
               default: return null;
             }
           }}
@@ -267,7 +267,7 @@ export function BudgetShell() {
           </section>
         </div>
       )}
-      {!loading && tab === "accounts" && <AccountsTab accounts={accounts} onChanged={refreshAll} />}
+      {!loading && tab === "accounts" && <AccountsTab accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
       {!loading && tab === "add" && !readOnly && (
         <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
       )}

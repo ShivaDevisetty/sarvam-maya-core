@@ -9,51 +9,65 @@ import { ExpenseIcon, ICON_KEYS, PALETTE } from "@/lib/expenseIcons";
 import { uploadFiles } from "@/lib/uploadClient";
 import { Chip } from "./Chip";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
+import { Amount } from "@/components/ui/Amount";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
 
-export function AccountsTab({ accounts, onChanged }: { accounts: AccountDto[]; onChanged: () => void }) {
+// Live figures per account from the month's summary (ADR 0019); an account outside the currency in view has none.
+export type AccountLive = { balance: number; txCount: number; inThisMonth: number; outThisMonth: number };
+
+// Budget › Accounts, Cashew's way: a card per account with its live balance, transaction count and this month's money
+// in and out; edit, archive and logo as before.
+export function AccountsTab({ accounts, live, onChanged }: { accounts: AccountDto[]; live: Map<string, AccountLive>; onChanged: () => void }) {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const totalsByCurrency = new Map<Currency, number>();
-  for (const a of accounts) totalsByCurrency.set(a.currency as Currency, (totalsByCurrency.get(a.currency as Currency) ?? 0) + Number(a.openingBalance));
+  for (const a of accounts) if (!a.archived) totalsByCurrency.set(a.currency as Currency, (totalsByCurrency.get(a.currency as Currency) ?? 0) + (live.get(a.id)?.balance ?? Number(a.openingBalance)));
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Paid from</h2>
-          <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:opacity-90"><Plus size={13} /> Add account</button>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap gap-5">
+          {[...totalsByCurrency.entries()].map(([currency, total]) => (
+            <div key={currency}><p className="text-xs text-muted">Total in {currency}</p><p className={`text-2xl font-extrabold tabular-nums ${total < 0 ? "text-expense" : ""}`}>{formatMoney(total, currency)}</p></div>
+          ))}
         </div>
-        <p className="mb-3 text-xs text-gray-500">Balances are computed entirely from your manual entries — nothing syncs with a bank.</p>
-        {adding && <AccountForm onDone={() => { setAdding(false); onChanged(); }} onCancel={() => setAdding(false)} />}
-        {accounts.length === 0 && !adding ? <p className="text-sm text-gray-500">No accounts yet.</p> : (
-          <table className="w-full border-collapse text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wide text-gray-500"><th className="pb-2 font-semibold">Account</th><th className="pb-2 font-semibold">Currency</th><th className="pb-2 text-right font-semibold">Opening balance</th><th /></tr></thead>
-            <tbody>
-              {accounts.map((a) => editingId === a.id ? (
-                <tr key={a.id}><td colSpan={4}><AccountForm account={a} onDone={() => { setEditingId(null); onChanged(); }} onCancel={() => setEditingId(null)} /></td></tr>
-              ) : (
-                <tr key={a.id} data-search-id={a.id} className="border-t border-surface-muted">
-                  <td className="py-2.5"><div className="flex items-center gap-3">{a.logoUrl ? <Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={32} /> : <MerchantAvatar name={a.name} size={32} otherwise={<Chip icon={a.icon} color={a.color} size={32} />} />}<div><p className="font-medium">{a.name}{a.archived && <span className="ml-1.5 text-xs text-gray-400">(archived)</span>}</p><p className="text-xs text-gray-500">{ACCOUNT_KIND_LABEL[a.kind as keyof typeof ACCOUNT_KIND_LABEL]}</p></div></div></td>
-                  <td className="py-2.5">{a.currency}</td>
-                  <td className="py-2.5 text-right">{formatMoney(Number(a.openingBalance), a.currency as Currency)}</td>
-                  <td className="py-2.5 text-right"><div className="flex justify-end gap-1"><button onClick={() => setEditingId(a.id)} aria-label={`Edit ${a.name}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-accent"><Pencil size={15} /></button><DeleteAccountButton account={a} onDone={onChanged} /></div></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <p className="text-xs text-muted">Balances come from your own entries; nothing connects to a bank.</p>
+      </div>
+      {adding && <div className="rounded-card bg-surface p-5 shadow-card"><AccountForm onDone={() => { setAdding(false); onChanged(); }} onCancel={() => setAdding(false)} /></div>}
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {accounts.map((a) => {
+          const l = live.get(a.id);
+          return editingId === a.id ? (
+            <li key={a.id} className="rounded-card bg-surface p-5 shadow-card sm:col-span-2 xl:col-span-3"><AccountForm account={a} onDone={() => { setEditingId(null); onChanged(); }} onCancel={() => setEditingId(null)} /></li>
+          ) : (
+            <li key={a.id} data-search-id={a.id} className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
+              <div className="flex items-start gap-3">
+                {a.logoUrl ? <Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={44} round /> : <MerchantAvatar name={a.name} size={44} otherwise={<Chip icon={a.icon} color={a.color} size={44} round />} />}
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-base font-extrabold" title={a.name}>{a.name}</h3>
+                  <p className="text-xs text-muted">{ACCOUNT_KIND_LABEL[a.kind as keyof typeof ACCOUNT_KIND_LABEL]} · {a.currency}{a.archived ? " · archived" : ""}</p>
+                </div>
+                <button onClick={() => setEditingId(a.id)} aria-label={`Edit ${a.name}`} className="hit rounded-full p-2 text-muted hover:bg-surface-muted hover:text-fg"><Pencil size={15} /></button>
+                <DeleteAccountButton account={a} onDone={onChanged} />
+              </div>
+              <div>
+                <p className={`text-2xl font-extrabold tabular-nums ${(l?.balance ?? 0) < 0 ? "text-expense" : ""}`}>{formatMoney(l?.balance ?? Number(a.openingBalance), a.currency as Currency)}</p>
+                <p className="text-xs text-muted">{l ? `${l.txCount} transaction${l.txCount === 1 ? "" : "s"}` : "Opening balance (switch the currency to see more)"}</p>
+              </div>
+              {l && (
+                <div className="flex gap-4 text-sm">
+                  <span className="flex flex-col"><span className="text-xs text-muted">In this month</span><Amount direction="in">{formatMoney(l.inThisMonth, a.currency as Currency)}</Amount></span>
+                  <span className="flex flex-col"><span className="text-xs text-muted">Out this month</span><Amount direction="out">{formatMoney(l.outThisMonth, a.currency as Currency)}</Amount></span>
+                </div>
+              )}
+            </li>
+          );
+        })}
+        {!adding && (
+          <li><button type="button" onClick={() => setAdding(true)} className="flex h-full min-h-[148px] w-full flex-col items-center justify-center gap-1 rounded-card border-2 border-dashed border-line text-sm font-semibold text-muted hover:text-fg"><Plus size={20} /> Add account</button></li>
         )}
-      </div>
-
-      <div className="rounded-card border border-surface-muted bg-surface p-5 shadow-card">
-        <h2 className="mb-2 text-sm font-semibold">Net position</h2>
-        <p className="mb-3 text-xs text-gray-500">Totals below are opening balances only, grouped by currency, never converted or summed together. Live balances (including transactions) are computed automatically and shown on Overview.</p>
-        <div className="flex flex-wrap gap-4">
-          {[...totalsByCurrency.entries()].map(([currency, total]) => <div key={currency}><p className="text-xs text-gray-500">{currency}</p><p className="text-lg font-semibold">{formatMoney(total, currency)}</p></div>)}
-          {totalsByCurrency.size === 0 && <p className="text-sm text-gray-500">No accounts yet.</p>}
-        </div>
-      </div>
+      </ul>
     </div>
   );
 }
@@ -66,7 +80,7 @@ function DeleteAccountButton({ account, onDone }: { account: AccountDto; onDone:
     if (err) { setError(err); window.alert(err); return; }
     onDone();
   }
-  return <><button onClick={remove} aria-label={`Delete ${account.name}`} className="rounded-lg p-1.5 text-gray-500 hover:bg-surface-muted hover:text-red-600"><Trash2 size={15} /></button>{error && <span className="sr-only">{error}</span>}</>;
+  return <><button onClick={remove} aria-label={`Delete ${account.name}`} className="hit rounded-full p-2 text-muted hover:bg-surface-muted hover:text-expense"><Trash2 size={15} /></button>{error && <span className="sr-only">{error}</span>}</>;
 }
 
 function AccountForm({ account, onDone, onCancel }: { account?: AccountDto; onDone: () => void; onCancel: () => void }) {

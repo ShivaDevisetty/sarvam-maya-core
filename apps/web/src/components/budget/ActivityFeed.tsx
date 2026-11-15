@@ -13,7 +13,8 @@ import { Chip } from "@/components/expenses/Chip";
 type Filter = "ALL" | "EXPENSE" | "INCOME";
 const LIMIT = 40;
 
-function dayLabel(key: string, today: string) {
+// Today, Yesterday, a weekday within the week, then the date (the year only when it isn't this one).
+export function dayLabel(key: string, today: string) {
   const at = (k: string) => new Date(`${k}T00:00:00`);
   const diff = Math.round((at(today).getTime() - at(key).getTime()) / 86_400_000);
   if (diff === 0) return "Today";

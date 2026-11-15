@@ -33,20 +33,8 @@ export function ExpenseIcon({ name, size = 18 }: { name: string; size?: number }
   return <Icon size={size} />;
 }
 
-// Cashew's category colours. GRADIENTS below still covers the colours the app picked before (ADR 0008).
+// Cashew's category colours (ADR 0008).
 export const PALETTE = CATEGORY_COLORS;
-
-const GRADIENTS: Record<string, [string, string]> = {
-  "#5b6b7f": ["#8494a8", "#3d4a5a"], "#00b37e": ["#1fe0a6", "#00885e"], "#ff6b2c": ["#ff9152", "#e04a05"],
-  "#ff3d8b": ["#ff6fab", "#e00a63"], "#2b8fff": ["#5fb0ff", "#0063d6"], "#ffa416": ["#ffc355", "#e07f00"],
-  "#54c23a": ["#7ee05f", "#329a1c"], "#c2185b": ["#e0457b", "#8e0f42"], "#00c2d7": ["#3ae0f2", "#0092a6"],
-  "#ff3b5c": ["#ff7086", "#e00a34"], "#18c9a8": ["#4ee8ca", "#019c80"], "#b0763a": ["#d49a5c", "#85531f"],
-};
-
-export function gradientFor(hex: string) {
-  const [light, dark] = GRADIENTS[hex] ?? [hex, hex];
-  return `linear-gradient(140deg, ${light}, ${dark})`;
-}
 
 const AUTO_ICON_RULES: [RegExp, IconKey][] = [
   [/grocer|market|kirana/i, "cart"],

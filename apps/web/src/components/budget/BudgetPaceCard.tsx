@@ -9,7 +9,8 @@ import { budgetPace } from "@/lib/budgetPeriods";
 // bar with a "Today" mark at today's place in it, and how much can still be spent per day.
 const at = (key: string) => new Date(`${key}T00:00:00`);
 
-export function BudgetPaceCard({ budget, color, today, currency }: { budget: BudgetDto; color: string; today: string; currency: Currency }) {
+// actions: buttons beside the percentage (the Budgets tab's edit and remove); children: below, inside the card.
+export function BudgetPaceCard({ budget, color, today, currency, actions, children }: { budget: BudgetDto; color: string; today: string; currency: Currency; actions?: React.ReactNode; children?: React.ReactNode }) {
   const p = { ...budgetPace(Number(budget.amount), budget.current, today), limit: Number(budget.amount) };
   const short = (key: string) => at(key).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
   const fill = Math.min(100, Math.max(0, p.pct * 100));
@@ -25,7 +26,7 @@ export function BudgetPaceCard({ budget, color, today, currency }: { budget: Bud
               : <><strong className="text-base">{formatMoney(p.left, currency)}</strong> left of {formatMoney(p.limit, currency)}</>}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-surface px-3 py-1 text-xs font-extrabold tabular-nums">{Math.round(p.pct * 100)}%</span>
+        <span className="flex shrink-0 items-center gap-1">{actions}<span className="rounded-full bg-surface px-3 py-1 text-xs font-extrabold tabular-nums">{Math.round(p.pct * 100)}%</span></span>
       </div>
       <div className="px-5 pb-4 pt-7">
         <div className="flex items-center gap-3 text-xs text-muted">
@@ -45,6 +46,7 @@ export function BudgetPaceCard({ budget, color, today, currency }: { budget: Bud
             : p.daysLeft > 0 ? <>You can spend <strong className="text-fg">{formatMoney(p.perDay, currency)}/day</strong> for {p.daysLeft} more day{p.daysLeft === 1 ? "" : "s"}</>
             : today < budget.current.start ? `Starts ${short(budget.current.start)}` : "This period has ended"}
         </p>
+        {children}
       </div>
     </article>
   );
