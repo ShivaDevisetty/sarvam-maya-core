@@ -16,7 +16,6 @@ export const NAV: NavNode[] = [
   { id: "fitness", label: "Fitness", icon: "fitness", route: "/fitness" },
   { id: "journey", label: "My Journey", icon: "journey", route: "/profile/journey" },
   { id: "h-money", label: "Money", heading: true },
-  { id: "expenses", label: "Spending", icon: "expenses", route: "/expenses" },
   { id: "budget", label: "Budget", icon: "budget", route: "/budget" },
   { id: "banking", label: "Net Worth", icon: "bank", route: "/banking" },
   { id: "h-people", label: "People & Places", heading: true },
@@ -27,7 +26,7 @@ export const NAV: NavNode[] = [
   { id: "identity", label: "My IDs", icon: "identity", route: "/identity" },
 ];
 
-// The section a page sits under ("Money" for /expenses), for the laptop breadcrumb; null for pages outside a section.
+// The section a page sits under ("Money" for /budget), for the laptop breadcrumb; null for pages outside a section.
 export function sectionOf(pathname: string): string | null {
   let heading: string | null = null;
   for (const node of NAV) {

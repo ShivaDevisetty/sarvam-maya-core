@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
           title: "Sarvix Alert",
           body: "Web Push Notifications are active! You will receive recurring bill alerts.",
           tag: "maya-test-alert",
-          data: { url: "/expenses" },
+          data: { url: "/budget" },
         }
       );
     }

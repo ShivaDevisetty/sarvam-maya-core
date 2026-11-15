@@ -1,19 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SECTIONS } from "@/lib/bankingSections";
 import { toDto as toBankingDto } from "@/lib/bankingServer";
+import { checkBudgetRecordQuota } from "@/lib/quotas";
 
 type Ctx = { params: Promise<{ section: string }> };
 
 const bad = (message: string, status = 400) => NextResponse.json({ error: message }, { status });
 
+// Every account (members too, ADR 0019) works on its own subscriptions, scheduled bills and loans.
 async function getAuth() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: bad("Unauthorized", 401) };
   const role = (session.user as any).role;
-  if (!isAdmin(role)) return { error: bad("Forbidden", 403) };
+  if (!isAuthorizedUser(role)) return { error: bad("Forbidden", 403) };
   const signedInId = (session.user as any).id as string;
   const userId = await dataOwnerOf(signedInId);
   return { userId, actorId: signedInId };
@@ -93,6 +95,11 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   const auth = await getAuth();
   if (auth.error) return auth.error;
   const userId = auth.userId!;
+
+  if (section === "subscriptions" || section === "scheduled") {
+    const quota = await checkBudgetRecordQuota(userId);
+    if (!quota.allowed) return bad(quota.error, 403);
+  }
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return bad("Invalid request body");

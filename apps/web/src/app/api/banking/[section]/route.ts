@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { BALANCE_KEY } from "@/lib/bankingSections";
 import { SECTION_INCLUDE, bad, cleanBody, delegates, dropCurrentSnapshot, getBankingUser, getSection, isSnapshotSection, snapshotRecord, toDto } from "@/lib/bankingServer";
 import { removeModuleDocs } from "@/lib/moduleDocs";
+import { checkBudgetRecordQuota } from "@/lib/quotas";
 
 type Ctx = { params: Promise<{ section: string }> };
 
@@ -16,7 +17,7 @@ async function log(userId: string, action: string, id: string, summary: string) 
 export async function GET(_req: NextRequest, { params }: Ctx) {
   const cfg = getSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser();
+  const auth = await getBankingUser(cfg.key);
   if (auth.error) return auth.error;
 
   const rows = await delegates[cfg.key].findMany({ where: { userId: auth.userId }, orderBy: cfg.orderBy, take: 500, include: SECTION_INCLUDE[cfg.key] });
@@ -27,9 +28,15 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 export async function POST(req: NextRequest, { params }: Ctx) {
   const cfg = getSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser();
+  const auth = await getBankingUser(cfg.key);
   if (auth.error) return auth.error;
   const userId = auth.userId!;
+
+  // Loans count towards Budget's records limit: members add them too (ADR 0019).
+  if (cfg.key === "loans") {
+    const quota = await checkBudgetRecordQuota(userId);
+    if (!quota.allowed) return bad(quota.error, 403);
+  }
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return bad("Invalid request");
@@ -49,7 +56,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const cfg = getSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser();
+  const auth = await getBankingUser(cfg.key);
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 
@@ -81,7 +88,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   const cfg = getSection((await params).section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser();
+  const auth = await getBankingUser(cfg.key);
   if (auth.error) return auth.error;
   const userId = auth.userId!;
 

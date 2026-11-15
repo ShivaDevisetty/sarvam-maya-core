@@ -139,7 +139,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
       navItem("Notes", "/notes", <FileText size={16} />, ["notes & ideas", "memos", "scratchpad"]),
       navItem("Fitness", "/fitness", <Activity size={16} />, ["workouts", "gym", "weight", "dexa", "body scans", "health", "exercise"]),
       navItem("My Journey", "/profile/journey", <AppIcon name="journey" size={16} />, ["life odyssey", "profile", "resume", "cv", "milestones", "career", "education", "dream home", "gold", "goals", "horizons"]),
-      navItem("Spending", "/expenses", <DollarSign size={16} />, ["expenses & spending", "expenses", "finance", "budget", "transactions"]),
+      navItem("Budget", "/budget", <DollarSign size={16} />, ["budget", "spending", "expenses", "finance", "transactions", "subscriptions", "bills", "loans", "accounts"]),
       navItem("Net Worth", "/banking", <CreditCard size={16} />, ["banking & accounts", "banking", "money", "cards", "loans", "checking", "savings"]),
       navItem("Contacts", "/contacts", <Users size={16} />, ["contacts & network", "people", "family", "friends", "birthdays", "anniversaries"]),
       navItem("Travel", "/trips", <Plane size={16} />, ["trips", "bucket list", "map", "vacation", "flights"]),
@@ -149,9 +149,6 @@ export function CommandPalette({ role }: { role: UserRole }) {
       navItem("Data Migration Hub", "/settings?section=data#migration", <HardDrive size={16} />, ["migration", "data", "csv", "import", "statement", "export", "backup"]),
       navItem("Settings", "/settings", <Settings size={16} />, ["preferences", "theme", "profile", "users", "access", "icons", "export"]),
       navItem("Credits", "/settings?section=credits", <Folder size={16} />, ["used repos", "open source", "attribution"]),
-      navItem("Budget tools", "/settings?section=budget-tools", <Settings size={16} />, ["budget settings", "backup", "notifications", "activity log", "about", "more", "cashew"]),
-      navItem("Budget guide & FAQ", "/settings?section=guide", <Folder size={16} />, ["help", "faq", "rollover", "budget"]),
-      navItem("Budget feedback", "/settings?section=feedback", <Folder size={16} />, ["feedback", "suggestion", "budget"]),
       ...(role === "MEMBER" ? [navItem("Account", "/account", <Key size={16} />, ["password", "profile", "sign in"])] : []),
 
       // Global Action Shortcuts
@@ -163,7 +160,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
         shortcut: "E",
         keywords: ["expense", "transaction", "add", "money", "spending", "receipt"],
         perform: () => {
-          router.push("/expenses?action=new");
+          router.push("/budget?action=new");
           window.dispatchEvent(new CustomEvent("expense:new"));
           setOpen(false);
         },

@@ -103,7 +103,7 @@ export async function GET() {
             level: "danger",
             title: `Budget Exceeded: ${categoryName}`,
             message: `Spent ${Math.round(ratio * 100)}% of monthly envelope (${b.currency} ${budgetAmount.toFixed(2)}).`,
-            link: "/expenses",
+            link: "/budget",
             timestamp: now.toISOString(),
           });
         } else if (ratio >= 0.8) {
@@ -113,7 +113,7 @@ export async function GET() {
             level: "warning",
             title: `Budget Alert: ${categoryName}`,
             message: `Spent ${Math.round(ratio * 100)}% of monthly envelope (${b.currency} ${budgetAmount.toFixed(2)}).`,
-            link: "/expenses",
+            link: "/budget",
             timestamp: now.toISOString(),
           });
         }
@@ -204,7 +204,7 @@ export async function GET() {
         level: "info",
         title: staffed ? "Support tickets waiting" : "New reply from support",
         message: staffed ? `${unreadTickets} ticket${unreadTickets === 1 ? "" : "s"} need a reply.` : `You have ${unreadTickets} new ${unreadTickets === 1 ? "reply" : "replies"}. Open Help to read.`,
-        link: staffed ? "/settings/users" : "/expenses",
+        link: staffed ? "/settings/users" : "/budget",
         timestamp: now.toISOString(),
       });
     }

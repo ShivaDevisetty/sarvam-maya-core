@@ -9,7 +9,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sec
   const { section, id } = await params;
   const cfg = getSection(section);
   if (!cfg) return bad("Unknown section", 404);
-  const auth = await getBankingUser();
+  const auth = await getBankingUser(cfg.key);
   if (auth.error) return auth.error;
   const userId = auth.userId!; // data owner
   const actorId = auth.actorId!; // whoever is signed in: their own password unlocks it

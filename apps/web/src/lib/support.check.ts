@@ -29,7 +29,8 @@ assert.equal(patchSchema.safeParse({ ticketId: "t", status: "CLOSED" }).success,
 assert.equal(patchSchema.safeParse({ ticketId: "t", read: true }).success, true);
 
 // Pages a member may open.
-assert.equal(memberCanOpen("/expenses"), true);
+assert.equal(memberCanOpen("/budget"), true, "every account has its own Budget (ADR 0019)");
+assert.equal(memberCanOpen("/expenses"), true, "Spending's old address, which redirects to /budget");
 assert.equal(memberCanOpen("/fitness"), true);
 assert.equal(memberCanOpen("/vault"), false);
 assert.equal(memberCanOpen("/dashboard"), true, "members have Home too, with their own widgets (ADR 0018)");
@@ -43,7 +44,7 @@ assert.equal(memberCanOpen("/fitnessplus"), false, "a prefix of the name is not 
 // What each role's own lists may link to.
 assert.equal(roleCanOpen("ADMIN", "/vault"), true);
 assert.equal(roleCanOpen("MEMBER", "/vault"), false);
-assert.equal(roleCanOpen("MEMBER", "/expenses?action=new"), true, "a query is not part of the page");
+assert.equal(roleCanOpen("MEMBER", "/budget?action=new"), true, "a query is not part of the page");
 assert.equal(roleCanOpen("MEMBER", "/settings?section=data#export"), false);
 
 // The quick-add sheet: a member is never offered a page they can't open.

@@ -46,7 +46,7 @@ export async function runRecurring() {
     for (const pushSub of sub.user?.pushSubscriptions ?? []) {
       const result = await sendPushNotification(
         { endpoint: pushSub.endpoint, p256dh: pushSub.p256dh, auth: pushSub.auth },
-        { title, body, tag: `recurring-${sub.id}-${dueDate.toISOString().slice(0, 10)}`, data: { url: "/expenses" } },
+        { title, body, tag: `recurring-${sub.id}-${dueDate.toISOString().slice(0, 10)}`, data: { url: "/budget" } },
       );
       if (result.success) notificationsSent++;
       else if (result.pruned) prunedCount++;

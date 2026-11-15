@@ -14,7 +14,7 @@ export const ICON_KEYS = [
 ] as const;
 
 export const CASHEW_ICON_NAMES: ReadonlySet<string> = new Set(CASHEW_ICONS.map(([name]) => name));
-export const cashewIconUrl = (name: string) => `/cashew/assets/assets/categories/${encodeURIComponent(name)}.png`;
+export const cashewIconUrl = (name: string) => `/category-icons/${encodeURIComponent(name)}.png`;
 
 // The older built-in keys and the Cashew picture each one is shown as. "more-horizontal" has none and stays a glyph.
 const LEGACY: Record<string, string> = {

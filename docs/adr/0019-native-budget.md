@@ -1,0 +1,52 @@
+# 0019. One native Budget for every account
+
+- Status: accepted
+- Date: 2026-11-15
+- Supersedes: [0007](0007-cashew-budget.md)
+
+## Context
+
+Money had two modules that did much the same job. Spending (`/expenses`) was native: Next.js on Neon, open to every
+account on its own data, with the statement importer, receipt OCR, the currency switcher and bill alerts. Budget
+(`/budget`) was Cashew's Flutter web build in a frame (ADR 0007): the admin only, its data in one browser's
+IndexedDB with no sync or backup, about 67 MB of static files, a GPL-3.0 program kept apart, and a patch plus a
+Flutter 3.19.6 rebuild for every change. All the data in both was test data.
+
+## Decision
+
+`/budget` is the one money module, native on the existing Neon tables, for every account (members included, each on
+their own data). Spending's page became Budget's shell; `/expenses` redirects to the same tab of `/budget`. Cashew is
+removed. It ships in three releases:
+
+1. **This release.** Budget's tabs: Home, Transactions, Budgets, All Spending, Subscriptions, Scheduled, Loans and
+   Accounts (`components/expenses/BudgetShell.tsx`, tab names in `lib/budgetTabs.ts`). Categories and Export open from
+   Transactions' header, in place of its list (a sheet would stack the category editor's own dialog on it).
+   Subscriptions and Scheduled are `/api/budget/<section>` (the `Subscription` and `Bill`
+   tables), now open to members; Loans are `/api/banking/loans`, the one Banking section members reach
+   (`MEMBER_SECTIONS` in `lib/bankingServer.ts`); the rest of Net Worth stays the admin's. The category pictures moved
+   from Cashew's build to `public/category-icons/`. Removed: `public/cashew`, `public/cashew-source`, Settings ›
+   Budget tools, Guide & FAQ and Feedback, the Cashew panel in Settings, `check:cashew`.
+2. **Next.** Goals (a `SavingsGoal` table, the Goals tab), lent and borrowed money in Loans (Banking's existing
+   `CashflowEntry` ledger, rather than a new table), and budgets with several categories, weekly, monthly or custom
+   periods, pinning and history. The migration moves each budget's category into a join table and drops
+   `ExpenseBudget.categoryId`, so its PROD release needs `approve_destructive`. Bill and subscription search results
+   open in Budget for members too.
+3. **Then.** A per-account Load / Clear sample data pill (`isSample` rows, written and removed on the server), and
+   the Flutter app reading goals and budgets.
+
+## Alternatives considered
+
+- Keep both modules: two places to log the same spending, and Budget's data only in one browser, unbacked-up.
+- Merge Cashew's data into Neon: a sync bridge inside Cashew, meaning more Dart patches, GPL source to ship and
+  rebuilds.
+- A new parallel Budget backend: Spending's tables, routes, encryption, importer and Flutter API already did the job.
+
+## Consequences
+
+- Every account's money is in Neon, backed up and the same on every device; the Flutter app's `/api/expenses/*` and
+  `/api/budget/subscriptions` calls keep working (the latter now answers members too, not only the admin).
+- The deploy is 67 MB smaller, there's no GPL-3.0 program to keep apart, and no Flutter 3.19.6 rebuilds.
+- Cashew-only features (its budget periods and history, goals, lent and borrowed) are missing until release 2.
+- The app keeps Cashew's look (ADR 0008) and the Freepik category pictures, credited in Settings › Credits.
+- Account logos stay in the Drive folder called "Spending" (`MODULE_FOLDERS.expenses`): renaming it would split
+  existing files across two folders.

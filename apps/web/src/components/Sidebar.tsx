@@ -32,8 +32,8 @@ interface SidebarProps {
 
 const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Cashew's 250 ms switch
 // Phone navigation bar, like Cashew's Home · Transactions · Budgets · More. More opens the full list.
-const PHONE_BAR = ["dashboard", "expenses", "calendar", "tasks"];
-const BAR_LABEL: Record<string, string> = { expenses: "Money" }; // shorter names in the phone bar
+const PHONE_BAR = ["dashboard", "budget", "calendar", "tasks"];
+const BAR_LABEL: Record<string, string> = { budget: "Money" }; // shorter names in the phone bar
 
 type NavLink = Extract<NavNode, { route: string }>;
 

@@ -104,8 +104,8 @@ function NetWorth() {
         <p className="text-sm text-muted">{held.length > 1 && !fx ? "Kept separate by currency" : "Across your accounts"}</p>
       </div>
       <div className="mt-auto grid grid-cols-2 gap-2">
-        <Link href="/expenses?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-full bg-accent px-2 text-[13px] font-bold text-on-accent">Add transaction</Link>
-        <Link href="/expenses?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-full bg-container px-2 text-[13px] font-bold text-on-container">Import statement</Link>
+        <Link href="/budget?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-full bg-accent px-2 text-[13px] font-bold text-on-accent">Add transaction</Link>
+        <Link href="/budget?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-full bg-container px-2 text-[13px] font-bold text-on-container">Import statement</Link>
       </div>
     </Card>
   );
@@ -153,7 +153,7 @@ function TransactionDays() {
   const today = now.getDate();
   const names = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 7 + start + i).toLocaleDateString(dateLocale(), { weekday: "narrow" }));
   const monthName = now.toLocaleDateString(dateLocale(), { month: "long" });
-  const href = `/expenses?tab=transactions&month=${month}`;
+  const href = `/budget?tab=transactions&month=${month}`;
   return (
     <Card id="txdays" title={`${length} days · ${monthName}`} action={<span className="rounded-full bg-container px-2.5 py-1 text-xs font-bold text-on-container">{txs.loading ? "…" : `${perDay.size} active`}</span>}>
       <div className="grid grid-cols-7 justify-items-center gap-1.5 text-[11px] font-bold text-muted" aria-hidden="true">{names.map((n, i) => <span key={i}>{n}</span>)}</div>
@@ -184,7 +184,7 @@ function SpentIncome() {
   const mine = data?.currencies?.[currency];
   const money = (v: number | undefined) => (loading ? "…" : failed || v === undefined ? DASH : formatMoney(v, currency));
   return (
-    <Card id="spent" title="This month" action={<SmallLink href="/expenses">Spending</SmallLink>}>
+    <Card id="spent" title="This month" action={<SmallLink href="/budget">Budget</SmallLink>}>
       <div className="grid flex-1 grid-cols-2 gap-3">
         <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Spent</span><span className="text-lg font-extrabold tabular-nums text-expense [overflow-wrap:anywhere]">{money(mine?.totals.expense)}</span></div>
         <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Income</span><span className="text-lg font-extrabold tabular-nums text-income [overflow-wrap:anywhere]">{money(mine?.totals.income)}</span></div>
@@ -315,7 +315,7 @@ function Chart() {
   const shown = trend.find((t) => t.month === picked) ?? trend[trend.length - 1];
   const monthName = (m: string, style: "short" | "long") => new Date(`${m}-01T00:00`).toLocaleDateString(dateLocale(), { month: style });
   return (
-    <Card id="chart" title={shown ? `Spent in ${monthName(shown.month, "long")}` : "Spending"} action={<SmallLink href="/expenses">Reports</SmallLink>}>
+    <Card id="chart" title={shown ? `Spent in ${monthName(shown.month, "long")}` : "Spending"} action={<SmallLink href="/budget?tab=all-spending">All Spending</SmallLink>}>
       <span className="text-2xl font-extrabold tabular-nums">{loading ? "…" : shown ? formatMoney(shown.expense, currency) : DASH}</span>
       {trend.length > 0 ? (
         <div className="grid min-h-[110px] flex-1 grid-cols-6 items-end gap-3" role="group" aria-label="Spending per month">
@@ -421,7 +421,7 @@ function RenewalDetail({ sub, days }: { sub: Sub; days: number }) {
 function Recent() {
   const { data, loading } = useJson<Tx[]>("/api/expenses/transactions?take=6");
   return (
-    <Card id="recent" title="Recent transactions" action={<SmallLink href="/expenses?tab=transactions">All transactions</SmallLink>}>
+    <Card id="recent" title="Recent transactions" action={<SmallLink href="/budget?tab=transactions">All transactions</SmallLink>}>
       {loading ? <Note>…</Note> : !data ? <Note>Transactions couldn&apos;t load.</Note> : !data.length ? <Note>No transactions yet.</Note> : (
         <ul className="flex flex-col divide-y divide-line">
           {data.map((t) => (
@@ -446,7 +446,7 @@ function Budget() {
   const { data, loading } = useSummary();
   const budgets = data?.currencies?.[currency]?.budgets ?? [];
   return (
-    <Card id="budget" title="Budget" action={<SmallLink href="/expenses?tab=budget">Budgets</SmallLink>}>
+    <Card id="budget" title="Budget" action={<SmallLink href="/budget?tab=budgets">Budgets</SmallLink>}>
       {loading ? <Note>…</Note> : !budgets.length ? <Note>No budgets set for this month.</Note> : (
         <ul className="flex flex-col gap-3">
           {budgets.slice(0, 5).map((b) => (

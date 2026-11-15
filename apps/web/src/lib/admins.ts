@@ -21,7 +21,8 @@ export function newPasswordProblem(current: string, next: string) {
 }
 
 // The pages an invited member can use; every other route's API refuses them.
-const MEMBER_ROUTES = ["/expenses", "/dashboard", "/fitness", "/profile/journey", "/account"]; // the first is where a member starts
+// The first is where a member starts. /expenses is Spending's old address: it only redirects to /budget (ADR 0019).
+const MEMBER_ROUTES = ["/budget", "/dashboard", "/fitness", "/profile/journey", "/account", "/expenses"];
 export const MEMBER_HOME = MEMBER_ROUTES[0];
 export const memberCanOpen = (pathname: string) => MEMBER_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
@@ -41,7 +42,7 @@ export const recoveryKeyReady = (key: string | undefined) => (key ?? "").length 
 
 // The phone's quick-add sheet. The route opens each form on arrival; the event opens it if that page is already up.
 const QUICK_ADD = [
-  { label: "💸 Add Expense", route: "/expenses?action=new", event: "expense:new" },
+  { label: "💸 Add Expense", route: "/budget?action=new", event: "expense:new" },
   { label: "⚖️ Log Weight", route: "/fitness?action=weight", event: "fitness:weight" },
   { label: "🔑 Add Vault Item", route: "/vault?action=new", event: "vault:new" },
 ];

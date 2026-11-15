@@ -38,7 +38,7 @@ test("the Log weight sheet closes when its handle is dragged down", async ({ pag
 
 // Page headers on narrow phones: the title isn't covered by a button, and the header doesn't scroll sideways.
 for (const width of [390, 320]) {
-  for (const [path, title] of [["/expenses", "Spending"], ["/banking", "Net Worth"]]) {
+  for (const [path, title] of [["/budget", "Budget"], ["/banking", "Net Worth"]]) {
     test(`${title}'s header fits at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);

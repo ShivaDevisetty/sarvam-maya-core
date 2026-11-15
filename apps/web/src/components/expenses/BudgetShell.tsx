@@ -2,10 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { BarChart3, ChevronLeft, ChevronRight, CreditCard, Download, FileText, ShoppingBag, TrendingUp, Wallet } from "@/components/icons/lucide";
+import { CalendarClock, ChevronLeft, ChevronRight, Download, FileText, HandCoins, Home, Landmark, Receipt, Repeat, ShoppingBag, Wallet } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
+import { askedBudgetTab, type BudgetTab as TabName } from "@/lib/budgetTabs";
+import { SECTIONS } from "@/lib/bankingSections";
+import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION } from "@/lib/budgetSections";
+import { SectionView } from "@/components/banking/SectionView";
 import { ExpensesCashewOverview } from "./ExpensesCashewOverview";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
@@ -23,31 +27,47 @@ import { CashewQuickAdd } from "@/components/CashewQuickAdd";
 import { BillAlertsBanner } from "@/components/notifications/BillAlertsBanner";
 import { useCurrency } from "@/context/CurrencyContext";
 
-type Tab = "overview" | "transactions" | "budget" | "reports" | "accounts" | "categories" | "export" | "add";
-// "add" (the expense form) opens from the add button, not a tab.
+// Money › Budget (ADR 0019): every account's own transactions, budgets, subscriptions, bills, loans and accounts, in
+// Neon. "add" (the expense form) opens from the add button, not a tab; Categories and Export open in place of
+// Transactions' list, from its header.
+type Tab = TabName | "add";
 const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
-  { value: "overview", label: "Overview", icon: <BarChart3 size={14} /> },
+  { value: "home", label: "Home", icon: <Home size={14} /> },
   { value: "transactions", label: "Transactions", icon: <FileText size={14} /> },
-  { value: "budget", label: "Budget", icon: <Wallet size={14} /> },
-  { value: "reports", label: "Reports", icon: <TrendingUp size={14} /> },
-  { value: "accounts", label: "Paid from", icon: <CreditCard size={14} /> },
-  { value: "categories", label: "Categories", icon: <ShoppingBag size={14} /> },
-  { value: "export", label: "Export", icon: <Download size={14} /> },
+  { value: "budgets", label: "Budgets", icon: <Wallet size={14} /> },
+  { value: "all-spending", label: "All Spending", icon: <Receipt size={14} /> },
+  { value: "subscriptions", label: "Subscriptions", icon: <Repeat size={14} /> },
+  { value: "scheduled", label: "Scheduled", icon: <CalendarClock size={14} /> },
+  { value: "loans", label: "Loans", icon: <HandCoins size={14} /> },
+  { value: "accounts", label: "Accounts", icon: <Landmark size={14} /> },
 ];
 
-export function ExpensesShell() {
-  const [tab, setTab] = useState<Tab>("overview");
+export function BudgetShell() {
+  const [tab, setTab] = useState<Tab>("home");
+  const [view, setView] = useState<"categories" | "export" | null>(null); // on Transactions, instead of its list
   // The month comes from the browser's clock after mount: the server runs in UTC, so in the evening (US time) at a
   // month end it would render next month and the page would fail to hydrate. "" until then.
   const [month, setMonth] = useState("");
-  // A search result names its month and tab (?month=2026-03&tab=transactions, lib/searchCore.ts).
+  // A search result names its month and tab (?month=2026-03&tab=transactions, lib/searchCore.ts); Spending's old
+  // links arrive here with their tab names mapped (?tab=transactions&view=export).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const asked = params.get("month");
     setMonth(asked && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : currentMonth());
-    const askedTab = params.get("tab");
-    if (TABS.some((t) => t.value === askedTab)) setTab(askedTab as Tab);
+    const askedTab = askedBudgetTab(params.get("tab"));
+    if (askedTab) {
+      setTab(askedTab.tab);
+      if (askedTab.view) setView(askedTab.view);
+    }
+    const askedView = params.get("view");
+    if (askedView === "categories" || askedView === "export") setView(askedView);
   }, []);
+
+  const openTab = (next: Tab) => { setTab(next); setView(null); };
+  // The overview's links: a tab, or Categories (on Transactions).
+  const goto = (to: "budgets" | "transactions" | "categories") => {
+    if (to === "categories") { setTab("transactions"); setView("categories"); } else openTab(to);
+  };
 
   useEffect(() => {
     function handleNewExpense() {
@@ -115,20 +135,22 @@ export function ExpensesShell() {
   for (const cur of shownCurrencies) overspendByCurrency.set(cur, new Set((summaries[cur]?.budgets ?? []).filter((b) => b.status === "over").map((b) => b.categoryId)));
 
   if (!month) return null;
+  // Subscriptions, scheduled bills and loans aren't kept by month: no month switcher or month loading there.
+  const monthBound = tab !== "subscriptions" && tab !== "scheduled" && tab !== "loans";
 
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col">
       <PageHeader currency
-        title="Spending"
-        subtitle={`${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.`}
+        title="Budget"
+        subtitle={monthBound ? `${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.` : "Subscriptions, scheduled bills and loans."}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
           <HideAmountsButton />
-          <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
+          {monthBound && <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
             <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="hit-44 rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
             <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="hit-44 rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronRight size={16} /></button>
-          </div>
+          </div>}
           {/* Laptops: the add form, which also takes a dropped statement; phones and quick entry use the + button. */}
           {!readOnly && (
             <>
@@ -147,45 +169,64 @@ export function ExpensesShell() {
       {!readOnly && (tab === "transactions" || tab === "add") && <StatementDropZone onFile={setStatementFile} />}
       {statementFile && <BatchCsvImportModal initialFile={statementFile} onClose={() => setStatementFile(null)} onImported={refreshAll} />}
 
-      <FilterPills<Tab> value={tab} onChange={setTab} options={TABS} />
+      <FilterPills<Tab> value={tab} onChange={openTab} options={TABS} wrap />
 
       {loading ? (
-        <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading...</p>
+        monthBound && <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading...</p>
       ) : (
         <PerCurrency currencies={shownCurrencies} tab={tab}>
           {(cur) => {
             const summary = summaries[cur];
             if (!summary) return null;
             switch (tab) {
-              case "budget": return <BudgetTab currency={cur} summary={summary} categories={categories} onChanged={refreshAll} />;
-              case "reports": return <ReportsTab currency={cur} summary={summary} />;
+              case "budgets": return <BudgetTab currency={cur} summary={summary} categories={categories} onChanged={refreshAll} />;
+              case "all-spending": return <ReportsTab currency={cur} summary={summary} />;
               default: return null;
             }
           }}
         </PerCurrency>
       )}
 
-      {/* Overview: Cashew Material 3 dashboard */}
-      {!loading && tab === "overview" && (
-        <ExpensesCashewOverview currencies={shownCurrencies} summaries={summaries} month={month} transactions={transactions} onGoto={setTab} />
+      {!loading && tab === "home" && (
+        <ExpensesCashewOverview currencies={shownCurrencies} summaries={summaries} month={month} transactions={transactions} onGoto={goto} />
       )}
 
       {!loading && tab === "transactions" && (
-        <TransactionsTab
-          transactions={transactions} accounts={accounts} categories={categories}
-          budgetOverspend={new Set([...overspendByCurrency.values()].flatMap((s) => [...s]))}
-          onChanged={refreshAll}
-        />
+        <>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {view ? (
+              <button type="button" onClick={() => setView(null)} className="hit mr-auto inline-flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-fg hover:bg-surface-muted"><ChevronLeft size={16} /> Transactions</button>
+            ) : (
+              <>
+                <button type="button" onClick={() => setView("categories")} className="hit inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-[13px] font-bold text-fg hover:bg-container/60"><ShoppingBag size={14} /> Categories</button>
+                <button type="button" onClick={() => setView("export")} className="hit inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-[13px] font-bold text-fg hover:bg-container/60"><Download size={14} /> Export</button>
+              </>
+            )}
+          </div>
+          {view === "categories" && (shownCurrencies[0] && summaries[shownCurrencies[0]]
+            ? <CategoriesTab categories={categories} summary={summaries[shownCurrencies[0]]} onChanged={refreshAll} />
+            : <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">No data yet.</p>)}
+          {view === "export" && (
+            <ExportTab month={month} transactionCountAll={Object.values(summaries).reduce((sum, s) => sum + s.totals.transactionCount, 0) || transactions.length} transactionCountMonth={transactionCountMonth} />
+          )}
+          {!view && (
+            <TransactionsTab
+              transactions={transactions} accounts={accounts} categories={categories}
+              budgetOverspend={new Set([...overspendByCurrency.values()].flatMap((s) => [...s]))}
+              onChanged={refreshAll}
+            />
+          )}
+        </>
       )}
+      {/* Subscriptions, scheduled bills and loans: Neon records of their own, not month-bound. */}
+      {tab === "subscriptions" && <SectionView key="subscriptions" cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} />}
+      {tab === "scheduled" && <SectionView key="scheduled" cfg={SCHEDULED_SECTION} apiBase="/api/budget" docs={null} />}
+      {tab === "loans" && <SectionView key="loans" cfg={SECTIONS.loans} apiBase="/api/banking" docs={null} />}
       {!loading && tab === "accounts" && <AccountsTab accounts={accounts} onChanged={refreshAll} />}
-      {!loading && tab === "categories" && shownCurrencies[0] && summaries[shownCurrencies[0]] && <CategoriesTab categories={categories} summary={summaries[shownCurrencies[0]]} onChanged={refreshAll} />}
-      {!loading && tab === "export" && (
-        <ExportTab month={month} transactionCountAll={Object.values(summaries).reduce((sum, s) => sum + s.totals.transactionCount, 0) || transactions.length} transactionCountMonth={transactionCountMonth} />
-      )}
       {!loading && tab === "add" && !readOnly && (
         <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
       )}
-      {readOnly && tab === "add" && <p className="rounded-card bg-surface p-6 text-sm text-muted shadow-card">You have read-only access to Spending.</p>}
+      {readOnly && tab === "add" && <p className="rounded-card bg-surface p-6 text-sm text-muted shadow-card">You have read-only access to Budget.</p>}
       </div>
       {!readOnly && (
         <CashewQuickAdd
@@ -200,7 +241,7 @@ export function ExpensesShell() {
 
 // Budget/Reports repeat "per currency" when the toggle is set to Both, each under its own heading.
 function PerCurrency({ currencies, tab, children }: { currencies: Currency[]; tab: Tab; children: (currency: Currency) => React.ReactNode }) {
-  if (!["budget", "reports"].includes(tab)) return null;
+  if (!["budgets", "all-spending"].includes(tab)) return null;
   return (
     <div className="flex flex-col gap-8">
       {currencies.map((cur) => (

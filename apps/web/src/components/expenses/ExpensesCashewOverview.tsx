@@ -24,7 +24,7 @@ export function ExpensesCashewOverview({
   summaries: Record<string, CurrencySummary>;
   month: string;
   transactions: TransactionDto[];
-  onGoto: (tab: "budget" | "transactions" | "categories") => void;
+  onGoto: (tab: "budgets" | "transactions" | "categories") => void;
 }) {
   return (
     <div className="flex w-full flex-col gap-8">
@@ -59,7 +59,7 @@ function CurrencyOverviewBlock({
   month: string;
   currenciesCount: number;
   recent: TransactionDto[];
-  onGoto: (tab: "budget" | "transactions" | "categories") => void;
+  onGoto: (tab: "budgets" | "transactions" | "categories") => void;
 }) {
   const m = (v: number) => formatMoney(v, cu);
   const ms = (v: number) => formatMoney(v, cu, { short: true });
@@ -189,7 +189,7 @@ function CurrencyOverviewBlock({
             </div>
             <button
               type="button"
-              onClick={() => onGoto("budget")}
+              onClick={() => onGoto("budgets")}
               className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-accent hover:bg-container/40"
             >
               <span>Manage</span>
@@ -203,7 +203,7 @@ function CurrencyOverviewBlock({
                 <p className="text-sm font-medium text-fg">No budgets for this month</p>
                 <button
                   type="button"
-                  onClick={() => onGoto("budget")}
+                  onClick={() => onGoto("budgets")}
                   className="mt-2 text-xs font-semibold text-accent hover:underline"
                 >
                   Create a category budget

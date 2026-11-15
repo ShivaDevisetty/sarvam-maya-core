@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION, BUDGET_SECTIONS } from "./budgetSections";
+import { askedBudgetTab, budgetHrefFor } from "./budgetTabs";
 
 // Subscriptions config checks
 assert.equal(SUBSCRIPTION_SECTION.key, "subscriptions");
@@ -38,3 +39,18 @@ assert.ok(BUDGET_SECTIONS.scheduled);
 
 console.log("budgetSections: all checks pass");
 
+
+// Budget's tabs, and Spending's old links (ADR 0019)
+assert.deepEqual(askedBudgetTab("loans"), { tab: "loans" });
+assert.deepEqual(askedBudgetTab("overview"), { tab: "home" });
+assert.deepEqual(askedBudgetTab("reports"), { tab: "all-spending" });
+assert.deepEqual(askedBudgetTab("categories"), { tab: "transactions", view: "categories" });
+assert.equal(askedBudgetTab("goals"), null); // phase 2
+assert.equal(askedBudgetTab("../settings"), null);
+assert.equal(askedBudgetTab(null), null);
+assert.equal(budgetHrefFor(new URLSearchParams("")), "/budget");
+assert.equal(budgetHrefFor(new URLSearchParams("action=new")), "/budget?action=new");
+assert.equal(budgetHrefFor(new URLSearchParams("month=2026-03&tab=transactions&open=abc")), "/budget?month=2026-03&open=abc&tab=transactions");
+assert.equal(budgetHrefFor(new URLSearchParams("tab=export")), "/budget?tab=transactions&view=export");
+assert.equal(budgetHrefFor(new URLSearchParams("tab=nope&x=1")), "/budget?x=1");
+console.log("budget tabs: all checks pass");

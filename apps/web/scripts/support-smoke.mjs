@@ -49,15 +49,33 @@ async function member(name) {
 const alice = await member("alice"), bob = await member("bob");
 
 // Members can reach their pages now, and the rest of the API still refuses them.
-for (const page of ["/expenses", "/dashboard", "/fitness", "/profile/journey"]) {
+for (const page of ["/budget", "/dashboard", "/fitness", "/profile/journey"]) {
   const res = await fetch(BASE + page, { redirect: "manual", headers: { Cookie: alice.cookie } });
   check(`member opens ${page}`, res.status === 200, `status ${res.status}`);
 }
 // The server keeps a member off every other page, before any of it renders ((dashboard)/layout.tsx).
 for (const page of ["/vault", "/notes", "/settings"]) {
   const res = await fetch(BASE + page, { redirect: "manual", headers: { Cookie: alice.cookie } });
-  check(`member is sent from ${page} to their own pages`, res.status === 307 && new URL(res.headers.get("location") ?? "", BASE).pathname === "/expenses", `status ${res.status}`);
+  check(`member is sent from ${page} to their own pages`, res.status === 307 && new URL(res.headers.get("location") ?? "", BASE).pathname === "/budget", `status ${res.status}`);
 }
+// Spending's old address lands on the same tab of Budget (ADR 0019).
+const oldSpending = await fetch(BASE + "/expenses?tab=reports&month=2026-03", { redirect: "manual", headers: { Cookie: alice.cookie } });
+check("/expenses redirects to Budget's tab", oldSpending.status === 307 && oldSpending.headers.get("location") === "/budget?month=2026-03&tab=all-spending", `${oldSpending.status} ${oldSpending.headers.get("location")}`);
+
+// Budget: each member keeps their own subscriptions, scheduled bills and loans; the rest of Net Worth stays the admin's.
+const aliceSub = await call("/api/budget/subscriptions", { json: { name: "Smoke member subscription", amount: 5, currency: "USD", billingCycle: "monthly", nextRenewal: "2030-01-01" }, cookie: alice.cookie });
+check("a member adds their own subscription", aliceSub.status === 201, `${aliceSub.status} ${JSON.stringify(aliceSub.body)}`);
+const bobSubs = await call("/api/budget/subscriptions", { cookie: bob.cookie });
+check("another member doesn't see it", bobSubs.status === 200 && Array.isArray(bobSubs.body) && !bobSubs.body.some((row) => row.id === aliceSub.body?.id));
+check("nor can they delete it", (await call(`/api/budget/subscriptions?id=${encodeURIComponent(aliceSub.body?.id ?? "")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
+check("its owner can", (await call(`/api/budget/subscriptions?id=${encodeURIComponent(aliceSub.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+const aliceLoan = await call("/api/banking/loans", { json: { lender: "Smoke Bank", loanType: "personal", currency: "USD", currentBalance: 100 }, cookie: alice.cookie });
+check("a member adds their own loan", aliceLoan.status === 201, `${aliceLoan.status} ${JSON.stringify(aliceLoan.body)}`);
+const bobLoans = await call("/api/banking/loans", { cookie: bob.cookie });
+check("another member doesn't see it", bobLoans.status === 200 && Array.isArray(bobLoans.body) && !bobLoans.body.some((row) => row.id === aliceLoan.body?.id));
+check("nor can they delete it", (await call(`/api/banking/loans?id=${encodeURIComponent(aliceLoan.body?.id ?? "")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
+check("its owner can", (await call(`/api/banking/loans?id=${encodeURIComponent(aliceLoan.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+for (const section of ["accounts", "cards", "investments"]) check(`a member is refused /api/banking/${section}`, (await call(`/api/banking/${section}`, { cookie: alice.cookie })).status === 403);
 check("the admin still opens /vault", (await fetch(BASE + "/vault", { redirect: "manual", headers: { Cookie: admin } })).status === 200);
 
 // Register answers the same for an email that has an account, uses the invite up, and makes no second account.
@@ -292,7 +310,7 @@ check("a missing ticket is not found", (await call("/api/support?ticketId=nope",
   check("a report must be JSON", (await fetch(BASE + "/api/errors", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "x" })).status === 415);
   check("a report that isn't one is refused", (await report({ kind: "route" })).status === 400);
   check("an oversized report is refused", (await report({ kind: "window", message: "x".repeat(9000) })).status === 413);
-  check("a member's report is taken", (await report({ kind: "window", name: "RangeError", message: `Smoke ${stamp} the member's words`, route: "/expenses" }, alice.cookie)).status === 204);
+  check("a member's report is taken", (await report({ kind: "window", name: "RangeError", message: `Smoke ${stamp} the member's words`, route: "/budget" }, alice.cookie)).status === 204);
   check("a member can't read the error log", (await call("/api/settings/errors", { cookie: alice.cookie })).status === 403);
   const log = (await call("/api/settings/errors", { cookie: admin })).body?.errors ?? [];
   const signedOut = log.find((e) => e.name === "TypeError" && e.message.startsWith("Smoke # amount"));
@@ -322,7 +340,7 @@ check("a visit renews the sign-in for 30 days", /Max-Age=259\d{4}|Expires=/i.tes
 // Ending sessions: a cookie has to stop working straight away, on every device.
 check("revoke answers", (await update({ userId: alice.id, revokeSessions: true })).status === 200);
 check("revoked: every device is signed out", (await opens(alice.cookie)) === 401 && (await opens(phone)) === 401);
-const redirected = await fetch(`${BASE}/expenses`, { redirect: "manual", headers: { Cookie: phone } });
+const redirected = await fetch(`${BASE}/budget`, { redirect: "manual", headers: { Cookie: phone } });
 check("revoked: pages go to sign-in", redirected.status === 307 && redirected.headers.get("location")?.includes("/login"));
 const carol = await member("carol");
 check("deactivate answers", (await update({ userId: carol.id, isActive: false })).status === 200);
@@ -337,9 +355,10 @@ const pageFor = (cookie, path) => fetch(BASE + path, { redirect: "manual", heade
 const memberAccount = await pageFor(bob.cookie, "/account");
 check("a member opens their account page", memberAccount.status === 200);
 check("a member's account page has no Vault notice", !(await memberAccount.text()).includes("Vault master password"));
-const memberHome = await (await pageFor(bob.cookie, "/expenses")).text();
-for (const link of ["/vault", "/settings", "/banking", "/budget"]) check(`a member's page has no link to ${link}`, !memberHome.includes(`href="${link}"`));
-check("the admin's page does link to the Vault", (await (await pageFor(admin, "/expenses")).text()).includes('href="/vault"'));
+const memberHome = await (await pageFor(bob.cookie, "/budget")).text();
+for (const link of ["/vault", "/settings", "/banking"]) check(`a member's page has no link to ${link}`, !memberHome.includes(`href="${link}"`));
+check("a member's page links to Budget", memberHome.includes('href="/budget"'));
+check("the admin's page does link to the Vault", (await (await pageFor(admin, "/budget")).text()).includes('href="/vault"'));
 check("a member can't read system health", (await pageFor(bob.cookie, "/api/settings/telemetry")).status === 403);
 
 // Each account's own Google Drive (ADR 0011): a member sees only their own storage and may upload to it.
@@ -358,7 +377,7 @@ check("the admin sees active users and database size", health.tables.activeUsers
 check("the admin's card has the Vault notice", (await (await pageFor(admin, "/account")).text()).includes("Vault master password"));
 for (const path of ["/settings", "/settings/users"]) {
   const page = await pageFor(bob.cookie, path);
-  check(`a member is turned away from ${path}`, page.status === 307 && page.headers.get("location") === "/expenses", `${page.status} ${page.headers.get("location")}`);
+  check(`a member is turned away from ${path}`, page.status === 307 && page.headers.get("location") === "/budget", `${page.status} ${page.headers.get("location")}`);
 }
 check("the admin's Settings lists only admins and no sessions", await call("/api/settings", { cookie: admin }).then(({ body }) => body.users.every((u) => u.role === "ADMIN") && !("sessions" in body)));
 

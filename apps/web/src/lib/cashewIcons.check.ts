@@ -23,7 +23,7 @@ assert.ok(!isCategoryIcon("emoji:<img>"));
 assert.ok(!isEmoji("🍕".repeat(17)));
 
 // URLs are built only from names, encoded.
-assert.equal(cashewIconUrl("atm-machine(1)"), "/cashew/assets/assets/categories/atm-machine(1).png");
+assert.equal(cashewIconUrl("atm-machine(1)"), "/category-icons/atm-machine(1).png");
 
 // Suggestions from the category name.
 assert.equal(suggestCashewIcon("Groceries"), "groceries");

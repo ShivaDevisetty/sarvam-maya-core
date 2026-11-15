@@ -49,7 +49,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
         </Link>
         <span className="h-3 w-px bg-line" />
         <Link
-          href="/expenses"
+          href="/budget"
           title="Log spending or check budgets (Shortcut: E)"
           className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg transition hover:bg-accent-soft"
         >

@@ -15,10 +15,10 @@ export type SearchItem = {
 export type SearchGroup = { module: string; label: string; items: SearchItem[] };
 
 // The groups in the order they're shown, each with `gate`: the page whose access decides who may search the group
-// (roleCanOpen), which isn't always where its results open (bills open on Home but are kept in Budget, the admin's).
+// (roleCanOpen), which isn't always where its results open (bills open on Home but are kept in Budget).
 export const SEARCH_GROUPS = [
-  { module: "transactions", label: "Transactions", gate: "/expenses" },
-  { module: "accounts", label: "Accounts & Cards", gate: "/expenses" },
+  { module: "transactions", label: "Transactions", gate: "/budget" },
+  { module: "accounts", label: "Accounts & Cards", gate: "/budget" },
   { module: "bills", label: "Bills & Subscriptions", gate: "/budget" },
   { module: "notes", label: "Notes & Goals", gate: "/notes" },
   { module: "people", label: "Contacts", gate: "/contacts" },
@@ -65,11 +65,11 @@ export function snippet(text: string, q: string, max = 90): string {
 const enc = encodeURIComponent;
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-// Where each result opens. The page reads the extra parameters it needs to show the row (Spending's month and
+// Where each result opens. The page reads the extra parameters it needs to show the row (Budget's month and
 // currency, Net Worth's tab, the calendar's day); ?open= is the row to find.
 export const searchHref = {
-  transaction: (id: string, date: Date, currency: string) => `/expenses?tab=transactions&month=${day(date).slice(0, 7)}&currency=${enc(currency)}&open=${enc(id)}`,
-  spendingAccount: (id: string) => `/expenses?tab=accounts&open=${enc(id)}`,
+  transaction: (id: string, date: Date, currency: string) => `/budget?tab=transactions&month=${day(date).slice(0, 7)}&currency=${enc(currency)}&open=${enc(id)}`,
+  spendingAccount: (id: string) => `/budget?tab=accounts&open=${enc(id)}`,
   bankAccount: (id: string) => `/banking?tab=accounts&open=${enc(id)}`,
   card: (id: string) => `/banking?tab=cards&open=${enc(id)}`,
   upcoming: (id: string) => `/dashboard?open=${enc(id)}`,

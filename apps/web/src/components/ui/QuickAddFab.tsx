@@ -7,9 +7,9 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { quickAddFor } from "@/lib/admins";
 
 // These pages have their own add button in the same corner, so this one steps aside there.
-const PAGES_WITH_A_FAB = ["/calendar", "/contacts", "/expenses", "/fitness", "/identity", "/notes", "/trips"];
+const PAGES_WITH_A_FAB = ["/budget", "/calendar", "/contacts", "/fitness", "/identity", "/notes", "/trips"];
 
-// Phones only: a + on every page that opens a sheet of quick actions. Budget is left out: Cashew has its own add button.
+// Phones only: a + on every page that opens a sheet of quick actions.
 export function QuickAddFab({ role }: { role: string }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -22,8 +22,8 @@ export function QuickAddFab({ role }: { role: string }) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [open]);
 
-  // One + per page: a page with its own (or Budget, Cashew's app) keeps only that one; laptops use the top bar's menu.
-  if (pathname.startsWith("/budget") || PAGES_WITH_A_FAB.some((page) => pathname.startsWith(page))) return null;
+  // One + per page: a page with its own keeps only that one; laptops use the top bar's menu.
+  if (PAGES_WITH_A_FAB.some((page) => pathname.startsWith(page))) return null;
   const bottom = "bottom-[calc(96px+env(safe-area-inset-bottom))]";
 
   return (

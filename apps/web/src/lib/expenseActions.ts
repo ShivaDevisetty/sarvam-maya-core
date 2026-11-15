@@ -94,7 +94,6 @@ export async function saveQuickExpenseAction(payload: QuickExpensePayload) {
     });
 
     await log(userId, "created", row.id, `Added quick expense ${row.description}`);
-    revalidatePath("/expenses");
     revalidatePath("/budget");
     revalidatePath("/dashboard");
 

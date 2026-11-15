@@ -27,9 +27,9 @@ The browser asks `/api/files/uploads` where to send the bytes (`lib/uploadClient
    folder and shelf; the browser PUTs the file straight to Google (a Vercel function takes at most 4.5 MB), then
    `/api/files/uploads/finish` records it using Drive's own name, size and type.
 3. On Vercel, an account's uploads are refused (400 `STORAGE_NOT_CONFIGURED`) until it connects its own Drive.
-   Members may upload too, for Fitness and Spending, each into their own Drive.
+   Members may upload too, for Fitness and Budget, each into their own Drive.
 
-Module documents (My IDs proofs, Fitness reports, Net Worth statements, Spending logos, My Journey certificates) are uploaded into their
+Module documents (My IDs proofs, Fitness reports, Net Worth statements, Budget account logos (in the Drive folder still named "Spending"), My Journey certificates) are uploaded into their
 Records folder the same way; the module then links the file by id. A file the module refuses goes to the Trash.
 
 Settings: maximum size per file, allowed extensions, and thumbnails on or off.
@@ -65,7 +65,7 @@ app's access and leaves the files in that Drive.
 
 ## Statement import
 
-**Import CSV** on Spending's Add tab, and **Data Hub** in Data & Storage, open `BatchCsvImportModal`. The file is parsed in
+**Import CSV** on Budget's Add form, and **Data Hub** in Data & Storage, open `BatchCsvImportModal`. The file is parsed in
 the browser (`lib/statementCsv.ts`); you map columns, set the date order and how money out is written, and tick rows.
 Possible duplicates start unticked, and unreadable rows can't be ticked. `/api/expenses/batch` adds the ticked rows with one
 `createMany`, so all of them or none, in the account's currency, within the 2,000-transaction quota.
@@ -94,7 +94,7 @@ Who changed what (Data & Storage, accounts), filtered by admin and by action. Th
 ## Accounts
 
 There is one admin, and at most 15 accounts in all (ADR 0010). The admin invites members at `/settings/users`: a
-member has their own Spending and Fitness data, within the limits in `lib/quotas.ts`, and every other module refuses
+member has their own Budget and Fitness data, within the limits in `lib/quotas.ts`, and every other module refuses
 them. A pending invite holds a place. **Deleting a member** needs them deactivated first, your own password and
 their name typed exactly; it removes their files from Drive and R2, then the account and every record it owns, and
 frees the place. A member changes their own password on `/account`, the admin in Privacy & Security; either way

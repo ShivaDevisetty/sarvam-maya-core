@@ -1,6 +1,6 @@
 # 0007. Money → Budget is the real Cashew app
 
-- Status: accepted
+- Status: superseded by 0019
 - Date: 2026-10-25
 
 ## Context

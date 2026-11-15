@@ -35,5 +35,7 @@ assert.strictEqual(memberFilesFull("MEMBER", 500, 1), true, "the 501st doesn't")
 assert.strictEqual(memberFilesFull("MEMBER", 498, 3), true, "a batch that would pass 500 is refused whole");
 assert.strictEqual(memberFilesFull("ADMIN", 10_000, 50), false, "the admin has no file limit");
 
+// Budget records (ADR 0019): subscriptions, scheduled bills and loans together.
+assert.strictEqual(evaluateQuota(499, USER_QUOTAS.MAX_BUDGET_RECORDS, "x").allowed, true);
+assert.strictEqual(evaluateQuota(500, USER_QUOTAS.MAX_BUDGET_RECORDS, "x").allowed, false);
 console.log("All multi-tenant soft quota checks passed!");
-

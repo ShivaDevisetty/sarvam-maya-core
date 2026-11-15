@@ -13,18 +13,12 @@ import {
   LockKeyhole,
   LogOut,
   Palette,
-  PiggyBank,
   ShieldCheck,
   SlidersHorizontal,
   UsersRound,
   Sliders,
   CheckCircle2,
-  BookOpen,
-  MessageSquare,
-  Wrench,
 } from "@/components/icons/lucide";
-import { BudgetToolsPanel } from "@/components/settings/BudgetToolsPanel";
-import { BudgetFeedbackCard, BudgetGuideCard } from "@/components/settings/BudgetHelp";
 import { signOutAndClear } from "@/lib/signOutClean";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -103,13 +97,9 @@ type Section =
   | "appearance"
   | "security"
   | "data"
-  | "budget"
   | "admin"
   | "telemetry"
-  | "credits"
-  | "budget-tools"
-  | "guide"
-  | "feedback";
+  | "credits";
 
 const sections: {
   id: Section;
@@ -122,14 +112,9 @@ const sections: {
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "security", label: "Privacy & Security", icon: ShieldCheck },
   { id: "data", label: "Data & Storage", icon: HardDrive },
-  { id: "budget", label: "Budget", icon: PiggyBank },
   { id: "admin", label: "Users & Access", icon: UsersRound },
   { id: "telemetry", label: "System Telemetry", icon: HardDrive },
   { id: "credits", label: "Credits", icon: GitFork },
-  // Moved here from Budget's tabs (2026-11-14): Budget's own utility screens, its guide and its feedback box.
-  { id: "budget-tools", label: "Budget tools", icon: Wrench },
-  { id: "guide", label: "Guide & FAQ", icon: BookOpen },
-  { id: "feedback", label: "Feedback", icon: MessageSquare },
 ];
 
 export default function SettingsPage() {
@@ -344,9 +329,6 @@ export default function SettingsPage() {
               {/* Tab: Data & Storage */}
               {section === "data" && <DataStorage />}
 
-              {/* Tab: Budget (Cashew) */}
-              {section === "budget" && <BudgetPanel />}
-
               {/* Tab: Admin */}
               {section === "admin" && <AdminPanel data={data} />}
 
@@ -355,16 +337,6 @@ export default function SettingsPage() {
 
               {/* Tab: Credits */}
               {section === "credits" && <UsedReposView />}
-
-              {/* Below Credits: what moved from Budget */}
-              {section === "budget-tools" && (
-                <BudgetToolsPanel
-                  look={{ palette: data.profile.palette, theme: data.profile.theme, accent: data.profile.accentColor, language: data.profile.language, timeFormat: data.profile.timeFormat }}
-                  initial={searchParams.get("page")}
-                />
-              )}
-              {section === "guide" && <BudgetGuideCard />}
-              {section === "feedback" && <BudgetFeedbackCard />}
             </main>
         </div>
       </div>
@@ -576,19 +548,6 @@ const PREVIEW_ICONS: IconName[] = [
 ];
 
 // Icon System Customizer
-// Money > Budget is Cashew (ADR 0007). Its look and language follow this app; its own settings (currency, budgets,
-// import and export, backups, licences, deleting all Budget data) open in Settings › Budget tools.
-function BudgetPanel() {
-  const router = useRouter();
-  return (
-    <MacCard title="Budget" description="Money > Budget runs Cashew. Its colours, theme, font and language follow Appearance and Preferences here.">
-      <MacRow label="Budget settings" sub="Currency, number format, budgets, import and export, backups, licences and deleting all Budget data." onClick={() => router.push("/settings?section=budget-tools&page=settings")}>
-        <ChevronRight size={18} className="text-muted" />
-      </MacRow>
-    </MacCard>
-  );
-}
-
 function IconsPanel() {
   const { theme, setTheme } = useIconTheme();
   const [status, setStatus] = useState("");
@@ -764,7 +723,7 @@ function PreferencesPanel({
     >
       <MacCard
         title="Language & region"
-        description="Your primary currency opens Spending and Net Worth; the date and time formats apply on every page and in Budget."
+        description="Your primary currency opens Budget and Net Worth; the date and time formats apply on every page and in Budget."
       >
         <div className="grid gap-3.5 p-4 sm:grid-cols-2">
           <MacField

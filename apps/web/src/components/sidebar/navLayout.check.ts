@@ -25,11 +25,11 @@ const moved = toNavLayout({ sections: [{ label: "", items: ["dashboard"] }, { la
 assert.deepEqual(moved.sections[1].items.slice(0, 4), ["notes", "fitness", "journey", "tasks"], "it follows Fitness into a renamed group");
 
 // Unknown ids dropped, duplicates keep their first place, a missing module with no neighbour joins the last section.
-const layout = toNavLayout({ sections: [{ label: "ignored", items: ["budget", "nope", "budget"] }, { label: "  Money   stuff ", items: ["expenses", 5] }] })!;
+const layout = toNavLayout({ sections: [{ label: "ignored", items: ["budget", "nope", "budget"] }, { label: "  Money   stuff ", items: ["calendar", 5] }] })!;
 assert.equal(layout.sections[0].label, "");
 assert.equal(layout.sections[1].label, "Money stuff");
 assert.deepEqual(layout.sections[0].items, ["budget", "banking"], "Net Worth follows Budget, its neighbour");
-assert.equal(layout.sections[1].items[0], "expenses");
+assert.equal(layout.sections[1].items[0], "calendar");
 assert.deepEqual([...allItems(layout)].sort(), [...linkIds].sort());
 
 // Limits on sections and labels.

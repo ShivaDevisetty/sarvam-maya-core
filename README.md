@@ -65,8 +65,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **Notes.** Three panes like Apple Notes: folders, #tags, pinned notes and Recently Deleted, with checklists, bullets, headings and bold in plain text.
 - **My Journey.** Your life story in one place: schooling, degrees, jobs, achievements, asset goals with progress bars (a dream home's stages, a car fund, grams of gold against a target), sports and horse riding, and 1-, 3- and 10-year horizons. It opens as the **Living Realm**, an illustrated landscape of nine landmarks, from the Childhood Meadows cottage to the Celestial Peaks observatory, each with a pill for its milestone and progress (tap one for its story and a progress slider) at Dawn, Day or Twilight, or as **Chronicles**, with tabs and a printable resume. Certificates or blueprints attach to your own Google Drive. Every member has their own.
 - **Fitness.** Weight, body fat and resting heart rate on one chart, with a 7-day average, a projection from your last month and a target band you set. DEXA scans, blood reports, diet periods (kcal a day, from and to) and notes on one timeline.
-- **Spending.** Drop a bank or card statement on the page to import it. Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), native Cashew-styled budget cards with fluid physics, top merchants, recurring payments, and Scan receipt, which reads a receipt photo in the browser (iPhone HEIC included) to fill the form and stores nothing. The currency dropdown in the page header filters to USD or INR, or converts every amount to any other currency at the day's rate.
-- **Budget.** The [Cashew](https://github.com/jameskokoska/Cashew) app with a small patch ([apps/web/public/cashew-source/cashew.patch](apps/web/public/cashew-source/cashew.patch)): accounts in any currency, categories with emoji, budgets, goals, long-term loans, subscriptions and scheduled transactions. Its 9 core pages are tabs under the page header, like Spending's, and Subscriptions, Scheduled and Loans have full-width lists; its settings, backup, categories, titles and other utility screens are in **Settings › Budget tools**. It follows the app's colours, language and display settings. It keeps its own data in the browser, separate from Spending ([ADR 0007](docs/adr/0007-cashew-budget.md)).
+- **Budget.** Every account's money in one place, on its own data (members too): Home, Transactions, Budgets, All Spending, Subscriptions, Scheduled bills, Loans and Accounts as tabs. Drop a bank or card statement on Transactions to import it. Income, spending, net saved and savings rate for the month, Cashew's categories (its pictures or an emoji, its colours and editor), native Cashew-styled budget cards with fluid physics, top merchants, recurring payments, and Scan receipt, which reads a receipt photo in the browser (iPhone HEIC included) to fill the form and stores nothing. Categories and Export open from Transactions. The currency dropdown in the page header filters to USD or INR, or converts every amount to any other currency at the day's rate. Goals and lent/borrowed come next ([ADR 0019](docs/adr/0019-native-budget.md)).
 - **Net Worth.** Bank accounts, credit cards, loans, investments, cash, money you owe or have lent, and statements. Net worth, assets and liabilities over time. Account, routing and loan numbers are encrypted and only shown after you re-enter your password. Exchange rates come from the European Central Bank (Frankfurter, no key).
 - **Contacts.** Birthdays and anniversaries coming up, people you haven't been in touch with for 90 days, column filters, and vCard (.vcf) import and export.
 - **Travel.** Every place you've been, plan to go or dream of, on a map. Click the map to add a place; countries visited out of 195 and the regions you've covered. Reverse geocoding queries an internal PostgreSQL Geocache first, preventing rate limit errors.
@@ -118,7 +117,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 ### Track money
 
-1. In **Spending**, add expenses and income, set a budget per category, use **Scan receipt** to read a total from a photo, and **Import CSV** to bring in a bank or card statement. You can also drop the file at the top of Spending. You map the columns, review every row, and only the rows you tick are added, all together or not at all. Each row starts in the category you've used for that merchant before, or a built-in rule, and you can change it on the row. The file is read in your browser.
+1. In **Budget**, add expenses and income, set a budget per category, use **Scan receipt** to read a total from a photo, and **Import CSV** to bring in a bank or card statement. You can also drop the file on Budget's Transactions tab. You map the columns, review every row, and only the rows you tick are added, all together or not at all. Each row starts in the category you've used for that merchant before, or a built-in rule, and you can change it on the row. The file is read in your browser.
 2. In **Net Worth**, add your accounts, cards, loans, investments and cash. Each record can have statements attached; they're kept in Files › Records › Net Worth.
 3. Use the currency dropdown at the top of the page. **USD** or **INR** shows only that currency's records; any other currency shows every amount converted at the day's rate. Records keep their own currency.
 
@@ -144,8 +143,7 @@ Open your Vercel address on the phone and choose **Add to Home Screen** (Safari:
 
 > 📷 Will attach proof later. Screenshots of these screens will be added once the restyle settles:
 
-- **Spending:** spent, income, net saved and savings rate, income against spending, categories, budgets and top merchants.
-- **Budget:** Cashew's pages as tabs along the top.
+- **Budget:** spent, income, net saved and savings rate, income against spending, categories, budgets and top merchants, with its tabs along the top.
 - **Calendar:** an Outlook-style week with two mini months, calendar layers and upcoming holidays.
 - **To-Do:** smart lists on the left, and tables grouped into Overdue, Today and later on the right.
 - **Fitness:** weight and body fat with the trend, then one timeline of weigh-ins, DEXA scans, reports and notes.
@@ -165,7 +163,7 @@ flowchart LR
   P -- "WebAuthn / Passkeys<br/>biometric unlock" --> W[Local Secure Hardware<br/>Touch ID / Face ID / Hello]
 ```
 
-- **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in before it touches the database. Most need an admin; Spending and Fitness also admit invited members, on their own data.
+- **One Next.js app** (App Router, TypeScript, Tailwind) serves the pages and the API. Every API route checks that you're signed in before it touches the database. Most need an admin; Budget and Fitness also admit invited members, on their own data.
 - **Records live in Postgres** (Neon in production), through Prisma. Each record belongs to the account that made it: the admin or a member.
 - **Every account's files go to its own Google Drive** (ADR 0011, 0012), so the host stores and pays for no one's files. Receipt scans are read in the browser and never stored. Cloudflare R2 is read-only, for Fitness files uploaded before 2026-11-06.
 - **Files live in your Google Drive**, in a folder the app creates and is the only one allowed to see (the `drive.file` permission). The browser sends files straight to Drive, because a Vercel function only accepts 4.5 MB per request; downloads stream back through the app, so videos can seek.
@@ -176,7 +174,7 @@ flowchart LR
 
 | What | Where it's kept | Who can see it |
 |---|---|---|
-| Your records (tasks, notes, money, fitness, contacts, trips, IDs) | Your Neon database | The admin. An invited member sees only their own Spending and Fitness records |
+| Your records (tasks, notes, money, fitness, contacts, trips, IDs) | Your Neon database | The admin. An invited member sees only their own Budget and Fitness records |
 | Locked banking numbers, the Google Drive connection | The same database, encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) | Shown only after you re-enter your password; the Drive token is never sent to the page |
 | Files and photos | Your Google Drive, in the app's own folder | You, and the app through its `drive.file` permission |
 | Passwords & Vault items | Your Neon database, encrypted on the server with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) | Shown only after the master password and a view password. Anyone holding that key and the database could read them |
@@ -198,7 +196,7 @@ Sign-in is rate-limited (5 wrong passwords per email or 20 per address within 15
 
 - **15 accounts at most.** One admin and 14 members, which keeps the app inside the free plans. A pending invite holds a place. To free one, deactivate a member and delete them, which removes their records and files for good.
 - **One admin, and no password reset by email.** If a password is forgotten the app can't reset it. A member can be deleted and invited again, which loses their records; for the admin, the [deploy guide](docs/deploy.md#8a-locked-out-of-the-admin-account) has the steps.
-- **Members get Spending, Fitness and My Journey only.** An invited member has their own Spending, Fitness and My Journey and a Help button to message the admin, and there's no sharing between accounts. They change their own password on the Account page.
+- **Members get Budget, Fitness and My Journey only.** An invited member has their own Budget, Fitness and My Journey and a Help button to message the admin, and there's no sharing between accounts. They change their own password on the Account page.
 - **Online only.** The home-screen app needs a connection and a sign-in. Offline it shows a message, not your records.
 - **Backups need setting up.** A daily encrypted database backup to the admin's Google Drive runs once its GitHub secrets are added and Drive is connected ([deploy guide](docs/deploy.md#5-database-backup)). Uploaded files live in each account's own Drive and aren't part of it.
 - **Notifications need setting up.** The bell shows alerts in the app. Push to your phone stays off until the VAPID keys are set ([deploy guide](docs/deploy.md#3b-optional-services)), and the Vercel cron sends them once a day.
@@ -228,7 +226,7 @@ Add the web app to your home screen for a full-screen icon. It needs a connectio
 
 ## Flutter mobile app
 
-A separate client for the web, Android and iPhone, in Cashew's style. It signs in to the live site: Home, Spending and Net Worth read live data, while To-Do and Appearance stay on the device ([ADR 0006](docs/adr/0006-flutter-client.md)).
+A separate client for the web, Android and iPhone, in Cashew's style. It signs in to the live site: Home, Budget's transactions and Net Worth read live data, while To-Do and Appearance stay on the device ([ADR 0006](docs/adr/0006-flutter-client.md)).
 
 ```
 cd apps/mobile
@@ -248,7 +246,7 @@ npm run build                 # production build (runs prisma generate first)
 npx prisma validate           # schema check
 npm run check:storage         # one of the logic checks; also calendar, quickadd, scan, photoframe,
                               # buddy, identity, vcard, taskdates, fitness, notes, categories, categoryrules, biomarkers,
-                              # cashew, looks, display, sidebar, vault, webauthn, push, geocache, quotas, invites,
+                              # looks, display, sidebar, vault, webauthn, push, geocache, quotas, invites,
                               # currency, statement, palettes, colors
 AUDIT_URL=<DEV site> npm run check:storage-api   # against the DEV site: sign-in refusals, cron secret, settings, export
 AUDIT_URL=<DEV site> npm run audit:ui            # accessibility and performance, in headless Chrome
@@ -266,8 +264,7 @@ apps/web/                       the app (Next.js)
   src/lib/                 auth, storage (Google Drive), uploads, encryption, module logic and checks
   src/components/          the interface, by module
   src/theme/               the colour scheme (Material 3 roles from one accent) and the palettes
-  public/cashew/           Money → Budget: Cashew's web build (GPL-3.0), a separate program in a frame
-  public/cashew-source/    our patch to Cashew (cashew.patch), served at /cashew-source/cashew.patch
+  public/category-icons/   the category pictures (Freepik, via Cashew's assets)
   scripts/                 checks and the UI audit
   vercel.json              region, the daily cron, automatic deploys off
 apps/mobile/               the Flutter client (web, Android, iPhone)
@@ -284,20 +281,20 @@ docs/                      index: docs/README.md
 
 This is a private project. There is no open-source licence, so all rights are reserved: the code is mine, and nobody else may copy, change or share it without asking.
 
-Money → Budget is [Cashew](https://github.com/jameskokoska/Cashew), which is GPL-3.0. It runs as a separate program in a frame: its build is in `apps/web/public/cashew/`, our patch to it is served at `/cashew-source/cashew.patch`, and the Budget page shows its licence notice and links to its source ([ADR 0007](docs/adr/0007-cashew-budget.md)). Nothing else in the app is Cashew's code: the colours come from Material Color Utilities and the category search words were written for this app ([ADR 0008](docs/adr/0008-cashew-style.md)). Spending's category pictures are Freepik's, kept with attribution for now.
+No [Cashew](https://github.com/jameskokoska/Cashew) code (GPL-3.0) ships any more: Money → Budget ran Cashew's web build in a frame until 2026-11-15, when native views replaced it ([ADR 0019](docs/adr/0019-native-budget.md)). The app follows Cashew's style without its code: the colours come from Material Color Utilities and the category search words were written for this app ([ADR 0008](docs/adr/0008-cashew-style.md)). The category pictures are Freepik's, kept with attribution for now.
 
-**If I ever make the repository public,** the plan is the [MIT licence](https://choosealicense.com/licenses/mit/) for the app's own code, with `apps/web/public/cashew/` and `apps/web/public/cashew-source/` staying under the [GPL-3.0](https://choosealicense.com/licenses/gpl-3.0/) and the Freepik pictures under their own terms. Before that, the seed data needs going through, since it holds personal details.
+**If I ever make the repository public,** the plan is the [MIT licence](https://choosealicense.com/licenses/mit/) for the app's own code, with the Freepik pictures under their own terms. Before that, the seed data needs going through, since it holds personal details.
 
 <!-- credits:start: generated by apps/web/scripts/credits.mjs from apps/web/src/data/credits.json; edit that file, not this section -->
 It's built on open-source work, used under their own licences. **Settings → Credits** in the app lists the same credits with how each one is used, and [docs/icon-sources.md](docs/icon-sources.md) covers the icon sets.
 
-- **Web app:** [Next.js](https://github.com/vercel/next.js) (MIT), [React](https://github.com/facebook/react) (MIT), [Prisma](https://github.com/prisma/prisma) (Apache-2.0), [NextAuth](https://github.com/nextauthjs/next-auth) (ISC), [Motion (framer-motion)](https://github.com/motiondivision/motion) (MIT), [Leaflet](https://github.com/Leaflet/Leaflet) (BSD-2-Clause), [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0 (engine), MIT (English data)), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono) (MIT), [fflate](https://github.com/101arrowz/fflate) (MIT), [world-countries](https://github.com/mledoze/countries) (ODbL-1.0), [Material Color Utilities](https://github.com/material-foundation/material-color-utilities) (Apache-2.0), [lucide](https://github.com/lucide-icons/lucide) (ISC), [Rive web runtime](https://github.com/rive-app/rive-wasm) (MIT), [Wobnimo](https://github.com/Pouryaak/wobnimo) (MIT), [AWS SDK for JavaScript](https://github.com/aws/aws-sdk-js-v3) (Apache-2.0), [bcryptjs](https://github.com/dcodeIO/bcrypt.js) (MIT), [web-push](https://github.com/web-push-libs/web-push) (MPL-2.0), [zod](https://github.com/colinhacks/zod) (MIT), [clsx](https://github.com/lukeed/clsx) (MIT), [Cashew](https://github.com/jameskokoska/Cashew) (GPL-3.0).
+- **Web app:** [Next.js](https://github.com/vercel/next.js) (MIT), [React](https://github.com/facebook/react) (MIT), [Prisma](https://github.com/prisma/prisma) (Apache-2.0), [NextAuth](https://github.com/nextauthjs/next-auth) (ISC), [Motion (framer-motion)](https://github.com/motiondivision/motion) (MIT), [Leaflet](https://github.com/Leaflet/Leaflet) (BSD-2-Clause), [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0 (engine), MIT (English data)), [heic-to](https://github.com/hoppergee/heic-to) (LGPL-3.0), [chrono-node](https://github.com/wanasit/chrono) (MIT), [fflate](https://github.com/101arrowz/fflate) (MIT), [world-countries](https://github.com/mledoze/countries) (ODbL-1.0), [Material Color Utilities](https://github.com/material-foundation/material-color-utilities) (Apache-2.0), [lucide](https://github.com/lucide-icons/lucide) (ISC), [Rive web runtime](https://github.com/rive-app/rive-wasm) (MIT), [Wobnimo](https://github.com/Pouryaak/wobnimo) (MIT), [AWS SDK for JavaScript](https://github.com/aws/aws-sdk-js-v3) (Apache-2.0), [bcryptjs](https://github.com/dcodeIO/bcrypt.js) (MIT), [web-push](https://github.com/web-push-libs/web-push) (MPL-2.0), [zod](https://github.com/colinhacks/zod) (MIT), [clsx](https://github.com/lukeed/clsx) (MIT).
 - **Build and checks:** [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) (MIT), [PostCSS and Autoprefixer](https://github.com/postcss/postcss) (MIT), [TypeScript and ts-node](https://github.com/microsoft/TypeScript) (Apache-2.0 (TypeScript), MIT (ts-node)), [Node.js, React and DOM type definitions](https://github.com/DefinitelyTyped/DefinitelyTyped) (MIT), [Vercel CLI](https://github.com/vercel/vercel) (Apache-2.0), [Playwright](https://github.com/microsoft/playwright) (Apache-2.0).
 - **Flutter app:** [Flutter](https://github.com/flutter/flutter) (BSD-3-Clause), [flutter_animate](https://github.com/gskinner/flutter_animate) (BSD-3-Clause), [fl_chart](https://github.com/imaNNeo/fl_chart) (MIT), [app_links](https://github.com/llfbandit/app_links) (Apache-2.0), [Flutter and Dart team packages](https://github.com/flutter/packages) (BSD-3-Clause), [flutter_svg](https://pub.dev/packages/flutter_svg) (MIT).
 - **Icons and pictures:** [Freepik (via Cashew)](https://www.flaticon.com/authors/freepik) (Flaticon licence, attribution required), [Material Icons (Round)](https://github.com/marella/material-design-icons) (Apache-2.0), [3dicons](https://github.com/realvjy/3dicons) (CC0-1.0), [Rive Animated Icons](https://github.com/nikkieke/rive_animated_icons) (MIT).
 - **Fonts:** [Metropolis](https://github.com/dw5/Metropolis) (Public domain), [Bruno Ace SC](https://fonts.google.com/specimen/Bruno+Ace+SC) (OFL-1.1), [Rajdhani](https://fonts.google.com/specimen/Rajdhani) (OFL-1.1).
 - **Development tools:** [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT), [Context7](https://github.com/upstash/context7), [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp), [Taste Skill](https://github.com/leonxlnx/taste-skill), [Impeccable](https://github.com/pbakaus/impeccable), [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT), [Emil Kowalski's skills](https://github.com/emilkowalski/skills) (MIT), [ECC](https://github.com/affaan-m/ECC) (MIT), [Humanizer](https://github.com/blader/humanizer) (MIT), [Neon agent skills](https://github.com/neondatabase/agent-skills), [context-mode](https://github.com/mksglu/context-mode) (Elastic-2.0), graphify.
-- **References:** [Awesome Design MD](https://github.com/VoltAgent/awesome-design-md), [Public APIs](https://github.com/public-apis/public-apis), [Free Icon Resources](https://github.com/noahelhadedy/free-icon-resources), [Free for Dev](https://github.com/ripienaar/free-for-dev).
+- **References:** [Cashew](https://github.com/jameskokoska/Cashew) (GPL-3.0), [Awesome Design MD](https://github.com/VoltAgent/awesome-design-md), [Public APIs](https://github.com/public-apis/public-apis), [Free Icon Resources](https://github.com/noahelhadedy/free-icon-resources), [Free for Dev](https://github.com/ripienaar/free-for-dev).
 <!-- credits:end -->
 
 

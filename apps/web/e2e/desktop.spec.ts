@@ -16,7 +16,7 @@ test.describe("signed out", () => {
 
 test("a half-typed transaction survives hiding amounts, then saves", async ({ page }) => {
   const description = `E2E coffee ${Date.now()}`;
-  await page.goto("/expenses?action=new");
+  await page.goto("/budget?action=new");
   await page.getByLabel("Description", { exact: true }).fill(description);
   await page.getByLabel("Amount", { exact: true }).fill("12.34");
 
@@ -77,7 +77,7 @@ test("a member opening an admin page lands on their own", async ({ page, browser
   await signIn(memberPage, email, password);
   for (const adminPage of ["/settings", "/vault", "/banking"]) {
     await memberPage.goto(adminPage);
-    await expect(memberPage).toHaveURL(/\/expenses/);
+    await expect(memberPage).toHaveURL(/\/budget/);
   }
   await member.close();
 });

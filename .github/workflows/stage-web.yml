@@ -207,20 +207,19 @@ jobs:
 
           echo "== Admin =="
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
-          for page in dashboard calendar tasks notes fitness profile/journey files identity banking trips contacts expenses budget vault settings account; do expect "$admin" "/$page" 200; done
-          for file in cashew/index.html cashew/main.dart.js cashew/canvaskit/canvaskit.wasm; do expect "$admin" "/$file" 200; done # Money > Budget (Cashew, apps/web/public/cashew)
+          for page in dashboard calendar tasks notes fitness profile/journey files identity banking trips contacts budget vault settings account; do expect "$admin" "/$page" 200; done
+          expect "$admin" "/expenses" 307 # Spending became Budget (ADR 0019)
+          expect "$admin" "/category-icons/groceries.png" 200 # the category pictures, out of the old Cashew build
+          expect "$admin" "/cashew/index.html" 404 # Cashew is gone
           for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits
           expect "$admin" "/dashboard?video=1" 200 # the video page Home used to be
-          expect "$admin" "/budget?open=settings" 307 # Budget's settings moved to Settings › Budget tools (2026-11-14)
-          expect "$admin" "/budget?tab=categories" 307 # so did Categories
-          expect "$admin" "/budget?tab=edit-titles" 307 # and Edit Titles
           expect "$admin" "/api/notifications" 200
           expect "$admin" "/api/settings/users" 200
           expect "$admin" "/api/vault/status" 200
           expect "$admin" "/api/vault/accounts" 423 # locked until the master password
           expect "$admin" "/api/vault/move" 423 # the move to the browser key (Vault release 2a), locked likewise
           expect "$admin" "/api/settings/errors" 200 # the built-in error log (Settings > System Telemetry)
-          for api in tasks notes profile/journey fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
+          for api in tasks notes profile/journey fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots budget/subscriptions budget/scheduled budget/loans trips contacts expenses/accounts expenses/categories expenses/budgets preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200
           # Brand logos (ADR 0016): anything that isn't a plain public domain, or an unlisted name, is a 404 with no outside request.
           expect "$admin" "/api/logos?domain=169.254.169.254" 404
@@ -234,7 +233,7 @@ jobs:
           if grep -qi '^x-suggest-sources: list' /tmp/suggest-headers; then echo "ok    /api/logos/search tells the admin the brand list answered"; else echo "FAIL  /api/logos/search has no X-Suggest-Sources: list for the admin"; fail=1; fi
           # Search everything: one letter asks nothing; a seeded transaction is found, with where it opens.
           if curl -s -b "$admin" "$BASE/api/search?q=s" | grep -q '^{"groups":\[\]}$'; then echo "ok    /api/search?q=s is empty"; else echo "FAIL  /api/search?q=s isn't empty"; fail=1; fi
-          if curl -s -b "$admin" "$BASE/api/search?q=charger" | grep -q '"href":"/expenses?tab=transactions'; then echo "ok    /api/search?q=charger finds the seeded transaction"; else echo "FAIL  /api/search?q=charger doesn't find the seeded transaction"; fail=1; fi
+          if curl -s -b "$admin" "$BASE/api/search?q=charger" | grep -q '"href":"/budget?tab=transactions'; then echo "ok    /api/search?q=charger finds the seeded transaction"; else echo "FAIL  /api/search?q=charger doesn't find the seeded transaction"; fail=1; fi
 
           # Home's layout (ADR 0018): the admin's saved or default widgets.
           if curl -s -b "$admin" "$BASE/api/preferences/home" | grep -q '"id":"networth"'; then echo "ok    /api/preferences/home lists the widgets"; else echo "FAIL  /api/preferences/home doesn't list the widgets"; fail=1; fi

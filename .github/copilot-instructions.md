@@ -21,7 +21,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Do not modify unrelated files, APIs, schemas, permissions, or authentication behavior.
 - Preserve user changes already present in the worktree.
 - Use the existing Prisma singleton at `apps/web/src/lib/prisma.ts`.
-- Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` (`isAuthorizedUser(role)` on Spending and Fitness, which admits invited members) before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
+- Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` (`isAuthorizedUser(role)` on Budget and Fitness, which admits invited members) before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
 - Scope records to the data owner, `dataOwnerOf(session user id)`; per-account settings use the signed-in account's own id.
 - Credentials in the native Vault are AES-256-GCM encrypted in `VaultItem` with strict session authentication; never expose raw master keys or unencrypted passwords.
 - Preserve the existing `apps/web/src/app/(dashboard)` routing structure.
@@ -43,7 +43,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Next.js uses the App Router, TypeScript, Tailwind CSS, Framer Motion, lucide-react, Prisma, PostgreSQL, and NextAuth.
 - Style is Cashew's (ADR 0008, `DESIGN.md`): colours only from the scheme tokens (`accent`, `on-accent`, `container`, `on-container`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `income`, `expense`, `sb-*`), no purple/indigo literals outside `apps/web/src/theme/` (`npm run check:colors`, `npm run check:palettes`), the Metropolis font, and `<PageHeader>` at the top of every page.
 - Money, numbers and dates follow the account's display settings: `formatMoney`, `percent()`, `dateLocale()`/`hour12()` and `useDisplay()` (`apps/web/src/lib/display.ts`, `displayState.ts`). Never hard-code a display locale.
-- Money → Budget is Cashew's web build in `apps/web/public/cashew/`, made from `apps/web/public/cashew-source/cashew.patch`; never edit that folder by hand.
+- Money → Budget is native (ADR 0019): `components/expenses/BudgetShell.tsx` on the Expense*, Subscription, Bill and Loan tables; `/expenses` only redirects there.
 - Use shared motion variants from `apps/web/src/lib/motion.ts` when adding animated module pages.
 - Keep module APIs under `apps/web/src/app/api/<module>/` and pages under `apps/web/src/app/(dashboard)/<module>/`.
 - Write actions should validate input, check `isAdmin`, scope to the data owner, and record an activity log when the surrounding module pattern does so.

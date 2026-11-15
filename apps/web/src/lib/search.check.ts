@@ -34,7 +34,7 @@ assert.ok(snippet(long, "passport").includes("passport"));
 assert.ok(snippet(long, "passport").startsWith("…") && snippet(long, "passport").length <= 92);
 
 // Where results open: the page, what it needs to show the row, and ?open=.
-assert.equal(searchHref.transaction("tx1", new Date("2026-03-09T00:00:00Z"), "USD"), "/expenses?tab=transactions&month=2026-03&currency=USD&open=tx1");
+assert.equal(searchHref.transaction("tx1", new Date("2026-03-09T00:00:00Z"), "USD"), "/budget?tab=transactions&month=2026-03&currency=USD&open=tx1");
 assert.equal(searchHref.card("c 1"), "/banking?tab=cards&open=c%201");
 assert.equal(searchHref.task("t1", "Bills & rent", false), "/tasks?list=Bills%20%26%20rent&open=t1");
 assert.equal(searchHref.task("t1", "Bills", true), "/tasks?view=completed&open=t1");
@@ -46,9 +46,10 @@ assert.equal(SUPPORT_HREF.test(searchHref.ticket("t1")), true);
 assert.deepEqual(grouped({ vault: [{ id: "v", title: "Bank", href: "/vault?open=v" }], transactions: [{ id: "t", title: "Swiggy", href: "x" }], notes: [] }).map((g) => g.module), ["transactions", "vault"]);
 assert.deepEqual(grouped({}), []);
 
-// A member's search covers only pages a member can open: Spending's groups, not Notes, Contacts, Calendar or Vault.
+// A member's search covers only pages a member can open: Budget's groups, not Notes, Contacts, Calendar or Vault.
+// (Bills: /api/search still answers them for the admin only, whose results open on Home; ADR 0019 phase 2.)
 const memberGroups = SEARCH_GROUPS.filter((g) => roleCanOpen("MEMBER", g.gate)).map((g) => g.module);
-assert.deepEqual(memberGroups, ["transactions", "accounts"]);
+assert.deepEqual(memberGroups, ["transactions", "accounts", "bills"]);
 assert.equal(roleCanOpen("MEMBER", "/profile/journey"), true);
 assert.equal(roleCanOpen("MEMBER", "/banking"), false);
 

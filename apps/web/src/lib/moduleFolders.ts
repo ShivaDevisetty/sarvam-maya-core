@@ -6,7 +6,7 @@ export const RECORDS: { folder: string; icon: "identity" | "fitness" | "bank" | 
   { folder: MODULE_FOLDERS.identity, icon: "identity", description: "Passports, licences and ID proofs", module: "My IDs", href: "/identity" },
   { folder: MODULE_FOLDERS.fitness, icon: "fitness", description: "DEXA scans, blood reports, diet plans", module: "Fitness", href: "/fitness" },
   { folder: MODULE_FOLDERS.banking, icon: "bank", description: "Statements and account documents", module: "Net Worth", href: "/banking" },
-  { folder: MODULE_FOLDERS.expenses, icon: "expenses", description: "Logos for the accounts you pay from", module: "Spending", href: "/expenses" },
+  { folder: MODULE_FOLDERS.expenses, icon: "expenses", description: "Logos for the accounts you pay from", module: "Budget", href: "/budget" },
   { folder: MODULE_FOLDERS.journey, icon: "journey", description: "Certificates, blueprints and photos from My Journey", module: "My Journey", href: "/profile/journey" },
 ];
 export const RECORD_FOLDERS: string[] = RECORDS.map((r) => r.folder);

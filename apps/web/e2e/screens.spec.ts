@@ -5,9 +5,9 @@ import { test } from "@playwright/test";
 // Skipped in every other run.
 test.skip(!process.env.SCREENS, "Only when SCREENS=1");
 
-const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/contacts", "/expenses", "/budget", "/vault", "/settings", "/account"];
+const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/contacts", "/budget", "/vault", "/settings", "/account"];
 // A view inside a page that the address alone doesn't open: [file name, path, the button to press].
-const VIEWS: [string, string, string][] = [["calendar-month", "/calendar", "Month"], ["expenses-reports", "/expenses", "Reports"]];
+const VIEWS: [string, string, string][] = [["calendar-month", "/calendar", "Month"], ["budget-all-spending", "/budget", "All Spending"]];
 
 async function shoot(page: import("@playwright/test").Page, project: string, name: string) {
   await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {}); // the app keeps polling: 5 s at most

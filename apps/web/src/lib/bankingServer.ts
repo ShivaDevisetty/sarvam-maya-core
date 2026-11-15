@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
+import { authOptions, isAdmin, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
 import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
 
-export async function getBankingUser() {
+// Banking is the admin's, except loans: every account keeps its own in Budget › Loans (ADR 0019).
+export const MEMBER_SECTIONS: readonly string[] = ["loans"];
+
+export async function getBankingUser(section?: string) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
 
   const userId = (session.user as any).id as string;
   const role = (session.user as any).role;
 
-  const allowed = isAdmin(role);
+  const allowed = isAdmin(role) || (section !== undefined && MEMBER_SECTIONS.includes(section) && isAuthorizedUser(role));
   if (!allowed) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   return { userId: await dataOwnerOf(userId), actorId: userId }; // actorId: the signed-in account (password checks)
 }

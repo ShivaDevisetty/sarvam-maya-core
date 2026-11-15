@@ -66,7 +66,7 @@ self.addEventListener("push", (event) => {
     body: data.body || "You have an upcoming subscription renewal.",
     icon: data.icon || "/icon-192.png",
     badge: data.badge || "/badge.png",
-    data: data.data || { url: "/expenses" },
+    data: data.data || { url: "/budget" },
     tag: data.tag || "maya-bill-alert",
     renotify: true,
   };
@@ -76,7 +76,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || "/expenses";
+  const targetUrl = event.notification.data?.url || "/budget";
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
