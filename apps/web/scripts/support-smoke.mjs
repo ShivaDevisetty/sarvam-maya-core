@@ -108,6 +108,21 @@ check("another member doesn't see it", (await call("/api/banking/cashflow", { co
 check("nor can they record a repayment on it", (await call(`/api/banking/cashflow/${encodeURIComponent(owed.body?.id ?? "")}/payments`, { json: { amount: 10, paidOn: today }, cookie: bob.cookie })).status === 404);
 check("its owner records a repayment", (await call(`/api/banking/cashflow/${encodeURIComponent(owed.body?.id ?? "")}/payments`, { json: { amount: 10, paidOn: today }, cookie: alice.cookie })).status === 201);
 check("and deletes it", (await call(`/api/banking/cashflow?id=${encodeURIComponent(owed.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+
+// Sample data (ADR 0019 release 3): per account, loaded once, cleared without touching the account's own records.
+check("sample data starts off", (await call("/api/expenses/sample", { cookie: alice.cookie })).body?.on === false);
+check("a member loads sample data", (await call("/api/expenses/sample", { json: { today }, cookie: alice.cookie })).status === 201);
+check("loading again changes nothing", (await call("/api/expenses/sample", { json: { today }, cookie: alice.cookie })).status === 200);
+const sampleBudgets = await call(`/api/expenses/budgets?today=${today}`, { cookie: alice.cookie });
+check("the sample budgets are there", Array.isArray(sampleBudgets.body) && sampleBudgets.body.some((b) => b.name === "Sample food" && b.current.spent > 0), JSON.stringify(sampleBudgets.body?.map?.((b) => [b.name, b.current?.spent])));
+check("another member's sample data is still off", (await call("/api/expenses/sample", { cookie: bob.cookie })).body?.on === false);
+check("another member's clear leaves it", (await call("/api/expenses/sample", { method: "DELETE", cookie: bob.cookie })).status === 200 && (await call("/api/expenses/sample", { cookie: alice.cookie })).body?.on === true);
+check("its owner clears it", (await call("/api/expenses/sample", { method: "DELETE", cookie: alice.cookie })).body?.on === false);
+const afterClear = await call("/api/expenses/accounts", { cookie: alice.cookie });
+check("clearing keeps the member's own account and removes the sample ones", Array.isArray(afterClear.body) && afterClear.body.some((a) => a.id === wallet.body?.id) && !afterClear.body.some((a) => a.name.startsWith("Sample ")));
+check("…and the member's own budget", (await call(`/api/expenses/budgets?today=${today}`, { cookie: alice.cookie })).body?.some?.((b) => b.id === week.body?.id) === true);
+await call("/api/expenses/accounts", { json: { name: "Sample checking", currency: "USD" }, cookie: bob.cookie });
+check("a name the sample needs is reported, not overwritten", (await call("/api/expenses/sample", { json: { today }, cookie: bob.cookie })).status === 409);
 check("the admin still opens /vault", (await fetch(BASE + "/vault", { redirect: "manual", headers: { Cookie: admin } })).status === 200);
 
 // Register answers the same for an email that has an account, uses the invite up, and makes no second account.

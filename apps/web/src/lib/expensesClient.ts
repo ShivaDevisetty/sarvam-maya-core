@@ -52,6 +52,11 @@ export const expensesApi = {
   saveBudget: (body: { id?: string } & Record<string, unknown>) => api<{ id: string }>("/api/expenses/budgets", { method: body.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   deleteBudget: (id: string) => api<{ ok: true }>(`/api/expenses/budgets?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
 
+  // Budget's sample data for this account (ADR 0019 release 3).
+  sample: () => api<{ on: boolean }>("/api/expenses/sample"),
+  loadSample: (today: string) => api<{ on: boolean }>("/api/expenses/sample", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ today }) }),
+  clearSample: () => api<{ on: boolean }>("/api/expenses/sample", { method: "DELETE" }),
+
   goals: () => api<GoalDto[]>("/api/expenses/goals"),
   saveGoal: (body: { id?: string } & Record<string, unknown>) => api<GoalDto>("/api/expenses/goals", { method: body.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   deleteGoal: (id: string) => api<{ ok: true }>(`/api/expenses/goals?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
@@ -74,6 +79,6 @@ export type CurrencySummary = {
   trend: { month: string; income: number; expense: number }[];
   average: { average: number; thisMonth: number; variancePct: number };
   budgets: { id: string; name: string; categoryIds: string[]; pinned: boolean; icon: string; color: string; limit: number; spent: number; status: "ok" | "close" | "over" }[];
-  accounts: { id: string; name: string; kind: string; icon: string; color: string; logoUrl: string | null; balance: number; inThisMonth: number; outThisMonth: number; archived: boolean }[];
+  accounts: { id: string; name: string; kind: string; icon: string; color: string; logoUrl: string | null; balance: number; inThisMonth: number; outThisMonth: number; archived: boolean; txCount: number }[];
 };
 export type SummaryResponse = { month: string; currencies: Record<string, CurrencySummary> };

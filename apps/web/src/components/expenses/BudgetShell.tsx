@@ -12,7 +12,6 @@ import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION } from "@/lib/budgetSections";
 import { SectionView } from "@/components/banking/SectionView";
 import { CashflowView } from "@/components/banking/CashflowView";
 import { GoalsTab } from "./GoalsTab";
-import { ExpensesCashewOverview } from "./ExpensesCashewOverview";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
 import { ReportsTab } from "./ReportsTab";
@@ -25,7 +24,9 @@ import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { HideAmountsButton } from "@/components/ui/HideAmountsButton";
 import { FilterPills } from "@/components/ui/FilterPills";
-import { CashewQuickAdd } from "@/components/CashewQuickAdd";
+import { Fab } from "@/components/ui/Fab";
+import { HomeTab } from "@/components/budget/HomeTab";
+import { QuickAddDrawer } from "@/components/budget/QuickAddDrawer";
 import { BillAlertsBanner } from "@/components/notifications/BillAlertsBanner";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -67,10 +68,8 @@ export function BudgetShell() {
   }, []);
 
   const openTab = (next: Tab) => { setTab(next); setView(null); };
-  // The overview's links: a tab, or Categories (on Transactions).
-  const goto = (to: "budgets" | "transactions" | "categories") => {
-    if (to === "categories") { setTab("transactions"); setView("categories"); } else openTab(to);
-  };
+  // Home's links (accounts, budgets, goals, loans, what's due, all transactions) each open their tab.
+  const goto = (to: TabName) => openTab(to);
 
   useEffect(() => {
     function handleNewExpense() {
@@ -108,6 +107,10 @@ export function BudgetShell() {
   const [transactions, setTransactions] = useState<TransactionDto[]>([]);
   const [readOnly, setReadOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Sample data (ADR 0019 release 3): null until known, "busy" while loading or clearing.
+  const [sample, setSample] = useState<boolean | "busy" | null>(null);
+  const [sampleError, setSampleError] = useState("");
+  const [sampleVersion, setSampleVersion] = useState(0); // remounts the lists that load their own data
 
   const loadStatic = useCallback(async () => {
     const [acc, cat] = await Promise.all([expensesApi.accounts(), expensesApi.categories()]);
@@ -127,6 +130,20 @@ export function BudgetShell() {
     const { data } = await expensesApi.transactions({ month, currency });
     if (data) setTransactions(data);
   }, [month, currency]);
+
+  useEffect(() => { expensesApi.sample().then(({ data }) => setSample(data ? data.on : null)); }, []);
+
+  async function toggleSample() {
+    const on = sample === true;
+    if (on && !window.confirm("Clear the sample data? Your own records stay, except: transactions you added to the sample accounts go with them, ones you filed under a sample category lose that category, and a budget of yours made only of sample categories is removed.")) return;
+    setSample("busy");
+    setSampleError("");
+    const { data, error } = on ? await expensesApi.clearSample() : await expensesApi.loadSample(new Date().toLocaleDateString("en-CA"));
+    if (error) setSampleError(error);
+    setSample(data ? data.on : on);
+    setSampleVersion((v) => v + 1);
+    await refreshAll();
+  }
 
   const refreshAll = useCallback(async () => { setLoading(true); await Promise.all([loadStatic(), loadSummary(), loadTransactions()]); setLoading(false); }, [loadStatic, loadSummary, loadTransactions]);
 
@@ -148,6 +165,17 @@ export function BudgetShell() {
         subtitle={monthBound ? `${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.` : "Subscriptions, scheduled bills, goals and loans."}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
+          {sample === true && (
+            <span role="status" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-tint-peach px-3 text-xs font-semibold text-fg">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-accent" /> Sample data
+            </span>
+          )}
+          {!readOnly && sample !== null && (
+            <button type="button" onClick={toggleSample} disabled={sample === "busy"}
+              className="h-10 rounded-full bg-surface-muted px-4 text-[13px] font-bold text-fg hover:bg-container/60 disabled:cursor-default disabled:text-muted">
+              {sample === "busy" ? "Working…" : sample ? "Clear sample data" : "Load sample data"}
+            </button>
+          )}
           <HideAmountsButton />
           {monthBound && <div className="flex items-center gap-1 rounded-[15px] bg-surface-muted p-1">
             <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month" className="hit-44 rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronLeft size={16} /></button>
@@ -167,6 +195,7 @@ export function BudgetShell() {
       <div className="flex flex-col gap-5 p-5 sm:p-8">
 
       <BillAlertsBanner />
+      {sampleError && <p role="alert" className="rounded-card bg-surface p-4 text-sm text-expense shadow-card">{sampleError}</p>}
 
       {/* Statement import where transactions are added, not on every tab */}
       {!readOnly && (tab === "transactions" || tab === "add") && <StatementDropZone onFile={setStatementFile} />}
@@ -191,7 +220,7 @@ export function BudgetShell() {
       )}
 
       {!loading && tab === "home" && (
-        <ExpensesCashewOverview currencies={shownCurrencies} summaries={summaries} month={month} transactions={transactions} onGoto={goto} />
+        <HomeTab key={sampleVersion} currencies={shownCurrencies} summaries={summaries} transactions={transactions} categories={categories} today={new Date().toLocaleDateString("en-CA")} onGoto={goto} />
       )}
 
       {!loading && tab === "transactions" && (
@@ -222,19 +251,19 @@ export function BudgetShell() {
         </>
       )}
       {/* Subscriptions, scheduled bills and loans: Neon records of their own, not month-bound. */}
-      {tab === "subscriptions" && <SectionView key="subscriptions" cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} />}
-      {tab === "scheduled" && <SectionView key="scheduled" cfg={SCHEDULED_SECTION} apiBase="/api/budget" docs={null} />}
-      {!loading && tab === "goals" && <GoalsTab accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
+      {tab === "subscriptions" && <SectionView key={`subscriptions-${sampleVersion}`} cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} />}
+      {tab === "scheduled" && <SectionView key={`scheduled-${sampleVersion}`} cfg={SCHEDULED_SECTION} apiBase="/api/budget" docs={null} />}
+      {!loading && tab === "goals" && <GoalsTab key={sampleVersion} accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
       {tab === "loans" && (
         <div className="flex flex-col gap-8">
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-bold">Long-term loans</h2>
-            <SectionView key="loans" cfg={SECTIONS.loans} apiBase="/api/banking" docs={null} />
+            <SectionView key={`loans-${sampleVersion}`} cfg={SECTIONS.loans} apiBase="/api/banking" docs={null} />
           </section>
           {/* Money lent and borrowed, with part payments: Banking's own ledger (ADR 0019). */}
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-bold">Owed &amp; lent</h2>
-            <CashflowView currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />
+            <CashflowView key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />
           </section>
         </div>
       )}
@@ -244,12 +273,11 @@ export function BudgetShell() {
       )}
       {readOnly && tab === "add" && <p className="rounded-card bg-surface p-6 text-sm text-muted shadow-card">You have read-only access to Budget.</p>}
       </div>
-      {!readOnly && (
-        <CashewQuickAdd
-          isOpenExternal={quickAddOpen}
-          onCloseExternal={() => setQuickAddOpen(false)}
-          onSaved={refreshAll}
-        />
+      {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
+      {!readOnly && tab !== "add" && <Fab label="Add" onClick={() => setQuickAddOpen(true)} />}
+      {quickAddOpen && (
+        <QuickAddDrawer accounts={accounts} categories={categories} currency={shownCurrencies[0] ?? "USD"} onClose={() => setQuickAddOpen(false)}
+          onSaved={() => { setSampleVersion((v) => v + 1); refreshAll(); }} />
       )}
     </motion.div>
   );

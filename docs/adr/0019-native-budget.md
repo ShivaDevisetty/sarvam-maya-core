@@ -31,8 +31,20 @@ removed. It ships in three releases:
    periods, pinning and history. The migration moves each budget's category into a join table and drops
    `ExpenseBudget.categoryId`, so its PROD release needs `approve_destructive`. Bill and subscription search results
    open in Budget for members too.
-3. **Then.** A per-account Load / Clear sample data pill (`isSample` rows, written and removed on the server), and
-   the Flutter app reading goals and budgets.
+3. **Then (done 2026-11-15).** A per-account Load / Clear sample data pill in Budget's header
+   (`/api/expenses/sample`, the records in `lib/budgetSampleCore.ts`, all tagged `isSample`: written in one
+   transaction, refused with 409 if a sample name is already taken, cleared with every transaction that uses a sample
+   account), and the Flutter app's Spending screen reading budgets and goals (`getBudgets`, `getGoals`; the built-in
+   sample budgets show only while it's offline or signed out).
+
+**Cashew's look, natively (2026-11-15, after release 2).** The owner found Budget still looked like Spending, so its
+screens are being rebuilt in Cashew's layouts on the same APIs, in three UI releases (mock approved first):
+1. Home and quick add: `components/budget/` HomeTab (an account strip with balances and transaction counts, pinned
+   `BudgetPaceCard`s with a Today mark and a per-day allowance from `budgetPace` in `lib/budgetPeriods.ts`, goal and
+   loan cards, Upcoming / Overdue / Lent / Borrowed tiles, and `ActivityFeed` beside them on laptops) and
+   `QuickAddDrawer` behind a `Fab` on every tab (expense, income, transfer, goal funds as the goal is linked, money
+   owed; receipt scan and "type it"). The natural-language quick add and the old overview were removed.
+2. Transactions, All Spending, Budgets and Accounts. 3. Goals, Loans, Subscriptions and Scheduled.
 
 ## Alternatives considered
 

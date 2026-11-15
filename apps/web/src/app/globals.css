@@ -193,6 +193,10 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
    35% in dark mode (Cashew's dynamicPastel). */
 .cat-tile { background: color-mix(in srgb, var(--cat) 45%, white); }
 [data-mode="dark"] .cat-tile { background: color-mix(in srgb, var(--cat) 65%, black); }
+/* Cashew's tinted budget and goal cards (components/budget): a pastel band and a stronger progress fill, from the same
+   category colour, mixed toward the card so they work in light and dark. */
+.cat-band { background: color-mix(in srgb, var(--cat) 28%, var(--surface)); }
+.cat-fill { background: color-mix(in srgb, var(--cat) 55%, var(--surface)); }
 
 /* Phones: toasts (fixed role="status" messages at the bottom) sit above Cashew's navigation bar. */
 @media (max-width: 767px) {

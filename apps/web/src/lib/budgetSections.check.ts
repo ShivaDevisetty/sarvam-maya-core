@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION, BUDGET_SECTIONS } from "./budgetSections";
 import { askedBudgetTab, budgetHrefFor } from "./budgetTabs";
-import { budgetStatus, currentWindow, goalSaved, isDateKey, recentWindows, spentIn } from "./budgetPeriods";
+import { budgetPace, budgetStatus, currentWindow, goalSaved, isDateKey, recentWindows, spentIn } from "./budgetPeriods";
+import { SAMPLE_ACCOUNTS, SAMPLE_CATEGORIES, sampleCounts, sampleRecords, sampleTransactions } from "./budgetSampleCore";
 
 // Subscriptions config checks
 assert.equal(SUBSCRIPTION_SECTION.key, "subscriptions");
@@ -82,3 +83,29 @@ assert.equal(goalSaved({ startAmount: 100, accountBalance: null, categoryTotal: 
 assert.equal(goalSaved({ startAmount: 100, accountBalance: null, categoryTotal: null }), 100);
 assert.ok(isDateKey("2026-02-28") && !isDateKey("2026-02-30") && !isDateKey("2026-2-1") && !isDateKey(null));
 console.log("budget periods and goals: all checks pass");
+
+// Sample data (ADR 0019 release 3): fixed, within the 3 months before today, every name marked as a sample
+const sample = sampleTransactions("2026-11-15");
+assert.ok(sample.length > 40 && sample.length < 120, `${sample.length} sample transactions`);
+assert.ok(sample.every((t) => t.date <= "2026-11-15" && t.date >= "2026-08-15"), "within the last 92 days, none ahead");
+assert.ok(sample.every((t) => Math.abs(Math.round(t.amount * 100) - t.amount * 100) < 1e-6 && t.amount > 0), "positive, 2 decimals");
+assert.ok(sample.every((t) => (t.type === "TRANSFER") === (t.toAccount !== null) && (t.type === "TRANSFER" || t.category !== null)));
+assert.ok(sample.every((t) => t.category === null || (t.type === "INCOME") === SAMPLE_CATEGORIES[t.category].isIncome), "income in income categories");
+assert.deepEqual(sampleTransactions("2026-11-15"), sample, "the same every time");
+assert.equal(sample[sample.length - 1].date, "2026-11-15");
+assert.ok([...Object.values(SAMPLE_ACCOUNTS), ...Object.values(SAMPLE_CATEGORIES).map((c) => c.name)].every((name) => name.startsWith("Sample")));
+const records = sampleRecords("2026-11-15");
+assert.ok([...records.budgets, ...records.goals, ...records.subscriptions, ...records.bills].every((r) => r.name.startsWith("Sample")));
+assert.deepEqual(sampleCounts("2026-11-15"), { transactions: sample.length, budgetRecords: 11 });
+console.log("budget sample data: all checks pass");
+
+// A budget's pace: what's left, today's mark and the daily allowance (ADR 0019 redesign)
+const pace = budgetPace(600, { start: "2026-11-01", end: "2026-11-30", spent: 412.4 }, "2026-11-15");
+assert.equal(pace.daysLeft, 16, "15 Nov to 30 Nov, today included");
+assert.equal(pace.perDay, 11.72, "187.60 / 16, rounded down to the cent");
+assert.ok(Math.abs((pace.today ?? 0) - 14.5 / 30) < 1e-9, "the middle of the 15th day of 30");
+assert.equal(budgetPace(100, { start: "2026-11-01", end: "2026-11-30", spent: 130 }, "2026-11-15").perDay, 0, "over: nothing per day");
+assert.equal(budgetPace(100, { start: "2026-12-20", end: "2027-01-05", spent: 0 }, "2026-11-15").today, null, "before the period: no mark");
+assert.equal(budgetPace(0, { start: "2026-11-01", end: "2026-11-30", spent: 5 }, "2026-11-15").pct, 0);
+console.log("budget pace: all checks pass");
+

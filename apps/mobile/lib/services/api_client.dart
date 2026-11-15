@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
+import '../models/budget.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/transaction.dart';
@@ -267,6 +268,34 @@ class ApiClient {
       return ExpenseTransaction.fromJson(data);
     }
     throw HttpException.from(res, 'Failed to create transaction');
+  }
+
+  /// Budgets with their current period (ADR 0019). [today] is this device's own day, so weeks and months follow it.
+  Future<List<Budget>> getBudgets({DateTime? today}) async {
+    final d = today ?? DateTime.now();
+    final key = '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final uri = Uri.parse('$baseUrl/api/expenses/budgets').replace(queryParameters: {'today': key});
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) {
+      return (jsonDecode(res.body) as List<dynamic>)
+          .map((item) => Budget.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
+    throw HttpException.from(res, 'Failed to load budgets');
+  }
+
+  /// Savings goals with what's been saved so far (ADR 0019).
+  Future<List<Goal>> getGoals() async {
+    final uri = Uri.parse('$baseUrl/api/expenses/goals');
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) {
+      return (jsonDecode(res.body) as List<dynamic>)
+          .map((item) => Goal.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
+    throw HttpException.from(res, 'Failed to load goals');
   }
 
   /// Fetch recurring subscriptions from /api/budget/subscriptions.

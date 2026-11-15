@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../data/sample.dart';
+import '../models/budget.dart';
 import '../models/transaction.dart';
 import '../services/api_client.dart';
 import '../theme/palettes.dart';
@@ -35,6 +36,9 @@ class _SpendingScreenState extends State<SpendingScreen>
   double _rate = spendMonth.rate;
   final double _vsAverage = spendMonth.vsAverage;
   int _txCount = 9;
+  // Budgets and goals from the site (ADR 0019); the sample budgets show until it answers, offline or signed out.
+  List<(String, double)> _budgets = budgets;
+  List<Goal>? _goals; // null: not loaded, so the card stays hidden
 
   @override
   void initState() {
@@ -138,6 +142,21 @@ class _SpendingScreenState extends State<SpendingScreen>
       }
     } catch (_) {
       // Graceful fallback to initial values
+    }
+    // Budgets and goals load side by side and stand alone: one failing (offline, signed out) leaves the other.
+    final budgetsLoad = ApiClient.instance.getBudgets();
+    final goalsLoad = ApiClient.instance.getGoals();
+    try {
+      final live = await budgetsLoad;
+      if (mounted) setState(() => _budgets = [for (final b in live) (b.name, b.used)]);
+    } catch (_) {
+      // The sample budgets stay.
+    }
+    try {
+      final goals = await goalsLoad;
+      if (mounted) setState(() => _goals = goals);
+    } catch (_) {
+      // Goals stay hidden.
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -335,9 +354,12 @@ class _SpendingScreenState extends State<SpendingScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CardTitle('Budgets', trailing: '0 over'),
+          _CardTitle('Budgets', trailing: '${_budgets.where((b) => b.$2 > 1).length} over'),
           const SizedBox(height: 12),
-          for (final (name, used) in budgets)
+          if (_budgets.isEmpty)
+            Text('No budgets yet. Add them in Budget on the web.',
+                style: TextStyle(fontSize: 13.5, color: c.muted)),
+          for (final (name, used) in _budgets)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(
@@ -350,7 +372,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.pill),
                       child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: _shown ? used : 0),
+                        tween: Tween(begin: 0, end: _shown ? used.clamp(0.0, 1.0) : 0),
                         duration: Motion.chart,
                         curve: Motion.ease,
                         builder: (_, v, __) => LinearProgressIndicator(
@@ -420,7 +442,11 @@ class _SpendingScreenState extends State<SpendingScreen>
         const SizedBox(height: 14),
         budgetCard.enter(7),
         const SizedBox(height: 14),
-        _categoriesCard(context).enter(8),
+        if (_goals != null) ...[
+          _goalsCard(context, _goals!).enter(8),
+          const SizedBox(height: 14),
+        ],
+        _categoriesCard(context).enter(9),
       ],
     );
   }
@@ -430,6 +456,59 @@ class _SpendingScreenState extends State<SpendingScreen>
     if (await editCategory(context, cat, title: 'Add category') == true) {
       setState(() => _categories.add(cat));
     }
+  }
+
+  Widget _goalsCard(BuildContext context, List<Goal> goals) {
+    final c = context.colors;
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _CardTitle('Goals', trailing: '${goals.where((g) => g.progress >= 1).length} reached'),
+          const SizedBox(height: 12),
+          if (goals.isEmpty)
+            Text('No goals yet. Add them in Budget on the web.',
+                style: TextStyle(fontSize: 13.5, color: c.muted)),
+          for (final g in goals)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(g.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      ),
+                      Text(
+                        '${money(g.saved, symbol: g.currency == 'INR' ? '₹' : r'$')} of ${money(g.target, symbol: g.currency == 'INR' ? '₹' : r'$')}',
+                        style: TextStyle(fontSize: 12.5, color: c.muted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: _shown ? g.progress : 0),
+                      duration: Motion.chart,
+                      curve: Motion.ease,
+                      builder: (_, v, __) => LinearProgressIndicator(
+                        value: v,
+                        minHeight: 10,
+                        backgroundColor: c.surface2,
+                        color: AppColors.success,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _categoriesCard(BuildContext context) => SurfaceCard(

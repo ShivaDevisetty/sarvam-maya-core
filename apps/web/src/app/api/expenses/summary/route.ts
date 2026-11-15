@@ -80,6 +80,8 @@ export async function GET(req: NextRequest) {
       return { id: b.id, name: b.name, categoryIds, pinned: b.pinned, icon: first?.icon ?? "piggy-bank", color: first?.color ?? "#5b6b7f", limit, spent, status: budgetStatus(spent, limit) };
     });
 
+    // Each account's transaction count (all time), for the account strip (ADR 0019).
+    const counts = await prisma.expenseTransaction.groupBy({ by: ["accountId"], where: { userId, currency }, _count: true });
     const accountsOut = [];
     for (const account of accounts.filter((a) => a.currency === currency)) {
       const [balance, inThisMonth, outThisMonth, logoFile] = await Promise.all([
@@ -90,7 +92,7 @@ export async function GET(req: NextRequest) {
           .then((r) => num(r._sum.amount)),
         account.logoFileId ? prisma.fileRecord.findFirst({ where: { id: account.logoFileId, deletedAt: null }, select: { id: true } }) : null,
       ]);
-      accountsOut.push({ id: account.id, name: account.name, kind: account.kind, icon: account.icon, color: account.color, logoUrl: logoFile ? `/api/files/${logoFile.id}` : null, balance, inThisMonth, outThisMonth, archived: account.archived });
+      accountsOut.push({ id: account.id, name: account.name, kind: account.kind, icon: account.icon, color: account.color, logoUrl: logoFile ? `/api/files/${logoFile.id}` : null, balance, inThisMonth, outThisMonth, archived: account.archived, txCount: counts.find((c) => c.accountId === account.id)?._count ?? 0 });
     }
 
     out[currency] = {

@@ -56,3 +56,21 @@ export function goalSaved(goal: { startAmount: number; accountBalance: number | 
   if (goal.categoryTotal !== null) return goal.startAmount + goal.categoryTotal;
   return goal.startAmount;
 }
+
+// A budget's pace (the Budget cards, ADR 0019): what's left, where today sits along the period (0-1, its middle) and how
+// much can still be spent per day, today included. Outside its period: no today mark and nothing per day.
+export function budgetPace(limit: number, current: { start: string; end: string; spent: number }, today: string) {
+  const span = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
+  const left = limit - current.spent;
+  const total = span(current.start, current.end) + 1;
+  const inPeriod = today >= current.start && today <= current.end;
+  const daysLeft = inPeriod ? span(today, current.end) + 1 : 0;
+  return {
+    left,
+    pct: limit > 0 ? current.spent / limit : 0,
+    today: inPeriod ? (span(current.start, today) + 0.5) / total : null,
+    daysLeft,
+    perDay: left > 0 && daysLeft > 0 ? Math.floor((left / daysLeft) * 100) / 100 : 0,
+  };
+}
+
