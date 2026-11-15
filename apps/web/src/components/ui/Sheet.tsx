@@ -16,7 +16,9 @@ const CLOSE_SPEED = 600; // px/s flicked down
 const SheetClose = createContext<(() => void) | null>(null);
 export const useSheetClose = () => useContext(SheetClose);
 
-export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+// wide: a full-height sheet on phones and a large centred card on wider screens (Budget's add flow), whose children
+// arrange their own scrolling.
+export function Sheet({ label, onClose, children, wide = false }: { label: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   // Read on the first render, so a phone gets the slide-up rather than a centred card that jumps down. A sheet mounts
   // only after a tap, never in server HTML; the guard is for safety.
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE).matches);
@@ -85,8 +87,8 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
           onDragEnd={onDragEnd}
           className={
             phone
-              ? "liquid-glass relative flex max-h-[90dvh] w-full flex-col rounded-t-card pb-[env(safe-area-inset-bottom,0px)]"
-              : "liquid-glass relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-card"
+              ? `liquid-glass relative flex ${wide ? "h-[calc(100dvh-8px)]" : "max-h-[90dvh]"} w-full flex-col rounded-t-card pb-[env(safe-area-inset-bottom,0px)]`
+              : `liquid-glass relative flex ${wide ? "h-[min(760px,calc(100dvh-2rem))] max-w-[1040px]" : "max-h-[calc(100dvh-2rem)] max-w-md"} w-full flex-col rounded-card`
           }
         >
           {phone && (
@@ -95,7 +97,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
               <span className="h-1.5 w-10 rounded-full bg-line" />
             </div>
           )}
-          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 pt-3 sm:pt-6">{children}</div>
+          <div className={wide ? "flex min-h-0 flex-1 flex-col [background:inherit]" : "flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 pt-3 sm:pt-6"}>{children}</div>
         </motion.section>
       </div>
     </SheetClose.Provider>

@@ -259,7 +259,7 @@ export function BudgetShell() {
       {readOnly && tab === "add" && <p className="rounded-card bg-surface p-6 text-sm text-muted shadow-card">You have read-only access to Budget.</p>}
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
-      {!readOnly && tab !== "add" && <Fab label="Add" onClick={() => setQuickAddOpen(true)} />}
+      {!readOnly && tab !== "add" && <Fab label="Add transaction" tone="inverse" onClick={() => setQuickAddOpen(true)} />}
       {quickAddOpen && (
         <QuickAddDrawer accounts={accounts} categories={categories} currency={shownCurrencies[0] ?? "USD"} onClose={() => setQuickAddOpen(false)}
           onSaved={() => { setSampleVersion((v) => v + 1); refreshAll(); }} />

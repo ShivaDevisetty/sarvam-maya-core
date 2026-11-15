@@ -3,6 +3,7 @@ import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION, BUDGET_SECTIONS } from "./budg
 import { askedBudgetTab, budgetHrefFor } from "./budgetTabs";
 import { budgetPace, budgetStatus, currentWindow, goalSaved, isDateKey, recentWindows, spentIn } from "./budgetPeriods";
 import { SAMPLE_ACCOUNTS, SAMPLE_CATEGORIES, sampleCounts, sampleRecords, sampleTransactions } from "./budgetSampleCore";
+import { amountOf, countsToward, evalExpr, exprFrom, kindFor, missing, pressKey, typesFor, type AddDraft } from "./quickAddCore";
 
 // Subscriptions config checks
 assert.equal(SUBSCRIPTION_SECTION.key, "subscriptions");
@@ -109,3 +110,39 @@ assert.equal(budgetPace(100, { start: "2026-12-20", end: "2027-01-05", spent: 0 
 assert.equal(budgetPace(0, { start: "2026-11-01", end: "2026-11-30", spent: 5 }, "2026-11-15").pct, 0);
 console.log("budget pace: all checks pass");
 
+
+// The add flow's number pad and Save rules (quickAddCore)
+const typed = (keys: string[]) => keys.reduce(pressKey, "");
+assert.equal(typed(["1", "2", "+", "3", ".", "5", "×", "2"]), "12+3.5×2");
+assert.equal(amountOf("12+3.5×2"), 19, "× before +");
+assert.equal(amountOf("10−4÷2"), 8, "÷ before −");
+assert.equal(amountOf("12+"), 12, "a trailing operator is ignored");
+assert.deepEqual(evalExpr("5÷0"), { error: "Can't divide by 0." });
+assert.equal(typed(["0", "0", ".", ".", "5", "5", "5"]), "0.55", "one point, two decimals, no leading zeros");
+assert.equal(typed(["+", "1", "+", "−"]), "1−", "no leading operator; a second one replaces the first");
+assert.equal(typed([".", "5"]), "0.5");
+assert.equal(pressKey("12", "back"), "1");
+assert.equal(pressKey("12", "x"), "12", "unknown keys change nothing");
+assert.equal(pressKey("9".repeat(24), "9"), "9".repeat(24), "capped at 24 characters");
+assert.equal(exprFrom("91.6"), "91.6");
+assert.equal(exprFrom("abc"), "");
+assert.deepEqual(typesFor("TRANSFER").map((t) => t.id), ["default", "repetitive"]);
+assert.equal(typesFor("EXPENSE").length, 6);
+assert.equal(kindFor("borrowed", "EXPENSE"), "INCOME");
+assert.equal(kindFor("lent", "INCOME"), "EXPENSE");
+assert.equal(kindFor("repetitive", "INCOME"), "INCOME");
+const draft = (d: Partial<AddDraft>): AddDraft => ({ kind: "EXPENSE", type: "default", amount: 12.5, title: "", categoryId: "c1", person: "", accountId: "a1", accountCurrency: "USD", toAccountId: "", goal: null, ...d });
+assert.deepEqual(missing(draft({})), []);
+assert.deepEqual(missing(draft({ categoryId: "", amount: 0 })), ["an amount above 0", "a category"]);
+assert.deepEqual(missing(draft({ kind: "TRANSFER", categoryId: "", toAccountId: "a1" })), ["a different account to move it to"]);
+assert.deepEqual(missing(draft({ type: "lent", accountId: "" })), ["who it's with"], "money owed needs a person, not an account");
+assert.deepEqual(missing(draft({ type: "upcoming", categoryId: "" })), ["a title or a category"]);
+assert.deepEqual(missing(draft({ type: "subscription", categoryId: "", title: "Netflix" })), []);
+assert.deepEqual(missing(draft({ categoryId: "", goal: { accountId: null, categoryId: null, currency: "USD" }, accountId: "" })), [], "a goal without links only needs an amount");
+assert.deepEqual(missing(draft({ goal: { accountId: "a1", categoryId: null, currency: "USD" } })), ["an account in USD to move it from"], "not the goal's own account");
+assert.deepEqual(missing(draft({ accountCurrency: "INR", accountId: "a2", goal: { accountId: "a1", categoryId: null, currency: "USD" } })), ["an account in USD to move it from"]);
+const budgets = [{ name: "Food", categoryIds: ["c1"], currency: "USD" }, { name: "All", categoryIds: [], currency: "USD" }, { name: "Rupees", categoryIds: [], currency: "INR" }];
+assert.deepEqual(countsToward(budgets, "c1", "USD"), ["Food", "All"]);
+assert.deepEqual(countsToward(budgets, "c2", "USD"), ["All"]);
+assert.deepEqual(countsToward(budgets, "", "USD"), []);
+console.log("budget add flow: all checks pass");
