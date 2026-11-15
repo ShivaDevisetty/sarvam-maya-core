@@ -218,6 +218,20 @@ const outRange = await call("/api/tasks?from=2030-01-03&to=2030-01-05", { cookie
 check("and not outside it", outRange.status === 200 && !outRange.body?.some?.((t) => t.id === timed.body?.id));
 check("a bad range is refused", (await call("/api/tasks?from=2030-01-01&to=2030-06-01", { cookie: admin })).status === 400);
 check("a member can't read the range", (await call("/api/tasks?from=2030-01-01&to=2030-01-03", { cookie: alice.cookie })).status === 401);
+// Calendar's layers from other modules: a recurring bill shows each month (the owner's choice: monthly), the range is
+// checked, and members are refused.
+const smokeBill = await call("/api/budget/scheduled", { json: { name: "Smoke layer bill", amount: 12, currency: "USD", dueDate: "2030-01-15", recurring: true }, cookie: admin });
+const febLayers = await call("/api/calendar/layers?from=2030-02-01&to=2030-03-01", { cookie: admin });
+check("a recurring bill shows the next month in Calendar", febLayers.status === 200 && febLayers.body?.items?.some?.((i) => i.source === "bills" && i.title === "Smoke layer bill" && i.day === "2030-02-15"), JSON.stringify(febLayers.body).slice(0, 300));
+check("and never before its due date", !(await call("/api/calendar/layers?from=2029-12-01&to=2030-01-01", { cookie: admin })).body?.items?.some?.((i) => i.title === "Smoke layer bill"));
+check("Calendar layers refuse a bad range", (await call("/api/calendar/layers?from=2030-01-01&to=2030-06-01", { cookie: admin })).status === 400);
+check("a member can't read Calendar layers", (await call("/api/calendar/layers?from=2030-02-01&to=2030-03-01", { cookie: alice.cookie })).status === 401);
+await call(`/api/budget/scheduled?id=${encodeURIComponent(smokeBill.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
+// A birthday shows every year on its day (the database picks contacts by the months shown).
+const smokeContact = await call("/api/contacts", { json: { name: "Smoke Birthday", relationship: "friend", birthday: "1990-02-20" }, cookie: admin });
+check("a birthday shows in Calendar every year", febLayers.status === 200 && (await call("/api/calendar/layers?from=2030-02-01&to=2030-03-01", { cookie: admin })).body?.items?.some?.((i) => i.source === "birthdays" && i.day === "2030-02-20" && i.title === "Smoke Birthday's birthday"), JSON.stringify(smokeContact.body).slice(0, 200));
+check("and not in other months", !(await call("/api/calendar/layers?from=2030-03-01&to=2030-04-01", { cookie: admin })).body?.items?.some?.((i) => i.title === "Smoke Birthday's birthday"));
+await call(`/api/contacts?id=${encodeURIComponent(smokeContact.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
 check("a bad time is refused", (await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, reminderAt: "half past" }, cookie: admin })).status === 400);
 const undated = await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, dueDate: null }, cookie: admin });
 check("taking the date away takes the time", undated.status === 200 && undated.body?.dueDate === null && undated.body?.reminderAt === null, JSON.stringify(undated.body));

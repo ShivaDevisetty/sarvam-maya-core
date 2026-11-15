@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { layoutDay, parseIcsHolidays } from "./calendar";
 import { shownTasks, taskMinutes, taskRange, taskSpan, tasksByDay, tasksOn, type CalendarTask } from "./calendarTasks";
+import { itemDays, itemsByDay, monthsOf, plusMonths, repeats, touches, yearly, type LayerItem } from "./calendarLayers";
 
 const ics = [
   "BEGIN:VCALENDAR",
@@ -41,3 +42,28 @@ assert.deepEqual(taskSpan(T("late", "2026-11-14", new Date(2026, 10, 14, 23, 45)
 assert.deepEqual(taskSpan(tasks[1]), [18 * 60 + 30, 19 * 60]);
 assert.equal(taskSpan(tasks[0]), null);
 console.log("calendar tasks: all checks pass");
+
+// Layers from other modules: repeating dates, yearly dates, trip spans.
+assert.equal(plusMonths("2026-01-31", 1), "2026-02-28", "the 31st on a short month");
+assert.equal(plusMonths("2026-01-31", 2), "2026-03-31", "and back to the 31st");
+assert.equal(plusMonths("2026-11-15", 2), "2027-01-15", "over the year end");
+assert.deepEqual(repeats("2026-09-15", "monthly", "2026-10-26", "2026-12-07"), ["2026-11-15"], "a monthly bill in a month view");
+assert.deepEqual(repeats("2026-12-01", "monthly", "2026-10-26", "2026-12-07"), ["2026-12-01"], "never before its anchor");
+assert.deepEqual(repeats("2025-03-10", "yearly", "2026-03-01", "2026-04-01"), ["2026-03-10"]);
+assert.deepEqual(repeats("2026-11-02", "weekly", "2026-11-09", "2026-11-23"), ["2026-11-09", "2026-11-16"]);
+assert.deepEqual(repeats("2026-08-20", "quarterly", "2026-11-01", "2026-12-01"), ["2026-11-20"]);
+assert.deepEqual(repeats("2026-10-05", "fortnightly?", "2026-11-01", "2026-12-01"), ["2026-11-05"], "an unknown cycle is monthly");
+assert.deepEqual(yearly("1990-07-04", "2026-06-29", "2026-08-10"), ["2026-07-04"], "the stored year doesn't matter");
+assert.deepEqual(yearly("2000-02-29", "2027-02-01", "2027-03-01"), ["2027-02-28"], "29 February in a short year");
+assert.deepEqual(yearly("2000-02-29", "2028-02-01", "2028-03-01"), ["2028-02-29"]);
+assert.deepEqual(yearly("1985-12-30", "2026-12-28", "2027-01-08"), ["2026-12-30"], "a range over the year end");
+assert.ok(touches("2026-10-28", "2026-11-03", "2026-11-01", "2026-12-01"), "a trip that started before the range");
+assert.ok(!touches("2026-12-01", "2026-12-03", "2026-11-01", "2026-12-01"), "to is excluded");
+const trip: LayerItem = { id: "t", source: "trips", title: "Goa", day: "2026-10-30", endDay: "2026-11-02", href: "/trips?open=t" };
+assert.deepEqual(itemDays(trip, "2026-11-01", "2026-12-01"), ["2026-11-01", "2026-11-02"], "only the days in range");
+const bill: LayerItem = { id: "b", source: "bills", title: "Rent", day: "2026-11-01", href: "/dashboard?open=b" };
+assert.deepEqual(itemsByDay([trip, bill], "2026-11-01", "2026-12-01").get("2026-11-01")?.map((i) => i.id), ["b", "t"], "bills before trips on a day");
+assert.deepEqual(monthsOf("2026-10-26", "2026-12-07"), [10, 11, 12], "a month view touches three months");
+assert.deepEqual(monthsOf("2026-12-28", "2027-01-04"), [12, 1], "over the year end");
+assert.deepEqual(monthsOf("2026-11-14", "2026-11-15"), [11], "one day");
+console.log("calendar layers: all checks pass");

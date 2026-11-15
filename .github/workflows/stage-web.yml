@@ -258,6 +258,7 @@ jobs:
           expect /dev/null "/api/search?q=rent" 401
           expect /dev/null "/api/preferences/home" 401
           expect /dev/null "/api/tasks/lists" 401
+          expect /dev/null "/api/calendar/layers?from=2030-01-01&to=2030-01-31" 401
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
           if curl -s "$BASE/login" | grep -q "Personal Dashboard"; then echo "FAIL  the sign-in page has the old name"; fail=1; else echo "ok    the sign-in page has the app's name"; fi
           if curl -s "$BASE/login" | grep -q apple-mobile-web-app-capable; then echo "ok    the iPhone full-screen tag is there"; else echo "FAIL  no apple-mobile-web-app-capable tag"; fail=1; fi

@@ -8,6 +8,8 @@ import { MiniMonth } from "@/components/calendar/MiniMonth";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { TimeGrid } from "@/components/calendar/TimeGrid";
 import { TaskDetail, taskTime } from "@/components/calendar/TaskChip";
+import { LayerDetail } from "@/components/calendar/LayerChip";
+import { itemsByDay, LAYER_SOURCES, SOURCE_COLOR, SOURCE_LABEL, type LayerItem, type LayerSource } from "@/lib/calendarLayers";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
 import { Fab } from "@/components/ui/Fab";
@@ -21,10 +23,11 @@ import { useLooks } from "@/lib/useLooks";
 
 type View = "day" | "workweek" | "week" | "month";
 const VIEWS: { value: View; label: string }[] = [{ value: "day", label: "Day" }, { value: "workweek", label: "Work week" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }];
-type Layers = { mine: boolean; tasks: boolean; tasksDone: boolean; US: boolean; IN: boolean; observances: boolean };
+type Layers = { mine: boolean; tasks: boolean; tasksDone: boolean; US: boolean; IN: boolean; observances: boolean } & Record<LayerSource, boolean>;
 const LAYERS_KEY = "calendar.layers";
 // "tasks": your To-Do tasks on their days (read from To-Do, not copied); "tasksDone": finished ones too.
-const DEFAULT_LAYERS: Layers = { mine: true, tasks: true, tasksDone: false, US: true, IN: true, observances: true };
+// Bills, renewals, birthdays, trips and ID expiry: read from their modules (GET /api/calendar/layers), all on to start.
+const DEFAULT_LAYERS: Layers = { mine: true, tasks: true, tasksDone: false, US: true, IN: true, observances: true, bills: true, renewals: true, birthdays: true, trips: true, ids: true };
 
 // Weeks start on Settings > Preferences > First day of the week; the work week is always Monday to Friday.
 function visibleDays(view: View, anchor: Date, start: number) {
@@ -55,6 +58,10 @@ export default function CalendarPage() {
   const [tasks, setTasks] = useState<CalendarTask[]>([]);
   const [todayList, setTodayList] = useState<CalendarTask[]>([]); // today's tasks, for the agenda whatever range is shown
   const taskRequest = useRef(0);
+  const [extras, setExtras] = useState<LayerItem[]>([]); // the shown days' bills, renewals, birthdays, trips, ID expiry
+  const [todayExtras, setTodayExtras] = useState<LayerItem[]>([]);
+  const [openExtra, setOpenExtra] = useState<LayerItem | null>(null);
+  const extraRequest = useRef(0);
   const [openTask, setOpenTask] = useState<CalendarTask | null>(null);
   const { lookOf } = useLooks();
   const [form, setForm] = useState<{ event: CalendarEvent | null; start: Date } | null>(null);
@@ -101,19 +108,31 @@ export default function CalendarPage() {
   // answer is kept, so paging quickly can't leave an older range's tasks on screen.
   async function loadTasks() {
     const asked = ++taskRequest.current;
-    const today = dateKey(new Date());
+    const today = dateKey(new Date()), inRange = today >= dateKey(rangeStart) && today < dateKey(rangeEnd);
     const [range, todays] = await Promise.all([
-      fetch(`/api/tasks?from=${dateKey(rangeStart)}&to=${dateKey(rangeEnd)}`).catch(() => null),
-      fetch(`/api/tasks?from=${today}&to=${dateKey(addDays(new Date(), 1))}`).catch(() => null),
+      fetch(`/api/tasks?from=${dateKey(rangeStart)}&to=${dateKey(rangeEnd)}`).then((r) => (r.ok ? r.json() as Promise<CalendarTask[]> : null)).catch(() => null),
+      inRange ? null : fetch(`/api/tasks?from=${today}&to=${dateKey(addDays(new Date(), 1))}`).then((r) => (r.ok ? r.json() as Promise<CalendarTask[]> : null)).catch(() => null),
     ]);
-    if (asked !== taskRequest.current) return;
-    if (range?.ok) setTasks(await range.json());
-    if (todays?.ok) setTodayList(await todays.json());
+    if (asked !== taskRequest.current) return; // a newer range was asked for meanwhile
+    if (range) setTasks(range);
+    if (inRange ? range : todays) setTodayList(((inRange ? range : todays) ?? []).filter((t) => taskDay(t) === today));
   }
   useEffect(() => { if (mounted) loadTasks(); }, [mounted, rangeStart.getTime(), rangeEnd.getTime()]);
+  // The other modules' layers, the same way: the shown range, and today on its own for the agenda.
+  async function loadExtras() {
+    const asked = ++extraRequest.current;
+    const today = dateKey(new Date()), inRange = today >= dateKey(rangeStart) && today < dateKey(rangeEnd);
+    const get = (from: string, to: string) => fetch(`/api/calendar/layers?from=${from}&to=${to}`).then((r) => (r.ok ? r.json() as Promise<{ items: LayerItem[] }> : null)).then((d) => d?.items ?? null).catch(() => null);
+    const [range, todays] = await Promise.all([get(dateKey(rangeStart), dateKey(rangeEnd)), inRange ? null : get(today, dateKey(addDays(new Date(), 1)))]);
+    if (asked !== extraRequest.current) return; // a newer range was asked for meanwhile
+    if (range) setExtras(range);
+    const forToday = inRange ? range : todays;
+    if (forToday) setTodayExtras(forToday.filter((i) => i.day <= today && (i.endDay ?? i.day) >= today));
+  }
+  useEffect(() => { if (mounted) loadExtras(); }, [mounted, rangeStart.getTime(), rangeEnd.getTime()]);
   // Added from the command palette (Ctrl+K): show it straight away. One listener, calling the latest loaders.
   const reload = useRef(() => {});
-  reload.current = () => { loadTasks(); loadEvents(); };
+  reload.current = () => { loadTasks(); loadEvents(); loadExtras(); };
   useEffect(() => {
     const onAdded = () => reload.current();
     window.addEventListener("quickadd:created", onAdded);
@@ -152,14 +171,16 @@ export default function CalendarPage() {
   const shownEvents = layers.mine ? events : [];
   const taskLayer = useMemo(() => shownTasks(tasks, { on: layers.tasks, done: layers.tasksDone }), [tasks, layers.tasks, layers.tasksDone]);
   const taskDays = useMemo(() => tasksByDay(taskLayer), [taskLayer]);
+  const extraDays = useMemo(() => itemsByDay(extras.filter((i) => layers[i.source]), dateKey(rangeStart), dateKey(rangeEnd)), [extras, layers, rangeStart.getTime(), rangeEnd.getTime()]);
   const taskColor = (t: CalendarTask) => lookOf("task-list", t.list, t.list).color;
-  const marks = useMemo(() => new Set([...shownHolidays.map((h) => h.date), ...shownEvents.map((e) => dateKey(new Date(e.startsAt))), ...taskDays.keys()]), [shownHolidays, shownEvents, taskDays]);
+  const marks = useMemo(() => new Set([...shownHolidays.map((h) => h.date), ...shownEvents.map((e) => dateKey(new Date(e.startsAt))), ...taskDays.keys(), ...extraDays.keys()]), [shownHolidays, shownEvents, taskDays, extraDays]);
   const todayKey = dateKey(new Date());
   const upcoming = shownHolidays.filter((h) => h.date >= todayKey && h.kind === "public").sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   // Today's agenda for the laptop panel (today's events are loaded whenever today is in the shown range).
   const todayEvents = shownEvents.filter((e) => dateKey(new Date(e.startsAt)) === todayKey).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const todayHolidays = shownHolidays.filter((h) => h.date === todayKey);
   const todayTasks = tasksOn(shownTasks(todayList, { on: layers.tasks, done: layers.tasksDone }), todayKey);
+  const todayItems = todayExtras.filter((i) => layers[i.source]);
 
   async function saveEvent(payload: Record<string, unknown>) {
     const response = await fetch(payload.id ? `/api/calendar/${payload.id}` : "/api/calendar", { method: payload.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -180,7 +201,7 @@ export default function CalendarPage() {
     : view === "month"
       ? anchor.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" })
       : new Intl.DateTimeFormat(dateLocale(), { month: "long", day: "numeric", year: "numeric" }).formatRange(days[0], days[days.length - 1]);
-  const grid = { days, events: shownEvents, holidays: shownHolidays, tasks: taskDays, taskColor, onEvent: setOpenEvent, onHoliday: setOpenHoliday, onTask: setOpenTask, onCreate: create, onDay: openDay };
+  const grid = { days, events: shownEvents, holidays: shownHolidays, tasks: taskDays, taskColor, extras: extraDays, onExtra: setOpenExtra, onEvent: setOpenEvent, onHoliday: setOpenHoliday, onTask: setOpenTask, onCreate: create, onDay: openDay };
 
   return (
     <div className="flex h-[100dvh] min-h-[640px] flex-col md:h-[calc(100dvh-120px)]">
@@ -204,15 +225,18 @@ export default function CalendarPage() {
           <section aria-labelledby="today-agenda">
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <h3 id="today-agenda" className="text-base font-bold">{new Date().toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric" })}</h3>
-              <span className="text-xs text-muted">Today · {todayEvents.length + todayHolidays.length + todayTasks.length} items</span>
+              <span className="text-xs text-muted">Today · {todayEvents.length + todayHolidays.length + todayItems.length + todayTasks.length} items</span>
             </div>
-            {todayEvents.length + todayHolidays.length + todayTasks.length === 0 ? <p className="text-sm text-muted">Nothing today.</p> : (
+            {todayEvents.length + todayHolidays.length + todayItems.length + todayTasks.length === 0 ? <p className="text-sm text-muted">Nothing today.</p> : (
               <ul className="space-y-2">
                 {todayHolidays.map((h) => (
                   <li key={h.country + h.name}><button type="button" onClick={() => setOpenHoliday(h)} className="flex w-full items-center gap-2.5 rounded-xl bg-surface-muted px-3 py-2 text-left"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: HOLIDAY_COLORS[h.country] }} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{h.name}</span><span className="block text-xs text-muted">All day · {COUNTRY_NAME[h.country]}</span></span></button></li>
                 ))}
                 {todayEvents.map((e) => (
                   <li key={e.id}><button type="button" onClick={() => setOpenEvent(e)} className="flex w-full items-center gap-2.5 rounded-xl bg-surface-muted px-3 py-2 text-left"><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{e.title}</span><span className="block truncate text-xs text-muted">{e.allDay ? "All day" : new Date(e.startsAt).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: hour12() })}{e.location ? ` · ${e.location}` : ""}</span></span></button></li>
+                ))}
+                {todayItems.map((item) => (
+                  <li key={item.id}><button type="button" onClick={() => setOpenExtra(item)} className="flex w-full items-center gap-2.5 rounded-xl bg-surface-muted px-3 py-2 text-left"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: SOURCE_COLOR[item.source] }} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.title}</span><span className="block truncate text-xs text-muted">{SOURCE_LABEL[item.source]}{item.note ? ` · ${item.note}` : ""}</span></span></button></li>
                 ))}
                 {todayTasks.map((t) => {
                   const color = taskColor(t);
@@ -239,6 +263,7 @@ export default function CalendarPage() {
             <Layer checked={layers.mine} onChange={() => toggle("mine")} color="var(--accent)" label="Calendar" />
             <Layer checked={layers.tasks} onChange={() => toggle("tasks")} color="var(--accent)" label="To-Do tasks" />
             {layers.tasks && <div className="pl-6"><Layer checked={layers.tasksDone} onChange={() => toggle("tasksDone")} color="var(--accent)" label="Show finished tasks" muted /></div>}
+            {LAYER_SOURCES.map((source) => <Layer key={source.key} checked={layers[source.key]} onChange={() => toggle(source.key)} color={source.color} label={source.label} />)}
             {(["US", "IN"] as HolidayCountry[]).map((c) => (
               <Layer key={c} checked={layers[c]} onChange={() => toggle(c)} color={HOLIDAY_COLORS[c]} label={`${COUNTRY_NAME[c]} holidays`} note={failed.includes(c) ? "Couldn't load (offline?)" : undefined} />
             ))}
@@ -273,6 +298,11 @@ export default function CalendarPage() {
       {openEvent && !form && (
         <Modal onClose={() => setOpenEvent(null)}>
           <EventDetail event={openEvent} onEdit={() => setForm({ event: openEvent, start: new Date(openEvent.startsAt) })} onDelete={deleteEvent} onClose={() => setOpenEvent(null)} />
+        </Modal>
+      )}
+      {openExtra && (
+        <Modal onClose={() => setOpenExtra(null)}>
+          <LayerDetail item={openExtra} onClose={() => setOpenExtra(null)} />
         </Modal>
       )}
       {openTask && (

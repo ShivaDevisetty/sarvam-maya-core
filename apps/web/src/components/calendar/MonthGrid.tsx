@@ -5,20 +5,22 @@ import { EVENT_COLORS, HOLIDAY_COLORS, coversDay, dateKey, timeLabel, type Calen
 import { HolidayChip } from "./TimeGrid";
 import { TaskChip } from "./TaskChip";
 import { type CalendarTask } from "@/lib/calendarTasks";
+import { iconOf, LayerChip } from "./LayerChip";
+import { iconColor, shortLabel, SOURCE_COLOR, type LayerItem } from "@/lib/calendarLayers";
 import { dateLocale } from "@/lib/displayState";
 
 const MAX = 3; // chips per cell before "+N more"
 
-// Six-week month grid. Holidays first, then the day's events, then its To-Do tasks; "+N more" and the date open the
-// day view. Clicking empty space in a cell adds an event on that day.
-export function MonthGrid({ month, days, events, holidays, tasks, taskColor, onEvent, onHoliday, onTask, onCreate, onDay }: {
-  month: Date; days: Date[]; events: CalendarEvent[]; holidays: Holiday[]; tasks: Map<string, CalendarTask[]>; taskColor: (task: CalendarTask) => string;
-  onEvent: (event: CalendarEvent) => void; onHoliday: (holiday: Holiday) => void; onTask: (task: CalendarTask) => void; onCreate: (start: Date) => void; onDay: (day: Date) => void;
+// Six-week month grid. Holidays first, then the day's events, the other modules' layers (bills, renewals, birthdays,
+// trips, ID expiry), then its To-Do tasks; "+N more" and the date open the day view. Clicking empty space in a cell adds an event on that day.
+export function MonthGrid({ month, days, events, holidays, tasks, taskColor, extras, onEvent, onHoliday, onTask, onExtra, onCreate, onDay }: {
+  month: Date; days: Date[]; events: CalendarEvent[]; holidays: Holiday[]; tasks: Map<string, CalendarTask[]>; taskColor: (task: CalendarTask) => string; extras: Map<string, LayerItem[]>;
+  onEvent: (event: CalendarEvent) => void; onHoliday: (holiday: Holiday) => void; onTask: (task: CalendarTask) => void; onExtra: (item: LayerItem) => void; onCreate: (start: Date) => void; onDay: (day: Date) => void;
 }) {
   const todayKey = dateKey(new Date());
   return (
     <>
-    <PhoneMonth key={`${month.getFullYear()}-${month.getMonth()}`} month={month} days={days} events={events} holidays={holidays} tasks={tasks} taskColor={taskColor} onEvent={onEvent} onHoliday={onHoliday} onTask={onTask} />
+    <PhoneMonth key={`${month.getFullYear()}-${month.getMonth()}`} month={month} days={days} events={events} holidays={holidays} tasks={tasks} taskColor={taskColor} extras={extras} onEvent={onEvent} onHoliday={onHoliday} onTask={onTask} onExtra={onExtra} />
     <div className="flex h-full min-h-[560px] flex-col max-sm:hidden">
       <div className="grid grid-cols-7 border-b border-surface-muted">
         {days.slice(0, 7).map((d) => <span key={d.getDay()} className="px-2 py-2 text-xs font-medium text-gray-500">{d.toLocaleDateString(dateLocale(), { weekday: "long" })}</span>)}
@@ -41,6 +43,7 @@ export function MonthGrid({ month, days, events, holidays, tasks, taskColor, onE
                 ),
               };
             }),
+            ...(extras.get(key) ?? []).map((item) => ({ id: item.id, node: <LayerChip item={item} onClick={onExtra} /> })),
             ...(tasks.get(key) ?? []).map((t) => ({ id: `task-${t.id}`, node: <TaskChip task={t} color={taskColor(t)} onClick={onTask} showTime /> })),
           ];
           const outside = day.getMonth() !== month.getMonth();
@@ -68,9 +71,9 @@ const onDayOf = (e: CalendarEvent, key: string) => (e.allDay ? coversDay(e, key)
 
 // Phones: seven 44px columns can't hold chips, so each day shows up to three dots (events in their colours, holidays in
 // their country's), and the picked day's events and holidays are listed underneath. Tapping one opens it as on desktop.
-function PhoneMonth({ month, days, events, holidays, tasks, taskColor, onEvent, onHoliday, onTask }: {
-  month: Date; days: Date[]; events: CalendarEvent[]; holidays: Holiday[]; tasks: Map<string, CalendarTask[]>; taskColor: (task: CalendarTask) => string;
-  onEvent: (event: CalendarEvent) => void; onHoliday: (holiday: Holiday) => void; onTask: (task: CalendarTask) => void;
+function PhoneMonth({ month, days, events, holidays, tasks, taskColor, extras, onEvent, onHoliday, onTask, onExtra }: {
+  month: Date; days: Date[]; events: CalendarEvent[]; holidays: Holiday[]; tasks: Map<string, CalendarTask[]>; taskColor: (task: CalendarTask) => string; extras: Map<string, LayerItem[]>;
+  onEvent: (event: CalendarEvent) => void; onHoliday: (holiday: Holiday) => void; onTask: (task: CalendarTask) => void; onExtra: (item: LayerItem) => void;
 }) {
   const todayKey = dateKey(new Date());
   const inMonth = (d: Date) => d.getMonth() === month.getMonth();
@@ -78,6 +81,7 @@ function PhoneMonth({ month, days, events, holidays, tasks, taskColor, onEvent, 
   const dayHolidays = holidays.filter((h) => h.date === picked);
   const dayEvents = events.filter((e) => onDayOf(e, picked)).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.startsAt.localeCompare(b.startsAt));
   const dayTasks = tasks.get(picked) ?? [];
+  const dayExtras = extras.get(picked) ?? [];
   const pickedDate = new Date(`${picked}T00:00`);
   return (
     <div className="h-full overflow-y-auto p-2 sm:hidden">
@@ -88,6 +92,7 @@ function PhoneMonth({ month, days, events, holidays, tasks, taskColor, onEvent, 
           const dots = [
             ...holidays.filter((h) => h.date === key).map((h) => HOLIDAY_COLORS[h.country]),
             ...events.filter((e) => onDayOf(e, key)).map((e) => EVENT_COLORS[e.color] ?? EVENT_COLORS.lavender),
+            ...(extras.get(key) ?? []).map((item) => SOURCE_COLOR[item.source]),
             ...(tasks.get(key) ?? []).map(taskColor),
           ].slice(0, 3);
           const isPicked = key === picked;
@@ -104,7 +109,7 @@ function PhoneMonth({ month, days, events, holidays, tasks, taskColor, onEvent, 
         })}
       </div>
       <h3 className="mt-3 px-1 text-sm font-bold">{pickedDate.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" })}</h3>
-      {dayHolidays.length + dayEvents.length + dayTasks.length === 0 ? (
+      {dayHolidays.length + dayEvents.length + dayExtras.length + dayTasks.length === 0 ? (
         <p className="px-1 py-2 text-sm text-muted">Nothing on this day.</p>
       ) : (
         <ul className="mt-1 flex flex-col">
@@ -126,6 +131,9 @@ function PhoneMonth({ month, days, events, holidays, tasks, taskColor, onEvent, 
               </button>
             </li>
           ))}
+          {dayExtras.map((item) => (
+            <li key={item.id}><LayerRow item={item} onClick={onExtra} /></li>
+          ))}
           {dayTasks.map((t) => (
             <li key={`task-${t.id}`}>
               <button type="button" onClick={() => onTask(t)} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left">
@@ -138,5 +146,16 @@ function PhoneMonth({ month, days, events, holidays, tasks, taskColor, onEvent, 
         </ul>
       )}
     </div>
+  );
+}
+
+function LayerRow({ item, onClick }: { item: LayerItem; onClick: (item: LayerItem) => void }) {
+  const Icon = iconOf(item);
+  return (
+    <button type="button" onClick={() => onClick(item)} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left">
+      <Icon size={14} className="shrink-0" style={{ color: iconColor(item.source) }} aria-hidden />
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.title}</span>
+      <span className="shrink-0 text-xs text-muted">{shortLabel(item)}</span>
+    </button>
   );
 }
