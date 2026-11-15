@@ -5,8 +5,8 @@ import { Plus } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import type { BudgetDto, CategoryDto, GoalDto, TransactionDto } from "@/lib/expensesTypes";
 import { dateLocale } from "@/lib/displayState";
-import { Chip } from "@/components/expenses/Chip";
 import { BudgetPaceCard } from "./BudgetPaceCard";
+import { ProgressCard, Tile } from "./cards";
 import { ActivityFeed } from "./ActivityFeed";
 
 // Budget › Home, Cashew's dashboard (ADR 0019): the accounts across the top, pinned budgets, goals and loans, what's
@@ -117,37 +117,5 @@ export function HomeTab({ currencies, summaries, transactions, categories, today
         <ActivityFeed transactions={transactions} today={today} onShowAll={() => onGoto("transactions")} />
       </div>
     </div>
-  );
-}
-
-function ProgressCard({ title, icon, color, note, done, total, currency, label, doneClass = "", onOpen }: {
-  title: string; icon: string; color: string; note: string; done: number; total: number; currency: string; label?: string; doneClass?: string; onOpen: () => void;
-}) {
-  const pct = total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0;
-  return (
-    <button type="button" onClick={onOpen} className="flex flex-col gap-2.5 rounded-card bg-surface p-5 text-left shadow-card" style={{ "--cat": color } as React.CSSProperties}>
-      <span className="flex items-start justify-between gap-3">
-        <span className="min-w-0"><strong className="block truncate text-lg font-extrabold" title={title}>{title}</strong><span className="text-xs text-muted">{note}</span></span>
-        <Chip icon={icon} color={color} size={44} round />
-      </span>
-      <span className="text-sm tabular-nums">
-        <strong className={`text-lg ${doneClass}`}>{formatMoney(done, currency)}</strong> <span className="text-muted">/ {formatMoney(total, currency)}{label ? ` ${label}` : ""}</span>
-      </span>
-      <span className="relative h-5 overflow-hidden rounded-full bg-surface-strong" role="progressbar" aria-label={`${title}: ${Math.round(pct)}%`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-        <span className="cat-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%` }} />
-        <span className="absolute inset-0 text-center text-xs font-extrabold leading-5 tabular-nums">{Math.round(pct)}%</span>
-      </span>
-    </button>
-  );
-}
-
-function Tile({ title, value, note, tone = "", tint = "bg-surface", onOpen }: { title: string; value: string; note: string; tone?: string; tint?: string; onOpen: () => void }) {
-  return (
-    <button type="button" onClick={onOpen} className={`flex flex-col items-center rounded-card p-3.5 text-center shadow-card ${tint}`}>
-      <span className="text-sm font-bold">{title}</span>
-      <span className={`my-1 text-xl font-extrabold tabular-nums ${tone}`}>{value}</span>
-      {/* On a tinted tile the note keeps the text colour: no grey on colour. */}
-      <span className={`text-xs ${tint === "bg-surface" ? "text-muted" : "text-fg"}`}>{note}</span>
-    </button>
   );
 }

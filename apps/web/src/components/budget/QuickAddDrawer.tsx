@@ -12,18 +12,19 @@ import { parseExpenseInput } from "@/lib/inAppParser";
 // Budget's quick add (ADR 0019): the + on every tab opens this. Expense and income go to an account and a category;
 // a transfer moves money between two accounts; Goal adds funds the way the goal is linked (its account: a transfer
 // in; its category: a transaction there; neither: its saved amount goes up); Owed records money lent or borrowed.
-type Kind = "EXPENSE" | "INCOME" | "TRANSFER" | "GOAL" | "OWED";
+export type Kind = "EXPENSE" | "INCOME" | "TRANSFER" | "GOAL" | "OWED";
 const KINDS: { value: Kind; label: string }[] = [
   { value: "EXPENSE", label: "Expense" }, { value: "INCOME", label: "Income" }, { value: "TRANSFER", label: "Transfer" },
   { value: "GOAL", label: "Goal" }, { value: "OWED", label: "Owed" },
 ];
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 
-export function QuickAddDrawer({ accounts, categories, currency, onClose, onSaved }: {
-  accounts: AccountDto[]; categories: CategoryDto[]; currency: Currency; onClose: () => void; onSaved: () => void;
+// startKind / startGoalId: open on a kind (a goal's "+ Add funds" opens on Goal with that goal chosen).
+export function QuickAddDrawer({ accounts, categories, currency, onClose, onSaved, startKind = "EXPENSE", startGoalId = "" }: {
+  accounts: AccountDto[]; categories: CategoryDto[]; currency: Currency; onClose: () => void; onSaved: () => void; startKind?: Kind; startGoalId?: string;
 }) {
   const open = accounts.filter((a) => !a.archived);
-  const [kind, setKind] = useState<Kind>("EXPENSE");
+  const [kind, setKind] = useState<Kind>(startKind);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -31,7 +32,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
   const [toAccountId, setToAccountId] = useState("");
   const [date, setDate] = useState(todayKey());
   const [goals, setGoals] = useState<GoalDto[] | null>(null);
-  const [goalId, setGoalId] = useState("");
+  const [goalId, setGoalId] = useState(startGoalId);
   const [direction, setDirection] = useState<"RECEIVABLE" | "PAYABLE">("RECEIVABLE");
   const [person, setPerson] = useState("");
   const [owedCurrency, setOwedCurrency] = useState<string>(currency);

@@ -48,7 +48,11 @@ screens are being rebuilt in Cashew's layouts on the same APIs, in three UI rele
    headings and round pictures; All Spending leads with the category donut beside a ranked list, a picked category's
    transactions below; Budgets are full-width `BudgetPaceCard`s with edit, remove and history; Accounts is a card grid
    with live balance, transaction count and the month's money in and out. No new routes.
-3. Goals, Loans, Subscriptions and Scheduled.
+3. Goals, Loans, Subscriptions and Scheduled (2026-11-15): goal cards on the shared `ProgressCard` (`components/budget/cards.tsx`)
+   with edit, remove and "+ Add funds" (quick add opened on that goal); Subscriptions with per-month and per-year totals
+   and the next renewal; Scheduled grouped Overdue / Upcoming / Paid with a "Pay?" button; Loans with Lent, Borrowed and
+   Loans left tiles and payoff cards, then Owed & lent. Adding and editing stay in each section's own form, folded under
+   "Add or edit" (`components/budget/RecordsTabs.tsx`). No new routes.
 
 ## Alternatives considered
 

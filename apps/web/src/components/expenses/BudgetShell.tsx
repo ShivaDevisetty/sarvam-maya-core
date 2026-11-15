@@ -7,11 +7,8 @@ import { pageEnter } from "@/lib/motion";
 import { currentMonth, expensesApi, monthLabel, shiftMonth, type Currency, type CurrencyFilter, type CurrencySummary } from "@/lib/expensesClient";
 import { CURRENCIES, CURRENCY_SYMBOL, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 import { askedBudgetTab, type BudgetTab as TabName } from "@/lib/budgetTabs";
-import { SECTIONS } from "@/lib/bankingSections";
-import { SUBSCRIPTION_SECTION, SCHEDULED_SECTION } from "@/lib/budgetSections";
-import { SectionView } from "@/components/banking/SectionView";
-import { CashflowView } from "@/components/banking/CashflowView";
 import { GoalsTab } from "./GoalsTab";
+import { LoansTab, ScheduledTab, SubscriptionsTab } from "@/components/budget/RecordsTabs";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
 import { ReportsTab } from "./ReportsTab";
@@ -251,22 +248,10 @@ export function BudgetShell() {
         </>
       )}
       {/* Subscriptions, scheduled bills and loans: Neon records of their own, not month-bound. */}
-      {tab === "subscriptions" && <SectionView key={`subscriptions-${sampleVersion}`} cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} />}
-      {tab === "scheduled" && <SectionView key={`scheduled-${sampleVersion}`} cfg={SCHEDULED_SECTION} apiBase="/api/budget" docs={null} />}
+      {tab === "subscriptions" && <SubscriptionsTab key={sampleVersion} />}
+      {tab === "scheduled" && <ScheduledTab key={sampleVersion} />}
       {!loading && tab === "goals" && <GoalsTab key={sampleVersion} accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
-      {tab === "loans" && (
-        <div className="flex flex-col gap-8">
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">Long-term loans</h2>
-            <SectionView key={`loans-${sampleVersion}`} cfg={SECTIONS.loans} apiBase="/api/banking" docs={null} />
-          </section>
-          {/* Money lent and borrowed, with part payments: Banking's own ledger (ADR 0019). */}
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">Owed &amp; lent</h2>
-            <CashflowView key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />
-          </section>
-        </div>
-      )}
+      {tab === "loans" && <LoansTab key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />}
       {!loading && tab === "accounts" && <AccountsTab accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
       {!loading && tab === "add" && !readOnly && (
         <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />

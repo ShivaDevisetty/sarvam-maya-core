@@ -5,7 +5,8 @@ import { Pencil, Plus, Trash2 } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { CURRENCIES, type AccountDto, type CategoryDto, type GoalDto } from "@/lib/expensesTypes";
 import { dateLocale } from "@/lib/displayState";
-import { Chip } from "./Chip";
+import { ProgressCard } from "@/components/budget/cards";
+import { QuickAddDrawer } from "@/components/budget/QuickAddDrawer";
 
 // Savings goals (ADR 0019). Saved so far comes from the linked account's balance, else the starting amount plus the
 // linked category's transactions, else the starting amount, which you update yourself.
@@ -15,6 +16,7 @@ export function GoalsTab({ accounts, categories, currency }: { accounts: Account
   const [goals, setGoals] = useState<GoalDto[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState("");
+  const [funding, setFunding] = useState<string | null>(null); // the goal "+ Add funds" opened quick add for
 
   const load = useCallback(async () => {
     const { data, error: err } = await expensesApi.goals();
@@ -101,34 +103,31 @@ export function GoalsTab({ accounts, categories, currency }: { accounts: Account
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {list.map((g) => {
               const target = Number(g.targetAmount);
-              const pct = target > 0 ? Math.min(100, Math.max(0, (g.saved / target) * 100)) : 0;
               const left = Math.max(0, target - g.saved);
               const cur = g.currency as Currency;
               const link = g.accountId ? `Account: ${accountById.get(g.accountId)?.name ?? "removed"}` : g.categoryId ? `Category: ${categoryById.get(g.categoryId)?.name ?? "removed"}` : "Updated by hand";
+              const by = g.targetDate ? ` · by ${new Date(`${g.targetDate}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })}` : "";
               return (
-                <article key={g.id} className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
-                  <header className="flex items-start gap-3">
-                    <Chip icon={g.icon} color={g.color} size={40} />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-base font-bold" title={g.name}>{g.name}</h3>
-                      <p className="truncate text-xs text-muted" title={link}>{link}{g.targetDate ? ` · by ${new Date(`${g.targetDate}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })}` : ""}</p>
-                    </div>
+                <ProgressCard key={g.id} title={g.name} icon={g.icon} color={g.color} note={`${link}${by}`} done={g.saved} total={target} currency={cur} doneClass="text-income"
+                  actions={<>
                     <button type="button" onClick={() => setDraft(edit(g))} aria-label={`Edit ${g.name}`} className="hit rounded-full p-2 text-muted hover:bg-surface-muted hover:text-fg"><Pencil size={15} /></button>
                     <button type="button" onClick={() => remove(g)} aria-label={`Remove ${g.name}`} className="hit rounded-full p-2 text-muted hover:bg-surface-muted hover:text-expense"><Trash2 size={15} /></button>
-                  </header>
-                  <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="font-bold tabular-nums">{formatMoney(g.saved, cur)} <span className="font-normal text-muted">of {formatMoney(target, cur)}</span></span>
-                    <span className="text-xs font-semibold tabular-nums text-muted">{left > 0 ? `${formatMoney(left, cur)} to go` : "Reached"}</span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label={`${g.name}: ${Math.round(pct)}% saved`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="h-full rounded-full bg-income" style={{ width: `${pct}%` }} />
-                  </div>
-                </article>
+                  </>}
+                  footer={
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold tabular-nums text-muted">{left > 0 ? `${formatMoney(left, cur)} to go` : "Reached"}</span>
+                      <button type="button" onClick={() => setFunding(g.id)} className="h-9 rounded-full bg-container px-4 text-[13px] font-bold text-on-container">+ Add funds</button>
+                    </div>
+                  } />
               );
             })}
           </div>
         )}
       {error && !draft && <p role="alert" className="text-sm text-expense">{error}</p>}
+      {funding && (
+        <QuickAddDrawer accounts={accounts} categories={categories} currency={currency} startKind="GOAL" startGoalId={funding}
+          onClose={() => setFunding(null)} onSaved={load} />
+      )}
     </div>
   );
 }
