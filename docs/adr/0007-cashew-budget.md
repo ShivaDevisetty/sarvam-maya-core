@@ -95,6 +95,12 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
   runs the original delete). Clear removes the tagged transactions and the sample accounts, budgets and goal only; it
   doesn't reset the main account or onboarding. The page asks with `{"cashewSample": "load" | "clear"}` and Cashew answers
   `"busy" | "on" | "off"`. All of it stays in the browser; the earlier sample CSV and its Settings link are gone.
+- **Wide screens (2026-11-14):** Budget's screens looked like a narrow phone column on laptops because Cashew's
+  `getHorizontalPaddingConstrained` leaves room for its own sidebar ((width − 500) / 3 each side), which the embedded
+  Budget hides. The patch gives embedded frames wider than 700px 16px gutters with content centred at up to 1280px;
+  phones keep Cashew's padding, and Home and All Spending keep Cashew's two columns. Deeper per-tab layouts (KPI strips,
+  ledger tables, card grids) would mean rewriting Cashew's screens or native views on a data bridge; the owner chose
+  this small step first.
 - **A separate GPL-3.0 program (2026-11-07):** the owner chose a hybrid over removing Cashew or putting the whole app
   under the GPL. Budget stays Cashew's build in its frame, talking to the dashboard only through this site's
   localStorage and same-origin `postMessage`, so it is a program separate from the dashboard. The

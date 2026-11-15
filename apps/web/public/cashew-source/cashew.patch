@@ -1298,7 +1298,7 @@ index 1a7a2c1..204d530 100644
                                SizedBox(height: 10),
                                SizedBox(
 diff --git a/budget/lib/widgets/openBottomSheet.dart b/budget/lib/widgets/openBottomSheet.dart
-index 20f8760..140a9da 100644
+index 20f8760..050cdaf 100644
 --- a/budget/lib/widgets/openBottomSheet.dart
 +++ b/budget/lib/widgets/openBottomSheet.dart
 @@ -9,6 +9,7 @@ import 'package:sliding_sheet/sliding_sheet.dart';
@@ -1309,6 +1309,20 @@ index 20f8760..140a9da 100644
    return getWidthNavigationSidebar(context) > 0;
    double maxWidth = 700;
    return MediaQuery.sizeOf(context).width > maxWidth;
+@@ -27,6 +28,13 @@ double getHorizontalPaddingConstrained(BuildContext context,
+   if (enabled == false) return 0;
+   double fullWidth =
+       customWidthToCalculateOn ?? MediaQuery.sizeOf(context).width;
++  // sarvam-maya-core: inside the dashboard's Budget page there is no Cashew sidebar to leave room for, so on wide frames
++  // the content uses the width, up to 1280px, centred (min 16px gutters), instead of Cashew's (width - 500) / 3 margins.
++  // Phones (700px and under) keep Cashew's own padding.
++  if (cashewEmbedded && fullWidth > 700) { // the width being laid out: a narrower pane keeps Cashew's padding
++    final double gutter = (fullWidth - 1280) / 2;
++    return gutter < 16 ? 16 : gutter;
++  }
+   if (fullWidth >= 550 &&
+       fullWidth <= 1000 &&
+       getIsFullScreen(context) == false) {
 diff --git a/budget/web/index.html b/budget/web/index.html
 index e4c39bd..de9c591 100644
 --- a/budget/web/index.html
