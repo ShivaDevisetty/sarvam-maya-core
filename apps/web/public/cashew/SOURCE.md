@@ -11,7 +11,8 @@ biometric lock, email and notification transactions, widgets) are removed from C
 switches pages through same-origin `postMessage` (`{"cashewPage": n}`) from the dashboard's Budget tabs; the startup
 screen has no Cashew logo. The complete corresponding source is
 that commit of the repository above with that patch applied. The patch is served with the app at
-`/cashew-source/cashew.patch`, and the Budget page links to it, this file and the licence (updated 2026-11-07).
+`/cashew-source/cashew.patch`, next to this file and the licence (`/cashew/LICENSE`). The Budget page linked to all three until
+2026-11-14, when the owner had that notice line removed (docs/adr/0007-cashew-budget.md).
 
 Budget is a separate program: the dashboard shows it in a frame and passes it settings through this site's
 localStorage and `postMessage`; no Cashew code is compiled into the dashboard, and the dashboard's own code is not

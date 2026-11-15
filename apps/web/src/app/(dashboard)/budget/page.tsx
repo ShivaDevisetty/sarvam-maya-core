@@ -8,10 +8,11 @@ import { CashewFrame } from "./CashewFrame";
 // built for the web and served from public/cashew (docs/adr/0007-cashew-budget.md). Its data stays in this browser in
 // Cashew's own database, separate from Spending; its look and language follow this account's settings.
 // Budget's settings and other utility screens live in Settings › Budget tools since 2026-11-14, so the old
-// ?open=settings link goes there.
-export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
-  const { open } = await searchParams;
+// ?open=settings link goes there, and ?tab=categories and ?tab=edit-titles open those screens there.
+export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ open?: string; tab?: string }> }) {
+  const { open, tab } = await searchParams;
   if (open === "settings") redirect("/settings?section=budget-tools&page=settings");
+  if (tab === "categories" || tab === "edit-titles") redirect(`/settings?section=budget-tools&page=${tab}`);
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
   const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { palette: true, theme: true, accentColor: true, language: true, timeFormat: true, preferences: true } }) : null;

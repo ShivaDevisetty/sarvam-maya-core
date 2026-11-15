@@ -10,10 +10,10 @@ import { applyCashewLook, CASHEW_FRAME, openCashewPage, shownCashewPage } from "
 
 // Settings › Budget tools: Budget's own utility screens (Cashew, ADR 0007) in a frame, moved here from Budget's tabs on
 // 2026-11-14. Cashew's page numbers come from its navigationFramework.dart at commit 9cfbe50: 3 More, 6 Notifications,
-// 8 Backup, 13 About; its Settings opens with ?page=settings. The Transaction Activity Log has no page number of its own:
+// 8 Backup, 10 Edit Budgets, 11 Categories, 12 Edit Titles, 13 About; its Settings opens with ?page=settings. The Transaction Activity Log has no page number of its own:
 // it's under More › Tools & Extras, so "Activity Log" opens More with a pointer to it. The open screen is kept in the URL
 // (?section=budget-tools&page=<screen>), so a reload or a shared link opens the same one.
-type Screen = "more" | "settings" | "activity" | "notifications" | "backup" | "about";
+type Screen = "more" | "settings" | "activity" | "notifications" | "backup" | "about" | "categories" | "edit-titles" | "edit-budgets";
 const SCREENS: { value: Screen; label: string; page: number | "settings"; hint?: string }[] = [
   { value: "more", label: "More", page: 3 },
   { value: "settings", label: "Settings", page: "settings" },
@@ -21,6 +21,9 @@ const SCREENS: { value: Screen; label: string; page: number | "settings"; hint?:
   { value: "notifications", label: "Notifications", page: 6, hint: "Budget's reminders can't be sent from a web page; app-wide alerts are in Settings › Notifications." },
   { value: "backup", label: "Backup", page: 8 },
   { value: "about", label: "About", page: 13 },
+  { value: "categories", label: "Categories", page: 11 },
+  { value: "edit-titles", label: "Edit Titles", page: 12 },
+  { value: "edit-budgets", label: "Edit Budgets", page: 10 },
 ];
 
 export function BudgetToolsPanel({ look, initial }: { look: Omit<AppLook, "display">; initial?: string | null }) {
@@ -72,7 +75,7 @@ export function BudgetToolsPanel({ look, initial }: { look: Omit<AppLook, "displ
   return (
     <MacCard title="Budget tools" description="Budget's own screens, opened here. Changes save inside Budget, exactly as before.">
       <div className="flex flex-col gap-3">
-        <div className="overflow-x-auto no-scrollbar"><FilterPills<Screen> value={screen} onChange={open} options={SCREENS.map(({ value, label }) => ({ value, label }))} /></div>
+        <FilterPills<Screen> value={screen} onChange={open} options={SCREENS.map(({ value, label }) => ({ value, label }))} wrap />
         {hint && <p className="text-sm text-muted">{hint}</p>}
         <div className="h-[70dvh] min-h-[480px] overflow-hidden rounded-card border border-line">
           {src && <iframe ref={frame} key={src} src={src} title="Budget tools" className="block h-full w-full border-0" />}

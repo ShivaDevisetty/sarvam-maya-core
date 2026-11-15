@@ -71,15 +71,22 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
 - **Native apps:** Cashew can also be built as an Android app (needs Android Studio and the Android SDK) or an iPhone
   app (needs a Mac); not done yet.
 - **More pages (2026-10-26):** the owner asked for Cashew's More pages back, so the Budget tabs now also carry Cashew's Settings, About, Backup, Activity Log and more, plus a Dummy Data reset, and Subscriptions, Scheduled and Loans have native full-width lists on the app's data. A merge of Spending and Net Worth into Cashew-style native pages was built on 2026-10-25 and undone on 2026-10-26 at the owner's request, so this decision stands.
-- **Core tabs only (2026-11-14):** at the owner's request Budget keeps its core views as tabs (Home, Transactions,
-  Budgets, All Spending, Subscriptions, Scheduled, Goals, Loans, Accounts, Categories, Edit Titles, Calendar). More,
-  Settings, Notifications, Backup and About open in Settings › Budget tools (`components/settings/BudgetToolsPanel.tsx`),
-  in the same frame, below Credits; "Activity Log" there opens More, where Cashew keeps it. Cashew's page numbers come
-  from its `navigationFramework.dart` at 9cfbe50: page 6 is Notifications, which the old tab list had called "Activity
-  Log". Guide & FAQ and Feedback became Settings sections (Feedback moved as-is: it sends nothing yet). Dummy Data and
-  Cashew Pro were removed: no route, seed, gate or test used them, and Dummy Data's reset deleted every IndexedDB
-  database on the site. `/budget?open=settings` redirects to `/settings?section=budget-tools&page=settings`. Cashew's
-  build and patch are unchanged.
+- **Core tabs only (2026-11-14):** at the owner's request Budget keeps 9 core views as tabs (Home, Transactions,
+  Budgets, All Spending, Subscriptions, Scheduled, Goals, Loans, Accounts) under the shared page header ("Budget",
+  Money › Budget, "Budgets, goals and loans."), with the tabs as on Spending. More, Settings, Notifications, Backup, About,
+  Categories, Edit Titles and Edit Budgets (once in the Edit Data menu) open in Settings › Budget tools (`components/settings/BudgetToolsPanel.tsx`), in the same
+  frame, below Credits; "Activity Log" there opens More, where Cashew keeps it. Cashew's page numbers come from its
+  `navigationFramework.dart` at 9cfbe50: page 6 is Notifications, which the old tab list had called "Activity Log".
+  Guide & FAQ and Feedback became Settings sections (Feedback moved as-is: it sends nothing yet). Removed: Calendar
+  (the main Calendar shows bills and renewals), the Edit Data menu, Dummy Data and Cashew Pro (no route, seed, gate or
+  test used them, and Dummy Data's reset deleted every IndexedDB database on the site). `/budget?open=settings`,
+  `?tab=categories` and `?tab=edit-titles` redirect to their Budget tools screens. Cashew's build and patch are
+  unchanged.
+- **Notice line removed (2026-11-14):** the owner asked for the GPL notice under Budget (Cashew, its licence, our patch,
+  the source commit, how it's built) to be removed, after being told the licence asks that its notice and a way to get
+  the source stay reachable. The files themselves are still served (`/cashew/LICENSE`, `/cashew/SOURCE.md`,
+  `/cashew-source/cashew.patch`) and Cashew's own About screen is in Settings › Budget tools, but no page links to them
+  any more. This changes the next point's "always visible" notice.
 - **A separate GPL-3.0 program (2026-11-07):** the owner chose a hybrid over removing Cashew or putting the whole app
   under the GPL. Budget stays Cashew's build in its frame, talking to the dashboard only through this site's
   localStorage and same-origin `postMessage`, so it is a program separate from the dashboard. The

@@ -212,6 +212,8 @@ jobs:
           for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits
           expect "$admin" "/dashboard?video=1" 200 # the video page Home used to be
           expect "$admin" "/budget?open=settings" 307 # Budget's settings moved to Settings › Budget tools (2026-11-14)
+          expect "$admin" "/budget?tab=categories" 307 # so did Categories
+          expect "$admin" "/budget?tab=edit-titles" 307 # and Edit Titles
           expect "$admin" "/api/notifications" 200
           expect "$admin" "/api/settings/users" 200
           expect "$admin" "/api/vault/status" 200
