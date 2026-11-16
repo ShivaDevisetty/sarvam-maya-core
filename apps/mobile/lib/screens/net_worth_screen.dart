@@ -191,7 +191,7 @@ class _NetWorthScreenState extends State<NetWorthScreen>
     ];
 
     return PageFrame(
-      title: 'Net Worth',
+      title: 'Wealth',
       actions: const HideAmountsButton(),
       subtitle: _loading
           ? 'Refreshing from server…'

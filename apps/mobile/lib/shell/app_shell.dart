@@ -41,8 +41,8 @@ class _AppShellState extends State<AppShell> {
     _Dest('Home', Icons.home_rounded, () => const HomeScreen()),
     _Dest('To-Do', Icons.checklist_rounded, () => const TodoScreen()),
     _Dest('My Journey', Icons.explore_rounded, () => const JourneyScreen()),
-    _Dest('Spending', Icons.payments_rounded, () => const SpendingScreen()),
-    _Dest('Net Worth', Icons.account_balance_rounded, () => const NetWorthScreen()),
+    _Dest('Cashflow', Icons.payments_rounded, () => const SpendingScreen()),
+    _Dest('Wealth', Icons.account_balance_rounded, () => const NetWorthScreen()),
     _Dest('Appearance', Icons.color_lens_rounded, () => AppearanceScreen(settings: widget.appearance)),
   ];
 

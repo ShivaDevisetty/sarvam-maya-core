@@ -51,6 +51,9 @@ export const accountSchema = z.object({
   color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   logoFileId: z.string().trim().min(1).nullable().optional(),
   archived: z.boolean().optional(),
+  // Wealth (ADR 0021): count this account live there, in place of the typed record it names (if any).
+  includeInWealth: z.boolean().optional(),
+  wealthLinkRef: z.string().trim().regex(/^(accounts|cards):[A-Za-z0-9_-]{1,64}$/, "Pick one of your Wealth accounts or cards").nullable().optional(),
 });
 
 export const categorySchema = z.object({
@@ -137,7 +140,7 @@ export const money = (value: unknown) => (value === null || value === undefined 
 
 export type AccountDto = {
   id: string; name: string; kind: string; currency: string; openingBalance: string; icon: string; color: string;
-  logoUrl: string | null; sortOrder: number; archived: boolean;
+  logoUrl: string | null; sortOrder: number; archived: boolean; includeInWealth: boolean; wealthLinkRef: string | null;
 };
 
 export type CategoryDto = { id: string; name: string; group: string; isIncome: boolean; icon: string; color: string; sortOrder: number };

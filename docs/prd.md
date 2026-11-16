@@ -7,7 +7,7 @@ One private dashboard for the owner's life admin: calendar, to-dos, notes, fitne
 | Who | How many | What they can open |
 |---|---|---|
 | The admin (the owner) | 1, the seeded account | Every module, Settings, and the invites and accounts of everyone else |
-| Members (family, friends) | Up to 14, by invite only (ADR 0010) | Budget, Fitness, My Journey and their own Account, each with only their own data (`MEMBER_ROUTES`, `lib/admins.ts`) |
+| Members (family, friends) | Up to 14, by invite only (ADR 0010) | Cashflow, Fitness, My Journey and their own Account, each with only their own data (`MEMBER_ROUTES`, `lib/admins.ts`) |
 
 Each account keeps its files in its own Google Drive (ADR 0011). On phones the app is installed from the browser (ADR 0015); the Flutter client is frozen (ADR 0006).
 
@@ -19,8 +19,8 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 | To-Do | `/tasks` | Admin | Tasks with dates, lists and smart views (deadlines are tasks with a date) |
 | Calendar | `/calendar` | Admin | Events in day, week and month views, with US and India holidays |
 | Notes | `/notes` | Admin | Notes with tags, pins, checklists and a 30-day Recently Deleted |
-| Budget | `/budget` | Everyone | Transactions, categories, budgets (weekly, monthly or custom; several categories; history), all spending, subscriptions, scheduled bills, savings goals, loans and money owed and lent, and accounts; statement import, receipt OCR, bill alerts. `/expenses` (Spending) redirects here (ADR 0019) |
-| Net Worth | `/banking` | Admin | Accounts, cards, loans and investments entered by hand; account numbers sealed |
+| Cashflow (was Budget) | `/budget` | Everyone | Transactions, categories, budgets (weekly, monthly or custom; several categories; history), all spending, subscriptions, scheduled bills, savings goals, loans and money owed and lent, and accounts; statement import, receipt OCR, bill alerts. `/expenses` (Spending) redirects here (ADR 0019) |
+| Wealth (was Net Worth) | `/banking` | Admin | Accounts, cards and investments entered by hand, or counted live from Cashflow accounts switched to "Include in Wealth"; loans open in Cashflow › Loans; account numbers sealed (ADR 0021) |
 | Fitness | `/fitness` | Everyone | Weigh-ins, DEXA scans, blood reports, diets and notes on one timeline |
 | My Journey | `/profile/journey` | Everyone | Life milestones, on a timeline and an illustrated map |
 | Travel | `/trips` | Admin | Places dreamed of, planned and visited, on a map |
@@ -42,7 +42,7 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 Not in this product unless this page changes first:
 
 - Paid services, or keys that cost money. Free tiers only, called from the server (`docs/free-resources.md`).
-- Connections to banks. Net Worth and Budget are entered by hand or imported from a statement file.
+- Connections to banks. Wealth and Cashflow are entered by hand or imported from a statement file.
 - Records shared between accounts. Every account works on its own data; `users.dataOwnerId` stays unused and CI fails if anything sets it.
 - More than one admin, or more than 15 accounts (ADR 0010).
 - New Flutter features. The client is frozen; the installed web app replaced it on phones (ADR 0015).

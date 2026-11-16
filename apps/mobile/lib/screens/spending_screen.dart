@@ -408,7 +408,7 @@ class _SpendingScreenState extends State<SpendingScreen>
     );
 
     return PageFrame(
-      title: 'Spending',
+      title: 'Cashflow',
       actions: const HideAmountsButton(),
       subtitle: _loading
           ? 'Refreshing from server…'

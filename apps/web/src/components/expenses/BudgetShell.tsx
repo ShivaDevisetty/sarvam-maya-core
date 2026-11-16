@@ -44,7 +44,7 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "accounts", label: "Accounts", icon: <Landmark size={14} /> },
 ];
 
-export function BudgetShell() {
+export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
   const [tab, setTab] = useState<Tab>("home");
   const [view, setView] = useState<"categories" | "export" | null>(null); // on Transactions, instead of its list
   // The month comes from the browser's clock after mount: the server runs in UTC, so in the evening (US time) at a
@@ -159,7 +159,7 @@ export function BudgetShell() {
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col">
       <PageHeader currency
-        title="Budget"
+        title="Cashflow"
         subtitle={monthBound ? `${transactionCountMonth} transaction${transactionCountMonth === 1 ? "" : "s"} logged by hand for ${monthLabel(month)}.` : "Subscriptions, scheduled bills, goals and loans."}
         actions={
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
@@ -253,7 +253,7 @@ export function BudgetShell() {
       {tab === "scheduled" && <ScheduledTab key={sampleVersion} />}
       {!loading && tab === "goals" && <GoalsTab key={sampleVersion} accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
       {tab === "loans" && <LoansTab key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />}
-      {!loading && tab === "accounts" && <AccountsTab accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
+      {!loading && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
       {!loading && tab === "add" && !readOnly && (
         <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
       )}

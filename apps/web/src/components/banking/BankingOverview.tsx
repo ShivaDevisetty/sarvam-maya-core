@@ -41,7 +41,7 @@ async function load(): Promise<Data> {
     const r = await fetch(url);
     return r.ok ? r.json() : null;
   };
-  const [accounts, cards, loans, investments, cash, cashflow, documents, snapshots] = await Promise.all([
+  const [accounts, cards, loans, investments, cash, cashflow, documents, snapshots, live] = await Promise.all([
     get("/api/banking/accounts"),
     get("/api/banking/cards"),
     get("/api/banking/loans"),
@@ -50,10 +50,18 @@ async function load(): Promise<Data> {
     get("/api/banking/cashflow"),
     get("/api/banking/documents"),
     get("/api/banking/snapshots?months=6&currency=ALL"),
+    get("/api/banking/live"),
   ]);
+  // Cashflow accounts included in Wealth count live (ADR 0021), in place of the typed record each is linked to.
+  const liveRows = (live ?? []) as { id: string; name: string; kind: string; currency: string; balance: number; owed: number; link: string | null; section: "accounts" | "cards" }[];
+  const replaced = new Set(liveRows.map((a) => a.link).filter(Boolean));
   return {
-    accounts: accounts ?? [],
-    cards: cards ?? [],
+    accounts: [...(accounts ?? []).filter((r: Row) => !replaced.has(`accounts:${r.id}`)), ...liveRows.filter((a) => a.section === "accounts").map((a) => ({
+      id: `cashflow:${a.id}`, accountName: a.name, institution: "Live from Cashflow", accountType: a.kind === "CASH" ? "cash" : "checking", currency: a.currency, currentBalance: a.balance, live: true,
+    }))],
+    cards: [...(cards ?? []).filter((r: Row) => !replaced.has(`cards:${r.id}`)), ...liveRows.filter((a) => a.section === "cards").map((a) => ({
+      id: `cashflow:${a.id}`, cardName: a.name, issuer: "Live from Cashflow", currency: a.currency, currentBalance: a.owed, creditLimit: null, live: true,
+    }))],
     loans: loans ?? [],
     investments: investments ?? [],
     cash: cash ?? [],
@@ -212,14 +220,14 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             </div>
             <div className="rounded-2xl bg-surface-muted/40 p-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">Combined Assets</span>
-              <div className="mt-2 text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+              <div className="mt-2 text-2xl font-bold tracking-tight text-income">
                 {formatMoney(combined[1]!, showIn, { short: true })}
               </div>
               <p className="mt-1 text-xs text-muted">Accounts · Investments · Cash</p>
             </div>
             <div className="rounded-2xl bg-surface-muted/40 p-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">Combined Liabilities</span>
-              <div className="mt-2 text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400">
+              <div className="mt-2 text-2xl font-bold tracking-tight text-expense">
                 {formatMoney(combined[2]!, showIn, { short: true })}
               </div>
               <p className="mt-1 text-xs text-muted">Credit Cards · Loans</p>
@@ -429,30 +437,30 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   </button>
                 </div>
                 <div className="flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 text-xs">
+                  <div className="flex items-center justify-between rounded-xl bg-tint-mint p-3 text-xs">
                     <div className="flex items-center gap-2">
-                      <ArrowUpRight size={16} className="text-emerald-600 dark:text-emerald-400" />
+                      <ArrowUpRight size={16} className="text-income" />
                       <span className="font-medium text-fg">Owed to me</span>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-emerald-600 dark:text-emerald-400">{m(rec.outstanding)}</div>
+                      <div className="font-bold text-income">{m(rec.outstanding)}</div>
                       <div className="text-[10px] text-muted">{rec.open} open entries</div>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-xl bg-rose-500/10 p-3 text-xs">
+                  <div className="flex items-center justify-between rounded-xl bg-tint-pink p-3 text-xs">
                     <div className="flex items-center gap-2">
-                      <Wallet size={16} className="text-rose-600 dark:text-rose-400" />
+                      <Wallet size={16} className="text-expense" />
                       <span className="font-medium text-fg">I owe others</span>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-rose-600 dark:text-rose-400">{m(pay.outstanding)}</div>
+                      <div className="font-bold text-expense">{m(pay.outstanding)}</div>
                       <div className="text-[10px] text-muted">{pay.open} open entries</div>
                     </div>
                   </div>
 
                   {rec.overdue + pay.overdue > 0 && (
-                    <div className="flex items-center gap-2 rounded-xl bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    <div className="flex items-center gap-2 rounded-xl bg-tint-pink px-3 py-2 text-xs font-semibold text-expense">
                       <AlertTriangle size={14} />
                       <span>{rec.overdue + pay.overdue} overdue items need attention</span>
                     </div>
@@ -548,7 +556,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h4 className="text-base font-bold text-fg">Security</h4>
-                <ShieldCheck size={18} className="text-emerald-600 dark:text-emerald-400" />
+                <ShieldCheck size={18} className="text-income" />
               </div>
               <p className="text-xs text-muted">
                 Sensitive account numbers and loan identifiers are sealed with AES-256-GCM encryption.
@@ -561,7 +569,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                 </div>
                 <div className="flex items-center justify-between rounded-xl bg-surface-muted/30 p-2.5">
                   <span className="text-muted">Bank API connections</span>
-                  <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="rounded-full bg-tint-mint px-2 py-0.5 font-bold text-income">
                     None (Zero-trust)
                   </span>
                 </div>

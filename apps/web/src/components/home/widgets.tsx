@@ -88,7 +88,7 @@ function NetWorth() {
   const count = (banks.data?.length ?? 0) + (cards.data?.length ?? 0);
   return (
     <Card id="networth" title="Net worth" action={<SmallLink href="/banking">Accounts</SmallLink>}>
-      <Link href="/banking" aria-label="Open Net Worth" className="relative block h-[118px]">
+      <Link href="/banking" aria-label="Open Wealth" className="relative block h-[118px]">
         <span aria-hidden="true" className="absolute inset-x-6 top-0 h-24 rounded-2xl bg-container" />
         <span aria-hidden="true" className="absolute inset-x-3 top-2.5 h-24 rounded-2xl bg-accent/50" />
         <span className="absolute inset-x-0 top-5 flex h-24 flex-col justify-between rounded-2xl bg-accent px-4 py-3.5 text-on-accent">
@@ -96,7 +96,7 @@ function NetWorth() {
             <span className="truncate text-sm font-bold">{brands[0] ?? "Your accounts"}</span>
             <span className="flex shrink-0">{brands.map((b, i) => <span key={b} className={i ? "-ml-2" : ""}><MerchantAvatar name={b} size={26} /></span>)}</span>
           </span>
-          <span className="text-xs">{banks.loading || cards.loading ? "…" : count ? `${count} account${count === 1 ? "" : "s"}, cards included` : "Add accounts in Net Worth"}</span>
+          <span className="text-xs">{banks.loading || cards.loading ? "…" : count ? `${count} account${count === 1 ? "" : "s"}, cards included` : "Add accounts in Wealth"}</span>
         </span>
       </Link>
       <div>
@@ -184,7 +184,7 @@ function SpentIncome() {
   const mine = data?.currencies?.[currency];
   const money = (v: number | undefined) => (loading ? "…" : failed || v === undefined ? DASH : formatMoney(v, currency));
   return (
-    <Card id="spent" title="This month" action={<SmallLink href="/budget">Budget</SmallLink>}>
+    <Card id="spent" title="This month" action={<SmallLink href="/budget">Cashflow</SmallLink>}>
       <div className="grid flex-1 grid-cols-2 gap-3">
         <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Spent</span><span className="text-lg font-extrabold tabular-nums text-expense [overflow-wrap:anywhere]">{money(mine?.totals.expense)}</span></div>
         <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Income</span><span className="text-lg font-extrabold tabular-nums text-income [overflow-wrap:anywhere]">{money(mine?.totals.income)}</span></div>
@@ -264,7 +264,7 @@ function Circle() {
         {open && (
           <div role="menu" aria-label={`${open.name}: quick actions`} className="flex flex-wrap items-center justify-center gap-1.5 self-center rounded-full bg-surface p-1.5 text-xs font-bold shadow-card">
             <Link role="menuitem" href={`/contacts?open=${encodeURIComponent(open.id)}`} className="rounded-full bg-surface-muted px-3 py-2">View contact</Link>
-            <Link role="menuitem" href="/banking?tab=cashflow" className="rounded-full bg-surface-muted px-3 py-2">Log a split</Link>
+            <Link role="menuitem" href="/budget?tab=loans" className="rounded-full bg-surface-muted px-3 py-2">Log a split</Link>
             {open.phone && <a role="menuitem" href={`tel:${open.phone.replace(/[^\d+]/g, "")}`} className="rounded-full bg-surface-muted px-3 py-2">Call</a>}
             {open.phone && <a role="menuitem" href={`sms:${open.phone.replace(/[^\d+]/g, "")}`} className="rounded-full bg-surface-muted px-3 py-2">Message</a>}
             {!open.phone && open.email && <a role="menuitem" href={`mailto:${open.email}`} className="rounded-full bg-surface-muted px-3 py-2">Email</a>}
@@ -347,8 +347,8 @@ function UpcomingBills() {
   ].sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, 4) : [];
   const loading = subs.loading || bills.loading || !today;
   return (
-    <Card id="upcoming" title="Upcoming bills" action={<Link href="/budget" aria-label="Add a bill in Budget" className="grid h-8 w-8 place-items-center rounded-lg border border-line"><AppIcon name="add" size={18} /></Link>}>
-      {loading ? <Note>…</Note> : subs.failed && bills.failed ? <Note>Bills couldn&apos;t load.</Note> : !list.length ? <Note>Nothing due. Bills and subscriptions are kept in Budget.</Note> : list.map((u) => {
+    <Card id="upcoming" title="Upcoming bills" action={<Link href="/budget" aria-label="Add a bill in Cashflow" className="grid h-8 w-8 place-items-center rounded-lg border border-line"><AppIcon name="add" size={18} /></Link>}>
+      {loading ? <Note>…</Note> : subs.failed && bills.failed ? <Note>Bills couldn&apos;t load.</Note> : !list.length ? <Note>Nothing due. Bills and subscriptions are kept in Cashflow.</Note> : list.map((u) => {
         const dueToday = u.when.getTime() === today!.getTime();
         return (
           <button key={u.key} data-search-id={u.id} data-search-open type="button" onClick={() => u.sub && setSheet(u.sub)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
@@ -411,7 +411,7 @@ function RenewalDetail({ sub, days }: { sub: Sub; days: number }) {
       </div>
       <p className="text-xs text-muted">Renewal reminders never show the amount on the lock screen.</p>
       <Link href="/budget" className="flex h-12 items-center justify-center gap-1 rounded-full bg-accent text-[15px] font-bold text-on-accent">
-        Open in Budget <ChevronRight size={18} />
+        Open in Cashflow <ChevronRight size={18} />
       </Link>
     </div>
   );

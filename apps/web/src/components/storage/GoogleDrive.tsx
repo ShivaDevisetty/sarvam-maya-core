@@ -17,7 +17,7 @@ export function GoogleDrive() {
   const result = params.get("drive");
 
   return (
-    <Card title="Google Drive" description="Your files are kept in a sarvam-maya-core folder in your own Google Drive. Net Worth documents get their own subfolder. Members connect their own Drive on their Account page."
+    <Card title="Google Drive" description="Your files are kept in a sarvam-maya-core folder in your own Google Drive. Wealth documents get their own subfolder. Members connect their own Drive on their Account page."
       action={s?.configured && <a className={s.connected ? secondary : primary} href="/api/storage/drive/connect">{s.connected ? "Reconnect" : "Connect Google Drive"}</a>}>
       {result === "connected" && <p role="status" className="mb-3 rounded-card bg-success/10 px-3 py-2 text-sm text-success">Google Drive is connected.</p>}
       {result === "cancelled" && <p role="status" className="mb-3 rounded-card bg-surface-muted px-3 py-2 text-sm text-muted">Nothing changed: Google sign-in was cancelled.</p>}

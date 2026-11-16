@@ -42,7 +42,7 @@ export async function ownsCategory(userId: string, categoryId: string) {
 }
 
 export function accountDto(row: Record<string, any>, logoUrl: string | null): AccountDto {
-  return { id: row.id, name: row.name, kind: row.kind, currency: row.currency, openingBalance: money(row.openingBalance)!, icon: row.icon, color: row.color, logoUrl, sortOrder: row.sortOrder, archived: row.archived };
+  return { id: row.id, name: row.name, kind: row.kind, currency: row.currency, openingBalance: money(row.openingBalance)!, icon: row.icon, color: row.color, logoUrl, sortOrder: row.sortOrder, archived: row.archived, includeInWealth: Boolean(row.includeInWealth), wealthLinkRef: row.wealthLinkRef ?? null };
 }
 
 export function categoryDto(row: Record<string, any>): CategoryDto {

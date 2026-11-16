@@ -209,6 +209,10 @@ jobs:
           [ "$(login "$admin" admin@dashboard.local changeme-admin)" = "200" ] || { echo "FAIL admin login"; fail=1; }
           for page in dashboard calendar tasks notes fitness profile/journey files identity banking trips contacts budget vault settings account; do expect "$admin" "/$page" 200; done
           expect "$admin" "/expenses" 307 # Spending became Budget (ADR 0019)
+          expect "$admin" "/cashflow" 307 # Budget is called Cashflow, Net Worth Wealth; their addresses stay (ADR 0021)
+          expect "$admin" "/wealth" 307
+          expect "$admin" "/api/banking/live" 200 # Cashflow accounts counted live in Wealth
+          expect "$admin" "/api/banking/legacy-transactions" 200 # Wealth's old transactions, before they move
           expect "$admin" "/category-icons/groceries.png" 200 # the category pictures, out of the old Cashew build
           expect "$admin" "/cashew/index.html" 404 # Cashew is gone
           for page in deadlines used-repos; do expect "$admin" "/$page" 307; done # moved: To-Do and Settings > Credits

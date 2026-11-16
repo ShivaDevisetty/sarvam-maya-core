@@ -63,7 +63,7 @@ void main() {
       await tester.pumpWidget(_wrap(const SpendingScreen()));
       await tester.pump(const Duration(seconds: 2));
 
-      expect(find.text('Spending'), findsWidgets);
+      expect(find.text('Cashflow'), findsWidgets);
       expect(find.text('Income vs spending'), findsOneWidget);
       expect(find.text('Spending by category'), findsOneWidget);
       expect(find.byType(RefreshIndicator), findsOneWidget);
@@ -79,7 +79,7 @@ void main() {
       await tester.pumpWidget(_wrap(const NetWorthScreen()));
       await tester.pump(const Duration(seconds: 2));
 
-      expect(find.text('Net Worth'), findsWidgets);
+      expect(find.text('Wealth'), findsWidgets);
       expect(find.text('Personal wallets'), findsOneWidget);
       expect(find.text('Total bank balance'), findsOneWidget);
       expect(find.byType(RefreshIndicator), findsOneWidget);

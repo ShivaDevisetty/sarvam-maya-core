@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(GestureDetector).last);
     await tester.pump(const Duration(seconds: 2));
-    await tester.tap(find.text('Spending').first);
+    await tester.tap(find.text('Cashflow').first);
     await tester.pump(const Duration(seconds: 2));
 
     final row = find.widgetWithText(ListTile, 'Groceries');

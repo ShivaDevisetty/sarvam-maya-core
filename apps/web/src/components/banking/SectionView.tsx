@@ -81,15 +81,15 @@ function Secret({ apiBase, sectionKey, row, field }: { apiBase: string; sectionK
 
   return (
     <div className="text-xs">
-      <p className="text-gray-500">{field.label}</p>
+      <p className="text-muted">{field.label}</p>
       {value !== null ? (
         <p className="flex items-center gap-2 font-mono text-sm">{value} <button onClick={() => setValue(null)} className="font-sans hit text-xs font-medium text-accent">Hide</button></p>
       ) : asking ? (
         <form onSubmit={reveal} className="mt-1 flex flex-wrap items-center gap-2">
           <input type="password" autoFocus autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" className={`${inputClass} !w-40 !py-1`} />
           <button type="submit" className="hit text-xs font-medium text-accent">Show</button>
-          <button type="button" onClick={() => { setAsking(false); setError(""); }} className="text-xs text-gray-500">Cancel</button>
-          {error && <span className="w-full text-red-600">{error}</span>}
+          <button type="button" onClick={() => { setAsking(false); setError(""); }} className="text-xs text-muted">Cancel</button>
+          {error && <span className="w-full text-expense">{error}</span>}
         </form>
       ) : (
         <button onClick={() => setAsking(true)} className="flex items-center gap-1 text-sm font-medium text-accent"><Lock size={13} /> •••• Reveal</button>
@@ -197,9 +197,9 @@ export function SectionView({
 
   const actions = (row: Row) => (
     <div className="flex shrink-0 gap-1">
-      {docsApi !== null && <button onClick={() => setDocsOpen(docsOpen === row.id ? null : row.id)} aria-label={`Documents for ${cfg.title(row)}`} className={`rounded-lg p-2 hover:bg-surface-muted hover:text-accent ${docsOpen === row.id ? "text-accent" : "text-gray-500"}`}><FileText size={16} /></button>}
-      <button onClick={() => openEdit(row)} aria-label={`Edit ${cfg.title(row)}`} className="rounded-lg p-2 text-gray-500 hover:bg-surface-muted hover:text-accent"><Pencil size={16} /></button>
-      <button onClick={() => remove(row)} aria-label={`Delete ${cfg.title(row)}`} className="rounded-lg p-2 text-gray-500 hover:bg-surface-muted hover:text-red-600"><Trash2 size={16} /></button>
+      {docsApi !== null && <button onClick={() => setDocsOpen(docsOpen === row.id ? null : row.id)} aria-label={`Documents for ${cfg.title(row)}`} className={`rounded-lg p-2 hover:bg-surface-muted hover:text-accent ${docsOpen === row.id ? "text-accent" : "text-muted"}`}><FileText size={16} /></button>}
+      <button onClick={() => openEdit(row)} aria-label={`Edit ${cfg.title(row)}`} className="rounded-lg p-2 text-muted hover:bg-surface-muted hover:text-accent"><Pencil size={16} /></button>
+      <button onClick={() => remove(row)} aria-label={`Delete ${cfg.title(row)}`} className="rounded-lg p-2 text-muted hover:bg-surface-muted hover:text-expense"><Trash2 size={16} /></button>
     </div>
   );
 
@@ -229,23 +229,23 @@ export function SectionView({
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {cfg.fields.map((field) => (
                 <label key={field.key} className={`flex flex-col gap-1 text-sm ${field.kind === "longtext" ? "md:col-span-2 xl:col-span-3" : ""}`}>
-                  <span className="flex items-center gap-1 text-gray-500">{field.kind === "secret" && <Lock size={12} />}{field.label}{field.required && <span className="text-red-600">*</span>}</span>
+                  <span className="flex items-center gap-1 text-muted">{field.kind === "secret" && <Lock size={12} />}{field.label}{field.required && <span className="text-expense">*</span>}</span>
                   {input(field)}
-                  {field.hint && <span className="text-xs text-gray-500">{field.hint}</span>}
+                  {field.hint && <span className="text-xs text-muted">{field.hint}</span>}
                 </label>
               ))}
             </div>
-            {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+            {error && <p className="mt-3 text-sm text-expense">{error}</p>}
             <div className="mt-4 flex gap-2">
               <button type="submit" disabled={saving} className="rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-card px-4 py-2 text-sm font-medium text-gray-500 hover:bg-surface-muted">Cancel</button>
+              <button type="button" onClick={() => setShowForm(false)} className="rounded-card px-4 py-2 text-sm font-medium text-muted hover:bg-surface-muted">Cancel</button>
             </div>
           </motion.form>
         )}
       </AnimatePresence>
 
       {loading ? (
-        <Card tint="mint"><p className="text-center text-sm text-emerald-800">Loading...</p></Card>
+        <Card tint="mint"><p className="text-center text-sm text-income">Loading...</p></Card>
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center gap-6">
           {isCardOrAccount && (
@@ -301,13 +301,13 @@ export function SectionView({
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{cfg.title(row)}</p>
-                        <p className="truncate text-xs text-gray-500">{[cfg.subtitle(row), refField && display(refField, row, accountOptions)].filter(Boolean).join(" · ")}</p>
+                        <p className="truncate text-xs text-muted">{[cfg.subtitle(row), refField && display(refField, row, accountOptions)].filter(Boolean).join(" · ")}</p>
                       </div>
-                      {badge && <span className="hidden rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-gray-500 sm:inline">{badge}</span>}
+                      {badge && <span className="hidden rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-muted sm:inline">{badge}</span>}
                       <p className="w-32 shrink-0 text-right text-sm"><Amount direction={sign === "+" ? "in" : sign === "-" ? "out" : null}>{amountText(row)}</Amount></p>
                       {actions(row)}
                     </div>
-                    {(row.note || row.notes) && <p className="text-xs text-gray-500">{row.note || row.notes}</p>}
+                    {(row.note || row.notes) && <p className="text-xs text-muted">{row.note || row.notes}</p>}
                     {docs(row)}
                   </li>
                 );
@@ -347,21 +347,21 @@ export function SectionView({
                         {LOOK_OF_SECTION[cfg.key] && <LookBadge kind={LOOK_OF_SECTION[cfg.key]!} lookKey={row.id} name={cfg.title(row)} size={44} />}
                         <div className="min-w-0 flex-1">
                           <h2 className="truncate text-lg font-semibold">{cfg.title(row)}</h2>
-                          <p className="truncate text-xs text-gray-500">{cfg.subtitle(row)}</p>
+                          <p className="truncate text-xs text-muted">{cfg.subtitle(row)}</p>
                         </div>
                         {actions(row)}
                       </div>
                       <div>
-                        <p className="text-xs text-gray-500">{cfg.amountLabel}</p>
-                        <p className={`text-3xl font-bold tracking-tight ${row[cfg.amountKey] < 0 ? "text-red-600" : ""}`}>{amountText(row)}</p>
+                        <p className="text-xs text-muted">{cfg.amountLabel}</p>
+                        <p className={`text-3xl font-bold tracking-tight ${row[cfg.amountKey] < 0 ? "text-expense" : ""}`}>{amountText(row)}</p>
                       </div>
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                         {[...(cfg.derived?.(row) ?? []).map((item) => ({ label: item.label, text: item.value, url: false })), ...detailFields(row).map((field) => ({ label: field.label, text: display(field, row, accountOptions)!, url: field.kind === "url" }))].map((item) => (
-                          <div key={item.label} className="min-w-0"><dt className="text-gray-500">{item.label}</dt><dd className="truncate text-sm font-medium">{item.url ? <a href={item.text} target="_blank" rel="noreferrer" className="text-accent">{item.text}</a> : item.text}</dd></div>
+                          <div key={item.label} className="min-w-0"><dt className="text-muted">{item.label}</dt><dd className="truncate text-sm font-medium">{item.url ? <a href={item.text} target="_blank" rel="noreferrer" className="text-accent">{item.text}</a> : item.text}</dd></div>
                         ))}
                         {cfg.fields.filter((field) => field.kind === "secret").map((field) => <Secret key={field.key} apiBase={apiBase} sectionKey={cfg.key} row={row} field={field} />)}
                       </dl>
-                      {row.notes && <p className="text-sm text-gray-500">{row.notes}</p>}
+                      {row.notes && <p className="text-sm text-muted">{row.notes}</p>}
                       {docs(row)}
                     </Card>
                   )}

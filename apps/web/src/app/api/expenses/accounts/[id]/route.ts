@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { accountSchema } from "@/lib/expensesTypes";
 import { accountDto, bad, getExpensesUser, iconColorFor, log, zodMessage } from "@/lib/expensesServer";
+import { linkFits, liveSectionOf } from "@/lib/wealthCore";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -24,6 +25,16 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   if (!parsed.success) return bad(zodMessage(parsed.error));
   const data = parsed.data;
 
+  // Only bank, cash, savings and credit accounts count live in Wealth; a link must name one of this owner's typed Wealth
+  // records in the same section (a card for a credit account) and currency (lib/wealthCore.ts).
+  const kind = data.kind ?? existing.kind, currency = data.currency ?? existing.currency;
+  if (data.includeInWealth && !liveSectionOf(kind)) return bad("Investment and loan accounts stay in Wealth as they are; only bank, cash, savings and credit accounts count live");
+  if (data.wealthLinkRef) {
+    const [section, refId] = data.wealthLinkRef.split(":");
+    const target = section === "cards" ? await prisma.creditCard.findFirst({ where: { id: refId, userId }, select: { currency: true } }) : await prisma.bankAccount.findFirst({ where: { id: refId, userId }, select: { currency: true } });
+    if (!linkFits(data.wealthLinkRef, kind, currency, target?.currency)) return bad("Link it to one of your Wealth " + (kind === "CREDIT" ? "cards" : "accounts") + " in the same currency");
+  }
+
   if (data.logoFileId) {
     const owns = await prisma.fileRecord.findFirst({ where: { id: data.logoFileId, userId, deletedAt: null }, select: { id: true } });
     if (!owns) return bad("That uploaded file does not belong to you");
@@ -41,6 +52,10 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
       ...(iconColor ?? {}),
       ...(data.logoFileId !== undefined ? { logoFileId: data.logoFileId ?? null } : {}),
       ...(data.archived !== undefined ? { archived: data.archived } : {}),
+      ...(data.includeInWealth !== undefined ? { includeInWealth: data.includeInWealth, ...(data.includeInWealth ? {} : { wealthLinkRef: null }) } : {}),
+      ...(data.wealthLinkRef !== undefined && data.includeInWealth !== false ? { wealthLinkRef: data.wealthLinkRef } : {}),
+      // A new kind or currency no longer matches the record it was linked to; the owner picks again.
+      ...(data.wealthLinkRef === undefined && ((data.kind && data.kind !== existing.kind) || (data.currency && data.currency !== existing.currency)) ? { wealthLinkRef: null } : {}),
     },
   }).catch((error: any) => (error?.code === "P2002" ? null : Promise.reject(error)));
   if (!row) return bad("You already have an account with that name", 409);

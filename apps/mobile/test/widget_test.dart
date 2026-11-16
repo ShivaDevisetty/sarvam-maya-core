@@ -22,8 +22,8 @@ void main() {
 
     for (final label in [
       'To-Do',
-      'Spending',
-      'Net Worth',
+      'Cashflow',
+      'Wealth',
       'Appearance',
       'Home',
     ]) {
@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(GestureDetector).last);
     await tester.pump(const Duration(seconds: 2));
-    await tester.tap(find.text('Net Worth').first);
+    await tester.tap(find.text('Wealth').first);
     await tester.pump(const Duration(seconds: 2));
 
     final wallet = find.text('Total bank balance');

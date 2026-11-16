@@ -623,6 +623,10 @@ model ExpenseAccount {
   isSample       Boolean         @default(false) // Budget's sample data (ADR 0019 release 3)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+  // Wealth (ADR 0021): counted live in the balance sheet; wealthLinkRef ("accounts:<id>" or "cards:<id>") is the
+  // typed Wealth record it replaces, so the same bank isn't counted twice.
+  includeInWealth Boolean @default(false)
+  wealthLinkRef   String?
 
   transactions ExpenseTransaction[] @relation("ExpenseTxAccount")
   transfersIn  ExpenseTransaction[] @relation("ExpenseTxToAccount")

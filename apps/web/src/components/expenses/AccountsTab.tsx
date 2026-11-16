@@ -1,11 +1,12 @@
 "use client";
 
 import { MODULE_FOLDERS } from "@/lib/moduleFolders";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "@/components/icons/lucide";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import { ACCOUNT_KINDS, ACCOUNT_KIND_LABEL, CURRENCIES, type AccountDto } from "@/lib/expensesTypes";
 import { ExpenseIcon, ICON_KEYS, PALETTE } from "@/lib/expenseIcons";
+import { liveSectionOf } from "@/lib/wealthCore";
 import { uploadFiles } from "@/lib/uploadClient";
 import { Chip } from "./Chip";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
@@ -18,8 +19,15 @@ export type AccountLive = { balance: number; txCount: number; inThisMonth: numbe
 
 // Budget › Accounts, Cashew's way: a card per account with its live balance, transaction count and this month's money
 // in and out; edit, archive and logo as before.
-export function AccountsTab({ accounts, live, onChanged }: { accounts: AccountDto[]; live: Map<string, AccountLive>; onChanged: () => void }) {
+// wealth: the admin (only the admin has Wealth) gets "Include in Wealth" on each card (ADR 0021).
+export function AccountsTab({ accounts, live, onChanged, wealth = false }: { accounts: AccountDto[]; live: Map<string, AccountLive>; onChanged: () => void; wealth?: boolean }) {
   const [adding, setAdding] = useState(false);
+  const [typed, setTyped] = useState<Typed | null | false>(null); // false: Wealth's records didn't load
+  useEffect(() => {
+    if (!wealth) return;
+    const get = (section: string, title: string) => fetch(`/api/banking/${section}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((rows: Record<string, any>[] | null) => rows?.map((row) => ({ ref: `${section}:${row.id}`, name: String(row[title] ?? "Untitled"), currency: String(row.currency) })) ?? null).catch(() => null);
+    Promise.all([get("accounts", "accountName"), get("cards", "cardName")]).then(([accounts, cards]) => setTyped(accounts && cards ? { accounts, cards } : false));
+  }, [wealth]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const totalsByCurrency = new Map<Currency, number>();
   for (const a of accounts) if (!a.archived) totalsByCurrency.set(a.currency as Currency, (totalsByCurrency.get(a.currency as Currency) ?? 0) + (live.get(a.id)?.balance ?? Number(a.openingBalance)));
@@ -55,6 +63,7 @@ export function AccountsTab({ accounts, live, onChanged }: { accounts: AccountDt
                 <p className={`text-2xl font-extrabold tabular-nums ${(l?.balance ?? 0) < 0 ? "text-expense" : ""}`}>{formatMoney(l?.balance ?? Number(a.openingBalance), a.currency as Currency)}</p>
                 <p className="text-xs text-muted">{l ? `${l.txCount} transaction${l.txCount === 1 ? "" : "s"}` : "Opening balance (switch the currency to see more)"}</p>
               </div>
+              {wealth && !a.archived && liveSectionOf(a.kind) && <WealthSwitch account={a} typed={typed} onDone={onChanged} />}
               {l && (
                 <div className="flex gap-4 text-sm">
                   <span className="flex flex-col"><span className="text-xs text-muted">In this month</span><Amount direction="in">{formatMoney(l.inThisMonth, a.currency as Currency)}</Amount></span>
@@ -68,6 +77,49 @@ export function AccountsTab({ accounts, live, onChanged }: { accounts: AccountDt
           <li><button type="button" onClick={() => setAdding(true)} className="flex h-full min-h-[148px] w-full flex-col items-center justify-center gap-1 rounded-card border-2 border-dashed border-line text-sm font-semibold text-muted hover:text-fg"><Plus size={20} /> Add account</button></li>
         )}
       </ul>
+    </div>
+  );
+}
+
+type WealthRecord = { ref: string; name: string; currency: string };
+type Typed = { accounts: WealthRecord[]; cards: WealthRecord[] };
+// Count this account live in Wealth, optionally in place of a typed Wealth account or card of the same currency.
+function WealthSwitch({ account, typed, onDone }: { account: AccountDto; typed: Typed | null | false; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const on = account.includeInWealth, credit = account.kind === "CREDIT";
+  const options = (typed ? (credit ? typed.cards : typed.accounts) : []).filter((r) => r.currency === account.currency);
+  async function patch(body: Record<string, unknown>) {
+    setBusy(true);
+    setError("");
+    const { error: err } = await expensesApi.updateAccount(account.id, body);
+    setBusy(false);
+    if (err) setError(err); else onDone();
+  }
+  const id = `wealth-${account.id}`;
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-surface-muted px-3 py-2.5">
+      <div className="flex items-center gap-3">
+        <span id={id} className="min-w-0 flex-1 text-sm font-semibold">Include in Wealth
+          <span className="block text-[11px] font-normal text-muted">{on ? `Counts live as ${credit ? "money owed on a card" : "liquid cash"}` : "Not counted in your net worth"}</span></span>
+        <button type="button" role="switch" aria-checked={on} aria-labelledby={id} disabled={busy} onClick={() => patch({ includeInWealth: !on })}
+          className={`hit relative h-[26px] w-11 shrink-0 rounded-full transition-colors duration-150 ease-out motion-reduce:transition-none disabled:opacity-60 ${on ? "bg-accent" : "bg-line"}`}>
+          <span aria-hidden className={`absolute left-[3px] top-[3px] h-5 w-5 rounded-full bg-surface transition-transform duration-150 ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none ${on ? "translate-x-[18px]" : ""}`} />
+        </button>
+      </div>
+      {on && (
+        <label className="flex flex-col gap-1.5 text-xs text-muted">Same as this {credit ? "card" : "account"} in Wealth
+          <select value={account.wealthLinkRef ?? ""} disabled={busy || !typed} onChange={(e) => patch({ wealthLinkRef: e.target.value || null })}
+            className="h-10 w-full rounded-xl bg-surface px-2.5 text-sm text-fg outline-none focus:ring-2 focus:ring-accent">
+            <option value="">None: count it on its own</option>
+            {options.map((r) => <option key={r.ref} value={r.ref}>{r.name}</option>)}
+            {account.wealthLinkRef && !options.some((r) => r.ref === account.wealthLinkRef) && <option value={account.wealthLinkRef}>{typed ? "A record no longer in Wealth" : typed === false ? "Linked (Wealth didn't load)" : "Linked"}</option>}
+          </select>
+          {typed === false && <span role="alert" className="text-[11px] text-expense">Wealth&apos;s accounts didn&apos;t load; reload to change the link.</span>}
+          {account.wealthLinkRef && <span className="text-[11px]">The typed balance stops counting; this live one replaces it.</span>}
+        </label>
+      )}
+      {error && <p role="alert" className="text-xs text-expense">{error}</p>}
     </div>
   );
 }

@@ -151,7 +151,7 @@ export function FlipCreditCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-semibold">{cardTitle}</h2>
-          <p className="truncate text-xs text-gray-500">{cardSubtitle}</p>
+          <p className="truncate text-xs text-muted">{cardSubtitle}</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -160,7 +160,7 @@ export function FlipCreditCard({
               onClick={() => onToggleDocs(row.id)}
               aria-label={`Documents for ${cardTitle}`}
               className={`rounded-lg p-2 transition hover:bg-surface-muted hover:text-accent ${
-                docsOpen ? "text-accent" : "text-gray-500"
+                docsOpen ? "text-accent" : "text-muted"
               }`}
               title="View Documents"
             >
@@ -172,7 +172,7 @@ export function FlipCreditCard({
           <button
             onClick={() => onEdit(row)}
             aria-label={`Edit ${cardTitle}`}
-            className="flex items-center gap-1 rounded-lg p-2 text-gray-500 transition hover:bg-surface-muted hover:text-accent"
+            className="flex items-center gap-1 rounded-lg p-2 text-muted transition hover:bg-surface-muted hover:text-accent"
             title="Edit Card Details"
           >
             <Pencil size={16} />
@@ -183,7 +183,7 @@ export function FlipCreditCard({
           <button
             onClick={() => onDelete(row)}
             aria-label={`Delete ${cardTitle}`}
-            className="rounded-lg p-2 text-gray-500 transition hover:bg-surface-muted hover:text-red-600"
+            className="rounded-lg p-2 text-muted transition hover:bg-surface-muted hover:text-expense"
             title="Delete Card"
           >
             <Trash2 size={16} />
@@ -243,7 +243,7 @@ export function FlipCreditCard({
               {/* Signature Panel & CVV */}
               <div className="back-signature-row">
                 <div className="mstrip">
-                  <span className="text-[9px] italic text-slate-400">Authorized Signature</span>
+                  <span className="text-[9px] italic text-muted">Authorized Signature</span>
                 </div>
                 <div className="sstrip">
                   <p className="code">***</p>
@@ -263,10 +263,10 @@ export function FlipCreditCard({
       {/* Financial Metrics & Details */}
       <div className="flex flex-col gap-3 border-t border-surface-muted pt-3">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-muted">
             {isCards ? "Balance owed" : "Current balance"}
           </span>
-          <span className={`text-2xl font-bold tracking-tight ${balance < 0 ? "text-red-600" : ""}`}>
+          <span className={`text-2xl font-bold tracking-tight ${balance < 0 ? "text-expense" : ""}`}>
             {balanceFormatted}
           </span>
         </div>
@@ -275,7 +275,7 @@ export function FlipCreditCard({
         {isCards && limit > 0 && (
           <div className="flex flex-col gap-1.5">
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">
+              <span className="text-muted">
                 Limit: {formatMoney(limit, row.currency ?? currency)}
               </span>
               <span
@@ -297,7 +297,7 @@ export function FlipCreditCard({
               ))}
             </div>
             {availableCredit !== null && (
-              <span className="text-[11px] text-gray-400">
+              <span className="text-[11px] text-muted">
                 {formatMoney(availableCredit, row.currency ?? currency)} available
               </span>
             )}
@@ -308,35 +308,35 @@ export function FlipCreditCard({
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           {row.apr !== undefined && row.apr !== null && (
             <div>
-              <dt className="text-gray-500">APR</dt>
+              <dt className="text-muted">APR</dt>
               <dd className="font-medium">{row.apr}%</dd>
             </div>
           )}
 
           {row.apy !== undefined && row.apy !== null && (
             <div>
-              <dt className="text-gray-500">APY / Rate</dt>
-              <dd className="font-medium text-emerald-600">{row.apy}%</dd>
+              <dt className="text-muted">APY / Rate</dt>
+              <dd className="font-medium text-income">{row.apy}%</dd>
             </div>
           )}
 
           {row.autopay && (
             <div>
-              <dt className="text-gray-500">Autopay</dt>
+              <dt className="text-muted">Autopay</dt>
               <dd className="font-medium capitalize">{String(row.autopay).replace(/_/g, " ")}</dd>
             </div>
           )}
 
           {row.paymentDueDay && (
             <div>
-              <dt className="text-gray-500">Payment Due</dt>
+              <dt className="text-muted">Payment Due</dt>
               <dd className="font-medium">Day {row.paymentDueDay} of month</dd>
             </div>
           )}
 
           {row.website && (
             <div>
-              <dt className="text-gray-500">Bank Portal</dt>
+              <dt className="text-muted">Bank Portal</dt>
               <dd className="truncate font-medium">
                 <a
                   href={row.website}
@@ -355,7 +355,7 @@ export function FlipCreditCard({
         {renderSecrets && <div className="mt-1">{renderSecrets}</div>}
 
         {/* Notes */}
-        {row.notes && <p className="text-xs text-gray-400 italic">{row.notes}</p>}
+        {row.notes && <p className="text-xs text-muted italic">{row.notes}</p>}
 
         {/* Expandable Documents */}
         {docsOpen && renderDocs && <div className="mt-2">{renderDocs}</div>}

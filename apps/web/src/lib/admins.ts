@@ -21,8 +21,9 @@ export function newPasswordProblem(current: string, next: string) {
 }
 
 // The pages an invited member can use; every other route's API refuses them.
-// The first is where a member starts. /expenses is Spending's old address: it only redirects to /budget (ADR 0019).
-const MEMBER_ROUTES = ["/budget", "/dashboard", "/fitness", "/profile/journey", "/account", "/expenses"];
+// The first is where a member starts. /expenses (Spending's old address, ADR 0019) and /cashflow (ADR 0021) only
+// redirect to /budget.
+const MEMBER_ROUTES = ["/budget", "/dashboard", "/fitness", "/profile/journey", "/account", "/expenses", "/cashflow"];
 export const MEMBER_HOME = MEMBER_ROUTES[0];
 export const memberCanOpen = (pathname: string) => MEMBER_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 

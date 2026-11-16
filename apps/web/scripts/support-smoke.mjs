@@ -75,7 +75,7 @@ const bobLoans = await call("/api/banking/loans", { cookie: bob.cookie });
 check("another member doesn't see it", bobLoans.status === 200 && Array.isArray(bobLoans.body) && !bobLoans.body.some((row) => row.id === aliceLoan.body?.id));
 check("nor can they delete it", (await call(`/api/banking/loans?id=${encodeURIComponent(aliceLoan.body?.id ?? "")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
 check("its owner can", (await call(`/api/banking/loans?id=${encodeURIComponent(aliceLoan.body?.id ?? "")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
-for (const section of ["accounts", "cards", "investments"]) check(`a member is refused /api/banking/${section}`, (await call(`/api/banking/${section}`, { cookie: alice.cookie })).status === 403);
+for (const section of ["accounts", "cards", "investments", "live", "legacy-transactions"]) check(`a member is refused /api/banking/${section}`, (await call(`/api/banking/${section}`, { cookie: alice.cookie })).status === 403);
 
 // Budgets with periods and several categories, goals, and money owed and lent (ADR 0019 release 2), each member on
 // their own.
@@ -84,6 +84,7 @@ const wallet = await call("/api/expenses/accounts", { json: { name: `Smoke walle
 const food = await call("/api/expenses/categories", { json: { name: `Smoke food ${stamp}`, group: "Food & dining" }, cookie: alice.cookie });
 const fun = await call("/api/expenses/categories", { json: { name: `Smoke fun ${stamp}`, group: "Leisure" }, cookie: alice.cookie });
 check("a member adds an account and two categories", wallet.status === 201 && food.status === 201 && fun.status === 201, `${wallet.status} ${food.status} ${fun.status}`);
+check("a member can't link a Cashflow account to Wealth records they don't have", (await call(`/api/expenses/accounts/${encodeURIComponent(wallet.body?.id ?? "x")}`, { method: "PATCH", json: { includeInWealth: true, wealthLinkRef: "accounts:not-theirs" }, cookie: alice.cookie })).status === 400);
 for (const [categoryId, amount] of [[food.body?.id, 12.5], [fun.body?.id, 7.5]]) {
   const tx = await call("/api/expenses/transactions", { json: { type: "EXPENSE", description: "Smoke spend", currency: "USD", amount, date: today, accountId: wallet.body?.id, categoryId }, cookie: alice.cookie });
   check(`a member logs ${amount}`, tx.status === 201, `${tx.status} ${JSON.stringify(tx.body)}`);
@@ -141,6 +142,34 @@ check("clearing keeps the member's own account and removes the sample ones", Arr
 check("…and the member's own budget", (await call(`/api/expenses/budgets?today=${today}`, { cookie: alice.cookie })).body?.some?.((b) => b.id === week.body?.id) === true);
 await call("/api/expenses/accounts", { json: { name: "Sample checking", currency: "USD" }, cookie: bob.cookie });
 check("a name the sample needs is reported, not overwritten", (await call("/api/expenses/sample", { json: { today }, cookie: bob.cookie })).status === 409);
+// Wealth's old transactions move into Cashflow (ADR 0021): one name used for money in and out becomes two categories,
+// a second move finds nothing, rows in other currencies stay behind until deleted.
+{
+  const salary = `Smoke salary ${stamp}`;
+  const made = await Promise.all([
+    call("/api/banking/transactions", { json: { type: "income", date: today, amount: 100, currency: "USD", category: salary }, cookie: admin }),
+    call("/api/banking/transactions", { json: { type: "expense", date: today, amount: 25, currency: "USD", category: salary }, cookie: admin }),
+    call("/api/banking/transactions", { json: { type: "expense", date: today, amount: 9, currency: "EUR", category: salary, merchant: "Smoke café" }, cookie: admin }),
+  ]);
+  check("the admin can still add old Wealth rows for the move test", made.every((r) => r.status === 201), made.map((r) => r.status).join(","));
+  const eurId = made[2].body?.id;
+  const usd = (await call("/api/expenses/accounts", { json: { name: `Smoke move USD ${stamp}`, currency: "USD" }, cookie: admin })).body?.id;
+  const inr = (await call("/api/expenses/accounts", { json: { name: `Smoke move INR ${stamp}`, currency: "INR" }, cookie: admin })).body?.id;
+  const before = (await call("/api/banking/legacy-transactions", { cookie: admin })).body;
+  check("the move lists the EUR row as staying behind", before?.unsupported?.includes("EUR") && before.left.some((r) => r.id === eurId), JSON.stringify(before?.unsupported));
+  const moved = await call("/api/banking/legacy-transactions", { json: { accounts: { USD: usd, INR: inr } }, cookie: admin });
+  check("the admin moves the USD and INR rows", moved.status === 200 && moved.body.moved >= 2, `${moved.status} ${JSON.stringify(moved.body)}`);
+  const cats = ((await call("/api/expenses/categories", { cookie: admin })).body ?? []).map((c) => c.name);
+  check("one name for money in and out becomes two categories", cats.includes(salary) && (cats.includes(`${salary} (out)`) || cats.includes(`${salary} (in)`)), cats.filter((n) => n.startsWith("Smoke salary")).join(" | "));
+  check("a second move finds nothing to copy", (await call("/api/banking/legacy-transactions", { json: { accounts: { USD: usd, INR: inr } }, cookie: admin })).body?.moved === 0);
+  const after = (await call("/api/banking/legacy-transactions", { cookie: admin })).body;
+  check("only rows in other currencies are left", after?.rows === Object.entries(after?.currencies ?? {}).filter(([c]) => c !== "USD" && c !== "INR").reduce((n, [, v]) => n + v, 0));
+  check("the EUR row can be deleted", (await call(`/api/banking/transactions?id=${encodeURIComponent(eurId ?? "x")}`, { method: "DELETE", cookie: admin })).status < 300);
+  check("a loan account can't count live in Wealth", (await call(`/api/expenses/accounts/${encodeURIComponent((await call("/api/expenses/accounts", { json: { name: `Smoke loan ${stamp}`, currency: "USD", kind: "LOAN" }, cookie: admin })).body?.id ?? "x")}`, { method: "PATCH", json: { includeInWealth: true }, cookie: admin })).status === 400);
+  const live = await call(`/api/expenses/accounts/${encodeURIComponent(usd ?? "x")}`, { method: "PATCH", json: { includeInWealth: true }, cookie: admin });
+  check("a bank account counts live in Wealth", live.status === 200 && (await call("/api/banking/live", { cookie: admin })).body?.some((a) => a.id === usd && a.section === "accounts"));
+}
+
 check("the admin still opens /vault", (await fetch(BASE + "/vault", { redirect: "manual", headers: { Cookie: admin } })).status === 200);
 
 // Register answers the same for an email that has an account, uses the invite up, and makes no second account.

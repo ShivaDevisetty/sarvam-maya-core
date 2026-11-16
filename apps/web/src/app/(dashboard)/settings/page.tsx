@@ -410,7 +410,7 @@ function AccessibilityPanel() {
   const { prefs, status, change } = useDisplaySettings();
   if (!prefs) return null;
   return (
-    <MacCard title="Accessibility & motion" description="Applies on every page and in Budget.">
+    <MacCard title="Accessibility & motion" description="Applies on every page and in Cashflow.">
       <MacRow label="Increase text contrast" sub="Darker grey and secondary text">
         <MacToggle checked={prefs.contrast} onChange={(checked) => change({ contrast: checked })} aria-label="Increase text contrast" />
       </MacRow>
@@ -723,7 +723,7 @@ function PreferencesPanel({
     >
       <MacCard
         title="Language & region"
-        description="Your primary currency opens Budget and Net Worth; the date and time formats apply on every page and in Budget."
+        description="Your primary currency opens Cashflow and Wealth; the date and time formats apply on every page and in Cashflow."
       >
         <div className="grid gap-3.5 p-4 sm:grid-cols-2">
           <MacField

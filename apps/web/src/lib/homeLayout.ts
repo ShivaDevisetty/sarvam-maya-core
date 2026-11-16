@@ -5,16 +5,16 @@
 // plain ts-node.
 
 export const HOME_WIDGETS = [
-  { id: "networth", title: "Net worth cards", module: "Net Worth" },
+  { id: "networth", title: "Net worth cards", module: "Wealth" },
   { member: true, id: "txdays", title: "Transaction days", module: "Spending" },
   { member: true, id: "spent", title: "Spent & income", module: "Spending" },
   { id: "tasks", title: "Tasks due", module: "To-Do" },
   { id: "circle", title: "Your circle", module: "Contacts" },
   { id: "birthdays", title: "Birthdays & anniversaries", module: "Contacts" },
   { member: true, id: "chart", title: "Monthly spending", module: "Spending" },
-  { id: "upcoming", title: "Upcoming bills", module: "Budget" },
+  { id: "upcoming", title: "Upcoming bills", module: "Cashflow" },
   { member: true, id: "recent", title: "Recent transactions", module: "Spending" },
-  { member: true, id: "budget", title: "Budget", module: "Spending" },
+  { member: true, id: "budget", title: "Budgets", module: "Cashflow" },
   { id: "week", title: "This week", module: "To-Do, Budget" },
   { id: "keepintouch", title: "Keep in touch", module: "Contacts" },
   { id: "notes", title: "Pinned notes", module: "Notes" },

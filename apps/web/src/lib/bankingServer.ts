@@ -4,6 +4,7 @@ import { authOptions, isAdmin, isAuthorizedUser, dataOwnerOf } from "@/lib/auth"
 import { prisma } from "@/lib/prisma";
 import { encryptField } from "@/lib/fieldCrypto";
 import { ACCOUNT_SECTIONS, BALANCE_KEY, SECTIONS, SNAPSHOT_SECTIONS, cashflowState, type CashflowStatus, type Field, type SectionConfig, type SectionKey, type SnapshotSection } from "@/lib/bankingSections";
+import { liveAccounts, liveBalance } from "@/lib/wealthLive";
 import { emi, loanBalance, monthsBetween, r2, schedule, scheduled, scheduledStatus, type InterestStyle, type Rollover, type Terms } from "@/lib/interestSchedule";
 
 // Banking is the admin's, except loans and owed/lent money: every account keeps its own in Budget › Loans (ADR 0019).
@@ -238,13 +239,31 @@ export async function snapshotRecord(userId: string, section: SnapshotSection, r
 // Called on every snapshots read (no cron in this stack), so records added or removed outside the Banking API,
 // e.g. by a seed, a restore or a direct SQL edit, show up in net worth and the dashboard Savings straight away.
 // ponytail: one upsert per record per read; fine for a household's few dozen records, batch it if that grows.
+// Cashflow accounts switched to "Include in Wealth" count live (ADR 0021): each is snapshotted as "cashflow:<id>" in
+// its section, and the typed record it's linked to drops out of this month (earlier months keep their history).
 export async function captureSnapshots(userId: string) {
   const refs: string[] = [];
+  const live = await liveAccounts(userId);
+  const replaced = new Set(live.map((a) => a.link).filter(Boolean));
   for (const section of SNAPSHOT_SECTIONS) {
     const rows = await delegates[section].findMany({ where: { userId } });
-    for (const row of rows) { await snapshotRecord(userId, section, row); refs.push(`${section}:${row.id}`); }
+    for (const row of rows) {
+      if (replaced.has(`${section}:${row.id}`)) continue;
+      await snapshotRecord(userId, section, row);
+      refs.push(`${section}:${row.id}`);
+    }
   }
-  await prisma.balanceSnapshot.deleteMany({ where: { userId, capturedOn: monthStart(), recordRef: { notIn: refs } } });
+  const capturedOn = monthStart();
+  for (const a of live) {
+    const recordRef = `cashflow:${a.id}`, balance = liveBalance(a);
+    await prisma.balanceSnapshot.upsert({
+      where: { userId_recordRef_capturedOn: { userId, recordRef, capturedOn } },
+      update: { balance, currency: a.currency, section: a.section, createdAt: new Date() },
+      create: { userId, recordRef, section: a.section, currency: a.currency, balance, capturedOn },
+    });
+    refs.push(recordRef);
+  }
+  await prisma.balanceSnapshot.deleteMany({ where: { userId, capturedOn, recordRef: { notIn: refs } } });
 }
 
 // A deleted record drops out of this month's figures; earlier months keep their history.

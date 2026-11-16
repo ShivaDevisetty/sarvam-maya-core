@@ -139,7 +139,7 @@ export function TripleWalletShowcase({
               3 Distinct Wallets
             </span>
           </div>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted">
             Each wallet tracks its own cards, fanning physics, and balance — hover any wallet to reveal balances and cards
           </p>
         </div>
@@ -209,8 +209,8 @@ export function TripleWalletShowcase({
 
       {/* Revolut-style Quick Actions Strip */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-surface-muted pt-4 text-xs">
-        <div className="flex items-center gap-2 text-gray-500 font-medium">
-          <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+        <div className="flex items-center gap-2 text-muted font-medium">
+          <span className="flex h-2 w-2 rounded-full bg-income animate-pulse" />
           <span>Revolut & Stripe Security Active · Encrypted Storage</span>
         </div>
 
@@ -218,7 +218,7 @@ export function TripleWalletShowcase({
           <button
             type="button"
             onClick={() => onSelectTab?.("cashflow")}
-            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-600"
+            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-muted transition hover:border-accent hover:text-accent"
           >
             <span>Owed &amp; Lent</span>
           </button>
@@ -226,7 +226,7 @@ export function TripleWalletShowcase({
           <button
             type="button"
             onClick={() => onSelectTab?.("documents")}
-            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-gray-600 transition hover:border-accent hover:text-accent dark:text-gray-600"
+            className="flex items-center gap-1.5 rounded-full border border-surface-muted bg-surface px-3 py-1.5 font-medium text-muted transition hover:border-accent hover:text-accent"
           >
             <span>Statements</span>
           </button>
