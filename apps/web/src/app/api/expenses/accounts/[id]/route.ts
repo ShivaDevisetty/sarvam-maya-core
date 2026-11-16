@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { accountSchema } from "@/lib/expensesTypes";
+import { accountPatchSchema } from "@/lib/expensesTypes";
 import { accountDto, bad, getExpensesUser, iconColorFor, log, zodMessage } from "@/lib/expensesServer";
 import { linkFits, liveSectionOf } from "@/lib/wealthCore";
 
@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const existing = await prisma.expenseAccount.findFirst({ where: { id, userId } });
   if (!existing) return bad("Not found", 404);
 
-  const parsed = accountSchema.partial().safeParse(await req.json().catch(() => null));
+  const parsed = accountPatchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad(zodMessage(parsed.error));
   const data = parsed.data;
 

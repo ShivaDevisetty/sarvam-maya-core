@@ -64,6 +64,12 @@ export const categorySchema = z.object({
   color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
+// PATCH bodies: only the fields sent. Zod 4 fills a field's .default() even inside .partial(), so a partial update
+// (archive, logo, the Wealth switch, a rename) would reset an account's kind and opening balance, or turn an income
+// category into a spending one. These drop the defaults first (wealth.check.ts).
+export const accountPatchSchema = accountSchema.extend({ kind: z.enum(ACCOUNT_KINDS), openingBalance: z.number().finite().max(1e12).min(-1e12) }).partial();
+export const categoryPatchSchema = categorySchema.extend({ isIncome: z.boolean() }).partial();
+
 // A budget (ADR 0019): a limit for a period over some categories, or over all spending when there are none.
 const dateKeySchema = z.string().refine(isDateKey, "Use a real YYYY-MM-DD date");
 export const BUDGET_PERIODS = ["WEEKLY", "MONTHLY", "CUSTOM"] as const;

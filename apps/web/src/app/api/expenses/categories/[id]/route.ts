@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { categorySchema } from "@/lib/expensesTypes";
+import { categoryPatchSchema } from "@/lib/expensesTypes";
 import { bad, categoryDto, getExpensesUser, iconColorFor, log, zodMessage } from "@/lib/expensesServer";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -15,7 +15,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const existing = await prisma.expenseCategory.findFirst({ where: { id, userId } });
   if (!existing) return bad("Not found", 404);
 
-  const parsed = categorySchema.partial().safeParse(await req.json().catch(() => null));
+  const parsed = categoryPatchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad(zodMessage(parsed.error));
   const data = parsed.data;
   const iconColor = data.name || data.icon || data.color ? iconColorFor(data.name ?? existing.name, data.icon ?? existing.icon, data.color ?? existing.color) : undefined;

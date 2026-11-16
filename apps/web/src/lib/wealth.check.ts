@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { isMoneyIn, linkFits, liveSectionOf, movable, uniqueCategoryName } from "./wealthCore";
+import { accountPatchSchema, accountSchema, categoryPatchSchema } from "./expensesTypes";
 
 // Live sections: liquid accounts and cards only; investments and loans never count as cash.
 assert.equal(liveSectionOf("DEBIT"), "accounts");
@@ -34,5 +35,12 @@ const named = uniqueCategoryName(long, true, [long]);
 assert.equal(named.length, 60);
 assert.ok(named.endsWith(" (in)"));
 assert.notEqual(uniqueCategoryName(long, true, [long, named]), named);
+
+// A partial PATCH carries only what was sent: zod 4 would otherwise fill kind DEBIT, opening balance 0 and isIncome false.
+assert.deepEqual(accountPatchSchema.parse({ includeInWealth: true }), { includeInWealth: true });
+assert.deepEqual(accountPatchSchema.parse({ archived: true }), { archived: true });
+assert.equal(accountPatchSchema.parse({ kind: "CREDIT" }).kind, "CREDIT");
+assert.deepEqual(categoryPatchSchema.parse({ name: "Salary" }), { name: "Salary" });
+assert.equal(accountSchema.parse({ name: "Wallet", currency: "USD" }).kind, "DEBIT"); // a new account still gets its defaults
 
 console.log("wealth: all checks pass");
