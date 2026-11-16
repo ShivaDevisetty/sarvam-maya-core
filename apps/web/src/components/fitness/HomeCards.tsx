@@ -48,9 +48,10 @@ export function MetricCard({ title, value, unit, note, kind, onOpen }: { title: 
   );
 }
 
+// Laptops only: phones have the + button for this.
 export function AddCard({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <li className="shrink-0">
+    <li className="shrink-0 max-md:hidden">
       <button type="button" onClick={onClick} className="flex h-full min-h-[96px] min-w-[110px] flex-col items-center justify-center gap-1 rounded-card border-2 border-dashed border-line px-4 py-3 text-[13px] font-bold text-muted hover:text-fg">
         <Plus size={18} /> {label}
       </button>

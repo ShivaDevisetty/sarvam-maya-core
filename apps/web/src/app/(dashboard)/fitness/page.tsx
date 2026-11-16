@@ -492,8 +492,9 @@ export default function FitnessPage() {
       <div className="flex flex-col gap-5 p-5 sm:p-8">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1"><FilterPills<Tab> value={tab} onChange={setTab} options={TABS} wrap /></div>
-          <a href={recordsHref(FITNESS_FOLDER)} className="hit flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-muted transition-colors hover:text-accent" title="Every report and diet plan is kept in Files › Records › Fitness">
-            <FolderOpen size={16} /> <span className="max-md:sr-only">Files › Records › Fitness</span>
+          <a href={recordsHref(FITNESS_FOLDER)} aria-label="Files › Records › Fitness" title="Every report and diet plan is kept in Files › Records › Fitness"
+            className="hit grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-muted text-muted transition-colors hover:bg-container hover:text-on-container">
+            <FolderOpen size={17} />
           </a>
         </div>
 
@@ -503,7 +504,7 @@ export default function FitnessPage() {
           <>
             <HealthTrendCard series={series} goals={bands} today={today} onSetTarget={(metric) => setDialog({ kind: "target", metric })} />
 
-            <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" aria-label="Latest measurements">
+            <ul className={`-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] ${lastWeight || lastFat || lastHr || leanScan ? "" : "max-md:hidden"}`} aria-label="Latest measurements">
               {lastWeight && (
                 <MetricCard title="Weight" value={kg(lastWeight.value)} unit="kg" kind="weight" onOpen={() => setTab("weight")}
                   note={weekBefore ? <><Change value={lastWeight.value - weekBefore.value} unit="kg" wantDown={wantDown} /> in a week</> : `Logged ${shortDay(lastWeight.day)}`} />
