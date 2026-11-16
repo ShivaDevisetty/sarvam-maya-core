@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Loader2, Paperclip, Trash2, X } from "@/components/icons/lucide";
 import { BIOMARKER_RANGES, getBiomarkerBadgeTokens } from "./BiomarkerRanges";
 import { Sheet, SheetCloseButton, useSheetClose } from "@/components/ui/Sheet";
+import { Segmented } from "@/components/ui/Segmented";
 
 // The small forms behind Fitness' buttons: log a weigh-in, upload a DEXA or blood report, start or edit a diet,
 // write a note. Each returns an error message (or null) from onSubmit; Escape or a click outside closes.
@@ -97,8 +98,11 @@ function FilePick({ file, onFile, label }: { file: File | null; onFile: (f: File
 }
 
 export type ReportKind = "dexa_report" | "blood_test";
-export function UploadForm({ kind, today, onSubmit, onClose }: { kind: ReportKind; today: string; onSubmit: (form: FormData) => Promise<string | null>; onClose: () => void }) {
-  const [title, setTitle] = useState(kind === "dexa_report" ? "DEXA report" : "Blood report");
+const REPORT_TITLE: Record<ReportKind, string> = { dexa_report: "DEXA report", blood_test: "Blood report" };
+// choose: the header's Upload report, which picks the kind in the form; the tabs open it on one kind.
+export function UploadForm({ kind: initialKind, choose = false, today, onSubmit, onClose }: { kind: ReportKind; choose?: boolean; today: string; onSubmit: (form: FormData) => Promise<string | null>; onClose: () => void }) {
+  const [kind, setKind] = useState(initialKind);
+  const [title, setTitle] = useState(REPORT_TITLE[initialKind]);
   const [date, setDate] = useState(today);
   const [file, setFile] = useState<File | null>(null);
   const [showBiomarkers, setShowBiomarkers] = useState(false);
@@ -117,7 +121,12 @@ export function UploadForm({ kind, today, onSubmit, onClose }: { kind: ReportKin
   const isBlood = kind === "blood_test";
 
   return (
-    <Modal title={kind === "dexa_report" ? "Upload a DEXA report" : "Upload a blood report"} onClose={onClose}>
+    <Modal title={choose ? "Upload a report" : kind === "dexa_report" ? "Upload a DEXA report" : "Upload a blood report"} onClose={onClose}>
+      {choose && (
+        <Segmented<ReportKind> label="Kind of report" value={kind}
+          onChange={(next) => { if (title === REPORT_TITLE[kind]) setTitle(REPORT_TITLE[next]); setKind(next); }}
+          options={[{ value: "dexa_report", label: "DEXA scan", className: "flex-1" }, { value: "blood_test", label: "Blood test", className: "flex-1" }]} />
+      )}
       <form className="flex flex-col gap-3" onSubmit={(e) => run(e, async () => {
         if (!file) { setError("Choose the PDF or photo first."); return null; }
         const form = new FormData();

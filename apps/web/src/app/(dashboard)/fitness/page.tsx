@@ -4,27 +4,17 @@ import { recordsHref } from "@/lib/moduleFolders";
 import { uploadFiles } from "@/lib/uploadClient";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  Calendar,
-  Droplet,
-  FileText,
-  FolderOpen,
-  NotebookPen,
-  Paperclip,
-  Scale,
-  ScanLine,
-  TriangleAlert,
-  Utensils,
-} from "@/components/icons/lucide";
+import { CalendarDays, Droplet, FolderOpen, Home, NotebookPen, Paperclip, Scale, ScanLine, Upload, Utensils } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Fab } from "@/components/ui/Fab";
-import { daysBetween, localYmd } from "@/lib/taskDates";
+import { addDays, daysBetween, localYmd } from "@/lib/taskDates";
 import {
   currentPhase,
   FITNESS_FOLDER,
   suspectWeighIns,
+  weighInStreak,
   weightOn,
   type Phase,
   type WeighIn,
@@ -43,10 +33,13 @@ import {
 import { BIOMARKER_RANGES, getBiomarkerBadgeTokens } from "@/components/fitness/BiomarkerRanges";
 import { HealthTrendCard } from "@/components/fitness/HealthTrendCard";
 import { dateLocale } from "@/lib/displayState";
-import { goalBand, TREND_METRICS, type Band, type TrendMetric, type TrendPoint } from "@/lib/fitnessTrend";
+import { goalBand, reachDay, trendLine, TREND_METRICS, type Band, type TrendMetric, type TrendPoint } from "@/lib/fitnessTrend";
+import { Tile } from "@/components/budget/cards";
+import { AddCard, Change, DietCard, EmptyCard, kg, KindChip, MarkersCard, MetricCard, shortDay, TargetCard, type Kind } from "@/components/fitness/HomeCards";
 
-// Fitness: Cashew Material 3 health OS. Weight trajectory, DEXA scans, blood reports,
-// diet nutrition tracking, and fitness notes with Cashew typography, shadows, and scheme tokens.
+// Fitness in Cashflow's shape: the header's Upload report and Log weight, tab pills, and Home with the trend chart,
+// the latest measurements, the weight target, the running diet, the latest blood markers and four tiles. The other
+// tabs list the records newest first by month (all of them, or one kind).
 
 type Body = { id: string; date: string; weightKg: number | null; bodyFatPct: number | null; restingHeartRate: number | null };
 type Goal = { id: string; metric: string; status: string; targetValue: number; targetMax: number | null };
@@ -68,11 +61,21 @@ type Doc = {
   createdAt: string;
 };
 type Note = { id: string; date: string; text: string };
-type TimelineFilter = "all" | "weight" | "scans" | "blood" | "diets" | "notes";
+type Tab = "home" | "timeline" | "weight" | "scans" | "blood" | "diets" | "notes";
+type Section = Exclude<Tab, "home" | "timeline">;
+const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
+  { value: "home", label: "Home", icon: <Home size={14} /> },
+  { value: "timeline", label: "Timeline", icon: <CalendarDays size={14} /> },
+  { value: "weight", label: "Weigh-ins", icon: <Scale size={14} /> },
+  { value: "scans", label: "Body scans", icon: <ScanLine size={14} /> },
+  { value: "blood", label: "Blood", icon: <Droplet size={14} /> },
+  { value: "diets", label: "Diets", icon: <Utensils size={14} /> },
+  { value: "notes", label: "Notes", icon: <NotebookPen size={14} /> },
+];
 
 type Dialog =
   | { kind: "weight"; row?: Body }
-  | { kind: "upload"; type: ReportKind }
+  | { kind: "upload"; type: ReportKind; choose?: boolean }
   | { kind: "diet"; phase?: Phase }
   | { kind: "note"; note?: Note }
   | { kind: "target"; metric: TrendMetric }
@@ -88,7 +91,6 @@ const nice = (d: string, year = false) =>
       timeZone: "UTC",
     })
     .replace(/,/g, "");
-const kg = (n: number) => `${Number(n.toFixed(1))}`;
 const docUrl = (id: string) => `/api/fitness/documents/${id}?inline=1`;
 const docLabel = (t: string) => HEALTH_DOC_TYPES.find((o) => o.value === t)?.label ?? "Document";
 
@@ -101,7 +103,7 @@ export default function FitnessPage() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState("");
-  const [filter, setFilter] = useState<TimelineFilter>("all");
+  const [tab, setTab] = useState<Tab>("home");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [toast, setToast] = useState("");
 
@@ -285,7 +287,7 @@ export default function FitnessPage() {
   }
 
   // ---- timeline items ----
-  type Item = { key: string; day: string; order: number; kind: TimelineFilter; node: React.ReactNode };
+  type Item = { key: string; day: string; order: number; kind: Section; node: React.ReactNode };
   const items: Item[] = useMemo(() => {
     if (!today) return [];
     const list: Item[] = [];
@@ -299,16 +301,15 @@ export default function FitnessPage() {
         kind: "weight",
         node: (
           <TimelineRow
-            icon={off ? <TriangleAlert size={18} /> : <Scale size={18} />}
-            iconTone={off ? "warn" : "peach"}
+            kind={off ? "off" : "weight"}
             title={off ? "Weigh-in looks off" : "Weigh-in"}
             subtitle={
               off
                 ? `${nice(w.day)} · far from surrounding weigh-ins. Tap to fix or delete.`
-                : `${nice(w.day)}${w.fatPct != null ? ` · body fat ${w.fatPct}%` : ""}`
+                : `${nice(w.day)}${w.fatPct != null ? ` · body fat ${w.fatPct}%` : ""}${row.restingHeartRate != null ? ` · resting ${row.restingHeartRate} bpm` : ""}`
             }
             onClick={() => setDialog({ kind: "weight", row })}
-            badge={<span className="text-base font-bold text-fg">{kg(w.kg)} kg</span>}
+            badge={<span className={`text-[15px] font-extrabold tabular-nums ${off ? "text-expense" : ""}`}>{kg(w.kg)} kg</span>}
           />
         ),
       });
@@ -317,7 +318,6 @@ export default function FitnessPage() {
       const files = filesOf(`dexa:${x.id}`);
       const facts = [
         x.facility,
-        x.bodyFatPct != null && `body fat ${x.bodyFatPct}%`,
         x.leanMassKg != null && `lean ${x.leanMassKg} kg`,
         x.visceralFatMassKg != null && `visceral ${x.visceralFatMassKg} kg`,
       ]
@@ -330,47 +330,34 @@ export default function FitnessPage() {
         kind: "scans",
         node: (
           <TimelineRow
-            icon={<ScanLine size={18} />}
-            iconTone="accent"
-            title="DEXA Body Scan"
+            kind="scan"
+            title="DEXA body scan"
             subtitle={`${nice(day(x.scanDate))}${facts ? ` · ${facts}` : ""}`}
             files={files}
-            badge={x.bodyFatPct != null ? <span className="rounded-full bg-container px-2.5 py-1 text-xs font-semibold text-on-container">{x.bodyFatPct}% fat</span> : undefined}
+            badge={x.bodyFatPct != null ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-bold tabular-nums">{x.bodyFatPct}% fat</span> : undefined}
           />
         ),
       });
     }
     for (const d of docs.filter((d) => !d.ownerRef || !/^(dexa|diet):/.test(d.ownerRef))) {
       const isBlood = d.docType === "blood_test";
-      const bloodBiomarkers = (() => {
-        if (!isBlood || !d.ownerRef?.startsWith("biomarkers:")) return null;
-        try {
-          return JSON.parse(d.ownerRef.slice(11)) as Record<string, number>;
-        } catch {
-          return null;
-        }
-      })();
-
-      const biomarkerChips = bloodBiomarkers ? (
-        <div className="mt-1 flex flex-wrap gap-1.5">
-          {Object.entries(bloodBiomarkers).map(([k, val]) => {
+      const markers = isBlood ? markersOf(d) : null;
+      const chips = markers ? (
+        <span className="mt-1 flex flex-wrap gap-1.5">
+          {Object.entries(markers).map(([k, val]) => {
             const def = BIOMARKER_RANGES[k];
             if (!def) return null;
             const res = def.evaluate(val);
             const tok = getBiomarkerBadgeTokens(res.status);
             return (
-              <span
-                key={k}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${tok.badgeClass}`}
-                title={`${def.name}: ${val} ${def.unit} (${res.note})`}
-              >
+              <span key={k} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${tok.badgeClass}`} title={`${def.name}: ${val} ${def.unit} (${res.note})`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${tok.dotClass}`} />
                 <span>{def.name}: {val} {def.unit}</span>
                 <span className="opacity-80">· {res.badgeLabel}</span>
               </span>
             );
           })}
-        </div>
+        </span>
       ) : null;
 
       list.push({
@@ -380,17 +367,16 @@ export default function FitnessPage() {
         kind: isBlood ? "blood" : "scans",
         node: (
           <TimelineRow
-            icon={isBlood ? <Droplet size={18} /> : d.docType === "dexa_report" ? <ScanLine size={18} /> : <FileText size={18} />}
-            iconTone={isBlood ? "expense" : "accent"}
+            kind={isBlood ? "blood" : "scan"}
             title={d.title}
             subtitle={`${nice(day(d.docDate) || day(d.createdAt))} · ${docLabel(d.docType)} · ${d.fileName.split(".").pop()?.toUpperCase()}`}
-            chips={biomarkerChips}
+            chips={chips}
             href={docUrl(d.id)}
             action={
               <button
                 type="button"
                 onClick={() => remove(`/api/fitness/documents/${d.id}`, `"${d.title}"`, true)}
-                className="hit rounded-full px-2.5 py-1 text-xs font-medium text-muted hover:bg-expense/10 hover:text-expense transition-colors"
+                className="hit rounded-full px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-expense/10 hover:text-expense"
               >
                 Delete
               </button>
@@ -402,6 +388,7 @@ export default function FitnessPage() {
     for (const p of phases) {
       const files = filesOf(`diet:${p.id}`);
       const len = p.endDate ? daysBetween(p.startDate, p.endDate) + 1 : null;
+      const running = current?.id === p.id;
       list.push({
         key: `ps${p.id}`,
         day: p.startDate,
@@ -409,13 +396,12 @@ export default function FitnessPage() {
         kind: "diets",
         node: (
           <TimelineRow
-            icon={<Utensils size={18} />}
-            iconTone="peach"
-            title={`Diet started · ${p.kcalPerDay.toLocaleString()} kcal/day`}
+            kind="diet"
+            title={`Diet started · ${p.kcalPerDay.toLocaleString(dateLocale())} kcal/day`}
             subtitle={`${nice(p.startDate)} · ${p.endDate ? `until ${nice(p.endDate)}` : "no end date"}${p.notes ? ` · ${p.notes}` : ""}`}
             onClick={() => setDialog({ kind: "diet", phase: p })}
             files={files}
-            badge={<span className="rounded-full bg-tint-peach px-2.5 py-1 text-xs font-bold text-fg">Active</span>}
+            badge={running ? <span className="rounded-full bg-container px-2.5 py-1 text-xs font-bold text-on-container">Running</span> : undefined}
           />
         ),
       });
@@ -429,9 +415,8 @@ export default function FitnessPage() {
           kind: "diets",
           node: (
             <TimelineRow
-              icon={<Utensils size={18} />}
-              iconTone="muted"
-              title={`Diet ended · ${p.kcalPerDay.toLocaleString()} kcal/day`}
+              kind="diet"
+              title={`Diet ended · ${p.kcalPerDay.toLocaleString(dateLocale())} kcal/day`}
               subtitle={`${nice(p.endDate)} · ran ${len} days${a && b ? ` · ${kg(a.kg)} → ${kg(b.kg)} kg` : ""}`}
               onClick={() => setDialog({ kind: "diet", phase: p })}
             />
@@ -445,150 +430,141 @@ export default function FitnessPage() {
         day: n.date,
         order: 4,
         kind: "notes",
-        node: (
-          <TimelineRow
-            icon={<NotebookPen size={18} />}
-            iconTone="yellow"
-            title="Note"
-            subtitle={nice(n.date)}
-            text={n.text}
-            onClick={() => setDialog({ kind: "note", note: n })}
-          />
-        ),
+        node: <TimelineRow kind="note" title="Note" subtitle={nice(n.date)} text={n.text} onClick={() => setDialog({ kind: "note", note: n })} />,
       });
     }
     return list.sort((a, b) => b.day.localeCompare(a.day) || b.order - a.order);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today, weighIns, suspect, body, dexa, docs, phases, notes]);
+  }, [today, weighIns, suspect, body, dexa, docs, phases, notes, current]);
 
-  const filteredItems = useMemo(() => {
-    if (filter === "all") return items;
-    return items.filter((it) => it.kind === filter);
-  }, [items, filter]);
+  const shownItems = useMemo(() => (tab === "home" || tab === "timeline" ? items : items.filter((it) => it.kind === tab)), [items, tab]);
+
+  // ---- Home ----
+  const latestOf = (metric: TrendMetric) => [...series[metric]].sort((a, b) => a.day.localeCompare(b.day)).at(-1) ?? null;
+  const lastWeight = latestOf("weight");
+  const weekBefore = lastWeight ? [...series.weight].sort((a, b) => b.day.localeCompare(a.day)).find((p) => p.day <= addDays(lastWeight.day, -7) && p.day >= addDays(lastWeight.day, -14)) : undefined;
+  const lastFat = latestOf("body_fat");
+  const fatScan = lastFat ? dexa.find((x) => x.id === lastFat.id) : undefined;
+  const lastHr = latestOf("resting_hr");
+  const leanScan = [...dexa].filter((x) => x.leanMassKg != null).sort((a, b) => b.scanDate.localeCompare(a.scanDate))[0];
+  // Where the weight target is measured from: the weight when the running diet started, else the first trusted
+  // weigh-in in the last 90 days.
+  const trusted = weighIns.filter((w) => !suspect.has(w.id)).sort((a, b) => a.day.localeCompare(b.day));
+  const startWeight = !today ? null : current
+    ? (weightOn(weighIns, current.startDate, suspect) ?? trusted.find((w) => w.day >= current.startDate) ?? null)
+    : (trusted.find((w) => w.day >= addDays(today, -90)) ?? null);
+  const line = today ? trendLine(series.weight, today) : null;
+  const weightBand = bands.weight;
+  // Which way is good: down above the target band, up below it, neither inside it or without one.
+  const wantDown = !weightBand || !lastWeight ? null : lastWeight.value > weightBand.high ? true : lastWeight.value < weightBand.low ? false : null;
+  const reach = weightBand && lastWeight && line ? reachDay(line.slope, lastWeight.value, weightBand, today) : null;
+  const latestBlood = docs
+    .filter((d) => d.docType === "blood_test" && markersOf(d))
+    .sort((a, b) => (day(b.docDate) || day(b.createdAt)).localeCompare(day(a.docDate) || day(a.createdAt)))[0];
+  const lastScanDay = [...dexa.map((x) => day(x.scanDate)), ...docs.filter((d) => d.docType === "dexa_report").map((d) => day(d.docDate) || day(d.createdAt))].filter((d) => d <= today).sort().at(-1);
+  // Weigh-ins that look like typos count for neither (they're in To check).
+  const monthCount = trusted.filter((w) => w.day.slice(0, 7) === today.slice(0, 7)).length;
+  const streak = today ? weighInStreak(trusted.map((w) => w.day), today) : 0;
+  const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+  const tabAction: Partial<Record<Tab, { label: string; icon: React.ReactNode; open: () => void }>> = {
+    weight: { label: "Log weight", icon: <Scale size={14} />, open: () => setDialog({ kind: "weight" }) },
+    scans: { label: "Upload DEXA", icon: <ScanLine size={14} />, open: () => setDialog({ kind: "upload", type: "dexa_report" }) },
+    blood: { label: "Upload blood report", icon: <Droplet size={14} />, open: () => setDialog({ kind: "upload", type: "blood_test" }) },
+    diets: { label: current ? "Edit diet" : "Start a diet", icon: <Utensils size={14} />, open: () => setDialog({ kind: "diet", phase: current ?? undefined }) },
+    notes: { label: "Add note", icon: <NotebookPen size={14} />, open: () => setDialog({ kind: "note" }) },
+  };
+  const action = tabAction[tab];
 
   return (
-    <motion.div {...pageEnter} className="flex min-h-screen flex-col pb-16">
+    <motion.div {...pageEnter} className="flex min-h-screen flex-col">
       <PageHeader
         title="Fitness"
-        subtitle="Weight trajectory, body composition, blood labs, nutrition & fitness logs."
+        subtitle="Weigh-ins, body scans, blood tests, diets and notes."
+        actions={
+          <div className="flex items-center gap-2 max-md:hidden">
+            <button type="button" onClick={() => setDialog({ kind: "upload", type: "dexa_report", choose: true })} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[13px] font-bold"><Upload size={15} /> Upload report</button>
+            <button type="button" onClick={() => setDialog({ kind: "weight" })} className="inline-flex h-10 items-center rounded-xl bg-fg px-4 text-[13px] font-bold text-[var(--bg)]">Log weight</button>
+          </div>
+        }
       />
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-5 sm:p-8">
+      <div className="flex flex-col gap-5 p-5 sm:p-8">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1"><FilterPills<Tab> value={tab} onChange={setTab} options={TABS} wrap /></div>
+          <a href={recordsHref(FITNESS_FOLDER)} className="hit flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-muted transition-colors hover:text-accent" title="Every report and diet plan is kept in Files › Records › Fitness">
+            <FolderOpen size={16} /> <span className="max-md:sr-only">Files › Records › Fitness</span>
+          </a>
+        </div>
+
         {loading || !today ? (
-          <div className="rounded-card bg-surface p-12 text-center shadow-card">
-            <p className="text-sm font-medium text-muted animate-pulse">Loading fitness data…</p>
-          </div>
-        ) : (
+          <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading...</p>
+        ) : tab === "home" ? (
           <>
-            {/* The actions as one row of pills (it scrolls sideways on a phone); logging weight is the main one. */}
-            <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-              <ActionButton
-                onClick={() => setDialog({ kind: "weight" })}
-                icon={<Scale size={16} />}
-                primary
-              >
-                Log weight
-              </ActionButton>
-              <ActionButton
-                onClick={() => setDialog({ kind: "upload", type: "dexa_report" })}
-                icon={<ScanLine size={16} />}
-              >
-                Upload DEXA
-              </ActionButton>
-              <ActionButton
-                onClick={() => setDialog({ kind: "upload", type: "blood_test" })}
-                icon={<Droplet size={16} />}
-              >
-                Upload blood report
-              </ActionButton>
-              <ActionButton
-                onClick={() => setDialog({ kind: "diet", phase: current ?? undefined })}
-                icon={<Utensils size={16} />}
-              >
-                Diet
-              </ActionButton>
-              <ActionButton
-                onClick={() => setDialog({ kind: "note" })}
-                icon={<NotebookPen size={16} />}
-              >
-                Add note
-              </ActionButton>
+            <HealthTrendCard series={series} goals={bands} today={today} onSetTarget={(metric) => setDialog({ kind: "target", metric })} />
 
-              <a
-                href={recordsHref(FITNESS_FOLDER)}
-                className="hit ml-auto flex shrink-0 items-center gap-1.5 self-center whitespace-nowrap px-2 text-xs font-semibold text-muted transition-colors hover:text-accent"
-                title="Every health report and diet plan is safely organized in Files › Records › Fitness"
-              >
-                <FolderOpen size={16} />
-                Files › Records › Fitness
-              </a>
-            </div>
+            <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" aria-label="Latest measurements">
+              {lastWeight && (
+                <MetricCard title="Weight" value={kg(lastWeight.value)} unit="kg" kind="weight" onOpen={() => setTab("weight")}
+                  note={weekBefore ? <><Change value={lastWeight.value - weekBefore.value} unit="kg" wantDown={wantDown} /> in a week</> : `Logged ${shortDay(lastWeight.day)}`} />
+              )}
+              {lastFat && <MetricCard title="Body fat" value={kg(lastFat.value)} unit="%" kind="scan" onOpen={() => setTab(fatScan ? "scans" : "weight")} note={`${fatScan ? "DEXA" : "Scale"} · ${shortDay(lastFat.day)}`} />}
+              {lastHr && <MetricCard title="Resting heart rate" value={kg(lastHr.value)} unit="bpm" kind="heart" onOpen={() => setTab("weight")} note={shortDay(lastHr.day)} />}
+              {leanScan && <MetricCard title="Lean mass" value={kg(leanScan.leanMassKg!)} unit="kg" kind="scan" onOpen={() => setTab("scans")} note={`DEXA · ${shortDay(day(leanScan.scanDate))}`} />}
+              <AddCard label="Log weight" onClick={() => setDialog({ kind: "weight" })} />
+            </ul>
 
-            <HealthTrendCard
-              series={series}
-              goals={bands}
-              totalLogs={body.length + dexa.length + docs.length}
-              today={today}
-              onSetTarget={(metric) => setDialog({ kind: "target", metric })}
-            />
-
-            {/* Activity Timeline Section with Cashew Filter Pills Matching Screenshot */}
-            <section className="rounded-card bg-surface p-6 shadow-card sm:p-7">
-              <div className="flex flex-col gap-4 pb-5">
-                <div>
-                  <h2 className="text-lg font-bold text-fg">Activity & Records</h2>
-                  <p className="text-xs text-muted">Chronological timeline of all logged weigh-ins, scans and lab tests.</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <FilterPills<TimelineFilter>
-                    value={filter}
-                    onChange={(f) => setFilter(f)}
-                    activeTone="peach"
-                    options={[
-                      { value: "all", label: "All Activity", icon: <Calendar size={14} /> },
-                      { value: "weight", label: "Weigh-Ins", icon: <Scale size={14} /> },
-                      { value: "scans", label: "Body Scans", icon: <ScanLine size={14} /> },
-                      { value: "blood", label: "Blood Reports", icon: <Droplet size={14} /> },
-                      { value: "diets", label: "Diets", icon: <Utensils size={14} /> },
-                      { value: "notes", label: "Notes", icon: <NotebookPen size={14} /> },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                {filteredItems.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-muted">
-                    No records found for this filter. Start logging above.
-                  </div>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-4">
+                {!weightBand ? (
+                  <EmptyCard text="No weight target yet." action="Set a target band" onClick={() => setDialog({ kind: "target", metric: "weight" })} />
+                ) : !lastWeight || !startWeight ? (
+                  <EmptyCard text={`Target ${weightBand.low}–${weightBand.high} kg. Log a weigh-in to see how far you are.`} action="Log weight" onClick={() => setDialog({ kind: "weight" })} />
                 ) : (
-                  filteredItems.map((it, i) => {
-                    const month = new Date(`${it.day}T00:00:00Z`).toLocaleDateString(dateLocale(), {
-                      month: "long",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    });
-                    const prev =
-                      i > 0
-                        ? new Date(`${filteredItems[i - 1].day}T00:00:00Z`).toLocaleDateString(dateLocale(), {
-                            month: "long",
-                            year: "numeric",
-                            timeZone: "UTC",
-                          })
-                        : "";
-                    return (
-                      <div key={it.key}>
-                        {month !== prev && (
-                          <div className="bg-surface pt-5 pb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
-                            {month}
-                          </div>
-                        )}
-                        {it.node}
-                      </div>
-                    );
-                  })
+                  <TargetCard band={weightBand} start={startWeight.kg} now={lastWeight.value} today={today} diet={current} reach={reach} onEdit={() => setDialog({ kind: "target", metric: "weight" })} />
+                )}
+                {current ? (
+                  <DietCard diet={current} today={today} files={filesOf(`diet:${current.id}`).length} onOpen={() => setDialog({ kind: "diet", phase: current })}
+                    change={lastWeight && startWeight ? lastWeight.value - startWeight.kg : null} wantDown={wantDown} />
+                ) : (
+                  <EmptyCard text="No diet running." action="Start a diet" onClick={() => setDialog({ kind: "diet" })} />
                 )}
               </div>
+              {latestBlood ? (
+                <MarkersCard title={latestBlood.title} day={day(latestBlood.docDate) || day(latestBlood.createdAt)} markers={markersOf(latestBlood)!} onUpload={() => setDialog({ kind: "upload", type: "blood_test" })} />
+              ) : (
+                <EmptyCard text="Blood markers show here once a blood report has its values typed in." action="Upload a blood report" onClick={() => setDialog({ kind: "upload", type: "blood_test" })} />
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Tile title="Weigh-ins" value={`${monthCount}`} note="this month" onOpen={() => setTab("weight")} />
+              <Tile title="Streak" value={plural(streak, "day")} note="of weigh-ins in a row" onOpen={() => setTab("weight")} />
+              <Tile title="Last scan" value={!lastScanDay ? "None" : lastScanDay === today ? "Today" : plural(daysBetween(lastScanDay, today), "day")} note={!lastScanDay ? "Upload a DEXA report" : lastScanDay === today ? shortDay(lastScanDay) : `ago · ${shortDay(lastScanDay)}`} onOpen={() => setTab("scans")} />
+              <Tile title="To check" value={`${suspect.size}`} note={suspect.size ? `weigh-in${suspect.size === 1 ? " looks" : "s look"} off` : "Nothing looks off"} tone={suspect.size ? "text-expense" : ""} onOpen={() => setTab("weight")} />
+            </div>
+          </>
+        ) : (
+          <>
+            {action && (
+              <div className="flex justify-end">
+                <button type="button" onClick={action.open} className="hit inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-[13px] font-bold text-fg hover:bg-container/60">{action.icon} {action.label}</button>
+              </div>
+            )}
+            <section aria-label={TABS.find((t) => t.value === tab)?.label} className="rounded-card bg-surface px-5 pb-3 pt-1 shadow-card">
+              {shownItems.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted">Nothing here yet.</p>
+              ) : (
+                shownItems.map((it, i) => {
+                  const month = monthOf(it.day);
+                  return (
+                    <div key={it.key}>
+                      {(i === 0 || monthOf(shownItems[i - 1].day) !== month) && <h3 className="pb-1 pt-4 text-[11px] font-bold uppercase tracking-[0.1em] text-muted">{month}</h3>}
+                      {it.node}
+                    </div>
+                  );
+                })
+              )}
             </section>
           </>
         )}
@@ -613,7 +589,7 @@ export default function FitnessPage() {
         )}
 
         {dialog?.kind === "upload" && (
-          <UploadForm kind={dialog.type} today={today} onSubmit={uploadReport} onClose={() => setDialog(null)} />
+          <UploadForm kind={dialog.type} choose={dialog.choose} today={today} onSubmit={uploadReport} onClose={() => setDialog(null)} />
         )}
 
         {dialog?.kind === "diet" && (
@@ -664,10 +640,8 @@ export default function FitnessPage() {
           );
         })()}
 
-        {/* Cashew Floating Action Button (FAB) for fast 1-tap logging */}
-        <Fab label="Log weight" onClick={() => setDialog({ kind: "weight" })} />
+        <Fab label="Log weight" tone="inverse" onClick={() => setDialog({ kind: "weight" })} />
 
-        {/* Liquid Glass Toast */}
         {toast && (
           <div role="status" className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-5 py-2.5 text-sm font-semibold shadow-lg">
             {toast}
@@ -678,35 +652,22 @@ export default function FitnessPage() {
   );
 }
 
-// Cashew Tactile Pill Action Button
-function ActionButton({
-  onClick,
-  icon,
-  primary = false,
-  children,
-}: {
-  onClick: () => void;
-  icon: React.ReactNode;
-  primary?: boolean;
-  highlight?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`hit inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold transition-transform duration-150 active:scale-95 ${primary ? "bg-accent text-on-accent" : "bg-surface text-fg ring-1 ring-line"}`}
-    >
-      <span className="shrink-0">{icon}</span>
-      <span>{children}</span>
-    </button>
-  );
+const monthOf = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+
+// A blood report's markers, typed in when it was uploaded (kept in ownerRef as biomarkers:{...}).
+function markersOf(d: Doc): Record<string, number> | null {
+  if (!d.ownerRef?.startsWith("biomarkers:")) return null;
+  try {
+    const parsed = JSON.parse(d.ownerRef.slice(11)) as Record<string, number>;
+    return Object.keys(parsed).some((k) => BIOMARKER_RANGES[k]) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
-// Cashew Timeline Row
+// A record in the timeline: its round picture, what it is, and its figure or tag at the right.
 function TimelineRow({
-  icon,
-  iconTone,
+  kind,
   title,
   subtitle,
   text,
@@ -717,8 +678,7 @@ function TimelineRow({
   href,
   action,
 }: {
-  icon: React.ReactNode;
-  iconTone: "accent" | "peach" | "yellow" | "expense" | "muted" | "warn";
+  kind: Kind;
   title: string;
   subtitle: string;
   text?: string;
@@ -729,58 +689,39 @@ function TimelineRow({
   href?: string;
   action?: React.ReactNode;
 }) {
-  const toneBg = {
-    accent: "bg-tint-peach text-fg",
-    peach: "bg-tint-peach text-fg",
-    yellow: "bg-tint-yellow text-fg",
-    expense: "bg-expense/10 text-expense",
-    muted: "bg-surface-muted text-muted",
-    warn: "bg-tint-yellow text-fg",
-  }[iconTone];
-
   const content = (
     <>
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${toneBg}`}>{icon}</span>
+      <KindChip kind={kind} />
       <span className="min-w-0 flex-1">
-        <b className="block text-[15px] font-semibold text-fg">{title}</b>
-        <span className="block text-xs text-muted">{subtitle}</span>
+        <span className="block truncate text-sm font-bold" title={title}>{title}</span>
+        <span className="block text-xs text-muted [overflow-wrap:anywhere]">{subtitle}</span>
         {chips}
-        {text && <span className="mt-1 block whitespace-pre-wrap text-sm text-fg/90">{text}</span>}
+        {text && <span className="mt-1 block whitespace-pre-wrap text-sm text-fg [overflow-wrap:anywhere]">{text}</span>}
       </span>
-      {badge && <span className="shrink-0">{badge}</span>}
+      {badge && <span className="shrink-0 self-center">{badge}</span>}
     </>
   );
-
-  const rowClasses = "flex w-full items-start gap-3.5 rounded-[16px] p-3 text-left transition-colors hover:bg-surface-muted/60";
+  const rowClasses = "flex w-full min-w-0 items-start gap-3 rounded-2xl px-1 py-2.5 text-left transition-colors hover:bg-surface-muted/60";
 
   return (
-    <div className="py-1">
-      <div className="flex items-start gap-2">
+    <div className="border-t border-line first:border-t-0">
+      <div className="flex items-center gap-2">
         {href ? (
-          <a href={href} target="_blank" rel="noopener" className={rowClasses}>
-            {content}
-          </a>
+          <a href={href} target="_blank" rel="noopener" className={rowClasses}>{content}</a>
         ) : onClick ? (
-          <button type="button" onClick={onClick} className={rowClasses}>
-            {content}
-          </button>
+          <button type="button" onClick={onClick} className={rowClasses}>{content}</button>
         ) : (
           <div className={rowClasses}>{content}</div>
         )}
-        {action && <div className="self-center pr-2">{action}</div>}
+        {action && <div className="shrink-0">{action}</div>}
       </div>
       {files && files.length > 0 && (
-        <div className="-mt-1 flex flex-wrap gap-1.5 pb-2 pl-14">
+        <div className="-mt-1 flex flex-wrap gap-1.5 pb-2.5 pl-[3.25rem]">
           {files.map((f) => (
-            <a
-              key={f.id}
-              href={docUrl(f.id)}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-fg hover:border-accent hover:text-accent transition-colors"
-            >
-              <Paperclip size={12} />
-              {f.title}
+            <a key={f.id} href={docUrl(f.id)} target="_blank" rel="noopener"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-fg transition-colors hover:border-accent hover:text-accent">
+              <Paperclip size={12} className="shrink-0" />
+              <span className="truncate">{f.title}</span>
             </a>
           ))}
         </div>

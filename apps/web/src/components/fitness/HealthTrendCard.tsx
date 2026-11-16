@@ -2,9 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
-import { Activity, Calendar, Scale, TrendingDown, TrendingUp } from "@/components/icons/lucide";
 import { Segmented } from "@/components/ui/Segmented";
-import { CountUp } from "@/components/ui/CountUp";
 import { daysBetween, addDays } from "@/lib/taskDates";
 import { dateLocale } from "@/lib/displayState";
 import { bandPosition, movingAverage, reachDay, TREND_METRICS, trendLine, type Band, type TrendMetric, type TrendPoint } from "@/lib/fitnessTrend";
@@ -28,12 +26,11 @@ const one = (n: number) => Number(n.toFixed(1));
 export interface HealthTrendCardProps {
   series: Record<TrendMetric, TrendPoint[]>;
   goals: Partial<Record<TrendMetric, Band>>;
-  totalLogs: number;
   today: string;
   onSetTarget: (metric: TrendMetric) => void;
 }
 
-export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }: HealthTrendCardProps) {
+export function HealthTrendCard({ series, goals, today, onSetTarget }: HealthTrendCardProps) {
   const [range, setRange] = useState<TrendRange>("90D");
   const [metric, setMetric] = useState<TrendMetric>("weight");
   const [hoveredPoint, setHoveredPoint] = useState<{ day: string; value: number; ma7: number } | null>(null);
@@ -51,14 +48,6 @@ export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }
     () => sorted.filter((p) => p.day >= fromDay && p.day <= today).map((p) => ({ ...p, ma7: one(movingAverage(sorted, p.day) ?? p.value) })),
     [sorted, fromDay, today]
   );
-
-  // 7-day change
-  const sevenDayChange = useMemo(() => {
-    if (!latest) return null;
-    const sevenDaysAgo = addDays(latest.day, -7);
-    const prior = [...sorted].reverse().find((p) => p.day <= sevenDaysAgo);
-    return prior ? one(latest.value - prior.value) : null;
-  }, [sorted, latest]);
 
   // Projection: a third of the window ahead of today, at most a month
   const line = useMemo(() => trendLine(sorted, today), [sorted, today]);
@@ -94,19 +83,13 @@ export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }
   })();
 
   return (
-    <section className="flex flex-col gap-4 rounded-card bg-surface p-6 shadow-card sm:p-7">
-      {/* Top Header & Range Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-container text-on-container">
-              <Activity size={15} />
-            </span>
-            <h2 className="text-base font-bold text-fg sm:text-lg">Trajectory &amp; Target Band</h2>
-          </div>
-          <p className="mt-0.5 text-xs text-muted">{trendNote}</p>
+    <section className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card sm:p-6">
+      {/* The measure's name and where it stands, the measure and window, and its target band */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl font-extrabold">{label}</h2>
+          <p className="mt-0.5 text-[13px] text-muted">{trendNote}</p>
         </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <Segmented<TrendMetric>
             label="Measure"
@@ -131,59 +114,11 @@ export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }
               { value: "1Y", label: "1Y" },
             ]}
           />
-        </div>
-      </div>
-
-      {/* Summary Metric Pills */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {/* Metric 1: Current value */}
-        <div className="flex flex-col rounded-2xl bg-accent p-3 text-on-accent">
-          <div className="flex items-center gap-1.5 text-xs font-semibold">
-            <Scale size={13} />
-            <span>Current</span>
-          </div>
-          <p className="mt-1 text-xl font-extrabold sm:text-2xl">
-            {latest ? <CountUp value={latest.value} format={(v) => Number(v).toFixed(1)} /> : "—"}{" "}
-            <small className="text-xs font-normal opacity-80">{unit}</small>
-          </p>
-        </div>
-
-        {/* Metric 2: 7-day change */}
-        <div className="flex flex-col rounded-2xl bg-surface-muted p-3">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-            {sevenDayChange != null && sevenDayChange <= 0 ? <TrendingDown size={13} /> : <TrendingUp size={13} />}
-            <span>7-Day Change</span>
-          </div>
-          <p className="mt-1 text-xl font-extrabold text-fg sm:text-2xl">
-            {sevenDayChange != null ? `${sevenDayChange > 0 ? "+" : ""}${sevenDayChange}` : "—"}{" "}
-            <small className="text-xs font-normal text-muted">{unit}</small>
-          </p>
-        </div>
-
-        {/* Metric 3: Target band */}
-        <button
-          type="button"
-          onClick={() => onSetTarget(metric)}
-          className="hit flex flex-col rounded-2xl bg-tint-mint p-3 text-left transition-opacity hover:opacity-80"
-        >
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-            <AppIcon name="target" size={13} />
-            <span>{goals[metric] ? "Target Band" : "Set a Target"}</span>
-          </span>
-          <span className="mt-1 text-xl font-extrabold text-fg sm:text-2xl">
-            {band ? `${band.low}–${band.high}` : "—"} <small className="text-xs font-normal text-fg">{unit}</small>
-          </span>
-        </button>
-
-        {/* Metric 4: Total Recorded Logs */}
-        <div className="flex flex-col rounded-2xl bg-tint-peach p-3">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-            <Calendar size={13} />
-            <span>Total Records</span>
-          </div>
-          <p className="mt-1 text-xl font-extrabold text-fg sm:text-2xl">
-            <CountUp value={totalLogs} /> <small className="text-xs font-normal text-fg">logs</small>
-          </p>
+          <button type="button" onClick={() => onSetTarget(metric)}
+            className="hit inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-muted px-3.5 text-[13px] font-bold text-fg hover:bg-container hover:text-on-container">
+            <AppIcon name="target" size={15} />
+            {goals[metric] ? `Target ${goals[metric]!.low}–${goals[metric]!.high} ${unit}` : "Set a target"}
+          </button>
         </div>
       </div>
 
@@ -271,8 +206,8 @@ export function HealthTrendCard({ series, goals, totalLogs, today, onSetTarget }
                   aria-label={`${niceDate(pt.day)}: ${pt.value} ${unit}`}
                 >
                   <span
-                    className={`block rounded-full transition-transform ${
-                      isHovered ? "h-3.5 w-3.5 bg-accent ring-4 ring-container scale-125" : "h-2 w-2 bg-surface border-2 border-accent shadow-sm"
+                    className={`block h-2.5 w-2.5 rounded-full border-2 border-accent transition-transform duration-150 ease-out motion-reduce:transition-none ${
+                      isHovered ? "scale-150 bg-accent ring-2 ring-container" : "bg-surface"
                     }`}
                   />
                 </button>

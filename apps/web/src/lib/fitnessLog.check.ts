@@ -1,7 +1,7 @@
 // npm run check:fitness — typo detection for weigh-ins and diet-phase maths.
 import assert from "node:assert/strict";
-import { currentPhase, phaseProgress, suspectWeighIns, weightOn, type Phase, type WeighIn } from "./fitnessLog";
-import { bandPosition, goalBand, movingAverage, reachDay, trendLine, type TrendPoint } from "./fitnessTrend";
+import { currentPhase, phaseProgress, suspectWeighIns, weighInStreak, weightOn, type Phase, type WeighIn } from "./fitnessLog";
+import { bandPosition, goalBand, movingAverage, reachDay, targetPace, trendLine, type TrendPoint } from "./fitnessTrend";
 
 const w = (id: string, day: string, kg: number): WeighIn => ({ id, day, kg, fatPct: null });
 const real = [w("a", "2026-08-05", 84.2), w("b", "2026-08-12", 83.8), w("c", "2026-08-19", 83.3), w("d", "2026-09-16", 81.5), w("x", "2026-09-18", 44), w("e", "2026-09-23", 81.1), w("f", "2026-09-30", 80.6)];
@@ -46,4 +46,28 @@ assert.equal(reachDay(0.1, 70, band, "2026-10-31"), "2026-11-20", "climbing into
 assert.equal(reachDay(-0.001, 77, band, "2026-10-31"), null, "more than a year off");
 assert.deepEqual(goalBand({ targetValue: 75, targetMax: 72 }), band, "either order");
 assert.deepEqual(goalBand({ targetValue: 75, targetMax: null }), { low: 75, high: 75 }, "a single target");
+
+// Home's target card.
+const cut = targetPace(84, 78, { low: 74, high: 76 }, "2026-11-16", "2026-12-14");
+assert.equal(cut.position, "above");
+assert.equal(cut.edge, 76, "losing: the top edge is the one to reach");
+assert.equal(cut.gap, 2);
+assert.equal(cut.pct, 0.75, "6 of the 8 kg from 84 to 76");
+assert.equal(cut.weeks, 4);
+assert.equal(cut.perWeek, 0.5, "2 kg over 4 weeks");
+assert.equal(targetPace(84, 78, { low: 74, high: 76 }, "2026-11-16", null).perWeek, null, "no end day: no weekly pace");
+assert.equal(targetPace(84, 78, { low: 74, high: 76 }, "2026-11-16", "2026-11-10").perWeek, null, "an end day already past: no pace");
+assert.equal(targetPace(77, 79, { low: 74, high: 76 }, "2026-11-16", null).pct, 0, "drifting away counts as none of the way");
+const bulk = targetPace(60, 62, { low: 65, high: 68 }, "2026-11-16", null);
+assert.equal(bulk.edge, 65, "gaining: the low edge");
+assert.equal(bulk.pct, 0.4, "2 of the 5 kg from 60 to 65");
+assert.equal(targetPace(84, 75, { low: 74, high: 76 }, "2026-11-16", null).pct, 1, "inside the band");
+assert.equal(targetPace(76, 77, { low: 76, high: 76 }, "2026-11-16", null).pct, 0, "started on the edge: no way to measure, so none");
+
+// Weigh-in streak.
+assert.equal(weighInStreak(["2026-11-14", "2026-11-15", "2026-11-16"], "2026-11-16"), 3);
+assert.equal(weighInStreak(["2026-11-14", "2026-11-15"], "2026-11-16"), 2, "today not logged yet keeps yesterday's run");
+assert.equal(weighInStreak(["2026-11-13", "2026-11-15", "2026-11-16"], "2026-11-16"), 2, "a gap ends it");
+assert.equal(weighInStreak(["2026-11-10"], "2026-11-16"), 0);
+assert.equal(weighInStreak([], "2026-11-16"), 0);
 console.log("check:fitness passed");

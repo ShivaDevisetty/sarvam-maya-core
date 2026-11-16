@@ -53,6 +53,20 @@ export function reachDay(slope: number, value: number, band: Band, today: string
   return days <= MAX_REACH_DAYS ? addDays(today, days) : null;
 }
 
+// Home's target card: how far the latest reading is from the band's near edge, how much of the way from where it
+// started (0 when it has drifted away), and the weekly pace that reaches the edge by `until` (a diet's last day).
+export function targetPace(start: number, now: number, band: Band, today: string, until: string | null) {
+  const position = bandPosition(now, band);
+  if (position === "within") return { position, edge: now, gap: 0, pct: 1, weeks: null, perWeek: null };
+  const edge = position === "above" ? band.high : band.low;
+  const whole = Math.abs(start - edge);
+  const moved = position === "above" ? start - now : now - start;
+  const days = until ? daysBetween(today, until) : 0;
+  const weeks = days > 0 ? days / 7 : null;
+  const gap = Math.abs(now - edge);
+  return { position, edge, gap, pct: whole > 0 ? Math.min(1, Math.max(0, moved / whole)) : 0, weeks, perWeek: weeks ? gap / weeks : null };
+}
+
 // A goal holds its band as targetValue and targetMax; either order reads the same.
 export function goalBand(goal: { targetValue: number; targetMax: number | null }): Band {
   const other = goal.targetMax ?? goal.targetValue;

@@ -1,5 +1,5 @@
 // Fitness › logging helpers (weight, diet phases). Days are YYYY-MM-DD strings.
-import { daysBetween } from "./taskDates";
+import { addDays, daysBetween } from "./taskDates";
 
 // Reports, scans and diet plans uploaded in Fitness are kept in Files › Documents › Fitness.
 export const FITNESS_FOLDER = "Fitness"; // = MODULE_FOLDERS.fitness
@@ -31,6 +31,14 @@ export function phaseProgress(p: Phase, today: string) {
   const day = daysBetween(p.startDate, today) + 1;
   const total = p.endDate ? daysBetween(p.startDate, p.endDate) + 1 : null;
   return { day, total, left: total === null ? null : Math.max(0, total - day), pct: total ? Math.min(1, Math.max(0, day / total)) : null };
+}
+
+// Days in a row with a weigh-in, ending today, or yesterday while today has none yet.
+export function weighInStreak(days: string[], today: string) {
+  const logged = new Set(days);
+  let day = logged.has(today) ? today : addDays(today, -1), n = 0;
+  while (logged.has(day)) { n++; day = addDays(day, -1); }
+  return n;
 }
 
 // The last trusted weigh-in on or before a day (for "started at 82.4 kg").
