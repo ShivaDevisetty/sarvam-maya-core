@@ -12,6 +12,7 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 | Fitness files from before 2026-11-06 | Cloudflare R2, read-only (`lib/storage.ts`, `docs/deploy.md` §3b), under `uploads/<userId>/`. Nothing new goes there; receipt scans are never stored |
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |
 | Help tickets and messages | Neon (`support_tickets`, `support_messages`). They aren't in the Export zip |
+| Calendar's feed link | Neon (`calendar_feeds`): the link's token as its SHA-256 and sealed with `FIELD_ENCRYPTION_KEY` (key rotation re-seals it), the calendars it includes and its time zone (ADR 0022). Deleted with its account |
 | Passwords | Native Vault (`/vault`): sealed in the browser with the vault key (ADR 0014); entries from before that stay AES-256-GCM on the server (`FIELD_ENCRYPTION_KEY`) until the owner runs the move (release 2a) |
 
 `FileRecord.provider` says where a file's bytes are (`GOOGLE_DRIVE` or `LOCAL`) and `providerPath` is the Drive file

@@ -105,6 +105,7 @@ model User {
   loanAttachments   LoanAttachment[]
 
   calendarEvents     CalendarEvent[]
+  calendarFeed       CalendarFeed?
   tasks              Task[]
   taskLists          TaskList[]
   notes              Note[]
@@ -384,6 +385,25 @@ model FitnessNote {
 // =========================================================
 // Calendar / Deadlines
 // =========================================================
+
+// Calendar's private feed (ADR 0022): Google Calendar or an iPhone subscribes to /api/calendar/feed/<token>.ics. The
+// token is kept as its SHA-256 (to find the feed) and sealed with lib/fieldCrypto.ts (to show the link again), never
+// in plain. timeZone places all-day events on their date.
+model CalendarFeed {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  tokenEnc   String
+  layers     String[]  @default(["events", "tasks", "bills", "renewals", "birthdays", "trips", "ids"])
+  amounts    Boolean   @default(false)
+  timeZone   String    @default("UTC")
+  lastReadAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@map("calendar_feeds")
+}
 
 model CalendarEvent {
   id              String    @id @default(cuid())

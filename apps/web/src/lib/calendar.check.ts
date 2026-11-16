@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { layoutDay, parseIcsHolidays } from "./calendar";
 import { shownTasks, taskMinutes, taskRange, taskSpan, tasksByDay, tasksOn, type CalendarTask } from "./calendarTasks";
 import { itemDays, itemsByDay, monthsOf, plusMonths, repeats, touches, yearly, type LayerItem } from "./calendarLayers";
+import { attentionOf, dayItems, heatOf } from "./calendarDay";
+import { buildIcs, dayIn, feedLayers, feedTimeZone, fold, icsText, isFeedToken, nextDay } from "./calendarFeedCore";
 
 const ics = [
   "BEGIN:VCALENDAR",
@@ -67,3 +69,62 @@ assert.deepEqual(monthsOf("2026-10-26", "2026-12-07"), [10, 11, 12], "a month vi
 assert.deepEqual(monthsOf("2026-12-28", "2027-01-04"), [12, 1], "over the year end");
 assert.deepEqual(monthsOf("2026-11-14", "2026-11-15"), [11], "one day");
 console.log("calendar layers: all checks pass");
+
+// ---- The day's items, shading and what needs attention (ADR 0022) ----
+{
+  const bill = (day: string, note?: string): LayerItem => ({ id: `b-${day}`, source: "bills", title: "Electricity", day, note, href: "/x" });
+  assert.equal(attentionOf({ layer: bill("2026-11-16") }, "2026-11-16", "2026-11-16"), "due", "an unpaid bill today is due");
+  assert.equal(attentionOf({ layer: bill("2026-11-16", "Paid") }, "2026-11-16", "2026-11-16"), null, "a paid bill isn't");
+  assert.equal(attentionOf({ layer: bill("2026-11-14") }, "2026-11-14", "2026-11-16"), "overdue", "a one-off bill whose day passed unpaid is overdue");
+  assert.equal(attentionOf({ layer: bill("2026-11-14", "Monthly") }, "2026-11-14", "2026-11-16"), null, "a monthly bill's earlier month is never called overdue");
+  const task = (completed: boolean): CalendarTask => ({ id: "t", title: "Send receipt", notes: null, list: "Work", dueDate: "2026-11-16T00:00:00.000Z", reminderAt: null, completed, important: false });
+  assert.equal(attentionOf({ task: task(false) }, "2026-11-16", "2026-11-16"), "due");
+  assert.equal(attentionOf({ task: task(false) }, "2026-11-16", "2026-11-17"), "overdue");
+  assert.equal(attentionOf({ task: task(true) }, "2026-11-16", "2026-11-16"), null, "a finished task needs nothing");
+  assert.equal(attentionOf({ task: task(false) }, "2026-11-16", "2026-11-15"), null, "a task due later needs nothing yet");
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 40].map(heatOf), [0, 1, 2, 2, 3, 3, 4, 4], "shading steps: none, 1, 2-3, 4-5, 6+");
+  const items = dayItems("2026-11-16", {
+    events: [{ id: "e", title: "Physio", startsAt: new Date(2026, 10, 16, 8).toISOString(), endsAt: null, location: null, notes: null, color: "mint", icon: "x", allDay: false, repeatRule: "none", participants: [], reminderEnabled: false, category: null }],
+    holidays: [{ date: "2026-11-16", name: "Some day", country: "IN", kind: "public" }],
+    extras: new Map([["2026-11-16", [bill("2026-11-16")]]]),
+    tasks: new Map([["2026-11-16", [task(false)]]]),
+  }, () => "red", "2026-11-16");
+  assert.deepEqual(items.map((i) => i.kind), ["holiday", "event", "layer", "task"], "holidays, events, layers, then tasks");
+  assert.equal(items[1].minutes, 480, "an event at 08:00");
+  assert.deepEqual(items.map((i) => i.attention), [null, null, "due", "due"]);
+}
+console.log("calendar day items: all checks pass");
+
+// ---- The private feed (ADR 0022) ----
+{
+  assert.equal(isFeedToken("a".repeat(32)), true);
+  assert.equal(isFeedToken("a".repeat(31)), false, "too short");
+  assert.equal(isFeedToken("a".repeat(31) + "/"), false, "not base64url");
+  assert.deepEqual(feedLayers(["tasks", "events", "tasks"]), ["events", "tasks"], "known names, in order, each once");
+  assert.equal(feedLayers(["holidays"]), null, "unknown names are refused");
+  assert.equal(feedLayers("events"), null);
+  assert.equal(feedTimeZone("Asia/Kolkata"), "Asia/Kolkata");
+  assert.equal(feedTimeZone("Not/AZone"), null);
+  assert.equal(feedTimeZone("x".repeat(80)), null);
+  assert.equal(nextDay("2026-12-31"), "2027-01-01");
+  assert.equal(nextDay("2028-02-28"), "2028-02-29", "a leap year");
+  assert.equal(dayIn(new Date("2026-11-15T20:00:00Z"), "Asia/Kolkata"), "2026-11-16", "after midnight in India");
+  assert.equal(dayIn(new Date("2026-11-15T20:00:00Z"), "America/Chicago"), "2026-11-15");
+  assert.equal(icsText("Rent; deposit, back\\slash\nnext"), "Rent\\; deposit\\, back\\\\slash\\nnext");
+  assert.equal(icsText("Lunch\rDTSTART:20300101T000000Z"), "Lunch\\nDTSTART:20300101T000000Z", "a lone carriage return can't start a new property");
+  assert.equal(icsText("a\r\nb"), "a\\nb");
+  const long = "SUMMARY:" + "é".repeat(60); // 2 bytes each
+  const folded = fold(long);
+  assert.ok(folded.split("\r\n ").every((part, i) => new TextEncoder().encode(part).length <= (i ? 74 : 75)), "no line over 75 bytes");
+  assert.equal(folded.replace(/\r\n /g, ""), long, "unfolding gives the line back");
+  const ics = buildIcs([
+    { uid: "event-1@sarvix", summary: "Physio, knee", start: { at: new Date("2026-11-16T02:30:00Z") }, end: { at: new Date("2026-11-16T03:15:00Z") }, rrule: "FREQ=WEEKLY", location: "Clinic" },
+    { uid: "trip-1@sarvix", summary: "Hyderabad", start: { date: "2026-11-19" }, end: { date: "2026-11-24" } },
+  ], new Date("2026-11-16T00:00:00Z"));
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\n") && ics.endsWith("END:VCALENDAR\r\n"), "a whole calendar, CRLF lines");
+  assert.ok(ics.includes("DTSTART:20261116T023000Z\r\nDTEND:20261116T031500Z"), "timed events in UTC");
+  assert.ok(ics.includes("SUMMARY:Physio\\, knee") && ics.includes("RRULE:FREQ=WEEKLY") && ics.includes("LOCATION:Clinic"));
+  assert.ok(ics.includes("DTSTART;VALUE=DATE:20261119\r\nDTEND;VALUE=DATE:20261124"), "all-day: the end is the day after the last day");
+  assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 2);
+}
+console.log("calendar feed: all checks pass");

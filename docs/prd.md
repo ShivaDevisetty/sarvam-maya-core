@@ -17,7 +17,7 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 |---|---|---|---|
 | Home | `/dashboard` | Admin | The day's summary: net worth, this month's spending, tasks due and the next renewal (its detail opens as a sheet), what's due this week, and people to get back in touch with. `/dashboard?video=1` plays a video of the owner's choice full screen |
 | To-Do | `/tasks` | Admin | Tasks with dates, lists and smart views (deadlines are tasks with a date) |
-| Calendar | `/calendar` | Admin | Events in day, week and month views, with US and India holidays |
+| Calendar | `/calendar` | Admin | Events in month (shaded by how busy each day is), week, day and list views, with a day panel, the other modules' dates and US and India holidays; a private link shows Sarvix's dates in Google Calendar and on iPhones, one way (ADR 0022) |
 | Notes | `/notes` | Admin | Notes with tags, pins, checklists and a 30-day Recently Deleted |
 | Cashflow (was Budget) | `/budget` | Everyone | Transactions, categories, budgets (weekly, monthly or custom; several categories; history), all spending, subscriptions, scheduled bills, savings goals, loans and money owed and lent, and accounts; statement import, receipt OCR, bill alerts. `/expenses` (Spending) redirects here (ADR 0019) |
 | Wealth (was Net Worth) | `/banking` | Admin | Accounts, cards and investments entered by hand, or counted live from Cashflow accounts switched to "Include in Wealth"; loans open in Cashflow › Loans; account numbers sealed (ADR 0021) |

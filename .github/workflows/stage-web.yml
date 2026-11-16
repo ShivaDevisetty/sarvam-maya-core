@@ -212,6 +212,7 @@ jobs:
           expect "$admin" "/cashflow" 307 # Budget is called Cashflow, Net Worth Wealth; their addresses stay (ADR 0021)
           expect "$admin" "/wealth" 307
           expect "$admin" "/api/banking/live" 200 # Cashflow accounts counted live in Wealth
+          expect "$admin" "/api/calendar/feed" 200 # the private feed link (ADR 0022)
           expect "$admin" "/api/banking/legacy-transactions" 200 # Wealth's old transactions, before they move
           expect "$admin" "/category-icons/groceries.png" 200 # the category pictures, out of the old Cashew build
           expect "$admin" "/cashew/index.html" 404 # Cashew is gone
@@ -265,6 +266,9 @@ jobs:
           expect /dev/null "/api/preferences/home" 401
           expect /dev/null "/api/tasks/lists" 401
           expect /dev/null "/api/calendar/layers?from=2030-01-01&to=2030-01-31" 401
+          expect /dev/null "/api/calendar/feed" 401
+          expect /dev/null "/api/calendar/feed/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ics" 404 # a link nobody made
+          expect /dev/null "/api/calendar/feed/not-a-token.ics" 404
           if curl -s "$BASE/login" | grep -q changeme; then echo "FAIL  the login page shows a password"; fail=1; else echo "ok    no password on the login page"; fi
           if curl -s "$BASE/login" | grep -q "Personal Dashboard"; then echo "FAIL  the sign-in page has the old name"; fail=1; else echo "ok    the sign-in page has the app's name"; fi
           if curl -s "$BASE/login" | grep -q apple-mobile-web-app-capable; then echo "ok    the iPhone full-screen tag is there"; else echo "FAIL  no apple-mobile-web-app-capable tag"; fail=1; fi

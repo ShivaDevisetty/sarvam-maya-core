@@ -170,6 +170,28 @@ check("a name the sample needs is reported, not overwritten", (await call("/api/
   check("a bank account counts live in Wealth", live.status === 200 && (await call("/api/banking/live", { cookie: admin })).body?.some((a) => a.id === usd && a.section === "accounts"));
 }
 
+// Calendar's private feed (ADR 0022): members are refused; the admin's link serves an iCalendar file with their events;
+// a new link stops the old one; turned off, it's gone.
+{
+  check("a member is refused Calendar's feed link", [401, 403].includes((await call("/api/calendar/feed", { cookie: alice.cookie })).status));
+  const event = await call("/api/calendar", { json: { title: `Smoke feed ${stamp}`, startsAt: `${today}T09:00:00.000Z`, endsAt: `${today}T10:00:00.000Z` }, cookie: admin });
+  const made = await call("/api/calendar/feed", { json: { timeZone: "Asia/Kolkata" }, cookie: admin });
+  const path = (url) => { try { return new URL(url).pathname; } catch { return "/api/calendar/feed/x.ics"; } };
+  const first = path(made.body?.feed?.url);
+  check("the admin makes a feed link", made.status === 200 && /^\/api\/calendar\/feed\/[A-Za-z0-9_-]{32}\.ics$/.test(first), `${made.status} ${first}`);
+  const ics = await fetch(BASE + first);
+  const text = await ics.text();
+  check("the link serves an iCalendar file without signing in", ics.status === 200 && (ics.headers.get("content-type") ?? "").startsWith("text/calendar") && text.startsWith("BEGIN:VCALENDAR"), `${ics.status} ${ics.headers.get("content-type")}`);
+  check("it holds the admin's event", event.status < 300 && text.includes(`SUMMARY:Smoke feed ${stamp}`));
+  check("it leaves holidays out", !/SUMMARY:(Christmas|Thanksgiving)/.test(text));
+  const narrowed = await call("/api/calendar/feed", { method: "PATCH", json: { layers: ["bills"] }, cookie: admin });
+  check("the admin can leave events out", narrowed.status === 200 && !(await (await fetch(BASE + first)).text()).includes(`Smoke feed ${stamp}`));
+  check("a list of unknown calendars is refused", (await call("/api/calendar/feed", { method: "PATCH", json: { layers: ["holidays"] }, cookie: admin })).status === 400);
+  const second = path((await call("/api/calendar/feed", { json: {}, cookie: admin })).body?.feed?.url);
+  check("a new link stops the old one", second !== first && (await fetch(BASE + first)).status === 404 && (await fetch(BASE + second)).status === 200);
+  check("turned off, the link is gone", (await call("/api/calendar/feed", { method: "DELETE", cookie: admin })).status === 200 && (await fetch(BASE + second)).status === 404);
+}
+
 check("the admin still opens /vault", (await fetch(BASE + "/vault", { redirect: "manual", headers: { Cookie: admin } })).status === 200);
 
 // Register answers the same for an email that has an account, uses the invite up, and makes no second account.
