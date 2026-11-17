@@ -3,25 +3,23 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, Link2, MapPin, Plus, Search, Sparkles, X } from "@/components/icons/lucide";
+import { CalendarDays, Check, Heart, Images, Link2, MapPin, Plus, Search, Sparkles, X } from "@/components/icons/lucide";
 import { listContainer, listItem, pageEnter } from "@/lib/motion";
 import { CATEGORIES, cleanLink, MAX_LINKS, STATUS, STATUSES, type TripDto, type TripStatus } from "@/lib/trips";
 import { DestinationCard } from "@/components/trips/DestinationCard";
+import { TripSheet } from "@/components/trips/TripSheet";
 import { DestinationPicker } from "@/components/trips/DestinationPicker";
 import { TripPlannerCard } from "@/components/trips/TripPlannerCard";
-import { CountUp } from "@/components/ui/CountUp";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Fab } from "@/components/ui/Fab";
-import { Segmented } from "@/components/ui/Segmented";
-import { percent } from "@/lib/displayState";
+import { FilterPills } from "@/components/ui/FilterPills";
 
 // Leaflet touches window, so it only loads in the browser.
 const TripMap = dynamic(() => import("@/components/trips/TripMap"), { ssr: false, loading: () => <div className="h-[min(440px,55vh)] min-h-72 w-full animate-pulse rounded-card bg-surface" /> });
 
-const REGIONS = ["Asia", "Europe", "Africa", "Americas", "Oceania", "Antarctic"] as const;
-const COUNTRY_TOTAL = 195;
+// Travel in Cashflow's shape (Postcards): the tabs, the big map on the first, then postcards; a place opens as a sheet.
 type Filter = "all" | TripStatus | "favorite";
-type Sort = "must" | "az" | "country";
+const GROUPS: { status: TripStatus; label: string }[] = [{ status: "planned", label: "Planned" }, { status: "dream", label: "Dreams" }, { status: "visited", label: "Been there" }];
 type Form = { destination: string; country: string; title: string; status: TripStatus; favorite: boolean; category: string; startDate: string; endDate: string; notes: string; links: string[]; lat?: number; lng?: number; countryCode?: string };
 const emptyForm: Form = { destination: "", country: "", title: "", status: "dream", favorite: false, category: "", startDate: "", endDate: "", notes: "", links: [""] };
 const inputClass = "w-full rounded-xl border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
@@ -37,8 +35,9 @@ export default function TripsPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("must");
   const [focus, setFocus] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null); // the place whose sheet is open
+  const [finding, setFinding] = useState(false); // "Find a place": the destination search above the map
   const [locating, setLocating] = useState(false);
 
   async function load() {
@@ -61,26 +60,16 @@ export default function TripsPage() {
     return () => window.removeEventListener("trip:plan", handlePlan);
   }, []);
 
-  // Lifetime progress: visited places, countries and world regions.
-  const stats = useMemo(() => {
-    const visited = trips.filter((t) => t.status === "visited");
-    const countries = new Set(visited.map((t) => t.countryCode).filter(Boolean));
-    const listed = new Set(trips.map((t) => t.countryCode).filter(Boolean));
-    const regions = new Set(visited.map((t) => t.facts?.region).filter(Boolean));
-    return { total: trips.length, visited: visited.length, planned: trips.filter((t) => t.status === "planned").length, countries: countries.size, listed: listed.size, regions };
-  }, [trips]);
-
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const rows = trips.filter((t) =>
       (filter === "all" || (filter === "favorite" ? t.favorite : t.status === filter)) &&
       (!category || t.category === category) &&
       (!q || [t.destination, t.title, t.country, t.notes, t.category].some((v) => v?.toLowerCase().includes(q))));
-    if (sort === "az") return [...rows].sort((a, b) => a.destination.localeCompare(b.destination));
-    if (sort === "country") return [...rows].sort((a, b) => (a.country ?? "~").localeCompare(b.country ?? "~") || a.destination.localeCompare(b.destination));
     return rows; // API order: must-see first, then A-Z
-  }, [trips, filter, category, query, sort]);
+  }, [trips, filter, category, query]);
 
+  const openedTrip = opened ? trips.find((t) => t.id === opened) : undefined;
   const count = (f: Filter) => (f === "all" ? trips.length : f === "favorite" ? trips.filter((t) => t.favorite).length : trips.filter((t) => t.status === f).length);
 
   function openAdd(prefill: Partial<Form> = {}) { setEditingId(null); setForm({ ...emptyForm, ...prefill }); setError(""); }
@@ -134,7 +123,7 @@ export default function TripsPage() {
   async function remove(trip: TripDto) {
     if (!window.confirm(`Remove "${trip.destination}" from your bucket list?`)) return;
     const response = await request("DELETE", undefined, `?id=${trip.id}`);
-    if (response.ok) setTrips((current) => current.filter((item) => item.id !== trip.id));
+    if (response.ok) { setTrips((current) => current.filter((item) => item.id !== trip.id)); setOpened(null); }
   }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => (current ? { ...current, [key]: value } : current));
@@ -144,36 +133,28 @@ export default function TripsPage() {
       <PageHeader
         title="Travel"
         subtitle="Your bucket list: places to see in this lifetime. Click the map to drop a pin, or add one by name."
-      />
-      <div className="flex flex-col gap-6 p-5 sm:p-8">
-
-      {/* Lifetime progress */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat label="On the list" value={<CountUp value={stats.total} />} sub={`${stats.listed} ${stats.listed === 1 ? "country" : "countries"} · ${stats.planned} planned`} />
-        <Stat label="Visited" value={<CountUp value={stats.visited} />} sub={stats.total ? `${percent(stats.visited / stats.total)} of your list` : "Nothing yet"} bar={stats.total ? stats.visited / stats.total : 0} color={STATUS.visited.pin} />
-        <Stat wide label="Countries visited" value={<><CountUp value={stats.countries} /><span className="text-base font-medium text-gray-400">/{COUNTRY_TOTAL}</span></>} sub={`${((stats.countries / COUNTRY_TOTAL) * 100).toFixed(1)}% of the world`} bar={stats.countries / COUNTRY_TOTAL} color="var(--accent)" />
-        <div className="rounded-card bg-surface p-4 shadow-card max-xl:col-span-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">World regions</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums">{stats.regions.size}<span className="text-base font-medium text-gray-400">/{REGIONS.length}</span></p>
-          <div className="mt-2 flex flex-wrap gap-1">
-            {REGIONS.map((r) => <span key={r} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${stats.regions.has(r) ? "bg-accent text-on-accent" : "bg-surface-muted text-gray-500"}`}>{r}</span>)}
+        actions={readOnly ? undefined : (
+          <div className="flex items-center gap-2 max-md:hidden">
+            <button type="button" aria-expanded={finding} onClick={() => setFinding((v) => !v)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-[13px] font-bold"><Search size={15} /> Find a place</button>
+            <button type="button" onClick={() => openAdd()} className="inline-flex h-10 items-center rounded-xl bg-fg px-4 text-[13px] font-bold text-[var(--bg)]">Add place</button>
           </div>
-        </div>
-      </div>
+        )}
+      />
+      <div className="flex flex-col gap-5 p-5 sm:p-8">
 
-      <div className="relative">
-        <TripMap trips={trips} focus={focus} onPick={readOnly ? undefined : pickOnMap} onSelect={setFocus} />
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl liquid-glass px-3 py-1.5 text-xs">
-          {STATUSES.map((s) => <span key={s} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS[s].pin }} />{STATUS[s].label}</span>)}
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-fg" />Must see</span>
-        </div>
-        {locating && <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full liquid-glass px-3 py-1.5 text-xs font-medium">Finding that place…</div>}
-      </div>
+      <FilterPills<Filter> value={filter} onChange={setFilter} wrap options={[
+        { value: "all", label: "Postcards", icon: <Images size={14} /> },
+        { value: "dream", label: `Dream · ${count("dream")}`, icon: <Sparkles size={14} /> },
+        { value: "planned", label: `Planned · ${count("planned")}`, icon: <CalendarDays size={14} /> },
+        { value: "visited", label: `Visited · ${count("visited")}`, icon: <Check size={14} /> },
+        { value: "favorite", label: `Must see · ${count("favorite")}`, icon: <Heart size={14} /> },
+      ]} />
 
-      {!readOnly && (
+      {!readOnly && finding && (
         <TripPlannerCard
           onPlanTrip={(dest) => {
             const primaryName = dest.displayName.split(",")[0]?.trim() || dest.displayName;
+            setFinding(false);
             openAdd({
               destination: primaryName,
               country: dest.country ?? "",
@@ -184,39 +165,61 @@ export default function TripsPage() {
         />
       )}
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented<Filter> label="Filter places" wrap value={filter} onChange={setFilter}
-          options={(["all", "dream", "planned", "visited", "favorite"] as Filter[]).map((f) => ({ value: f, label: <>{f === "favorite" && <Heart size={13} />}{f === "all" ? "All" : f === "favorite" ? "Must see" : STATUS[f].label}<span className="opacity-70">{count(f)}</span></> }))} />
-        <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl bg-surface px-3 py-2 text-sm shadow-sm">
-          <option value="">All kinds</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="rounded-xl bg-surface px-3 py-2 text-sm shadow-sm">
-          <option value="must">Must see first</option><option value="az">A to Z</option><option value="country">By country</option>
-        </select>
-        <label className="flex min-w-[12rem] flex-1 items-center gap-2 rounded-xl bg-surface px-3 py-2 text-sm shadow-sm sm:max-w-xs">
-          <Search size={15} className="text-gray-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search places, notes…" aria-label="Search places" className="min-w-0 flex-1 bg-transparent outline-none" />
-        </label>
+      {filter === "all" && (
+        <div className="relative isolate">
+          <TripMap trips={trips} focus={focus} onPick={readOnly ? undefined : pickOnMap} onSelect={(id) => { setFocus(id); setOpened(id); }} />
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl liquid-glass px-3 py-1.5 text-xs">
+            {STATUSES.map((s) => <span key={s} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS[s].pin }} />{STATUS[s].label}</span>)}
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-fg" />Must see</span>
+          </div>
+          {locating && <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full liquid-glass px-3 py-1.5 text-xs font-medium">Finding that place…</div>}
+        </div>
+      )}
+
+      {/* Search and the kind of place */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[15px] bg-surface px-3 text-sm shadow-card">
+            <Search size={15} className="text-muted" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search places, countries, notes…" aria-label="Search places" className="min-w-0 flex-1 bg-transparent outline-none" />
+          </label>
+          {!readOnly && <button type="button" aria-expanded={finding} onClick={() => setFinding((v) => !v)} className="h-11 shrink-0 rounded-[15px] bg-surface px-3 text-[13px] font-bold shadow-card md:hidden">Find a place</button>}
+        </div>
+        <FilterPills<string> value={category} onChange={setCategory}
+          options={[{ value: "", label: "All kinds" }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]} />
       </div>
 
       {loading ? (
-        <p className="rounded-card bg-surface p-10 text-center text-sm text-gray-500 shadow-sm">Loading your bucket list…</p>
+        <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading your bucket list…</p>
       ) : shown.length === 0 ? (
-        <div className="rounded-card border border-dashed border-surface-muted bg-surface p-12 text-center">
+        <div className="rounded-card bg-surface p-12 text-center shadow-card">
           <Sparkles className="mx-auto mb-3 text-accent" size={28} />
           <p className="font-medium">{trips.length === 0 ? "Where do you dream of going?" : "Nothing matches these filters"}</p>
-          {trips.length === 0 && !readOnly && <p className="mt-1 text-sm text-gray-500">Click anywhere on the map, or <button onClick={() => openAdd()} className="font-medium text-accent">add a place by name</button>.</p>}
+          {trips.length === 0 && !readOnly && <p className="mt-1 text-sm text-muted">Click anywhere on the map, or <button onClick={() => openAdd()} className="font-medium text-accent">add a place by name</button>.</p>}
         </div>
       ) : (
-        <motion.div key={`${filter}${category}${sort}`} variants={listContainer} initial="initial" animate="animate" className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((trip) => (
-            <motion.div key={trip.id} data-search-id={trip.id} variants={listItem}>
-              <DestinationCard trip={trip} readOnly={readOnly} selected={focus === trip.id} onSelect={() => setFocus(trip.id)}
-                onEdit={() => openEdit(trip)} onDelete={() => remove(trip)} onRetry={() => request("PATCH", { id: trip.id, retryLocation: true }).then(load)} onPatch={(data) => patch(trip, data)} />
+        (filter === "all" ? GROUPS.map((g) => ({ ...g, rows: shown.filter((t) => t.status === g.status) })).filter((g) => g.rows.length) : [{ status: null, label: "", rows: shown }]).map((g) => (
+          <section key={g.status ?? "shown"} aria-label={g.label || undefined} className="flex flex-col gap-3">
+            {g.status && (
+              <h2 className="flex items-center gap-2 text-lg font-extrabold">
+                <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS[g.status].pin }} />{g.label}
+                <span className="text-sm font-semibold text-muted">{g.rows.length}</span>
+              </h2>
+            )}
+            <motion.div key={filter} variants={listContainer} initial="initial" animate="animate" className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {g.rows.map((trip) => (
+                <motion.div key={trip.id} data-search-id={trip.id} variants={listItem}>
+                  <DestinationCard trip={trip} readOnly={readOnly} selected={focus === trip.id} onOpen={() => { setFocus(trip.id); setOpened(trip.id); }} onPatch={(data) => patch(trip, data)} />
+                </motion.div>
+              ))}
             </motion.div>
-          ))}
-        </motion.div>
+          </section>
+        ))
+      )}
+
+      {openedTrip && (
+        <TripSheet trip={openedTrip} readOnly={readOnly} onClose={() => setOpened(null)} onPatch={(data) => patch(openedTrip, data)}
+          onEdit={() => { setOpened(null); openEdit(openedTrip); }} onDelete={() => remove(openedTrip)} onRetry={() => request("PATCH", { id: openedTrip.id, retryLocation: true }).then(load)} />
       )}
 
       <AnimatePresence>
@@ -304,19 +307,8 @@ export default function TripsPage() {
         )}
       </AnimatePresence>
       </div>
-      {!readOnly && <Fab label="Add a place" onClick={() => openAdd()} />}
+      {!readOnly && <Fab label="Add a place" tone="inverse" onClick={() => openAdd()} />}
     </motion.div>
-  );
-}
-
-function Stat({ label, value, sub, bar, color, wide = false }: { label: string; value: React.ReactNode; sub: string; bar?: number; color?: string; wide?: boolean }) {
-  return (
-    <div className={`min-w-0 rounded-card bg-surface p-3.5 shadow-card sm:p-4 ${wide ? "max-xl:col-span-2" : ""}`}>
-      <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
-      {bar !== undefined && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className="anim-grow h-full rounded-full" style={{ width: `${Math.max(bar * 100, bar > 0 ? 2 : 0)}%`, background: color }} /></div>}
-      <p className="mt-1.5 text-xs text-muted">{sub}</p>
-    </div>
   );
 }
 
