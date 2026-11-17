@@ -1,5 +1,5 @@
 // Client-side Web Push notification helpers
-import { SW_ENABLED, swUrl } from "./pwa";
+import { canOfferPush, swUrl } from "./pwa";
 
 export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -15,13 +15,10 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
+// False while the site's service workers are switched off (SW_ENABLED), so no permission prompt and no alerts banner,
+// and outside production builds, where ServiceWorkerRegister installs no worker either.
 export function isPushSupported(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    "serviceWorker" in navigator &&
-    "PushManager" in window &&
-    "Notification" in window
-  );
+  return typeof window !== "undefined" && process.env.NODE_ENV === "production" && canOfferPush(window, navigator);
 }
 
 export function getPushPermission(): NotificationPermission | "unsupported" {
@@ -31,9 +28,22 @@ export function getPushPermission(): NotificationPermission | "unsupported" {
 
 // The same versioned worker ServiceWorkerRegister installs: registering a different URL here would replace it and break
 // the "New version available" prompt.
-export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
-  if (!isPushSupported() || !SW_ENABLED) return null;
+// Callers check isPushSupported() first.
+export async function registerServiceWorker(): Promise<ServiceWorkerRegistration> {
   return await navigator.serviceWorker.register(swUrl(), { scope: "/" });
+}
+
+// Android Chrome and the iPhone app show notifications only through the service worker: `new Notification` throws
+// there ("Illegal constructor"). A laptop without a worker uses the page's own. Never throws; the in-app list still has it.
+export async function showLocalNotification(title: string, options: NotificationOptions): Promise<void> {
+  try {
+    const registration = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : undefined;
+    // A tap opens notification.data.url (sw.js), so it comes back to this page rather than the worker's default.
+    if (registration) await registration.showNotification(title, { data: { url: location.pathname }, ...options });
+    else new Notification(title, options);
+  } catch {
+    // Not allowed here: nothing more to do.
+  }
 }
 
 export async function subscribeToPush(
@@ -50,9 +60,7 @@ export async function subscribeToPush(
   }
 
   try {
-    if (!(await registerServiceWorker())) {
-      return { success: false, error: "Alerts are switched off on this site for now." };
-    }
+    await registerServiceWorker();
     const registration = await navigator.serviceWorker.ready;
 
     let vapidKey =
@@ -100,9 +108,10 @@ export async function subscribeToPush(
 }
 
 export async function unsubscribeFromPush(): Promise<boolean> {
-  if (!isPushSupported()) return false;
+  if (typeof navigator === "undefined" || !navigator.serviceWorker) return false;
   try {
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) return true;
     const subscription = await registration.pushManager.getSubscription();
     if (subscription) {
       const endpoint = subscription.endpoint;

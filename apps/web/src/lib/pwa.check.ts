@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Script } from "node:vm";
 import manifest from "../app/manifest";
-import { isIos, isShellAsset, isStaleChunkError, PRIVATE_PREFIXES, SHELL_ASSETS, showIosHint, SW_ENABLED, swUrl } from "./pwa";
+import { canOfferPush, isIos, isShellAsset, isStaleChunkError, PRIVATE_PREFIXES, SHELL_ASSETS, showIosHint, SW_ENABLED, swUrl } from "./pwa";
 
 // The kill switch (scripts/sw-kill.js): always valid, so it can ship the moment it's needed. It parses, takes over at once,
 // deletes every cache, unregisters itself, and does nothing else: no fetch handler, no reloads.
@@ -56,4 +56,12 @@ assert.ok(isStaleChunkError(new TypeError("Failed to fetch dynamically imported 
 assert.ok(!isStaleChunkError(new Error("Network error")) && !isStaleChunkError(null));
 assert.equal(swUrl("7dbd036"), "/sw.js?v=7dbd036");
 
+// Alerts: offered only where the browser has workers, push and notifications, and never while workers are switched off
+// (iPhone would otherwise ask for permission first and only then say alerts are off).
+const phone = { PushManager: 1, Notification: 1 }, phoneNav = { serviceWorker: 1 };
+assert.equal(canOfferPush(phone, phoneNav, true), true);
+assert.equal(canOfferPush(phone, phoneNav, false), false);
+assert.equal(canOfferPush({ Notification: 1 }, phoneNav, true), false); // iPhone Safari before Add to Home Screen
+assert.equal(canOfferPush(phone, {}, true), false);
+assert.equal(canOfferPush(phone, { serviceWorker: undefined }, true), false); // a private window
 console.log("pwa: all checks passed");

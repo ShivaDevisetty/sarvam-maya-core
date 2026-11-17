@@ -45,6 +45,7 @@ import {
 } from "@/components/settings/MacControls";
 import { QuickControlCenter } from "@/components/settings/QuickControlCenter";
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
+import { showLocalNotification } from "@/lib/pushClient";
 import { dateLocale, hour12 } from "@/lib/displayState";
 
 type SettingsData = {
@@ -852,7 +853,7 @@ function NotificationsPanel({
       if (result === "granted") {
         setDesktopAlerts(true);
         localStorage.setItem("smc_desktop_notifications_enabled", "true");
-        new Notification("Desktop Push Alerts Enabled", {
+        void showLocalNotification("Desktop Push Alerts Enabled", {
           body: "Sarvix will alert you when billing renewals or budget limits trigger.",
           icon: "/icons/apple-touch-icon.png",
         });

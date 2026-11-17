@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppIcon } from "@/components/icons/AppIcon";
 import type { IconName } from "@/components/icons/iconRegistry";
 import type { InAppAlert } from "@/app/api/notifications/route";
+import { showLocalNotification } from "@/lib/pushClient";
 
 const DISMISSED_KEY = "smc_dismissed_notifications";
 const NOTIFIED_KEY = "smc_notified_alerts";
@@ -63,14 +64,7 @@ export function NotificationCenter() {
         // Fire native notifications for top alerts. The system can show them on a lock screen, so only the title goes
         // there (a bill or category name, never an amount); the message with amounts stays in the app's list.
         unread.slice(0, 2).forEach((a) => {
-          try {
-            new Notification(a.title, {
-              body: "Open Sarvix to see the details.",
-              icon: "/icons/apple-touch-icon.png",
-            });
-          } catch {
-            // Ignore notification constructor errors
-          }
+          void showLocalNotification(a.title, { body: "Open Sarvix to see the details.", icon: "/icons/apple-touch-icon.png" });
         });
       }
     } catch {
@@ -152,7 +146,7 @@ export function NotificationCenter() {
       setDesktopEnabled(next);
       localStorage.setItem(DESKTOP_NOTIFS_KEY, String(next));
       if (next) {
-        new Notification("Desktop Alerts Active", {
+        void showLocalNotification("Desktop Alerts Active", {
           body: "You will receive in-app alerts for billing, budget, and health prompts.",
           icon: "/icons/apple-touch-icon.png",
         });
@@ -163,7 +157,7 @@ export function NotificationCenter() {
       if (result === "granted") {
         setDesktopEnabled(true);
         localStorage.setItem(DESKTOP_NOTIFS_KEY, "true");
-        new Notification("Desktop Alerts Enabled", {
+        void showLocalNotification("Desktop Alerts Enabled", {
           body: "Sarvix will notify you of upcoming subscription renewals and budget caps.",
           icon: "/icons/apple-touch-icon.png",
         });

@@ -40,7 +40,7 @@ export function BillAlertsBanner() {
     const perm = getPushPermission();
     setPermission(perm);
 
-    if (perm === "granted" && "serviceWorker" in navigator) {
+    if (perm === "granted") {
       navigator.serviceWorker.ready
         .then((reg) => reg.pushManager.getSubscription())
         .then((sub) => {

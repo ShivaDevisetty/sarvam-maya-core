@@ -5,6 +5,12 @@
 // Set it together with copying scripts/sw-kill.js over public/sw.js; check:pwa refuses one without the other.
 export const SW_ENABLED = true;
 
+// Whether this browser can take alerts here: it has workers, push and notifications, and the site's workers are on.
+// With the kill switch off there's no worker to hold a subscription, so there's nothing to ask permission for.
+export function canOfferPush(win: object, nav: { serviceWorker?: unknown }, swEnabled = SW_ENABLED) {
+  return swEnabled && !!nav.serviceWorker && "PushManager" in win && "Notification" in win;
+}
+
 // This build's id, so each release registers a new service worker (/sw.js?v=...) and open apps can offer a refresh.
 export const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID || "dev";
 export const swUrl = (build = BUILD_ID) => `/sw.js?v=${encodeURIComponent(build)}`;
