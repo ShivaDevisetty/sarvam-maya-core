@@ -1,6 +1,6 @@
 ﻿// Checks the vault's password strength and account risk rules. Run: npm run check:vault
 import assert from "node:assert/strict";
-import { accountRisk, scorePassword } from "./risk";
+import { accountRisk, passwordRisk, riskWhy, scorePassword } from "./risk";
 
 // Strength
 assert.equal(scorePassword("admin1234").risk, "High"); // common word + sequence
@@ -21,4 +21,14 @@ assert.equal(accountRisk({ ...base, ageDays: 200 }).level, "Medium"); // overdue
 assert.equal(accountRisk(base).level, "Low"); // healthy
 assert.equal(accountRisk({ ...base, policyDays: null, ageDays: 9999 }).level, "Low"); // "never" policy
 assert.ok(accountRisk({ ...base, reused: true, twofaEnabled: false }).reasons.length === 2);
+// The table's short why
+assert.equal(riskWhy(accountRisk({ ...base, strength: scorePassword("admin1234"), twofaEnabled: false }).reasons), "Very weak · No 2-step");
+assert.equal(riskWhy(accountRisk({ ...base, reused: true }).reasons), "Reused");
+assert.equal(riskWhy(accountRisk({ ...base, strength: scorePassword("Summer2024!"), ageDays: 200 }).reasons), "Fair · Old");
+assert.equal(riskWhy(accountRisk(base).reasons), "");
+// The browser passes what it sees of an opened entry; the server can't, so 2-step counts as off there
+const strongPw = "kV9#rT2!mQ7&xL4p", recent = new Date(Date.now() - 10 * 86_400_000);
+assert.equal(passwordRisk(strongPw, recent, { twofaEnabled: true }).level, "Low");
+assert.equal(riskWhy(passwordRisk(strongPw, recent).reasons), "No 2-step");
+assert.equal(riskWhy(passwordRisk(strongPw, recent, { twofaEnabled: true, policyDays: 5 }).reasons), "Old");
 console.log("vault risk checks passed");

@@ -53,13 +53,13 @@ ${fullPhrase}
 --------------------------------------------------------------------------------
 HOW TO USE IT:
 --------------------------------------------------------------------------------
-1. These words are not linked to your Vault until you use them. In the Vault, click
-   "Export Backup" and enter this phrase as the Master Backup Passphrase.
+1. These words are not linked to your Vault until you use them. In the Vault, open
+   More > "Export encrypted backup" and enter this phrase as the Master Backup Passphrase.
 2. Only backups made with this phrase open with it. It does not unlock the Vault
    and does not replace your master password.
 3. Store this document offline (printed or on an offline drive). Never upload or
    email it. Anyone with this phrase and a backup can read your passwords.
-4. To restore: in the Vault, click "Import Backup", select your .enc.json backup,
+4. To restore: in the Vault, open More > "Import backup", select your .enc.json backup,
    and enter this phrase. Without the phrase, that backup can't be opened.
 ================================================================================
 `;
@@ -109,7 +109,7 @@ HOW TO USE IT:
 
         <div className="mt-4 space-y-4">
           <div className="rounded-2xl border border-line bg-surface-muted/40 p-4 text-xs leading-relaxed text-muted">
-            <span className="font-semibold text-fg">How to use it:</span> enter this phrase as the passphrase in Export Backup. Only backups made with it open with it. It doesn&apos;t unlock the Vault or replace your master password.
+            <span className="font-semibold text-fg">How to use it:</span> enter this phrase as the passphrase in More › Export encrypted backup. Only backups made with it open with it. It doesn&apos;t unlock the Vault or replace your master password.
           </div>
 
           <div>

@@ -4,7 +4,7 @@ import {
 } from "@/lib/vault/crypto";
 import { hostOf, type Account, type DecryptedSecret } from "@/lib/vault/model";
 import { payloadForSealing, sameSecret } from "@/lib/vault/move";
-import { passwordRisk } from "@/lib/vault/risk";
+import { passwordRisk, policyDays } from "@/lib/vault/risk";
 
 export type Row = Account & {
   risk: { level: "High" | "Medium" | "Low"; reasons: string[]; strength: string } | null;
@@ -54,7 +54,9 @@ async function parseDecryptedRow(key: Uint8Array | null, item: RawVaultItem): Pr
   let risk = item.risk ?? null;
   if (item.format === 2 && item.ciphertext && item.iv) {
     sec = key ? await openEntry<DecryptedSecret>(key, { ciphertext: item.ciphertext, iv: item.iv }).catch(() => ({})) : {};
-    risk = sec.password ? (passwordRisk(sec.password, item.updatedAt) as Row["risk"]) : null;
+    risk = sec.password
+      ? (passwordRisk(sec.password, item.updatedAt, { twofaEnabled: sec.twofaEnabled, policyDays: policyDays(sec.policy) }) as Row["risk"])
+      : null;
   }
 
   const accName = name || sec.username || item.category || "Account";

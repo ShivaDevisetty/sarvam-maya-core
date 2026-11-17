@@ -66,10 +66,7 @@ export function UsedReposView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl font-semibold">Credits</h2>
-        <p className="text-sm text-muted">Open-source tools and references behind this project, and how each one is used.</p>
-      </div>
+      <p className="text-sm text-muted">Open-source tools and references behind this project, and how each one is used.</p>
 
       <GlowFilters />
       <div className="rw mx-auto mt-6 w-full max-w-5xl">

@@ -101,26 +101,29 @@ type Section =
   | "telemetry"
   | "credits";
 
+// `find`: the settings inside each section, so "Search settings" can point at the section that holds one.
 const sections: {
   id: Section;
   label: string;
   icon: typeof CircleUserRound;
+  find: string;
 }[] = [
-  { id: "account", label: "Profile", icon: CircleUserRound },
-  { id: "preferences", label: "Preferences", icon: SlidersHorizontal },
-  { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "security", label: "Privacy & Security", icon: ShieldCheck },
-  { id: "data", label: "Data & Storage", icon: HardDrive },
-  { id: "admin", label: "Users & Access", icon: UsersRound },
-  { id: "telemetry", label: "System Telemetry", icon: HardDrive },
-  { id: "credits", label: "Credits", icon: GitFork },
+  { id: "account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar account role" },
+  { id: "preferences", label: "Preferences", icon: SlidersHorizontal, find: "country region timezone currency date time format number short numbers percentage week sidebar home video mascot info bar" },
+  { id: "notifications", label: "Notifications", icon: Bell, find: "push alerts reminders module quiet hours do not disturb" },
+  { id: "appearance", label: "Appearance", icon: Palette, find: "theme dark light accent colour color palette language contrast animations motion compact headers icons" },
+  { id: "security", label: "Privacy & Security", icon: ShieldCheck, find: "password view password pin biometric two-factor 2fa sign in" },
+  { id: "data", label: "Data & Storage", icon: HardDrive, find: "google drive files storage backup export import archive trash" },
+  { id: "admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit service status" },
+  { id: "telemetry", label: "System Telemetry", icon: HardDrive, find: "errors logs database neon tables" },
+  { id: "credits", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses" },
 ];
 
 export default function SettingsPage() {
   const [data, setData] = useState<SettingsData | null>(null);
   const [section, setSection] = useState<Section>("account");
   const [showControlCenter, setShowControlCenter] = useState(false);
+  const [find, setFind] = useState("");
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -181,6 +184,18 @@ export default function SettingsPage() {
     data.profile.role === "ADMIN"
       ? sections
       : sections.filter((item) => item.id !== "admin" && item.id !== "telemetry");
+  const matching = (text: string) => {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    return visibleSections.filter((item) => words.every((w) => `${item.label} ${item.find}`.toLowerCase().includes(w)));
+  };
+  const listed = matching(find);
+  // A member's link to an admin section (?section=admin) opens Profile: admin-only parts stay out of their HTML.
+  const current = visibleSections.find((item) => item.id === section) ?? visibleSections[0];
+  const CurrentIcon = current.icon;
+  const open = (id: Section) => {
+    setSection(id);
+    router.replace(`/settings?section=${id}`, { scroll: false });
+  };
 
   return (
     <motion.div
@@ -228,7 +243,7 @@ export default function SettingsPage() {
                 setSection("account");
                 router.replace(`/settings?section=account`, { scroll: false });
               }}
-              className={`mb-3 flex w-full items-center gap-3 rounded-card p-3 text-left ${section === "account" ? "bg-container text-on-container" : "bg-surface-muted hover:bg-surface-strong"}`}
+              className={`mb-3 flex w-full items-center gap-3 rounded-card p-3 text-left ${current.id === "account" ? "bg-container text-on-container" : "bg-surface-muted hover:bg-surface-strong"}`}
             >
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-base font-bold text-on-accent">
                 {data.profile.name ? data.profile.name.charAt(0).toUpperCase() : "U"}
@@ -240,11 +255,31 @@ export default function SettingsPage() {
               <ChevronRight size={20} className="shrink-0 opacity-70" />
             </button>
 
+            <label className="relative mb-3 flex items-center">
+              <span className="pointer-events-none absolute left-4 text-muted">
+                <AppIcon name="search" size={16} />
+              </span>
+              <input
+                type="search"
+                value={find}
+                onChange={(e) => {
+                  setFind(e.target.value);
+                  // Typing jumps to the first section that holds the setting, so the right pane matches the list.
+                  const hits = matching(e.target.value);
+                  if (hits.length && !hits.some((item) => item.id === current.id)) open(hits[0].id);
+                }}
+                placeholder="Search settings"
+                aria-label="Search settings"
+                className="h-11 w-full rounded-full bg-surface-muted pl-11 pr-4 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
+              />
+            </label>
+
             {/* Laptops: Cashew's pill list. Phones: one grouped card of rows, each with a chevron, sign out last in red. */}
             <nav className="flex flex-col gap-0.5 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-card max-lg:bg-surface max-lg:shadow-card" aria-label="Settings sections">
-              {visibleSections.map((item) => {
+              {!listed.length && <p className="px-4 py-3 text-sm text-muted">No setting matches &ldquo;{find.trim()}&rdquo;.</p>}
+              {listed.map((item) => {
                 const Icon = item.icon;
-                const isActive = section === item.id;
+                const isActive = current.id === item.id;
                 return (
                   <button
                     key={item.id}
@@ -277,6 +312,13 @@ export default function SettingsPage() {
 
             {/* Content Pane */}
             <main className="min-w-0">
+              <h2 className="mb-5 flex items-center gap-3 text-xl font-bold text-fg">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-container text-on-container">
+                  <CurrentIcon size={20} />
+                </span>
+                {current.label}
+              </h2>
+
               {/* Alert / Save Message */}
               {message && (
                 <div
@@ -293,12 +335,12 @@ export default function SettingsPage() {
               )}
 
               {/* Tab: Profile (Account) */}
-              {section === "account" && (
+              {current.id === "account" && (
                 <AccountPanel profile={data.profile} onSave={save} saving={saving} />
               )}
 
               {/* Tab: Preferences */}
-              {section === "preferences" && (
+              {current.id === "preferences" && (
                 <div className="space-y-6">
                   <PreferencesPanel profile={data.profile} onSave={save} saving={saving} />
                   <FormattingPanel />
@@ -308,12 +350,12 @@ export default function SettingsPage() {
               )}
 
               {/* Tab: Notifications */}
-              {section === "notifications" && (
+              {current.id === "notifications" && (
                 <NotificationsPanel data={data} onSave={save} saving={saving} />
               )}
 
               {/* Tab: Appearance */}
-              {section === "appearance" && (
+              {current.id === "appearance" && (
                 <div className="space-y-6">
                   <AppearancePanel profile={data.profile} onSave={save} saving={saving} />
                   <AccessibilityPanel />
@@ -322,21 +364,21 @@ export default function SettingsPage() {
               )}
 
               {/* Tab: Security */}
-              {section === "security" && (
+              {current.id === "security" && (
                 <SecurityPanel profile={data.profile} />
               )}
 
               {/* Tab: Data & Storage */}
-              {section === "data" && <DataStorage />}
+              {current.id === "data" && <DataStorage />}
 
               {/* Tab: Admin */}
-              {section === "admin" && <AdminPanel data={data} />}
+              {current.id === "admin" && <AdminPanel data={data} />}
 
               {/* Tab: System Telemetry */}
-              {section === "telemetry" && <SystemTelemetry />}
+              {current.id === "telemetry" && <SystemTelemetry />}
 
               {/* Tab: Credits */}
-              {section === "credits" && <UsedReposView />}
+              {current.id === "credits" && <UsedReposView />}
             </main>
         </div>
       </div>

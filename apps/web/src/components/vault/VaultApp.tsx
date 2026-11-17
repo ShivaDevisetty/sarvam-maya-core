@@ -12,7 +12,7 @@ import { ExportDialog } from "./ExportDialog";
 import { ImportBackupDialog } from "./ImportBackupDialog";
 import { MoveCard } from "./MoveCard";
 import { RecoveryKitDialog } from "./RecoveryKitDialog";
-import { ago, deviceSecret, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
+import { deviceSecret, Locked, shortDate, vaultApi, type Collection, type Details, type Row } from "./api";
 import { ChangeMasterDialog, LockScreen } from "./LockScreen";
 import {
   isBiometricSupported,
@@ -20,6 +20,7 @@ import {
   registerBiometricUnlock,
   clearBiometric,
 } from "@/lib/webauthnVault";
+import { riskWhy } from "@/lib/vault/risk";
 import s from "./vault.module.css";
 
 type Status = {
@@ -32,6 +33,14 @@ type Status = {
   webVault: string;
   account?: string;
 };
+// The risk tiles above the table; each one filters it. "Low" is the healthy level (accountRisk).
+type RiskFilter = "" | "High" | "Medium" | "due" | "no2fa";
+const RISK_TILES: { id: Exclude<RiskFilter, "">; label: string; none: string; tint: string; test: (r: Row) => boolean }[] = [
+  { id: "High", label: "High risk", none: "No account is high risk.", tint: "bg-tint-pink", test: (r) => r.risk?.level === "High" },
+  { id: "Medium", label: "Medium risk", none: "No account is medium risk.", tint: "bg-tint-peach", test: (r) => r.risk?.level === "Medium" },
+  { id: "due", label: "Due for change", none: "No password is due for a change.", tint: "bg-tint-yellow", test: (r) => r.due },
+  { id: "no2fa", label: "No 2-step", none: "Every account has 2-step on.", tint: "bg-tint-lilac", test: (r) => !r.twofaEnabled },
+];
 type View = { name: "list" } | { name: "details"; id: string } | { name: "add" } | { name: "edit"; id: string };
 
 export function VaultApp() {
@@ -44,6 +53,7 @@ export function VaultApp() {
   const [details, setDetails] = useState<Details | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [riskFilter, setRiskFilter] = useState<RiskFilter>("");
   const [toastText, setToastText] = useState("");
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -201,8 +211,18 @@ export function VaultApp() {
     const close = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest("[data-pv-menu]")) setMenu(null);
     };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const box = (document.activeElement as HTMLElement | null)?.closest("[data-pv-menu]");
+      setMenu(null);
+      box?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+    };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
   }, [menu]);
 
   const refresh = () => {
@@ -223,12 +243,6 @@ export function VaultApp() {
       setBusy(false);
     }
   }
-
-  const sync = () =>
-    run(async () => {
-      await vaultApi("/sync", { body: {} });
-      await loadStatus();
-    }, "Vault synchronized");
 
   const lock = () =>
     run(async () => {
@@ -271,6 +285,82 @@ export function VaultApp() {
     };
   }, [unlocked, autoLockMinutes]);
 
+  const tile = RISK_TILES.find((t) => t.id === riskFilter);
+  const shown = tile ? rows.filter(tile.test) : rows;
+
+  // Everything that isn't Lock or Add lives in the header's More menu.
+  const moreItem = (label: string, icon: "download" | "upload" | "key" | "security" | "privacy", fn: () => void) => (
+    <button
+      type="button"
+      className="flex items-center gap-2"
+      onClick={() => {
+        setMenu(null);
+        fn();
+      }}
+    >
+      <AppIcon name={icon} size={15} />
+      <span>{label}</span>
+    </button>
+  );
+  const headerActions = unlocked ? (
+    <>
+      <div className="relative" data-pv-menu>
+        <button
+          type="button"
+          className={s.btnGhost}
+          aria-expanded={menu === "more"}
+          onClick={() => setMenu(menu === "more" ? null : "more")}
+        >
+          <AppIcon name="more" size={14} />
+          <span>More</span>
+        </button>
+        {menu === "more" && (
+          <div className={`${s.menu} !w-64 max-sm:!left-0 max-sm:!right-auto`} role="group" aria-label="More vault actions">
+            {moreItem("Export encrypted backup", "download", () => setExporting(true))}
+            {moreItem("Import backup", "upload", () => setImporting(true))}
+            {moreItem("Master password", "key", () => setChangingMaster(true))}
+            {moreItem("Passphrase kit", "security", () => setRecoveryKitOpen(true))}
+            {bioSupported &&
+              moreItem(bioRegistered ? "Turn off passkey unlock" : "Turn on passkey unlock", "privacy", () => {
+                if (bioRegistered) {
+                  clearBiometric();
+                  setBioRegistered(false);
+                  toast("Passkey unlock turned off");
+                } else {
+                  setEnrollBioOpen(true);
+                }
+              })}
+            <label className="flex h-9 items-center gap-2 px-3 text-[13px]">
+              <AppIcon name="clock" size={15} />
+              <span className="flex-1">Lock after</span>
+              <select
+                value={autoLockMinutes}
+                onChange={(e) => handleAutoLockChange(Number(e.target.value))}
+                className="cursor-pointer bg-transparent font-semibold text-fg outline-none"
+              >
+                <option value={5}>5 min</option>
+                <option value={15}>15 min</option>
+                <option value={30}>30 min</option>
+              </select>
+            </label>
+          </div>
+        )}
+      </div>
+      <button type="button" className={s.btnGhost} onClick={lock} disabled={busy} title="Lock vault now">
+        <AppIcon name="lock" size={14} />
+        <span>Lock vault</span>
+      </button>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-transform active:scale-95"
+        onClick={() => setView({ name: "add" })}
+      >
+        <AppIcon name="add" size={16} />
+        <span>Add account</span>
+      </button>
+    </>
+  ) : undefined;
+
   const collectionPillOptions = [
     { value: "", label: "All Collections" },
     ...collections.map((c) => ({ value: c.id, label: c.name })),
@@ -278,14 +368,7 @@ export function VaultApp() {
 
   return (
     <div className={s.root}>
-      <PageHeader
-        title="Vault"
-        subtitle={
-          unlocked
-            ? `${rows.length} credential${rows.length === 1 ? "" : "s"} stored · Encrypted on the server with AES-256-GCM`
-            : "Encrypted credential store"
-        }
-      />
+      <PageHeader title="Vault" subtitle={unlocked ? undefined : "Encrypted credential store"} actions={headerActions} />
       <div className="flex flex-wrap items-center justify-center gap-2 px-5 pt-3 sm:px-8">
         {status && (
           <span
@@ -293,111 +376,14 @@ export function VaultApp() {
               status.connected ? (unlocked ? "bg-container text-on-container" : "bg-surface-muted text-muted") : "bg-surface-muted text-danger"
             }`}
           >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                status.connected ? (unlocked ? "bg-accent" : "bg-muted") : "bg-danger"
-              }`}
-            />
-            {status.connected ? (unlocked ? "Vault Unlocked" : "Vault Secured") : "Database Offline"}
-          </span>
-        )}
-        {status?.lastSync && (
-          <span className="hidden text-xs text-muted sm:inline-block" suppressHydrationWarning>
-            Sync {ago(status.lastSync)}
+            <span className={`h-2 w-2 rounded-full ${status.connected ? (unlocked ? "bg-accent" : "bg-muted") : "bg-danger"}`} />
+            {status.connected ? (unlocked ? `Unlocked · locks after ${autoLockMinutes} min` : "Vault Secured") : "Database Offline"}
           </span>
         )}
         {unlocked && (
-          <>
-            <div className="flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted">
-              <AppIcon name="security" size={13} />
-              <span>Lock:</span>
-              <select
-                value={autoLockMinutes}
-                onChange={(e) => handleAutoLockChange(Number(e.target.value))}
-                className="bg-transparent font-semibold text-fg outline-none cursor-pointer"
-                title="Inactivity auto-lock duration"
-              >
-                <option value={5}>5m</option>
-                <option value={15}>15m</option>
-                <option value={30}>30m</option>
-              </select>
-            </div>
-            <button
-              type="button"
-              className={s.btnGhost}
-              onClick={() => setExporting(true)}
-              title="Export encrypted vault backup or archive"
-            >
-              <AppIcon name="download" size={14} />
-              <span>Export Backup</span>
-            </button>
-            <button
-              type="button"
-              className={s.btnGhost}
-              onClick={() => setImporting(true)}
-              title="Import encrypted vault backup (.enc.json)"
-            >
-              <AppIcon name="upload" size={14} />
-              <span>Import Backup</span>
-            </button>
-            <button
-              type="button"
-              className={s.btnGhost}
-              onClick={() => setChangingMaster(true)}
-              title="Change the master password that opens this vault"
-            >
-              <AppIcon name="lock" size={14} />
-              <span>Master Password</span>
-            </button>
-            <button
-              type="button"
-              className={s.btnGhost}
-              onClick={() => setRecoveryKitOpen(true)}
-              title="Make a passphrase for encrypted backups"
-            >
-              <AppIcon name="security" size={14} />
-              <span>Passphrase Kit</span>
-            </button>
-            {bioSupported && (
-              <button
-                type="button"
-                className={s.btnGhost}
-                onClick={() => {
-                  if (bioRegistered) {
-                    clearBiometric();
-                    setBioRegistered(false);
-                    toast("Biometric unlock disabled");
-                  } else {
-                    setEnrollBioOpen(true);
-                  }
-                }}
-                title={bioRegistered ? "Biometric unlock active. Click to disable." : "Enable 1-tap Biometric unlock"}
-              >
-                <AppIcon name="privacy" size={14} />
-                <span>{bioRegistered ? "Biometrics: Active" : "Enable Biometrics"}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className={s.btnGhost}
-              onClick={sync}
-              disabled={busy}
-              title="Synchronize records"
-            >
-              <AppIcon name="refresh" size={14} />
-              <span>Sync</span>
-            </button>
-            <button
-              type="button"
-              className={s.btn}
-              onClick={lock}
-              disabled={busy}
-              title="Lock vault immediately"
-            >
-              <AppIcon name="lock" size={14} />
-              <span>Lock vault</span>
-            </button>
-          </>
+          <span className="text-xs text-muted">
+            {rows.length} account{rows.length === 1 ? "" : "s"}
+          </span>
         )}
       </div>
 
@@ -462,6 +448,25 @@ export function VaultApp() {
               </div>
             )}
 
+            {view.name === "list" && (rows.length > 0 || tile) && (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="group" aria-label="Accounts at risk">
+                {RISK_TILES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={riskFilter === t.id}
+                    onClick={() => setRiskFilter(riskFilter === t.id ? "" : t.id)}
+                    className={`flex items-center gap-3 rounded-card px-4 py-3 text-left text-fg transition-transform active:scale-[0.98] ${t.tint} ${
+                      riskFilter === t.id ? "ring-2 ring-accent" : ""
+                    }`}
+                  >
+                    <span className="text-2xl font-bold tabular-nums">{rows.filter(t.test).length}</span>
+                    <span className="text-sm font-semibold">{t.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Collection Filter Pills (Cashew Style) */}
             {collections.length > 0 && (
               <FilterPills
@@ -494,25 +499,18 @@ export function VaultApp() {
               <button type="submit" className={s.btn}>
                 Search
               </button>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-transform active:scale-95"
-                onClick={() => setView({ name: "add" })}
-              >
-                <AppIcon name="add" size={16} />
-                <span>Add account</span>
-              </button>
             </form>
 
             <div className="text-xs font-medium text-muted">
-              {rows.length} result{rows.length === 1 ? "" : "s"}
+              {shown.length} result{shown.length === 1 ? "" : "s"}
               {q.trim() ? ` for “${q.trim()}”` : ""}
               {collection ? ` in ${collections.find((c) => c.id === collection)?.name}` : ""}
+              {tile ? ` · ${tile.label}` : ""}
             </div>
 
             {view.name === "list" ? (
               <div className={`${s.box} overflow-visible`}>
-                <div className={`${s.thead} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] gap-3 px-5 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_100px]`}>
+                <div className={`${s.thead} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] gap-3 px-5 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_120px_minmax(0,0.9fr)_100px]`}>
                   <span>Username</span>
                   <span>Address</span>
                   <span className="max-lg:hidden">Type</span>
@@ -522,10 +520,10 @@ export function VaultApp() {
                   <span className="max-lg:hidden">Last Changed</span>
                   <span className="text-right">Actions</span>
                 </div>
-                {rows.map((r) => (
+                {shown.map((r) => (
                   <div
                     key={r.id}
-                    className={`${s.row} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] items-center gap-3 px-5 py-3.5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_90px_minmax(0,0.9fr)_100px]`}>
+                    className={`${s.row} grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_90px_100px] items-center gap-3 px-5 py-3.5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_120px_minmax(0,0.9fr)_100px]`}>
                     <button
                       type="button"
                       className={s.nameLink}
@@ -558,6 +556,11 @@ export function VaultApp() {
                       >
                         {r.risk?.level ?? "—"}
                       </span>
+                      {r.risk && r.risk.level !== "Low" && (
+                        <span className="mt-0.5 block truncate text-xs text-muted" title={r.risk.reasons.join("\n")}>
+                          {riskWhy(r.risk.reasons)}
+                        </span>
+                      )}
                     </span>
                     <span className={`max-lg:hidden text-xs ${r.due ? `${s.orange} font-medium` : "text-muted"}`}>
                       {shortDate(r.lastChanged)}
@@ -587,9 +590,18 @@ export function VaultApp() {
                     </div>
                   </div>
                 ))}
-                {!rows.length && (
+                {!shown.length && (
                   <div className="p-12 text-center text-sm text-muted">
-                    No accounts found matching your query.
+                    {tile && rows.length ? (
+                      <>
+                        {tile.none}{" "}
+                        <button type="button" className="font-semibold text-accent underline" onClick={() => setRiskFilter("")}>
+                          Show all
+                        </button>
+                      </>
+                    ) : (
+                      "No accounts found matching your query."
+                    )}
                   </div>
                 )}
               </div>
@@ -600,7 +612,7 @@ export function VaultApp() {
                     <span>Username</span>
                     <span>Address</span>
                   </div>
-                  {rows.map((r) => (
+                  {shown.map((r) => (
                     <button
                       key={r.id}
                       type="button"

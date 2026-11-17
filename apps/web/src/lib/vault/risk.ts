@@ -51,10 +51,25 @@ export function accountRisk(input: { strength: Strength; reused: boolean; twofaE
 
 // "90" / "180" / "365" / "never" (pd_change_policy_days) -> days or null
 // The risk badge for a row, worked out on the server so a password isn't sent just to score it.
-export function passwordRisk(password: string, updatedAt: string | Date) {
+// `known`: what the caller can see of the entry (the browser, once it opens a sealed entry); the server can't.
+export function passwordRisk(password: string, updatedAt: string | Date, known: { twofaEnabled?: boolean; policyDays?: number | null } = {}) {
   const strength = scorePassword(password);
   const ageDays = Math.max(0, Math.floor((Date.now() - new Date(updatedAt).getTime()) / 86_400_000));
-  return { ...accountRisk({ strength, reused: false, twofaEnabled: false, ageDays, policyDays: null }), strength: strength.label };
+  return { ...accountRisk({ strength, reused: false, twofaEnabled: !!known.twofaEnabled, ageDays, policyDays: known.policyDays ?? null }), strength: strength.label };
 }
 
 export const policyDays = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : null);
+
+// The accounts table's one-line why under the risk badge: accountRisk's reasons in a word each ("Weak · No 2-step").
+// A healthy account (Low) gets "".
+export function riskWhy(reasons: string[]): string {
+  const words = reasons.map((r) => {
+    if (r.startsWith("Password is reused")) return "Reused";
+    if (r.startsWith("Password is only fair")) return "Fair";
+    if (r.startsWith("Password is ")) return r.slice(12, 13).toUpperCase() + r.slice(13);
+    if (r.startsWith("Two-step verification is off")) return "No 2-step";
+    if (r.startsWith("Not changed for")) return "Old";
+    return null;
+  });
+  return words.filter(Boolean).join(" · ");
+}
