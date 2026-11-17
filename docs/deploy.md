@@ -114,6 +114,8 @@ is one DEV site and one `dev` branch, and each deployment uses up Vercel's free 
 - **iPhone launch screens** are static files in `public/splash/`. A new screen size: add it to `src/data/splash-devices.json` and run `node scripts/make-splash.mjs` in `apps/web`, then commit the images.
 - **Alerts on iPhone** work only once the app is installed (iOS 16.4 or later); on Android they also work in the browser.
 
+**The Android app (Flutter, `apps/mobile`)** isn't released by PROD: you install it on a phone yourself. GitHub builds it: **Actions › Build Android APK › Run workflow** (`.github/workflows/android-apk.yml`; manual only, about 10 minutes, free Actions minutes). Then, on the phone, signed in to GitHub in the browser: open the run, download **sarvix-apk** (a zip, kept 14 days), open it in Files, tap `app-release.apk`, allow installs from Files once, and choose **Install anyway** if Play Protect asks. Each run signs with its own debug key, so uninstall the old app before installing one from another run.
+
 **Kill switch: turning the service worker off.** Use it when installed apps or browsers are stuck because of the service worker itself: a page that keeps showing the offline screen while the site is up, an update that never arrives even after "Tap to refresh", or a worker serving something it shouldn't. It isn't for ordinary bugs in pages, which a normal release fixes, since pages always come from the network.
 
 1. In `apps/web`: `cp scripts/sw-kill.js public/sw.js`, and in `src/lib/pwa.ts` set `SW_ENABLED = false`. `npm run check:pwa` passes only when both are done.
