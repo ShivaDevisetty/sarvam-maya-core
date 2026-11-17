@@ -127,7 +127,6 @@ model User {
   healthDocuments    HealthDocument[]
   dietPhases         DietPhase[]
   fitnessNotes       FitnessNote[]
-  contacts           Contact[]
 
   expenseAccounts     ExpenseAccount[]
   balanceSnapshots    BalanceSnapshot[]
@@ -395,7 +394,7 @@ model CalendarFeed {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash  String    @unique
   tokenEnc   String
-  layers     String[]  @default(["events", "tasks", "bills", "renewals", "birthdays", "trips", "ids"])
+  layers     String[]  @default(["events", "tasks", "bills", "renewals", "trips", "ids"])
   amounts    Boolean   @default(false)
   timeZone   String    @default("UTC")
   lastReadAt DateTime?
@@ -1103,29 +1102,6 @@ model Bill {
   isSample  Boolean  @default(false)
 
   @@map("bills")
-}
-
-// Family & Contacts > Contacts & Network. Field config lives in lib/contactSections.ts.
-model Contact {
-  id            String    @id @default(cuid())
-  userId        String
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String
-  relationship  String    @default("friend") // family | friend | colleague | professional | neighbour | other
-  phone         String?
-  email         String?
-  birthday      DateTime? @db.Date
-  anniversary   DateTime? @db.Date
-  company       String? // or role, e.g. "Family doctor"
-  city          String?
-  lastContacted DateTime? @db.Date
-  pinned        Boolean   @default(false) // in "Your circle" on Home (ADR 0018)
-  notes         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  @@index([userId])
-  @@map("contacts")
 }
 
 // =========================================================
