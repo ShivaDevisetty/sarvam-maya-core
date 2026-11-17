@@ -43,7 +43,7 @@ class _AppShellState extends State<AppShell> {
     _Dest('My Journey', Icons.explore_rounded, () => const JourneyScreen()),
     _Dest('Cashflow', Icons.payments_rounded, () => const SpendingScreen()),
     _Dest('Wealth', Icons.account_balance_rounded, () => const NetWorthScreen()),
-    _Dest('Appearance', Icons.color_lens_rounded, () => AppearanceScreen(settings: widget.appearance)),
+    _Dest('Appearance', Icons.color_lens_rounded, () => AppearanceScreen(settings: widget.appearance, onSignOut: widget.onSignOut)),
   ];
 
   /// Every module once, in the saved order (unknown names dropped, new modules at the end).
@@ -65,7 +65,7 @@ class _AppShellState extends State<AppShell> {
     final dests = _dests;
     final index = dests.indexWhere((d) => d.label == _current).clamp(0, dests.length - 1);
     void go(int i) => setState(() => _current = dests[i].label);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final wide = MediaQuery.sizeOf(context).width >= kWideLayout;
     final page = AnimatedSwitcher(
       duration: Motion.medium,
       switchInCurve: Motion.ease,
@@ -79,16 +79,26 @@ class _AppShellState extends State<AppShell> {
       ),
       child: KeyedSubtree(key: ValueKey(dests[index].label), child: dests[index].build()),
     );
-    if (wide) {
-      return Scaffold(
-        body: Row(
-          children: [
-            _Sidebar(dests: dests, index: index, onTap: go, onSignOut: widget.onSignOut),
-            Expanded(child: page),
-          ],
-        ),
-      );
-    }
+    final home = dests.indexWhere((d) => d.label == 'Home');
+    return PopScope(
+      canPop: index == home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) go(home);
+      },
+      child: wide
+          ? Scaffold(
+              body: Row(
+                children: [
+                  _Sidebar(dests: dests, index: index, onTap: go, onSignOut: widget.onSignOut),
+                  Expanded(child: page),
+                ],
+              ),
+            )
+          : _phone(context, dests, index, go, page),
+    );
+  }
+
+  Widget _phone(BuildContext context, List<_Dest> dests, int index, void Function(int) go, Widget page) {
     return Scaffold(
       body: SafeArea(bottom: false, child: page),
       bottomNavigationBar: DecoratedBox(

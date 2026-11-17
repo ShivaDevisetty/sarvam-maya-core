@@ -13,7 +13,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsWidgets);
 
-    await tester.tap(find.byType(GestureDetector).last);
+    await tester.tap(find.text('Look around with sample data'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     // Signed in: the sidebar shows Cashew's clock (today's weekday).
@@ -35,6 +35,39 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('signing in with empty fields says what is missing and stays', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const SarvamApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in'));
+    await tester.pump();
+    expect(find.text('Enter your email and password.'), findsOneWidget);
+    expect(find.text('Look around with sample data'), findsOneWidget);
+  });
+
+  testWidgets("Android's back goes to Home before it leaves the app", (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const SarvamApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Look around with sample data'));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text('To-Do').last);
+    await tester.pump(const Duration(seconds: 2));
+    final bar = find.byType(NavigationBar);
+    expect(tester.widget<NavigationBar>(bar).selectedIndex, isNot(0));
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('reduced motion shows final values without animating', (
     tester,
   ) async {
@@ -46,7 +79,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
     await tester.pumpWidget(const SarvamApp());
-    await tester.tap(find.byType(GestureDetector).last);
+    await tester.tap(find.text('Look around with sample data'));
     await tester.pump(
       const Duration(seconds: 1),
     ); // the prototype's fake sign-in wait
@@ -64,7 +97,7 @@ void main() {
 
     await tester.pumpWidget(const SarvamApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(GestureDetector).last);
+    await tester.tap(find.text('Look around with sample data'));
     await tester.pump(const Duration(seconds: 2));
     await tester.tap(find.text('Wealth').first);
     await tester.pump(const Duration(seconds: 2));

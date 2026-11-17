@@ -1,4 +1,5 @@
 // Client-side Web Push notification helpers
+import { SW_ENABLED, swUrl } from "./pwa";
 
 export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -28,9 +29,11 @@ export function getPushPermission(): NotificationPermission | "unsupported" {
   return Notification.permission;
 }
 
+// The same versioned worker ServiceWorkerRegister installs: registering a different URL here would replace it and break
+// the "New version available" prompt.
 export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
-  if (!isPushSupported()) return null;
-  return await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  if (!isPushSupported() || !SW_ENABLED) return null;
+  return await navigator.serviceWorker.register(swUrl(), { scope: "/" });
 }
 
 export async function subscribeToPush(
@@ -47,7 +50,9 @@ export async function subscribeToPush(
   }
 
   try {
-    await registerServiceWorker();
+    if (!(await registerServiceWorker())) {
+      return { success: false, error: "Alerts are switched off on this site for now." };
+    }
     const registration = await navigator.serviceWorker.ready;
 
     let vapidKey =

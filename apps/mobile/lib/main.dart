@@ -79,7 +79,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     listenable: _appearance,
     builder: (context, _) => MaterialApp(
       scaffoldMessengerKey: _messenger,
-      title: 'Sarvam Maya Core',
+      title: 'Sarvix Core',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(_appearance.accent, _appearance.style, Brightness.light),
       darkTheme: buildTheme(_appearance.accent, _appearance.style, Brightness.dark),
@@ -93,7 +93,10 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
             ? AppShell(
                 key: const ValueKey('shell'),
                 appearance: _appearance,
-                onSignOut: () => setState(() => _signedIn = false),
+                onSignOut: () {
+                  ApiClient.instance.signOut();
+                  setState(() => _signedIn = false);
+                },
               )
             : LoginScreen(
                 key: const ValueKey('login'),

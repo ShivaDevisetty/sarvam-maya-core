@@ -9,8 +9,10 @@ import '../widgets/storage_card.dart';
 /// Appearance, as Cashew's settings (like the web app's Settings › Appearance): accent colour, Material You, full black
 /// dark mode and theme, plus the sidebar's order. The whole app cross-fades between themes.
 class AppearanceScreen extends StatelessWidget {
-  const AppearanceScreen({super.key, required this.settings});
+  const AppearanceScreen({super.key, required this.settings, this.onSignOut});
   final AppearanceSettings settings;
+  // Phones have no sidebar, so Sign out sits at the end of this screen.
+  final VoidCallback? onSignOut;
 
   static const _modules = ['Home', 'To-Do', 'My Journey', 'Cashflow', 'Wealth', 'Appearance'];
 
@@ -144,6 +146,17 @@ class AppearanceScreen extends StatelessWidget {
             ).enter(2),
             const SizedBox(height: 14),
             const StorageCard().enter(3),
+            if (onSignOut != null && MediaQuery.sizeOf(context).width < kWideLayout) ...[
+              const SizedBox(height: 14),
+              SurfaceCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: Icon(Icons.logout_rounded, color: c.expense),
+                  title: Text('Sign out', style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
+                  onTap: onSignOut,
+                ),
+              ).enter(3),
+            ],
             const SizedBox(height: 14),
             Text(
               'Changes apply instantly and cross-fade over ${Motion.slow.inMilliseconds} ms.',

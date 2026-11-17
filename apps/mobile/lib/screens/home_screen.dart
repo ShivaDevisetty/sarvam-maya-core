@@ -290,7 +290,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ?.copyWith(color: c.text),
                 )
                     .animate()
-                    .fadeIn(duration: Motion.slow, delay: 120.ms)
+                    .fadeIn(duration: Motion.slow, delay: Motion.delay(120))
                     .slideY(begin: .2, end: 0, curve: Motion.ease),
                 const SizedBox(height: 18),
                 Glass(
@@ -338,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 )
                     .animate()
-                    .fadeIn(duration: Motion.slow, delay: 200.ms)
+                    .fadeIn(duration: Motion.slow, delay: Motion.delay(200))
                     .slideY(
                       begin: .25,
                       end: 0,
@@ -425,7 +425,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 )
                     .animate()
-                    .fadeIn(duration: Motion.slow, delay: 280.ms)
+                    .fadeIn(duration: Motion.slow, delay: Motion.delay(280))
                     .slideY(begin: .15, end: 0, curve: Motion.ease),
                 if (subs.isNotEmpty) ...[
                   const SizedBox(height: 18),
@@ -498,7 +498,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   )
                       .animate()
-                      .fadeIn(duration: Motion.slow, delay: 340.ms)
+                      .fadeIn(duration: Motion.slow, delay: Motion.delay(340))
                       .slideY(begin: .15, end: 0, curve: Motion.ease),
                 ],
               ],

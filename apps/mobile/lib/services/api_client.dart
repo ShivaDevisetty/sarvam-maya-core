@@ -16,7 +16,8 @@ class ApiClient {
   })  : baseUrl = baseUrl ?? defaultBaseUrl,
         _client = client ?? http.Client();
 
-  static const String defaultBaseUrl = 'https://sarvam-maya-core.vercel.app';
+  // Another site (a test deployment): flutter run --dart-define=API_BASE_URL=https://...
+  static const String defaultBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://sarvam-maya-core.vercel.app');
   static final ApiClient instance = ApiClient();
 
   final String baseUrl;
@@ -25,6 +26,9 @@ class ApiClient {
   String? _sessionToken;
   String? _userEmail;
   bool _signedIn = false;
+
+  /// Why the last sign-in didn't work, in words for the person; null after a success.
+  String? lastSignInError;
 
   bool get isSignedIn => _signedIn;
   String? get userEmail => _userEmail;
@@ -75,6 +79,11 @@ class ApiClient {
 
   /// Sign in using credentials via NextAuth /api/auth endpoints.
   Future<bool> signIn(String email, String password) async {
+    _sessionToken = null;
+    _cookies.removeWhere((name, _) => name.contains('session-token'));
+    _signedIn = false;
+    _userEmail = null;
+    lastSignInError = null;
     try {
       // 1. Fetch CSRF token from NextAuth
       final csrfUri = Uri.parse('$baseUrl/api/auth/csrf');
@@ -101,31 +110,49 @@ class ApiClient {
       );
       _updateCookies(callbackRes.headers['set-cookie']);
 
-      if (callbackRes.statusCode >= 200 && callbackRes.statusCode < 400) {
+      // NextAuth answers a wrong password, a rate limit or a turned-off account with 401 and the reason in the url
+      // ({"url": ".../login?error=..."}); only a session cookie proves the sign-in worked.
+      if (callbackRes.statusCode < 400 && _sessionToken != null) {
         _signedIn = true;
         _userEmail = email.trim().toLowerCase();
         return true;
       }
+      lastSignInError = _signInReason(callbackRes);
       return false;
     } catch (_) {
-      // Network failure or offline dev mode
+      lastSignInError = "Couldn't reach Sarvix. Check the connection and try again.";
       return false;
     }
   }
 
-  /// Sign out and clear stored session state.
-  Future<void> signOut() async {
+  static String _signInReason(http.Response res) {
     try {
-      final uri = Uri.parse('$baseUrl/api/auth/signout');
-      await _client.post(uri, headers: _buildHeaders());
+      final url = (jsonDecode(res.body) as Map<String, dynamic>)['url']?.toString();
+      final error = url == null ? null : Uri.parse(url).queryParameters['error'];
+      // The site's own sentences ("Too many sign-in attempts. ..."); NextAuth's codes and raw errors get the generic line.
+      final sentence = error != null && error.contains(' ') && error.length <= 160 && !error.contains('\n');
+      if (sentence) return error;
+    } catch (_) {}
+    final code = res.statusCode == 401 ? null : ' (${res.statusCode})';
+    return code == null ? 'Wrong email or password.' : "Couldn't sign in$code. Try again.";
+  }
+
+  /// Sign out and clear stored session state.
+  /// The app forgets the session at once (a slow request can't undo a sign-in that follows), then tells the site.
+  /// Sample data (no session) has nothing to tell.
+  Future<void> signOut() async {
+    final headers = _buildHeaders();
+    final hadSession = _sessionToken != null;
+    _cookies.clear();
+    _sessionToken = null;
+    _userEmail = null;
+    _signedIn = false;
+    storage.value = null;
+    if (!hadSession) return;
+    try {
+      await _client.post(Uri.parse('$baseUrl/api/auth/signout'), headers: headers);
     } catch (_) {
-      // Ignore network errors on sign out
-    } finally {
-      _cookies.clear();
-      _sessionToken = null;
-      _userEmail = null;
-      _signedIn = false;
-      storage.value = null;
+      // Offline: the session is already gone from this device.
     }
   }
 

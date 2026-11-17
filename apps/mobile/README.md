@@ -24,7 +24,15 @@ flutter test
 flutter build web          # output in build/web
 ```
 
-Android needs Android Studio (`flutter doctor`); iPhone builds need a Mac.
+Android needs Android Studio (`flutter doctor`); iPhone builds need a Mac. iPhones use the web app installed from Safari
+(Share › Add to Home Screen, ADR 0015) instead.
+
+The app talks to the live site. To point a build at another deployment (a test one):
+`flutter run --dart-define=API_BASE_URL=https://<deployment>.vercel.app`.
+
+Signing in: a wrong password, a rate limit or no connection says why and stays on the sign-in screen; "Look around with
+sample data" opens the app without an account. Android's back button returns to Home before it leaves the app, and
+phones find Sign out at the end of Appearance (wide screens: the sidebar).
 
 ## Layout
 

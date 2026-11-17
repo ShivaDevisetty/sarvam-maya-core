@@ -19,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -28,15 +29,28 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    setState(() => _busy = true);
     final email = _email.text.trim();
     final password = _password.text;
-    if (email.isNotEmpty && password.isNotEmpty) {
-      if (await ApiClient.instance.signIn(email, password)) await ApiClient.instance.refreshStorageStatus();
-    } else {
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (email.isEmpty || password.isEmpty) {
+      setState(() => _error = 'Enter your email and password.');
+      return;
     }
-    if (mounted) widget.onSignedIn();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final api = ApiClient.instance;
+    final ok = await api.signIn(email, password);
+    if (ok) await api.refreshStorageStatus();
+    if (!mounted) return;
+    if (ok) {
+      widget.onSignedIn();
+    } else {
+      setState(() {
+        _busy = false;
+        _error = api.lastSignInError;
+      });
+    }
   }
 
   @override
@@ -65,6 +79,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _email,
                   decoration: const InputDecoration(hintText: 'Email'),
                   keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
                   style: const TextStyle(fontSize: 16),
                 ).enter(3),
                 const SizedBox(height: 12),
@@ -72,16 +89,28 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _password,
                   decoration: const InputDecoration(hintText: 'Password'),
                   obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
                   style: const TextStyle(fontSize: 16),
-                  onSubmitted: (_) => _submit(),
+                  onSubmitted: (_) => _busy ? null : _submit(),
                 ).enter(4),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(_error!, style: t.bodyMedium?.copyWith(color: c.expense), textAlign: TextAlign.center),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   child: _PressButton(label: _busy ? 'Signing in…' : 'Sign in', onTap: _busy ? null : _submit),
                 ).enter(5),
-                const SizedBox(height: 28),
-                Text('Design prototype · sample data', style: t.bodySmall).enter(6),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: _busy ? null : widget.onSignedIn,
+                  child: const Text('Look around with sample data'),
+                ).enter(6),
               ],
             ),
           ),

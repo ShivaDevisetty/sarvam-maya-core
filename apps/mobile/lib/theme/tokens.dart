@@ -194,6 +194,7 @@ abstract final class Motion {
 
   static Duration _d(int ms) =>
       reduced ? Duration.zero : Duration(milliseconds: ms);
+  static Duration delay(int ms) => _d(ms);
   static Duration get fast => _d(180);
   static Duration get medium => _d(320);
   static Duration get slow => _d(600);
@@ -210,3 +211,6 @@ abstract final class Radii {
   static const chip = 16.0;
   static const pill = 999.0;
 }
+
+/// From this width the app shows Cashew's sidebar (with Sign out); below it, the navigation bar.
+const double kWideLayout = 900;

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- maskable-512.png's background, so the adaptive icon matches the web app's icon. -->
+    <color name="ic_launcher_background">#1B2533</color>
+</resources>

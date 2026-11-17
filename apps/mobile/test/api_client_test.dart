@@ -52,6 +52,32 @@ void main() {
       expect(api.sessionToken, 'sess-token-xyz');
     });
 
+    test('a wrong password or a refused sign-in is not a sign-in', () async {
+      MockClient answer(int status, String error) => MockClient((request) async {
+            if (request.url.path == '/api/auth/csrf') return http.Response(jsonEncode({'csrfToken': 'c'}), 200);
+            return http.Response(jsonEncode({'url': 'https://sarvam-maya-core.vercel.app/login?error=$error'}), status);
+          });
+
+      final wrong = ApiClient(client: answer(401, 'CredentialsSignin'));
+      expect(await wrong.signIn('a@b.c', 'nope'), isFalse);
+      expect(wrong.isSignedIn, isFalse);
+      expect(wrong.lastSignInError, 'Wrong email or password.');
+
+      final limited = ApiClient(client: answer(401, 'Too many sign-in attempts. Wait 15 minutes and try again.'));
+      expect(await limited.signIn('a@b.c', 'nope'), isFalse);
+      expect(limited.lastSignInError, 'Too many sign-in attempts. Wait 15 minutes and try again.');
+
+      // A 200 without a session cookie (a redirect page, a proxy) isn't a sign-in either.
+      final noCookie = ApiClient(client: answer(200, ''));
+      expect(await noCookie.signIn('a@b.c', 'x'), isFalse);
+      expect(noCookie.isSignedIn, isFalse);
+
+      // NextAuth's own codes aren't sentences for a person.
+      final config = ApiClient(client: answer(500, 'Configuration'));
+      expect(await config.signIn('a@b.c', 'x'), isFalse);
+      expect(config.lastSignInError, "Couldn't sign in (500). Try again.");
+    });
+
     test('getTransactions fetches and parses transaction records', () async {
       final sampleTx = [
         {
