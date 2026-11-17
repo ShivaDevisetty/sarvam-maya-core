@@ -5,7 +5,7 @@ import { DEFAULT_HOME, defaultHome, HOME_WIDGETS, moveWidget, widgetAllowed, pla
 // The default: every widget once, the old Home's cards and the new ones shown, the rest hidden.
 assert.equal(DEFAULT_HOME.length, HOME_WIDGETS.length);
 assert.equal(new Set(DEFAULT_HOME.map((x) => x.id)).size, HOME_WIDGETS.length);
-assert.deepEqual(DEFAULT_HOME.filter((x) => x.visible).map((x) => x.id), ["networth", "txdays", "spent", "tasks", "circle", "birthdays", "chart", "upcoming", "recent"]);
+assert.deepEqual(DEFAULT_HOME.filter((x) => x.visible).map((x) => x.id), ["networth", "txdays", "spent", "tasks", "chart", "upcoming", "recent"]);
 
 // Saved layouts are cleaned.
 assert.equal(toHomeLayout(null, "ADMIN"), null);

@@ -21,7 +21,6 @@ export const SEARCH_GROUPS = [
   { module: "accounts", label: "Accounts & Cards", gate: "/budget" },
   { module: "bills", label: "Bills & Subscriptions", gate: "/budget" },
   { module: "notes", label: "Notes & Goals", gate: "/notes" },
-  { module: "people", label: "Contacts", gate: "/contacts" },
   { module: "trips", label: "Travel", gate: "/trips" },
   { module: "calendar", label: "Calendar", gate: "/calendar" },
   { module: "vault", label: "Vault", gate: "/vault" },
@@ -78,7 +77,6 @@ export const searchHref = {
   task: (id: string, list: string, completed: boolean) => `/tasks?${completed ? "view=completed" : `list=${enc(list)}`}&open=${enc(id)}`,
   milestone: (id: string) => `/profile/journey?open=${enc(id)}`,
   ticket: (id: string) => `#support=${enc(id)}`, // the member's support drawer, opened over the current page (SUPPORT_HREF)
-  contact: (id: string) => `/contacts?open=${enc(id)}`,
   trip: (id: string) => `/trips?open=${enc(id)}`,
   event: (id: string, startsAt: Date) => `/calendar?at=${enc(startsAt.toISOString())}&open=${enc(id)}`, // the browser finds its local day
   vault: (id: string) => `/vault?item=${enc(id)}`, // the Vault's own deep link, opened once it's unlocked

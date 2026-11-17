@@ -9,7 +9,7 @@ import { ICON_THEME_IDS } from "@/components/icons/iconThemes";
 import { PALETTE_IDS, THEME_PREFS, isHexColor } from "@/theme/palettes";
 import { CURRENCIES, DATE_FORMATS, TIME_FORMATS } from "@/lib/display";
 
-const notificationModules = ["DEADLINES", "BILLS", "FAMILY", "TRAVEL"] as const;
+const notificationModules = ["DEADLINES", "BILLS", "TRAVEL"] as const;
 
 async function getUser() {
   const session = await getServerSession(authOptions);

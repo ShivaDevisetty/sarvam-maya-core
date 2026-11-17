@@ -1,4 +1,4 @@
-/* My IDs and Contacts: a command bar, severity tiles, a filterable table and a side blade, in the app's Cashew style
+/* My IDs: a command bar, severity tiles, a filterable table and a side blade, in the app's Cashew style
    (ADR 0008). Every --az-* token points at the colour scheme, so every accent and dark mode follow; the Checkmarx-style
    severity colours are fixed. Floating parts (blade, column filter, toast) also carry .liquid-glass. */
 .root {
@@ -76,7 +76,7 @@ textarea.input { height: auto; padding: 6px 10px; resize: vertical; }
 :global([data-mode="dark"]) .badge { color: #1b1a19; }
 .state { display: inline-block; padding: 1px 9px; border: 1px solid var(--az-ln2); border-radius: 12px; font-size: 12px; white-space: nowrap; }
 
-/* The opened document/contact: a Cashew-style sheet (title and a round close button, toolbar, section list). */
+/* The opened document: a Cashew-style sheet (title and a round close button, toolbar, section list). */
 .overlay { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .3); display: flex; align-items: center; justify-content: center; padding: 24px; }
 @media (max-width: 767px) { .overlay { padding: 8px; } }
 .blade { width: min(980px, 100%); height: min(760px, 100%); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; animation: winIn .2s cubic-bezier(.2, .8, .2, 1); font-family: inherit; }

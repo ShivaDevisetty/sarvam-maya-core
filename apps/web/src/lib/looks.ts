@@ -7,7 +7,6 @@ import { CATEGORY_COLORS, isHexColor } from "../theme/palettes";
 export const LOOK_KINDS = {
   "task-list": "name", // To-Do lists
   "note-tag": "name", // Notes tags
-  "contact-relationship": "name", // Contacts: Family, Friend, …
   "id-type": "name", // My IDs: Passport, Driving licence, …
   "file-folder": "name", // Files: "PHOTO/Holidays"
   trip: "id",
@@ -34,7 +33,7 @@ export function parseLook(body: unknown): { kind: LookKind; key: string; icon: s
 // The look shown until one is picked: a picture that fits the name (Cashew's suggestion), else the kind's own, and a
 // colour that stays the same for the same name.
 const KIND_ICON: Record<LookKind, string> = {
-  "task-list": "clipboard", "note-tag": "sticky-notes", "contact-relationship": "heart", "id-type": "user", "file-folder": "folder",
+  "task-list": "clipboard", "note-tag": "sticky-notes", "id-type": "user", "file-folder": "folder",
   trip: "plane", loan: "loan", investment: "investment", cash: "money",
 };
 export function defaultLook(kind: LookKind, name: string): Look {

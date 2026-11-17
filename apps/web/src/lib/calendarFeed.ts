@@ -24,7 +24,7 @@ export async function buildFeed(ownerId: string, feed: { layers: string[]; amoun
   const today = new Date(`${now.toISOString().slice(0, 10)}T00:00:00Z`);
   const from = new Date(today.getTime() - FEED_PAST_DAYS * 86400000), to = new Date(today.getTime() + FEED_FUTURE_DAYS * 86400000);
   const out: FeedEvent[] = [];
-  const layerKinds = (["bills", "renewals", "birthdays", "trips", "ids"] as const).filter((l) => on.has(l));
+  const layerKinds = (["bills", "renewals", "trips", "ids"] as const).filter((l) => on.has(l));
   // The three reads don't depend on each other.
   const [events, tasks, layers] = await Promise.all([
     // As the Calendar page reads them: the owner's events and shared ones; a repeating event from whenever it started.

@@ -42,7 +42,7 @@ export async function PATCH(request: Request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Send the calendars to include" }, { status: 400 });
   const layers = body.layers === undefined ? undefined : feedLayers(body.layers);
-  if (layers === null) return NextResponse.json({ error: "Pick from events, tasks, bills, renewals, birthdays, trips and ids" }, { status: 400 });
+  if (layers === null) return NextResponse.json({ error: "Pick from events, tasks, bills, renewals, trips and ids" }, { status: 400 });
   if (body.amounts !== undefined && typeof body.amounts !== "boolean") return NextResponse.json({ error: "amounts is true or false" }, { status: 400 });
   const timeZone = feedTimeZone(body.timeZone);
   const updated = await prisma.calendarFeed.updateMany({ where: { userId }, data: { ...(layers ? { layers } : {}), ...(body.amounts !== undefined ? { amounts: body.amounts } : {}), ...(timeZone ? { timeZone } : {}) } });

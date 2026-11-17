@@ -1,20 +1,16 @@
 import { prisma } from "@/lib/prisma";
-import { dayOf, EXPIRY_NOTICE_DAYS, monthsOf, plusDays, repeats, touches, yearly, type LayerItem } from "@/lib/calendarLayers";
+import { dayOf, EXPIRY_NOTICE_DAYS, plusDays, repeats, touches, type LayerItem } from "@/lib/calendarLayers";
 import { searchHref } from "@/lib/searchCore";
 
 // The data owner's dated things from other modules, as Calendar layers, for days in [from, to): read, never copied.
 // Used by GET /api/calendar/layers (the page) and the private feed (ADR 0022). Each item carries its title, day, the
-// amount for money, and a link to the record; never ID numbers, notes, phone numbers or emails.
+// amount for money, and a link to the record; never ID numbers or notes.
 export async function layerItems(userId: string, range: { from: Date; to: Date }): Promise<LayerItem[]> {
   const from = dayOf(range.from), to = dayOf(range.to);
-  const [bills, subscriptions, contacts, trips, ids] = await Promise.all([
+  const [bills, subscriptions, trips, ids] = await Promise.all([
     // Recurring bills repeat monthly from their due date (the owner's choice, 2026-11-15); one-off bills show once.
     prisma.bill.findMany({ where: { userId, dueDate: { lt: range.to }, OR: [{ recurring: true }, { dueDate: { gte: range.from } }] }, select: { id: true, name: true, amount: true, currency: true, dueDate: true, recurring: true, paid: true } }),
     prisma.subscription.findMany({ where: { userId, active: true, OR: [{ nextRenewal: { lt: range.to } }, { nextBillingDate: { lt: range.to } }] }, select: { id: true, name: true, amount: true, currency: true, billingCycle: true, autoRenew: true, nextRenewal: true, nextBillingDate: true } }),
-    // Only contacts whose birthday or anniversary falls in a month the range touches.
-    prisma.$queryRaw<{ id: string; name: string; birthday: Date | null; anniversary: Date | null }[]>`
-      SELECT id, name, birthday, anniversary FROM contacts
-      WHERE "userId" = ${userId} AND (EXTRACT(MONTH FROM birthday)::int = ANY(${monthsOf(from, to)}) OR EXTRACT(MONTH FROM anniversary)::int = ANY(${monthsOf(from, to)}))`,
     // Trips that could touch the range: started before its end, and ending (or starting) on or after its start.
     prisma.trip.findMany({ where: { userId, status: { in: ["planned", "visited"] }, startDate: { not: null }, OR: [{ startDate: { gte: range.from, lt: range.to } }, { endDate: { gte: range.from } }] }, select: { id: true, title: true, destination: true, status: true, startDate: true, endDate: true } }),
     prisma.identityRecord.findMany({ where: { userId, expiryKind: "date", expiryDate: { gte: range.from, lt: new Date(range.to.getTime() + EXPIRY_NOTICE_DAYS * 86400000) } }, select: { id: true, identityType: true, expiryDate: true } }),
@@ -36,12 +32,6 @@ export async function layerItems(userId: string, range: { from: Date; to: Date }
     const anchor = dayOf(next);
     for (const day of s.autoRenew ? repeats(anchor, s.billingCycle, from, to) : anchor >= from && anchor < to ? [anchor] : []) {
       items.push({ id: `renewal-${s.id}-${day}`, source: "renewals", title: s.name, day, amount: Number(s.amount), currency: s.currency, note: `Renews ${s.billingCycle.toLowerCase()}`, href: searchHref.upcoming(s.id) });
-    }
-  }
-  for (const c of contacts) {
-    for (const [date, kind, title] of [[c.birthday, "birthday", `${c.name}'s birthday`], [c.anniversary, "anniversary", `${c.name}'s anniversary`]] as const) {
-      if (!date) continue;
-      for (const day of yearly(dayOf(date), from, to)) items.push({ id: `${kind}-${c.id}-${day}`, source: "birthdays", kind, title, day, href: searchHref.contact(c.id) });
     }
   }
   for (const t of trips) {

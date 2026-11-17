@@ -54,7 +54,7 @@ export function SyncSheet({ onClose }: { onClose: () => void }) {
         </div>
       ) : feed === null ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted">Includes your events, To-Do tasks, bills, renewals, birthdays, trips and ID dates from 3 months ago to a year ahead. Holidays, notes and amounts stay out.</p>
+          <p className="text-sm text-muted">Includes your events, To-Do tasks, bills, renewals, trips and ID dates from 3 months ago to a year ahead. Holidays, notes and amounts stay out.</p>
           <button type="button" disabled={busy} onClick={() => call("POST", { timeZone: zone() })} className="h-11 self-start rounded-full bg-accent px-5 text-sm font-bold text-on-accent disabled:opacity-50">{busy ? "Making the link…" : "Make my link"}</button>
         </div>
       ) : (

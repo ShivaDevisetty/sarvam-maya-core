@@ -7,7 +7,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { quickAddFor } from "@/lib/admins";
 
 // These pages have their own add button in the same corner, so this one steps aside there.
-const PAGES_WITH_A_FAB = ["/budget", "/calendar", "/contacts", "/fitness", "/identity", "/notes", "/trips"];
+const PAGES_WITH_A_FAB = ["/budget", "/calendar", "/fitness", "/identity", "/notes", "/trips"];
 
 // Phones only: a + on every page that opens a sheet of quick actions.
 export function QuickAddFab({ role }: { role: string }) {

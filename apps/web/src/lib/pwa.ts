@@ -45,5 +45,5 @@ export const SHELL_ASSETS = [
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
 ];
-export const PRIVATE_PREFIXES = ["/api/", "/vault", "/expenses", "/banking", "/budget", "/files", "/dashboard", "/account", "/settings", "/notes", "/identity", "/profile", "/fitness", "/trips", "/contacts", "/calendar", "/tasks", "/deadlines"];
+export const PRIVATE_PREFIXES = ["/api/", "/vault", "/expenses", "/banking", "/budget", "/files", "/dashboard", "/account", "/settings", "/notes", "/identity", "/profile", "/fitness", "/trips", "/calendar", "/tasks", "/deadlines"];
 export const isShellAsset = (path: string) => SHELL_ASSETS.includes(path) && !PRIVATE_PREFIXES.some((p) => path.startsWith(p));

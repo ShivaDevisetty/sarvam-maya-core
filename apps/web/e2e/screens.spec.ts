@@ -5,7 +5,7 @@ import { test } from "@playwright/test";
 // Skipped in every other run.
 test.skip(!process.env.SCREENS, "Only when SCREENS=1");
 
-const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/contacts", "/budget", "/vault", "/settings", "/account"];
+const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/budget", "/vault", "/settings", "/account"];
 // A view inside a page that the address alone doesn't open: [file name, path, the button to press].
 const VIEWS: [string, string, string][] = [["calendar-month", "/calendar", "Month"], ["budget-all-spending", "/budget", "All Spending"]];
 

@@ -28,7 +28,6 @@
  "components/calendar/MonthGrid.tsx": 3,
  "components/calendar/TimeGrid.tsx": 3,
  "components/CashewQuickAdd.tsx": 1,
- "components/contacts/ContactBlade.tsx": 6,
  "components/expenses/AccountsTab.tsx": 22,
  "components/expenses/AddTransactionTab.tsx": 4,
  "components/expenses/BudgetCard.tsx": 2,

@@ -26,7 +26,6 @@ import {
   Search,
   Settings,
   Shield,
-  Users,
   X,
 } from "@/components/icons/lucide";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
@@ -141,7 +140,6 @@ export function CommandPalette({ role }: { role: UserRole }) {
       navItem("My Journey", "/profile/journey", <AppIcon name="journey" size={16} />, ["life odyssey", "profile", "resume", "cv", "milestones", "career", "education", "dream home", "gold", "goals", "horizons"]),
       navItem("Cashflow", "/budget", <DollarSign size={16} />, ["cashflow", "budget", "spending", "expenses", "finance", "transactions", "subscriptions", "bills", "loans", "accounts"]),
       navItem("Wealth", "/banking", <CreditCard size={16} />, ["wealth", "net worth", "banking & accounts", "banking", "money", "cards", "loans", "checking", "savings"]),
-      navItem("Contacts", "/contacts", <Users size={16} />, ["contacts & network", "people", "family", "friends", "birthdays", "anniversaries"]),
       navItem("Travel", "/trips", <Plane size={16} />, ["trips", "bucket list", "map", "vacation", "flights"]),
       navItem("Files", "/files", <Folder size={16} />, ["drive", "uploads", "photos", "documents"]),
       navItem("My IDs", "/identity", <Shield size={16} />, ["identity & legal", "identity", "passport", "visa", "ids"]),
@@ -313,7 +311,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
     const lower = typed.toLowerCase();
     const fresh = records.q === typed;
     if (!fresh && !(records.q && lower.startsWith(records.q.toLowerCase()))) return [];
-    const glyph: Record<string, React.ReactNode> = { notes: <FileText size={16} />, people: <Users size={16} />, trips: <Plane size={16} />, calendar: <Calendar size={16} />, vault: <Key size={16} /> };
+    const glyph: Record<string, React.ReactNode> = { notes: <FileText size={16} />, trips: <Plane size={16} />, calendar: <Calendar size={16} />, vault: <Key size={16} /> };
     const money = new Set(["transactions", "accounts", "bills"]);
     const fits = (item: SearchGroup["items"][number]) => fresh || `${item.title} ${item.subtitle ?? ""}`.toLowerCase().includes(lower);
     return records.groups.flatMap((group) => group.items.filter(fits).map((item): CommandItem => {

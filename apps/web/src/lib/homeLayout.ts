@@ -9,14 +9,11 @@ export const HOME_WIDGETS = [
   { member: true, id: "txdays", title: "Transaction days", module: "Spending" },
   { member: true, id: "spent", title: "Spent & income", module: "Spending" },
   { id: "tasks", title: "Tasks due", module: "To-Do" },
-  { id: "circle", title: "Your circle", module: "Contacts" },
-  { id: "birthdays", title: "Birthdays & anniversaries", module: "Contacts" },
   { member: true, id: "chart", title: "Monthly spending", module: "Spending" },
   { id: "upcoming", title: "Upcoming bills", module: "Cashflow" },
   { member: true, id: "recent", title: "Recent transactions", module: "Spending" },
   { member: true, id: "budget", title: "Budgets", module: "Cashflow" },
   { id: "week", title: "This week", module: "To-Do, Budget" },
-  { id: "keepintouch", title: "Keep in touch", module: "Contacts" },
   { id: "notes", title: "Pinned notes", module: "Notes" },
   { id: "today", title: "Today", module: "Calendar" },
   { member: true, id: "fitness", title: "Fitness", module: "Fitness" },
@@ -34,10 +31,10 @@ export const sizeLabel = (w: number, h: number) => SIZES.find((s) => s.w === w &
 
 // The layout an account starts with: the old Home's cards plus the new ones, the rest ready in "Add widget".
 const SHOWN: [WidgetId, 1 | 2 | 3, 1 | 2][] = [
-  ["networth", 1, 2], ["txdays", 1, 2], ["spent", 1, 1], ["tasks", 1, 1], ["circle", 2, 1], ["birthdays", 1, 1],
+  ["networth", 1, 2], ["txdays", 1, 2], ["spent", 1, 1], ["tasks", 1, 1],
   ["chart", 2, 1], ["upcoming", 1, 2], ["recent", 2, 1],
 ];
-const HIDDEN_SIZE: Partial<Record<WidgetId, [1 | 2 | 3, 1 | 2]>> = { keepintouch: [2, 1], week: [1, 1] };
+const HIDDEN_SIZE: Partial<Record<WidgetId, [1 | 2 | 3, 1 | 2]>> = { week: [1, 1] };
 export const DEFAULT_HOME: HomeWidget[] = [
   ...SHOWN.map(([id, w, h]) => ({ id, w, h, visible: true })),
   ...HOME_WIDGETS.filter((x) => !SHOWN.some(([id]) => id === x.id)).map(({ id }) => ({ id, w: HIDDEN_SIZE[id]?.[0] ?? 1, h: HIDDEN_SIZE[id]?.[1] ?? 1, visible: false })),

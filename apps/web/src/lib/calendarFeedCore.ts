@@ -2,10 +2,10 @@
 // file holds the rules and the iCalendar text (RFC 5545); lib/calendarFeed.ts reads the data. No "@/" imports:
 // calendar.check.ts runs this under plain ts-node.
 
-export const FEED_LAYERS = ["events", "tasks", "bills", "renewals", "birthdays", "trips", "ids"] as const;
+export const FEED_LAYERS = ["events", "tasks", "bills", "renewals", "trips", "ids"] as const;
 export type FeedLayer = (typeof FEED_LAYERS)[number];
 export const FEED_LABEL: Record<FeedLayer, string> = {
-  events: "Your events", tasks: "To-Do tasks", bills: "Bills", renewals: "Subscription renewals", birthdays: "Birthdays and anniversaries", trips: "Trips", ids: "ID expiry",
+  events: "Your events", tasks: "To-Do tasks", bills: "Bills", renewals: "Subscription renewals", trips: "Trips", ids: "ID expiry",
 };
 export const FEED_PAST_DAYS = 90;
 export const FEED_FUTURE_DAYS = 366;

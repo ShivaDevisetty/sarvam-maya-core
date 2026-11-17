@@ -9,7 +9,6 @@ import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { useDisplay } from "@/components/DisplayProvider";
 import { loadSavings, type SavingsInfo } from "@/components/mood/infoData";
 import { formatMoney } from "@/lib/bankingSections";
-import { daysSince, nextOccurrence } from "@/lib/contactSections";
 import { weekStart } from "@/lib/display";
 import { dateLocale, hour12 } from "@/lib/displayState";
 import { total, useFx } from "@/lib/useFx";
@@ -44,14 +43,12 @@ type Summary = { currencies?: Record<string, { totals: { expense: number; income
 type Tx = { id: string; type: string; description: string; merchant: string | null; currency: string; amount: string; date: string; category?: { name: string } | null; account?: { name: string } | null };
 type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string; notes: string };
 type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; paid: string };
-type Contact = { id: string; name: string; phone: string | null; email: string | null; birthday: string | null; anniversary: string | null; lastContacted: string | null; pinned?: boolean };
 type Task = { id: string; title: string; dueDate: string | null; completed: boolean };
 
 const DAY = 86_400_000;
 const DASH = "—";
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const localDay = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00`); // a stored date, as a day in this browser's time zone
-const initials = (name: string) => name.trim().split(/\s+/).map((w) => [...w][0] ?? "").slice(0, 2).join("").toUpperCase() || "?";
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const useCurrency = () => (useDisplay().currency === "USD" ? "USD" : "INR");
 const useSummary = () => useJson<Summary>(`/api/expenses/summary?currency=${useCurrency()}`);
@@ -222,85 +219,6 @@ function TasksDue() {
         </ul>
       )}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-    </Card>
-  );
-}
-
-// ---- Your circle: pinned contacts, with quick actions ----
-const RINGS = ["ring-tint-pink", "ring-tint-mint", "ring-tint-lilac", "ring-tint-peach", "ring-tint-yellow"];
-function Circle() {
-  const { data, loading, failed } = useJson<Contact[]>("/api/contacts");
-  const [menu, setMenu] = useState<string | null>(null);
-  const pinned = (data ?? []).filter((c) => c.pinned).slice(0, 8);
-  const open = pinned.find((c) => c.id === menu);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(null); };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [menu]);
-  return (
-    <Card id="circle" title="Your circle" action={<SmallLink href="/contacts">All contacts</SmallLink>}>
-      <div className="relative flex flex-1 flex-col justify-center gap-3 rounded-2xl" style={{ backgroundImage: "radial-gradient(var(--line) 1.2px, transparent 1.2px)", backgroundSize: "16px 16px" }}>
-        {loading ? <Note>…</Note> : failed ? <Note>Contacts couldn&apos;t load.</Note> : (
-          <ul className="flex flex-wrap items-start justify-around gap-3 py-2">
-            {pinned.map((c, i) => (
-              <li key={c.id}>
-                <button type="button" title={c.name} onClick={() => setMenu(menu === c.id ? null : c.id)} aria-expanded={menu === c.id} aria-haspopup="menu"
-                  className="flex w-[72px] flex-col items-center gap-1.5">
-                  <span className={`grid h-14 w-14 place-items-center rounded-full bg-container text-lg font-extrabold text-on-container ring-4 ring-offset-2 ring-offset-surface ${RINGS[i % RINGS.length]}`}>{initials(c.name)}</span>
-                  <span className="w-full truncate text-center text-xs font-bold">{c.name}</span>
-                </button>
-              </li>
-            ))}
-            <li>
-              <Link href="/contacts" aria-label="Pin someone to your circle (in Contacts)" className="flex w-[72px] flex-col items-center gap-1.5">
-                <span className="grid h-14 w-14 place-items-center rounded-full border-2 border-dashed border-line text-muted"><AppIcon name="add" size={24} /></span>
-                <span className="w-full truncate text-center text-xs font-semibold text-muted">{pinned.length ? "Pin more" : "Pin people"}</span>
-              </Link>
-            </li>
-          </ul>
-        )}
-        {open && (
-          <div role="menu" aria-label={`${open.name}: quick actions`} className="flex flex-wrap items-center justify-center gap-1.5 self-center rounded-full bg-surface p-1.5 text-xs font-bold shadow-card">
-            <Link role="menuitem" href={`/contacts?open=${encodeURIComponent(open.id)}`} className="rounded-full bg-surface-muted px-3 py-2">View contact</Link>
-            <Link role="menuitem" href="/budget?tab=loans" className="rounded-full bg-surface-muted px-3 py-2">Log a split</Link>
-            {open.phone && <a role="menuitem" href={`tel:${open.phone.replace(/[^\d+]/g, "")}`} className="rounded-full bg-surface-muted px-3 py-2">Call</a>}
-            {open.phone && <a role="menuitem" href={`sms:${open.phone.replace(/[^\d+]/g, "")}`} className="rounded-full bg-surface-muted px-3 py-2">Message</a>}
-            {!open.phone && open.email && <a role="menuitem" href={`mailto:${open.email}`} className="rounded-full bg-surface-muted px-3 py-2">Email</a>}
-          </div>
-        )}
-      </div>
-    </Card>
-  );
-}
-
-// ---- Birthdays and anniversaries in the next 30 days ----
-function Birthdays() {
-  const now = useAfterMount();
-  const { data, loading, failed } = useJson<Contact[]>("/api/contacts");
-  const coming = now ? (data ?? []).flatMap((c) => {
-    const out: { key: string; name: string; what: string; days: number }[] = [];
-    const b = nextOccurrence(c.birthday), a = nextOccurrence(c.anniversary);
-    if (b && b.days <= 30) out.push({ key: `b${c.id}`, name: c.name, what: `Birthday${b.years ? ` · turns ${b.years}` : ""}`, days: b.days });
-    if (a && a.days <= 30) out.push({ key: `a${c.id}`, name: c.name, what: `Anniversary${a.years ? ` · ${a.years} years` : ""}`, days: a.days });
-    return out;
-  }).sort((x, y) => x.days - y.days).slice(0, 5) : [];
-  const when = (d: number) => (d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d} days`);
-  return (
-    <Card id="birthdays" title="Birthdays & anniversaries">
-      {loading || !now ? <Note>…</Note> : failed ? <Note>Contacts couldn&apos;t load.</Note> : !coming.length ? <Note>Nothing in the next 30 days.</Note> : (
-        <ul className="flex flex-col gap-2.5">
-          {coming.map((p) => (
-            <li key={p.key} className="flex items-center gap-3">
-              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint-pink text-sm font-bold">{initials(p.name)}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{p.name}</span><span className="block truncate text-xs text-muted">{p.what}</span></span>
-              <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${p.days <= 1 ? "bg-accent text-on-accent" : "bg-surface-muted text-muted"}`}>{when(p.days)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link href="/contacts" className="mt-auto text-sm font-semibold text-accent">Add a birthday in Contacts</Link>
     </Card>
   );
 }
@@ -488,37 +406,6 @@ function Week() {
   );
 }
 
-// ---- People to get back in touch with: birthdays soon, or 90+ days quiet ----
-function KeepInTouch() {
-  const now = useAfterMount();
-  const { data, loading, failed } = useJson<Contact[]>("/api/contacts");
-  const people = now ? (data ?? []).flatMap((c) => {
-    const b = nextOccurrence(c.birthday);
-    if (b && b.days <= 30) return [{ id: c.id, name: c.name, why: b.days === 0 ? "Birthday today" : b.days === 1 ? "Birthday tomorrow" : `Birthday in ${b.days} days`, badge: `${b.days}d`, sort: b.days }];
-    const quiet = c.lastContacted ? daysSince(c.lastContacted) : null;
-    if (quiet !== null && quiet >= 90) return [{ id: c.id, name: c.name, why: `${quiet} days since you talked`, badge: "90+", sort: 100 + quiet }];
-    return [];
-  }).sort((a, b) => a.sort - b.sort).slice(0, 6) : [];
-  return (
-    <Card id="keepintouch" title="Keep in touch" action={<SmallLink href="/contacts">Contacts</SmallLink>}>
-      {loading || !now ? <Note>…</Note> : failed ? <Note>Contacts couldn&apos;t load.</Note> : !people.length ? <Note>No birthdays in the next 30 days, and nobody you haven&apos;t talked to in 90.</Note> : (
-        <ul className="flex gap-3 overflow-x-auto pb-1">
-          {people.map((p) => (
-            <li key={p.id} className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center">
-              <span className="relative grid h-14 w-14 place-items-center rounded-full bg-container text-base font-bold text-on-container">
-                {initials(p.name)}
-                <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[var(--bg)] bg-accent px-1 text-[10px] font-extrabold text-on-accent">{p.badge}</span>
-              </span>
-              <span className="w-full truncate text-xs font-semibold">{p.name}</span>
-              <span className="text-[11px] leading-tight text-muted">{p.why}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
 // ---- Pinned notes ----
 function PinnedNotes() {
   const { data, loading, failed } = useJson<{ id: string; title: string; content: string; pinned: boolean; deletedAt: string | null }[]>("/api/notes");
@@ -604,7 +491,7 @@ function Travel() {
 }
 
 export const WIDGET_VIEWS: Record<WidgetId, () => React.ReactElement> = {
-  networth: NetWorth, txdays: TransactionDays, spent: SpentIncome, tasks: TasksDue, circle: Circle, birthdays: Birthdays,
-  chart: Chart, upcoming: UpcomingBills, recent: Recent, budget: Budget, week: Week, keepintouch: KeepInTouch,
+  networth: NetWorth, txdays: TransactionDays, spent: SpentIncome, tasks: TasksDue,
+  chart: Chart, upcoming: UpcomingBills, recent: Recent, budget: Budget, week: Week,
   notes: PinnedNotes, today: Today, fitness: Fitness, journey: Journey, travel: Travel,
 };

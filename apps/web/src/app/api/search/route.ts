@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const none = Promise.resolve([] as SearchItem[]);
   const money = (v: unknown) => Number(v);
 
-  const [transactions, spendingAccounts, bankAccounts, cards, subscriptions, bills, notes, tasks, milestones, tickets, contacts, trips, events, vault] = await Promise.all([
+  const [transactions, spendingAccounts, bankAccounts, cards, subscriptions, bills, notes, tasks, milestones, tickets, trips, events, vault] = await Promise.all([
     can("transactions") ? prisma.expenseTransaction.findMany({
       where: { userId, OR: [{ description: has }, { merchant: has }, { notes: has }, { tags: { has: q.toLowerCase() } }, ...(amount !== null ? [{ amount }] : [])] },
       orderBy: { date: "desc" }, take,
@@ -81,8 +81,6 @@ export async function GET(req: NextRequest) {
     // Support tickets are a member's own (the admin answers them in Settings).
     !admin ? prisma.supportTicket.findMany({ where: { userId: user.id, subject: has }, orderBy: { updatedAt: "desc" }, take, select: { id: true, subject: true, status: true } })
       .then((rows) => rows.map((t): SearchItem => ({ id: t.id, title: t.subject, subtitle: "Support ticket", badge: t.status.toLowerCase(), href: searchHref.ticket(t.id) }))) : none,
-    admin && can("people") ? prisma.contact.findMany({ where: { userId, OR: [{ name: has }, { company: has }, { city: has }, { relationship: has }, { email: has }] }, orderBy: { name: "asc" }, take, select: { id: true, name: true, relationship: true, company: true, city: true } })
-      .then((rows) => rows.map((c): SearchItem => ({ id: c.id, title: c.name, subtitle: [c.relationship, c.company, c.city].filter(Boolean).join(" · "), href: searchHref.contact(c.id) }))) : none,
     admin && can("trips") ? prisma.trip.findMany({ where: { userId, OR: [{ title: has }, { destination: has }, { country: has }] }, orderBy: { startDate: { sort: "desc", nulls: "last" } }, take, select: { id: true, title: true, destination: true, status: true, startDate: true } })
       .then((rows) => rows.map((t): SearchItem => ({ id: t.id, title: t.title, subtitle: t.destination, badge: t.status, date: t.startDate?.toISOString(), href: searchHref.trip(t.id) }))) : none,
     admin && can("calendar") ? prisma.calendarEvent.findMany({ where: { userId, OR: [{ title: has }, { location: has }] }, orderBy: { startsAt: "desc" }, take, select: { id: true, title: true, location: true, startsAt: true } })
@@ -98,7 +96,6 @@ export async function GET(req: NextRequest) {
       accounts: interleave([spendingAccounts, bankAccounts, cards], PER_GROUP + 3),
       bills: interleave([subscriptions, bills], PER_GROUP + 3).sort(byDate),
       notes: interleave([notes, tasks, milestones, tickets], PER_GROUP * 2),
-      people: contacts,
       trips,
       calendar: events,
       vault,

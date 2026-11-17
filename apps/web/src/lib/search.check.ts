@@ -46,7 +46,7 @@ assert.equal(SUPPORT_HREF.test(searchHref.ticket("t1")), true);
 assert.deepEqual(grouped({ vault: [{ id: "v", title: "Bank", href: "/vault?open=v" }], transactions: [{ id: "t", title: "Swiggy", href: "x" }], notes: [] }).map((g) => g.module), ["transactions", "vault"]);
 assert.deepEqual(grouped({}), []);
 
-// A member's search covers only pages a member can open: Budget's groups, not Notes, Contacts, Calendar or Vault.
+// A member's search covers only pages a member can open: Budget's groups, not Notes, Calendar or Vault.
 // Bills: the admin's open on Home, a member's on Budget's Subscriptions or Scheduled tab (ADR 0019).
 const memberGroups = SEARCH_GROUPS.filter((g) => roleCanOpen("MEMBER", g.gate)).map((g) => g.module);
 assert.deepEqual(memberGroups, ["transactions", "accounts", "bills"]);

@@ -116,7 +116,7 @@ async function remove(userId: string) {
   await prisma.transaction.updateMany({ where: { userId, accountRef: { contains: ":demo_" } }, data: { accountRef: null } });
   for (const table of [
     "calendarEvent", "task", "note", "fileRecord", "identityRecord", "bodyMeasurement", "dexaScan", "fitnessGoal", "healthDocument",
-    "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "transaction", "cashflowEntry", "financialDocument", "trip", "contact",
+    "bankAccount", "creditCard", "loan", "investmentAccount", "cashHolding", "transaction", "cashflowEntry", "financialDocument", "trip",
     "subscription", "bill",
   ] as const) {
     await (prisma[table] as any).deleteMany({ where });
@@ -516,7 +516,7 @@ async function add(userId: string) {
     ],
   });
 
-  // ---- Family & Contacts: Trips and Contacts ----
+  // ---- Travel ----
   const wiki = (page: string) => `https://en.wikipedia.org/wiki/${page}`;
   await prisma.trip.createMany({ data: [
     { id: "demo_trip_1", userId, title: "Goa long weekend", destination: "Goa, India", country: "India", countryCode: "IN", status: "visited", category: "Beach", startDate: day(75), endDate: day(71), lat: 15.2993, lng: 74.124, geocodedFor: "Goa, India", notes: "Villa in Assagao with Priya and Ravi" },
@@ -533,18 +533,6 @@ async function add(userId: string) {
     { id: "demo_trip_12", userId, title: "Iceland ring road", destination: "Reykjavík", country: "Iceland", countryCode: "IS", status: "dream", category: "Nature", lat: 64.1466, lng: -21.9426, geocodedFor: "Reykjavík", notes: "Ten days around Route 1: waterfalls, black beaches, glacier lagoon." },
   ] });
 
-  // Birthdays are placed relative to today so "coming up" always has something in it.
-  const bday = (inDays: number, age: number) => { const d = day(-inDays); return new Date(Date.UTC(d.getUTCFullYear() - age, d.getUTCMonth(), d.getUTCDate())); };
-  await prisma.contact.createMany({ data: [
-    { id: "demo_ct_1", userId, name: "Amma", relationship: "family", phone: "+91 98480 00001", birthday: bday(0, 61), city: "Hyderabad", lastContacted: day(1), notes: "Call every Sunday" },
-    { id: "demo_ct_2", userId, name: "Ravi Kumar", relationship: "family", phone: "+91 98480 00002", email: "ravi@example.com", birthday: bday(9, 34), anniversary: bday(40, 6), city: "Bengaluru", lastContacted: day(12) },
-    { id: "demo_ct_3", userId, name: "Priya Sharma", relationship: "friend", phone: "+1 415 555 0103", email: "priya@example.com", birthday: bday(23, 32), company: "Google", city: "San Francisco", lastContacted: day(5) },
-    { id: "demo_ct_4", userId, name: "Mark Johnson", relationship: "colleague", email: "mark@example.com", company: "Engineering manager", city: "Austin", lastContacted: day(2) },
-    { id: "demo_ct_5", userId, name: "Dr. Anjali Rao", relationship: "professional", phone: "+1 512 555 0105", company: "Family doctor", city: "Austin", lastContacted: day(120) },
-    { id: "demo_ct_6", userId, name: "Suresh Reddy", relationship: "friend", phone: "+91 98480 00006", birthday: bday(150, 36), city: "Chennai", lastContacted: day(200), notes: "Weekend road trip fuel share (see Cashflow)" },
-    { id: "demo_ct_7", userId, name: "Linda Park", relationship: "neighbour", phone: "+1 512 555 0107", city: "Austin", notes: "Has a spare key" },
-    { id: "demo_ct_8", userId, name: "Karthik (CA)", relationship: "professional", email: "karthik.ca@example.com", company: "Chartered accountant", city: "Hyderabad", lastContacted: day(60) },
-  ] });
 }
 
 async function main() {

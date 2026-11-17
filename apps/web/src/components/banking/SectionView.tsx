@@ -98,7 +98,7 @@ function Secret({ apiBase, sectionKey, row, field }: { apiBase: string; sectionK
   );
 }
 
-// apiBase and docs let Fitness and Contacts reuse this with their own routes; Banking uses the defaults. docs={null} hides documents.
+// apiBase and docs let Fitness reuse this with their own routes; Banking uses the defaults. docs={null} hides documents.
 export function SectionView({
   cfg,
   accountOptions = [],

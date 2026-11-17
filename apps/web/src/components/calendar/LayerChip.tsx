@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Cake, Heart, Plane, Receipt, RefreshCw, ShieldCheck, X } from "@/components/icons/lucide";
+import { Plane, Receipt, RefreshCw, ShieldCheck, X } from "@/components/icons/lucide";
 import { tint } from "@/lib/calendar";
 import { iconColor, SOURCE_COLOR, SOURCE_LABEL, type LayerItem } from "@/lib/calendarLayers";
 import { formatMoney } from "@/lib/bankingSections";
 import { dateLocale } from "@/lib/displayState";
 
-// Things from other modules in Calendar (bills, renewals, birthdays, trips, ID expiry): outlined like tasks, with the
+// Things from other modules in Calendar (bills, renewals, trips, ID expiry): outlined like tasks, with the
 // source's icon and colour, so they never look like events.
-const ICON = { bills: Receipt, renewals: RefreshCw, birthdays: Cake, trips: Plane, ids: ShieldCheck } as const;
-export const iconOf = (item: LayerItem) => (item.kind === "anniversary" ? Heart : ICON[item.source]);
-const OPEN_IN: Record<LayerItem["source"], string> = { bills: "Home", renewals: "Home", birthdays: "Contacts", trips: "Travel", ids: "My IDs" };
+const ICON = { bills: Receipt, renewals: RefreshCw, trips: Plane, ids: ShieldCheck } as const;
+export const iconOf = (item: LayerItem) => ICON[item.source];
+const OPEN_IN: Record<LayerItem["source"], string> = { bills: "Home", renewals: "Home", trips: "Travel", ids: "My IDs" };
 const label = (item: LayerItem) => SOURCE_LABEL[item.source];
 const longDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 

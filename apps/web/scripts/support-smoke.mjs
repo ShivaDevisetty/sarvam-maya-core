@@ -361,24 +361,12 @@ check("and never before its due date", !(await call("/api/calendar/layers?from=2
 check("Calendar layers refuse a bad range", (await call("/api/calendar/layers?from=2030-01-01&to=2030-06-01", { cookie: admin })).status === 400);
 check("a member can't read Calendar layers", (await call("/api/calendar/layers?from=2030-02-01&to=2030-03-01", { cookie: alice.cookie })).status === 401);
 await call(`/api/budget/scheduled?id=${encodeURIComponent(smokeBill.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
-// A birthday shows every year on its day (the database picks contacts by the months shown).
-const smokeContact = await call("/api/contacts", { json: { name: "Smoke Birthday", relationship: "friend", birthday: "1990-02-20" }, cookie: admin });
-check("a birthday shows in Calendar every year", febLayers.status === 200 && (await call("/api/calendar/layers?from=2030-02-01&to=2030-03-01", { cookie: admin })).body?.items?.some?.((i) => i.source === "birthdays" && i.day === "2030-02-20" && i.title === "Smoke Birthday's birthday"), JSON.stringify(smokeContact.body).slice(0, 200));
-check("and not in other months", !(await call("/api/calendar/layers?from=2030-03-01&to=2030-04-01", { cookie: admin })).body?.items?.some?.((i) => i.title === "Smoke Birthday's birthday"));
-await call(`/api/contacts?id=${encodeURIComponent(smokeContact.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
 check("a bad time is refused", (await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, reminderAt: "half past" }, cookie: admin })).status === 400);
 const undated = await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, dueDate: null }, cookie: admin });
 check("taking the date away takes the time", undated.status === 200 && undated.body?.dueDate === null && undated.body?.reminderAt === null, JSON.stringify(undated.body));
 const noDay = await call("/api/tasks", { method: "PATCH", json: { id: timed.body?.id, reminderAt: "2030-01-03T08:00:00.000Z" }, cookie: admin });
 check("a task without a day takes no time", noDay.status === 200 && noDay.body?.reminderAt === null, JSON.stringify(noDay.body));
 await call(`/api/tasks?id=${encodeURIComponent(timed.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
-
-// Pinning a contact puts them in Home's "Your circle".
-const friend = await call("/api/contacts", { json: { name: `Circle test ${stamp}` }, cookie: admin });
-const pinnedOne = await call("/api/contacts", { method: "PATCH", json: { id: friend.body?.id, pinned: true }, cookie: admin });
-check("a contact can be pinned", pinnedOne.status === 200 && pinnedOne.body?.pinned === true, JSON.stringify(pinnedOne.body));
-check("pinned must be true or false", (await call("/api/contacts", { method: "PATCH", json: { id: friend.body?.id, pinned: "yes" }, cookie: admin })).status === 400);
-await call(`/api/contacts?id=${encodeURIComponent(friend.body?.id ?? "")}`, { method: "DELETE", cookie: admin });
 
 // Privacy between members.
 check("another member's list is empty", (await call("/api/support", { cookie: bob.cookie })).body.tickets.length === 0);

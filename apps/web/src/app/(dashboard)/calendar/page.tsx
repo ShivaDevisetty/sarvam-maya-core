@@ -29,8 +29,8 @@ const VIEWS: { value: View; label: string }[] = [{ value: "month", label: "Month
 type Layers = { mine: boolean; tasks: boolean; tasksDone: boolean; US: boolean; IN: boolean; observances: boolean } & Record<LayerSource, boolean>;
 const LAYERS_KEY = "calendar.layers";
 // "tasks": your To-Do tasks on their days (read from To-Do, not copied); "tasksDone": finished ones too.
-// Bills, renewals, birthdays, trips and ID expiry: read from their modules (GET /api/calendar/layers), all on to start.
-const DEFAULT_LAYERS: Layers = { mine: true, tasks: true, tasksDone: false, US: true, IN: true, observances: true, bills: true, renewals: true, birthdays: true, trips: true, ids: true };
+// Bills, renewals, trips and ID expiry: read from their modules (GET /api/calendar/layers), all on to start.
+const DEFAULT_LAYERS: Layers = { mine: true, tasks: true, tasksDone: false, US: true, IN: true, observances: true, bills: true, renewals: true, trips: true, ids: true };
 const LIST_DAYS = 28;
 
 // Weeks start on Settings > Preferences > First day of the week; the work week is always Monday to Friday.
@@ -58,7 +58,7 @@ export default function CalendarPage() {
   const [openHoliday, setOpenHoliday] = useState<Holiday | null>(null);
   const [tasks, setTasks] = useState<CalendarTask[]>([]);
   const taskRequest = useRef(0);
-  const [extras, setExtras] = useState<LayerItem[]>([]); // the shown days' bills, renewals, birthdays, trips, ID expiry
+  const [extras, setExtras] = useState<LayerItem[]>([]); // the shown days' bills, renewals, trips, ID expiry
   const [openExtra, setOpenExtra] = useState<LayerItem | null>(null);
   const extraRequest = useRef(0);
   const [openTask, setOpenTask] = useState<CalendarTask | null>(null);

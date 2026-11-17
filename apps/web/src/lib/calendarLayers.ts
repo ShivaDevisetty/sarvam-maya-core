@@ -1,16 +1,16 @@
-// Calendar layers from other modules (bills, renewals, birthdays and anniversaries, trips, ID expiry): read from each
+// Calendar layers from other modules (bills, renewals, trips, ID expiry): read from each
 // module by GET /api/calendar/layers, never copied. This file holds the date maths; no "@/" imports, so calendar.check.ts
 // runs it under plain ts-node. Every day is a "YYYY-MM-DD" key (stored dates are read as their UTC day).
 import { CATEGORY_COLORS } from "../theme/palettes";
 
-export type LayerSource = "bills" | "renewals" | "birthdays" | "trips" | "ids";
+export type LayerSource = "bills" | "renewals" | "trips" | "ids";
 export type LayerItem = {
   id: string; // unique per occurrence (source, record and day)
   source: LayerSource;
   title: string;
   day: string;
   endDay?: string; // trips: the last day (inclusive)
-  kind?: "birthday" | "anniversary" | "expiry" | "expiry-soon";
+  kind?: "expiry" | "expiry-soon";
   amount?: number;
   currency?: string;
   note?: string; // "Paid", "Monthly", the trip's destination
@@ -20,7 +20,6 @@ export type LayerItem = {
 export const LAYER_SOURCES: { key: LayerSource; label: string; color: string }[] = [
   { key: "bills", label: "Bills", color: CATEGORY_COLORS[8] },
   { key: "renewals", label: "Subscription renewals", color: CATEGORY_COLORS[5] },
-  { key: "birthdays", label: "Birthdays and anniversaries", color: CATEGORY_COLORS[7] },
   { key: "trips", label: "Trips", color: CATEGORY_COLORS[2] },
   { key: "ids", label: "ID expiry", color: CATEGORY_COLORS[13] },
 ];
@@ -28,8 +27,8 @@ export const SOURCE_COLOR = Object.fromEntries(LAYER_SOURCES.map((s) => [s.key, 
 // The source's colour for an icon on its light tint: darkened toward the text colour so it reads (3:1) in both themes.
 export const iconColor = (source: LayerSource) => `color-mix(in oklab, ${SOURCE_COLOR[source]} 75%, var(--text))`;
 export const SOURCE_LABEL = Object.fromEntries(LAYER_SOURCES.map((s) => [s.key, s.label])) as Record<LayerSource, string>;
-// A short name for one item, where a row is narrow (a phone's day list): "Bill", "Birthday", "ID".
-export const shortLabel = (item: LayerItem) => (item.kind === "anniversary" ? "Anniversary" : ({ bills: "Bill", renewals: "Renewal", birthdays: "Birthday", trips: "Trip", ids: "ID" } as const)[item.source]);
+// A short name for one item, where a row is narrow (a phone's day list): "Bill", "Trip", "ID".
+export const shortLabel = (item: LayerItem) => (({ bills: "Bill", renewals: "Renewal", trips: "Trip", ids: "ID" } as const)[item.source]);
 export const EXPIRY_NOTICE_DAYS = 30; // an ID's early reminder
 
 export const dayOf = (d: Date) => d.toISOString().slice(0, 10);
@@ -62,23 +61,6 @@ export function repeats(anchor: string, cycle: string, from: string, to: string)
   const gap = Math.max(0, Math.floor(((fy - ay) * 12 + (fm - am)) / step.months!) - 1);
   for (let k = gap; k < gap + 20; k++) { const day = plusMonths(anchor, k * step.months!); if (day >= to) break; if (day >= from) out.push(day); }
   return out;
-}
-
-// A yearly date (birthday, anniversary) in [from, to): its month and day in each year the range touches. 29 February
-// falls on 28 February in other years. The stored year doesn't matter.
-export function yearly(date: string, from: string, to: string): string[] {
-  const [, m, d] = parts(date);
-  const [fy] = parts(from), [ty] = parts(to);
-  const out: string[] = [];
-  for (let y = fy; y <= ty; y++) { const day = key(y, m, Math.min(d, daysIn(y, m))); if (day >= from && day < to) out.push(day); }
-  return out;
-}
-
-// The months (1-12) that [from, to) touches: the birthday query asks the database for these only.
-export function monthsOf(from: string, to: string): number[] {
-  const out = new Set<number>();
-  for (let day = from; day < to && out.size < 12; day = plusMonths(day.slice(0, 8) + "01", 1)) out.add(parts(day)[1]);
-  return [...out];
 }
 
 // Does a span of days [start, end] (end inclusive) touch [from, to)?

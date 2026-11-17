@@ -1,6 +1,6 @@
 # Sarvix Core: product scope
 
-One private dashboard for the owner's life admin: calendar, to-dos, notes, fitness, budget, net worth, contacts, travel, files, IDs and passwords. It runs on free services only, and nothing in it is shared with anyone who hasn't been given an account. How it's built is in `CLAUDE.md`, the ADRs (`docs/adr/`) and `docs/ai-reference.md`.
+One private dashboard for the owner's life admin: calendar, to-dos, notes, fitness, budget, net worth, travel, files, IDs and passwords. It runs on free services only, and nothing in it is shared with anyone who hasn't been given an account. How it's built is in `CLAUDE.md`, the ADRs (`docs/adr/`) and `docs/ai-reference.md`.
 
 ## Who uses it
 
@@ -24,7 +24,6 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 | Fitness | `/fitness` | Everyone | Weigh-ins, DEXA scans, blood reports, diets and notes on one timeline |
 | My Journey | `/profile/journey` | Everyone | Life milestones, on a timeline and an illustrated map |
 | Travel | `/trips` | Admin | Places dreamed of, planned and visited, on a map |
-| Contacts | `/contacts` | Admin | People, birthdays, anniversaries and when you last spoke; `.vcf` import and export |
 | Files | `/files` | Admin (members upload through their modules) | Photos, videos, documents and ZIPs from the account's own Drive |
 | My IDs | `/identity` | Admin | Passports, licences and other IDs, ranked by how soon they expire |
 | Vault | `/vault` | Admin | Passwords sealed in the browser under a master password (ADR 0014) |

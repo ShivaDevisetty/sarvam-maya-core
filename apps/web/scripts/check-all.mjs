@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 export const CHECKS = [
   "palettes", "colors", "tokens",
   "env", "credits", "deps", "depgate", "rotate", "branches", "migrations", "storage", "backup", "journey", "calendar",
-  "quickadd", "scan", "photoframe", "buddy", "identity", "vcard", "taskdates", "fitness", "notes", "categories",
+  "quickadd", "scan", "photoframe", "buddy", "identity", "taskdates", "fitness", "notes", "categories",
   "categoryrules", "biomarkers", "looks", "display", "sidebar", "vault", "webauthn", "pwa", "push", "geocache",
   "quotas", "invites", "currency", "statement", "support", "budget", "errorlog", "brandlogos", "search", "homelayout", "wealth",
 ];
