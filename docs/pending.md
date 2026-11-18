@@ -38,7 +38,8 @@ read only, and nothing runs against either branch without asking first.
 | Vercel CLI advisories | not started | 13 Nov 2026 | Its own dependencies carry known advisories (finding 14); they stay until `vercel` is updated in `package.json`. |
 | `dev.yml` still uses `npx` | not started | 13 Nov 2026 | `npx prisma` and `npx --yes vercel@63.1.2` in `.github/workflows/dev.yml`. DEV is disabled. |
 | Reminders: Web Push only, or a Telegram bot too | not started | 13 Nov 2026 | A decision. Not WhatsApp or OpenWA. |
-| Retire the Flutter app | not started | 13 Nov 2026 | `apps/mobile` is frozen. Retiring it also removes `/api/storage/drive/ticket` and its use in `/api/storage/drive/connect`, which only the app needs. |
+| Retire the Flutter app | dropped | 17 Nov 2026 | Not retiring: the owner's choice on 17 Nov is the Flutter app for Android and the installed web app (PWA) for iPhone. `/api/storage/drive/ticket` stays for it. |
+| Android app: next improvements | not started | 17 Nov 2026 | Proposed on 17 Nov, none picked yet. (1) Stay signed in: keep the session in Android's encrypted storage (`flutter_secure_storage`, one new package); signing out wipes it. (2) When the site answers 401, say the session ended and go to sign-in instead of quietly showing sample data. (3) One release signing key as GitHub secrets, so a new APK installs over the old one (today each build has its own debug key: uninstall first). (4) The phone bar has 6 tabs; Material suggests 3 to 5 (for example 4 plus More). Builds: Actions › Build Android APK (`docs/deploy.md` §3a-1). |
 | Freepik pictures | not started | 13 Nov 2026 | Cashew's category pictures (`apps/mobile/README.md`). Replace them only if the repository ever goes public. |
 | Architecture pass (optional) | not started | 13 Nov 2026 | An improve-codebase-architecture review. |
 
@@ -64,7 +65,7 @@ These move into the UI plan.
 
 | Item | Status | Last checked | Notes |
 |---|---|---|---|
-| Phone test checklist on iPhone and Android | not started | 13 Nov 2026 | Including the update prompt. |
+| Phone test checklist on iPhone and Android | Android done | 17 Nov 2026 | Android (the Flutter APK from run 44141937759, on the owner's phone, 17 Nov): the Sarvix icon and name, a wrong password stays on sign-in with its reason, the real sign-in shows live data, back goes to Home then leaves, Sign out under Appearance, sample data. iPhone (the installed web app) still to do, including the update prompt and alerts after Add to Home Screen. |
 | The remaining ~25 dialogs as phone sheets | not started | 13 Nov 2026 | `components/ui/Sheet.tsx` is the pattern. |
 | The remaining phone and money-display Lows | not started | 13 Nov 2026 | |
 | Space backgrounds and the dashboard intro | not started | 13 Nov 2026 | Canvas 2D. |
