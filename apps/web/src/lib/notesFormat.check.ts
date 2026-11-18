@@ -1,6 +1,6 @@
-// npm run check:notes — note blocks, checklist toggling, previews and list groups.
+// npm run check:notes — note blocks, checklist toggling, previews and card tints.
 import assert from "node:assert/strict";
-import { blocks, boldParts, groupOf, preview, toggleCheck, wordCount } from "./notesFormat";
+import { blocks, boldParts, NOTE_TINTS, noteTint, preview, toggleCheck, wordCount } from "./notesFormat";
 
 const note = "# Trip\n[x] Shibuya Sky\n[ ] Nikko **book ahead**\n- Atomic Habits\nplain line";
 assert.deepEqual(blocks(note).map((b) => [b.kind, b.checked ?? null, b.text]), [
@@ -15,12 +15,9 @@ assert.equal(preview(note), "Trip · Shibuya Sky · Nikko book ahead · Atomic H
 assert.equal(wordCount(note), 10);
 assert.equal(wordCount(""), 0);
 
-const today = "2026-10-02";
-const at = (d: string, pinned = false) => ({ pinned, updatedAt: `${d}T09:00:00.000Z` });
-assert.equal(groupOf(at("2026-10-02"), today), "Today");
-assert.equal(groupOf(at("2026-10-01"), today), "Previous 7 Days");
-assert.equal(groupOf(at("2026-09-25"), today), "Previous 7 Days");
-assert.equal(groupOf(at("2026-09-24"), today), "Previous 30 Days");
-assert.equal(groupOf(at("2026-08-15"), today), "August 2026");
-assert.equal(groupOf(at("2026-08-15", true), today), "Pinned");
+// Card tints: one per first tag, always the same, none without a tag.
+assert.equal(noteTint([]), null);
+assert.equal(noteTint(["travel", "home"]), noteTint(["travel"]));
+assert.ok(NOTE_TINTS.includes(noteTint(["money"])!));
+assert.ok(new Set(["travel", "home", "reading", "money", "work", "family", "health"].map((t) => noteTint([t]))).size > 1, "tags spread across tints");
 console.log("check:notes passed");

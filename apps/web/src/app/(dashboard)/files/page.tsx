@@ -16,6 +16,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { RECORDS, isRecord, recordsHref } from "@/lib/moduleFolders";
 import { AddButton } from "@/components/files/FxButtons";
 import { CategoryView } from "@/components/files/CategoryView";
+import { FilesTabs } from "@/components/files/FilesTabs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatBytes, type StoredFile } from "@/components/files/FilePreview";
 import { uploadFiles } from "@/lib/uploadClient";
@@ -27,7 +28,9 @@ const SHELVES: { key: FileKind; label: string; description: string }[] = [
   { key: "ZIP", label: "Zips", description: "ZIP and other compressed files" },
 ];
 // The shelves' tiles: scheme tints, in the canvas order (photos, videos, documents, zips).
-const SHELF_TINT = ["bg-tint-lilac", "bg-tint-peach", "bg-surface", "bg-tint-mint"];
+const SHELF_TINT: Record<FileKind, string> = { PHOTO: "bg-tint-lilac", VIDEO: "bg-tint-peach", DOCUMENT: "bg-tint-yellow", ZIP: "bg-tint-mint" };
+// The storage bar and its legend, in the tiles' tints (Records in the scheme's container colour).
+const BAR: [FileKind | "RECORDS", string, string][] = [...SHELVES.map((s) => [s.key, SHELF_TINT[s.key], s.label] as [FileKind, string, string]), ["RECORDS", "bg-container", "Records"]];
 const toKind = (value: string | null) => (value && FILE_KINDS.includes(value as FileKind) ? (value as FileKind) : null);
 
 export default function FilesPage() {
@@ -39,6 +42,8 @@ export default function FilesPage() {
   const openFolder = params.get("folder") || null;
   // /files?records=My%20IDs opens a Records folder (the files a module keeps).
   const openRecord = RECORDS.find((r) => r.folder === params.get("records")) ?? null;
+  // /files?view=records: the Records tab (the module folders only).
+  const recordsTab = params.get("view") === "records";
   const [files, setFiles] = useState<StoredFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -111,25 +116,27 @@ export default function FilesPage() {
         ) : (
           <>
             <PageHeader title="Files" />
-            <div className="mx-auto max-w-7xl p-5 sm:p-8">
+            <div className="mx-auto flex max-w-7xl flex-col gap-5 p-5 sm:p-8">
+            <FilesTabs value={recordsTab ? "records" : "all"} />
+            {!recordsTab && <>
             {/* Storage breakdown bar */}
-            <div className="mb-6 rounded-card bg-surface p-4 shadow-card">
+            <div className="rounded-card bg-surface p-4 shadow-card">
               <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Storage Usage</span>
+                <span className="text-sm font-bold">Storage used</span>
                 <p className="text-xs tabular-nums text-muted">
                   <strong className="font-semibold text-fg">{formatBytes(totalBytes)}</strong> used across {files.length} items
                 </p>
               </div>
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-muted">
+              <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-muted">
                 {totalBytes > 0 ? (
-                  ([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-emerald-500", "Records"]] as [FileKind | "RECORDS", string, string][])
+                  BAR
                     .filter(([k]) => bytes(k) > 0)
                     .map(([k, color, name]) => <div key={k} style={{ width: `${(bytes(k) / totalBytes) * 100}%` }} className={`${color} transition-all`} title={`${name}: ${formatBytes(bytes(k))}`} />)
                 ) : <div className="w-full bg-surface-muted" />}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-                {([["DOCUMENT", "bg-[#007aff]", "Documents"], ["PHOTO", "bg-[#ff2d55]", "Photos"], ["VIDEO", "bg-rose-500", "Videos"], ["ZIP", "bg-[#30b0c7]", "Zips"], ["RECORDS", "bg-emerald-500", "Records"]] as [FileKind | "RECORDS", string, string][]).map(([k, color, name]) => (
-                  <span key={k} className="flex items-center gap-1.5 font-medium text-gray-600"><span className={`h-2 w-2 rounded-full ${color}`} />{name} ({formatBytes(bytes(k))})</span>
+                {BAR.map(([k, color, name]) => (
+                  <span key={k} className="flex items-center gap-1.5 font-medium text-muted"><span className={`h-2.5 w-2.5 rounded-full ring-1 ring-line ${color}`} />{name} ({formatBytes(bytes(k))})</span>
                 ))}
               </div>
             </div>
@@ -137,8 +144,8 @@ export default function FilesPage() {
             {/* The four shelves: click to open, + Add to upload straight into one */}
             {/* The four shelves as tinted tiles, two across on a phone */}
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {SHELVES.map((item, i) => (
-                <div key={item.key} className={`group relative overflow-hidden rounded-card p-4 shadow-card sm:p-5 ${SHELF_TINT[i % SHELF_TINT.length]}`}>
+              {SHELVES.map((item) => (
+                <div key={item.key} className={`group relative overflow-hidden rounded-card p-4 shadow-card sm:p-5 ${SHELF_TINT[item.key]}`}>
                   <button type="button" onClick={() => router.push(`/files?cat=${item.key}`)} aria-label={`Open ${item.label}`} className="absolute inset-0 z-0 rounded-card" />
                   <div className="pointer-events-none relative flex items-start justify-between">
                     <div className="flex h-12 w-12 items-center justify-center">
@@ -162,8 +169,10 @@ export default function FilesPage() {
               ))}
             </div>
 
+            </>}
+
             {/* Records: the files modules keep (IDs, health reports, statements, logos), one folder per module */}
-            <section aria-labelledby="records-title" className="group mt-8">
+            <section aria-labelledby="records-title" className="group">
               <div className="mb-3 flex items-center gap-3">
                 <RecordsIcon size={46} />
                 <div>
@@ -180,7 +189,7 @@ export default function FilesPage() {
                   <Link key={r.folder} href={recordsHref(r.folder)} className="mi-host flex min-h-16 items-center gap-3 border-line px-4 py-2.5 hover:bg-surface-muted [&:not(:first-child)]:border-t">
                     <ModuleIcon name={r.icon} size={38} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{r.folder}</p>
+                      <p className="font-semibold">{r.label}</p>
                       <p className="truncate text-xs text-muted">{r.description}</p>
                     </div>
                     <span className="text-lg font-bold tabular-nums text-fg">{count}</span>

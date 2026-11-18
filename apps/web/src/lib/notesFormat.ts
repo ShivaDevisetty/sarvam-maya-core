@@ -1,7 +1,5 @@
-// Notes (Apple Notes look, Bear-style writing): list groups, previews and a tiny markdown.
+// Notes (cards, Bear-style writing): previews, card tints and a tiny markdown.
 // Writing: "[ ] " / "[x] " starts a checklist item, "- " a bullet, "# " a heading, **text** is bold.
-import { daysBetween } from "./taskDates";
-import { dateLocale } from "./displayState";
 
 export type Block = { kind: "check" | "bullet" | "heading" | "text"; text: string; checked?: boolean; line: number };
 
@@ -34,13 +32,13 @@ export const preview = (content: string) =>
 
 export const wordCount = (content: string) => (preview(content).replace(/·/g, " ").match(/\S+/g) ?? []).length;
 
-// Apple Notes' list groups: Pinned, Today, Previous 7 Days, Previous 30 Days, then one per month ("September 2026").
-export function groupOf(note: { pinned: boolean; updatedAt: string }, today: string): string {
-  if (note.pinned) return "Pinned";
-  const day = note.updatedAt.slice(0, 10);
-  const d = daysBetween(day, today);
-  if (d <= 0) return "Today";
-  if (d <= 7) return "Previous 7 Days";
-  if (d <= 30) return "Previous 30 Days";
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+// A note card's tint (Cashew's five), the same for every note that starts with the same #tag; no tag, no tint.
+export const NOTE_TINTS = ["peach", "lilac", "mint", "yellow", "pink"] as const; // Card's tints (components/ui/Card.tsx), white left out
+export type NoteTint = (typeof NOTE_TINTS)[number];
+export function noteTint(tags: string[]): NoteTint | null {
+  const tag = tags[0];
+  if (!tag) return null;
+  let h = 0;
+  for (const ch of tag) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return NOTE_TINTS[h % NOTE_TINTS.length];
 }

@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 export type CardTint = "white" | "yellow" | "mint" | "pink" | "lilac" | "peach";
 
-const tintClasses: Record<CardTint, string> = {
+export const tintClasses: Record<CardTint, string> = {
   white: "bg-surface",
   yellow: "bg-tint-yellow",
   mint: "bg-tint-mint",

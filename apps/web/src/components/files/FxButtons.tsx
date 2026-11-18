@@ -15,17 +15,6 @@ export function AddButton({ onClick, label = "Add", iconOnly, className = "", ti
   );
 }
 
-export function AddFilesButton({ onClick, label = "Add files" }: { onClick: () => void; label?: string }) {
-  return (
-    <button type="button" onClick={onClick} className="fx-btn fx-add-files">
-      <span className="fx-bubble" aria-hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-      </span>
-      <span className="fx-label">{label}</span>
-    </button>
-  );
-}
-
 export function SaveButton({ href, fileName, label = "Save", iconOnly, className = "" }: Common & { href: string; fileName: string }) {
   return (
     <a href={href} download={fileName} onClick={(event) => event.stopPropagation()} title={`Save ${fileName}`} aria-label={`Save ${fileName}`} className={`fx-btn fx-save ${iconOnly ? "fx-icon" : ""} ${className}`}>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Segmented } from "@/components/ui/Segmented";
+import { Fab } from "@/components/ui/Fab";
 import { useDisplay } from "@/components/DisplayProvider";
 import { formatAmount } from "@/lib/display";
 import { percent } from "@/lib/displayState";
@@ -20,20 +21,17 @@ export type Milestone = {
 type View = "realm" | "chronicles";
 const VIEW_KEY = "journey.view";
 
-// The hero's atmosphere, from the scheme's own tokens so every accent and dark mode still works (DESIGN.md, My Journey).
-const ATMOSPHERES = {
-  dawn: { label: "Dawn", className: "bg-tint-peach text-fg" },
-  day: { label: "Day", className: "bg-tint-yellow text-fg" },
-  twilight: { label: "Twilight", className: "bg-on-container text-container dark:bg-container dark:text-on-container" },
-} as const;
+// The Living Realm's light (RealmMap paints it), remembered in this browser.
+const ATMOSPHERES = { dawn: { label: "Dawn" }, day: { label: "Day" }, twilight: { label: "Twilight" } } as const;
 type Atmosphere = keyof typeof ATMOSPHERES;
 const ATMOSPHERE_KEY = "journey.atmosphere";
 
 const subLabel = (m: Milestone) => categoryOf(m.category)?.subs.find((s) => s.value === m.subCategory)?.label;
 const statusLabel = (value: string) => STATUSES.find((s) => s.value === value)?.label ?? value;
 
-// My Journey: the whole life story, from first school to the next horizon, as the Living Realm (a map) or the
-// Chronicles (tabs and a resume). Every milestone belongs to the signed-in account only.
+// My Journey, in Cashflow's shape: one row of tab pills (the Living Realm, then the Chronicles: the timeline by part,
+// horizons and the resume), four tinted tiles, then the map or the chosen chronicle. Every milestone belongs to the
+// signed-in account only.
 export function JourneyView({ name }: { name: string }) {
   const [milestones, setMilestones] = useState<Milestone[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -69,45 +67,45 @@ export function JourneyView({ name }: { name: string }) {
   const years = timeline.map((m) => yearsOf(m.year)).filter((y): y is { from: number; to: number } => !!y);
   const span = years.length ? `${Math.min(...years.map((y) => y.from))}–${Math.max(...years.map((y) => y.to))}` : "—";
   const finish = (text: string) => { setEditing(null); setLandmark(null); setToast(text); load(); };
+  const pill: "realm" | Tab = view === "realm" ? "realm" : tab;
+  const choosePill = (value: "realm" | Tab) => { if (value === "realm") chooseView("realm"); else { chooseView("chronicles"); setTab(value); } };
+  const tiles = [
+    { label: "Chapters", value: milestones?.length ?? "…", tint: "bg-tint-lilac" },
+    { label: "Years", value: span, tint: "bg-tint-mint" },
+    { label: "In progress", value: timeline.filter((m) => m.status === "IN_PROGRESS").length, tint: "bg-tint-yellow" },
+    { label: "Horizons", value: timeline.filter((m) => inTab("horizons", m)).length, tint: "bg-tint-peach", to: "horizons" as Tab },
+  ];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-5 sm:p-8">
-      <section className={`flex flex-col gap-4 rounded-3xl border border-line p-6 transition-colors ${ATMOSPHERES[atmosphere].className}`}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="brand-tagline text-lg">Every chapter, from first school to the next horizon</p>
-            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-              <div><dt className="opacity-80">Chapters</dt><dd className="text-2xl font-bold tabular-nums">{milestones?.length ?? "…"}</dd></div>
-              <div><dt className="opacity-80">Years</dt><dd className="text-2xl font-bold tabular-nums">{span}</dd></div>
-              <div><dt className="opacity-80">In progress</dt><dd className="text-2xl font-bold tabular-nums">{timeline.filter((m) => m.status === "IN_PROGRESS").length}</dd></div>
-              <div><dt className="opacity-80">Horizons</dt><dd className="text-2xl font-bold tabular-nums">{timeline.filter((m) => inTab("horizons", m)).length}</dd></div>
-            </dl>
-          </div>
-          <button type="button" onClick={() => setEditing("new")} className="flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent">
-            <AppIcon name="add" size={18} />Add milestone or asset goal
-          </button>
-        </div>
-        <div className="max-w-xs">
-          <Segmented label="Atmosphere" value={atmosphere} onChange={chooseAtmosphere} options={(Object.keys(ATMOSPHERES) as Atmosphere[]).map((value) => ({ value, label: ATMOSPHERES[value].label }))} />
-        </div>
-      </section>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-5 pb-28 sm:p-8">
+      <FilterPills<"realm" | Tab> value={pill} onChange={choosePill} wrap
+        options={[{ value: "realm" as const, label: "The Living Realm" }, ...TABS.map((t) => ({ value: t.value, label: t.label }))]} />
 
-      <div className="max-w-sm">
-        <Segmented label="View" value={view} onChange={chooseView} options={[{ value: "realm", label: "The Living Realm" }, { value: "chronicles", label: "Chronicles" }]} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((t) => {
+          const body = <><b className="text-lg tabular-nums sm:text-2xl">{t.value}</b><span className="text-[13px] font-semibold">{t.label}</span></>;
+          const cls = `flex flex-col items-start gap-0.5 rounded-card px-4 py-3 text-left text-fg ${t.tint}`;
+          return t.to
+            ? <button key={t.label} type="button" onClick={() => choosePill(t.to!)} className={`${cls} transition-transform active:scale-[0.98] motion-reduce:transition-none`}>{body}</button>
+            : <div key={t.label} className={cls}>{body}</div>;
+        })}
       </div>
 
       {milestones && view === "realm" && (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-semibold">Every chapter, from first school to the next horizon</p>
+            <div className="w-full max-w-xs"><Segmented label="Atmosphere" value={atmosphere} onChange={chooseAtmosphere} options={(Object.keys(ATMOSPHERES) as Atmosphere[]).map((value) => ({ value, label: ATMOSPHERES[value].label }))} /></div>
+          </div>
           <RealmMap milestones={milestones} atmosphere={atmosphere} onOpen={setLandmark} onOpenLandmark={setArea} />
-          <p className="text-xs text-muted">Click a landmark or its pill for the story behind it. A pill shows the landmark&apos;s current milestone and, for a goal, its progress.</p>
+          <p className="text-xs text-muted">Tap a landmark or its pill for the story behind it. A pill shows the landmark&apos;s current milestone and, for a goal, its progress.</p>
         </>
       )}
-      {view === "chronicles" && <FilterPills options={TABS.map((t) => ({ value: t.value, label: t.label }))} value={tab} onChange={setTab} />}
 
       {loadError && <p role="alert" className="rounded-card bg-danger/10 px-4 py-3 text-sm text-danger">{loadError}</p>}
       {!milestones && !loadError && <p className="text-sm text-muted">Loading your journey…</p>}
       {milestones && milestones.length === 0 && (
-        <div className="rounded-3xl border border-line bg-surface p-8 text-center">
+        <div className="rounded-card bg-surface p-8 text-center shadow-card">
           <AppIcon name="journey" size={36} className="mx-auto text-accent" />
           <p className="mt-3 text-lg font-semibold">Your journey starts here</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">Add your first school, a degree, a job, a dream home or the gold you're saving towards. Each one becomes a chapter.</p>
@@ -132,7 +130,8 @@ export function JourneyView({ name }: { name: string }) {
       {area && milestones && <LandmarkListSheet landmark={area} milestones={milestones} onOpen={(m) => { setArea(null); setLandmark(m); }} onClose={() => setArea(null)} />}
       {landmark && <LandmarkSheet key={landmark.id} m={landmark} onEdit={() => { setEditing(landmark); setLandmark(null); }} onSaved={finish} onClose={() => setLandmark(null)} />}
       {editing && <MilestoneForm milestone={editing === "new" ? null : editing} onSaved={finish} onDeleted={() => finish("Milestone deleted.")} onClose={() => setEditing(null)} />}
-      {toast && <p role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-fg px-4 py-2 text-sm text-surface shadow-lg md:bottom-6">{toast}</p>}
+      <Fab label="Add milestone or asset goal" tone="inverse" onClick={() => setEditing("new")} spacer={false} />
+      {toast && <p role="status" className="fixed bottom-44 left-1/2 z-50 -translate-x-1/2 rounded-full bg-fg px-4 py-2 text-sm text-surface shadow-lg md:bottom-6">{toast}</p>}
     </div>
   );
 }
@@ -143,7 +142,7 @@ function MilestoneCard({ m, onEdit }: { m: Milestone; onEdit: (m: Milestone) => 
   const fields = m.subCategory ? METRICS[m.subCategory]?.fields ?? [] : [];
   const value = (v: number | string, unit?: string) => (typeof v === "number" ? formatAmount(v, "", display, { decimals: Number.isInteger(v) ? 0 : 1 }) : v) + (unit ? ` ${unit}` : "");
   return (
-    <article className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-md">
+    <article className="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-container px-2.5 py-0.5 font-semibold text-on-container">{subLabel(m) ?? categoryOf(m.category)?.label}</span>
         <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-fg">{statusLabel(m.status)}</span>

@@ -8,6 +8,7 @@ import { addDays, dayLabel, daysBetween, localYmd, nextUp, timeOnDay, WHEN_GROUP
 import { PlanDate } from "@/components/tasks/PlanDate";
 import { TaskEditor, type Task, type TaskFields } from "@/components/tasks/TaskEditor";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { FilterPills } from "@/components/ui/FilterPills";
 import { LookBadge } from "@/components/ui/LookBadge";
 import { reloadLooks, useLooks } from "@/lib/useLooks";
 import { DEFAULT_LIST } from "@/lib/taskLists";
@@ -15,9 +16,10 @@ import { dateLocale, hour12 } from "@/lib/displayState";
 import { weekStart } from "@/lib/display";
 import { useDisplay } from "@/components/DisplayProvider";
 
-// To-Do: smart views (Today, Scheduled, Important, All, Completed) as tiles, the week and your own lists on the left;
-// on the right a summary of the open view with its progress, the task that's next up, and the tasks in day cards
-// grouped by when each is due. A task's time of day is its reminderAt (shown only; nothing fires yet).
+// To-Do, in Cashflow's shape: the smart views (Today, Scheduled, Important, All, Completed) as tab pills, four tinted
+// tiles (due today, overdue, the rest of the week, done this week), then a summary of the open view with its progress,
+// the task that's next up and the tasks in day cards grouped by when each is due; the week and your own lists sit at
+// the right on laptops (above the tasks on phones). A task's time of day is its reminderAt (shown only; nothing fires yet).
 
 type Smart = "today" | "scheduled" | "important" | "all" | "completed";
 type Sel = { kind: "smart"; key: Smart } | { kind: "list"; name: string } | { kind: "day"; date: string };
@@ -152,6 +154,20 @@ export default function TasksPage() {
 
   const counts: Record<Smart, number> = { today: open.filter(isDueByToday).length, scheduled: open.filter((t) => !!dayOf(t)).length, important: open.filter((t) => t.important).length, all: open.length, completed: tasks.length - open.length };
   const pick = (next: Sel) => { setSel(next); setNewList(null); setRenaming(null); setAddTo(null); };
+  // The tiles: this week runs from the display setting's first day.
+  const weekEnd = week[week.length - 1] ?? today;
+  const stats = today ? {
+    dueToday: open.filter((t) => dayOf(t) === today).length,
+    overdue: open.filter((t) => { const d = dayOf(t); return !!d && d < today; }).length,
+    restOfWeek: open.filter((t) => { const d = dayOf(t); return !!d && d > today && d <= weekEnd; }).length,
+    doneThisWeek: tasks.filter((t) => t.completed && !!t.updatedAt && localYmd(new Date(t.updatedAt)) >= (week[0] ?? today)).length,
+  } : null;
+  const TILES: { label: string; value: number | undefined; tint: string; to: Smart }[] = [
+    { label: "Due today", value: stats?.dueToday, tint: "bg-tint-peach", to: "today" },
+    { label: "Overdue", value: stats?.overdue, tint: "bg-tint-pink", to: "today" },
+    { label: "Rest of the week", value: stats?.restOfWeek, tint: "bg-tint-lilac", to: "scheduled" },
+    { label: "Done this week", value: stats?.doneThisWeek, tint: "bg-tint-mint", to: "completed" },
+  ];
 
   // Lists (categories) are saved on their own (/api/tasks/lists): they stay while empty, and can be renamed or deleted.
   async function createList(raw: string) {
@@ -189,22 +205,21 @@ export default function TasksPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <PageHeader title="To-Do" />
-      {/* The smart lists as tiles, the open one filled in the accent colour: a scrolling row on phones, one row of
-          cards across the page on laptops (name at the left, count at the right). */}
-      <div className="flex gap-2 overflow-x-auto px-4 pb-1 pt-3 [scrollbar-width:none] lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:px-5 lg:pb-0 lg:pt-4">
-        {SMART.map((s) => {
-          const on = sel.kind === "smart" && sel.key === s.key;
-          return (
-            <button key={s.key} type="button" onClick={() => pick({ kind: "smart", key: s.key })} aria-pressed={on}
-              className={`flex min-w-[92px] shrink-0 flex-col items-center gap-0.5 rounded-2xl px-3 py-2.5 shadow-card lg:min-w-0 lg:flex-row-reverse lg:items-center lg:justify-between lg:rounded-card lg:px-4 lg:py-4 ${on ? "bg-accent text-on-accent" : "bg-surface text-fg"}`}>
-              <b className="text-xl tabular-nums lg:text-2xl">{today ? counts[s.key] : ""}</b>
-              <span className="whitespace-nowrap text-[12.5px] font-semibold lg:text-sm">{s.label}</span>
+      <div className="flex flex-col gap-3 px-4 pt-3 lg:px-5 lg:pt-4">
+        <FilterPills<Smart | "none"> value={sel.kind === "smart" ? sel.key : "none"} onChange={(key) => key !== "none" && pick({ kind: "smart", key })}
+          options={SMART.map((s) => ({ value: s.key, label: today ? `${s.label} · ${counts[s.key]}` : s.label }))} wrap />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {TILES.map((tile) => (
+            <button key={tile.label} type="button" onClick={() => pick({ kind: "smart", key: tile.to })}
+              className={`flex flex-col items-start gap-0.5 rounded-card px-4 py-3 text-left text-fg transition-transform active:scale-[0.98] motion-reduce:transition-none ${tile.tint}`}>
+              <b className="text-2xl tabular-nums">{tile.value ?? ""}</b>
+              <span className="text-[13px] font-semibold">{tile.label}</span>
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
       <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="w-full px-4 pb-2 pt-3 lg:w-72 lg:shrink-0 lg:pl-5 lg:pr-0 lg:pt-5">
+      <aside className="w-full px-4 pb-2 pt-3 lg:order-last lg:w-72 lg:shrink-0 lg:pl-0 lg:pr-5 lg:pt-5">
         {week.length > 0 && (
           <section aria-label="This week" className="mb-4 rounded-card bg-surface p-3 shadow-card">
             <h2 className="mb-2 px-1 text-[13px] font-extrabold">This week</h2>
@@ -260,13 +275,13 @@ export default function TasksPage() {
           ) : (
             <form className="flex gap-1 border-t border-line p-1.5" onSubmit={(e) => { e.preventDefault(); createList(newList); }}>
               <input autoFocus value={newList} onChange={(e) => setNewList(e.target.value)} placeholder="List name" aria-label="New list name" className="min-w-0 flex-1 rounded-lg border border-surface-muted bg-surface px-2 py-1.5 text-base outline-none focus:border-accent lg:text-sm" />
-              <button type="button" aria-label="Cancel" onClick={() => setNewList(null)} className="hit grid w-8 place-items-center rounded-lg text-gray-500 hover:bg-surface"><X size={15} /></button>
+              <button type="button" aria-label="Cancel" onClick={() => setNewList(null)} className="hit grid w-8 place-items-center rounded-lg text-muted hover:bg-surface"><X size={15} /></button>
             </form>
           )}
         </nav>
       </aside>
 
-      <main className="w-full max-w-5xl flex-1 p-5 sm:p-8 lg:pl-6 lg:pt-5">
+      <main className="w-full max-w-5xl flex-1 p-5 max-lg:pb-28 sm:p-8 lg:pl-5 lg:pt-5">
         {sel.kind === "smart" && sel.key === "completed" ? (
           <div className="mb-4">
             <h2 className="text-3xl font-bold tracking-tight">{title}</h2>

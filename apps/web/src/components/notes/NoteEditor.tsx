@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bold, ChevronLeft, List, ListChecks, Pin, PinOff, RotateCcw, Trash2, X } from "@/components/icons/lucide";
 import { blocks, boldParts, toggleCheck, wordCount } from "@/lib/notesFormat";
 import { dateLocale, hour12 } from "@/lib/displayState";
+import { useSheetClose } from "@/components/ui/Sheet";
 
 export type Note = { id: string; title: string; content: string; tags: string[]; pinned: boolean; deletedAt: string | null; createdAt: string; updatedAt: string };
 type Patch = Partial<Pick<Note, "title" | "content" | "tags">>;
@@ -16,7 +17,7 @@ function Inline({ text }: { text: string }) {
   return <>{boldParts(text).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : <span key={i}>{part}</span>))}</>;
 }
 
-// One note, Apple Notes style: toolbar, date, big title, #tags, then the text. Click the text to write (plain text with
+// One note, in the Notes sheet: toolbar, date, big title, #tags, then the text. Click the text to write (plain text with
 // "[ ] ", "- ", "# " and **bold**); click away to see it formatted. Everything saves by itself while you type.
 export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, onDeleteForever, onBack }: {
   note: Note; autoEdit: boolean; onSave: (patch: Patch) => Promise<boolean>; onPin: () => void; onTrash: () => void; onRestore: () => void; onDeleteForever: () => void; onBack: () => void;
@@ -32,9 +33,19 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
   const pending = useRef<Patch>({});
   const timer = useRef<number | undefined>(undefined);
   const deleted = !!note.deletedAt;
+  const closeSheet = useSheetClose(); // inside the Notes sheet: back closes it with its exit
 
   useEffect(() => { if (autoEdit) { titleRef.current?.focus(); titleRef.current?.select(); } }, [autoEdit]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Closing the sheet unmounts the editor: send what's still waiting (typing, a half-typed #tag) rather than drop it.
+  const latest = useRef({ onSave, tags, tagDraft });
+  latest.current = { onSave, tags, tagDraft };
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
+    const last = { ...pending.current };
+    const draft = latest.current.tagDraft.trim().replace(/^#+/, "").toLowerCase().slice(0, 30);
+    if (draft && !latest.current.tags.includes(draft)) last.tags = [...latest.current.tags, draft];
+    if (Object.keys(last).length) void latest.current.onSave(last);
+  }, []);
   // Grow the text box with its content.
   useEffect(() => { const el = area.current; if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; } }, [content, editing]);
 
@@ -84,12 +95,12 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
   return (
     <div className="flex min-h-full flex-col px-5 pb-8 pt-4 sm:px-10">
       <div className="flex items-center gap-1">
-        <button type="button" onClick={onBack} className={`${tool} mr-auto lg:hidden`} aria-label="Back to notes"><ChevronLeft size={20} className={YELLOW_TEXT} /></button>
-        <span className="mr-auto hidden text-xs text-gray-500 lg:block" aria-live="polite">{status === "saving" ? "Saving…" : status === "saved" ? "Saved" : status === "error" ? "Couldn't save. Check the connection." : ""}</span>
+        <button type="button" onClick={() => (closeSheet ? closeSheet() : onBack())} className={tool} aria-label="Back to notes"><ChevronLeft size={20} className={YELLOW_TEXT} /></button>
+        <span className="mr-auto text-xs text-muted" aria-live="polite">{status === "saving" ? "Saving…" : status === "saved" ? "Saved" : status === "error" ? "Couldn't save. Check the connection." : ""}</span>
         {deleted ? (
           <>
             <button type="button" onClick={onRestore} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"><RotateCcw size={15} className={YELLOW_TEXT} />Restore</button>
-            <button type="button" onClick={onDeleteForever} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-500/10 dark:text-red-400"><Trash2 size={15} />Delete now</button>
+            <button type="button" onClick={onDeleteForever} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-expense hover:bg-surface-muted"><Trash2 size={15} />Delete now</button>
           </>
         ) : (
           <div className={`flex items-center gap-0.5 ${YELLOW_TEXT}`}>
@@ -102,10 +113,10 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
         )}
       </div>
 
-      <p className="mb-3 mt-2 text-center text-xs text-gray-500" suppressHydrationWarning>{deleted ? `Deleted ${longDate(note.deletedAt!)} · removed for good after 30 days` : longDate(note.updatedAt)}</p>
+      <p className="mb-3 mt-2 text-center text-xs text-muted" suppressHydrationWarning>{deleted ? `Deleted ${longDate(note.deletedAt!)} · removed for good after 30 days` : longDate(note.updatedAt)}</p>
 
       <input ref={titleRef} value={title} readOnly={deleted} onChange={(e) => { setTitle(e.target.value); queue({ title: e.target.value }); }} aria-label="Title" placeholder="Title"
-        className="w-full !border-0 !bg-transparent !p-0 text-[28px] font-bold leading-tight !shadow-none outline-none placeholder:text-gray-400" />
+        className="w-full !border-0 !bg-transparent !p-0 text-[28px] font-bold leading-tight !shadow-none outline-none placeholder:text-muted" />
 
       <div className="mb-3 mt-2 flex flex-wrap items-center gap-2">
         {tags.map((t) => (
@@ -116,25 +127,25 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
         {!deleted && (
           <input value={tagDraft} onChange={(e) => (/[,\s]$/.test(e.target.value) ? addTag(e.target.value) : setTagDraft(e.target.value))}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(tagDraft); } else if (e.key === "Backspace" && !tagDraft && tags.length) removeTag(tags[tags.length - 1]); }}
-            onBlur={() => tagDraft && addTag(tagDraft)} placeholder="+ tag" aria-label="Add a tag" className="w-20 !border-0 !bg-transparent !p-0 text-[13px] !shadow-none outline-none placeholder:text-gray-400" />
+            onBlur={() => tagDraft && addTag(tagDraft)} placeholder="+ tag" aria-label="Add a tag" className="w-20 !border-0 !bg-transparent !p-0 text-[13px] !shadow-none outline-none placeholder:text-muted" />
         )}
       </div>
 
       {editing && !deleted ? (
         <textarea ref={area} value={content} onChange={(e) => editText(e.target.value)} onBlur={() => setEditing(false)} autoFocus={!autoEdit} aria-label="Note text"
           placeholder={"Start writing…\n[ ] a checklist item   - a bullet   # a heading   **bold**"}
-          className="min-h-[240px] w-full resize-none !border-0 !bg-transparent !p-0 font-[inherit] text-[15.5px] leading-[1.8] !shadow-none outline-none placeholder:text-gray-400" />
+          className="min-h-[240px] w-full resize-none !border-0 !bg-transparent !p-0 font-[inherit] text-[15.5px] leading-[1.8] !shadow-none outline-none placeholder:text-muted" />
       ) : (
         <div role={deleted ? undefined : "button"} tabIndex={deleted ? undefined : 0} aria-label={deleted ? undefined : "Edit the text"}
           onClick={(e) => { if (!deleted && !(e.target as HTMLElement).closest("[data-check]")) setEditing(true); }}
           onKeyDown={(e) => { if (!deleted && e.key === "Enter") { e.preventDefault(); setEditing(true); } }}
           className="min-h-[240px] cursor-text text-[15.5px] leading-[1.8] outline-none">
-          {!content.trim() ? <p className="text-gray-400">{deleted ? "Empty note." : "Start writing…"}</p> : blocks(content).map((b) => (
+          {!content.trim() ? <p className="text-muted">{deleted ? "Empty note." : "Start writing…"}</p> : blocks(content).map((b) => (
             b.kind === "check" ? (
               <div key={b.line} className="flex items-start gap-2.5">
                 <button type="button" data-check disabled={deleted} onClick={() => editText(toggleCheck(content, b.line))} aria-label={`${b.checked ? "Untick" : "Tick"} ${b.text}`}
                   className={`mt-[5px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.6px] text-[11px] ${b.checked ? "border-accent bg-accent text-on-accent" : "border-accent"}`}>{b.checked && "✓"}</button>
-                <span className={b.checked ? "text-gray-400 line-through" : ""}><Inline text={b.text} /></span>
+                <span className={b.checked ? "text-muted line-through" : ""}><Inline text={b.text} /></span>
               </div>
             ) : b.kind === "bullet" ? (
               <div key={b.line} className="flex items-start gap-2.5 pl-1"><span className={`mt-[1px] ${YELLOW_TEXT}`}>•</span><span><Inline text={b.text} /></span></div>
@@ -147,7 +158,7 @@ export function NoteEditor({ note, autoEdit, onSave, onPin, onTrash, onRestore, 
         </div>
       )}
 
-      <p className="mt-5 text-xs text-gray-500">{wordCount(content)} words · {lines} {lines === 1 ? "line" : "lines"}</p>
+      <p className="mt-5 text-xs text-muted">{wordCount(content)} words · {lines} {lines === 1 ? "line" : "lines"}</p>
     </div>
   );
 }

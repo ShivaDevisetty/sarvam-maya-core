@@ -2078,15 +2078,6 @@ a.rw-title:hover { color: var(--rw-a); }
 .fx-add .fx-plus { transition: transform .35s cubic-bezier(.22,.7,.3,1); }
 .fx-add:hover .fx-plus { transform: rotate(90deg); }
 
-/* + Add files: accent pill whose icon bubble slides to the far end. */
-.fx-add-files { height: 40px; padding: 0 18px 0 44px; color: var(--on-accent); background: var(--accent); font-size: 13px; box-shadow: var(--neu-sm); }
-.fx-add-files::before { display: none; }
-.fx-add-files:hover, .fx-add-files:focus-visible { color: var(--on-accent); }
-.fx-add-files .fx-bubble { position: absolute; left: 5px; top: 5px; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; background: color-mix(in oklab, var(--on-accent) 22%, transparent); transition: left .4s cubic-bezier(.22,.7,.3,1), transform .4s; }
-.fx-add-files:hover .fx-bubble { left: calc(100% - 35px); transform: rotate(180deg); }
-.fx-add-files .fx-label { transition: transform .4s cubic-bezier(.22,.7,.3,1); }
-.fx-add-files:hover .fx-label { transform: translateX(-26px); }
-
 /* Save: the arrow drops into the tray. */
 .fx-save { height: 30px; padding: 0 11px; --fx: var(--success); --fx-on: #fff; }
 .fx-save .fx-arrow { transition: transform .3s; }
@@ -2136,7 +2127,7 @@ a.rw-title:hover { color: var(--rw-a); }
 @keyframes fx-bounce { to { transform: translateY(-6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .fx-btn, .fx-btn::before, .fx-add .fx-plus, .fx-add-files .fx-bubble, .fx-add-files .fx-label, .fx-delete .fx-lid { transition: none; }
+  .fx-btn, .fx-btn::before, .fx-add .fx-plus, .fx-delete .fx-lid { transition: none; }
   .fx-save:hover .fx-arrow, .file-upload-label[data-over="true"] svg, .fx-copy[data-copied="true"] .fx-check { animation: none; }
 }
 /* File item actions: always visible on touch screens; on pointer devices, shown on hover/focus/selection. */

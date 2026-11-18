@@ -36,23 +36,23 @@ export function TaskEditor({ task, lists, onSave, onDelete, onClose }: {
       <form onSubmit={save} role="dialog" aria-modal="true" aria-label={`Edit ${task.title}`} className="flex w-full max-w-lg flex-col gap-3 rounded-card liquid-glass p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Edit task</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="hit grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-surface-muted"><X size={18} /></button>
+          <button type="button" aria-label="Close" onClick={onClose} className="hit grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface-muted"><X size={18} /></button>
         </div>
-        <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">Title
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">Title
           <input className={INPUT} value={form.title} onChange={(e) => set({ title: e.target.value })} maxLength={200} autoFocus />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">Notes
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted">Notes
           <textarea className={INPUT} rows={3} value={form.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={2000} />
         </label>
         <div className="grid gap-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">Due
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">Due
             <span className="flex gap-2">
               <input className={INPUT} type="date" value={form.dueDate ?? ""} onChange={(e) => set({ dueDate: e.target.value || null })} />
               {form.dueDate && <input className={`${INPUT} w-32 shrink-0`} type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time (optional)" />}
-              {form.dueDate && <button type="button" onClick={() => { set({ dueDate: null }); setTime(""); }} className="shrink-0 rounded-xl px-2 text-xs text-gray-500 hover:bg-surface-muted">Clear</button>}
+              {form.dueDate && <button type="button" onClick={() => { set({ dueDate: null }); setTime(""); }} className="shrink-0 rounded-xl px-2 text-xs text-muted hover:bg-surface-muted">Clear</button>}
             </span>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">List
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">List
             <input className={INPUT} list="task-lists" value={form.list} onChange={(e) => set({ list: e.target.value })} maxLength={40} />
           </label>
         </div>

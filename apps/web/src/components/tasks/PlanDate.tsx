@@ -44,11 +44,11 @@ export function PlanDate({ value, today, onChange, label, className, children }:
       <button ref={btn} type="button" aria-label={label} aria-expanded={!!pos} title={label} onClick={toggle} className={className}>{children}</button>
       {pos && (
         <div ref={menu} role="dialog" aria-label={label} style={pos} className="fixed z-50 w-60 rounded-card liquid-glass p-2">
-          <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Plan for</p>
-          <button type="button" className={option} onClick={() => pick(today)}><Sun size={16} className="text-accent" />Today<span className="ml-auto text-xs text-gray-500">{short(today).split(" ")[0]}</span></button>
-          <button type="button" className={option} onClick={() => pick(addDays(today, 1))}><Sunrise size={16} className="text-accent" />Tomorrow<span className="ml-auto text-xs text-gray-500">{short(addDays(today, 1)).split(" ")[0]}</span></button>
-          <button type="button" className={option} onClick={() => pick(nextWeek(today))}><CalendarDays size={16} className="text-accent" />Next week<span className="ml-auto text-xs text-gray-500">{short(nextWeek(today))}</span></button>
-          <label className="mt-1 flex flex-col gap-1 border-t border-surface-muted px-3 pb-1 pt-2 text-xs font-medium text-gray-500">Pick a date
+          <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted">Plan for</p>
+          <button type="button" className={option} onClick={() => pick(today)}><Sun size={16} className="text-accent" />Today<span className="ml-auto text-xs text-muted">{short(today).split(" ")[0]}</span></button>
+          <button type="button" className={option} onClick={() => pick(addDays(today, 1))}><Sunrise size={16} className="text-accent" />Tomorrow<span className="ml-auto text-xs text-muted">{short(addDays(today, 1)).split(" ")[0]}</span></button>
+          <button type="button" className={option} onClick={() => pick(nextWeek(today))}><CalendarDays size={16} className="text-accent" />Next week<span className="ml-auto text-xs text-muted">{short(nextWeek(today))}</span></button>
+          <label className="mt-1 flex flex-col gap-1 border-t border-surface-muted px-3 pb-1 pt-2 text-xs font-medium text-muted">Pick a date
             <input type="date" value={value ?? ""} onChange={(e) => e.target.value && pick(e.target.value)} className="rounded-xl border border-surface-muted bg-surface-muted px-2.5 py-1.5 text-sm text-[var(--text)] outline-none focus:border-accent" />
           </label>
           {value && <button type="button" className={`${option} mt-1 text-red-700 dark:text-red-400`} onClick={() => pick(null)}><CalendarX size={16} />Remove date</button>}

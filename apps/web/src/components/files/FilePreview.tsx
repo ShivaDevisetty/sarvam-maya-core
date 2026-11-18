@@ -63,7 +63,7 @@ function NoPreview({ file, note }: { file: StoredFile; note?: string }) {
 type ZipEntry = { name: string; size: number; compressed: number; folder: boolean };
 
 // What a file looks like opened: used by the full-screen viewer and the Preview pane.
-export function FilePreview({ file, compact = false }: { file: StoredFile; compact?: boolean }) {
+export function FilePreview({ file }: { file: StoredFile }) {
   const [text, setText] = useState<string | null>(null);
   const [zip, setZip] = useState<{ entries: ZipEntry[] | null; reason?: string } | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -81,7 +81,7 @@ export function FilePreview({ file, compact = false }: { file: StoredFile; compa
     return () => controller.abort();
   }, [file, isText]);
 
-  const box = compact ? "max-h-72" : "max-h-[70vh]";
+  const box = "max-h-[70vh]";
   if (NO_BROWSER_VIEW.test(file.fileName)) return <NoPreview file={file} note="in a browser" />;
   if (isImage(file)) return <SmartImage file={file} alt={file.fileName} className={`mx-auto ${box} max-w-full rounded-xl object-contain`} fallback={<NoPreview file={file} note="in this browser" />} />;
   if (file.category === "VIDEO") {
@@ -89,7 +89,7 @@ export function FilePreview({ file, compact = false }: { file: StoredFile; compa
     return <video src={fileUrl(file, true)} controls preload="metadata" playsInline onError={() => setVideoFailed(true)} className={`mx-auto ${box} max-w-full rounded-xl bg-black`} />;
   }
   if (isAudio) return <audio src={fileUrl(file, true)} controls className="mx-auto w-full max-w-md" />;
-  if (isPdf) return <iframe src={fileUrl(file, true)} title={file.fileName} className={`w-full rounded-xl bg-white ${compact ? "h-72" : "h-[70vh]"}`} />;
+  if (isPdf) return <iframe src={fileUrl(file, true)} title={file.fileName} className="h-[70vh] w-full rounded-xl bg-white" />;
   if (isText) return <pre className={`${box} overflow-auto whitespace-pre-wrap rounded-xl bg-surface-muted p-4 text-left font-mono text-xs leading-relaxed shadow-inner`}>{text ?? "Loading…"}</pre>;
   if (file.category === "ZIP") {
     if (!zip) return <p className="py-8 text-center text-sm text-gray-500">Reading archive…</p>;
