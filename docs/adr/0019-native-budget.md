@@ -70,5 +70,10 @@ screens are being rebuilt in Cashew's layouts on the same APIs, in three UI rele
   added them on 2026-11-15 (migration `20261115120000_budget_goals_periods`, which also adds release 3's `isSample`
   columns so that release needs no migration).
 - The app keeps Cashew's look (ADR 0008) and the Freepik category pictures, credited in Settings › Credits.
+- **2026-11-17, at the owner's request:** Settings › Budget tools is back as it was on 14-15 Nov (the six screens the owner chose), with Cashew's web build in
+  `public/cashew` (and its patch in `public/cashew-source`) running its More, Settings, Activity Log, Notifications,
+  Backup and About screens in a frame. They work on Cashew's own IndexedDB in each browser, not on Cashflow's Neon data;
+  the owner chose that knowingly. Guide & FAQ and Feedback stay removed. Cashew is credited again as shipped code
+  (GPL-3.0, its licence in `public/cashew/LICENSE`).
 - Account logos stay in the Drive folder called "Spending" (`MODULE_FOLDERS.expenses`): renaming it would split
   existing files across two folders.

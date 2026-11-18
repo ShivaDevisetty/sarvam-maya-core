@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   UsersRound,
   Sliders,
+  Wrench,
   CheckCircle2,
 } from "@/components/icons/lucide";
 import { signOutAndClear } from "@/lib/signOutClean";
@@ -45,6 +46,7 @@ import {
 } from "@/components/settings/MacControls";
 import { QuickControlCenter } from "@/components/settings/QuickControlCenter";
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
+import { BudgetToolsPanel } from "@/components/settings/BudgetToolsPanel";
 import { showLocalNotification } from "@/lib/pushClient";
 import { dateLocale, hour12 } from "@/lib/displayState";
 
@@ -100,7 +102,8 @@ type Section =
   | "data"
   | "admin"
   | "telemetry"
-  | "credits";
+  | "credits"
+  | "budget-tools";
 
 // `find`: the settings inside each section, so "Search settings" can point at the section that holds one.
 const sections: {
@@ -118,6 +121,8 @@ const sections: {
   { id: "admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit service status" },
   { id: "telemetry", label: "System Telemetry", icon: HardDrive, find: "errors logs database neon tables" },
   { id: "credits", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses" },
+  // Below Credits: Cashew's own screens, back at the owner's request (2026-11-17).
+  { id: "budget-tools", label: "Budget tools", icon: Wrench, find: "cashew budget more settings activity log notifications backup about" },
 ];
 
 export default function SettingsPage() {
@@ -380,6 +385,14 @@ export default function SettingsPage() {
 
               {/* Tab: Credits */}
               {current.id === "credits" && <UsedReposView />}
+
+              {/* Below Credits: Cashew's own screens (ADR 0007), back since 2026-11-17 */}
+              {current.id === "budget-tools" && (
+                <BudgetToolsPanel
+                  look={{ palette: data.profile.palette, theme: data.profile.theme, accent: data.profile.accentColor, language: data.profile.language, timeFormat: data.profile.timeFormat }}
+                  initial={searchParams.get("page")}
+                />
+              )}
             </main>
         </div>
       </div>
