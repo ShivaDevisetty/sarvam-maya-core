@@ -27,7 +27,7 @@ export async function signOutAndClear(callbackUrl = "/login") {
   } catch {
     // Storage may be blocked (private mode); signing out still goes ahead.
   }
-  // Settings › Budget tools runs Cashew, which keeps its own database (IndexedDB) and settings (localStorage "flutter.*")
+  // Settings › About, More, Settings, Activity Log and Backup run Cashew, which keeps its own database (IndexedDB) and settings (localStorage "flutter.*")
   // in this browser. The rest of the app uses no IndexedDB, so every database here is Cashew's.
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith("flutter.")) localStorage.removeItem(key);

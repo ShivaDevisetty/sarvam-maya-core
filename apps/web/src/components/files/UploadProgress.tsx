@@ -57,7 +57,7 @@ export function UploadProgress({ job, onClose }: { job: UploadJob | null; onClos
         <h3 id="up-title">{failed ? "Upload failed" : finished ? "Done" : "Uploading…"}</h3>
         <div className={`up-stage ${finished ? "ok" : ""} ${failed ? "bad" : ""}`}>
           <div className="up-row">
-            {job.preview && !thumbFailed ? <img src={job.preview} alt="" onError={() => setThumbFailed(true)} /> : <span className="up-thumb">{icon}</span>}
+            {job.preview && !thumbFailed ? <img src={job.preview} alt="" width={38} height={38} decoding="async" onError={() => setThumbFailed(true)} /> : <span className="up-thumb">{icon}</span>}
             <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="up-arrow" aria-hidden><path d="M10 40v12h44V40" /><path d="M32 42V14M20 26l12-12 12 12" /></svg>
             <div className="up-track" aria-hidden><i /><i /><i /><i /></div>
             <svg viewBox="0 0 64 48" className="up-cloud" aria-hidden><path d="M16 44a12 12 0 0 1-1-24 16 16 0 0 1 31-3 14 14 0 0 1 3 27z" /><path className="up-cloud-arrow" d="M32 38V20M24 27l8-8 8 8" strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>

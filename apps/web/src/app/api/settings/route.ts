@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { ICON_THEME_IDS } from "@/components/icons/iconThemes";
 import { PALETTE_IDS, THEME_PREFS, isHexColor } from "@/theme/palettes";
 import { CURRENCIES, DATE_FORMATS, TIME_FORMATS } from "@/lib/display";
+import { REMINDER_HOURS, REMINDER_MODES, isReminderHour, isReminderMode } from "@/lib/txReminder";
 
 const notificationModules = ["DEADLINES", "BILLS", "TRAVEL"] as const;
 
@@ -24,7 +25,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [profile, notifications, activity, users] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true, txReminder: true, txReminderMode: true, txReminderHour: true } }),
     prisma.notificationPreference.findMany({ where: { userId: user.id, module: { in: [...notificationModules] } }, orderBy: { module: "asc" } }),
     prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 12 }),
     prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true } }),
@@ -59,6 +60,9 @@ export async function PATCH(request: NextRequest) {
     } else if (!/^\/avatars\/[\w.-]+\.(webp|png|jpe?g)$/.test(url)) return NextResponse.json({ error: "Choose a photo from Files › Photos" }, { status: 400 });
   }
   if ("buddyOutfit" in body && body.buddyOutfit !== null && !OUTFIT_IDS.includes(body.buddyOutfit)) return NextResponse.json({ error: "Unknown buddy outfit" }, { status: 400 });
+  // Cashflow's transaction reminder (lib/txReminder.ts): only the modes and evening hours the schedule covers.
+  if ("txReminderMode" in body && !isReminderMode(body.txReminderMode)) return NextResponse.json({ error: `txReminderMode must be one of: ${REMINDER_MODES.join(", ")}` }, { status: 400 });
+  if ("txReminderHour" in body && !isReminderHour(body.txReminderHour)) return NextResponse.json({ error: `txReminderHour must be one of: ${REMINDER_HOURS.join(", ")}` }, { status: 400 });
   const profile = await prisma.user.update({ where: { id: user.id }, data: {
     ...(typeof body.name === "string" && body.name.trim() ? { name: body.name.trim() } : {}),
     ...(typeof body.nickname === "string" ? { nickname: body.nickname.trim() || null } : {}),
@@ -77,6 +81,9 @@ export async function PATCH(request: NextRequest) {
     ...(typeof body.iconTheme === "string" && (ICON_THEME_IDS as readonly string[]).includes(body.iconTheme) ? { iconTheme: body.iconTheme } : {}),
     ...(typeof body.language === "string" ? { language: body.language } : {}),
     ...(typeof body.twoFactorOn === "boolean" ? { twoFactorOn: body.twoFactorOn } : {}),
+    ...(typeof body.txReminder === "boolean" ? { txReminder: body.txReminder } : {}),
+    ...("txReminderMode" in body ? { txReminderMode: body.txReminderMode } : {}),
+    ...("txReminderHour" in body ? { txReminderHour: body.txReminderHour } : {}),
   }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true } });
 
   if (Array.isArray(body.notifications)) {

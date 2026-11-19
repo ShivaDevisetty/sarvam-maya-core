@@ -81,6 +81,13 @@ model User {
   iconTheme   String  @default("default") // default (Two-colour) | rounded | lucide | 3d | rive; see components/icons/iconThemes.ts
   preferences Json    @default("{}") // the one per-user UI store: { dashboard: {...} }; see lib/preferences.ts
 
+  // Cashflow's transaction reminder (Settings > Notifications; lib/txReminder.ts, sent by /api/cron/reminders)
+  txReminder       Boolean   @default(false)
+  txReminderMode   String    @default("unopened") // unopened (only if the app wasn't opened that day) | daily
+  txReminderHour   Int       @default(20) // hour, India time (the schedule's), 17-23
+  txReminderSentOn DateTime? @db.Date // the day (India time) it was last sent, so it goes once a day
+  lastOpenedOn     DateTime? @db.Date // the day (India time) a page of the app last loaded (the dashboard layout)
+
   // Security & Account Status
   isActive    Boolean @default(true) // primary admin can deactivate an account
   sessionVersion Int   @default(0) // raised to sign the account out on every device (lib/auth.ts)
@@ -239,6 +246,7 @@ model ActivityLog {
   summary   String
   createdAt DateTime   @default(now())
 
+  @@index([userId, createdAt])
   @@map("activity_logs")
 }
 
@@ -424,6 +432,7 @@ model CalendarEvent {
   shared          Boolean   @default(false) // Admin can toggle Calendar sharing
   createdAt       DateTime  @default(now())
 
+  @@index([userId, startsAt])
   @@map("calendar_events")
 }
 
@@ -447,6 +456,7 @@ model Task {
   updatedAt  DateTime  @updatedAt
 
   @@index([userId, completed])
+  @@index([userId, completed, updatedAt])
   @@index([userId, list])
   @@map("tasks")
 }
@@ -481,6 +491,7 @@ model Note {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  @@index([userId, deletedAt, updatedAt])
   @@map("notes")
 }
 
@@ -527,6 +538,7 @@ model FileRecord {
   lifeMilestones      LifeMilestone[] // set when the file is a My Journey certificate, blueprint or photo
   loanAttachment      LoanAttachment? // set when the file is proof or a document in Budget › Loans
 
+  @@index([userId, deletedAt, createdAt])
   @@map("files")
 }
 
@@ -563,6 +575,7 @@ model IdentityRecord {
   updatedAt    DateTime     @updatedAt
 
   @@unique([userId, identityType])
+  @@index([userId, sortOrder, createdAt])
   @@index([userId])
   @@map("identity_records")
 }
@@ -1071,6 +1084,7 @@ model Subscription {
   updatedAt       DateTime  @updatedAt
 
   @@index([userId])
+  @@index([userId, nextRenewal])
   @@index([nextBillingDate])
   @@map("subscriptions")
 }
@@ -1101,6 +1115,7 @@ model Bill {
   shared    Boolean  @default(false)
   isSample  Boolean  @default(false)
 
+  @@index([userId, dueDate])
   @@map("bills")
 }
 
@@ -1273,6 +1288,7 @@ model LifeMilestone {
   updatedAt        DateTime    @updatedAt
 
   @@index([userId, category])
+  @@index([userId, sortOrder])
   @@map("life_milestones")
 }
 

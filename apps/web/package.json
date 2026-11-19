@@ -34,6 +34,7 @@
     "check:looks": "ts-node -P scripts/tsconfig.node.json src/lib/looks.check.ts",
     "check:categories": "ts-node -P scripts/tsconfig.node.json src/lib/cashewIcons.check.ts",
     "check:push": "ts-node -P scripts/tsconfig.node.json src/lib/push.check.ts",
+    "check:reminders": "ts-node -P scripts/tsconfig.node.json src/lib/txReminder.check.ts",
     "check:geocache": "ts-node -P scripts/tsconfig.node.json src/lib/geocache.check.ts",
     "check:categoryrules": "ts-node -P scripts/tsconfig.node.json src/lib/categoryRules.check.ts",
     "check:biomarkers": "ts-node -P scripts/tsconfig.node.json src/components/fitness/BiomarkerRanges.check.ts",

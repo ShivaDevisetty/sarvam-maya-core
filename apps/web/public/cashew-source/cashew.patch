@@ -1383,7 +1383,7 @@ index 0000000..92164be
 +  }
 +}
 diff --git a/budget/lib/widgets/navigationFramework.dart b/budget/lib/widgets/navigationFramework.dart
-index 97f74c5..7c5f5b6 100644
+index 97f74c5..9f71a40 100644
 --- a/budget/lib/widgets/navigationFramework.dart
 +++ b/budget/lib/widgets/navigationFramework.dart
 @@ -1,6 +1,10 @@
@@ -1397,7 +1397,15 @@ index 97f74c5..7c5f5b6 100644
  import 'package:budget/database/tables.dart';
  import 'package:budget/functions.dart';
  import 'package:budget/main.dart';
-@@ -396,19 +400,87 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
+@@ -22,6 +26,7 @@ import 'package:budget/pages/notificationsPage.dart';
+ import 'package:budget/pages/objectivesListPage.dart';
+ import 'package:budget/pages/onBoardingPage.dart';
+ import 'package:budget/pages/premiumPage.dart';
++import 'package:budget/pages/activityPage.dart';
+ import 'package:budget/pages/settingsPage.dart';
+ import 'package:budget/pages/subscriptionsPage.dart';
+ import 'package:budget/pages/transactionsListPage.dart';
+@@ -396,19 +401,95 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
        previousPage = currentPage;
        currentPage = page;
      });
@@ -1447,6 +1455,14 @@ index 97f74c5..7c5f5b6 100644
 +      final sample = message["cashewSample"];
 +      if (sample == "load" || sample == "clear") {
 +        _runSample(sample as String);
++        return;
++      }
++      // sarvam-maya-core: the dashboard's Settings sections open Cashew's Settings and Transaction Activity Log in place
++      // ({"cashewOpen": "settings" | "activity"}), so switching sections needs no reload.
++      final open = message["cashewOpen"];
++      if (open == "settings" || open == "activity") {
++        navigatorKey.currentState?.popUntil((route) => route.isFirst);
++        pushRoute(context, open == "settings" ? SettingsPageFramework() : ActivityPage());
 +        return;
 +      }
 +      final page = message["cashewPage"];

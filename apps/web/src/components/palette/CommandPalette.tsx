@@ -108,12 +108,18 @@ export function CommandPalette({ role }: { role: UserRole }) {
     }
   }, [open]);
 
-  // Flip Light/Dark within the current colour palette and save it to this account (same as Settings > Appearance).
+  // Flip Light/Dark within the current colour palette and save it to this account (same as Settings > Appearance). If
+  // the save fails, the screen goes back to the saved theme, unless a newer toggle has happened since.
+  const themeToggles = useRef(0);
   const toggleTheme = () => {
     const root = document.documentElement;
+    const previousTheme = root.dataset.mode === "dark" ? "dark" : "light";
     const nextTheme = root.dataset.mode === "dark" ? "light" : "dark";
+    const toggle = ++themeToggles.current;
     applyPalette(root.dataset.palette ?? DEFAULT_PALETTE, nextTheme);
-    fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: nextTheme }) }).catch(() => undefined);
+    fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: nextTheme }) })
+      .then((response) => { if (!response.ok) throw new Error("save failed"); })
+      .catch(() => { if (toggle === themeToggles.current) applyPalette(root.dataset.palette ?? DEFAULT_PALETTE, previousTheme); });
   };
 
   const commands = useMemo<CommandItem[]>(() => {

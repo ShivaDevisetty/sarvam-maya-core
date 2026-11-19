@@ -1,4 +1,4 @@
-// Settings › Budget tools runs Cashew (ADR 0007; back since 2026-11-17, ADR 0019), served from this site, so it shares this site's localStorage. Cashew keeps its
+// Settings › About, More, Settings, Activity Log and Backup run Cashew (ADR 0007; back since 2026-11-17, ADR 0019), served from this site, so it shares this site's localStorage. Cashew keeps its
 // settings there as Flutter's shared_preferences does: key "flutter.userSettings", a JSON string holding the settings
 // JSON. withAppLook puts the app's look into them before Budget loads; Cashew fills in any setting it doesn't find.
 // No "@/" imports: cashewSettings.check.ts runs under plain ts-node.

@@ -312,7 +312,7 @@ export function ActionDialog({
                 {file.text}
               </pre>
             ) : file.type.startsWith("image/") ? (
-              <img src={file.url} alt="Backup codes" className="max-h-[65vh] w-full rounded-card object-contain" />
+              <img src={file.url} alt="Backup codes" decoding="async" className="max-h-[65vh] w-full rounded-card object-contain" />
             ) : (
               <iframe src={file.url} title="Backup codes" className="h-[65vh] w-full rounded-card border-0" />
             )}

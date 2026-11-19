@@ -2,9 +2,10 @@
 
 import { CASHEW_SETTINGS_KEY, withAppLook, type AppLook } from "./cashewSettings";
 
-// How Settings › Budget tools talks to Cashew in its frame (ADR 0007; brought back on 2026-11-17 at the owner's request,
-// ADR 0019): the page to load, this account's look written into Cashew's saved settings before it loads, and the
-// same-origin `{"cashewPage": n}` messages Cashew's patch sends (the page it shows) and reads (a page to open).
+// How Settings › About, More, Settings, Activity Log and Backup talk to Cashew in its frame (ADR 0007; back on
+// 2026-11-17 at the owner's request, ADR 0019): the page to load, this account's look written into Cashew's saved
+// settings before it loads, and the same-origin `{"cashewPage": n}` messages Cashew's patch sends (the page it shows)
+// and reads (a page to open), plus `{"cashewOpen": ...}` for its two screens without a page number.
 export const CASHEW_FRAME = "/cashew/index.html?embedded=1";
 
 export function applyCashewLook(look: AppLook) {
@@ -35,4 +36,9 @@ export function shownCashewPage(event: CashewEvent, frame: Pick<HTMLIFrameElemen
 
 export function openCashewPage(frame: HTMLIFrameElement | null, page: number) {
   frame?.contentWindow?.postMessage(JSON.stringify({ cashewPage: page }), window.location.origin);
+}
+
+// Cashew's Settings or Transaction Activity Log, which have no page number: our patch opens them on `{"cashewOpen": ...}`.
+export function openCashewScreen(frame: HTMLIFrameElement | null, screen: "settings" | "activity") {
+  frame?.contentWindow?.postMessage(JSON.stringify({ cashewOpen: screen }), window.location.origin);
 }

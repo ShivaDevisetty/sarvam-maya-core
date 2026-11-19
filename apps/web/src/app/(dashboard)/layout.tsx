@@ -25,6 +25,7 @@ import { StartPageProvider } from "@/components/StartPage";
 import { TopBar } from "@/components/TopBar";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { toDisplayPrefs } from "@/lib/display";
+import { dayOf, reminderDay } from "@/lib/txReminder";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -39,7 +40,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (isMember(role) && !memberCanOpen((await headers()).get(PATH_HEADER) ?? "")) redirect(MEMBER_HOME);
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
-  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h" };
+  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat, lastOpenedOn } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true, lastOpenedOn: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h", lastOpenedOn: null };
+  // The day this account last opened the app, for the "if not opened today" transaction reminder (lib/txReminder.ts):
+  // written at most once a day, with raw SQL so it doesn't move the account's updatedAt, and a failure never stops the page.
+  const today = reminderDay(new Date());
+  if (dayOf(lastOpenedOn) !== today) await prisma.$executeRaw`UPDATE "users" SET "lastOpenedOn" = ${today}::date WHERE "id" = ${userId}`.catch(() => undefined);
   // This account's sidebar groups (Settings > Preferences > Sidebar); null = the app's own.
   const navLayout = toNavLayout((preferences as { sidebar?: unknown } | null)?.sidebar);
   // How every page shows numbers, dates and motion (Settings > Preferences and Appearance; lib/display.ts).

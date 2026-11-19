@@ -6,6 +6,12 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import {
   Bell,
+  BellOff,
+  Info,
+  MoreHorizontal,
+  RotateCcw,
+  Settings,
+  Upload,
   ChevronRight,
   CircleUserRound,
   GitFork,
@@ -17,7 +23,6 @@ import {
   SlidersHorizontal,
   UsersRound,
   Sliders,
-  Wrench,
   CheckCircle2,
 } from "@/components/icons/lucide";
 import { signOutAndClear } from "@/lib/signOutClean";
@@ -46,8 +51,10 @@ import {
 } from "@/components/settings/MacControls";
 import { QuickControlCenter } from "@/components/settings/QuickControlCenter";
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
-import { BudgetToolsPanel } from "@/components/settings/BudgetToolsPanel";
-import { showLocalNotification } from "@/lib/pushClient";
+import { CashewScreens } from "@/components/settings/CashewScreens";
+import { isCashewSection, sectionForOldBudgetTools } from "@/lib/cashewSections";
+import { showLocalNotification, subscribeToPush } from "@/lib/pushClient";
+import { REMINDER_HOURS } from "@/lib/txReminder";
 import { dateLocale, hour12 } from "@/lib/displayState";
 
 type SettingsData = {
@@ -81,6 +88,9 @@ type Profile = {
   createdAt: string;
   updatedAt: string;
   hasPin: boolean;
+  txReminder: boolean;
+  txReminderMode: string;
+  txReminderHour: number;
 };
 
 type NotificationPreference = {
@@ -103,7 +113,11 @@ type Section =
   | "admin"
   | "telemetry"
   | "credits"
-  | "budget-tools";
+  | "about"
+  | "more"
+  | "cashew-settings"
+  | "activity"
+  | "backup";
 
 // `find`: the settings inside each section, so "Search settings" can point at the section that holds one.
 const sections: {
@@ -114,15 +128,19 @@ const sections: {
 }[] = [
   { id: "account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar account role" },
   { id: "preferences", label: "Preferences", icon: SlidersHorizontal, find: "country region timezone currency date time format number short numbers percentage week sidebar home video mascot info bar" },
-  { id: "notifications", label: "Notifications", icon: Bell, find: "push alerts reminders module quiet hours do not disturb" },
+  { id: "notifications", label: "Notifications", icon: Bell, find: "push alerts reminders module quiet hours do not disturb cashflow transaction reminder upcoming transactions bills" },
   { id: "appearance", label: "Appearance", icon: Palette, find: "theme dark light accent colour color palette language contrast animations motion compact headers icons" },
   { id: "security", label: "Privacy & Security", icon: ShieldCheck, find: "password view password pin biometric two-factor 2fa sign in" },
   { id: "data", label: "Data & Storage", icon: HardDrive, find: "google drive files storage backup export import archive trash" },
   { id: "admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit service status" },
   { id: "telemetry", label: "System Telemetry", icon: HardDrive, find: "errors logs database neon tables" },
   { id: "credits", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses" },
-  // Below Credits: Cashew's own screens, back at the owner's request (2026-11-17).
-  { id: "budget-tools", label: "Budget tools", icon: Wrench, find: "cashew budget more settings activity log notifications backup about" },
+  // Below Credits: Cashew's own screens (back at the owner's request on 2026-11-17), one section each since 2026-11-18.
+  { id: "about", label: "About", icon: Info, find: "cashew budget licences licenses delete all data changelog" },
+  { id: "more", label: "More", icon: MoreHorizontal, find: "cashew budget all spending subscriptions scheduled goals loans accounts categories titles bill splitter" },
+  { id: "cashew-settings", label: "Settings", icon: Settings, find: "cashew budget home page more options transactions accounts budgets goals titles formatting import export csv" },
+  { id: "activity", label: "Activity Log", icon: RotateCcw, find: "cashew budget transaction activity log history restore deleted" },
+  { id: "backup", label: "Backup", icon: Upload, find: "cashew budget backup export import data file" },
 ];
 
 export default function SettingsPage() {
@@ -130,6 +148,7 @@ export default function SettingsPage() {
   const [section, setSection] = useState<Section>("account");
   const [showControlCenter, setShowControlCenter] = useState(false);
   const [find, setFind] = useState("");
+  const [cashewVisit, setCashewVisit] = useState(0); // clicking a Cashew section, even the open one, shows its screen
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -138,8 +157,13 @@ export default function SettingsPage() {
     const requested = searchParams.get("section");
     if (requested && sections.some((item) => item.id === requested)) {
       setSection(requested as Section);
+    } else if (requested === "budget-tools") {
+      // The old Budget tools links (?page=<screen>) open the section that screen became (lib/cashewSections.ts).
+      const moved = sectionForOldBudgetTools(searchParams.get("page"));
+      if (sections.some((item) => item.id === moved)) setSection(moved as Section);
+      router.replace(`/settings?section=${moved}`, { scroll: false });
     }
-  }, [searchParams]);
+  }, [searchParams, router]);
 
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -200,6 +224,7 @@ export default function SettingsPage() {
   const CurrentIcon = current.icon;
   const open = (id: Section) => {
     setSection(id);
+    if (isCashewSection(id)) setCashewVisit((n) => n + 1);
     router.replace(`/settings?section=${id}`, { scroll: false });
   };
 
@@ -234,10 +259,7 @@ export default function SettingsPage() {
           onClose={() => setShowControlCenter(false)}
           paletteId={data.profile.palette}
           onSelectSection={(sec) => {
-            if (sections.some((s) => s.id === sec)) {
-              setSection(sec as Section);
-              router.replace(`/settings?section=${sec}`, { scroll: false });
-            }
+            if (sections.some((s) => s.id === sec)) open(sec as Section);
           }}
         />
 
@@ -291,10 +313,7 @@ export default function SettingsPage() {
                     key={item.id}
                     type="button"
                     aria-current={isActive ? "page" : undefined}
-                    onClick={() => {
-                      setSection(item.id);
-                      router.replace(`/settings?section=${item.id}`, { scroll: false });
-                    }}
+                    onClick={() => open(item.id)}
                     className={`flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] max-lg:min-h-[52px] max-lg:rounded-none max-lg:border-line max-lg:[&:not(:first-child)]:border-t ${
                       isActive ? "bg-container font-semibold text-on-container" : "text-fg hover:bg-sb-hover"
                     }`}
@@ -386,11 +405,13 @@ export default function SettingsPage() {
               {/* Tab: Credits */}
               {current.id === "credits" && <UsedReposView />}
 
-              {/* Below Credits: Cashew's own screens (ADR 0007), back since 2026-11-17 */}
-              {current.id === "budget-tools" && (
-                <BudgetToolsPanel
+              {/* Below Credits: Cashew's own screens (ADR 0007). One frame for all five, kept mounted while you move between
+                  them, so Cashew loads once. */}
+              {isCashewSection(current.id) && (
+                <CashewScreens
                   look={{ palette: data.profile.palette, theme: data.profile.theme, accent: data.profile.accentColor, language: data.profile.language, timeFormat: data.profile.timeFormat }}
-                  initial={searchParams.get("page")}
+                  section={current.id}
+                  visit={cashewVisit}
                 />
               )}
             </main>
@@ -839,14 +860,12 @@ function NotificationsPanel({
   saving: boolean;
 }) {
   const [desktopAlerts, setDesktopAlerts] = useState(false);
-  const [permission, setPermission] = useState<NotificationPermission>("default");
+  const [permission, setPermission] = useState<NotificationPermission | null>(null); // null until read after mount
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       setDesktopAlerts(localStorage.getItem("smc_desktop_notifications_enabled") === "true");
-      if ("Notification" in window) {
-        setPermission(Notification.permission);
-      }
+      setPermission("Notification" in window ? Notification.permission : "default");
     }
   }, []);
 
@@ -887,10 +906,36 @@ function NotificationsPanel({
       }
   );
 
+  // Cashflow reminders (from Cashew's notification settings; lib/txReminder.ts). Upcoming Transactions is the Bills
+  // module's switch, so the two stay in step.
+  const [reminder, setReminder] = useState(data.profile.txReminder);
+  const [reminderMode, setReminderMode] = useState(data.profile.txReminderMode);
+  const [reminderHour, setReminderHour] = useState(data.profile.txReminderHour);
+  const [upcoming, setUpcoming] = useState(values.find((item) => item.module === "BILLS")?.enabled ?? true);
+
+  // The server sends reminders and bill alerts only to browsers registered for push (lib/pushClient.ts), so the banner
+  // and turning the reminder on register this one; the browser asks first if it hasn't been allowed yet.
+  const registerForAlerts = async (explain: boolean) => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      if (explain) alert("This browser can't show notifications. On an iPhone, add Sarvix to the Home Screen and open it from there.");
+      return;
+    }
+    if (Notification.permission === "denied") {
+      if (explain) alert("Notification permissions are blocked in your browser settings.");
+      return;
+    }
+    const result = await subscribeToPush();
+    setPermission(Notification.permission);
+    if (explain && !result.success && Notification.permission === "granted") alert(result.error ?? "Couldn't turn on alerts in this browser.");
+  };
+
   return (
     <form
       action={(form) =>
         onSave({
+          txReminder: reminder,
+          txReminderMode: reminderMode,
+          txReminderHour: reminderHour,
           notifications: values.map((item) => ({
             module: item.module,
             enabled: form.get(`enabled-${item.module}`) === "on",
@@ -902,6 +947,24 @@ function NotificationsPanel({
       }
       className="space-y-6"
     >
+      {permission !== null && permission !== "granted" && (
+        <button
+          type="button"
+          onClick={() => void registerForAlerts(true)}
+          className="flex w-full items-center gap-3.5 rounded-card bg-expense/10 px-4 py-4 text-left transition-colors hover:bg-expense/15"
+        >
+          <BellOff size={24} className="shrink-0 text-expense" aria-hidden />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-expense">Notifications Disabled</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-fg">
+              {permission === "denied"
+                ? "Blocked by this browser. Allow notifications for this site in your browser's site settings."
+                : "Tap here to enable notifications in your device's settings page"}
+            </span>
+          </span>
+        </button>
+      )}
+
       <MacCard
         title="Desktop push alerts"
         description="Receive instant native browser notifications for upcoming bills, budget threshold alerts, and morning weigh-ins."
@@ -933,6 +996,61 @@ function NotificationsPanel({
       </MacCard>
 
       <MacCard
+        title="Cashflow reminders"
+        description="A daily nudge to add your transactions, and alerts for bills coming up."
+      >
+        <MacRow
+          label="Add Transaction Reminder"
+          sub={
+            reminder && permission !== null && permission !== "granted"
+              ? "This browser hasn't allowed notifications yet, so the reminder can't reach it: tap the banner above."
+              : "A push alert reminding you to add the day's transactions."
+          }
+        >
+          <MacToggle
+            checked={reminder}
+            aria-label="Add Transaction Reminder"
+            onChange={(on) => {
+              setReminder(on);
+              if (on) void registerForAlerts(false);
+            }}
+          />
+        </MacRow>
+        {reminder && (
+          <>
+            <MacRow label="Reminder Type" sub="When the reminder is sent." className="flex-wrap pl-8 [&>div:first-child]:min-w-[12rem]">
+              <select
+                value={reminderMode}
+                onChange={(e) => setReminderMode(e.target.value)}
+                aria-label="Reminder Type"
+                className="max-w-full rounded-xl border border-line bg-surface-muted/60 px-2.5 py-1.5 text-xs text-fg"
+              >
+                <option value="unopened">If the app was not already opened today</option>
+                <option value="daily">Every day</option>
+              </select>
+            </MacRow>
+            <MacRow label="Alert Time" sub="India time: reminders go out within that hour." className="pl-8">
+              <select
+                value={reminderHour}
+                onChange={(e) => setReminderHour(Number(e.target.value))}
+                aria-label="Alert Time"
+                className="rounded-xl border border-line bg-surface-muted/60 px-2.5 py-1.5 text-xs text-fg"
+              >
+                {REMINDER_HOURS.map((hour) => (
+                  <option key={hour} value={hour}>
+                    {new Date(2000, 0, 1, hour).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: hour12() })}
+                  </option>
+                ))}
+              </select>
+            </MacRow>
+          </>
+        )}
+        <MacRow label="Upcoming Transactions" sub="Bills and subscriptions due in the next 3 days. Same switch as Bills below.">
+          <MacToggle checked={upcoming} onChange={setUpcoming} aria-label="Upcoming Transactions" />
+        </MacRow>
+      </MacCard>
+
+      <MacCard
         title="Module notifications"
         description="Choose which shared modules generate banner badges and chime reminders."
       >
@@ -956,7 +1074,9 @@ function NotificationsPanel({
               <input
                 type="checkbox"
                 name={`enabled-${item.module}`}
-                defaultChecked={item.enabled}
+                {...(item.module === "BILLS"
+                  ? { checked: upcoming, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setUpcoming(e.target.checked) }
+                  : { defaultChecked: item.enabled })}
                 className="h-5 w-5 accent-[var(--accent)] cursor-pointer rounded"
               />
             </div>

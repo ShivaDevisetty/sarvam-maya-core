@@ -107,9 +107,10 @@ export async function POST(req: NextRequest) {
     }
   });
   const added = await prisma.identityRecord.findMany({ where: { userId, identityType: { in: rows.map((r) => r.identityType) } }, select: { id: true, identityType: true } });
-  for (const r of added.filter((r) => !before.has(r.identityType.toLowerCase()))) {
-    await prisma.activityLog.create({ data: { userId, module: "IDENTITY", action: "created", entityId: r.id, summary: `Added ${r.identityType}` } });
-  }
+  const activity = added
+    .filter((r) => !before.has(r.identityType.toLowerCase()))
+    .map((r) => ({ userId, module: "IDENTITY" as const, action: "created", entityId: r.id, summary: `Added ${r.identityType}` }));
+  if (activity.length) await prisma.activityLog.createMany({ data: activity });
 
   const records = await prisma.identityRecord.findMany({
     where: { userId },

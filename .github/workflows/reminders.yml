@@ -1,0 +1,33 @@
+# Cashflow's transaction reminder (Settings › Notifications; apps/web/src/lib/txReminder.ts): every hour from 17:00 to
+# 23:00 India time, asks the live site to send the reminder to accounts whose chosen hour has come
+# (/api/cron/reminders). Vercel's free plan runs its own cron once a day, so the hourly evening runs are here. GitHub may
+# start a scheduled run 5-30 minutes late; a late run still sends that evening's reminder, and each account gets it
+# once a day. About 210 of the free 2,000 private-repo minutes a month, and up to seven Neon wake-ups each evening.
+#
+# Needs the repository secret CRON_SECRET (the same one monitor.yml uses, equal to Vercel's Production CRON_SECRET).
+
+name: Cashflow reminders
+
+on:
+  schedule:
+    - cron: "30 11-17 * * *" # 17:00-23:00 IST (UTC+5:30)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    name: "Send due reminders"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the live site to send them
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::The repository secret CRON_SECRET is missing, so no reminders go out. Add Vercel's Production CRON_SECRET value under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          curl -fsS --max-time 280 -H "Authorization: Bearer $CRON_SECRET" https://sarvam-maya-core.vercel.app/api/cron/reminders

@@ -1,6 +1,6 @@
 // End-to-end check of Data & Storage against the running app (npm run check:storage-api).
 // Signs in with AUDIT_EMAIL / AUDIT_PASSWORD (apps/web/.env, a dev account). Checks that every route refuses anyone not
-// signed in, the audit filter, settings validation, and that the daily cron needs its secret.
+// signed in, the audit filter, settings validation (the transaction reminder too), and that the crons need their secret.
 import { readFileSync } from "fs";
 
 let env = {};
@@ -26,6 +26,7 @@ for (const p of ["/api/files/uploads", "/api/files/uploads/finish"]) check(`POST
 check("daily cron refuses without its secret", (await call("/api/cron/daily-runner")).status === 401);
 check("daily cron refuses a wrong secret", (await call("/api/cron/daily-runner", { headers: { Authorization: "Bearer wrong" } })).status === 401);
 check("the health check refuses a wrong secret", (await call("/api/cron/health", { headers: { Authorization: "Bearer wrong" } })).status === 401);
+check("the reminder cron refuses a wrong secret", (await call("/api/cron/reminders", { headers: { Authorization: "Bearer wrong" } })).status === 401);
 
 const csrf = await fetch(`${BASE}/api/auth/csrf`);
 const csrfCookie = csrf.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
@@ -41,6 +42,8 @@ check("audit log filters", (await api(`/audit?action=${encodeURIComponent("user.
 // 3. Settings, Drive status, export.
 check("settings never include the Drive credentials", !("driveConfigEnc" in ((await api("/settings")).body?.settings ?? { driveConfigEnc: 1 })));
 check("settings refuse a bad value", (await api("/settings", { method: "PATCH", json: { trashDays: 0 } })).status === 400);
+check("account settings carry the transaction reminder", typeof (await call("/api/settings", { cookie })).body?.profile?.txReminder === "boolean");
+check("account settings refuse a reminder hour outside the evening", (await call("/api/settings", { method: "PATCH", json: { txReminderHour: 8 }, cookie })).status === 400);
 const drive = (await api("/drive")).body;
 check("drive status answers", typeof drive?.connected === "boolean", JSON.stringify(drive));
 const exp = await fetch(`${BASE}/api/storage/export`, { headers: { Cookie: cookie } });

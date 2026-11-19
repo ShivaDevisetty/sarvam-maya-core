@@ -254,6 +254,7 @@ jobs:
           expect /dev/null "/api/profile/journey" 401
           expect /dev/null "/api/cron/daily-runner" 401
           expect /dev/null "/api/cron/health" 401
+          expect /dev/null "/api/cron/reminders" 401
           expect /dev/null "/recover" 200
           expect /dev/null "/api/notifications" 401
           expect /dev/null "/api/expenses/batch" 401

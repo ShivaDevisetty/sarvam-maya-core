@@ -85,7 +85,7 @@ Sample data comes from Cashew itself: its first screen's **Preview Demo** button
 - **Notice line removed (2026-11-14):** the owner asked for the GPL notice under Budget (Cashew, its licence, our patch,
   the source commit, how it's built) to be removed, after being told the licence asks that its notice and a way to get
   the source stay reachable. The files themselves are still served (`/cashew/LICENSE`, `/cashew/SOURCE.md`,
-  `/cashew-source/cashew.patch`) and Cashew's own About screen is in Settings › Budget tools, but no page links to them
+  `/cashew-source/cashew.patch`) and Cashew's own About screen is in Settings › About (Budget tools until 2026-11-18), but no page links to them
   any more. This changes the next point's "always visible" notice.
 - **Sample data (2026-11-14):** the Budget header has a Load sample data / Clear sample data pill (and a "Sample data
   active" badge). The patch adds `lib/database/dashboardSample.dart`, built from Cashew's own `generatePreviewData`:

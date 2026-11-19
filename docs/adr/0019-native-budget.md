@@ -70,6 +70,18 @@ screens are being rebuilt in Cashew's layouts on the same APIs, in three UI rele
   added them on 2026-11-15 (migration `20261115120000_budget_goals_periods`, which also adds release 3's `isSample`
   columns so that release needs no migration).
 - The app keeps Cashew's look (ADR 0008) and the Freepik category pictures, credited in Settings › Credits.
+- **2026-11-18, at the owner's request:** Budget tools is gone: its five screens are five Settings sections below
+  Credits (About, More, Settings, Activity Log, Backup), each Cashew's own screen, unchanged inside, sharing one frame
+  that stays loaded while you move between them (`components/settings/CashewScreens.tsx`). The Cashew patch opens its
+  Settings and Transaction Activity Log on `{"cashewOpen": ...}`, and Cashew is now built with
+  icon tree-shaking, which cuts its first load by about 29 MB. Old `?section=budget-tools&page=<screen>` links open
+  the matching section.
+- **2026-11-18, at the owner's request:** Cashew's Notifications screen left Budget tools. Its options (the
+  "Notifications Disabled" banner, Add Transaction Reminder with Reminder Type and Alert Time, Upcoming Transactions)
+  are now in Settings › Notifications › Cashflow reminders, sent by the server as web push (`lib/txReminder.ts`,
+  `/api/cron/reminders`, `.github/workflows/reminders.yml` every evening hour; migration `20261119090000_tx_reminder`).
+  Upcoming Transactions is the Bills module switch, which the daily bill alerts now honour. Budget tools keeps five
+  screens.
 - **2026-11-17, at the owner's request:** Settings › Budget tools is back as it was on 14-15 Nov (the six screens the owner chose), with Cashew's web build in
   `public/cashew` (and its patch in `public/cashew-source`) running its More, Settings, Activity Log, Notifications,
   Backup and About screens in a frame. They work on Cashew's own IndexedDB in each browser, not on Cashflow's Neon data;

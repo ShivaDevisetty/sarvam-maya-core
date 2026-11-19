@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { withAppLook } from "./cashewSettings";
 import { shownCashewPage } from "./cashewFrame";
+import { cashewTarget, isCashewSection, sectionForOldBudgetTools, CASHEW_SECTIONS } from "./cashewSections";
 
 const read = (stored: string) => JSON.parse(JSON.parse(stored));
 
@@ -61,5 +62,16 @@ assert.equal(shownCashewPage(from({ cashewPage: 7 }, "https://app.example", othe
 assert.equal(shownCashewPage(from("not json"), frame), null);
 assert.equal(shownCashewPage(from(null), frame), null);
 assert.equal(shownCashewPage(from({ cashewPage: 7 }), { contentWindow: null }), null, "no frame yet");
+
+// The five sections and what each asks Cashew for.
+assert.deepEqual(CASHEW_SECTIONS.map(cashewTarget), [13, 3, "settings", "activity", 8]);
+assert.ok(isCashewSection("backup") && !isCashewSection("budget-tools") && !isCashewSection("notifications") && !isCashewSection("constructor"));
+// Old Budget tools links: each screen to its section, Notifications to the app's own, anything else to More.
+assert.equal(sectionForOldBudgetTools("settings"), "cashew-settings");
+assert.equal(sectionForOldBudgetTools("about"), "about");
+assert.equal(sectionForOldBudgetTools("notifications"), "notifications");
+assert.equal(sectionForOldBudgetTools(null), "more");
+assert.equal(sectionForOldBudgetTools("constructor"), "more", "no inherited keys");
+assert.equal(sectionForOldBudgetTools("toString"), "more");
 
 console.log("cashewSettings: all checks pass");
