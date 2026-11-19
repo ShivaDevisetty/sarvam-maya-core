@@ -52,6 +52,7 @@ import {
 import { QuickControlCenter } from "@/components/settings/QuickControlCenter";
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
 import { CashewScreens } from "@/components/settings/CashewScreens";
+import { AboutPanel } from "@/components/settings/AboutPanel";
 import { isCashewSection, sectionForOldBudgetTools } from "@/lib/cashewSections";
 import { showLocalNotification, subscribeToPush } from "@/lib/pushClient";
 import { REMINDER_HOURS } from "@/lib/txReminder";
@@ -136,7 +137,7 @@ const sections: {
   { id: "telemetry", label: "System Telemetry", icon: HardDrive, find: "errors logs database neon tables" },
   { id: "credits", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses" },
   // Below Credits: Cashew's own screens (back at the owner's request on 2026-11-17), one section each since 2026-11-18.
-  { id: "about", label: "About", icon: Info, find: "cashew budget licences licenses delete all data changelog" },
+  { id: "about", label: "About", icon: Info, find: "sarvix core app details development team graphics major tools release" },
   { id: "more", label: "More", icon: MoreHorizontal, find: "cashew budget all spending subscriptions scheduled goals loans accounts categories titles bill splitter" },
   { id: "cashew-settings", label: "Settings", icon: Settings, find: "cashew budget home page more options transactions accounts budgets goals titles formatting import export csv" },
   { id: "activity", label: "Activity Log", icon: RotateCcw, find: "cashew budget transaction activity log history restore deleted" },
@@ -404,6 +405,9 @@ export default function SettingsPage() {
 
               {/* Tab: Credits */}
               {current.id === "credits" && <UsedReposView />}
+
+              {/* The app's About screen is intentionally independent of Cashew. */}
+              {current.id === "about" && <AboutPanel />}
 
               {/* Below Credits: Cashew's own screens (ADR 0007). One frame for all five, kept mounted while you move between
                   them, so Cashew loads once. */}
