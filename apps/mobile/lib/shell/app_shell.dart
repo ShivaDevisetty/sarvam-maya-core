@@ -10,11 +10,12 @@ import '../screens/spending_screen.dart';
 import '../screens/todo_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import '../widgets/duo_icon.dart';
 
 class _Dest {
   const _Dest(this.label, this.icon, this.build);
   final String label;
-  final IconData icon;
+  final String icon; // a Two-colour icon (lib/theme/duo_icons.dart)
   final Widget Function() build;
 }
 
@@ -38,12 +39,12 @@ class _AppShellState extends State<AppShell> {
   String _current = 'Home';
 
   late final _all = <_Dest>[
-    _Dest('Home', Icons.home_rounded, () => const HomeScreen()),
-    _Dest('To-Do', Icons.checklist_rounded, () => const TodoScreen()),
-    _Dest('My Journey', Icons.explore_rounded, () => const JourneyScreen()),
-    _Dest('Cashflow', Icons.payments_rounded, () => const SpendingScreen()),
-    _Dest('Wealth', Icons.account_balance_rounded, () => const NetWorthScreen()),
-    _Dest('Appearance', Icons.color_lens_rounded, () => AppearanceScreen(settings: widget.appearance, onSignOut: widget.onSignOut)),
+    _Dest('Home', 'home', () => const HomeScreen()),
+    _Dest('To-Do', 'todo', () => const TodoScreen()),
+    _Dest('My Journey', 'journey', () => const JourneyScreen()),
+    _Dest('Cashflow', 'cashflow', () => const SpendingScreen()),
+    _Dest('Wealth', 'wealth', () => const NetWorthScreen()),
+    _Dest('Appearance', 'appearance', () => AppearanceScreen(settings: widget.appearance, onSignOut: widget.onSignOut)),
   ];
 
   /// Every module once, in the saved order (unknown names dropped, new modules at the end).
@@ -107,7 +108,12 @@ class _AppShellState extends State<AppShell> {
           selectedIndex: index,
           onDestinationSelected: go,
           destinations: [
-            for (final d in dests) NavigationDestination(icon: Icon(d.icon), label: d.label),
+            for (final d in dests)
+              NavigationDestination(
+                icon: DuoIcon(d.icon, accent: context.colors.accent),
+                selectedIcon: DuoIcon(d.icon, accent: context.colors.accent, selected: true),
+                label: d.label,
+              ),
           ],
         ),
       ),
@@ -180,7 +186,7 @@ class _Sidebar extends StatelessWidget {
           Divider(color: c.sbDivider, thickness: 3, indent: 14, endIndent: 14),
           _SidebarItem(
             label: 'Sign out',
-            icon: Icons.logout_rounded,
+            icon: 'signout',
             selected: false,
             height: _itemH,
             onTap: onSignOut,
@@ -202,7 +208,7 @@ class _SidebarItem extends StatefulWidget {
     this.color,
   });
   final String label;
-  final IconData icon;
+  final String icon; // a Two-colour icon (lib/theme/duo_icons.dart)
   final bool selected;
   final double height;
   final VoidCallback onTap;
@@ -238,7 +244,13 @@ class _SidebarItemState extends State<_SidebarItem> {
             ),
             child: Row(
               children: [
-                Icon(widget.icon, size: 24, color: widget.color ?? (widget.selected ? c.sbActiveText : c.sbIcon)),
+                DuoIcon(
+                  widget.icon,
+                  color: widget.color ?? (widget.selected ? c.sbActiveText : c.sbIcon),
+                  // A coloured (branded) sidebar keeps one colour, so the accent can't vanish into it; Sign out stays red.
+                  accent: widget.color ?? ((c.sbBg.computeLuminance() - c.bg.computeLuminance()).abs() < .08 ? c.accent : (widget.selected ? c.sbActiveText : c.sbIcon)),
+                  selected: widget.selected,
+                ),
                 const SizedBox(width: 15),
                 Text(
                   widget.label,

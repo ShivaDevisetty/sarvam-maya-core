@@ -28,6 +28,7 @@
     "check:storage": "ts-node -P scripts/tsconfig.node.json src/lib/storage/storage.check.ts",
     "check:budget": "ts-node -P scripts/tsconfig.node.json src/lib/budgetSections.check.ts",
     "check:cashew": "ts-node -P scripts/tsconfig.node.json src/lib/cashewSettings.check.ts",
+    "check:duo": "node scripts/make-duo-icons.mjs --check",
     "check:display": "ts-node -P scripts/tsconfig.node.json src/lib/display.check.ts",
     "check:errorlog": "ts-node -P scripts/tsconfig.node.json src/lib/errorLog.check.ts",
     "check:looks": "ts-node -P scripts/tsconfig.node.json src/lib/looks.check.ts",

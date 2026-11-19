@@ -656,12 +656,12 @@ function IconsPanel() {
         <div className="text-xs font-medium text-muted mb-2">
           Live Icon Preview {theme === "rive" ? "(interactive)" : ""}
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-line/60 bg-surface/50 p-3 text-accent">
+        <div className={`flex flex-wrap items-center gap-2.5 rounded-xl border border-line/60 bg-surface/50 p-3 ${theme === "default" ? "text-fg" : "text-accent"}`}>
           {PREVIEW_ICONS.map((name) => (
             <span
               key={name}
               title={name}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent transition hover:scale-105"
+              className={`flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft transition hover:scale-105 ${theme === "default" ? "text-fg" : "text-accent"}`}
             >
               <AppIcon name={name} size={22} aria-label={name} />
             </span>

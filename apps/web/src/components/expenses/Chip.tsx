@@ -9,7 +9,7 @@ export function Chip({ icon, color, logoUrl, size = 36, round = false }: { icon:
   return (
     <span
       className="cat-tile relative inline-flex shrink-0 items-center justify-center overflow-hidden text-fg"
-      style={{ width: size, height: size, borderRadius: round ? 9999 : Math.round(size * 0.3), "--cat": color } as React.CSSProperties}
+      style={{ width: size, height: size, borderRadius: round || logoUrl ? 9999 : Math.round(size * 0.3), "--cat": color } as React.CSSProperties}
     >
       {logoUrl ? (
         <img src={logoUrl} alt="" className="h-full w-full object-cover" />

@@ -78,7 +78,7 @@ model User {
   palette     String  @default("cyprus-sand") // colour style: standard | material-you | material-you-black (src/theme/palettes.ts); old palette ids, like the default, read as standard
   accentColor String? // #rrggbb accent the colour scheme is made from; null = Cashew's default accent
   language    String  @default("en")
-  iconTheme   String  @default("default") // default | 3d | rive; see components/icons/iconThemes.ts
+  iconTheme   String  @default("default") // default (Two-colour) | rounded | lucide | 3d | rive; see components/icons/iconThemes.ts
   preferences Json    @default("{}") // the one per-user UI store: { dashboard: {...} }; see lib/preferences.ts
 
   // Security & Account Status

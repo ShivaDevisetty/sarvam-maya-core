@@ -88,8 +88,9 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - More opens the full list as a drawer.
 - **Floating layers** (dialogs, popovers, command palette, toasts): `.liquid-glass`, which is now solid like Cashew's popups (page background, deep soft shadow). Never stack them.
 - **Icons:**
-  - `<AppIcon name="..." />`. The default style is Material Icons Round (`components/icons/materialIcons.ts`, generated from Google's SVGs), Cashew's icon set.
-  - Lucide ("Line"), 3D and Rive are optional styles in Settings.
+  - `<AppIcon name="..." />`. The default style (since 2026-11-17) is **Two-colour**: Lucide's line icons with the outline in the icon's text colour and the details in the accent (`components/icons/duoIcons.ts`, from `scripts/make-duo-icons.mjs`; `.duo` in globals.css). The details draw in once (0.28 s) on hover (mouse), on press (touch) and when an item becomes current or selected; with reduced motion they're simply there. On an accent fill or a status colour (delete, income, warning) the whole icon takes that one colour. The Flutter app's navigation uses the same drawings (`DuoIcon`).
+  - Rounded (Material Icons Round, Cashew's set), Lucide ("Line"), 3D and Rive are optional styles in Settings.
+  - Country flags are circles (Travel); brand, merchant and account logos are circles too.
 - **Focus:** a 3px ring of `--focus-ring` (accent at 55%) with a 2px offset. Never remove it.
 - **Motion** (web `lib/motion.ts` at 3/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006):
   - Motion shows meaning (grouping, order, cause, change), never decoration.

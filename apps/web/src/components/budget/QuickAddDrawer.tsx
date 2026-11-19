@@ -300,7 +300,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
                     {transfer
                       ? toChoices.map((a) => (
                         <button key={a.id} type="button" aria-pressed={toAccountId === a.id} onClick={() => { setToAccountId(a.id); go(2); }} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl">
-                          <span className={`rounded-2xl ${toAccountId === a.id ? "ring-[3px] ring-accent" : ""}`}><Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={64} /></span>
+                          <span className={`${a.logoUrl ? "rounded-full" : "rounded-2xl"} ${toAccountId === a.id ? "ring-[3px] ring-accent" : ""}`}><Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={64} /></span>
                           <span className="w-full truncate text-center text-xs font-semibold" title={a.name}>{a.name}</span>
                         </button>
                       ))

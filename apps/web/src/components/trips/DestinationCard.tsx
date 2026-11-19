@@ -17,7 +17,7 @@ export function StatusPill({ status }: { status: TripStatus }) {
 
 export function Flag({ trip }: { trip: TripDto }) {
   return trip.countryCode
-    ? <img src={`/api/flags/${trip.countryCode}`} alt={`${trip.country ?? trip.countryCode} flag`} className="h-3 w-[18px] shrink-0 rounded-[2px] object-cover ring-1 ring-line" loading="lazy" />
+    ? <img src={`/api/flags/${trip.countryCode}`} alt={`${trip.country ?? trip.countryCode} flag`} className="h-[18px] w-[18px] shrink-0 rounded-full object-cover ring-1 ring-line" loading="lazy" />
     : null;
 }
 
