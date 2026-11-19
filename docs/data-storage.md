@@ -13,7 +13,7 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |
 | Help tickets and messages | Neon (`support_tickets`, `support_messages`). They aren't in the Export zip |
 | Calendar's feed link | Neon (`calendar_feeds`): the link's token as its SHA-256 and sealed with `FIELD_ENCRYPTION_KEY` (key rotation re-seals it), the calendars it includes and its time zone (ADR 0022). Deleted with its account |
-| Settings › About, More, Settings, Activity Log, Backup (Cashew; Budget tools until 2026-11-18) | Cashew's own database (IndexedDB) and settings (localStorage `flutter.userSettings`) in each browser, on that device only: not Neon, not backed up, separate from Cashflow (ADR 0019, 2026-11-17) |
+| Settings › More, Settings, Activity Log, Backup (Cashew; Budget tools until 2026-11-18) | Cashew's own database (IndexedDB) and settings (localStorage `flutter.userSettings`) in each browser, on that device only: not Neon, not backed up, separate from Cashflow (ADR 0019, 2026-11-17) |
 | Passwords | Native Vault (`/vault`): sealed in the browser with the vault key (ADR 0014); entries from before that stay AES-256-GCM on the server (`FIELD_ENCRYPTION_KEY`) until the owner runs the move (release 2a) |
 
 `FileRecord.provider` says where a file's bytes are (`GOOGLE_DRIVE` or `LOCAL`) and `providerPath` is the Drive file

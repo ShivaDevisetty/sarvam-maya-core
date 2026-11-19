@@ -409,7 +409,7 @@ export default function SettingsPage() {
               {/* The app's About screen is intentionally independent of Cashew. */}
               {current.id === "about" && <AboutPanel />}
 
-              {/* Below Credits: Cashew's own screens (ADR 0007). One frame for all five, kept mounted while you move between
+              {/* Below Credits: Cashew's own screens (ADR 0007). One frame for all four, kept mounted while you move between
                   them, so Cashew loads once. */}
               {isCashewSection(current.id) && (
                 <CashewScreens

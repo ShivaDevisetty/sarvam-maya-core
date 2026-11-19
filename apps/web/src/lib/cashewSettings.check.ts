@@ -63,9 +63,9 @@ assert.equal(shownCashewPage(from("not json"), frame), null);
 assert.equal(shownCashewPage(from(null), frame), null);
 assert.equal(shownCashewPage(from({ cashewPage: 7 }), { contentWindow: null }), null, "no frame yet");
 
-// The five sections and what each asks Cashew for.
-assert.deepEqual(CASHEW_SECTIONS.map(cashewTarget), [13, 3, "settings", "activity", 8]);
-assert.ok(isCashewSection("backup") && !isCashewSection("budget-tools") && !isCashewSection("notifications") && !isCashewSection("constructor"));
+// The four Cashew sections and what each asks Cashew for.
+assert.deepEqual(CASHEW_SECTIONS.map(cashewTarget), [3, "settings", "activity", 8]);
+assert.ok(isCashewSection("backup") && !isCashewSection("about") && !isCashewSection("budget-tools") && !isCashewSection("notifications") && !isCashewSection("constructor"));
 // Old Budget tools links: each screen to its section, Notifications to the app's own, anything else to More.
 assert.equal(sectionForOldBudgetTools("settings"), "cashew-settings");
 assert.equal(sectionForOldBudgetTools("about"), "about");

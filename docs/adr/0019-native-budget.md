@@ -71,7 +71,9 @@ screens are being rebuilt in Cashew's layouts on the same APIs, in three UI rele
   columns so that release needs no migration).
 - The app keeps Cashew's look (ADR 0008) and the Freepik category pictures, credited in Settings › Credits.
 - **2026-11-18, at the owner's request:** Budget tools is gone: its five screens are five Settings sections below
-  Credits (About, More, Settings, Activity Log, Backup), each Cashew's own screen, unchanged inside, sharing one frame
+  Credits (About, More, Settings, Activity Log, Backup). About is the app's own screen in Cashew's About layout
+  (`AboutPanel.tsx`: the app's logo, details, developer, graphics and tools, no links); the other four are each
+  Cashew's own screen, unchanged inside, sharing one frame
   that stays loaded while you move between them (`components/settings/CashewScreens.tsx`). The Cashew patch opens its
   Settings and Transaction Activity Log on `{"cashewOpen": ...}`, and Cashew is now built with
   icon tree-shaking, which cuts its first load by about 29 MB. Old `?section=budget-tools&page=<screen>` links open

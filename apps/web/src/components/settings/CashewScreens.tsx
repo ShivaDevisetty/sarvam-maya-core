@@ -7,8 +7,8 @@ import { type AppLook } from "@/lib/cashewSettings";
 import { applyCashewLook, CASHEW_FRAME, openCashewPage, openCashewScreen, shownCashewPage } from "@/lib/cashewFrame";
 import { cashewTarget, type CashewSection, type CashewTarget } from "@/lib/cashewSections";
 
-// Settings › About, More, Settings, Activity Log and Backup, below Credits: Cashew's own screens (ADR 0007) in a frame,
-// unchanged inside (lib/cashewSections.ts). One frame serves all five: Settings keeps this component mounted while you
+// Settings › More, Settings, Activity Log and Backup, below Credits: Cashew's own screens (ADR 0007) in a frame,
+// unchanged inside (lib/cashewSections.ts). One frame serves all four: Settings keeps this component mounted while you
 // move between them, so Cashew loads once, and each section asks it for its screen once Cashew says it's up. A reload
 // inside Cashew (a restored backup, a new language) asks again; so does clicking the open section (`visit`). These
 // screens use Cashew's own database in this browser, not Cashflow's.
@@ -62,11 +62,8 @@ export function CashewScreens({ look, section, visit }: { look: Omit<AppLook, "d
 
   return (
     <MacCard>
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted">Budget&apos;s own screen, opened here. Changes save inside Budget, exactly as before.</p>
-        <div className="h-[70dvh] min-h-[480px] overflow-hidden rounded-card border border-line">
-          {loaded && <iframe ref={frame} src={CASHEW_FRAME} onLoad={onLoad} title="Budget" className="block h-full w-full border-0" />}
-        </div>
+      <div className="h-[70dvh] min-h-[480px] overflow-hidden rounded-card border border-line">
+        {loaded && <iframe ref={frame} src={CASHEW_FRAME} onLoad={onLoad} title="Budget" className="block h-full w-full border-0" />}
       </div>
     </MacCard>
   );

@@ -2,7 +2,7 @@
 
 import { CASHEW_SETTINGS_KEY, withAppLook, type AppLook } from "./cashewSettings";
 
-// How Settings › About, More, Settings, Activity Log and Backup talk to Cashew in its frame (ADR 0007; back on
+// How Settings › More, Settings, Activity Log and Backup talk to Cashew in its frame (ADR 0007; back on
 // 2026-11-17 at the owner's request, ADR 0019): the page to load, this account's look written into Cashew's saved
 // settings before it loads, and the same-origin `{"cashewPage": n}` messages Cashew's patch sends (the page it shows)
 // and reads (a page to open), plus `{"cashewOpen": ...}` for its two screens without a page number.

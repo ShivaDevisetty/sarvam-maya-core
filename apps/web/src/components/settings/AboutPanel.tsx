@@ -51,7 +51,7 @@ export function AboutPanel() {
           <Heading>Development Team</Heading>
           <div className="rounded-2xl bg-surface-muted px-3 py-4 text-center">
             <p className="text-lg font-bold text-fg">Lazy Developer</p>
-            <p className="text-3xl font-bold text-on-container">Shiva Devisetty</p>
+            <p className="text-3xl font-bold text-accent">Shiva Devisetty</p>
             <p className="break-words text-base text-muted">tejadevisetti007@gmail.com</p>
           </div>
           <p className="pt-2 text-center text-sm text-fg">Made in India</p>
