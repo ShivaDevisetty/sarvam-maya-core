@@ -44,6 +44,11 @@ export async function checkVaultQuota(userId: string): Promise<QuotaCheckResult>
  * Checks whether the user can add another of Budget's records: a budget, goal, subscription, scheduled bill, loan or
  * owed/lent entry (ADR 0019).
  */
+// The same, for several at once (Bill Splitter's owed entries).
+export async function checkBudgetRecordBatchQuota(userId: string, adding: number): Promise<QuotaCheckResult> {
+  return evaluateBatchQuota(await budgetRecordCount(userId), adding, USER_QUOTAS.MAX_BUDGET_RECORDS, "budgets, goals, subscriptions, bills, loans, loan payments and owed/lent entries");
+}
+
 export async function checkBudgetRecordQuota(userId: string): Promise<QuotaCheckResult> {
   return evaluateQuota(await budgetRecordCount(userId), USER_QUOTAS.MAX_BUDGET_RECORDS, "budgets, goals, subscriptions, bills, loans, loan payments and owed/lent entries");
 }

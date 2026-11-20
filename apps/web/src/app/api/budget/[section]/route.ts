@@ -30,6 +30,8 @@ function toDto(section: string, row: any) {
       currency: row.currency || "USD",
       billingCycle: row.billingCycle || "monthly",
       nextRenewal: row.nextRenewal ? new Date(row.nextRenewal).toISOString().slice(0, 10) : "",
+      nextBillingDate: row.nextBillingDate ? new Date(row.nextBillingDate).toISOString().slice(0, 10) : "",
+      autoRenew: row.autoRenew === false ? "false" : "true",
       active: row.active ? "true" : "false",
       notes: row.notes || "",
     };

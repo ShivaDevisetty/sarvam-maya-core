@@ -70,6 +70,12 @@ screens are being rebuilt in Cashew's layouts on the same APIs, in three UI rele
   added them on 2026-11-15 (migration `20261115120000_budget_goals_periods`, which also adds release 3's `isSample`
   columns so that release needs no migration).
 - The app keeps Cashew's look (ADR 0008) and the Freepik category pictures, credited in Settings › Credits.
+- **2026-11-19, at the owner's request:** Cashew is gone from the app. Settings › More is the app's own screen in
+  Cashew's More Actions layout with the parts of Cashew worth keeping, on Cashflow's data: Bill Splitter, Auto Pay with
+  Paid Date and Pay from (migration `20261119120000_auto_pay`, run by the daily job), Export CSV File for every module
+  and Import CSV File with a template. Cashew's Settings, Activity Log and Backup sections, its web build and patch, the
+  frame code and `check:cashew` are removed; sign-out still clears what Cashew left in a browser. Cashew stays in
+  Credits as an inspiration; the category pictures stay credited to Freepik.
 - **2026-11-18, at the owner's request:** Budget tools is gone: its five screens are five Settings sections below
   Credits (About, More, Settings, Activity Log, Backup). About is the app's own screen in Cashew's About layout
   (`AboutPanel.tsx`: the app's logo, details, developer, graphics and tools, no links); the other four are each

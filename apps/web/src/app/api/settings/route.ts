@@ -9,6 +9,7 @@ import { ICON_THEME_IDS } from "@/components/icons/iconThemes";
 import { PALETTE_IDS, THEME_PREFS, isHexColor } from "@/theme/palettes";
 import { CURRENCIES, DATE_FORMATS, TIME_FORMATS } from "@/lib/display";
 import { REMINDER_HOURS, REMINDER_MODES, isReminderHour, isReminderMode } from "@/lib/txReminder";
+import { PAID_DATES, isPaidDate } from "@/lib/autoPay";
 
 const notificationModules = ["DEADLINES", "BILLS", "TRAVEL"] as const;
 
@@ -25,7 +26,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [profile, notifications, activity, users] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true, txReminder: true, txReminderMode: true, txReminderHour: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true, txReminder: true, txReminderMode: true, txReminderHour: true, autoPay: true, autoPayRepeating: true, autoPaySubscriptions: true, autoPayOneOff: true, autoPayDate: true, autoPayAccountId: true, autoPaySince: true } }),
     prisma.notificationPreference.findMany({ where: { userId: user.id, module: { in: [...notificationModules] } }, orderBy: { module: "asc" } }),
     prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 12 }),
     prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true } }),
@@ -63,6 +64,12 @@ export async function PATCH(request: NextRequest) {
   // Cashflow's transaction reminder (lib/txReminder.ts): only the modes and evening hours the schedule covers.
   if ("txReminderMode" in body && !isReminderMode(body.txReminderMode)) return NextResponse.json({ error: `txReminderMode must be one of: ${REMINDER_MODES.join(", ")}` }, { status: 400 });
   if ("txReminderHour" in body && !isReminderHour(body.txReminderHour)) return NextResponse.json({ error: `txReminderHour must be one of: ${REMINDER_HOURS.join(", ")}` }, { status: 400 });
+  // Auto Pay (Settings › More; lib/autoPay.ts): "Pay from" must be one of this account's own Cashflow accounts.
+  if ("autoPayDate" in body && !isPaidDate(body.autoPayDate)) return NextResponse.json({ error: `autoPayDate must be one of: ${PAID_DATES.join(", ")}` }, { status: 400 });
+  if ("autoPayAccountId" in body && body.autoPayAccountId !== null) {
+    const owned = typeof body.autoPayAccountId === "string" && (await prisma.expenseAccount.findFirst({ where: { id: body.autoPayAccountId, userId: await dataOwnerOf(user.id), archived: false }, select: { id: true } }));
+    if (!owned) return NextResponse.json({ error: "Choose one of your Cashflow accounts to pay from" }, { status: 400 });
+  }
   const profile = await prisma.user.update({ where: { id: user.id }, data: {
     ...(typeof body.name === "string" && body.name.trim() ? { name: body.name.trim() } : {}),
     ...(typeof body.nickname === "string" ? { nickname: body.nickname.trim() || null } : {}),
@@ -84,6 +91,12 @@ export async function PATCH(request: NextRequest) {
     ...(typeof body.txReminder === "boolean" ? { txReminder: body.txReminder } : {}),
     ...("txReminderMode" in body ? { txReminderMode: body.txReminderMode } : {}),
     ...("txReminderHour" in body ? { txReminderHour: body.txReminderHour } : {}),
+    ...(typeof body.autoPay === "boolean" ? { autoPay: body.autoPay, ...(body.autoPay && !(await prisma.user.findUnique({ where: { id: user.id }, select: { autoPay: true } }))?.autoPay ? { autoPaySince: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`) } : {}) } : {}),
+    ...(typeof body.autoPayRepeating === "boolean" ? { autoPayRepeating: body.autoPayRepeating } : {}),
+    ...(typeof body.autoPaySubscriptions === "boolean" ? { autoPaySubscriptions: body.autoPaySubscriptions } : {}),
+    ...(typeof body.autoPayOneOff === "boolean" ? { autoPayOneOff: body.autoPayOneOff } : {}),
+    ...("autoPayDate" in body ? { autoPayDate: body.autoPayDate } : {}),
+    ...("autoPayAccountId" in body ? { autoPayAccountId: body.autoPayAccountId } : {}),
   }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true } });
 
   if (Array.isArray(body.notifications)) {

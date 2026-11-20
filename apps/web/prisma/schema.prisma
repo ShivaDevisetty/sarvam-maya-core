@@ -88,6 +88,15 @@ model User {
   txReminderSentOn DateTime? @db.Date // the day (India time) it was last sent, so it goes once a day
   lastOpenedOn     DateTime? @db.Date // the day (India time) a page of the app last loaded (the dashboard layout)
 
+  // Auto Pay (Settings › More; lib/autoPay.ts, run by the daily job): settles due Cashflow bills and subscriptions
+  autoPay              Boolean @default(false)
+  autoPayRepeating     Boolean @default(true) // repeating scheduled bills
+  autoPaySubscriptions Boolean @default(true)
+  autoPayOneOff        Boolean @default(false) // one-off scheduled bills
+  autoPayDate          String  @default("due") // due | paid: the expense's date
+  autoPayAccountId     String? // the Cashflow account the expenses come out of (checked to be this account's own)
+  autoPaySince         DateTime? @db.Date // the day it was last switched on: only items due from then are settled
+
   // Security & Account Status
   isActive    Boolean @default(true) // primary admin can deactivate an account
   sessionVersion Int   @default(0) // raised to sign the account out on every device (lib/auth.ts)

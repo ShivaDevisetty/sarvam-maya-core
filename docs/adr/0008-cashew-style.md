@@ -31,7 +31,8 @@ Rebuild the theme on Cashew's own rules (`lib/colors.dart`), in four phases with
 2. **Module pages** move to Cashew's patterns (titles, cards, list rows, buttons, sheets).
 3. **Categories and sidebar groups.**
    - **Category editor:** Cashew's editor with its category icons. These are the Freepik/Flaticon pictures already
-     shipped in `public/cashew/assets/assets/categories`, so no copies are made.
+     shipped in `public/cashew/assets/assets/categories`, so no copies are made. (Since ADR 0019 they live in
+     `public/category-icons/`; Cashew's build itself was removed on 2026-11-19.)
    - **Sidebar groups:** editable, saved per account in the existing `User.preferences` JSON (`sidebar` key), so no
      migration.
 4. **Flutter client:** the same style, with Material 3 `fromSeed`, bundled Metropolis and `Icons.*_rounded`.

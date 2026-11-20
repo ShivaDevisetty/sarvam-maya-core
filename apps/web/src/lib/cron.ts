@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { billAlertText } from "@/lib/display";
 import { ERROR_LOG_DAYS } from "@/lib/errorLog";
@@ -6,6 +7,9 @@ import { prisma } from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/pushServer";
 import { getSettings } from "@/lib/storage/settings";
 import { dayOf, reminderDay, reminderDue } from "@/lib/txReminder";
+import { billDue, dayKey, expenseDay, isPaidDate, nextDate, subscriptionDate, subscriptionDue, type AutoPayPrefs } from "@/lib/autoPay";
+import { iconColorFor } from "@/lib/expensesServer";
+import { checkBudgetRecordQuota, checkExpenseQuota } from "@/lib/quotas";
 import { emptyTrash } from "@/lib/storage/trash";
 
 // The once-a-day jobs, run in order by /api/cron/daily-runner (the one cron in vercel.json). Each leaves an audit row
@@ -94,6 +98,85 @@ export async function runReminders(now = new Date()) {
 
   await audit(null, "system", "cron.reminders", null, { checked: users.length, sent, pruned });
   return { checkedAccounts: users.length, notificationsSent: sent, prunedSubscriptions: pruned };
+}
+
+// The category Auto Pay files an expense under: the account's own (the first of `names` it has), or one it adds.
+async function autoPayCategory(userId: string, names: string[]): Promise<string> {
+  for (const name of names) {
+    const found = await prisma.expenseCategory.findFirst({ where: { userId, isIncome: false, name: { equals: name, mode: "insensitive" } }, select: { id: true } });
+    if (found) return found.id;
+  }
+  const name = names[0];
+  return (await prisma.expenseCategory.create({ data: { userId, name, group: "Other", isIncome: false, ...iconColorFor(name) }, select: { id: true } })).id;
+}
+
+// Auto Pay (Settings › More; lib/autoPay.ts): for each account with it on, settles what's due in Cashflow. A scheduled
+// bill is claimed (paid: false → true), its expense recorded from "Pay from" and, if it repeats, next month's bill added,
+// all in one transaction; a subscription is claimed by moving its date on, the same way. So a rerun, or two runs at
+// once, settles each item once. Only items due since Auto Pay was switched on are settled. Items in a currency other
+// than the account's, sample data, and anything past the account's quotas (checked before each item) are left for the owner.
+export async function runAutoPay(now = new Date()) {
+  const today = dayKey(now);
+  const endOfToday = new Date(`${today}T23:59:59.999Z`);
+  const users = await prisma.user.findMany({
+    where: { isActive: true, autoPay: true, autoPayAccountId: { not: null } },
+    select: { id: true, dataOwnerId: true, autoPayRepeating: true, autoPaySubscriptions: true, autoPayOneOff: true, autoPayDate: true, autoPayAccountId: true, autoPaySince: true },
+  });
+
+  let bills = 0, subscriptions = 0, skipped = 0;
+  for (const u of users) {
+    const owner = u.dataOwnerId ?? u.id;
+    const prefs: AutoPayPrefs = { on: true, repeating: u.autoPayRepeating, subscriptions: u.autoPaySubscriptions, oneOff: u.autoPayOneOff, paidDate: isPaidDate(u.autoPayDate) ? u.autoPayDate : "due", accountId: u.autoPayAccountId, since: u.autoPaySince ? dayKey(u.autoPaySince) : today };
+    const account = await prisma.expenseAccount.findFirst({ where: { id: prefs.accountId!, userId: owner, archived: false }, select: { id: true, currency: true } });
+    if (!account) { skipped++; continue; }
+    const roomFor = async (newBill: boolean) => (await checkExpenseQuota(owner)).allowed && (!newBill || (await checkBudgetRecordQuota(owner)).allowed);
+    const expense = (description: string, amount: Prisma.Decimal, day: string, categoryId: string) => ({
+      userId: owner, type: "EXPENSE" as const, description, categoryId, currency: account.currency, amount,
+      date: new Date(`${day}T00:00:00.000Z`), accountId: account.id, notes: "Paid by Auto Pay",
+    });
+
+    const dueBills = await prisma.bill.findMany({ where: { userId: owner, paid: false, isSample: false, dueDate: { lte: endOfToday }, currency: account.currency } });
+    let billsCategory: string | null = null;
+    for (const b of dueBills) {
+      if (!billDue(b, today, prefs)) continue;
+      if (!(await roomFor(b.recurring))) { skipped++; break; }
+      billsCategory ??= await autoPayCategory(owner, ["Bills", "Bills & Utilities", "Bills & Fees", "Utilities"]);
+      const done = await prisma.$transaction(async (tx) => {
+        const claimed = await tx.bill.updateMany({ where: { id: b.id, paid: false }, data: { paid: true } });
+        if (!claimed.count) return false;
+        await tx.expenseTransaction.create({ data: expense(b.name, b.amount, expenseDay(b.dueDate, today, prefs.paidDate), billsCategory!) });
+        if (b.recurring) await tx.bill.create({ data: { userId: owner, name: b.name, amount: b.amount, currency: b.currency, dueDate: nextDate(b.dueDate), recurring: true, paid: false, shared: b.shared } });
+        return true;
+      });
+      if (done) bills++;
+    }
+
+    if (prefs.subscriptions) {
+      const dueSubs = await prisma.subscription.findMany({
+        where: { userId: owner, active: true, autoRenew: true, isSample: false, currency: account.currency, OR: [{ nextRenewal: { lte: endOfToday } }, { nextRenewal: null, nextBillingDate: { lte: endOfToday } }] },
+      });
+      let subsCategory: string | null = null;
+      for (const s of dueSubs) {
+        if (!subscriptionDue(s, today, prefs)) continue;
+        if (!(await roomFor(false))) { skipped++; break; }
+        const date = subscriptionDate(s)!;
+        subsCategory ??= await autoPayCategory(owner, ["Subscriptions", "Subscription"]);
+        const done = await prisma.$transaction(async (tx) => {
+          const claimed = await tx.subscription.updateMany({
+            where: { id: s.id, nextBillingDate: s.nextBillingDate, nextRenewal: s.nextRenewal },
+            data: { nextBillingDate: s.nextBillingDate ? nextDate(s.nextBillingDate, s.billingCycle) : null, nextRenewal: s.nextRenewal ? nextDate(s.nextRenewal, s.billingCycle) : null },
+          });
+          if (!claimed.count) return false;
+          await tx.expenseTransaction.create({ data: expense(s.name, s.amount, expenseDay(date, today, prefs.paidDate), subsCategory!) });
+          return true;
+        });
+        if (done) subscriptions++;
+      }
+    }
+  }
+
+  await audit(null, "system", "cron.autopay", null, { accounts: users.length, bills, subscriptions, skipped });
+  return { accounts: users.length, billsPaid: bills, subscriptionsPaid: subscriptions, skipped };
 }
 
 // Empties files trashed more than trashDays ago (each from its owner's own Drive), drops failed sign-ins older

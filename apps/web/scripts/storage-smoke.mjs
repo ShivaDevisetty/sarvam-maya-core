@@ -26,6 +26,7 @@ for (const p of ["/api/files/uploads", "/api/files/uploads/finish"]) check(`POST
 check("daily cron refuses without its secret", (await call("/api/cron/daily-runner")).status === 401);
 check("daily cron refuses a wrong secret", (await call("/api/cron/daily-runner", { headers: { Authorization: "Bearer wrong" } })).status === 401);
 check("the health check refuses a wrong secret", (await call("/api/cron/health", { headers: { Authorization: "Bearer wrong" } })).status === 401);
+check("Bill Splitter refuses without sign-in", (await call("/api/expenses/split", { json: {} })).status === 401);
 check("the reminder cron refuses a wrong secret", (await call("/api/cron/reminders", { headers: { Authorization: "Bearer wrong" } })).status === 401);
 
 const csrf = await fetch(`${BASE}/api/auth/csrf`);
@@ -43,6 +44,8 @@ check("audit log filters", (await api(`/audit?action=${encodeURIComponent("user.
 check("settings never include the Drive credentials", !("driveConfigEnc" in ((await api("/settings")).body?.settings ?? { driveConfigEnc: 1 })));
 check("settings refuse a bad value", (await api("/settings", { method: "PATCH", json: { trashDays: 0 } })).status === 400);
 check("account settings carry the transaction reminder", typeof (await call("/api/settings", { cookie })).body?.profile?.txReminder === "boolean");
+check("Bill Splitter refuses a bill with no total", (await call("/api/expenses/split", { json: { description: "Smoke", total: 0, date: "2026-11-19", accountId: "x", categoryId: "x", mode: "equal", people: [{ name: "You", value: 0 }, { name: "Ravi", value: 0 }] }, cookie })).status === 400);
+check("Auto Pay refuses an account that isn't yours", (await call("/api/settings", { method: "PATCH", json: { autoPayAccountId: "not-mine" }, cookie })).status === 400);
 check("account settings refuse a reminder hour outside the evening", (await call("/api/settings", { method: "PATCH", json: { txReminderHour: 8 }, cookie })).status === 400);
 const drive = (await api("/drive")).body;
 check("drive status answers", typeof drive?.connected === "boolean", JSON.stringify(drive));

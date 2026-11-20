@@ -9,9 +9,6 @@ import {
   BellOff,
   Info,
   MoreHorizontal,
-  RotateCcw,
-  Settings,
-  Upload,
   ChevronRight,
   CircleUserRound,
   GitFork,
@@ -51,9 +48,9 @@ import {
 } from "@/components/settings/MacControls";
 import { QuickControlCenter } from "@/components/settings/QuickControlCenter";
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
-import { CashewScreens } from "@/components/settings/CashewScreens";
+import { MorePanel } from "@/components/settings/MorePanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
-import { isCashewSection, sectionForOldBudgetTools } from "@/lib/cashewSections";
+import { replacedSection } from "@/lib/settingsLinks";
 import { showLocalNotification, subscribeToPush } from "@/lib/pushClient";
 import { REMINDER_HOURS } from "@/lib/txReminder";
 import { dateLocale, hour12 } from "@/lib/displayState";
@@ -92,6 +89,13 @@ type Profile = {
   txReminder: boolean;
   txReminderMode: string;
   txReminderHour: number;
+  autoPay: boolean;
+  autoPayRepeating: boolean;
+  autoPaySubscriptions: boolean;
+  autoPayOneOff: boolean;
+  autoPayDate: string;
+  autoPayAccountId: string | null;
+  autoPaySince: string | null;
 };
 
 type NotificationPreference = {
@@ -115,10 +119,7 @@ type Section =
   | "telemetry"
   | "credits"
   | "about"
-  | "more"
-  | "cashew-settings"
-  | "activity"
-  | "backup";
+  | "more";
 
 // `find`: the settings inside each section, so "Search settings" can point at the section that holds one.
 const sections: {
@@ -136,12 +137,9 @@ const sections: {
   { id: "admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit service status" },
   { id: "telemetry", label: "System Telemetry", icon: HardDrive, find: "errors logs database neon tables" },
   { id: "credits", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses" },
-  // Below Credits: Cashew's own screens (back at the owner's request on 2026-11-17), one section each since 2026-11-18.
+  // Below Credits: the app's own About and More (Cashew's screens lived here from 2026-11-17 to 2026-11-19).
   { id: "about", label: "About", icon: Info, find: "sarvix core app details development team graphics major tools release" },
-  { id: "more", label: "More", icon: MoreHorizontal, find: "cashew budget all spending subscriptions scheduled goals loans accounts categories titles bill splitter" },
-  { id: "cashew-settings", label: "Settings", icon: Settings, find: "cashew budget home page more options transactions accounts budgets goals titles formatting import export csv" },
-  { id: "activity", label: "Activity Log", icon: RotateCcw, find: "cashew budget transaction activity log history restore deleted" },
-  { id: "backup", label: "Backup", icon: Upload, find: "cashew budget backup export import data file" },
+  { id: "more", label: "More", icon: MoreHorizontal, find: "bill splitter split auto pay paid bills subscriptions export import csv template spreadsheet" },
 ];
 
 export default function SettingsPage() {
@@ -149,20 +147,19 @@ export default function SettingsPage() {
   const [section, setSection] = useState<Section>("account");
   const [showControlCenter, setShowControlCenter] = useState(false);
   const [find, setFind] = useState("");
-  const [cashewVisit, setCashewVisit] = useState(0); // clicking a Cashew section, even the open one, shows its screen
   const router = useRouter();
   const searchParams = useSearchParams();
 
   // The sidebar deep-links to /settings?section=...; keep the visible section in sync with the URL.
   useEffect(() => {
     const requested = searchParams.get("section");
-    if (requested && sections.some((item) => item.id === requested)) {
-      setSection(requested as Section);
-    } else if (requested === "budget-tools") {
-      // The old Budget tools links (?page=<screen>) open the section that screen became (lib/cashewSections.ts).
-      const moved = sectionForOldBudgetTools(searchParams.get("page"));
+    const moved = replacedSection(requested, searchParams.get("page"));
+    if (moved) {
+      // An old link (Budget tools, or Cashew's Settings, Activity Log and Backup) opens what replaced it (lib/settingsLinks.ts).
       if (sections.some((item) => item.id === moved)) setSection(moved as Section);
       router.replace(`/settings?section=${moved}`, { scroll: false });
+    } else if (requested && sections.some((item) => item.id === requested)) {
+      setSection(requested as Section);
     }
   }, [searchParams, router]);
 
@@ -225,7 +222,6 @@ export default function SettingsPage() {
   const CurrentIcon = current.icon;
   const open = (id: Section) => {
     setSection(id);
-    if (isCashewSection(id)) setCashewVisit((n) => n + 1);
     router.replace(`/settings?section=${id}`, { scroll: false });
   };
 
@@ -409,15 +405,8 @@ export default function SettingsPage() {
               {/* The app's About screen is intentionally independent of Cashew. */}
               {current.id === "about" && <AboutPanel />}
 
-              {/* Below Credits: Cashew's own screens (ADR 0007). One frame for all four, kept mounted while you move between
-                  them, so Cashew loads once. */}
-              {isCashewSection(current.id) && (
-                <CashewScreens
-                  look={{ palette: data.profile.palette, theme: data.profile.theme, accent: data.profile.accentColor, language: data.profile.language, timeFormat: data.profile.timeFormat }}
-                  section={current.id}
-                  visit={cashewVisit}
-                />
-              )}
+              {/* Tab: More (the app's own, in Cashew's More Actions layout) */}
+              {current.id === "more" && <MorePanel initial={data.profile} onSaved={() => void load()} />}
             </main>
         </div>
       </div>
