@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft, Calendar, CalendarCheck, CalendarClock, CheckCircle2, ChevronRight, Download, Eye, HandCoins, Landmark,
-  Paperclip, Plus, Receipt, RefreshCw, Repeat, Upload, X,
+  ArrowLeft, Bell, Calendar, CalendarCheck, CalendarClock, CheckCircle2, ChevronRight, Download, Eye, Filter, HandCoins, Landmark,
+  Plus, Receipt, RefreshCw, Repeat, Sparkles, Upload, X,
 } from "@/components/icons/lucide";
 import { MacToggle } from "@/components/settings/MacControls";
 import { BatchCsvImportModal } from "@/components/expenses/BatchCsvImportModal";
@@ -14,12 +14,12 @@ import type { AccountDto, CategoryDto } from "@/lib/expensesTypes";
 import { billDue, dayKey, expenseDay, nextDate, subscriptionDue, type AutoPayPrefs, type PaidDate } from "@/lib/autoPay";
 import { SPLIT_MODES, splitMinor, toMinor, type SplitMode } from "@/lib/splitBill";
 
-// Settings › More (since 2026-11-19): the app's own screen in Cashew's "More Actions" layout (the owner's choice): a
-// rounded panel with a tinted title bar, small accent section headings and icon rows. It keeps the parts of Cashew's
-// More worth having, rebuilt on Cashflow's real data: Bill Splitter (/api/expenses/split), Auto Pay (account settings,
-// run by the daily job; lib/autoPay.ts), Export CSV File and Import CSV File with its template.
+// Settings › Modules › Cashflow: everything Cashflow lets you set, in Settings' panel style. Bill Splitter
+// (/api/expenses/split), statement import with its template, Auto Pay (account settings run by the daily job;
+// lib/autoPay.ts), links into Cashflow's accounts and categories, and the sample data. It was Settings › More from
+// 2026-11-19 until 2026-11-20; More's CSV export is now in Data & Storage (ExportCsvRows below).
 export type AutoPaySettings = { autoPay: boolean; autoPayRepeating: boolean; autoPaySubscriptions: boolean; autoPayOneOff: boolean; autoPayDate: string; autoPayAccountId: string | null; autoPaySince?: string | null };
-type Screen = "main" | "split" | "tomorrow" | "export";
+type Screen = "main" | "split" | "tomorrow";
 type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; recurring: string; paid: string };
 type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; nextBillingDate: string; autoRenew: string; active: string };
 
@@ -63,7 +63,7 @@ function Bar({ title, onBack }: { title: string; onBack?: () => void }) {
   );
 }
 
-export function MorePanel({ initial, onSaved }: { initial: AutoPaySettings; onSaved: () => void }) {
+export function CashflowSettings({ initial, onSaved, onBack }: { initial: AutoPaySettings; onSaved: () => void; onBack: () => void }) {
   useDisplay(); // money follows the account's display settings
   const [screen, setScreen] = useState<Screen>("main");
   const [prefs, setPrefs] = useState(initial);
@@ -71,10 +71,25 @@ export function MorePanel({ initial, onSaved }: { initial: AutoPaySettings; onSa
   const [error, setError] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
+  const [sample, setSample] = useState<boolean | null>(null); // Cashflow's demo data is in, or not, or unknown
+  const [sampleBusy, setSampleBusy] = useState(false);
 
   useEffect(() => {
     fetch("/api/expenses/accounts").then((r) => (r.ok ? r.json() : [])).then((rows: AccountDto[]) => setAccounts(rows.filter((a) => !a.archived))).catch(() => setAccounts([]));
+    fetch("/api/expenses/sample").then((r) => (r.ok ? r.json() : null)).then((d) => setSample(d ? Boolean(d.on) : null)).catch(() => setSample(null));
   }, []);
+
+  // Load or clear the demo transactions, as Cashflow's header does.
+  async function toggleSample() {
+    if (sample && !window.confirm("Clear the sample data? Your own records stay, except: transactions you added to the sample accounts go with them, ones you filed under a sample category lose that category, and a budget of yours made only of sample categories is removed.")) return;
+    setSampleBusy(true);
+    const res = await fetch("/api/expenses/sample", sample
+      ? { method: "DELETE" }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ today: localDay(new Date()) }) }).catch(() => null);
+    setSampleBusy(false);
+    if (res?.ok) setSample(Boolean((await res.json()).on));
+    else setNotice((await res?.json().catch(() => null))?.error ?? "Couldn't change the sample data. Try again.");
+  }
 
   // Each Auto Pay change saves at once, as Cashew's switches did; a refused one is put back.
   async function save(patch: Partial<AutoPaySettings>) {
@@ -92,16 +107,24 @@ export function MorePanel({ initial, onSaved }: { initial: AutoPaySettings; onSa
 
   if (screen === "split") return <Panel><Splitter accounts={accounts} onBack={() => setScreen("main")} /></Panel>;
   if (screen === "tomorrow") return <Panel><Tomorrow prefs={prefs} account={accounts.find((a) => a.id === prefs.autoPayAccountId) ?? null} onBack={() => setScreen("main")} /></Panel>;
-  if (screen === "export") return <Panel><Exporter onBack={() => setScreen("main")} /></Panel>;
 
   const noAccount = !accounts.length;
   return (
     <Panel>
-      <Bar title="More Actions" />
-      <Heading>Tools &amp; Extras</Heading>
+      <Bar title="Cashflow" onBack={onBack} />
+      <Heading>Tools</Heading>
       <Row icon={Receipt} title="Bill Splitter" sub="Split a bill; the others' shares go to Loans" onClick={() => setScreen("split")} />
+      <div className="flex w-full items-center gap-5 py-3.5 pl-5 pr-6 sm:pl-10 sm:pr-10">
+        <Upload size={26} className="shrink-0 text-fg/75" />
+        <label className="min-w-0 flex-1 cursor-pointer rounded-2xl focus-within:ring-2 focus-within:ring-accent">
+          <span className="block text-base font-bold text-fg">Import a statement</span>
+          <span className="mt-0.5 block text-[13px] text-muted">Your bank&apos;s CSV, or the template filled in</span>
+          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setImportFile(f); e.target.value = ""; }} />
+        </label>
+        <a href="/templates/cashflow-statement-template.csv" download className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-container/60 px-4 py-2 text-sm text-muted hover:text-fg">Template <Download size={16} /></a>
+      </div>
 
-      <Heading>Transactions</Heading>
+      <Heading>Auto Pay</Heading>
       <Row icon={CalendarCheck} title="Auto Pay Transactions"
         sub={noAccount ? "Add a Cashflow account first" : "Each morning, record what's due and mark it paid"}
         right={<MacToggle checked={prefs.autoPay} disabled={noAccount} onChange={(on) => void save({ autoPay: on })} aria-label="Auto Pay Transactions" />} />
@@ -119,17 +142,14 @@ export function MorePanel({ initial, onSaved }: { initial: AutoPaySettings; onSa
       )}
       {error && <p role="alert" className="px-5 pt-1 text-sm text-danger sm:pl-[5.25rem]">{error}</p>}
 
-      <Heading>Import &amp; Export</Heading>
-      <Row icon={Paperclip} title="Export CSV File" sub="Cashflow, To-Do, Fitness, Travel, My IDs" onClick={() => setScreen("export")} />
-      <div className="flex w-full items-center gap-5 py-3.5 pl-5 pr-6 sm:pl-10 sm:pr-10">
-        <Upload size={26} className="shrink-0 text-fg/75" />
-        <label className="min-w-0 flex-1 cursor-pointer rounded-2xl focus-within:ring-2 focus-within:ring-accent">
-          <span className="block text-base font-bold text-fg">Import CSV File</span>
-          <span className="mt-0.5 block text-[13px] text-muted">Cashflow&apos;s statement importer: choose a file</span>
-          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setImportFile(f); e.target.value = ""; }} />
-        </label>
-        <a href="/templates/cashflow-statement-template.csv" download className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-container/60 px-4 py-2 text-sm text-muted hover:text-fg">Template <Download size={16} /></a>
-      </div>
+      <Heading>Your setup</Heading>
+      <LinkRow href="/budget?tab=accounts" icon={Landmark} title="Accounts" sub="Add, archive, and choose which count in Wealth" />
+      <LinkRow href="/budget?tab=transactions&view=categories" icon={Filter} title="Categories" sub="Spending and income categories" />
+      <Row icon={Sparkles} title="Sample data" sub={sample ? "Demo transactions are in Cashflow" : "Load demo transactions to try things out"}
+        right={sample === null ? undefined : <button type="button" disabled={sampleBusy} onClick={() => void toggleSample()} className="shrink-0 rounded-full bg-container/60 px-4 py-2 text-sm font-semibold text-fg disabled:opacity-50">{sampleBusy ? "…" : sample ? "Clear" : "Load"}</button>} />
+
+      <Heading>Alerts</Heading>
+      <LinkRow href="/settings?section=notifications" icon={Bell} title="Reminders and bill alerts" sub="Set in Notifications" />
       {notice && <p role="status" className="px-5 pb-1 text-sm text-fg sm:pl-[5.25rem]">{notice}</p>}
       <div className="h-3" />
       {importFile && <BatchCsvImportModal initialFile={importFile} onClose={() => setImportFile(null)} onImported={() => setNotice("Imported into Cashflow › Transactions.")} />}
@@ -283,18 +303,27 @@ function Tomorrow({ prefs, account, onBack }: { prefs: AutoPaySettings; account:
   );
 }
 
-function Exporter({ onBack }: { onBack: () => void }) {
+// Data & Storage › Export a module as CSV: one download per module (Cashflow's own export, and /api/export/csv).
+export function ExportCsvRows() {
   return (
     <>
-      <Bar title="Export CSV File" onBack={onBack} />
-      <Heading>Choose what to export</Heading>
       {EXPORTS.map(([title, sub, href]) => (
-        <a key={title} href={href} download className="flex w-full items-center gap-5 py-3.5 pl-5 pr-6 transition-colors hover:bg-container/30 sm:pl-10 sm:pr-10">
-          <Download size={26} className="shrink-0 text-fg/75" />
+        <a key={title} href={href} download className="flex w-full items-center gap-5 py-3 pl-5 pr-6 transition-colors hover:bg-container/30 sm:pl-10 sm:pr-10">
+          <Download size={24} className="shrink-0 text-fg/75" />
           <span className="min-w-0 flex-1"><span className="block text-base font-bold text-fg">{title}</span><span className="mt-0.5 block text-[13px] text-muted">{sub}</span></span>
         </a>
       ))}
-      <div className="h-3" />
     </>
+  );
+}
+
+// A row that opens another page.
+function LinkRow({ href, icon: Icon, title, sub }: { href: string; icon: typeof Receipt; title: string; sub: string }) {
+  return (
+    <a href={href} className="flex w-full items-center gap-5 py-3.5 pl-5 pr-6 transition-colors hover:bg-container/30 sm:pl-10 sm:pr-10">
+      <Icon size={26} className="shrink-0 text-fg/75" />
+      <span className="min-w-0 flex-1"><span className="block text-base font-bold text-fg">{title}</span><span className="mt-0.5 block text-[13px] text-muted">{sub}</span></span>
+      <ChevronRight size={22} className="shrink-0 text-fg/60" />
+    </a>
   );
 }

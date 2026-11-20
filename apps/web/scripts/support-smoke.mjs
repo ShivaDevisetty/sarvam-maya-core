@@ -561,6 +561,13 @@ for (let i = 0; i < 5; i++) await signIn(dora.email, "wrong-password-123").catch
 check("five wrong passwords lock the email for an unknown browser", await signIn(dora.email, dora.password).then(() => false, () => true));
 check("a browser that signed in before still gets in", await signIn(dora.email, dora.password, device).then(() => true, () => false));
 
+// Sign out everywhere (Settings › Security): every session of that account ends, this one too, and nobody else's.
+check("signing out everywhere needs a sign-in", (await call("/api/user/sign-out-everywhere", { method: "POST" })).status === 401);
+const doraLaptop = await signIn(dora.email, dora.password, device);
+check("sign out everywhere answers", (await call("/api/user/sign-out-everywhere", { method: "POST", cookie: doraLaptop })).status === 200);
+check("it ends every session of that account", (await opens(dora.cookie)) === 401 && (await opens(doraLaptop)) === 401);
+check("other accounts stay signed in", (await opens(admin)) === 200);
+
 // The cap, on the pipeline's throwaway database only: this fills every place.
 if (process.env.CI) {
   const { PrismaClient } = await import("@prisma/client");

@@ -116,7 +116,8 @@ export async function PATCH(request: Request) {
       ...(typeof body.important === "boolean" ? { important: body.important } : {}),
       ...(list ? { list } : {}),
       ...(due !== undefined ? { dueDate: due } : {}),
-      ...(at !== undefined ? { reminderAt: at } : {}),
+      // A changed time is reminded again (lib/cron.ts runTaskReminders).
+      ...(at !== undefined ? { reminderAt: at, ...(at?.getTime() !== existing.reminderAt?.getTime() ? { reminderPushedAt: null } : {}) } : {}),
     },
   });
 

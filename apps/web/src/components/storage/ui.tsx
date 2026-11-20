@@ -1,11 +1,24 @@
 "use client";
 
 import { dateLocale, hour12 } from "@/lib/displayState";
+import { useInSettingsPanel } from "@/components/settings/MacControls";
 export { formatBytes } from "@/components/files/FilePreview";
 
 // Shared bits for Settings > Data & Storage: soft cards in the app palette and a fetch helper.
 
 export function Card({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
+  // Inside Settings' panel: an accent heading over flush content, like every other Settings section.
+  if (useInSettingsPanel()) {
+    return (
+      <section className="px-5 pb-2 pt-4 sm:px-10">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div><h3 className="text-sm font-bold text-accent">{title}</h3>{description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}</div>
+          {action}
+        </div>
+        {children}
+      </section>
+    );
+  }
   return (
     <section className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">

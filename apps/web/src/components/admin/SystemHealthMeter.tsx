@@ -15,7 +15,7 @@ type Props = {
   activeUsers: number;
   totalUsers: number;
   storage: { mb: number; maxMb: number; percent: number };
-  crons: { daily: string | null; recurring: string | null };
+  crons: Record<"daily" | "recurring" | "autopay" | "idexpiry" | "reminders", string | null>;
   loading: boolean;
   onRefresh: () => void;
 };
@@ -28,7 +28,7 @@ export function SystemHealthMeter({ activeUsers, totalUsers, storage, crons, loa
   const now = Date.now();
   const when = (at: string) => new Date(at).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: hour12() });
   return (
-    <div className="rounded-card bg-surface p-6 shadow-card sm:p-7">
+    <div className="rounded-card bg-surface p-6 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-tint-peach text-fg">
@@ -70,7 +70,8 @@ export function SystemHealthMeter({ activeUsers, totalUsers, storage, crons, loa
       </div>
 
       <dl className="mt-6 grid gap-2 text-xs sm:grid-cols-2">
-        {([["Daily cleanup", crons.daily], ["Bill alerts", crons.recurring]] as const).map(([label, at]) => (
+        {/* Scheduled jobs: the daily runner's four, and the evening reminder runs (a GitHub schedule) */}
+        {([["Bill alerts", crons.recurring], ["Auto Pay", crons.autopay], ["My IDs alerts", crons.idexpiry], ["Daily cleanup", crons.daily], ["Evening reminders", crons.reminders]] as const).map(([label, at]) => (
           <div key={label} className="flex items-center justify-between gap-2 rounded-2xl bg-surface-muted px-3 py-2">
             <dt className="font-semibold text-fg">{label}</dt>
             <dd className={cronIsLate(at, now) ? "font-semibold text-danger" : "text-muted"}>{at ? `Last ran ${when(at)}` : "Hasn't run yet"}</dd>

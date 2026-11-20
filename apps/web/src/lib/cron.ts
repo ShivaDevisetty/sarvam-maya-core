@@ -6,7 +6,7 @@ import { ERROR_LOG_DAYS } from "@/lib/errorLog";
 import { prisma } from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/pushServer";
 import { getSettings } from "@/lib/storage/settings";
-import { dayOf, reminderDay, reminderDue } from "@/lib/txReminder";
+import { dayOf, idExpiryText, idExpiryWindow, reminderDay, reminderDue, taskReminderWindow } from "@/lib/txReminder";
 import { billDue, dayKey, expenseDay, isPaidDate, nextDate, subscriptionDate, subscriptionDue, type AutoPayPrefs } from "@/lib/autoPay";
 import { iconColorFor } from "@/lib/expensesServer";
 import { checkBudgetRecordQuota, checkExpenseQuota } from "@/lib/quotas";
@@ -96,8 +96,80 @@ export async function runReminders(now = new Date()) {
     if (!delivered && failed) await prisma.$executeRaw`UPDATE "users" SET "txReminderSentOn" = ${dayOf(u.txReminderSentOn)}::date WHERE "id" = ${u.id}`;
   }
 
-  await audit(null, "system", "cron.reminders", null, { checked: users.length, sent, pruned });
-  return { checkedAccounts: users.length, notificationsSent: sent, prunedSubscriptions: pruned };
+  // To-Do's reminders share the run; their failure is recorded in the same audit row instead of failing it.
+  const tasks = await runTaskReminders(now).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+  await audit(null, "system", "cron.reminders", null, { checked: users.length, sent, pruned, tasks });
+  return { checkedAccounts: users.length, notificationsSent: sent, prunedSubscriptions: pruned, tasks };
+}
+
+type PushTarget = { endpoint: string; p256dh: string; auth: string };
+// Sends one alert to each of an account's devices: how many arrived, were dead (and pruned), or failed otherwise.
+async function pushToAll(subs: PushTarget[], payload: Parameters<typeof sendPushNotification>[1]) {
+  let delivered = 0, pruned = 0, failed = 0;
+  for (const p of subs) {
+    const result = await sendPushNotification({ endpoint: p.endpoint, p256dh: p.p256dh, auth: p.auth }, payload);
+    if (result.success) delivered++;
+    else if (result.pruned) pruned++;
+    else failed++;
+  }
+  return { delivered, pruned, failed };
+}
+
+// To-Do reminders (Settings › Notifications), on the evening runs: each open task whose reminder time passed in the
+// last two hours, for admins who switched them on (To-Do is theirs; lib/admins.ts). Claimed before sending, once per
+// reminder time (/api/tasks clears reminderPushedAt when the time changes); handed back when every send failed for a reason other than a dead device.
+async function runTaskReminders(now: Date) {
+  const { from, to } = taskReminderWindow(now);
+  const users = await prisma.user.findMany({
+    where: { isActive: true, role: "ADMIN", notifyTaskReminders: true, pushSubscriptions: { some: {} } },
+    select: { id: true, dataOwnerId: true, pushSubscriptions: true },
+  });
+  let sent = 0;
+  for (const u of users) {
+    const due = await prisma.task.findMany({
+      where: { userId: u.dataOwnerId ?? u.id, completed: false, reminderAt: { gt: from, lte: to } },
+      select: { id: true, title: true, reminderPushedAt: true },
+      take: 20,
+    });
+    for (const t of due) {
+      const claimed = await prisma.$executeRaw`UPDATE "tasks" SET "reminderPushedAt" = ${now} WHERE "id" = ${t.id} AND "reminderPushedAt" IS NULL`;
+      if (!claimed) continue;
+      const title = t.title.length > 80 ? `${t.title.slice(0, 79)}…` : t.title;
+      const result = await pushToAll(u.pushSubscriptions, { title, body: "To-Do reminder", tag: `task-${t.id}`, data: { url: "/tasks" } });
+      sent += result.delivered;
+      if (!result.delivered && result.failed) await prisma.$executeRaw`UPDATE "tasks" SET "reminderPushedAt" = ${t.reminderPushedAt} WHERE "id" = ${t.id}`;
+    }
+  }
+  return { accounts: users.length, sent };
+}
+
+// My IDs expiring (Settings › Notifications), in the daily job: one alert per document a week before its expiry date
+// (or on a later day of that week if a run was missed), for admins who switched it on. Claimed per expiry date before
+// sending, so a renewed document (a new date) is alerted again; raw SQL so the claim doesn't move updatedAt.
+export async function runIdExpiryAlerts(now = new Date()) {
+  const { from, to } = idExpiryWindow(now);
+  const users = await prisma.user.findMany({
+    where: { isActive: true, role: "ADMIN", notifyIdExpiry: true, pushSubscriptions: { some: {} } },
+    select: { id: true, dataOwnerId: true, pushSubscriptions: true },
+  });
+  let documents = 0, sent = 0;
+  for (const u of users) {
+    const expiring = await prisma.identityRecord.findMany({
+      where: { userId: u.dataOwnerId ?? u.id, expiryKind: "date", expiryDate: { gte: from, lt: to } },
+      select: { id: true, identityType: true, expiryDate: true, expiryAlertedFor: true },
+    });
+    for (const d of expiring) {
+      if (!d.expiryDate) continue;
+      const claimed = await prisma.$executeRaw`UPDATE "identity_records" SET "expiryAlertedFor" = "expiryDate"::date WHERE "id" = ${d.id} AND "expiryDate" IS NOT NULL AND ("expiryAlertedFor" IS NULL OR "expiryAlertedFor" <> "expiryDate"::date)`;
+      if (!claimed) continue;
+      documents++;
+      const result = await pushToAll(u.pushSubscriptions, { ...idExpiryText(d.identityType, d.expiryDate, now), tag: `id-expiry-${d.id}-${dayOf(d.expiryDate)}`, data: { url: "/identity" } });
+      sent += result.delivered;
+      if (!result.delivered && result.failed) await prisma.$executeRaw`UPDATE "identity_records" SET "expiryAlertedFor" = ${dayOf(d.expiryAlertedFor)}::date WHERE "id" = ${d.id}`;
+    }
+  }
+  await audit(null, "system", "cron.idexpiry", null, { accounts: users.length, documents, sent });
+  return { checkedAccounts: users.length, documents, notificationsSent: sent };
 }
 
 // The category Auto Pay files an expense under: the account's own (the first of `names` it has), or one it adds.

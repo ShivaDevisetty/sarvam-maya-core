@@ -1,7 +1,52 @@
 "use client";
 
-import React from "react";
-import { Save } from "@/components/icons/lucide";
+import React, { createContext, useContext } from "react";
+import { ArrowLeft, Save, type LucideIcon } from "@/components/icons/lucide";
+
+// Settings' look (since 2026-11-20, the owner's choice): every section is one More-style panel, a tinted title bar
+// over accent headings and flush icon rows. Inside a SettingsPanel, MacCard draws as such a heading and MacRow as such a
+// row; anywhere else (the Account page, the install prompt) they keep their card look.
+const InPanel = createContext(false);
+export const useInSettingsPanel = () => useContext(InPanel);
+
+export function SettingsPanel({ title, onBack, children }: { title: string; onBack?: () => void; children: React.ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-card bg-container/20 shadow-card">
+      <div className="relative bg-container/60 px-14 py-4 text-center">
+        {onBack && (
+          <button type="button" onClick={onBack} aria-label="Back" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full hover:bg-container">
+            <ArrowLeft size={20} />
+          </button>
+        )}
+        <h2 className="text-2xl font-bold text-fg">{title}</h2>
+      </div>
+      <InPanel.Provider value={true}>
+        <div className="pb-3">{children}</div>
+      </InPanel.Provider>
+    </div>
+  );
+}
+
+// A row in the panel's style with an icon at the left: a link, a button or plain text, with an optional control.
+export function ActionRow({ icon: Icon, title, sub, right, onClick, href, indent }: {
+  icon: LucideIcon; title: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode;
+  onClick?: () => void; href?: string; indent?: boolean;
+}) {
+  const body = (
+    <>
+      <Icon size={26} className="shrink-0 text-fg/75" />
+      <span className="min-w-0 flex-1">
+        <span className={`block font-bold text-fg ${indent ? "text-[15px]" : "text-base"}`}>{title}</span>
+        {sub && <span className="mt-0.5 block text-[13px] text-muted">{sub}</span>}
+      </span>
+      {right}
+    </>
+  );
+  const cls = `flex w-full items-center gap-5 py-3.5 pr-5 text-left sm:pr-10 ${indent ? "pl-14 sm:pl-20" : "pl-5 sm:pl-10"}`;
+  if (href) return <a href={href} className={`${cls} transition-colors hover:bg-container/30`}>{body}</a>;
+  if (onClick) return <button type="button" onClick={onClick} className={`${cls} transition-colors hover:bg-container/30`}>{body}</button>;
+  return <div className={cls}>{body}</div>;
+}
 
 export function MacCard({
   title,
@@ -14,6 +59,20 @@ export function MacCard({
   children: React.ReactNode;
   className?: string;
 }) {
+  const inPanel = useContext(InPanel);
+  if (inPanel) {
+    return (
+      <section className={className}>
+        {title && (
+          <div className="pb-1 pl-5 pr-5 pt-4 sm:pl-10">
+            <h3 className="text-sm font-bold text-accent">{title}</h3>
+            {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
+          </div>
+        )}
+        <div>{children}</div>
+      </section>
+    );
+  }
   return (
     <div className={`mb-5 ${className}`}>
       {title && (
@@ -42,6 +101,18 @@ export function MacRow({
   className?: string;
   onClick?: () => void;
 }) {
+  const inPanel = useContext(InPanel);
+  if (inPanel) {
+    return (
+      <div onClick={onClick} className={`flex items-center justify-between gap-4 py-3.5 pl-5 pr-5 sm:pl-10 sm:pr-10 ${onClick ? "cursor-pointer transition-colors hover:bg-container/30" : ""} ${className}`}>
+        <div className="min-w-0 flex-1">
+          <div className="text-base font-bold text-fg">{label}</div>
+          {sub && <div className="mt-0.5 text-[13px] leading-relaxed text-muted">{sub}</div>}
+        </div>
+        {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
+      </div>
+    );
+  }
   return (
     <div
       onClick={onClick}
@@ -119,6 +190,7 @@ export function MacField({
   autoComplete?: string;
   onChange?: (value: string) => void;
 }) {
+  const inPanel = useContext(InPanel);
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-xs font-medium text-muted">{label}</span>
@@ -131,7 +203,7 @@ export function MacField({
         required={required}
         autoComplete={autoComplete}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
-        className="rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60"
+        className={`rounded-[15px] ${inPanel ? "bg-surface" : "bg-surface-muted"} px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60`}
       />
     </label>
   );
@@ -148,13 +220,14 @@ export function MacSelect({
   value: string;
   options: string[];
 }) {
+  const inPanel = useContext(InPanel);
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-xs font-medium text-muted">{label}</span>
       <select
         name={name}
         defaultValue={value}
-        className="rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent"
+        className={`rounded-[15px] ${inPanel ? "bg-surface" : "bg-surface-muted"} px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent`}
       >
         {options.map((option) => (
           <option key={option} value={option}>

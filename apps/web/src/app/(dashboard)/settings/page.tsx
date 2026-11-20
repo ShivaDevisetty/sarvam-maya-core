@@ -8,18 +8,19 @@ import {
   Bell,
   BellOff,
   Info,
-  MoreHorizontal,
   ChevronRight,
   CircleUserRound,
+  Cpu,
   GitFork,
+  Globe,
   HardDrive,
-  LockKeyhole,
+  Home,
+  LayoutDashboard,
+  Lock,
   LogOut,
   Palette,
   ShieldCheck,
-  SlidersHorizontal,
   UsersRound,
-  Sliders,
   CheckCircle2,
 } from "@/components/icons/lucide";
 import { signOutAndClear } from "@/lib/signOutClean";
@@ -39,16 +40,17 @@ import { DataStorage } from "@/components/storage/DataStorage";
 import { SystemTelemetry } from "@/components/settings/SystemTelemetry";
 import { UsedReposView } from "@/components/UsedReposView";
 import {
+  ActionRow,
   MacCard,
   MacRow,
   MacToggle,
   MacField,
   MacSelect,
   MacSaveButton,
+  SettingsPanel,
 } from "@/components/settings/MacControls";
-import { QuickControlCenter } from "@/components/settings/QuickControlCenter";
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
-import { MorePanel } from "@/components/settings/MorePanel";
+import { ModulesPanel, isModuleId } from "@/components/settings/ModulesPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
 import { replacedSection } from "@/lib/settingsLinks";
 import { showLocalNotification, subscribeToPush } from "@/lib/pushClient";
@@ -82,10 +84,8 @@ type Profile = {
   accentColor: string | null;
   language: string;
   iconTheme: string;
-  twoFactorOn: boolean;
   createdAt: string;
   updatedAt: string;
-  hasPin: boolean;
   txReminder: boolean;
   txReminderMode: string;
   txReminderHour: number;
@@ -96,6 +96,8 @@ type Profile = {
   autoPayDate: string;
   autoPayAccountId: string | null;
   autoPaySince: string | null;
+  notifyIdExpiry: boolean;
+  notifyTaskReminders: boolean;
 };
 
 type NotificationPreference = {
@@ -110,43 +112,46 @@ type Activity = { id: string; action: string; summary: string; createdAt: string
 type Account = { id: string; name: string; email: string; role: string; createdAt: string };
 type Section =
   | "account"
-  | "preferences"
+  | "security"
   | "notifications"
   | "appearance"
-  | "security"
+  | "region"
+  | "home"
+  | "modules"
   | "data"
   | "admin"
   | "telemetry"
-  | "credits"
   | "about"
-  | "more";
+  | "credits";
 
-// `find`: the settings inside each section, so "Search settings" can point at the section that holds one.
+// Settings (since 2026-11-20): grouped sections, each one More-style panel. `find`: the settings inside each section,
+// so "Search settings" can point at the section that holds one.
 const sections: {
   id: Section;
+  group: string;
   label: string;
   icon: typeof CircleUserRound;
   find: string;
 }[] = [
-  { id: "account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar account role" },
-  { id: "preferences", label: "Preferences", icon: SlidersHorizontal, find: "country region timezone currency date time format number short numbers percentage week sidebar home video mascot info bar" },
-  { id: "notifications", label: "Notifications", icon: Bell, find: "push alerts reminders module quiet hours do not disturb cashflow transaction reminder upcoming transactions bills" },
-  { id: "appearance", label: "Appearance", icon: Palette, find: "theme dark light accent colour color palette language contrast animations motion compact headers icons" },
-  { id: "security", label: "Privacy & Security", icon: ShieldCheck, find: "password view password pin biometric two-factor 2fa sign in" },
-  { id: "data", label: "Data & Storage", icon: HardDrive, find: "google drive files storage backup export import archive trash" },
-  { id: "admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit service status" },
-  { id: "telemetry", label: "System Telemetry", icon: HardDrive, find: "errors logs database neon tables" },
-  { id: "credits", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses" },
-  // Below Credits: the app's own About and More (Cashew's screens lived here from 2026-11-17 to 2026-11-19).
-  { id: "about", label: "About", icon: Info, find: "sarvix core app details development team graphics major tools release" },
-  { id: "more", label: "More", icon: MoreHorizontal, find: "bill splitter split auto pay paid bills subscriptions export import csv template spreadsheet" },
+  { id: "account", group: "Account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar buddy account role" },
+  { id: "security", group: "Account", label: "Security", icon: ShieldCheck, find: "password sign out everywhere devices sessions vault passkeys recovery" },
+  { id: "notifications", group: "Account", label: "Notifications", icon: Bell, find: "push alerts this device cashflow transaction reminder upcoming bills subscriptions my ids expiry to-do task reminders" },
+  { id: "appearance", group: "Personalise", label: "Appearance", icon: Palette, find: "theme dark light accent colour color palette material icons contrast animations motion number animation compact headers" },
+  { id: "region", group: "Personalise", label: "Region & formats", icon: Globe, find: "country region timezone currency date time format number short numbers percentage week first day" },
+  { id: "home", group: "Personalise", label: "Home & sidebar", icon: Home, find: "home layout widgets video motion info bar mascot sidebar order names size" },
+  { id: "modules", group: "Modules", label: "Modules", icon: LayoutDashboard, find: "cashflow bill splitter auto pay statement import sample data accounts categories wealth calendar sync google iphone holidays to-do lists notes fitness weigh-ins journey travel files thumbnails my ids renewals vault auto-lock" },
+  { id: "data", group: "Data", label: "Data & Storage", icon: HardDrive, find: "google drive files storage uploads trash cleanup backup export import csv audit" },
+  { id: "admin", group: "Admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit" },
+  { id: "telemetry", group: "Admin", label: "System Telemetry", icon: Cpu, find: "errors logs database neon tables scheduled jobs cron auto pay reminders" },
+  { id: "about", group: "About", label: "About", icon: Info, find: "sarvix core app details development team graphics major tools release" },
+  { id: "credits", group: "About", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses cashew freepik" },
 ];
 
 export default function SettingsPage() {
   const [data, setData] = useState<SettingsData | null>(null);
   const [section, setSection] = useState<Section>("account");
-  const [showControlCenter, setShowControlCenter] = useState(false);
   const [find, setFind] = useState("");
+  const [modulesKey, setModulesKey] = useState(0); // choosing Modules again goes back to its list
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -155,9 +160,9 @@ export default function SettingsPage() {
     const requested = searchParams.get("section");
     const moved = replacedSection(requested, searchParams.get("page"));
     if (moved) {
-      // An old link (Budget tools, or Cashew's Settings, Activity Log and Backup) opens what replaced it (lib/settingsLinks.ts).
-      if (sections.some((item) => item.id === moved)) setSection(moved as Section);
-      router.replace(`/settings?section=${moved}`, { scroll: false });
+      // An old link (Preferences, More, Budget tools, Cashew's sections) opens what replaced it (lib/settingsLinks.ts).
+      if (sections.some((item) => item.id === moved.section)) setSection(moved.section as Section);
+      router.replace(`/settings?section=${moved.section}${moved.module ? `&module=${moved.module}` : ""}`, { scroll: false });
     } else if (requested && sections.some((item) => item.id === requested)) {
       setSection(requested as Section);
     }
@@ -219,9 +224,9 @@ export default function SettingsPage() {
   const listed = matching(find);
   // A member's link to an admin section (?section=admin) opens Profile: admin-only parts stay out of their HTML.
   const current = visibleSections.find((item) => item.id === section) ?? visibleSections[0];
-  const CurrentIcon = current.icon;
   const open = (id: Section) => {
     setSection(id);
+    if (id === "modules") setModulesKey((k) => k + 1);
     router.replace(`/settings?section=${id}`, { scroll: false });
   };
 
@@ -233,32 +238,8 @@ export default function SettingsPage() {
       className="relative min-h-screen"
     >
       {/* Cashew's settings page: the page header, then the sections as rounded rows */}
-      <PageHeader
-        title="Settings"
-        actions={
-          <button
-            type="button"
-            id="control-center-toggle"
-            aria-label="Control Center"
-            aria-expanded={showControlCenter}
-            onClick={() => setShowControlCenter(!showControlCenter)}
-            className="flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold"
-          >
-            <Sliders size={18} />
-            <span className="hidden sm:inline">Control Center</span>
-          </button>
-        }
-      />
+      <PageHeader title="Settings" />
       <div className="relative mx-auto max-w-6xl p-5 sm:p-8">
-
-        <QuickControlCenter
-          isOpen={showControlCenter}
-          onClose={() => setShowControlCenter(false)}
-          paletteId={data.profile.palette}
-          onSelectSection={(sec) => {
-            if (sections.some((s) => s.id === sec)) open(sec as Section);
-          }}
-        />
 
         <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
           <aside>
@@ -302,12 +283,14 @@ export default function SettingsPage() {
             {/* Laptops: Cashew's pill list. Phones: one grouped card of rows, each with a chevron, sign out last in red. */}
             <nav className="flex flex-col gap-0.5 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-card max-lg:bg-surface max-lg:shadow-card" aria-label="Settings sections">
               {!listed.length && <p className="px-4 py-3 text-sm text-muted">No setting matches &ldquo;{find.trim()}&rdquo;.</p>}
-              {listed.map((item) => {
+              {listed.map((item, i) => {
                 const Icon = item.icon;
                 const isActive = current.id === item.id;
+                const heading = i === 0 || listed[i - 1].group !== item.group;
                 return (
+                  <div key={item.id} className="contents">
+                  {heading && <p className="px-4 pb-1 pt-4 text-[11px] font-extrabold uppercase tracking-wider text-muted max-lg:bg-surface-muted/40 max-lg:pt-3">{item.group}</p>}
                   <button
-                    key={item.id}
                     type="button"
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => open(item.id)}
@@ -319,6 +302,7 @@ export default function SettingsPage() {
                     <span className="flex-1 truncate">{item.label}</span>
                     <ChevronRight size={18} aria-hidden="true" className="shrink-0 opacity-60 lg:hidden" />
                   </button>
+                  </div>
                 );
               })}
               <button
@@ -334,13 +318,6 @@ export default function SettingsPage() {
 
             {/* Content Pane */}
             <main className="min-w-0">
-              <h2 className="mb-5 flex items-center gap-3 text-xl font-bold text-fg">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-container text-on-container">
-                  <CurrentIcon size={20} />
-                </span>
-                {current.label}
-              </h2>
-
               {/* Alert / Save Message */}
               {message && (
                 <div
@@ -356,57 +333,44 @@ export default function SettingsPage() {
                 </div>
               )}
 
-              {/* Tab: Profile (Account) */}
               {current.id === "account" && (
-                <AccountPanel profile={data.profile} onSave={save} saving={saving} />
+                <SettingsPanel title="Profile"><AccountPanel profile={data.profile} onSave={save} saving={saving} /></SettingsPanel>
               )}
-
-              {/* Tab: Preferences */}
-              {current.id === "preferences" && (
-                <div className="space-y-6">
-                  <PreferencesPanel profile={data.profile} onSave={save} saving={saving} />
-                  <FormattingPanel />
-                  <SidebarEditor />
-                  <DashboardPrefsPanel />
-                </div>
-              )}
-
-              {/* Tab: Notifications */}
+              {current.id === "security" && <SettingsPanel title="Security"><SecurityPanel profile={data.profile} /></SettingsPanel>}
               {current.id === "notifications" && (
-                <NotificationsPanel data={data} onSave={save} saving={saving} />
+                <SettingsPanel title="Notifications"><NotificationsPanel data={data} onSave={save} saving={saving} /></SettingsPanel>
               )}
-
-              {/* Tab: Appearance */}
               {current.id === "appearance" && (
-                <div className="space-y-6">
-                  <AppearancePanel profile={data.profile} onSave={save} saving={saving} />
-                  <AccessibilityPanel />
+                <SettingsPanel title="Appearance">
+                  <AppearancePanel profile={data.profile} />
                   <IconsPanel />
-                </div>
+                  <AccessibilityPanel />
+                </SettingsPanel>
               )}
-
-              {/* Tab: Security */}
-              {current.id === "security" && (
-                <SecurityPanel profile={data.profile} />
+              {current.id === "region" && (
+                <SettingsPanel title="Region & formats">
+                  <RegionPanel profile={data.profile} onSave={save} saving={saving} />
+                  <FormattingPanel />
+                </SettingsPanel>
               )}
-
-              {/* Tab: Data & Storage */}
-              {current.id === "data" && <DataStorage />}
-
-              {/* Tab: Admin */}
-              {current.id === "admin" && <AdminPanel data={data} />}
-
-              {/* Tab: System Telemetry */}
-              {current.id === "telemetry" && <SystemTelemetry />}
-
-              {/* Tab: Credits */}
-              {current.id === "credits" && <UsedReposView />}
-
-              {/* The app's About screen is intentionally independent of Cashew. */}
-              {current.id === "about" && <AboutPanel />}
-
-              {/* Tab: More (the app's own, in Cashew's More Actions layout) */}
-              {current.id === "more" && <MorePanel initial={data.profile} onSaved={() => void load()} />}
+              {current.id === "home" && (
+                <SettingsPanel title="Home & sidebar">
+                  <MacCard title="Layout">
+                    <ActionRow icon={LayoutDashboard} title="Home layout" sub="Move, resize and hide widgets with Customize on Home" href="/dashboard" right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
+                  </MacCard>
+                  <DashboardPrefsPanel />
+                  <SidebarEditor />
+                </SettingsPanel>
+              )}
+              {current.id === "modules" && (
+                <ModulesPanel key={modulesKey} autoPay={data.profile} currency={data.profile.currency} onSaved={() => void load()}
+                  initial={modulesKey === 0 && isModuleId(searchParams.get("module")) ? (searchParams.get("module") as Parameters<typeof ModulesPanel>[0]["initial"]) : null} />
+              )}
+              {current.id === "data" && <SettingsPanel title="Data & Storage"><DataStorage /></SettingsPanel>}
+              {current.id === "admin" && <SettingsPanel title="Users & Access"><AdminPanel data={data} /></SettingsPanel>}
+              {current.id === "telemetry" && <SettingsPanel title="System Telemetry"><div className="px-5 pt-4 sm:px-10"><SystemTelemetry /></div></SettingsPanel>}
+              {current.id === "about" && <SettingsPanel title="About"><div className="px-5 pt-4 sm:px-10"><AboutPanel /></div></SettingsPanel>}
+              {current.id === "credits" && <SettingsPanel title="Credits"><div className="px-5 pt-4 sm:px-10"><UsedReposView /></div></SettingsPanel>}
             </main>
         </div>
       </div>
@@ -709,8 +673,8 @@ function AccountPanel({
       className="space-y-6"
     >
       <MacCard
-        title="Apple ID & account basics"
-        description="The identity and contact details connected to this dashboard."
+        title="Account"
+        description="Your name and contact details."
       >
         <div className="grid gap-3.5 p-4 sm:grid-cols-2">
           <MacField label="Full name" name="name" defaultValue={profile.name} />
@@ -729,7 +693,7 @@ function AccountPanel({
       </MacCard>
 
       <MacCard
-        title="Avatars & iconography"
+        title="Photo"
         description="Your photo in the top bar, and in the menu on phones."
       >
         <div className="grid gap-4 p-4 sm:grid-cols-2">
@@ -743,33 +707,23 @@ function AccountPanel({
         </div>
       </MacCard>
 
-      <MacCard
-        title="System account metadata"
-        description="Created date and authorization privileges for this account."
-      >
-        <MacRow label="Account created" sub="Registration timestamp">
-          <span className="font-mono text-xs text-muted">{formatDate(profile.createdAt)}</span>
-        </MacRow>
-        <MacRow label="Security role" sub="Administrative access grant">
-          <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent">
-            {profile.role}
-          </span>
-        </MacRow>
+      <p className="px-5 pt-2 text-[13px] text-muted sm:px-10">
+        {profile.role === "ADMIN" ? "Administrator" : "Member"} · account created {formatDate(profile.createdAt)}
+      </p>
+
+      <div className="flex justify-end px-5 sm:px-10">
+        <MacSaveButton saving={saving} label="Save" />
+      </div>
+
+      <MacCard title="Buddy" description="The character beside your name on phones.">
+        <div className="px-5 sm:px-10"><BuddyPicker initial={profile.buddyOutfit ?? null} /></div>
       </MacCard>
-
-      <div className="flex justify-end">
-        <MacSaveButton saving={saving} label="Save Account Details" />
-      </div>
-
-      <div className="border-t border-line/60 pt-6">
-        <BuddyPicker initial={profile.buddyOutfit ?? null} />
-      </div>
     </form>
   );
 }
 
-// Preferences Panel
-function PreferencesPanel({
+// Region & formats › Region: country, time zone, currency, date and time formats.
+function RegionPanel({
   profile,
   onSave,
   saving,
@@ -792,10 +746,10 @@ function PreferencesPanel({
       className="space-y-6"
     >
       <MacCard
-        title="Language & region"
-        description="Your primary currency opens Cashflow and Wealth; the date and time formats apply on every page and in Cashflow."
+        title="Region"
+        description="Your primary currency opens Cashflow and Wealth; the date and time formats apply on every page."
       >
-        <div className="grid gap-3.5 p-4 sm:grid-cols-2">
+        <div className="grid gap-3.5 px-5 py-2 sm:grid-cols-2 sm:px-10">
           <MacField
             label="Country / region"
             name="country"
@@ -835,8 +789,8 @@ function PreferencesPanel({
         </div>
       </MacCard>
 
-      <div className="flex justify-end">
-        <MacSaveButton saving={saving} label="Save Regional Preferences" />
+      <div className="flex justify-end px-5 sm:px-10">
+        <MacSaveButton saving={saving} label="Save" />
       </div>
     </form>
   );
@@ -904,7 +858,11 @@ function NotificationsPanel({
   const [reminder, setReminder] = useState(data.profile.txReminder);
   const [reminderMode, setReminderMode] = useState(data.profile.txReminderMode);
   const [reminderHour, setReminderHour] = useState(data.profile.txReminderHour);
-  const [upcoming, setUpcoming] = useState(values.find((item) => item.module === "BILLS")?.enabled ?? true);
+  const bills = values.find((item) => item.module === "BILLS");
+  const [upcoming, setUpcoming] = useState(bills?.enabled ?? true);
+  // The other modules' alerts (2026-11-20): My IDs a week before a document expires, To-Do at a task's reminder time.
+  const [idExpiry, setIdExpiry] = useState(data.profile.notifyIdExpiry);
+  const [taskReminders, setTaskReminders] = useState(data.profile.notifyTaskReminders);
 
   // The server sends reminders and bill alerts only to browsers registered for push (lib/pushClient.ts), so the banner
   // and turning the reminder on register this one; the browser asks first if it hasn't been allowed yet.
@@ -924,18 +882,15 @@ function NotificationsPanel({
 
   return (
     <form
-      action={(form) =>
+      action={() =>
         onSave({
           txReminder: reminder,
           txReminderMode: reminderMode,
           txReminderHour: reminderHour,
-          notifications: values.map((item) => ({
-            module: item.module,
-            enabled: form.get(`enabled-${item.module}`) === "on",
-            timingHours: Number(form.get(`timing-${item.module}`)),
-            quietHoursStart: form.get("quietStart"),
-            quietHoursEnd: form.get("quietEnd"),
-          })),
+          notifyIdExpiry: idExpiry,
+          notifyTaskReminders: taskReminders,
+          // Only Bills' switch is read (by the daily bill alerts); the old timing and quiet hours did nothing.
+          notifications: [{ module: "BILLS", enabled: upcoming, timingHours: bills?.timingHours ?? 24, quietHoursStart: null, quietHoursEnd: null }],
         })
       }
       className="space-y-6"
@@ -944,7 +899,7 @@ function NotificationsPanel({
         <button
           type="button"
           onClick={() => void registerForAlerts(true)}
-          className="flex w-full items-center gap-3.5 rounded-card bg-expense/10 px-4 py-4 text-left transition-colors hover:bg-expense/15"
+          className="mx-5 mt-4 flex w-[calc(100%-2.5rem)] items-center gap-3.5 rounded-card bg-expense/10 px-4 py-4 text-left transition-colors hover:bg-expense/15 sm:mx-10 sm:w-[calc(100%-5rem)]"
         >
           <BellOff size={24} className="shrink-0 text-expense" aria-hidden />
           <span className="min-w-0">
@@ -959,11 +914,11 @@ function NotificationsPanel({
       )}
 
       <MacCard
-        title="Desktop push alerts"
-        description="Receive instant native browser notifications for upcoming bills, budget threshold alerts, and morning weigh-ins."
+        title="This device"
+        description="Alerts and reminders as notifications on this phone or computer."
       >
         <MacRow
-          label="Enable Desktop Push Alerts"
+          label="Alerts on this device"
           sub={
             desktopAlerts && permission === "granted"
               ? "Browser permission active. Alerts fire when notifications trigger."
@@ -982,18 +937,18 @@ function NotificationsPanel({
                   : "bg-container text-on-container hover:opacity-90"
               }`}
             >
-              {desktopAlerts && permission === "granted" ? "Disable" : "Enable Push Alerts"}
+              {desktopAlerts && permission === "granted" ? "Turn off" : "Turn on"}
             </button>
           </div>
         </MacRow>
       </MacCard>
 
       <MacCard
-        title="Cashflow reminders"
+        title="Cashflow"
         description="A daily nudge to add your transactions, and alerts for bills coming up."
       >
         <MacRow
-          label="Add Transaction Reminder"
+          label="Transaction reminder"
           sub={
             reminder && permission !== null && permission !== "granted"
               ? "This browser hasn't allowed notifications yet, so the reminder can't reach it: tap the banner above."
@@ -1038,188 +993,75 @@ function NotificationsPanel({
             </MacRow>
           </>
         )}
-        <MacRow label="Upcoming Transactions" sub="Bills and subscriptions due in the next 3 days. Same switch as Bills below.">
+        <MacRow label="Upcoming bills" sub="Bills and subscriptions due in the next 3 days.">
           <MacToggle checked={upcoming} onChange={setUpcoming} aria-label="Upcoming Transactions" />
         </MacRow>
       </MacCard>
 
-      <MacCard
-        title="Module notifications"
-        description="Choose which shared modules generate banner badges and chime reminders."
-      >
-        {values.map((item) => (
-          <MacRow
-            key={item.module}
-            label={labelize(item.module)}
-            sub={`Alert triggers for upcoming ${labelize(item.module).toLowerCase()}`}
-          >
-            <div className="flex items-center gap-3">
-              <select
-                name={`timing-${item.module}`}
-                defaultValue={item.timingHours}
-                className="rounded-xl border border-line bg-surface-muted/60 px-2.5 py-1.5 text-xs text-fg"
-              >
-                <option value="0">Same day</option>
-                <option value="24">1 day before</option>
-                <option value="48">2 days before</option>
-                <option value="168">1 week before</option>
-              </select>
-              <input
-                type="checkbox"
-                name={`enabled-${item.module}`}
-                {...(item.module === "BILLS"
-                  ? { checked: upcoming, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setUpcoming(e.target.checked) }
-                  : { defaultChecked: item.enabled })}
-                className="h-5 w-5 accent-[var(--accent)] cursor-pointer rounded"
-              />
-            </div>
-          </MacRow>
-        ))}
+      <MacCard title="Other modules">
+        <MacRow label="My IDs expiring" sub="A week before a document expires (sent with the daily alerts).">
+          <MacToggle checked={idExpiry} aria-label="My IDs expiring" onChange={(on) => { setIdExpiry(on); if (on) void registerForAlerts(false); }} />
+        </MacRow>
+        <MacRow label="To-Do reminders" sub="For reminder times from about 15:00 to 23:00 India time, when the evening alerts run. Earlier ones aren't sent.">
+          <MacToggle checked={taskReminders} aria-label="To-Do reminders" onChange={(on) => { setTaskReminders(on); if (on) void registerForAlerts(false); }} />
+        </MacRow>
       </MacCard>
 
-      <MacCard
-        title="Quiet hours & Do Not Disturb"
-        description="Mute dashboard audio chimes during scheduled night hours."
-      >
-        <div className="grid gap-4 p-4 sm:grid-cols-2">
-          <MacField
-            label="Quiet hours start"
-            name="quietStart"
-            type="time"
-            defaultValue="22:00"
-          />
-          <MacField
-            label="Quiet hours end"
-            name="quietEnd"
-            type="time"
-            defaultValue="07:00"
-          />
-        </div>
-      </MacCard>
-
-      <div className="flex justify-end">
-        <MacSaveButton saving={saving} label="Save Notification Rules" />
+      <div className="flex justify-end px-5 sm:px-10">
+        <MacSaveButton saving={saving} label="Save" />
       </div>
     </form>
   );
 }
 
-// Appearance Panel
-function AppearancePanel({
-  profile,
-  onSave,
-  saving,
-}: {
-  profile: Profile;
-  onSave: (payload: Record<string, unknown>) => void;
-  saving: boolean;
-}) {
+// Appearance › Theme: accent colour, colour style and light or dark.
+function AppearancePanel({ profile }: { profile: Profile }) {
   return (
-    <div className="space-y-6">
-      <MacCard
-        title="Appearance & theme"
-        description="Accent colour, Material You and theme."
-      >
-        <div className="p-4 sm:p-5">
-          <AppearanceControls
-            initialPalette={profile.palette}
-            initialTheme={profile.theme}
-            initialAccent={profile.accentColor}
-          />
-        </div>
-      </MacCard>
-
-      <form
-        action={(form) => onSave({ language: form.get("language") })}
-        className="space-y-4"
-      >
-        <MacCard
-          title="Display language"
-          description="Default interface language across menus and cards."
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4">
-            <div className="flex-1">
-              <MacSelect
-                label="Language"
-                name="language"
-                value={profile.language}
-                options={["en", "te", "ta", "kn", "ml"]}
-              />
-            </div>
-            <div className="sm:self-end">
-              <MacSaveButton saving={saving} label="Save Language" />
-            </div>
-          </div>
-        </MacCard>
-      </form>
-    </div>
+    <MacCard title="Theme" description="Accent colour, colour style and light or dark.">
+      <div className="px-5 py-2 sm:px-10">
+        <AppearanceControls initialPalette={profile.palette} initialTheme={profile.theme} initialAccent={profile.accentColor} />
+      </div>
+    </MacCard>
   );
 }
 
-// Privacy & Security Panel
+// Security: password, sign out everywhere, and the Vault's own keys. The PIN and two-factor rows are gone (2026-11-20):
+// nothing asked for the PIN and sign-in never used the 2FA flag.
 function SecurityPanel({ profile }: { profile: Profile }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function signOutEverywhere() {
+    if (!confirm("Sign out on every device, this one too? You'll sign in again.")) return;
+    setBusy(true);
+    const res = await fetch("/api/user/sign-out-everywhere", { method: "POST" }).catch(() => null);
+    if (res?.ok) return void signOutAndClear();
+    setBusy(false);
+    setError("Couldn't sign out everywhere. Try again.");
+  }
   return (
-    <div className="space-y-6">
-      <ChangePasswordCard role={profile.role} />
-
-      {/* Step-up Security */}
-      <MacCard
-        title="Step-up biometric & PIN verification"
-        description="Controls prepared for Vault, Banking, Finance, and Visa re-authentication."
-      >
-        <MacRow
-          label="PIN protection"
-          sub={
-            profile.hasPin
-              ? "A step-up PIN is configured and active."
-              : "No step-up PIN configured yet."
-          }
-        >
-          <div className="flex items-center gap-2">
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                profile.hasPin
-                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                  : "bg-surface-muted text-muted"
-              }`}
-            >
-              {profile.hasPin ? "Configured" : "None"}
-            </span>
-            <LockKeyhole size={16} className="text-muted" />
-          </div>
-        </MacRow>
-
-        <MacRow
-          label="Two-factor authentication (2FA)"
-          sub="Authenticator app enrollment (TOTP) for step-up verification."
-        >
-          <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-            Planned
-          </span>
-        </MacRow>
+    <>
+      <MacCard title="Password">
+        <div className="px-5 sm:px-10"><ChangePasswordCard role={profile.role} /></div>
       </MacCard>
-    </div>
+      <MacCard title="Sessions">
+        <ActionRow icon={LogOut} title="Sign out everywhere" sub="Ends every session on every device, this one too"
+          right={<button type="button" disabled={busy} onClick={() => void signOutEverywhere()} className="shrink-0 rounded-full bg-container/60 px-4 py-2 text-sm font-semibold text-expense disabled:opacity-50">{busy ? "…" : "Sign out"}</button>} />
+        {error && <p role="alert" className="px-5 text-sm text-danger sm:px-10">{error}</p>}
+      </MacCard>
+      <MacCard title="Vault">
+        <ActionRow icon={Lock} title="Vault security" sub="Master password, passkeys and recovery kit, in Vault" href="/vault" right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
+      </MacCard>
+    </>
   );
 }
 
 // Admin Panel
 function AdminPanel({ data }: { data: SettingsData }) {
   return (
-    <div className="space-y-6">
-      {/* Multi-Tenant Control Hub Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
-        <div>
-          <h3 className="text-sm font-bold text-fg">Multi-Tenant User Management</h3>
-          <p className="text-xs text-muted">Generate 1-time invite links, manage tenant accounts, and monitor soft quotas.</p>
-        </div>
-        <a
-          href="/settings/users"
-          className="hit inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 transition-all shadow-sm"
-        >
-          <span>Manage Tenants & Invites</span>
-          <ChevronRight size={14} />
-        </a>
-      </div>
+    <>
+      <MacCard title="People">
+        <ActionRow icon={UsersRound} title="Accounts & invites" sub="Invite someone (up to 15 accounts), members, sign-outs and quotas" href="/settings/users" right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
+      </MacCard>
 
       {/* Administrator Accounts */}
       <MacCard
@@ -1267,47 +1109,8 @@ function AdminPanel({ data }: { data: SettingsData }) {
           ))
         )}
       </MacCard>
-
-      {/* System Status Indicators */}
-      <MacCard
-        title="Service status"
-        description="Database and authentication status."
-      >
-        <div className="grid gap-3.5 p-4 sm:grid-cols-2">
-          <StatusCard label="PostgreSQL Database" value="Connected" state="good" />
-          <StatusCard label="NextAuth Session" value="Active" state="good" />
-        </div>
-      </MacCard>
-    </div>
+    </>
   );
-}
-
-function StatusCard({
-  label,
-  value,
-  state = "good",
-}: {
-  label: string;
-  value: string;
-  state?: "good" | "warn";
-}) {
-  return (
-    <div className="rounded-2xl border border-line bg-surface-muted/30 p-3.5">
-      <div className="text-[11px] font-medium text-muted">{label}</div>
-      <div className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-fg">
-        <span
-          className={`h-2 w-2 rounded-full ${
-            state === "good" ? "bg-emerald-500" : "bg-amber-500"
-          }`}
-        />
-        <span>{value}</span>
-      </div>
-    </div>
-  );
-}
-
-function labelize(value: string) {
-  return value.charAt(0) + value.slice(1).toLowerCase();
 }
 
 function formatDate(value: string) {

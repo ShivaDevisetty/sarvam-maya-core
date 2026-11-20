@@ -26,16 +26,13 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [profile, notifications, activity, users] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true, createdAt: true, updatedAt: true, pinHash: true, txReminder: true, txReminderMode: true, txReminderHour: true, autoPay: true, autoPayRepeating: true, autoPaySubscriptions: true, autoPayOneOff: true, autoPayDate: true, autoPayAccountId: true, autoPaySince: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, createdAt: true, updatedAt: true, txReminder: true, txReminderMode: true, txReminderHour: true, autoPay: true, autoPayRepeating: true, autoPaySubscriptions: true, autoPayOneOff: true, autoPayDate: true, autoPayAccountId: true, autoPaySince: true, notifyIdExpiry: true, notifyTaskReminders: true } }),
     prisma.notificationPreference.findMany({ where: { userId: user.id, module: { in: [...notificationModules] } }, orderBy: { module: "asc" } }),
     prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 12 }),
     prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true } }),
   ]);
 
-  // pinHash is only used to derive hasPin; never send the hash to the browser.
-  const safeProfile = profile ? (({ pinHash, ...rest }) => ({ ...rest, hasPin: Boolean(pinHash) }))(profile) : null;
-
-  return NextResponse.json({ profile: safeProfile, notifications, activity, users, notificationModules });
+  return NextResponse.json({ profile, notifications, activity, users, notificationModules });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -87,7 +84,6 @@ export async function PATCH(request: NextRequest) {
     ...("accentColor" in body ? { accentColor: body.accentColor === null ? null : body.accentColor.toUpperCase() } : {}),
     ...(typeof body.iconTheme === "string" && (ICON_THEME_IDS as readonly string[]).includes(body.iconTheme) ? { iconTheme: body.iconTheme } : {}),
     ...(typeof body.language === "string" ? { language: body.language } : {}),
-    ...(typeof body.twoFactorOn === "boolean" ? { twoFactorOn: body.twoFactorOn } : {}),
     ...(typeof body.txReminder === "boolean" ? { txReminder: body.txReminder } : {}),
     ...("txReminderMode" in body ? { txReminderMode: body.txReminderMode } : {}),
     ...("txReminderHour" in body ? { txReminderHour: body.txReminderHour } : {}),
@@ -97,7 +93,10 @@ export async function PATCH(request: NextRequest) {
     ...(typeof body.autoPayOneOff === "boolean" ? { autoPayOneOff: body.autoPayOneOff } : {}),
     ...("autoPayDate" in body ? { autoPayDate: body.autoPayDate } : {}),
     ...("autoPayAccountId" in body ? { autoPayAccountId: body.autoPayAccountId } : {}),
-  }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, twoFactorOn: true } });
+    // Other modules' alerts (Settings › Notifications): the daily job and the evening reminder runs read them.
+    ...(typeof body.notifyIdExpiry === "boolean" ? { notifyIdExpiry: body.notifyIdExpiry } : {}),
+    ...(typeof body.notifyTaskReminders === "boolean" ? { notifyTaskReminders: body.notifyTaskReminders } : {}),
+  }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true } });
 
   if (Array.isArray(body.notifications)) {
     for (const notification of body.notifications) {

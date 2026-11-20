@@ -97,6 +97,10 @@ model User {
   autoPayAccountId     String? // the Cashflow account the expenses come out of (checked to be this account's own)
   autoPaySince         DateTime? @db.Date // the day it was last switched on: only items due from then are settled
 
+  // Other modules' alerts (Settings › Notifications): off until switched on
+  notifyIdExpiry      Boolean @default(false) // My IDs: a week before a document expires (daily job)
+  notifyTaskReminders Boolean @default(false) // To-Do: push a task's reminder when its time falls in the evening reminder runs
+
   // Security & Account Status
   isActive    Boolean @default(true) // primary admin can deactivate an account
   sessionVersion Int   @default(0) // raised to sign the account out on every device (lib/auth.ts)
@@ -458,6 +462,7 @@ model Task {
   list       String    @default("Tasks")
   dueDate    DateTime?
   reminderAt DateTime?
+  reminderPushedAt DateTime? // when its reminder went out as a push alert, so it goes once; cleared when the time changes
   completed  Boolean   @default(false)
   important  Boolean   @default(false)
   position   Float? // manual order from drag-and-drop; null = the automatic order (important, then due date)
@@ -574,6 +579,7 @@ model IdentityRecord {
   idNumber     String?
   issueDate    DateTime?
   expiryDate   DateTime?
+  expiryAlertedFor DateTime? @db.Date // the expiry date its week-before alert was sent for
   expiryKind   String       @default("date") // "date" | "never" | "na"; anything but "date" means expiryDate is null
   status       String? // "Active" | "Never expires" | "Expired"
   reviewState  String? // Identity page "State": To verify | Renewal in progress | OK | Not applicable; null = automatic

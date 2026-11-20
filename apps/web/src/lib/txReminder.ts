@@ -34,3 +34,22 @@ export function reminderDue(u: { mode: string; hour: number; lastOpenedOn: Date 
   if (u.mode !== "daily" && dayOf(u.lastOpenedOn) === today) return false;
   return true;
 }
+
+// The other modules' alerts (Settings › Notifications, since 2026-11-20).
+// My IDs: documents whose expiry date (a day, kept at UTC midnight) falls from today to a week ahead, India time. The
+// daily job checks them, so `to` is exclusive and a document is caught on each of its last eight days until alerted.
+export const ID_ALERT_DAYS = 7;
+export function idExpiryWindow(now: Date): { from: Date; to: Date } {
+  const from = dateOf(reminderDay(now));
+  return { from, to: new Date(from.getTime() + (ID_ALERT_DAYS + 1) * 86_400_000) };
+}
+// What the alert says: the kind of document and when, never its number.
+export function idExpiryText(type: string, expiry: Date, now: Date): { title: string; body: string } {
+  const days = Math.round((dateOf(dayOf(expiry)!).getTime() - dateOf(reminderDay(now)).getTime()) / 86_400_000);
+  const when = days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  return { title: `${type} expires ${when}`, body: "Open My IDs to plan the renewal." };
+}
+// To-Do: a task's reminder goes out on the evening run after its time, up to two hours late (a run can be late or
+// missed), and once per reminder time: changing the time lets it go again.
+export const TASK_REMINDER_LATE_MS = 2 * 3_600_000;
+export const taskReminderWindow = (now: Date) => ({ from: new Date(now.getTime() - TASK_REMINDER_LATE_MS), to: now });

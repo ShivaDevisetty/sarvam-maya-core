@@ -4,6 +4,20 @@
 import { CATEGORY_COLORS } from "../theme/palettes";
 
 export type LayerSource = "bills" | "renewals" | "trips" | "ids";
+
+// Which layers Calendar shows, saved per device (localStorage "calendar.layers"). Calendar and Settings › Modules
+// (Calendar, To-Do, Travel, My IDs) read and change the same setting. "tasks": your To-Do tasks on their days (read
+// from To-Do, not copied); "tasksDone": finished ones too. Bills, renewals, trips and ID expiry come from their modules
+// (GET /api/calendar/layers), all on to start.
+export type CalendarLayers = { mine: boolean; tasks: boolean; tasksDone: boolean; US: boolean; IN: boolean; observances: boolean } & Record<LayerSource, boolean>;
+export const LAYERS_KEY = "calendar.layers";
+export const DEFAULT_LAYERS: CalendarLayers = { mine: true, tasks: true, tasksDone: false, US: true, IN: true, observances: true, bills: true, renewals: true, trips: true, ids: true };
+export function readLayers(): CalendarLayers {
+  try { return { ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") }; } catch { return DEFAULT_LAYERS; }
+}
+export function writeLayers(next: CalendarLayers) {
+  try { localStorage.setItem(LAYERS_KEY, JSON.stringify(next)); } catch { /* not saved: storage blocked */ }
+}
 export type LayerItem = {
   id: string; // unique per occurrence (source, record and day)
   source: LayerSource;

@@ -55,13 +55,18 @@ assert.equal(typeof splitMinor(1000, "share", [1001, 1]), "string", "shares stay
 assert.equal(toMinor(19.99), 1999);
 
 // Old links.
-assert.equal(replacedSection("activity", null), "more");
-assert.equal(replacedSection("cashew-settings", null), "more");
-assert.equal(replacedSection("backup", null), "more");
-assert.equal(replacedSection("budget-tools", "about"), "about");
-assert.equal(replacedSection("budget-tools", "notifications"), "notifications");
-assert.equal(replacedSection("budget-tools", "constructor"), "more", "no inherited keys");
-assert.equal(replacedSection("budget-tools", null), "more");
-assert.equal(replacedSection("more", null), null, "current sections stay");
+const cashflow = { section: "modules", module: "cashflow" };
+assert.deepEqual(replacedSection("activity", null), cashflow);
+assert.deepEqual(replacedSection("cashew-settings", null), cashflow);
+assert.deepEqual(replacedSection("more", null), cashflow);
+assert.deepEqual(replacedSection("backup", null), { section: "data" });
+assert.deepEqual(replacedSection("preferences", null), { section: "region" });
+assert.deepEqual(replacedSection("budget-tools", "about"), { section: "about" });
+assert.deepEqual(replacedSection("budget-tools", "notifications"), { section: "notifications" });
+assert.deepEqual(replacedSection("budget-tools", "constructor"), cashflow, "no inherited keys");
+assert.deepEqual(replacedSection("budget-tools", null), cashflow);
+for (const current of ["modules", "region", "data", "notifications", "account", null]) {
+  assert.equal(replacedSection(current, null), null, `${current} stays`);
+}
 
 console.log("moreActions: all checks pass");

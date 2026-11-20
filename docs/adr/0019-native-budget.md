@@ -70,6 +70,7 @@ screens are being rebuilt in Cashew's layouts on the same APIs, in three UI rele
   added them on 2026-11-15 (migration `20261115120000_budget_goals_periods`, which also adds release 3's `isSample`
   columns so that release needs no migration).
 - The app keeps Cashew's look (ADR 0008) and the Freepik category pictures, credited in Settings › Credits.
+- **2026-11-20, at the owner's request:** Settings is regrouped (Account, Personalise, Modules, Data, Admin, About), every section in More's panel style. More becomes Modules › Cashflow, with Accounts, Categories and Sample data added; its CSV export moves to Data & Storage. Dead switches (2FA, PIN, per-module timing and quiet hours), the Control Center, DataHub and the Service status card are removed. New: Sign out everywhere, My IDs expiry alerts and To-Do reminders (migration `20261120090000_module_alerts`, four additive columns), and each scheduled job's last run in System Telemetry.
 - **2026-11-19, at the owner's request:** Cashew is gone from the app. Settings › More is the app's own screen in
   Cashew's More Actions layout with the parts of Cashew worth keeping, on Cashflow's data: Bill Splitter, Auto Pay with
   Paid Date and Pay from (migration `20261119120000_auto_pay`, run by the daily job), Export CSV File for every module

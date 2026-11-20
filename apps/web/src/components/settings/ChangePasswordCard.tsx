@@ -10,7 +10,7 @@ import type { UserRole } from "@/lib/auth";
 
 const EMPTY = { currentPassword: "", newPassword: "", confirm: "" };
 
-// Settings > Privacy & Security for the admin, /account for a member. A change ends every sign-in, so this device
+// Settings > Security for the admin, /account for a member. A change ends every sign-in, so this device
 // signs straight back in with the new password. The role comes down from the page, so a member's HTML never holds
 // the Vault notice: only the admin has a Vault.
 export function ChangePasswordCard({ role }: { role: UserRole }) {

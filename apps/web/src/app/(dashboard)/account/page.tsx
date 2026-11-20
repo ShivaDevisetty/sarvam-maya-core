@@ -5,7 +5,7 @@ import { InstallAppCard } from "@/components/InstallPrompt";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { authOptions, type UserRole } from "@/lib/auth";
 
-// A member's own account. Settings is the admin's; the admin has this card under Privacy & Security.
+// A member's own account. Settings is the admin's; the admin has this card under Settings › Security.
 export default async function AccountPage() {
   const session = await getServerSession(authOptions);
   const role = (session?.user as { role: UserRole } | undefined)?.role ?? "MEMBER"; // the layout has already turned away anyone signed out

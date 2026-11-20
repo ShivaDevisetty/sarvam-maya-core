@@ -11,7 +11,7 @@ import { LayerDetail } from "@/components/calendar/LayerChip";
 import { DayPanel, ListView } from "@/components/calendar/DayPanel";
 import { CalendarsSheet, type CalendarToggle } from "@/components/calendar/CalendarsSheet";
 import { SyncSheet } from "@/components/calendar/SyncSheet";
-import { itemsByDay, LAYER_SOURCES, type LayerItem, type LayerSource } from "@/lib/calendarLayers";
+import { DEFAULT_LAYERS, itemsByDay, LAYER_SOURCES, readLayers, writeLayers, type CalendarLayers as Layers, type LayerItem } from "@/lib/calendarLayers";
 import { dayItems, HEAT_TINT, plural, type DayItem } from "@/lib/calendarDay";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";
@@ -26,11 +26,7 @@ import { useLooks } from "@/lib/useLooks";
 
 type View = "day" | "workweek" | "week" | "month" | "list";
 const VIEWS: { value: View; label: string }[] = [{ value: "month", label: "Month" }, { value: "week", label: "Week" }, { value: "workweek", label: "Work week" }, { value: "day", label: "Day" }, { value: "list", label: "List" }];
-type Layers = { mine: boolean; tasks: boolean; tasksDone: boolean; US: boolean; IN: boolean; observances: boolean } & Record<LayerSource, boolean>;
-const LAYERS_KEY = "calendar.layers";
-// "tasks": your To-Do tasks on their days (read from To-Do, not copied); "tasksDone": finished ones too.
-// Bills, renewals, trips and ID expiry: read from their modules (GET /api/calendar/layers), all on to start.
-const DEFAULT_LAYERS: Layers = { mine: true, tasks: true, tasksDone: false, US: true, IN: true, observances: true, bills: true, renewals: true, trips: true, ids: true };
+// Which layers show: lib/calendarLayers.ts (saved per device, also changed from Settings › Modules).
 const LIST_DAYS = 28;
 
 // Weeks start on Settings > Preferences > First day of the week; the work week is always Monday to Friday.
@@ -74,10 +70,10 @@ export default function CalendarPage() {
     const at = new Date(params.get("at") ?? "");
     if (!Number.isNaN(at.getTime())) { setAnchor(at); setSelected(dateKey(at)); }
     wanted.current = params.get("open");
-    try { setLayers({ ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") }); } catch { /* keep defaults */ }
+    setLayers(readLayers());
   }, []);
   function toggle(key: keyof Layers) {
-    setLayers((current) => { const next = { ...current, [key]: !current[key] }; try { localStorage.setItem(LAYERS_KEY, JSON.stringify(next)); } catch { /* not saved */ } return next; });
+    setLayers((current) => { const next = { ...current, [key]: !current[key] }; writeLayers(next); return next; });
   }
 
   const { firstDay, dateFormat } = useDisplay();

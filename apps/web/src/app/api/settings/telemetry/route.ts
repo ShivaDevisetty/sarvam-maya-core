@@ -43,8 +43,11 @@ export async function GET() {
 
     const health = weighIns + dexa + docs;
 
-    // 3. When each daily cron last ran (it leaves an audit row every time)
-    const [daily, recurring] = await Promise.all([lastCronRun("cron.daily"), lastCronRun("cron.recurring")]);
+    // 3. When each scheduled job last ran (each run leaves an audit row): the daily runner's jobs, and the evening
+    // reminder runs (.github/workflows/reminders.yml)
+    const [daily, recurring, autopay, idexpiry, reminders] = await Promise.all(
+      ["cron.daily", "cron.recurring", "cron.autopay", "cron.idexpiry", "cron.reminders"].map(lastCronRun),
+    );
 
     // 4. Neon connection pooling check
     const dbUrl = process.env.DATABASE_URL || "";
@@ -66,7 +69,7 @@ export async function GET() {
         trips,
         vault,
       },
-      crons: { daily, recurring },
+      crons: { daily, recurring, autopay, idexpiry, reminders },
       neon: {
         isPooled,
         host,
