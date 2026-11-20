@@ -46,14 +46,14 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
             return (
               <button key={dateKey(day)} type="button" onClick={() => onDay(day)} title="Open this day"
                 className={`border-l border-t-[3px] border-l-surface-muted px-2 pb-1.5 pt-1 text-left transition hover:bg-surface-muted/60 ${today ? "border-t-accent" : "border-t-transparent"}`}>
-                <span className={`block text-xs ${today ? "font-bold text-accent" : "text-gray-500"}`}>{day.toLocaleDateString(dateLocale(), { weekday: days.length > 5 ? "short" : "long" })}</span>
+                <span className={`block text-xs ${today ? "font-bold text-accent" : "text-muted"}`}>{day.toLocaleDateString(dateLocale(), { weekday: days.length > 5 ? "short" : "long" })}</span>
                 <span className={`block text-xl leading-tight ${today ? "font-bold text-accent" : "font-light text-fg"}`}>{day.getDate()}</span>
               </button>
             );
           })}
         </div>
         <div className="grid" style={cols}>
-          <span className="self-center pr-2 text-right text-[10px] text-gray-400">All day</span>
+          <span className="self-center pr-2 text-right text-[10px] text-muted">All day</span>
           {days.map((day) => {
             const key = dateKey(day);
             return (
@@ -75,7 +75,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
       <div className="grid" style={cols}>
         <div className="relative" style={{ height: HOUR * 24 }}>
           {Array.from({ length: 23 }, (_, i) => (
-            <span key={i} className="absolute right-2 -translate-y-1/2 text-[10px] font-medium uppercase text-gray-400" style={{ top: HOUR * (i + 1) }}>
+            <span key={i} className="absolute right-2 -translate-y-1/2 text-[10px] font-medium uppercase text-muted" style={{ top: HOUR * (i + 1) }}>
               {new Date(2000, 0, 1, i + 1).toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "numeric" })}
             </span>
           ))}

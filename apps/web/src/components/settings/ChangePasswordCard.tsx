@@ -4,7 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { KeyRound } from "@/components/icons/lucide";
-import { MacCard, MacField } from "@/components/settings/MacControls";
+import { MacCard, MacField, useInSettingsPanel } from "@/components/settings/MacControls";
 import { MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/admins";
 import type { UserRole } from "@/lib/auth";
 
@@ -14,6 +14,7 @@ const EMPTY = { currentPassword: "", newPassword: "", confirm: "" };
 // signs straight back in with the new password. The role comes down from the page, so a member's HTML never holds
 // the Vault notice: only the admin has a Vault.
 export function ChangePasswordCard({ role }: { role: UserRole }) {
+  const inPanel = useInSettingsPanel();
   const [form, setForm] = useState(EMPTY);
   const [formKey, setFormKey] = useState(0);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -59,7 +60,7 @@ export function ChangePasswordCard({ role }: { role: UserRole }) {
 
   return (
     <MacCard title="Password" description="Changing it signs you out on your other devices.">
-      <form key={formKey} onSubmit={submit} className="space-y-4 p-4">
+      <form key={formKey} onSubmit={submit} className={`space-y-4 ${inPanel ? "px-5 py-3 sm:px-10" : "p-4"}`}>
         <MacField
           label="Current password"
           name="currentPassword"
@@ -94,7 +95,7 @@ export function ChangePasswordCard({ role }: { role: UserRole }) {
           </div>
         </div>
         {role === "ADMIN" && (
-          <p className="flex items-start gap-2 rounded-2xl border border-line bg-tint-peach p-3 text-xs font-medium text-fg">
+          <p className="flex items-start gap-2 rounded-2xl bg-tint-peach p-3 text-xs font-medium text-fg">
             <AppIcon name="warning" size={15} className="mt-px shrink-0" />
             <span>Note: This updates your account sign-in password. Your Vault master password is separate and stays the same.</span>
           </p>
@@ -104,10 +105,10 @@ export function ChangePasswordCard({ role }: { role: UserRole }) {
           <button
             type="submit"
             disabled={!ready || saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <KeyRound size={14} />
-            {saving ? "Changing…" : "Change Password"}
+            {saving ? "Changing…" : "Change password"}
           </button>
         </div>
       </form>

@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { CloseButton } from "@/components/ui/CloseButton";
-import { MacCard } from "@/components/settings/MacControls";
+import { MacCard, useInSettingsPanel } from "@/components/settings/MacControls";
 import { INSTALL_DISMISSED, IOS_HINT_DISMISSED, isIos, isStandalone, showIosHint } from "@/lib/pwa";
 
 // Installing the app (ADR 0015). Android Chrome offers it through `beforeinstallprompt`, which fires once per page load,
@@ -91,10 +91,11 @@ export function InstallPrompt() {
 // Settings > Account: install from here any time, or how to on iPhone. Hidden once installed.
 export function InstallAppCard() {
   const { canInstall, install, standalone, ios } = useInstall();
+  const inPanel = useInSettingsPanel();
   if (standalone || (!canInstall && !ios)) return null;
   return (
     <MacCard title="Install the app" description="Sarvix opens full-screen from your home screen, like any other app.">
-      <div className="space-y-3 p-4">
+      <div className={`space-y-3 ${inPanel ? "px-5 py-3 sm:px-10" : "p-4"}`}>
         {canInstall ? (
           <button type="button" className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent" onClick={() => void install()}>
             Install Sarvix

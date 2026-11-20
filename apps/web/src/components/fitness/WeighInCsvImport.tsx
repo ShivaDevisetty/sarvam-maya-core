@@ -107,7 +107,7 @@ export function WeighInCsvImport() {
       </div>
 
       {rows.length > 0 && (
-        <div className="rounded-2xl border border-line bg-surface p-5">
+        <div className="rounded-2xl bg-surface-muted p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-fg">Preview Health Logs ({rows.length} records)</h3>
             <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ export function WeighInCsvImport() {
       )}
 
       {result && (
-        <div className="flex items-center gap-2 rounded-2xl bg-container p-4 text-xs font-semibold text-on-container border border-outline/20">
+        <div className="flex items-center gap-2 rounded-2xl bg-container p-4 text-xs font-semibold text-on-container">
           <CheckCircle2 size={16} />
           <span>{result}</span>
         </div>

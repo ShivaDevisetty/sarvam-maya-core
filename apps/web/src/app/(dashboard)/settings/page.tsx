@@ -1041,7 +1041,7 @@ function SecurityPanel({ profile }: { profile: Profile }) {
   return (
     <>
       <MacCard title="Password">
-        <div className="px-5 sm:px-10"><ChangePasswordCard role={profile.role} /></div>
+        <ChangePasswordCard role={profile.role} />
       </MacCard>
       <MacCard title="Sessions">
         <ActionRow icon={LogOut} title="Sign out everywhere" sub="Ends every session on every device, this one too"

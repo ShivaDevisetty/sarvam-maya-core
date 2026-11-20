@@ -437,7 +437,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
           </div>
           <p role="status" aria-live="polite" className="sr-only">{searching ? "Searching your records" : ""}</p>
 
-          {notice && <p role="status" className={`border-b border-white/15 px-4 py-2 text-xs font-medium ${notice.ok ? "text-emerald-700 dark:text-emerald-300" : "text-danger"}`}>{notice.text}</p>}
+          {notice && <p role="status" className={`border-b border-white/15 px-4 py-2 text-xs font-medium ${notice.ok ? "text-income" : "text-danger"}`}>{notice.text}</p>}
 
           {/* Results List or Cheat Sheet */}
           {showCheatSheet ? (
@@ -494,11 +494,11 @@ export function CommandPalette({ role }: { role: UserRole }) {
           ) : (
             <div className="max-h-[55vh] overflow-y-auto p-2 scrollbar-thin">
               {filtered.length === 0 ? (
-                <p className="p-8 text-center text-xs text-gray-400">{searching ? "Searching…" : <>No results found for &ldquo;{query}&rdquo;</>}</p>
+                <p className="p-8 text-center text-xs text-muted">{searching ? "Searching…" : <>No results found for &ldquo;{query}&rdquo;</>}</p>
               ) : (
                 grouped.map((group) => (
                   <div key={group.category} className="mb-2">
-                    <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                    <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
                       {group.category}
                     </p>
                     <div className="space-y-0.5">
@@ -517,11 +517,11 @@ export function CommandPalette({ role }: { role: UserRole }) {
                             className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
                               isCurrent
                                 ? "bg-accent text-on-accent shadow-sm"
-                                : "text-gray-700 hover:bg-white/15 dark:text-fg"
+                                : "text-fg hover:bg-white/15"
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <span className={`grid w-7 shrink-0 place-items-center ${isCurrent ? "text-white" : "text-gray-400"}`}>{item.icon}</span>
+                              <span className={`grid w-7 shrink-0 place-items-center ${isCurrent ? "text-white" : "text-muted"}`}>{item.icon}</span>
                               <span className="min-w-0">
                                 <span className="block truncate">{item.title}</span>
                                 {item.subtitle && <span className={`block truncate text-[11px] font-normal ${isCurrent ? "text-on-accent/80" : "text-muted"}`}>{item.subtitle}</span>}
@@ -531,7 +531,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
                             {item.shortcut && (
                               <kbd
                                 className={`rounded px-1.5 py-0.5 text-[9px] font-mono ${
-                                  isCurrent ? "bg-white/20 text-white" : "border border-white/20 bg-white/10 text-gray-400"
+                                  isCurrent ? "bg-white/20 text-white" : "border border-white/20 bg-white/10 text-muted"
                                 }`}
                               >
                                 {item.shortcut}
@@ -548,7 +548,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
           )}
 
           {/* Footer hints */}
-          <div className="flex items-center justify-between border-t border-white/15 px-4 py-2.5 text-[11px] text-gray-400">
+          <div className="flex items-center justify-between border-t border-white/15 px-4 py-2.5 text-[11px] text-muted">
             <span className="flex items-center gap-2">
               <span>Use <kbd className="rounded border border-white/20 px-1 font-mono">↑</kbd> <kbd className="rounded border border-white/20 px-1 font-mono">↓</kbd> to navigate</span>
               <span><kbd className="rounded border border-white/20 px-1 font-mono">↵</kbd> to select</span>

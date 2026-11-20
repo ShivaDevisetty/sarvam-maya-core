@@ -232,9 +232,9 @@ export default function TripsPage() {
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-widest text-accent">{editingId ? "Edit place" : "Add to your bucket list"}</p>
                   <h2 id="place-form-title" className="mt-1 text-2xl font-bold">{form.destination || "A new place"}</h2>
-                  {form.lat !== undefined && <p className="mt-1 flex items-center gap-1 text-xs text-gray-500"><MapPin size={12} /> Pinned from the map at {form.lat}, {form.lng}</p>}
+                  {form.lat !== undefined && <p className="mt-1 flex items-center gap-1 text-xs text-muted"><MapPin size={12} /> Pinned from the map at {form.lat}, {form.lng}</p>}
                 </div>
-                <button type="button" aria-label="Close" onClick={() => setForm(null)} className="rounded-full bg-surface-muted p-2 text-gray-500"><X size={17} /></button>
+                <button type="button" aria-label="Close" onClick={() => setForm(null)} className="rounded-full bg-surface-muted p-2 text-muted"><X size={17} /></button>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -263,7 +263,7 @@ export default function TripsPage() {
                   <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1">
                     {STATUSES.map((s) => (
                       <button key={s} type="button" aria-pressed={form.status === s} onClick={() => set("status", s)}
-                        className={`rounded-lg px-2 py-1.5 text-sm font-medium transition ${form.status === s ? "bg-surface text-fg shadow-sm" : "text-gray-500"}`}>{STATUS[s].label}</button>
+                        className={`rounded-lg px-2 py-1.5 text-sm font-medium transition ${form.status === s ? "bg-surface text-fg shadow-sm" : "text-muted"}`}>{STATUS[s].label}</button>
                     ))}
                   </div>
                 </Field>
@@ -283,13 +283,13 @@ export default function TripsPage() {
                 <Field label="Why go, what to do (1000 characters)" wide><textarea rows={3} maxLength={1000} value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Sunset at Oia, the caldera hike, stay in a cave hotel…" className={inputClass} /></Field>
 
                 <div className="sm:col-span-2">
-                  <p className="mb-1 text-sm text-gray-500">Links: blogs, videos, reels, places to stay</p>
+                  <p className="mb-1 text-sm text-muted">Links: blogs, videos, reels, places to stay</p>
                   <div className="space-y-2">
                     {form.links.map((link, i) => (
                       <div key={i} className="flex items-center gap-2">
-                        <Link2 size={15} className="shrink-0 text-gray-400" />
+                        <Link2 size={15} className="shrink-0 text-muted" />
                         <input value={link} inputMode="url" onChange={(e) => set("links", form.links.map((l, j) => (j === i ? e.target.value : l)))} placeholder="https://…" aria-label={`Link ${i + 1}`} className={inputClass} />
-                        <button type="button" aria-label={`Remove link ${i + 1}`} onClick={() => set("links", form.links.length > 1 ? form.links.filter((_, j) => j !== i) : [""])} className="rounded-lg p-2 text-gray-400 hover:bg-surface-muted hover:text-danger"><X size={15} /></button>
+                        <button type="button" aria-label={`Remove link ${i + 1}`} onClick={() => set("links", form.links.length > 1 ? form.links.filter((_, j) => j !== i) : [""])} className="rounded-lg p-2 text-muted hover:bg-surface-muted hover:text-danger"><X size={15} /></button>
                       </div>
                     ))}
                   </div>
@@ -299,7 +299,7 @@ export default function TripsPage() {
 
               {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
               <div className="mt-6 flex justify-end gap-2">
-                <button type="button" onClick={() => setForm(null)} className="rounded-full px-4 py-2 text-sm text-gray-500">Cancel</button>
+                <button type="button" onClick={() => setForm(null)} className="rounded-full px-4 py-2 text-sm text-muted">Cancel</button>
                 <button type="submit" disabled={saving} className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent disabled:opacity-60">{saving ? "Saving…" : editingId ? "Save changes" : "Add to list"}</button>
               </div>
             </motion.form>
@@ -314,6 +314,6 @@ export default function TripsPage() {
 
 function Field({ label, wide, group, children }: { label: string; wide?: boolean; group?: boolean; children: React.ReactNode }) {
   // A group of buttons must not sit in a <label> (clicking the text would press the first button).
-  if (group) return <div role="group" aria-label={label} className={`flex flex-col gap-1 text-sm ${wide ? "sm:col-span-2" : ""}`}><span className="text-gray-500">{label}</span>{children}</div>;
-  return <label className={`flex flex-col gap-1 text-sm ${wide ? "sm:col-span-2" : ""}`}><span className="text-gray-500">{label}</span>{children}</label>;
+  if (group) return <div role="group" aria-label={label} className={`flex flex-col gap-1 text-sm ${wide ? "sm:col-span-2" : ""}`}><span className="text-muted">{label}</span>{children}</div>;
+  return <label className={`flex flex-col gap-1 text-sm ${wide ? "sm:col-span-2" : ""}`}><span className="text-muted">{label}</span>{children}</label>;
 }

@@ -101,7 +101,7 @@ export function SystemTelemetry() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-line bg-surface-muted/40 p-4">
+        <div className="rounded-2xl bg-surface-muted p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className={`h-2.5 w-2.5 rounded-full ${neon.isPooled ? "bg-accent animate-pulse" : "bg-tint-yellow"}`} />
@@ -125,7 +125,7 @@ export function SystemTelemetry() {
         </p>
 
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-2xl border border-line bg-surface-muted/30 p-4">
+          <div className="rounded-2xl bg-surface-muted p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <Users size={14} />
               <span>Users</span>
@@ -134,7 +134,7 @@ export function SystemTelemetry() {
             <div className="mt-1 text-[10px] text-muted">Capacity: {MAX_USERS} accounts</div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface-muted/30 p-4">
+          <div className="rounded-2xl bg-surface-muted p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <TrendingUp size={14} />
               <span>Expenses</span>
@@ -143,7 +143,7 @@ export function SystemTelemetry() {
             <div className="mt-1 text-[10px] text-muted">2,000 / tenant quota</div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface-muted/30 p-4">
+          <div className="rounded-2xl bg-surface-muted p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <Scale size={14} />
               <span>Health Logs</span>
@@ -152,7 +152,7 @@ export function SystemTelemetry() {
             <div className="mt-1 text-[10px] text-muted">500 / tenant quota</div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface-muted/30 p-4">
+          <div className="rounded-2xl bg-surface-muted p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <Lock size={14} />
               <span>Vault Items</span>
@@ -161,7 +161,7 @@ export function SystemTelemetry() {
             <div className="mt-1 text-[10px] text-muted">200 / tenant quota</div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface-muted/30 p-4">
+          <div className="rounded-2xl bg-surface-muted p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-muted">
               <MapPin size={14} />
               <span>Trips</span>

@@ -60,9 +60,9 @@ export function SystemHealthMeter({ activeUsers, totalUsers, storage, crons, loa
       <div className="mt-6">
         <div className="flex items-baseline justify-between text-xs font-semibold">
           <span className="text-fg">
-            Postgres Storage: <span className="font-mono text-base font-bold text-accent">~{storage.mb} MB</span> / {storage.maxMb} MB
+            Postgres Storage: <span className="text-base font-bold tabular-nums text-accent">~{storage.mb} MB</span> / {storage.maxMb} MB
           </span>
-          <span className="text-muted font-mono">{storage.percent}% used</span>
+          <span className="tabular-nums text-muted">{storage.percent}% used</span>
         </div>
         <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-surface-muted">
           <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${Math.max(2, storage.percent)}%` }} />

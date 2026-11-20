@@ -5,17 +5,18 @@ import { motion } from "framer-motion";
 import { AdminSupportInbox } from "@/components/settings/AdminSupportInbox";
 import { CAPACITY_STYLES } from "@/components/admin/SystemHealthMeter";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { MacCard, SettingsPanel } from "@/components/settings/MacControls";
+import { dateLocale } from "@/lib/displayState";
 import { capacityLevel, hasInviteSlot, MAX_USERS } from "@/lib/invitesCore";
 import { pageEnter } from "@/lib/motion";
 import { USER_QUOTAS } from "@/lib/quotasCore";
 import {
   Check,
   Copy,
+  Link2,
   Plus,
   RefreshCw,
-  Shield,
   Trash2,
-  Users,
 } from "@/components/icons/lucide";
 
 interface TenantUser {
@@ -105,7 +106,7 @@ export default function UserManagementPage() {
 
       setCreatedInviteUrl(data.invite.inviteUrl);
       loadData();
-      showToast("1-Time Invite Link Generated!");
+      showToast("Invite link created");
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Error generating invite");
     }
@@ -183,7 +184,7 @@ export default function UserManagementPage() {
   }
 
   async function handleRevokeInvite(id: string) {
-    if (!window.confirm("Revoke this invite token? The link will immediately become invalid.")) return;
+    if (!window.confirm("Cancel this invite link? It stops working straight away.")) return;
 
     try {
       const res = await fetch(`/api/settings/users/invites?id=${encodeURIComponent(id)}`, {
@@ -193,7 +194,7 @@ export default function UserManagementPage() {
       if (!res.ok) throw new Error("Failed to revoke token");
 
       loadData();
-      showToast("Invite link revoked.");
+      showToast("Invite link cancelled.");
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Failed to revoke");
     }
@@ -203,257 +204,159 @@ export default function UserManagementPage() {
     navigator.clipboard.writeText(text);
     setCopying(true);
     setTimeout(() => setCopying(false), 2000);
-    showToast("Invite link copied to clipboard!");
+    showToast("Invite link copied");
   };
 
+  const number = (n: number) => n.toLocaleString(dateLocale());
+  const ROW = "flex flex-wrap items-center gap-x-5 gap-y-2 py-3.5 pl-5 pr-5 sm:pl-10 sm:pr-10";
+
+  // Settings › Users & Access (since 2026-11-20 in Settings' panel style): the people who can sign in, then invites.
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col pb-16">
       <PageHeader
-        title="User Management"
-        subtitle="Multi-tenant user directory, invite-only onboarding, and free-tier soft quotas."
+        title="Users & Access"
+        subtitle="Who can sign in, and invite links for new people."
+        back={{ href: "/settings?section=admin", label: "Settings" }}
+        actions={
+          <button type="button" onClick={loadData} className="hit inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-strong">
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+            <span>Refresh</span>
+          </button>
+        }
       />
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-5 sm:p-8">
-        {users.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className={`rounded-full px-4 py-2 text-sm font-bold ${CAPACITY_STYLES[capacityLevel(users.length)]}`}>
-              Capacity: {users.length} / {MAX_USERS} Users (1 Admin, {memberCount} Members)
-            </span>
-            <p className="text-xs text-muted">Each user can log in simultaneously across iPhone, Android, and PC.</p>
-          </div>
-        )}
-
-        {/* Quick Action Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-surface p-5 shadow-card sm:p-6">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-tint-peach text-fg">
-              <Users size={20} />
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-fg">Tenant Directory</h2>
-              <p className="text-xs text-muted">
-                {users.length} registered tenant(s) · {invites.length} pending invite link(s)
-              </p>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-5 sm:p-8">
+        <SettingsPanel title="People">
+          <MacCard title="Places" description="Each person can be signed in on their phone and computer at the same time.">
+            <div className="px-5 pb-2 pt-1 sm:px-10">
+              <span className={`inline-block rounded-full px-3.5 py-1.5 text-sm font-bold tabular-nums ${CAPACITY_STYLES[capacityLevel(users.length)]}`}>
+                {users.length} of {MAX_USERS} places used · 1 admin, {memberCount} {memberCount === 1 ? "member" : "members"}
+              </span>
             </div>
-          </div>
+          </MacCard>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={loadData}
-              className="hit inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-4 py-2 text-xs font-semibold text-muted hover:text-fg hover:bg-tint-peach/40 transition-colors"
-            >
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-              <span>Refresh</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setCreatedInviteUrl(null);
-                setInviteModalOpen(true);
-              }}
-              disabled={!inviteSlotFree}
-              title={inviteSlotFree ? undefined : "Every place is taken or held by a pending invite"}
-              className="hit inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-95 shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Plus size={16} />
-              <span>Generate 1-Time Invite</span>
-            </button>
-          </div>
-        </div>
-
-        {/* User List Table */}
-        <div className="overflow-hidden rounded-card bg-surface shadow-card">
-          <div className="border-b border-line px-6 py-4">
-            <h3 className="text-sm font-bold text-fg">Active Accounts</h3>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-line/60 bg-surface-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted">
-                <tr>
-                  <th className="px-6 py-3.5">User</th>
-                  <th className="px-6 py-3.5">Role</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5">Joined Date</th>
-                  <th className="px-6 py-3.5">Neon Soft Quotas</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/60">
-                {users.map((u) => {
-                  const expPct = Math.round((u.stats.expenses / USER_QUOTAS.MAX_EXPENSES) * 100);
-                  const healthPct = Math.round((u.stats.healthLogs / USER_QUOTAS.MAX_HEALTH_RECORDS) * 100);
-                  const vaultPct = Math.round((u.stats.vaultItems / USER_QUOTAS.MAX_VAULT_ITEMS) * 100);
-
-                  return (
-                    <tr key={u.id} className="hover:bg-surface-muted/40 transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="font-semibold text-fg">{u.name}</div>
-                        <div className="text-[11px] text-muted">{u.email}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                            u.role === "ADMIN"
-                              ? "bg-tint-peach text-fg"
-                              : "bg-surface-muted text-fg border border-line"
-                          }`}
-                        >
-                          <Shield size={12} />
-                          <span>{u.role}</span>
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                            u.isActive ? "bg-container text-on-container" : "bg-expense/10 text-expense"
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${u.isActive ? "bg-accent" : "bg-expense"}`}
-                          />
-                          <span>{u.isActive ? "Active" : "Deactivated"}</span>
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-muted">
-                        {new Date(u.joinedAt).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col gap-1 text-[11px] text-muted">
-                          <div title="Expense Transactions Quota">
-                            Expenses: <span className="font-semibold text-fg">{u.stats.expenses}/{USER_QUOTAS.MAX_EXPENSES.toLocaleString()}</span> ({expPct}%)
-                          </div>
-                          <div title="Health Logs Quota">
-                            Health: <span className="font-semibold text-fg">{u.stats.healthLogs}/{USER_QUOTAS.MAX_HEALTH_RECORDS}</span> ({healthPct}%)
-                          </div>
-                          <div title="Vault Items Quota">
-                            Vault: <span className="font-semibold text-fg">{u.stats.vaultItems}/{USER_QUOTAS.MAX_VAULT_ITEMS}</span> ({vaultPct}%)
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleInvalidateSessions(u.id)}
-                            className="hit rounded-full px-2.5 py-1 text-xs font-medium text-muted hover:bg-surface-muted hover:text-fg transition-colors"
-                            title="Sign this account out on every device"
-                          >
-                            Revoke Sessions
-                          </button>
-                          {u.role === "MEMBER" && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleActive(u.id, u.isActive)}
-                              className={`hit rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
-                                u.isActive
-                                  ? "text-expense hover:bg-expense/10"
-                                  : "text-fg hover:bg-container hover:text-on-container"
-                              }`}
-                            >
-                              {u.isActive ? "Deactivate" : "Activate"}
-                            </button>
-                          )}
-                          {u.role === "MEMBER" && !u.isActive && (
-                            <button
-                              type="button"
-                              onClick={() => openDelete(u)}
-                              className="hit rounded-full px-2.5 py-1 text-xs font-semibold text-expense transition-colors hover:bg-expense/10"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pending Invites Section */}
-        <div className="overflow-hidden rounded-card bg-surface shadow-card">
-          <div className="border-b border-line px-6 py-4">
-            <h3 className="text-sm font-bold text-fg">Active 1-Time Invite Links</h3>
-            <p className="text-xs text-muted">Single-use links. Once claimed or expired, they can no longer be used.</p>
-          </div>
-
-          {invites.length === 0 ? (
-            <div className="p-8 text-center text-xs text-muted">
-              No pending invite links. Generate one above to onboard a new tenant.
-            </div>
-          ) : (
-            <div className="divide-y divide-line/60">
-              {invites.map((inv) => (
-                <div key={inv.id} className="flex flex-wrap items-center justify-between gap-4 p-5 hover:bg-surface-muted/40 transition-colors">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-fg">{inv.token.slice(0, 20)}…</span>
-                      <span className="rounded-full bg-tint-peach px-2 py-0.5 text-[10px] font-bold text-fg">
-                        {inv.role}
-                      </span>
-                    </div>
-                    <div className="mt-1 text-[11px] text-muted">
-                      Created by {inv.createdBy} · Expires on{" "}
-                      {new Date(inv.expiresAt).toLocaleString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        copyToClipboard(`${window.location.origin}/register?invite=${inv.token}`)
-                      }
-                      className="hit inline-flex items-center gap-1.5 rounded-full bg-container px-3.5 py-1.5 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
-                    >
-                      <Copy size={13} />
-                      <span>Copy Link</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRevokeInvite(inv.id)}
-                      className="hit rounded-full p-2 text-muted hover:bg-expense/10 hover:text-expense transition-colors"
-                      title="Revoke Invite Token"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
+          <MacCard title="Accounts">
+            {loading && users.length === 0 && <p className="px-5 py-3 text-sm text-muted sm:px-10">Loading…</p>}
+            {users.map((u) => (
+              <div key={u.id} className={ROW}>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container">
+                  {u.name.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 text-base font-bold text-fg">
+                    <span className="min-w-0 break-words">{u.name}</span>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${u.isActive ? "bg-container text-on-container" : "bg-expense/10 text-expense"}`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${u.isActive ? "bg-accent" : "bg-expense"}`} />
+                      {u.isActive ? "Active" : "Deactivated"}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 break-all text-[13px] text-muted">
+                    {u.email} · {u.role === "ADMIN" ? "Admin" : "Member"} · joined{" "}
+                    {new Date(u.joinedAt).toLocaleDateString(dateLocale(), { month: "short", day: "numeric", year: "numeric" })}
+                  </p>
+                  <p className="mt-0.5 text-xs tabular-nums text-muted" title="Records kept, against each account's free-plan limit">
+                    Cashflow {number(u.stats.expenses)} of {number(USER_QUOTAS.MAX_EXPENSES)} · Fitness {number(u.stats.healthLogs)} of {number(USER_QUOTAS.MAX_HEALTH_RECORDS)} · Vault {number(u.stats.vaultItems)} of {number(USER_QUOTAS.MAX_VAULT_ITEMS)}
+                  </p>
                 </div>
-              ))}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleInvalidateSessions(u.id)}
+                    className="hit rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg hover:bg-surface-strong"
+                  >
+                    Sign out everywhere
+                  </button>
+                  {u.role === "MEMBER" && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(u.id, u.isActive)}
+                      className={`hit rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${u.isActive ? "text-expense hover:bg-expense/10" : "bg-container text-on-container hover:opacity-90"}`}
+                    >
+                      {u.isActive ? "Deactivate" : "Activate"}
+                    </button>
+                  )}
+                  {u.role === "MEMBER" && !u.isActive && (
+                    <button
+                      type="button"
+                      onClick={() => openDelete(u)}
+                      className="hit rounded-full px-3.5 py-1.5 text-xs font-semibold text-expense transition-colors hover:bg-expense/10"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </MacCard>
+
+          <MacCard title="Invites" description="Each link works once, until it expires.">
+            <div className={ROW}>
+              <Plus size={26} className="shrink-0 text-fg/75" />
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold text-fg">Invite someone</p>
+                <p className="mt-0.5 text-[13px] text-muted">{inviteSlotFree ? "A one-time link to make a member account" : "Every place is taken or held by an invite"}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedInviteUrl(null);
+                  setInviteModalOpen(true);
+                }}
+                disabled={!inviteSlotFree}
+                className="hit inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Create link
+              </button>
             </div>
-          )}
-        </div>
+            {invites.map((inv) => (
+              <div key={inv.id} className={ROW}>
+                <Link2 size={26} className="shrink-0 text-fg/75" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-bold text-fg">Link for a new {inv.role === "ADMIN" ? "admin" : "member"}</p>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    Made by {inv.createdBy} · expires{" "}
+                    {new Date(inv.expiresAt).toLocaleString(dateLocale(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(`${window.location.origin}/register?invite=${inv.token}`)}
+                    className="hit inline-flex items-center gap-1.5 rounded-full bg-container px-3.5 py-1.5 text-xs font-semibold text-on-container hover:opacity-90"
+                  >
+                    <Copy size={13} />
+                    <span>Copy link</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRevokeInvite(inv.id)}
+                    aria-label="Cancel this invite link"
+                    className="hit rounded-full p-2 text-muted transition-colors hover:bg-expense/10 hover:text-expense"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {!loading && invites.length === 0 && <p className="px-5 pb-2 text-[13px] text-muted sm:px-10">No invite links waiting.</p>}
+          </MacCard>
+        </SettingsPanel>
       </div>
 
       {/* Invite Generation Modal */}
       {inviteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-fg">Generate 1-Time Invite Link</h3>
+            <h3 className="text-base font-bold text-fg">Create an invite link</h3>
             <p className="mt-1 text-xs text-muted">
-              Creates a secure single-use link for onboarding an independent tenant.
+              One person can use it once to make their own account.
             </p>
 
             {createdInviteUrl ? (
               <div className="mt-5 space-y-4">
-                <div className="rounded-2xl border border-line bg-surface-muted p-4">
-                  <div className="text-xs font-semibold text-fg mb-1">Invite URL Created:</div>
-                  <div className="break-all font-mono text-xs text-muted select-all bg-surface p-2.5 rounded-xl border border-line/60">
+                <div className="rounded-2xl bg-surface-muted p-4">
+                  <div className="mb-1 text-xs font-semibold text-fg">Invite link</div>
+                  <div className="select-all break-all rounded-xl bg-surface p-2.5 font-mono text-xs text-muted">
                     {createdInviteUrl}
                   </div>
                 </div>
@@ -465,7 +368,7 @@ export default function UserManagementPage() {
                     className="hit inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-accent py-3 text-xs font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-95"
                   >
                     {copying ? <Check size={16} /> : <Copy size={16} />}
-                    <span>{copying ? "Copied!" : "Copy Invite Link"}</span>
+                    <span>{copying ? "Copied" : "Copy link"}</span>
                   </button>
 
                   <button
@@ -480,16 +383,17 @@ export default function UserManagementPage() {
             ) : (
               <form onSubmit={handleGenerateInvite} className="mt-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-muted mb-1">Link Expiration</label>
+                  <label htmlFor="invite-expiry" className="mb-1 block text-xs font-semibold text-muted">Link works for</label>
                   <select
+                    id="invite-expiry"
                     value={newInviteExpiry}
                     onChange={(e) => setNewInviteExpiry(Number(e.target.value))}
                     className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-fg outline-none focus:border-accent"
                   >
-                    <option value={24}>24 Hours</option>
-                    <option value={72}>3 Days</option>
-                    <option value={168}>7 Days (Recommended)</option>
-                    <option value={720}>30 Days</option>
+                    <option value={24}>24 hours</option>
+                    <option value={72}>3 days</option>
+                    <option value={168}>7 days</option>
+                    <option value={720}>30 days</option>
                   </select>
                 </div>
 
@@ -506,7 +410,7 @@ export default function UserManagementPage() {
                     type="submit"
                     className="hit inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-xs font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-95 shadow-sm"
                   >
-                    <span>Generate Link</span>
+                    <span>Create link</span>
                   </button>
                 </div>
               </form>

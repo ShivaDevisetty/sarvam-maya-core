@@ -55,7 +55,7 @@ function NoPreview({ file, note }: { file: StoredFile; note?: string }) {
   return (
     <div className="py-10 text-center">
       <p className="text-sm font-medium">No preview for .{extensionOf(file.fileName) || "this"} files{note ? ` ${note}` : ""}</p>
-      <p className="mt-1 text-xs text-gray-500">Save it to open it with an app on this device.</p>
+      <p className="mt-1 text-xs text-muted">Save it to open it with an app on this device.</p>
     </div>
   );
 }
@@ -92,16 +92,16 @@ export function FilePreview({ file }: { file: StoredFile }) {
   if (isPdf) return <iframe src={fileUrl(file, true)} title={file.fileName} className="h-[70vh] w-full rounded-xl bg-white" />;
   if (isText) return <pre className={`${box} overflow-auto whitespace-pre-wrap rounded-xl bg-surface-muted p-4 text-left font-mono text-xs leading-relaxed shadow-inner`}>{text ?? "Loading…"}</pre>;
   if (file.category === "ZIP") {
-    if (!zip) return <p className="py-8 text-center text-sm text-gray-500">Reading archive…</p>;
-    if (!zip.entries) return <p className="py-8 text-center text-sm text-gray-500">{zip.reason}</p>;
+    if (!zip) return <p className="py-8 text-center text-sm text-muted">Reading archive…</p>;
+    if (!zip.entries) return <p className="py-8 text-center text-sm text-muted">{zip.reason}</p>;
     return (
       <div className={`${box} overflow-auto rounded-xl bg-surface-muted p-2 shadow-inner`}>
-        <p className="px-2 py-1 text-xs text-gray-500">{zip.entries.length} {zip.entries.length === 1 ? "item" : "items"} inside (nothing is extracted)</p>
+        <p className="px-2 py-1 text-xs text-muted">{zip.entries.length} {zip.entries.length === 1 ? "item" : "items"} inside (nothing is extracted)</p>
         <ul className="text-left text-xs">
           {zip.entries.map((entry) => (
             <li key={entry.name} className="flex justify-between gap-3 border-t border-line px-2 py-1.5 first:border-t-0">
               <span className="min-w-0 truncate font-mono">{entry.folder ? "📁 " : ""}{entry.name}</span>
-              {!entry.folder && <span className="shrink-0 text-gray-500">{formatBytes(entry.size)}</span>}
+              {!entry.folder && <span className="shrink-0 text-muted">{formatBytes(entry.size)}</span>}
             </li>
           ))}
         </ul>
@@ -134,7 +134,7 @@ export function FileViewer({ files, index, onIndex, onClose, onDelete, onDuplica
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-semibold">{file.fileName}</p>
-                <p className="text-xs text-gray-500">{formatBytes(file.sizeBytes)} · {formatDate(file.createdAt)}{files.length > 1 ? ` · ${index! + 1} of ${files.length}` : ""}</p>
+                <p className="text-xs text-muted">{formatBytes(file.sizeBytes)} · {formatDate(file.createdAt)}{files.length > 1 ? ` · ${index! + 1} of ${files.length}` : ""}</p>
               </div>
               <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface shadow-sm"><X size={17} /></button>
             </div>

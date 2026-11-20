@@ -108,13 +108,13 @@ HOW TO USE IT:
         </div>
 
         <div className="mt-4 space-y-4">
-          <div className="rounded-2xl border border-line bg-surface-muted/40 p-4 text-xs leading-relaxed text-muted">
+          <div className="rounded-2xl bg-surface-muted p-4 text-xs leading-relaxed text-muted">
             <span className="font-semibold text-fg">How to use it:</span> enter this phrase as the passphrase in More › Export encrypted backup. Only backups made with it open with it. It doesn&apos;t unlock the Vault or replace your master password.
           </div>
 
           <div>
             <div className="text-xs font-semibold text-fg mb-2">12-word backup passphrase:</div>
-            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-line bg-surface p-4 font-mono text-xs">
+            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-surface-muted p-4 font-mono text-xs">
               {mnemonic.map((word, i) => (
                 <div key={i} className="flex items-center gap-1.5 text-muted">
                   <span className="w-5 text-[10px] text-muted/60">{i + 1}.</span>

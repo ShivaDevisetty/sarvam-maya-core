@@ -462,8 +462,8 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
           </div>
         </SwipeToComplete>
       </div>
-      <button type="button" aria-label={t.important ? `Unmark "${t.title}" important` : `Mark "${t.title}" important`} onClick={() => onPatch(t.id, { important: !t.important })} className={`hit shrink-0 ${t.important ? "text-amber-500" : "text-muted opacity-40 hover:text-amber-500 hover:opacity-100"}`}><Star size={15} fill={t.important ? "currentColor" : "none"} /></button>
-      <button type="button" aria-label={`Delete "${t.title}"`} onClick={() => onDelete(t)} className="hit shrink-0 text-muted opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><Trash2 size={14} /></button>
+      <button type="button" aria-label={t.important ? `Unmark "${t.title}" important` : `Mark "${t.title}" important`} onClick={() => onPatch(t.id, { important: !t.important })} className={`hit shrink-0 ${t.important ? "text-warning" : "text-muted opacity-40 hover:text-warning hover:opacity-100"}`}><Star size={15} fill={t.important ? "currentColor" : "none"} /></button>
+      <button type="button" aria-label={`Delete "${t.title}"`} onClick={() => onDelete(t)} className="hit shrink-0 text-muted opacity-0 hover:text-expense focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><Trash2 size={14} /></button>
     </div>
   );
 }

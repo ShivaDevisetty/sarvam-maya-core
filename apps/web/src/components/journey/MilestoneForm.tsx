@@ -98,7 +98,7 @@ export function MilestoneForm({ milestone, onSaved, onDeleted, onClose }: { mile
           <label className={LABEL}>Place<input className={INPUT} value={f.location} onChange={(e) => set({ location: e.target.value })} maxLength={120} /></label>
         </div>
         {metricFields.length > 0 && (
-          <fieldset className="grid grid-cols-2 gap-3 rounded-2xl border border-line p-3">
+          <fieldset className="grid grid-cols-2 gap-3 rounded-2xl bg-surface-muted p-3">
             <legend className="px-1 text-xs font-semibold text-fg">Progress and details</legend>
             {metricFields.map((m) => (
               <label key={m.key} className={LABEL}>{m.label}{m.unit ? ` (${m.unit})` : ""}
@@ -122,7 +122,7 @@ export function MilestoneForm({ milestone, onSaved, onDeleted, onClose }: { mile
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />}Save</button>
-          <button type="button" onClick={onClose} className="rounded-card border border-line px-4 py-2 text-sm hover:bg-surface-muted">Cancel</button>
+          <button type="button" onClick={onClose} className="rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold hover:bg-surface-strong">Cancel</button>
           {milestone && <button type="button" onClick={remove} disabled={busy} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-danger hover:bg-danger/10"><Trash2 size={15} />Delete</button>}
         </div>
       </form>

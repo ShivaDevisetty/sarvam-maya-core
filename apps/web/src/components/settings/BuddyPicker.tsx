@@ -18,11 +18,11 @@ export function BuddyPicker({ initial }: { initial: string | null }) {
     <section id="buddy" className="flex scroll-mt-6 flex-col gap-3 text-sm sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-gray-500">Buddy</p>
-          <p className="text-xs text-gray-500">The character beside your name in the phone menu. Changes apply immediately.</p>
+          <p className="text-muted">Buddy</p>
+          <p className="text-xs text-muted">The character beside your name in the phone menu. Changes apply immediately.</p>
         </div>
         <button type="button" onClick={() => choose(null)} aria-pressed={!pinned}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${!pinned ? "bg-accent text-on-accent shadow-sm" : "border border-line text-gray-600 hover:bg-surface-muted"}`}>
+          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${!pinned ? "bg-accent text-on-accent shadow-sm" : "border border-line text-muted hover:bg-surface-muted"}`}>
           <Shuffle size={15} />Change every 5 minutes{!pinned && <Check size={15} />}
         </button>
       </div>
@@ -31,13 +31,13 @@ export function BuddyPicker({ initial }: { initial: string | null }) {
         <span className="grid h-16 w-16 place-items-center rounded-2xl" style={{ background: "var(--sb-bg)" }}><BuddyArt mood="idle" outfit={outfit} still={false} size={48} /></span>
         <div>
           <p className="font-medium">{outfit.name}</p>
-          <p className="text-xs text-gray-500">{pinned ? "Chosen by you" : "Automatic: changes on every 5-minute mark"}</p>
+          <p className="text-xs text-muted">{pinned ? "Chosen by you" : "Automatic: changes on every 5-minute mark"}</p>
         </div>
       </div>
 
       {GROUPS.map(([group, hint]) => (
         <div key={group}>
-          <p className="font-medium">{group} <span className="text-xs font-normal text-gray-500">· {hint}</span></p>
+          <p className="font-medium">{group} <span className="text-xs font-normal text-muted">· {hint}</span></p>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
             {OUTFITS.filter((o) => o.group === group).map((o) => {
               const on = pinned === o.id;

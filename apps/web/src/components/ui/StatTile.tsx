@@ -24,7 +24,7 @@ export function StatTile({
   return (
     <Card tint={tint} padding="compact" className="min-h-32">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
         {icon}
       </div>
       <div className="mt-3 flex items-baseline justify-between gap-2">
@@ -34,8 +34,8 @@ export function StatTile({
         )}
       </div>
       {(trend || sublabel) && (
-        <p className="mt-1 text-xs text-gray-500">
-          {trend && <span className="mr-1 font-semibold text-emerald-600">{trend}</span>}
+        <p className="mt-1 text-xs text-muted">
+          {trend && <span className="mr-1 font-semibold text-income">{trend}</span>}
           {sublabel}
         </p>
       )}

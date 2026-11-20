@@ -316,12 +316,12 @@ export default function CalendarPage() {
       {openHoliday && (
         <Modal onClose={() => setOpenHoliday(null)}>
           <div className="relative rounded-[28px] liquid-glass p-6">
-            <button type="button" aria-label="Close" onClick={() => setOpenHoliday(null)} className="absolute right-4 top-4 rounded-full bg-surface-muted p-2 text-gray-500"><X size={16} /></button>
+            <button type="button" aria-label="Close" onClick={() => setOpenHoliday(null)} className="absolute right-4 top-4 rounded-full bg-surface-muted p-2 text-muted"><X size={16} /></button>
             <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: HOLIDAY_COLORS[openHoliday.country] }}>
               {COUNTRY_NAME[openHoliday.country]} · {openHoliday.kind === "public" ? "Public holiday" : openHoliday.country === "US" ? "Some states" : "Observance"}
             </p>
             <h2 className="mt-3 pr-8 text-2xl font-bold">{openHoliday.name}</h2>
-            <p className="mt-1 text-sm text-gray-500">{new Date(`${openHoliday.date}T00:00`).toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+            <p className="mt-1 text-sm text-muted">{new Date(`${openHoliday.date}T00:00`).toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
           </div>
         </Modal>
       )}

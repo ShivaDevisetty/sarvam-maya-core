@@ -392,7 +392,7 @@ export function LandmarkSheet({ m, onEdit, onSaved, onClose }: { m: Milestone; o
         </dl>
       )}
       {progress && keys && (
-        <div className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+        <div className="flex flex-col gap-2 rounded-2xl bg-surface-muted p-3">
           <div className="flex justify-between text-sm"><span>{fmt(value)} of {fmt(progress.target)}</span><span className="font-semibold">{percent(Math.min(1, value / progress.target))}</span></div>
           <input type="range" min={0} max={progress.target} step={progress.target > 100 ? 1 : 0.5} value={value} onChange={(e) => setValue(Number(e.target.value))} aria-label={`Progress towards ${m.title}`} className="w-full accent-accent" />
           <button type="button" onClick={save} disabled={busy || value === progress.current} className="self-end rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent disabled:opacity-50">{busy ? "Saving…" : "Save progress"}</button>

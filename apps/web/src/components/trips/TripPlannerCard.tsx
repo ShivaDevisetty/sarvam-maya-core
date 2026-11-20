@@ -21,7 +21,7 @@ export function TripPlannerCard({ onPlanTrip, className = "" }: TripPlannerCardP
 
   return (
     <div
-      className={`flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card border border-line ${className}`}
+      className={`flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -58,7 +58,7 @@ export function TripPlannerCard({ onPlanTrip, className = "" }: TripPlannerCardP
               </span>
             )}
             {selected.lat !== undefined && selected.lng !== undefined && (
-              <span className="hidden font-mono text-[11px] text-muted sm:inline">
+              <span className="hidden text-[11px] tabular-nums text-muted sm:inline">
                 ({selected.lat.toFixed(2)}, {selected.lng.toFixed(2)})
               </span>
             )}

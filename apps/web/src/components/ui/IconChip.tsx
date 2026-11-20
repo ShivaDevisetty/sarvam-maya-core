@@ -3,13 +3,14 @@ import { hasModuleIcon, ModuleIcon } from "@/components/icons/ModuleIcon";
 import type { IconName } from "@/components/icons/iconRegistry";
 import type { CardTint } from "./Card";
 
+// The app's pastel tints (globals.css --tint-*), which soften in dark mode, as Cashflow's cards use.
 const tintClasses: Record<CardTint, string> = {
   white: "bg-surface-muted text-accent",
-  yellow: "bg-yellow-200/70 text-yellow-700",
-  mint: "bg-emerald-200/70 text-emerald-700",
-  pink: "bg-pink-200/70 text-pink-700",
+  yellow: "bg-tint-yellow text-fg",
+  mint: "bg-tint-mint text-fg",
+  pink: "bg-tint-pink text-fg",
   lilac: "bg-accent-soft text-accent",
-  peach: "bg-orange-200/70 text-orange-700",
+  peach: "bg-tint-peach text-fg",
 };
 
 // Page-header icon. Module icons are the illustrated, animated tiles (ModuleIcon); anything else is a tinted chip.

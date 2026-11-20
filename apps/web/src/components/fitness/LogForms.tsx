@@ -10,7 +10,7 @@ import { Segmented } from "@/components/ui/Segmented";
 // write a note. Each returns an error message (or null) from onSubmit; Escape or a click outside closes.
 
 export const INPUT = "w-full rounded-xl border border-surface-muted bg-surface-muted px-3 py-2 text-sm outline-none focus:border-accent";
-const LABEL = "flex flex-col gap-1 text-xs font-medium text-gray-500";
+const LABEL = "flex flex-col gap-1 text-xs font-medium text-muted";
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,application/pdf,image/*";
 
 // A bottom sheet on phones (drag down to close), a centred card on wider screens (components/ui/Sheet.tsx).
@@ -19,7 +19,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     <Sheet label={title} onClose={onClose}>
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <SheetCloseButton className="hit grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-surface-muted" />
+        <SheetCloseButton className="hit grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface-muted" />
       </div>
       {children}
     </Sheet>
@@ -31,8 +31,8 @@ function Buttons({ busy, label, onCancel, onDelete }: { busy: boolean; label: st
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2">
       <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />}{label}</button>
-      <button type="button" onClick={close} className="rounded-card border border-surface-muted px-4 py-2 text-sm hover:bg-surface-muted">Cancel</button>
-      {onDelete && <button type="button" onClick={onDelete} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-red-700 hover:bg-red-500/10 dark:text-red-400"><Trash2 size={15} />Delete</button>}
+      <button type="button" onClick={close} className="rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold hover:bg-surface-strong">Cancel</button>
+      {onDelete && <button type="button" onClick={onDelete} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-expense hover:bg-expense/10"><Trash2 size={15} />Delete</button>}
     </div>
   );
 }
@@ -44,7 +44,7 @@ function useSubmit() {
   const run = async (e: React.FormEvent, fn: () => Promise<string | null>) => { e.preventDefault(); setBusy(true); setError(""); const problem = await fn(); setBusy(false); if (problem) setError(problem); };
   return { busy, error, setError, run };
 }
-const Err = ({ text }: { text: string }) => (text ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">{text}</p> : null);
+const Err = ({ text }: { text: string }) => (text ? <p role="alert" className="text-sm text-expense">{text}</p> : null);
 
 export type WeightFields = { date: string; weightKg: string; bodyFatPct: string; restingHeartRate: string };
 export function WeightForm({ initial, onSubmit, onDelete, onClose }: { initial: WeightFields; onSubmit: (f: WeightFields) => Promise<string | null>; onDelete?: () => void; onClose: () => void }) {
@@ -90,7 +90,7 @@ function FilePick({ file, onFile, label }: { file: File | null; onFile: (f: File
   return (
     <div>
       <input ref={input} type="file" accept={ACCEPT} className="hidden" aria-label={label} onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
-      <button type="button" onClick={() => input.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-surface-muted px-3 py-4 text-sm text-gray-500 hover:border-accent hover:text-accent">
+      <button type="button" onClick={() => input.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-surface-muted px-3 py-4 text-sm text-muted hover:border-accent hover:text-accent">
         <Paperclip size={16} />{file ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB` : label}
       </button>
     </div>
@@ -154,7 +154,7 @@ export function UploadForm({ kind: initialKind, choose = false, today, onSubmit,
         <label className={LABEL}>Date of the report<input className={INPUT} type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
 
         {isBlood && (
-          <div className="mt-1 rounded-2xl border border-line bg-surface-muted/40 p-3.5">
+          <div className="mt-1 rounded-2xl bg-surface-muted p-3.5">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold text-fg">Clinical Biomarkers (Optional)</p>
@@ -238,11 +238,11 @@ export function DietForm({ initial, editing, attachments, onSubmit, onDelete, on
         <label className={LABEL}>Notes<textarea className={INPUT} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={1000} placeholder="High protein, no sugar on weekdays…" /></label>
         {attachments.length > 0 && (
           <ul className="flex flex-col gap-1 text-sm">
-            {attachments.map((a) => <li key={a.id} className="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-1.5"><Paperclip size={14} className="text-gray-500" /><span className="flex-1 truncate">{a.title}</span><button type="button" onClick={() => onRemoveFile(a.id)} aria-label={`Remove ${a.title}`} className="hit text-gray-500 hover:text-red-600"><X size={14} /></button></li>)}
+            {attachments.map((a) => <li key={a.id} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-1.5"><Paperclip size={14} className="text-muted" /><span className="flex-1 truncate">{a.title}</span><button type="button" onClick={() => onRemoveFile(a.id)} aria-label={`Remove ${a.title}`} className="hit text-muted hover:text-expense"><X size={14} /></button></li>)}
           </ul>
         )}
         <FilePick file={file} onFile={setFile} label={attachments.length ? "Attach another file" : "Attach the diet plan (PDF or photo)"} />
-        {!editing && <p className="text-xs text-gray-500">A diet that is still running ends the day before this one starts.</p>}
+        {!editing && <p className="text-xs text-muted">A diet that is still running ends the day before this one starts.</p>}
         <Err text={error} />
         <Buttons busy={busy} label={editing ? "Save" : "Start diet"} onCancel={onClose} onDelete={onDelete} />
       </form>

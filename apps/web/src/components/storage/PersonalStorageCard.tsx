@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
-import { MacCard } from "@/components/settings/MacControls";
+import { MacCard, useInSettingsPanel } from "@/components/settings/MacControls";
 import { Badge, danger, primary, secondary } from "./ui";
 
 type Status = { connected: boolean; provider: "google_drive" | null; email?: string };
@@ -15,6 +15,7 @@ const RESULTS: Record<string, { text: string; ok: boolean }> = {
 // with the host; until it is connected, uploads ask for it. Connecting goes through Google's consent page and back
 // here with ?drive=connected|cancelled|error.
 export function PersonalStorageCard() {
+  const inPanel = useInSettingsPanel();
   const [status, setStatus] = useState<Status | null>(null);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -39,9 +40,9 @@ export function PersonalStorageCard() {
   }
 
   return (
-    <MacCard title="Personal Cloud Storage" description="Files you upload are kept in your own Google Drive, in a sarvam-maya-core folder. The app can only see the files it puts there.">
-      <div className="space-y-3 p-4">
-        <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-line bg-container p-4 text-on-container">
+    <MacCard title="Your Google Drive" description="Files you upload are kept in your own Google Drive, in a sarvam-maya-core folder. The app can only see the files it puts there.">
+      <div className={`space-y-3 ${inPanel ? "px-5 py-3 sm:px-10" : "p-4"}`}>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-container p-4 text-on-container">
           <AppIcon name="files" size={22} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Google Drive</p>
@@ -51,7 +52,7 @@ export function PersonalStorageCard() {
         </div>
 
         {status && !status.connected && (
-          <p className="rounded-2xl border border-line bg-tint-peach p-3 text-xs font-medium text-fg">
+          <p className="rounded-2xl bg-tint-peach p-3 text-xs font-medium text-fg">
             Connect your Google Drive before uploading Fitness reports or account logos. It&apos;s free and stays yours.
           </p>
         )}

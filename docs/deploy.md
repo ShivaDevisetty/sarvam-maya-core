@@ -32,7 +32,7 @@ Neon's free plan pauses the database after 5 minutes idle, so the first request 
 
 This one OAuth client serves every account, so keep the consent screen **In production**. Each account then connects its **own** Google Drive ([ADR 0011](adr/0011-each-account-its-own-drive.md)):
 - **The admin:** Settings → Data & Storage → Connect Google Drive.
-- **A member:** Account → Personal Cloud Storage.
+- **A member:** Account → Your Google Drive.
 - **The phone app:** Appearance → Personal Cloud Storage. It opens the browser and comes back through `sarvixcore://oauth/callback`; that link isn't a redirect URI, so it isn't listed in Google's settings.
 
 The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth documents) inside that account's Drive, and only ever sees what it created there. Until an account connects its Drive, its uploads on Vercel are refused with `STORAGE_NOT_CONFIGURED` (there is no disk, and the host stores no one's files).

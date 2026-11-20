@@ -58,14 +58,14 @@ export function TaskEditor({ task, lists, onSave, onDelete, onClose }: {
         </div>
         <datalist id="task-lists">{lists.map((l) => <option key={l} value={l} />)}</datalist>
         <div className="flex flex-wrap gap-4 text-sm">
-          <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={form.important} onChange={(e) => set({ important: e.target.checked })} /><Star size={14} className="text-amber-500" />Important</label>
+          <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={form.important} onChange={(e) => set({ important: e.target.checked })} /><Star size={14} className="text-warning" />Important</label>
           <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={form.completed} onChange={(e) => set({ completed: e.target.checked })} />Done</label>
         </div>
-        {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-sm text-expense">{error}</p>}
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />}Save</button>
-          <button type="button" onClick={onClose} className="rounded-card border border-surface-muted px-4 py-2 text-sm hover:bg-surface-muted">Cancel</button>
-          <button type="button" onClick={onDelete} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-red-700 hover:bg-red-500/10 dark:text-red-400"><Trash2 size={15} />Delete</button>
+          <button type="button" onClick={onClose} className="rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold hover:bg-surface-strong">Cancel</button>
+          <button type="button" onClick={onDelete} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-expense hover:bg-expense/10"><Trash2 size={15} />Delete</button>
         </div>
       </form>
     </div>

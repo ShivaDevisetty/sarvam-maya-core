@@ -191,7 +191,7 @@ export function TripEnvelopeModal({
               <span className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
                 <DollarSign size={14} /> Budget Allocation
               </span>
-              <span className="text-[11px] font-mono text-muted">
+              <span className="text-[11px] text-muted">
                 Tag transactions: <code className="bg-surface px-1.5 py-0.5 rounded text-accent font-semibold">trip:{trip.id.slice(0, 8)}</code>
               </span>
             </div>
@@ -256,7 +256,7 @@ export function TripEnvelopeModal({
                           ? `Over budget by ${formatMoney(remaining, currency)}`
                           : `${formatMoney(remaining, currency)} left`}
                       </span>
-                      <span className="text-muted font-mono">{pctSpent}%</span>
+                      <span className="font-semibold tabular-nums text-muted">{pctSpent}%</span>
                     </div>
                   </>
                 )}
@@ -287,7 +287,7 @@ export function TripEnvelopeModal({
 
             {/* Stop Addition Form */}
             {isAddingStop && (
-              <div className="flex flex-col gap-3 rounded-2xl bg-surface-muted/80 p-4 border border-line">
+              <div className="flex flex-col gap-3 rounded-2xl bg-surface-muted p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-fg">New Itinerary Stop</span>
                   <button
@@ -392,7 +392,7 @@ export function TripEnvelopeModal({
                                 <MapPin size={12} className="text-accent shrink-0" />
                                 <span className="truncate">{stop.destination}</span>
                                 {stop.lat !== undefined && stop.lng !== undefined && (
-                                  <span className="font-mono text-[10px] text-muted hidden sm:inline">
+                                  <span className="hidden text-[10px] tabular-nums text-muted sm:inline">
                                     ({stop.lat.toFixed(2)}, {stop.lng.toFixed(2)})
                                   </span>
                                 )}

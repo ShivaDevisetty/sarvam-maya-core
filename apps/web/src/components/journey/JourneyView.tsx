@@ -207,7 +207,7 @@ function Resume({ name, list }: { name: string; list: Milestone[] }) {
   return (
     <div className="flex flex-col gap-3">
       <button type="button" onClick={() => window.print()} className="flex items-center gap-2 self-end rounded-full bg-surface-muted px-4 py-2 text-sm font-medium print:hidden"><AppIcon name="download" size={16} />Print or save as PDF</button>
-      <article className="journey-resume flex flex-col gap-6 rounded-3xl border border-line bg-surface p-8">
+      <article className="journey-resume flex flex-col gap-6 rounded-card bg-surface p-8 shadow-card">
         <header><h1 className="text-3xl font-bold">{name}</h1></header>
         {block("Experience", r.experience)}
         {block("Education", r.education)}

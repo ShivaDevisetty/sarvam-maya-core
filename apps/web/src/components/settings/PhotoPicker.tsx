@@ -49,23 +49,23 @@ export function PhotoPicker({ name, defaultValue, initial, label = "Profile phot
 
   return (
     <div className="flex flex-col gap-1 text-sm sm:col-span-2">
-      <span className="text-gray-500">{label}</span>
+      <span className="text-muted">{label}</span>
       <input type="hidden" name={name} value={value} />
       <div className="flex flex-wrap items-center gap-4 rounded-card border border-line p-3">
         {value && !broken
           ? <FramedPhoto url={value} alt={`Current ${label.toLowerCase()}`} onError={() => setBroken(true)} className="h-16 w-16 ring-2 ring-line" />
-          : <span className="grid h-16 w-16 place-items-center rounded-full bg-surface-muted text-xl font-semibold text-gray-500">{broken ? <ImageOff size={20} /> : initial}</span>}
+          : <span className="grid h-16 w-16 place-items-center rounded-full bg-surface-muted text-xl font-semibold text-muted">{broken ? <ImageOff size={20} /> : initial}</span>}
         <div className="min-w-0 flex-1">
           <p className="font-medium">{value ? (broken ? "Photo unavailable" : "Photo set") : emptyText}</p>
-          <p className="text-xs text-gray-500">{shownWhere}</p>
+          <p className="text-xs text-muted">{shownWhere}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setOpen("pick")} className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent shadow-sm"><Images size={16} />Select photo</button>
-          {current && !broken && <button type="button" onClick={() => { setDraft({ ...current, frame: withRoom(current.frame) }); setOpen("adjust"); }} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-gray-600 hover:bg-surface-muted hover:text-fg"><Crop size={15} />Adjust</button>}
-          {value && <button type="button" onClick={() => setValue("")} className="rounded-full px-3 py-2 text-sm font-medium text-gray-500 hover:bg-surface-muted hover:text-danger">Remove</button>}
+          {current && !broken && <button type="button" onClick={() => { setDraft({ ...current, frame: withRoom(current.frame) }); setOpen("adjust"); }} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted hover:bg-surface-muted hover:text-fg"><Crop size={15} />Adjust</button>}
+          {value && <button type="button" onClick={() => setValue("")} className="rounded-full px-3 py-2 text-sm font-medium text-muted hover:bg-surface-muted hover:text-danger">Remove</button>}
         </div>
       </div>
-      {value !== defaultValue && <p className="text-xs font-medium text-amber-800">Unsaved change. Select Save account to apply.</p>}
+      {value !== defaultValue && <p className="text-xs font-medium text-accent">Unsaved change. Select Save account to apply.</p>}
 
       <AnimatePresence>
         {open && (
@@ -75,10 +75,10 @@ export function PhotoPicker({ name, defaultValue, initial, label = "Profile phot
               className={`flex max-h-[90vh] w-full flex-col gap-4 rounded-[28px] liquid-glass p-5 sm:p-6 ${open === "pick" ? "max-w-3xl" : "max-w-md"}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2">
-                  {open === "adjust" && <button type="button" aria-label="Back to photos" onClick={() => setOpen("pick")} className="mt-0.5 rounded-full p-1.5 text-gray-500 hover:bg-surface-muted"><ArrowLeft size={17} /></button>}
-                  <div><h2 className="text-xl font-bold">{open === "pick" ? "Select photo" : "Adjust photo"}</h2><p className="text-sm text-gray-500">{open === "pick" ? `Files › Photos${folders.length ? " and its folders" : ""}` : "Drag to position. Zoom with the slider or the mouse wheel."}</p></div>
+                  {open === "adjust" && <button type="button" aria-label="Back to photos" onClick={() => setOpen("pick")} className="mt-0.5 rounded-full p-1.5 text-muted hover:bg-surface-muted"><ArrowLeft size={17} /></button>}
+                  <div><h2 className="text-xl font-bold">{open === "pick" ? "Select photo" : "Adjust photo"}</h2><p className="text-sm text-muted">{open === "pick" ? `Files › Photos${folders.length ? " and its folders" : ""}` : "Drag to position. Zoom with the slider or the mouse wheel."}</p></div>
                 </div>
-                <button type="button" aria-label="Close" onClick={() => setOpen(null)} className="rounded-full bg-surface-muted p-2 text-gray-500"><X size={17} /></button>
+                <button type="button" aria-label="Close" onClick={() => setOpen(null)} className="rounded-full bg-surface-muted p-2 text-muted"><X size={17} /></button>
               </div>
 
               {open === "pick" ? (
@@ -89,8 +89,8 @@ export function PhotoPicker({ name, defaultValue, initial, label = "Profile phot
                     </div>
                   )}
                   <div className="min-h-0 flex-1 overflow-y-auto">
-                    {photos === null ? <p className="py-10 text-center text-sm text-gray-500">Loading photos…</p>
-                      : usable.length === 0 ? <p className="py-10 text-center text-sm text-gray-500">No photos yet. Add some in <Link href="/files?cat=PHOTO" className="font-medium text-accent">Files › Photos</Link>.</p>
+                    {photos === null ? <p className="py-10 text-center text-sm text-muted">Loading photos…</p>
+                      : usable.length === 0 ? <p className="py-10 text-center text-sm text-muted">No photos yet. Add some in <Link href="/files?cat=PHOTO" className="font-medium text-accent">Files › Photos</Link>.</p>
                       : (
                         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
                           {shown.map((f) => {
@@ -109,7 +109,7 @@ export function PhotoPicker({ name, defaultValue, initial, label = "Profile phot
                         </div>
                       )}
                   </div>
-                  {skipped > 0 && <p className="text-xs text-gray-500">{skipped} iPhone HEIC or RAW photo{skipped === 1 ? "" : "s"} not shown: save a JPG or PNG copy to use one.</p>}
+                  {skipped > 0 && <p className="text-xs text-muted">{skipped} iPhone HEIC or RAW photo{skipped === 1 ? "" : "s"} not shown: save a JPG or PNG copy to use one.</p>}
                 </>
               ) : draft && (
                 <Adjuster draft={draft} onChange={(frame) => setDraft({ ...draft, frame })}
@@ -163,19 +163,19 @@ function Adjuster({ draft, onChange, onCancel, onApply }: { draft: { src: string
       {(() => {
         const room = free(frame);
         const stuck = room.x < 1 && room.y < 1 ? "Zoom in to move the photo" : room.x < 1 ? "Zoom in to move left or right" : room.y < 1 ? "Zoom in to move up or down" : "";
-        return stuck && <p role="status" className="-mt-2 text-xs text-gray-500">{stuck}</p>;
+        return stuck && <p role="status" className="-mt-2 text-xs text-muted">{stuck}</p>;
       })()}
 
       <div className="flex w-full max-w-xs items-center gap-3">
-        <button type="button" aria-label="Zoom out" onClick={() => set({ z: frame.z - 0.1 })} className="rounded-full p-1.5 text-gray-500 hover:bg-surface-muted"><Minus size={16} /></button>
+        <button type="button" aria-label="Zoom out" onClick={() => set({ z: frame.z - 0.1 })} className="rounded-full p-1.5 text-muted hover:bg-surface-muted"><Minus size={16} /></button>
         <input type="range" min={1} max={MAX_ZOOM} step={0.01} value={frame.z} onChange={(e) => set({ z: Number(e.target.value) })} aria-label="Zoom" className="flex-1 accent-[var(--accent)]" />
-        <button type="button" aria-label="Zoom in" onClick={() => set({ z: frame.z + 0.1 })} className="rounded-full p-1.5 text-gray-500 hover:bg-surface-muted"><Plus size={16} /></button>
+        <button type="button" aria-label="Zoom in" onClick={() => set({ z: frame.z + 0.1 })} className="rounded-full p-1.5 text-muted hover:bg-surface-muted"><Plus size={16} /></button>
       </div>
 
       <div className="flex w-full items-center justify-between gap-2">
-        <button type="button" onClick={() => onChange(CENTRED)} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-gray-500 hover:bg-surface-muted hover:text-fg"><RotateCcw size={15} />Reset</button>
+        <button type="button" onClick={() => onChange(CENTRED)} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted hover:bg-surface-muted hover:text-fg"><RotateCcw size={15} />Reset</button>
         <div className="flex gap-2">
-          <button type="button" onClick={onCancel} className="rounded-full px-4 py-2 text-sm text-gray-500">Cancel</button>
+          <button type="button" onClick={onCancel} className="rounded-full px-4 py-2 text-sm text-muted">Cancel</button>
           <button type="button" onClick={onApply} className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent">Apply</button>
         </div>
       </div>
