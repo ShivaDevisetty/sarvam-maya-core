@@ -39,4 +39,4 @@ Nothing suitable found in these lists for Banking, Subscriptions or Bills (perso
 | Cron/backup job monitoring | [healthchecks.io](https://healthchecks.io) | 20 checks | Only sends a ping, no personal data. |
 | CI | GitHub Actions | Free for the repo | Already the natural home for `.github/`. |
 
-Not used any more (ADR 0005): ntfy, Caddy, Vaultwarden, Tailscale.
+Not used any more: ntfy, Caddy and Tailscale (ADR 0005), and Vaultwarden (replaced by the native Vault, ADR 0012).

@@ -7,7 +7,7 @@ Everything deliberately left for later, in one place. Tick items off as they're 
 Do these together: they all assume the screens and flows have stopped changing.
 
 - [ ] **Change the admin password** in **Settings → Security** for `admin@dashboard.local`. Save the new one in the native Vault (`/vault`) or your encrypted offline backup.
-- [ ] **Delete the "Temporary logins" table** from the [README](../README.md#live-site). The old password stays in git history, so changing it is what protects you.
+- [x] **Delete the "Temporary logins" table** from the [README](../README.md#live-site) (done 2026-11-21). The old password stays in git history, so changing it is what protects you.
 - [ ] **Reset the Neon database password**, because it was pasted into a chat. In the Neon console: Roles → `neondb_owner` → Reset password. Then update `DATABASE_URL` and `DIRECT_URL` on Vercel (and redeploy), the GitHub secret `NEON_DIRECT_URL` if the backup is set up, and your encrypted vault backup.
 - [ ] **End-to-end browser tests.** Add Playwright and a few flows: sign in, add a task, tick it done. Run them against the DEV site only, never the live site, and add a CI job. The ECC `e2e-runner` agent and `e2e-testing` skill are parked in `C:\Users\tejad\ecc-backup-2026-10-24` (`agents/`, `skills/`); move them into `.claude/`. CLAUDE.md's "no test framework" rule needs updating to allow Playwright for end-to-end only.
 - [ ] **Turn on the daily database backup** (rebuilt 2026-11-07, docs/deploy.md section 5): set Google Drive up in production, connect the admin's Drive, add the GitHub secrets `NEON_DIRECT_URL`, `BACKUP_PASSPHRASE` (new, saved in the native Vault), `FIELD_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, run it once by hand from Actions, and test a restore on a Neon branch.
@@ -28,7 +28,7 @@ Paths that normal use and CI's smoke test seldom or never reach, so a break woul
 - [ ] **Sign-in limit and revoking** (`src/lib/auth.ts`): the failed sign-in limit, and a deactivated or revoked account losing its session on the next request. On DEV with a test member: fail the password until it locks, and deactivate the member while they're signed in elsewhere.
 - [ ] **Map lookups** (`src/lib/geocode.ts`, `src/app/api/geocode/route.ts`): without `NOMINATIM_USER_AGENT` they identify as a placeholder (`sarvam-maya-core`, or an address at the `sarvam.local` test domain), and Nominatim's policy asks for a real contact. Check that it's set on Vercel.
 - [ ] **DEV database guard** (`scripts/dev-db-guard.mjs`): runs only in the DEV pipeline, which is paused, so it protects nothing now. When DEV comes back, check it stops a run pointed at production.
-- [ ] **`scripts/vault-smoke.mjs`** (legacy): run by nothing (no npm script, no workflow) and written for the removed Vaultwarden (`VAULT_MASTER`, `VAULT_VIEW`). Decide whether to rewrite it for the native Vault or delete it.
+- [x] **`scripts/vault-smoke.mjs`** (legacy, written for the removed Vaultwarden and run by nothing): deleted 2026-11-21. The native Vault is covered by `check:vault`, `support-smoke.mjs` and the browser test.
 
 `npm run check:env` (in CI's checks) keeps `.env.example` matching the variables the code reads, and stops a client component from reading a server-only variable.
 

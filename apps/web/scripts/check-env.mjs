@@ -11,7 +11,6 @@ const PLATFORM = new Set(["CI", "NODE_ENV", "NEXT_RUNTIME", "VERCEL", "VERCEL_EN
 // Read as an older spelling of another variable that is listed.
 const ALIASES = { STORAGE_LOCAL_PATH: "LOCAL_STORAGE_PATH" };
 // Inputs only of scripts that nothing runs any more (see docs/launch-checklist.md, Rarely run).
-const LEGACY = new Set(["VAULT_MASTER", "VAULT_VIEW"]); // scripts/vault-smoke.mjs, written for the removed Vaultwarden
 
 const files = (dir) => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
@@ -41,7 +40,7 @@ for (const [name, where] of appReads) {
   if (!example.has(name) && !PLATFORM.has(name) && !(name in ALIASES)) problems.push(`${name} is read by ${where[0]} but missing from .env.example`);
 }
 for (const [name, where] of scriptReads) {
-  if (!appReads.has(name) && !example.has(name) && !PLATFORM.has(name) && !LEGACY.has(name) && !deploy.includes(name)) problems.push(`${name} is read by ${where[0]} but documented in neither .env.example nor docs/deploy.md`);
+  if (!appReads.has(name) && !example.has(name) && !PLATFORM.has(name) && !deploy.includes(name)) problems.push(`${name} is read by ${where[0]} but documented in neither .env.example nor docs/deploy.md`);
 }
 for (const name of example) {
   if (!appReads.has(name) && !scriptReads.has(name)) problems.push(`${name} is in .env.example but nothing reads it`);

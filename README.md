@@ -41,13 +41,7 @@
 
 **https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline; DEV is https://sarvam-maya-core-dev.vercel.app ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
 
-> **Temporary login.** This is the first password, kept here only while the app is being built. Anyone who can read this file can sign in, so change it in **Settings → Security** as soon as the app is done, then delete this table. The database, encryption and session secrets are never in the repo; they live in Vercel and secure environment variables.
-
-| Account | Email | Password |
-|---|---|---|
-| Admin | `admin@dashboard.local` | Reset 2026-11-06; kept in your password manager, not in this file |
-
-This login works only on this address. The DEV site has its own database and passwords. Five wrong passwords block an email for 15 minutes.
+Five wrong passwords block an email for 15 minutes; the DEV site has its own database and passwords.
 
 ## Why this exists
 
@@ -71,7 +65,7 @@ It started life as a home server. It now runs on free hosted services, so it wor
 - **Travel.** Every place you've been, plan to go or dream of, on a map. Click the map to add a place; countries visited out of 195 and the regions you've covered. Reverse geocoding queries an internal PostgreSQL Geocache first, preventing rate limit errors.
 - **Files.** Photos, Videos, Documents and Zips, with folders, previews (including iPhone HEIC photos and videos that seek), hidden files, a Trash and duplicate finding. Every module's uploads land in **Records** (My IDs, Fitness, Wealth, Cashflow, My Journey, Loans), so nothing gets lost.
 - **My IDs.** Passports, licences, insurance cards and visas, each checked like a security finding: expired is High, expiring within 90 days is Medium. Attach photos or PDFs of each one, and export the list as CSV.
-- **Vault.** Password and secrets manager in the Sarvix design, encrypted on the server with AES-256-GCM. A master password opens it, a view password and a reason are asked before any password is shown, and it has a password generator, breach checks and encrypted backups you can restore. Biometric unlock (Touch ID, Face ID, Windows Hello) works on devices that support the WebAuthn PRF extension.
+- **Vault.** Password and secrets manager in the Sarvix design, sealed in your browser with a key only your master password, recovery key, a passkey or a device PIN opens (ADR 0014, ADR 0025); entries from before the move are still sealed on the server until you move them. A master password opens it, a view password and a reason are asked before any password is shown, and it has a password generator, breach checks and encrypted backups you can restore. Biometric unlock (Touch ID, Face ID, Windows Hello) works on devices that support the WebAuthn PRF extension.
 - **Help.** Members open tickets from a Help button: questions, problems or a request for more storage. Admins answer in the Support inbox under Settings › Users. It all stays in your own database, with no outside service.
 - **Settings.** The Sarvix look: one of five accent colours (orange, blue, green, violet, rose) for highlights across the whole app, light, dark or system, four icon styles, and sidebar groups you can rename and rearrange. **Formatting** applies everywhere, Budget included: primary currency, number format (or follow the currency, so rupees keep lakh grouping), percentage decimals, first day of the week, and date and time format. **Accessibility & motion**: animations, counting numbers, more text contrast and compact page headers. Also a Control Center, Data & Storage (Google Drive, uploads, cleanup, export and import, audit log), one admin, and up to 14 invited members with their own Spending and Fitness. The Users page shows how many of the 15 places are taken, and every account can stay signed in on a phone, a tablet and a computer at once.
 - **Everywhere.** The Sarvix design system across every page: the Metropolis font, a pill top bar over a round rail of every page, flat white cards and solid black buttons, a page header that pins as you scroll, filter pills and a floating add button. To-Do lists, Notes tags, contact relationships, ID types, file folders, trips, loans, investments and cash each take a picture or an emoji and a colour.

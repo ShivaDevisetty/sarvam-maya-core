@@ -44,15 +44,15 @@ fs.mkdirSync = function (dir, options) {
 // outside scripts, plugins, a changed <base>, framing by other sites, and forms or fetches to unlisted hosts.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com", // wasm: Rive, OCR, Budget's CanvasKit
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'", // wasm: Rive icons, receipt OCR (both served from this site)
   "style-src 'self' 'unsafe-inline'", // Framer Motion and Next set inline styles
   "img-src 'self' data: blob: https://tile.openstreetmap.org", // Trips maps (Leaflet + OpenStreetMap tiles)
-  "font-src 'self' data: https://fonts.gstatic.com", // Budget (Flutter) may fetch its fallback font
+  "font-src 'self' data:", // next/font serves the brand fonts from this site
   "media-src 'self' blob: data:",
   // Uploads go from the browser straight to the account's Drive; the password meter checks Have I Been Pwned (k-anonymity).
-  "connect-src 'self' https://www.googleapis.com https://api.pwnedpasswords.com https://www.gstatic.com https://fonts.gstatic.com",
+  "connect-src 'self' https://www.googleapis.com https://api.pwnedpasswords.com",
   "worker-src 'self' blob:",
-  "frame-src 'self' blob: data:", // Budget's frame, PDF previews, the Vault's backup-codes viewer
+  "frame-src 'self' blob: data:", // PDF previews, the Vault's backup-codes viewer
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
