@@ -13,7 +13,7 @@ import '../widgets/category.dart';
 import '../widgets/common.dart';
 import '../widgets/merchant_avatar.dart';
 
-/// Home: a drifting ambient gradient behind Cashew's info bar and live transaction/subscription cards.
+/// Home: a drifting ambient gradient behind Sarvix's info bar and live transaction/subscription cards.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 

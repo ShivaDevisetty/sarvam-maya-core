@@ -201,7 +201,7 @@ export function NotificationCenter() {
         )}
       </button>
 
-      {/* Flyout Panel (Cashew M3 Card) */}
+      {/* Flyout Panel (Sarvix M3 Card) */}
       {open && (
         <div className="absolute right-0 top-12 z-50 w-[360px] sm:w-[420px] rounded-3xl border border-line bg-surface p-5 shadow-2xl transition-all animate-in fade-in zoom-in-95">
           {/* Header */}

@@ -13,10 +13,10 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { useStartPage } from "@/components/StartPage";
 import { useDesktop } from "@/lib/useDesktop";
 
-// Cashew's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
+// Sarvix's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
 // the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
 // overlays the page (no height change, so nothing jumps), and the header sits outside the page's padding so the bar
-// spans the whole width. With compact headers on (Settings > Appearance, Cashew's header height), the tinted bar shows
+// spans the whole width. With compact headers on (Settings > Appearance, Sarvix's header height), the tinted bar shows
 // from the start instead of the big title.
 // The ₹ picker shows only where amounts are (`currency`, the money pages). Laptops have the bell in the top bar
 // (components/TopBar.tsx), so the header shows it on phones only, and a breadcrumb under a left-aligned title.

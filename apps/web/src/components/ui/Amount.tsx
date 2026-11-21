@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import clsx from "clsx";
 
-// Cashew's amount with arrows: money in is green with ▲, money out red with ▼ (Material arrow_drop_up / down), and
+// Sarvix's amount with arrows: money in is green with ▲, money out red with ▼ (arrow_drop_up / down), and
 // anything else plain. The arrow stands in for the sign; screen readers hear "in" or "out".
 export function Amount({ children, direction, className }: { children: ReactNode; direction: "in" | "out" | null; className?: string }) {
   return (

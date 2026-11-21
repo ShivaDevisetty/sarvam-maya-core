@@ -1,5 +1,5 @@
 // Old Settings links that still exist in bookmarks and history, each opening what replaced it: Budget tools
-// (?section=budget-tools&page=<screen>, until 2026-11-18), Cashew's own Settings, Activity Log and Backup sections and
+// (?section=budget-tools&page=<screen>, until 2026-11-18), Sarvix's own Settings, Activity Log and Backup sections and
 // More (until 2026-11-20, now Modules › Cashflow), and Preferences (now Region & formats). No `@/` imports:
 // moreActions.check.ts runs this under plain ts-node.
 export type MovedSection = { section: string; module?: string };

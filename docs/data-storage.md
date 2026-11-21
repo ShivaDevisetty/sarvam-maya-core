@@ -13,7 +13,7 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |
 | Help tickets and messages | Neon (`support_tickets`, `support_messages`). They aren't in the Export zip |
 | Calendar's feed link | Neon (`calendar_feeds`): the link's token as its SHA-256 and sealed with `FIELD_ENCRYPTION_KEY` (key rotation re-seals it), the calendars it includes and its time zone (ADR 0022). Deleted with its account |
-| Cashew's old data in a browser (Settings ran Cashew until 2026-11-19) | Whatever Cashew kept in a browser (IndexedDB, localStorage `flutter.*`) stays there until that browser signs out, which clears it. Nothing reads it any more. |
+| Sarvix's old data in a browser (Settings ran Sarvix until 2026-11-19) | Whatever Sarvix kept in a browser (IndexedDB, localStorage `flutter.*`) stays there until that browser signs out, which clears it. Nothing reads it any more. |
 | Auto Pay's settings | `users.autoPay*` (Settings › Modules › Cashflow): on or off, which bills, Paid Date and the Pay from account. The daily job's expenses are ordinary Cashflow transactions, noted "Paid by Auto Pay". |
 | Passwords | Native Vault (`/vault`): sealed in the browser with the vault key (ADR 0014); entries from before that stay AES-256-GCM on the server (`FIELD_ENCRYPTION_KEY`) until the owner runs the move (release 2a) |
 

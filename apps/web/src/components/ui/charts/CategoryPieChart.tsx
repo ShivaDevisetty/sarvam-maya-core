@@ -5,10 +5,10 @@ import { formatMoney } from "@/lib/expensesClient";
 import { ExpenseIcon } from "@/lib/expenseIcons";
 import { Chip } from "@/components/expenses/Chip";
 
-// Cashew signature circular category donut pie chart:
+// Sarvix signature circular category donut pie chart:
 // - Colored category arc wedges
 // - Dual-ring inner depth
-// - Outer circular category badges with Cashew pictures/icons positioned along slice midpoints
+// - Outer circular category badges with Sarvix pictures/icons positioned along slice midpoints
 // - Interactive hover elevation, center metrics, and synchronized legend
 
 export interface CategorySlice {
@@ -38,7 +38,7 @@ export function CategoryPieChart({
 
   const total = useMemo(() => slices.reduce((acc, s) => acc + s.amount, 0), [slices]);
 
-  // Sort slices by amount descending for a clean, natural Cashew progression
+  // Sort slices by amount descending for a clean, natural Sarvix progression
   const sortedSlices = useMemo(() => {
     return [...slices].sort((a, b) => b.amount - a.amount);
   }, [slices]);
@@ -227,7 +227,7 @@ export function CategoryPieChart({
         </div>
       </div>
 
-      {/* Synchronized Legend with Cashew Chips */}
+      {/* Synchronized Legend with Sarvix Chips */}
       {showLegend && (
         <div className="min-w-0 flex-1 space-y-1.5 w-full">
           {sortedSlices.slice(0, 8).map((s) => {

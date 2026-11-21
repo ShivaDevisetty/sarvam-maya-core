@@ -1,6 +1,6 @@
 // Sarvix Core service worker (ADR 0015): the offline page and home-screen assets, plus web push.
 // Pages and API data are never stored: they hold private records, and a shared phone must not keep them. API calls,
-// the Vault, Budget (Cashew) and anything that isn't a plain GET pass straight through. SHELL_ASSETS must match
+// the Vault, Budget (Sarvix) and anything that isn't a plain GET pass straight through. SHELL_ASSETS must match
 // src/lib/pwa.ts (check:pwa).
 // Each release registers /sw.js?v=<build>: a new cache name drops the old one, and the new worker waits until the app
 // says to take over (the "New version available" prompt), so an open page never mixes two releases.

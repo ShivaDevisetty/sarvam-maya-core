@@ -2,9 +2,9 @@
 
 import { BUILD_ID } from "@/lib/pwa";
 
-// Settings › About (since 2026-11-18): the app's own screen, laid out like Cashew's About (the owner's choice): logo
+// Settings › About (since 2026-11-18): the app's own screen, laid out like Sarvix's About (the owner's choice): logo
 // and name at the top, centred bold headings, soft rounded boxes with centred text, the developer card with a large
-// name, the tools three to a row. Plain text only: nothing here links anywhere. Cashew is credited in Settings ›
+// name, the tools three to a row. Plain text only: nothing here links anywhere. Sarvix is credited in Settings ›
 // Credits, and its licence notice stays in its own Settings screen (Settings › Settings), where it still runs.
 const DETAILS: [string, string][] = [
   ["Sarvix Core", "A personal dashboard for your whole world: Calendar, To-Do, Notes, Fitness, My Journey, Cashflow, Wealth, Travel, Files, My IDs and Vault."],
@@ -15,7 +15,7 @@ const GRAPHICS: [string, string?][] = [
   ["Rounded icons from Material Icons by Google"],
   ["Category pictures from Flaticon by Freepik"],
   ["3D icons from 3dicons, animated icons from Rive"],
-  ["Fonts", "Metropolis, Montserrat, Bruno Ace SC, Rajdhani"],
+  ["Fonts", "Metropolis, Bruno Ace SC, Rajdhani"],
 ];
 const TOOLS = ["Next.js", "React", "Prisma", "Neon Postgres", "Vercel", "NextAuth", "Tailwind CSS", "Motion", "Leaflet & OpenStreetMap", "Google Drive API", "Flutter", "Frankfurter exchange rates"];
 

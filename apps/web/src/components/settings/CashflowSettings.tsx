@@ -91,7 +91,7 @@ export function CashflowSettings({ initial, onSaved, onBack }: { initial: AutoPa
     else setNotice((await res?.json().catch(() => null))?.error ?? "Couldn't change the sample data. Try again.");
   }
 
-  // Each Auto Pay change saves at once, as Cashew's switches did; a refused one is put back.
+  // Each Auto Pay change saves at once, as Sarvix's switches did; a refused one is put back.
   async function save(patch: Partial<AutoPaySettings>) {
     const before = prefs;
     const send = { ...patch };

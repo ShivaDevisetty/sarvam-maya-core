@@ -467,7 +467,7 @@ export function VaultApp() {
               </div>
             )}
 
-            {/* Collection Filter Pills (Cashew Style) */}
+            {/* Collection Filter Pills (Sarvix Style) */}
             {collections.length > 0 && (
               <FilterPills
                 value={collection}

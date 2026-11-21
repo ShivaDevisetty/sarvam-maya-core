@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import clsx from "clsx";
 
-// Cashew's tab selector (IncomeExpenseTabSelector): a light track with the chosen option in the secondaryContainer
+// Sarvix's tab selector (IncomeExpenseTabSelector): a light track with the chosen option in the secondaryContainer
 // colour. value may match none of the options (nothing shown as chosen).
 export function Segmented<T extends string>({ options, value, onChange, label, wrap = false }: {
   options: { value: T; label: ReactNode; className?: string }[];

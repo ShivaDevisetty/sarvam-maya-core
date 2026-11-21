@@ -27,8 +27,8 @@ interface SidebarProps {
   navLayout?: NavLayout | null; // User.preferences.sidebar: this account's groups (null = nav-config's)
 }
 
-const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Cashew's 250 ms switch
-// Phone navigation bar, like Cashew's Home · Transactions · Budgets · More. More opens the full list.
+const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Sarvix's 250 ms switch
+// Phone navigation bar, like Sarvix's Home · Transactions · Budgets · More. More opens the full list.
 const PHONE_BAR = ["dashboard", "budget", "calendar", "tasks"];
 const BAR_LABEL: Record<string, string> = { budget: "Money" }; // shorter names in the phone bar
 
@@ -67,7 +67,7 @@ function handleNavKeys(event: ReactKeyboardEvent<HTMLElement>) {
   items[next]?.focus();
 }
 
-// Selected item: Vertix's solid circle in the rail, a pill in the phone drawer, gliding to the new item.
+// Selected item: Sarvix's solid circle in the rail, a pill in the phone drawer, gliding to the new item.
 function Pill({ id }: { id: string }) {
   return (
     <motion.span
@@ -150,7 +150,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     onMouseLeave: () => setTip(null), onBlur: () => setTip(null),
   });
 
-  // `rail` is the laptop's round icon rail (Vertix, ADR 0024); otherwise the phone's More drawer.
+  // `rail` is the laptop's round icon rail (Sarvix, ADR 0024); otherwise the phone's More drawer.
   const renderPanel = (rail: boolean) => {
     const pillId = rail ? "sb-pill-rail" : "sb-pill-drawer";
     const iconsOnly = rail;
@@ -215,7 +215,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
           {/* Vault, Settings and Sign out */}
           <ul className={clsx("flex flex-col gap-0.5", rail ? "gap-1.5" : "px-1.5 py-2")}>
-            {/* Light or dark, saved to this account (Vertix keeps it on the rail). Admins only: /api/settings is theirs. */}
+            {/* Light or dark, saved to this account (Sarvix keeps it on the rail). Admins only: /api/settings is theirs. */}
             {rail && !member && (
               <li>
                 <button type="button" data-nav-item onClick={toggleSavedTheme} {...tipFor("Light or dark")} aria-label="Switch between light and dark"
@@ -278,7 +278,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         )}
       </aside>
 
-      {/* Phone: Cashew's navigation bar */}
+      {/* Phone: Sarvix's navigation bar */}
       <nav
         data-phone-bar
         aria-label="Quick navigation"
@@ -321,7 +321,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   );
 }
 
-// A sidebar link: on laptops a 42px circle in the rail (18px icon, the To-Do count as a badge); in the phone drawer Cashew's
+// A sidebar link: on laptops a 42px circle in the rail (18px icon, the To-Do count as a badge); in the phone drawer Sarvix's
 // pill row (24px icon, 16px label).
 function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, ...tip }: { node: NavLink; pillId: string; rail: boolean; iconsOnly?: boolean; active: boolean; count: number | null } & Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", (event: never) => void>>) {
   return (

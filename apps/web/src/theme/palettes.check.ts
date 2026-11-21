@@ -1,7 +1,7 @@
-// WCAG AA contrast for the colour scheme: Vertix's five accents (and an accent saved before Vertix, which reads as
+// WCAG AA contrast for the colour scheme: Sarvix's five accents (and an accent saved before Sarvix, which reads as
 // orange) in both modes. Run: npm run check:palettes (CI runs it too). Body text pairs need 4.5:1; buttons and the
 // small marks on them 3:1.
-import { VERTIX_ACCENTS, schemeVars, vertixAccent } from "./palettes";
+import { ACCENTS, schemeVars, accentFor } from "./palettes";
 
 // A CSS colour as rgb, with an rgb(r g b / a) colour laid over `under`.
 function rgb(color: string, under?: number[]): number[] {
@@ -19,14 +19,14 @@ function contrast(a: number[], b: number[]) {
 }
 
 const failures: string[] = [];
-if (vertixAccent("#123456").name !== "Orange" || vertixAccent(null).name !== "Orange" || vertixAccent("#3566e8").name !== "Blue") {
-  failures.push("vertixAccent: an unknown or missing accent should read as orange, a known one in any case as itself");
+if (accentFor("#123456").name !== "Orange" || accentFor(null).name !== "Orange" || accentFor("#3566e8").name !== "Blue") {
+  failures.push("accentFor: an unknown or missing accent should read as orange, a known one in any case as itself");
 }
-if (new Set(VERTIX_ACCENTS.map((a) => a.accent)).size !== VERTIX_ACCENTS.length) failures.push("two accents share a colour, so both would show as selected");
+if (new Set(ACCENTS.map((a) => a.accent)).size !== ACCENTS.length) failures.push("two accents share a colour, so both would show as selected");
 
 // Income and spending amounts (globals.css --income / --expense, fixed per mode).
 const AMOUNTS = { light: ["#296B2A", "#A73830"], dark: ["#86CC7E", "#FF9286"] };
-const accents = [...VERTIX_ACCENTS.map((a) => a.accent), "#1B447A"]; // the last: an accent saved before Vertix
+const accents = [...ACCENTS.map((a) => a.accent), "#1B447A"]; // the last: an accent saved before Sarvix
 for (const accent of accents) {
   for (const mode of ["light", "dark"] as const) {
     const v = schemeVars(accent, mode);
@@ -62,4 +62,4 @@ if (failures.length) {
   console.error(`Colour contrast failures (${failures.length}):\n${failures.join("\n")}`);
   process.exit(1);
 }
-console.log(`All ${VERTIX_ACCENTS.length} Vertix accents (and an older saved accent) × 2 modes pass WCAG AA contrast.`);
+console.log(`All ${ACCENTS.length} Sarvix accents (and an older saved accent) × 2 modes pass WCAG AA contrast.`);

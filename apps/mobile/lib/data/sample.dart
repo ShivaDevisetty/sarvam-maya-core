@@ -68,7 +68,7 @@ const spendMonth = (
   rate: .64,
   vsAverage: -.16,
 );
-/// A spending category, Cashew's way: a picture from assets/categories (data/cashew_icons.dart) or an emoji
+/// A spending category, Sarvix's way: a picture from assets/categories (data/category_icons.dart) or an emoji
 /// ("emoji:🍕"), and a colour. Editable in the prototype (Spending › Categories), in memory only.
 class Category {
   Category(this.name, this.icon, this.colour);

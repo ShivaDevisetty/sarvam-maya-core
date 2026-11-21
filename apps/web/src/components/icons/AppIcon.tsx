@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import { DEFAULT_ICONS, RIVE_ICONS, THREE_D_ICONS, type IconName } from "./iconRegistry";
-import { MATERIAL_ICONS } from "./materialIcons";
+import { MATERIAL_ICONS } from "./roundedIcons";
 import { DUO_ICONS } from "./duoIcons";
 import { DuoSvg } from "./duoSvg";
 import { useIconTheme } from "./IconProvider";
@@ -19,7 +19,7 @@ type AppIconProps = {
 };
 
 // The one place an icon style is chosen. Order: the selected style's version of `name` (Two-colour is the default),
-// else Cashew's Material rounded icon. A style asset that fails to load also drops back to it, so nothing ever renders broken.
+// else the Rounded icon. A style asset that fails to load also drops back to it, so nothing ever renders broken.
 export function AppIcon({ name, size = 18, className = "", "aria-label": label }: AppIconProps) {
   const { theme } = useIconTheme();
   const [failed, setFailed] = useState<string | null>(null);
@@ -48,6 +48,6 @@ export function AppIcon({ name, size = 18, className = "", "aria-label": label }
     const Icon = DEFAULT_ICONS[name] ?? DEFAULT_ICONS.more;
     return <Icon size={size} className={`shrink-0 ${className}`} {...a11y} />;
   }
-  // Static markup from materialIcons.ts (generated from Google's SVGs), never user input.
+  // Static markup from roundedIcons.ts (generated from Google's SVGs), never user input.
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={`shrink-0 ${className}`} {...a11y} dangerouslySetInnerHTML={{ __html: MATERIAL_ICONS[name] ?? MATERIAL_ICONS.more }} />;
 }

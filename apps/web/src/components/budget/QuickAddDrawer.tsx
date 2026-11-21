@@ -9,7 +9,7 @@ import { ReceiptScannerModal } from "@/components/expenses/ReceiptScannerModal";
 import { parseExpenseInput } from "@/lib/inAppParser";
 import { ADD_TYPES, OPS, amountOf, countsToward, evalExpr, exprFrom, kindFor, missing, pressKey, typesFor, type AddType, type MoneyKind } from "@/lib/quickAddCore";
 
-// Budget's add flow in Cashew's shape (ADR 0019): the + opens it full height on phones and as a large card on wider
+// Budget's add flow in Sarvix's shape (ADR 0019): the + opens it full height on phones and as a large card on wider
 // screens. A header card tinted in the category's colour shows what's being added; four steps (Title, Category,
 // Amount on a calculator pad, Details) can be visited in any order. The type picks where it's saved: a transaction (now
 // or marked as repeating), a scheduled bill, a subscription, or money lent or borrowed. A goal adds funds the way the

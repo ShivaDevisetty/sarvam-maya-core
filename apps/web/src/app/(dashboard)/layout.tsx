@@ -59,7 +59,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <PaletteSync theme={theme} accent={accentColor} />
           {/* The startup screen: inside the app only, on a cold start and right after signing in (components/brand/AppSplash.tsx). */}
           <AppSplash />
-          {/* Laptops: Vertix's frame (ADR 0024), the top bar across the top, the round rail at the left and the page's own
+          {/* Laptops: Sarvix's frame (ADR 0024), the top bar across the top, the round rail at the left and the page's own
               rounded panel, on a grey ground. Phones: the page and the bottom bar. */}
           <div data-app-frame className="md:min-h-dvh md:bg-surface-strong/50">
             <TopBar role={role} name={name} avatarUrl={profilePhotoUrl} navLayout={navLayout} />

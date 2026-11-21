@@ -11,7 +11,7 @@ import { CashFlowForecastCard } from "./CashFlowForecastCard";
 import { Chip } from "./Chip";
 import { ActivityFeed } from "@/components/budget/ActivityFeed";
 
-// Budget › All Spending, Cashew's way (ADR 0019): the month's categories as a donut beside their ranked list; pick
+// Budget › All Spending, Sarvix's way (ADR 0019): the month's categories as a donut beside their ranked list; pick
 // one to see its transactions below. The trend, forecast and merchants follow.
 export function ReportsTab({ currency, summary, transactions }: { currency: Currency; summary: CurrencySummary; transactions: TransactionDto[] }) {
   const [picked, setPicked] = useState<string | null>(null);

@@ -17,7 +17,7 @@ const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent
 // Live figures per account from the month's summary (ADR 0019); an account outside the currency in view has none.
 export type AccountLive = { balance: number; txCount: number; inThisMonth: number; outThisMonth: number };
 
-// Budget › Accounts, Cashew's way: a card per account with its live balance, transaction count and this month's money
+// Budget › Accounts, Sarvix's way: a card per account with its live balance, transaction count and this month's money
 // in and out; edit, archive and logo as before.
 // wealth: the admin (only the admin has Wealth) gets "Include in Wealth" on each card (ADR 0021).
 export function AccountsTab({ accounts, live, onChanged, wealth = false }: { accounts: AccountDto[]; live: Map<string, AccountLive>; onChanged: () => void; wealth?: boolean }) {

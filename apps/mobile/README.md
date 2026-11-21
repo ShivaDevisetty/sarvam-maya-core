@@ -4,13 +4,13 @@ One app for a laptop browser, Android and iPhone. It signs in to the live site w
 Net Worth read live data through `lib/services/api_client.dart`, with sample data until they load, and To-Do and
 Appearance stay on the device. See [ADR 0006](../../docs/adr/0006-flutter-client.md).
 
-It uses Cashew's style, like the web app ([ADR 0008](../../docs/adr/0008-cashew-style.md)): Material 3 colours from one accent
-colour, Metropolis, Material rounded icons and Cashew's category pictures.
+It uses Sarvix's style, like the web app ([ADR 0008](../../docs/adr/0008-cashew-style.md)): Material 3 colours from one accent
+colour, Metropolis, Material rounded icons and Sarvix's category pictures.
 
 Screens: sign-in, Home (drifting gradient, info bar), To-Do (tap or swipe to complete, drag to reorder), Spending
-(count-up stats, drawn-in line chart, category donut, budget bars, Cashew's categories with their editor), Net Worth
+(count-up stats, drawn-in line chart, category donut, budget bars, Sarvix's categories with their editor), Net Worth
 (wallets fan out their cards on hover or tap) and Appearance (accent colour, Material You, full black, light/dark/system,
-and the sidebar's order). Wide screens get Cashew's sidebar; phones get its navigation bar.
+and the sidebar's order). Wide screens get Sarvix's sidebar; phones get its navigation bar.
 
 ## Run
 
@@ -36,15 +36,15 @@ phones find Sign out at the end of Appearance (wide screens: the sidebar).
 
 ## Layout
 
-- `lib/theme/`: Cashew's colour scheme (`palettes.dart`, the same values as `apps/web/src/theme/palettes.ts`), tokens
+- `lib/theme/`: Sarvix's colour scheme (`palettes.dart`, the same values as `apps/web/src/theme/palettes.ts`), tokens
   (`AppColors`, `Motion`, `Radii`), theme (Metropolis, fields, buttons, navigation bar)
-- `lib/widgets/common.dart`: `SurfaceCard`, `Glass` (a solid floating layer), `CountUp`, `Tiles`, Cashew's `PageFrame` (centred title, pinned bar, optional `Fab`), `Segmented`, `Amount`, the `.enter(i)` entrance
-- `lib/widgets/category.dart`: `CategoryTile` and Cashew's category editor sheet
-- `lib/shell/app_shell.dart`: Cashew's sidebar (with its clock) and navigation bar
+- `lib/widgets/common.dart`: `SurfaceCard`, `Glass` (a solid floating layer), `CountUp`, `Tiles`, Sarvix's `PageFrame` (centred title, pinned bar, optional `Fab`), `Segmented`, `Amount`, the `.enter(i)` entrance
+- `lib/widgets/category.dart`: `CategoryTile` and Sarvix's category editor sheet
+- `lib/shell/app_shell.dart`: Sarvix's sidebar (with its clock) and navigation bar
 - `lib/screens/`: one file per screen
 - `lib/services/api_client.dart`: sign-in and live data; `lib/models/`: its records
-- `lib/data/sample.dart`: sample data; `lib/data/cashew_icons.dart`: Cashew's category pictures and search words
-- `assets/`: Cashew's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Metropolis (public domain, its
+- `lib/data/sample.dart`: sample data; `lib/data/category_icons.dart`: Sarvix's category pictures and search words
+- `assets/`: Sarvix's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Metropolis (public domain, its
   licence in `assets/fonts/`)
 
 The eye button on Home, Spending and Net Worth hides every amount and is remembered on the device (`amountsHidden` in

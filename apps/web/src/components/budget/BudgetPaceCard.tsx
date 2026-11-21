@@ -5,7 +5,7 @@ import type { BudgetDto } from "@/lib/expensesTypes";
 import { dateLocale } from "@/lib/displayState";
 import { budgetPace } from "@/lib/budgetPeriods";
 
-// Cashew's budget card (ADR 0019): a band tinted in the budget's category colour with what's left, then the period's
+// Sarvix's budget card (ADR 0019): a band tinted in the budget's category colour with what's left, then the period's
 // bar with a "Today" mark at today's place in it, and how much can still be spent per day.
 const at = (key: string) => new Date(`${key}T00:00:00`);
 

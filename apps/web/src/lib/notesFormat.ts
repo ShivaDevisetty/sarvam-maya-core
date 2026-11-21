@@ -32,7 +32,7 @@ export const preview = (content: string) =>
 
 export const wordCount = (content: string) => (preview(content).replace(/·/g, " ").match(/\S+/g) ?? []).length;
 
-// A note card's tint (Cashew's five), the same for every note that starts with the same #tag; no tag, no tint.
+// A note card's tint (Sarvix's five), the same for every note that starts with the same #tag; no tag, no tint.
 export const NOTE_TINTS = ["peach", "lilac", "mint", "yellow", "pink"] as const; // Card's tints (components/ui/Card.tsx), white left out
 export type NoteTint = (typeof NOTE_TINTS)[number];
 export function noteTint(tags: string[]): NoteTint | null {

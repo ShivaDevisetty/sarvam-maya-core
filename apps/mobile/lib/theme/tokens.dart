@@ -185,7 +185,7 @@ extension AppColorsX on BuildContext {
 }
 
 /// Motion for the Flutter client: 6/10. Smooth ease-out entrances and transitions, no bounce, springs or elastic
-/// curves (Cashew's own motion is ease-out: 250 ms switches, a 200 ms press that shrinks to 95%).
+/// curves (Sarvix's own motion is ease-out: 250 ms switches, a 200 ms press that shrinks to 95%).
 abstract final class Motion {
   /// The device asks for less motion (web: prefers-reduced-motion; Android: remove animations; iOS: Reduce
   /// Motion). Every duration is then zero: the same things appear in the same order, without moving.
@@ -204,7 +204,7 @@ abstract final class Motion {
   static Duration get stagger => _d(60);
 }
 
-/// Shape scale shared by every screen (Cashew: 20px cards and buttons, 15px fields, round pills).
+/// Shape scale shared by every screen (Sarvix: 20px cards and buttons, 15px fields, round pills).
 abstract final class Radii {
   static const card = 20.0;
   static const field = 15.0;
@@ -212,5 +212,5 @@ abstract final class Radii {
   static const pill = 999.0;
 }
 
-/// From this width the app shows Cashew's sidebar (with Sign out); below it, the navigation bar.
+/// From this width the app shows Sarvix's sidebar (with Sign out); below it, the navigation bar.
 const double kWideLayout = 900;

@@ -1,4 +1,4 @@
-// Material Icons, Round style (Google, Apache-2.0; @material-design-icons/svg 0.14.15): the icon set Cashew uses
+// Material Icons, Round style (Google, Apache-2.0; @material-design-icons/svg 0.14.15): the icon set Sarvix uses
 // (Flutter's Icons.*_rounded). Inner SVG markup for a 24x24 viewBox, generated once; the comment names each Material icon.
 import type { IconName } from "./iconRegistry";
 

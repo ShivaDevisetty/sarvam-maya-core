@@ -1,0 +1,94 @@
+/* Sarvix (ADR 0024): the Sarvix design's type, shapes and depth for the whole app. Its colours come from schemeVars in
+   palettes.ts, set on <html> by applyPalette.ts; the rules key off data-palette="sarvix" (on <html> from the server,
+   app/layout.tsx), which also lets them outrank Tailwind's utilities. Values are Sarvix's own (its base.css, shell.css
+   and overview.css). */
+
+html[data-palette="sarvix"] {
+  --radius-card: 22px;
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.015);
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.015); /* Sarvix's cards are flat on every screen */
+  --sx-page: #E9E9E9; /* the grey around the shell */
+  --sx-pop: 0 24px 60px -18px rgb(20 20 20 / 0.22), 0 4px 14px -6px rgb(20 20 20 / 0.08);
+}
+html[data-palette="sarvix"][data-mode="dark"] {
+  --sx-page: #050506;
+  --sx-pop: 0 28px 70px -20px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+html[data-palette="sarvix"] body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss03";
+}
+
+/* Sarvix never goes above semibold: headings and amounts are 500-600. */
+html[data-palette="sarvix"] :is(.font-bold, .font-extrabold, .font-black),
+html[data-palette="sarvix"] :is(h1, h2, h3) { font-weight: 600; }
+
+/* The page title (components/ui/PageHeader.tsx): Sarvix's page head, 44px at weight 500, tight tracking. */
+html[data-palette="sarvix"] [data-page-title] { font-size: 32px; font-weight: 500; letter-spacing: -0.9px; line-height: 1.12; overflow-wrap: anywhere; }
+html[data-palette="sarvix"] [data-page-sub] { font-size: 15px; }
+@media (min-width: 768px) {
+  html[data-palette="sarvix"] [data-page-title] { font-size: 44px; letter-spacing: -1.4px; }
+  html[data-palette="sarvix"] [data-page-sub] { font-size: 16.5px; }
+}
+
+/* Main buttons are Sarvix's solid pill (--btn-bg); on hover it lifts with a soft shadow instead of dimming. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-palette="sarvix"] :where(button, a).bg-accent:not(:disabled):hover {
+    filter: none;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--btn-bg) 70%, transparent);
+  }
+}
+/* The press still shrinks the button (Sarvix's .btn:active), after the hover rule so it wins while held. */
+html[data-palette="sarvix"] :where(button, a).bg-accent:not(:disabled):active { transform: scale(0.97); }
+
+/* Floating layers: Sarvix's pop-ups, the card colour with a hairline and a deep soft shadow. */
+html[data-palette="sarvix"] .liquid-glass,
+html[data-palette="sarvix"][data-mode="dark"] .liquid-glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--sx-pop);
+}
+
+/* The rail (components/Sidebar.tsx): a white pill of round icons, no edge. */
+html[data-palette="sarvix"] .sb-glass { border-right: 0; }
+
+/* Laptops: Sarvix's grey page around a rounded shell ((dashboard)/layout.tsx). */
+@media (min-width: 768px) {
+  html[data-palette="sarvix"] [data-app-frame] { background: var(--sx-page); }
+  html[data-palette="sarvix"] [data-app-panel] { border-radius: 36px; }
+}
+
+/* Phones: the navigation bar floats as Sarvix's pill above the page (components/Sidebar.tsx). */
+@media (max-width: 767px) {
+  html[data-palette="sarvix"] [data-phone-bar] {
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--sx-pop);
+  }
+  html[data-palette="sarvix"] [data-phone-bar] > * { height: 64px; }
+}
+
+/* The top bar's mark (components/TopBar.tsx): SARVIX with an orange full stop and CORE under it in bold orange. The
+   stag's own orange, so it stays orange whatever the accent. Bruno Ace SC has one weight; a thin outline in the same
+   colour makes CORE bold, as .brand-wordmark does for SARVIX. */
+:root { --brand-orange: #EA5F30; }
+.topbar-mark-dot { color: var(--brand-orange); -webkit-text-stroke-color: var(--brand-orange); }
+.topbar-mark-core { color: var(--brand-orange); -webkit-text-stroke: 0.7px var(--brand-orange); letter-spacing: 0.12em; }
+
+/* Aligned numbers. Metropolis's digits differ in width, so wherever numbers line up (Tailwind's tabular-nums, and
+   --font-figures in a few modules) the digits 0-9 come from the device's own font, whose digits are all one width;
+   letters and every other number stay Metropolis. Only local fonts: nothing is downloaded, and a device with none of
+   these keeps Metropolis. */
+@font-face { font-family: "Sarvix Figures"; font-weight: 100 500; unicode-range: U+0030-0039;
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Segoe UI"), local("Helvetica Neue"), local("HelveticaNeue"); }
+@font-face { font-family: "Sarvix Figures"; font-weight: 600 900; unicode-range: U+0030-0039;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Segoe UI Semibold"), local("SegoeUI-Semibold"), local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"); }
+:root { --font-figures: "Sarvix Figures", var(--font-app), sans-serif; }
+.tabular-nums { font-family: var(--font-figures); }

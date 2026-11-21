@@ -1,6 +1,6 @@
-// The colour system: Vertix (Dashboard v14, ADR 0024) for every account. One of its five accents and light or dark
-// pick the CSS variables; theme/vertix.css adds its type, shapes and depth. No React here, so the settings API and
-// looks.ts (under plain ts-node) can validate against it. The Flutter app keeps its own Cashew colours (palettes.dart).
+// The colour system: Sarvix (the Sarvix design, ADR 0024) for every account. One of its five accents and light or dark
+// pick the CSS variables; theme/sarvix.css adds its type, shapes and depth. No React here, so the settings API and
+// looks.ts (under plain ts-node) can validate against it. The Flutter app keeps its own Sarvix colours (palettes.dart).
 
 export type Mode = "light" | "dark";
 export type ThemePref = "light" | "dark" | "system";
@@ -8,9 +8,9 @@ export type ThemePref = "light" | "dark" | "system";
 export const THEME_PREFS: ThemePref[] = ["light", "dark", "system"];
 export const toThemePref = (value: unknown): ThemePref => (THEME_PREFS as unknown[]).includes(value) ? (value as ThemePref) : "system";
 
-// Colour style, saved in User.palette and set as data-palette on <html> (theme/vertix.css keys off it). Vertix is the
+// Colour style, saved in User.palette and set as data-palette on <html> (theme/sarvix.css keys off it). Sarvix is the
 // only one; whatever was saved before (standard, material-you, the old two-tone palette ids) is ignored.
-export const PALETTE_IDS = ["vertix"] as const;
+export const PALETTE_IDS = ["sarvix"] as const;
 export const DEFAULT_PALETTE = PALETTE_IDS[0];
 
 // Category colours, also used for To-Do lists: twelve hues, then a brown and a slate. Colours saved before (any
@@ -47,28 +47,28 @@ export function onAccentFor(hex: string) {
   return 1.05 / (l + 0.05) >= (l + 0.05) / (luminance("#141414") + 0.05) ? "#FFFFFF" : "#141414";
 }
 
-// Vertix's accents (its base.css), with the two that fail WCAG AA nudged until they pass: the orange (#EF6537 →
+// Sarvix's accents (its base.css), with the two that fail WCAG AA nudged until they pass: the orange (#EF6537 →
 // #EA5F30) and the blue (#3D6EF5 → #3566E8). Main buttons are its solid black (--btn-bg); the accent is for
 // highlights, toggles and selections.
-export const VERTIX_ACCENTS = [
+export const ACCENTS = [
   { name: "Orange", accent: "#EA5F30", accent2: "#F68B5F" },
   { name: "Blue", accent: "#3566E8", accent2: "#6D93FF" },
   { name: "Green", accent: "#14A06A", accent2: "#43C890" },
   { name: "Violet", accent: "#7C4FE0", accent2: "#A07EF3" },
   { name: "Rose", accent: "#E5407A", accent2: "#F574A0" },
 ] as const;
-// A saved accent that isn't one of these (one picked before Vertix) shows as orange.
-export const vertixAccent = (hex: string | null | undefined) => VERTIX_ACCENTS.find((a) => a.accent === hex?.toUpperCase()) ?? VERTIX_ACCENTS[0];
+// A saved accent that isn't one of these (one picked before Sarvix) shows as orange.
+export const accentFor = (hex: string | null | undefined) => ACCENTS.find((a) => a.accent === hex?.toUpperCase()) ?? ACCENTS[0];
 
 // The CSS variables for one accent and mode; applyPalette.ts sets them on <html>, and globals.css derives the rest.
-// Vertix's neutrals, with its grey text darkened for WCAG AA (#8C8C8C → #6B6B6B).
+// Sarvix's neutrals, with its grey text darkened for WCAG AA (#8C8C8C → #6B6B6B).
 export function schemeVars(accentHex: string | null | undefined, mode: Mode): Record<string, string> {
-  const { accent, accent2 } = vertixAccent(accentHex);
+  const { accent, accent2 } = accentFor(accentHex);
   const light = mode === "light";
   const n = light
     ? { bg: "#F4F4F4", surface: "#FFFFFF", soft: "#F5F5F5", soft3: "#E1E1E1", line: "#ECECEC", ink: "#141414", ink2: "#3B3B3B", muted: "#6B6B6B", solid: "#181818", onSolid: "#FFFFFF" }
     : { bg: "#0F0F11", surface: "#18181B", soft: "#202024", soft3: "#34343A", line: "#242428", ink: "#F4F4F5", ink2: "#D0D0D5", muted: "#8D8D96", solid: "#F4F4F5", onSolid: "#111113" };
-  const container = mix(accent, n.surface, light ? 0.12 : 0.18); // v14's --accent-soft
+  const container = mix(accent, n.surface, light ? 0.12 : 0.18); // Sarvix's --accent-soft
   return {
     "--bg": n.bg, "--text": n.ink, "--text-muted": n.muted,
     "--accent": accent, "--on-accent": onAccentFor(accent), "--accent-2": accent2,
@@ -79,7 +79,7 @@ export function schemeVars(accentHex: string | null | undefined, mode: Mode): Re
     "--btn-bg": n.solid, "--btn-fg": n.onSolid,
     "--sb-border": n.line, "--nav-bg": n.surface, "--nav-indicator": container,
     "--shadow-color": light ? "rgb(20 20 20 / 0.06)" : "transparent",
-    // v14's rail: a white column with the open page as a solid pill.
+    // Sarvix's rail: a white column with the open page as a solid pill.
     "--sb-bg": "var(--surface)", "--sb-text": "var(--text)", "--sb-active-bg": n.solid, "--sb-active-text": n.onSolid,
     "--sb-muted": "var(--text-muted)", "--sb-dim": "var(--text-muted)", "--sb-icon": n.ink2, "--sb-danger": "var(--danger)",
     "--sb-divider": "var(--sb-border)", "--sb-hover": "color-mix(in oklab, var(--text) 6%, transparent)", "--sb-input-bg": "var(--surface-2)",

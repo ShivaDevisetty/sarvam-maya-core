@@ -3,15 +3,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { expensesApi } from "@/lib/expensesClient";
 import type { CategoryDto } from "@/lib/expensesTypes";
-import { suggestCashewIcon } from "@/lib/cashewIcons";
+import { suggestCategoryIcon } from "@/lib/categoryIcons";
 import { CATEGORY_COLORS, onAccentFor } from "@/theme/palettes";
 import { CloseButton } from "@/components/ui/CloseButton";
 import { IconPicker } from "@/components/ui/IconPicker";
 import { Chip } from "./Chip";
 
-// Cashew's add/edit category page as a sheet: the icon next to a big name field (tap the icon to pick a picture or an
-// emoji), Cashew's colours, Expense or Income, and a full-width save button. A new category's picture follows its name
-// (suggestCashewIcon) until one is picked by hand.
+// Sarvix's add/edit category page as a sheet: the icon next to a big name field (tap the icon to pick a picture or an
+// emoji), Sarvix's colours, Expense or Income, and a full-width save button. A new category's picture follows its name
+// (suggestCategoryIcon) until one is picked by hand.
 export function CategoryEditor({ category, group, isIncome = false, onClose, onSaved, onDelete }: {
   category?: CategoryDto; group: string; isIncome?: boolean; onClose: () => void; onSaved: () => void; onDelete?: () => void;
 }) {
@@ -33,7 +33,7 @@ export function CategoryEditor({ category, group, isIncome = false, onClose, onS
     return () => document.removeEventListener("keydown", onKey);
   }, [picking, onClose]);
 
-  const shownIcon = iconPicked ? icon : suggestCashewIcon(name) ?? (icon || "more-horizontal");
+  const shownIcon = iconPicked ? icon : suggestCategoryIcon(name) ?? (icon || "more-horizontal");
 
   async function save(event: React.FormEvent) {
     event.preventDefault();

@@ -402,7 +402,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
           transition={{ type: "spring", damping: 28, stiffness: 350 }}
           className="relative w-full max-w-xl overflow-hidden rounded-3xl liquid-glass"
         >
-          {/* Search bar (Material 3): back arrow on phones, search icon on laptops, clear once something is typed. */}
+          {/* Search bar: back arrow on phones, search icon on laptops, clear once something is typed. */}
           <div className="flex items-center gap-2 border-b border-white/15 px-2 py-2 sm:px-4 sm:py-3">
             <button type="button" onClick={() => setOpen(false)} aria-label="Close search" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-fg hover:bg-surface-muted sm:hidden"><ArrowLeft size={20} /></button>
             <Search size={18} className="hidden shrink-0 text-muted sm:block" />

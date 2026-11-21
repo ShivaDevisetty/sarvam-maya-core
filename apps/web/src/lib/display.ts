@@ -1,9 +1,9 @@
-// How the whole app shows numbers, dates and motion, from Cashew's settings (Settings > Preferences and Appearance):
+// How the whole app shows numbers, dates and motion, from Sarvix's settings (Settings > Preferences and Appearance):
 // stored in User.preferences.display, next to User.currency / dateFormat / timeFormat.
 // No "@/" imports: display.check.ts runs it under plain ts-node.
 
 // "auto" follows the currency (Indian lakh grouping for INR, 1,000.00 otherwise), as the app always did; the rest are
-// Cashew's number formats (setNumberFormat): thousands separator, decimal mark, and whether the symbol comes first.
+// Sarvix's number formats (setNumberFormat): thousands separator, decimal mark, and whether the symbol comes first.
 export const NUMBER_FORMATS = [
   { id: "auto", group: ",", decimal: ".", symbolFirst: true },
   { id: "1,000.00", group: ",", decimal: ".", symbolFirst: true },
@@ -14,7 +14,7 @@ export const NUMBER_FORMATS = [
 ] as const;
 export type NumberFormatId = (typeof NUMBER_FORMATS)[number]["id"];
 
-export type Animations = "all" | "minimal" | "off"; // Cashew's AppAnimations
+export type Animations = "all" | "minimal" | "off"; // Sarvix's AppAnimations
 export type FirstDay = -1 | 0 | 1 | 6; // -1: follow the language; 0 Sunday, 1 Monday, 6 Saturday
 
 export type DisplayPrefs = {
@@ -22,10 +22,10 @@ export type DisplayPrefs = {
   shortNumbers: boolean; // headline totals as 12.3K
   percentDecimals: 0 | 1 | 2;
   firstDay: FirstDay;
-  contrast: boolean; // Cashew's "increase text contrast"
+  contrast: boolean; // Sarvix's "increase text contrast"
   animations: Animations;
   countUp: boolean; // numbers count up from 0
-  compactHeader: boolean; // Cashew's small header: the tinted bar from the start
+  compactHeader: boolean; // Sarvix's small header: the tinted bar from the start
 };
 
 export const DISPLAY_DEFAULTS: DisplayPrefs = {

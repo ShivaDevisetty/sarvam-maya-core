@@ -17,7 +17,7 @@
 .pb { padding: 4px 12px 10px; flex: 1; min-height: 0; }
 .stat { justify-content: space-between; min-height: 118px; }
 .stat .ph { color: var(--g-tx2); }
-.statValue { font-size: clamp(22px, 2.6vw, 32px); font-weight: 700; line-height: 1.1; padding: 0 12px; font-variant-numeric: tabular-nums; }
+.statValue { font-size: clamp(22px, 2.6vw, 32px); font-weight: 700; line-height: 1.1; padding: 0 12px; font-variant-numeric: tabular-nums; font-family: var(--font-figures); }
 .statSub { padding: 4px 12px 8px; font-size: 12px; color: var(--g-tx2); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 2px 0; font-size: 12px; color: var(--g-tx); }
 .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
@@ -27,13 +27,13 @@
 .bgRow { display: grid; grid-template-columns: minmax(70px, 30%) 1fr 72px; gap: 8px; align-items: center; padding: 6px 0; font-size: 13px; }
 .lcd { height: 10px; background: var(--g-well); border-radius: 999px; overflow: hidden; }
 .lcd i { display: block; height: 100%; border-radius: 999px; background: currentColor; }
-.bgVal { text-align: right; font-variant-numeric: tabular-nums; }
+.bgVal { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-figures); }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th { text-align: left; color: var(--g-tx2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 6px; border-bottom: 1px solid var(--g-ln); white-space: nowrap; }
 .table td { padding: 6px; border-bottom: 1px solid var(--g-ln); }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover td { background: var(--g-well); }
-.num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; font-family: var(--font-figures); white-space: nowrap; }
 .muted { color: var(--g-tx2); }
 .link { color: var(--g-blue); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: none; }
 .link:hover { text-decoration: underline; }

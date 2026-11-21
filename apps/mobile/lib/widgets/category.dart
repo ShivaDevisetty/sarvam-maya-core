@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/cashew_icons.dart';
+import '../data/category_icons.dart';
 import '../data/sample.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
@@ -40,11 +40,11 @@ class CategoryTile extends StatelessWidget {
 }
 
 /// Each To-Do list's picture and colour (the web app's item looks), in memory like the rest of the prototype. Until one
-/// is picked: a Cashew picture named or tagged like the list, else a clipboard, and a colour that follows the name.
+/// is picked: a Sarvix picture named or tagged like the list, else a clipboard, and a colour that follows the name.
 final _listLooks = <String, Category>{};
 Category listLook(String name) => _listLooks.putIfAbsent(name, () {
   final lower = name.toLowerCase();
-  final picture = cashewIcons.where((i) => i.$1 == lower || i.$2.contains(lower)).firstOrNull?.$1 ?? 'clipboard';
+  final picture = categoryIcons.where((i) => i.$1 == lower || i.$2.contains(lower)).firstOrNull?.$1 ?? 'clipboard';
   var hash = 0;
   for (final unit in lower.codeUnits) {
     hash = (hash * 31 + unit) & 0x7fffffff;
@@ -52,8 +52,8 @@ Category listLook(String name) => _listLooks.putIfAbsent(name, () {
   return Category(name, picture, categoryColours[hash % categoryColours.length].toARGB32());
 });
 
-/// Cashew's add/edit category page as a bottom sheet: the icon beside a big name field (tap it to pick a picture or
-/// type an emoji), Cashew's colours and a full-width save button. Returns true when saved. With [nameEditable] false
+/// Sarvix's add/edit category page as a bottom sheet: the icon beside a big name field (tap it to pick a picture or
+/// type an emoji), Sarvix's colours and a full-width save button. Returns true when saved. With [nameEditable] false
 /// only the picture and colour change (a list's look).
 Future<bool?> editCategory(BuildContext context, Category category, {String title = 'Edit category', bool nameEditable = true}) =>
     showModalBottomSheet<bool>(
@@ -104,7 +104,7 @@ class _CategorySheetState extends State<_CategorySheet> {
     final t = Theme.of(context).textTheme;
     final q = _query.trim().toLowerCase();
     final names = [
-      for (final (name, tags) in cashewIcons)
+      for (final (name, tags) in categoryIcons)
         if (q.isEmpty || name.contains(q) || tags.any((x) => x.contains(q))) name,
     ];
     return Padding(

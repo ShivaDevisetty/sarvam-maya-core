@@ -1,9 +1,9 @@
 /// The category pictures (Freepik / Flaticon, credited in README) and the words that find them, the same list as the
-/// web app's `apps/web/src/lib/cashewIconList.ts` (written for this app; ADR 0008). The images are bundled in
+/// web app's `apps/web/src/lib/categoryIconList.ts` (written for this app; ADR 0008). The images are bundled in
 /// assets/categories.
 library;
 
-const cashewIcons = <(String, List<String>)>[
+const categoryIcons = <(String, List<String>)>[
   ('air-hockey', ['arcade', 'table game', 'puck', 'game night']),
   ('anchor', ['boat', 'harbour', 'sailing', 'marina', 'cruise']),
   ('antivirus', ['security software', 'protection', 'malware', 'computer']),

@@ -44,7 +44,7 @@ export function TrendChart({ rows, currency }: { rows: { month: string; income: 
   );
 }
 
-// Grouped income/expense bars for 6 months with an average line in Cashew style; a month above average is highlighted.
+// Grouped income/expense bars for 6 months with an average line in Sarvix style; a month above average is highlighted.
 export function MonthlyBars({ rows, average, currency }: { rows: { month: string; income: number; expense: number }[]; average: number; currency: Currency }) {
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
   const max = Math.max(1, average, ...rows.flatMap((row) => [row.income, row.expense]));

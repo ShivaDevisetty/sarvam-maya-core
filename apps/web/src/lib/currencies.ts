@@ -1,4 +1,4 @@
-// Cashew's full currency list: flags, symbols, and names.
+// Sarvix's full currency list: flags, symbols, and names.
 // Generated from world-countries dataset with curated popular currencies on top.
 // No "@/" imports: currency.check.ts runs it under plain ts-node.
 

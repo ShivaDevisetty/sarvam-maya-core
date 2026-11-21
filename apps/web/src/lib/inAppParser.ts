@@ -3,7 +3,7 @@ import { en } from "chrono-node";
 // Zero-API Natural Language Expense & Currency Conversion Parser
 // 100% self-contained in TypeScript, offline, zero external AI APIs or keys.
 
-export type CashewCategory =
+export type ParsedCategory =
   | "Food & Dining"
   | "Groceries"
   | "Transportation"
@@ -19,7 +19,7 @@ export interface ParsedExpense {
   date: Date;
   dateLabel: string;
   dateYmd: string;
-  category: CashewCategory;
+  category: ParsedCategory;
   categoryIcon: string;
   categoryColor: string;
   merchant: string;
@@ -38,8 +38,8 @@ export interface ParsedCurrencyConvert {
 
 export type ParseResult = ParsedExpense | ParsedCurrencyConvert;
 
-export const CASHEW_DEFAULT_CATEGORIES: {
-  name: CashewCategory;
+export const DEFAULT_CATEGORY_SET: {
+  name: ParsedCategory;
   icon: string;
   color: string;
   keywords: string[];
@@ -177,7 +177,7 @@ export function parseExpenseInput(text: string, referenceDate: Date = new Date()
   const trimmed = text.trim();
   if (!trimmed) {
     const today = new Date(referenceDate);
-    const defCat = CASHEW_DEFAULT_CATEGORIES[0];
+    const defCat = DEFAULT_CATEGORY_SET[0];
     return {
       type: "EXPENSE",
       amount: null,
@@ -280,10 +280,10 @@ export function parseExpenseInput(text: string, referenceDate: Date = new Date()
 
   // 3. Category Detection
   const lowerFull = trimmed.toLowerCase();
-  let matchedCat = CASHEW_DEFAULT_CATEGORIES[5]; // default General
+  let matchedCat = DEFAULT_CATEGORY_SET[5]; // default General
   let maxScore = 0;
 
-  for (const cat of CASHEW_DEFAULT_CATEGORIES) {
+  for (const cat of DEFAULT_CATEGORY_SET) {
     let score = 0;
     for (const kw of cat.keywords) {
       const regex = new RegExp(`\\b${kw.replace("'", "['’]?")}\\b`, "i");

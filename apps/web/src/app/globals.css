@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ---- Colour scheme (Settings > Appearance) ----
-   src/theme/applyPalette.ts sets the base colours on <html> from the accent colour (Material 3 scheme roles; see
+   src/theme/applyPalette.ts sets the base colours on <html> from the accent colour (the scheme's roles; see
    src/theme/palettes.ts), and its inline script does it before first paint. The defaults below are the default accent
    in light mode, for the instant before that runs. Everything else is derived. Never hard-code a UI colour. */
 :root {
@@ -23,7 +23,7 @@
   --glass-border: transparent;
   --radius-card: 20px;
 
-  /* Sidebar: Cashew's plain panel with a 3px edge; the selected item is a secondaryContainer pill. An old palette
+  /* Sidebar: Sarvix's plain panel with a 3px edge; the selected item is a secondaryContainer pill. An old palette
      colour paints it in that palette's colours instead (sidebarVars in palettes.ts sets all of these). */
   --sb-bg: var(--surface); --sb-text: var(--text); --sb-active-bg: var(--text); --sb-active-text: var(--bg);
   --sb-muted: var(--text-muted);
@@ -38,7 +38,7 @@
      AA on every scheme's background, cards and fields (palettes.check.ts). */
   --income: #296B2A; --expense: #A73830;
 
-  /* Cashew's two shadows (boxShadowGeneral for cards, boxShadowSharp for small controls). The --neu-* names are kept
+  /* Sarvix's two shadows (boxShadowGeneral for cards, boxShadowSharp for small controls). The --neu-* names are kept
      from earlier themes so the Tailwind shadow-* classes across the app follow along. */
   --shadow: 0 0 20px 8px var(--shadow-color);
   --shadow-card: var(--shadow); /* Tailwind's shadow-card; laptops swap it for a hairline border (below) */
@@ -86,12 +86,13 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-app), "Montserrat", sans-serif; /* self-hosted by next/font (layout.tsx) */
+  font-family: var(--font-app), "Metropolis", sans-serif; /* self-hosted by next/font (layout.tsx) */
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Headings are Metropolis, text is Montserrat (layout.tsx): Cashew's pair, kept in the Vertix look (ADR 0024). */
-h1, h2, h3 { font-family: var(--font-heading), var(--font-app), sans-serif; }
+/* Headings and text are both Metropolis (layout.tsx); --font-heading stays as a name components can use. */
+:root { --font-heading: var(--font-app); }
+h1, h2, h3 { font-family: var(--font-heading), sans-serif; }
 
 /* Laptops (the web layout): cards sit on the page panel with a hairline border instead of a shadow. */
 @media (min-width: 768px) {
@@ -112,21 +113,21 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 }
 
 @layer components {
-  /* Cards: Cashew's containers, the card colour with its soft all-round shadow (none in dark mode, where --shadow-color is transparent). */
+  /* Cards: Sarvix's containers, the card colour with its soft all-round shadow (none in dark mode, where --shadow-color is transparent). */
   .bg-surface {
     background-color: var(--surface);
     border-color: transparent;
     box-shadow: var(--shadow-card); /* a hairline on laptops (the web layout), the soft shadow on phones */
   }
 
-  /* Sidebar: Cashew's navigation sidebar, the page background with a 3px edge. */
+  /* Sidebar: Sarvix's navigation sidebar, the page background with a 3px edge. */
   .sb-glass {
     background: var(--sb-bg);
     color: var(--sb-text);
     border-right: 3px solid var(--sb-border);
   }
 
-  /* Floating layers (dialogs, popovers, the command palette, toasts): solid like Cashew's popups and bottom sheets.
+  /* Floating layers (dialogs, popovers, the command palette, toasts): solid like Sarvix's popups and bottom sheets.
      The class name is kept from the earlier liquid-glass theme. */
   .liquid-glass {
     background: var(--bg);
@@ -151,7 +152,7 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
     background-color: var(--surface-2);
   }
 
-  /* Primary actions are a pill in --btn-bg (Vertix's solid black, white in dark mode; ADR 0024). This
+  /* Primary actions are a pill in --btn-bg (Sarvix's solid black, white in dark mode; ADR 0024). This
      outranks text-on-accent on purpose; other bg-accent fills (badges, dots, toggles) keep the accent. */
   :is(button, a).bg-accent {
     background-color: var(--btn-bg);
@@ -162,7 +163,7 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
     :where(button, a):where(.bg-accent, .bg-surface):hover { filter: brightness(0.97); }
     [data-mode="dark"] :where(button, a):where(.bg-accent, .bg-surface):hover { filter: brightness(1.1); }
   }
-  /* Cashew's tap: the button shrinks to 95%. */
+  /* Sarvix's tap: the button shrinks to 95%. */
   :where(button, a):where(.bg-accent, .bg-surface, .bg-surface-muted):active { transform: scale(0.95); }
 
   button, a, input, textarea, select {
@@ -189,16 +190,16 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 .hit-44 { position: relative; }
 .hit-44::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 
-/* Cashew's category icon tile (components/expenses/Chip.tsx): the category colour (--cat) lightened 55%, or darkened
-   35% in dark mode (Cashew's dynamicPastel). */
+/* Sarvix's category icon tile (components/expenses/Chip.tsx): the category colour (--cat) lightened 55%, or darkened
+   35% in dark mode (Sarvix's dynamicPastel). */
 .cat-tile { background: color-mix(in srgb, var(--cat) 45%, white); }
 [data-mode="dark"] .cat-tile { background: color-mix(in srgb, var(--cat) 65%, black); }
-/* Cashew's tinted budget and goal cards (components/budget): a pastel band and a stronger progress fill, from the same
+/* Sarvix's tinted budget and goal cards (components/budget): a pastel band and a stronger progress fill, from the same
    category colour, mixed toward the card so they work in light and dark. */
 .cat-band { background: color-mix(in srgb, var(--cat) 28%, var(--surface)); }
 .cat-fill { background: color-mix(in srgb, var(--cat) 55%, var(--surface)); }
 
-/* Phones: toasts (fixed role="status" messages at the bottom) sit above Cashew's navigation bar. */
+/* Phones: toasts (fixed role="status" messages at the bottom) sit above Sarvix's navigation bar. */
 @media (max-width: 767px) {
   .fixed[role="status"] { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }

@@ -9,7 +9,7 @@ import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { Chip } from "@/components/expenses/Chip";
 import { Tile } from "./cards";
 
-// Budget › Subscriptions and Scheduled in Cashew's look (ADR 0019): summary tiles and rows over the existing
+// Budget › Subscriptions and Scheduled in Sarvix's look (ADR 0019): summary tiles and rows over the existing
 // routes. Adding and editing stay in each section's own form (SectionView), folded under "Add or edit"; the rows load
 // again when it's closed.
 type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string };

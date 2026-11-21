@@ -160,7 +160,7 @@ export default function SettingsPage() {
     const requested = searchParams.get("section");
     const moved = replacedSection(requested, searchParams.get("page"));
     if (moved) {
-      // An old link (Preferences, More, Budget tools, Cashew's sections) opens what replaced it (lib/settingsLinks.ts).
+      // An old link (Preferences, More, Budget tools, Sarvix's sections) opens what replaced it (lib/settingsLinks.ts).
       if (sections.some((item) => item.id === moved.section)) setSection(moved.section as Section);
       router.replace(`/settings?section=${moved.section}${moved.module ? `&module=${moved.module}` : ""}`, { scroll: false });
     } else if (requested && sections.some((item) => item.id === requested)) {
@@ -237,7 +237,7 @@ export default function SettingsPage() {
       transition={{ duration: 0.2 }}
       className="relative min-h-screen"
     >
-      {/* Cashew's settings page: the page header, then the sections as rounded rows */}
+      {/* Sarvix's settings page: the page header, then the sections as rounded rows */}
       <PageHeader title="Settings" />
       <div className="relative mx-auto max-w-6xl p-5 sm:p-8">
 
@@ -280,7 +280,7 @@ export default function SettingsPage() {
               />
             </label>
 
-            {/* Laptops: Cashew's pill list. Phones: one grouped card of rows, each with a chevron, sign out last in red. */}
+            {/* Laptops: Sarvix's pill list. Phones: one grouped card of rows, each with a chevron, sign out last in red. */}
             <nav className="flex flex-col gap-0.5 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-card max-lg:bg-surface max-lg:shadow-card" aria-label="Settings sections">
               {!listed.length && <p className="px-4 py-3 text-sm text-muted">No setting matches &ldquo;{find.trim()}&rdquo;.</p>}
               {listed.map((item, i) => {
@@ -381,7 +381,7 @@ export default function SettingsPage() {
 const SELECT =
   "rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent";
 
-// How every page shows numbers and motion (lib/display.ts, Cashew's settings): each change saves at once, then the page
+// How every page shows numbers and motion (lib/display.ts, Sarvix's settings): each change saves at once, then the page
 // refreshes so every module and Budget pick it up. If the save fails the previous setting is put back.
 function useDisplaySettings() {
   const router = useRouter();
@@ -410,7 +410,7 @@ function useDisplaySettings() {
 
 const FIRST_DAYS: [DisplayPrefs["firstDay"], string][] = [[-1, "Follow the date format"], [0, "Sunday"], [1, "Monday"], [6, "Saturday"]];
 
-// Cashew's Formatting settings, for the whole app: amounts, short totals, percentages and weeks.
+// Sarvix's Formatting settings, for the whole app: amounts, short totals, percentages and weeks.
 function FormattingPanel() {
   const { prefs, status, change } = useDisplaySettings();
   if (!prefs) return null;
@@ -439,7 +439,7 @@ function FormattingPanel() {
   );
 }
 
-// Cashew's style settings that change how the whole app looks and moves.
+// Sarvix's style settings that change how the whole app looks and moves.
 function AccessibilityPanel() {
   const { prefs, status, change } = useDisplaySettings();
   if (!prefs) return null;
@@ -853,7 +853,7 @@ function NotificationsPanel({
       }
   );
 
-  // Cashflow reminders (from Cashew's notification settings; lib/txReminder.ts). Upcoming Transactions is the Bills
+  // Cashflow reminders (from Sarvix's notification settings; lib/txReminder.ts). Upcoming Transactions is the Bills
   // module's switch, so the two stay in step.
   const [reminder, setReminder] = useState(data.profile.txReminder);
   const [reminderMode, setReminderMode] = useState(data.profile.txReminderMode);

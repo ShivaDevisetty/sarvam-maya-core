@@ -1,5 +1,5 @@
 // Expenses & Spending icon/color registry. No brand-logo lookup service: an icon and colour are picked
-// automatically from the name (a Cashew picture where one fits, see lib/cashewIcons.ts), the user can override
+// automatically from the name (a Sarvix picture where one fits, see lib/categoryIcons.ts), the user can override
 // either, or upload a real logo (stored via the Files module, see ExpenseAccount.logoFileId).
 import {
   Baby, Banknote, BookOpen, Briefcase, Bus, Car, Coffee, CreditCard, Cpu, Dumbbell, Film, Fuel, Gift,
@@ -9,7 +9,7 @@ import {
 } from "@/components/icons/lucide";
 
 import { CATEGORY_COLORS } from "../theme/palettes";
-import { cashewIconUrl, ICON_KEYS, parseCategoryIcon } from "./cashewIcons";
+import { categoryIconUrl, ICON_KEYS, parseCategoryIcon } from "./categoryIcons";
 
 export { ICON_KEYS };
 export type IconKey = (typeof ICON_KEYS)[number];
@@ -23,17 +23,17 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   baby: Baby, star: Star, book: BookOpen, "trending-up": TrendingUp, "more-horizontal": MoreHorizontal,
 };
 
-// A category or account icon: its Cashew picture, its emoji, or the older glyph.
+// A category or account icon: its Sarvix picture, its emoji, or the older glyph.
 export function ExpenseIcon({ name, size = 18 }: { name: string; size?: number }) {
   const icon = parseCategoryIcon(name);
-  // eslint-disable-next-line @next/next/no-img-element -- small static picture from Cashew's build
-  if (icon.kind === "cashew") return <img src={cashewIconUrl(icon.name)} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain" />;
+  // eslint-disable-next-line @next/next/no-img-element -- small static picture from public/category-icons
+  if (icon.kind === "picture") return <img src={categoryIconUrl(icon.name)} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain" />;
   if (icon.kind === "emoji") return <span aria-hidden className="leading-none" style={{ fontSize: Math.round(size * 0.9) }}>{icon.emoji}</span>;
   const Icon = ICON_MAP[icon.key] ?? MoreHorizontal;
   return <Icon size={size} />;
 }
 
-// Cashew's category colours (ADR 0008).
+// Sarvix's category colours (ADR 0008).
 export const PALETTE = CATEGORY_COLORS;
 
 const AUTO_ICON_RULES: [RegExp, IconKey][] = [

@@ -16,7 +16,7 @@ function Inline({ text }: { text: string }) {
   return <>{boldParts(text).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : <span key={i}>{part}</span>))}</>;
 }
 
-// One note, in Vertix's style (ADR 0024): a row of round tools, the date, a big title, #tags, then the text. `inline` is
+// One note, in Sarvix's style (ADR 0024): a row of round tools, the date, a big title, #tags, then the text. `inline` is
 // the middle column on wide screens (no back arrow); otherwise it sits in the Notes sheet. Click the text to write
 // (plain text with "[ ] ", "- ", "# " and **bold**); click away to see it formatted. Everything saves by itself.
 export function NoteEditor({ note, inline = false, autoEdit, onSave, onPin, onTrash, onRestore, onDeleteForever, onBack }: {

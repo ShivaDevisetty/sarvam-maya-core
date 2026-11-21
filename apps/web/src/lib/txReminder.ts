@@ -1,4 +1,4 @@
-// Cashflow's transaction reminder (Settings › Notifications, from Cashew): a push alert to add the day's transactions,
+// Cashflow's transaction reminder (Settings › Notifications, from Sarvix): a push alert to add the day's transactions,
 // at a chosen evening hour. /api/cron/reminders sends it; a GitHub Actions schedule (.github/workflows/reminders.yml)
 // calls that every hour from 17:00 to 23:00 India time, because Vercel's free cron runs once a day. So the hour, the
 // day it was sent and the day the app was opened are all India time (REMINDER_TZ), whatever the account's timezone:

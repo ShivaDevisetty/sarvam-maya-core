@@ -1,4 +1,4 @@
-/* Password Vault: Cashew Material 3 design system tokens and styling.
+/* Password Vault: Sarvix design system tokens and styling.
    All tokens resolve from the active scheme palette and dark/light mode. */
 .root {
   --pv-bg: var(--surface);
@@ -47,7 +47,7 @@
 .muted { color: var(--pv-muted); }
 .body { color: var(--pv-body); }
 
-/* Buttons in Cashew pill style */
+/* Buttons in Sarvix pill style */
 .btn, .btnOutline, .btnGhost {
   display: inline-flex;
   align-items: center;
@@ -112,7 +112,7 @@
 .link:disabled { opacity: 0.45; cursor: not-allowed; }
 .link:hover:not(:disabled) { text-decoration: underline; }
 
-/* Cashew TextInput: filled bg-surface-muted, rounded-[15px], no border */
+/* Sarvix TextInput: filled bg-surface-muted, rounded-[15px], no border */
 .field {
   display: flex;
   flex-direction: column;
@@ -146,7 +146,7 @@ textarea.input {
   box-shadow: 0 0 0 2px var(--pv-red) !important;
 }
 
-/* Cashew Cards: rounded-card (20px), soft shadow, no border */
+/* Sarvix Cards: rounded-card (20px), soft shadow, no border */
 .box {
   border-radius: 20px;
   background: var(--pv-bg);
@@ -321,7 +321,7 @@ textarea.input {
   padding-left: 12px;
 }
 
-/* Cashew floating modal dialogs */
+/* Sarvix floating modal dialogs */
 .overlay {
   position: fixed;
   inset: 0;

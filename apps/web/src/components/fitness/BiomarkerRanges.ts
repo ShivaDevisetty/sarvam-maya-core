@@ -1,4 +1,4 @@
-// Clinical Reference Ranges for Blood Reports (Cashew M3 compliant)
+// Clinical Reference Ranges for Blood Reports (Sarvix M3 compliant)
 // Provides standard evidence-based thresholds and status evaluation for blood biomarkers.
 
 export type BiomarkerStatus = "optimal" | "borderline" | "out_of_range";
@@ -156,7 +156,7 @@ export const BIOMARKER_RANGES: Record<string, BiomarkerRange> = {
 };
 
 /**
- * Returns Cashew M3 pill styling tokens corresponding to biomarker status.
+ * Returns Sarvix M3 pill styling tokens corresponding to biomarker status.
  * Never hardcodes arbitrary colors; uses semantic design tokens.
  */
 export function getBiomarkerBadgeTokens(status: BiomarkerStatus): {

@@ -24,7 +24,7 @@ assert.equal(formatAmount(999, "₹", DISPLAY_DEFAULTS, { currency: "INR" }), "�
 assert.equal(formatAmount(123456.7, "$", DISPLAY_DEFAULTS, { currency: "USD" }), "$123,456.70");
 assert.equal(formatAmount(123456.7, "₹", { ...DISPLAY_DEFAULTS, numberFormat: "1,000.00" }, { currency: "INR" }), "₹123,456.70");
 
-// Money in each of Cashew's number formats.
+// Money in each of Sarvix's number formats.
 const us = { ...DISPLAY_DEFAULTS, numberFormat: "1,000.00" as const };
 assert.equal(formatAmount(1234567.5, "$", us), "$1,234,567.50");
 assert.equal(formatAmount(-42, "₹", us), "-₹42.00");

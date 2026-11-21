@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { cashewIconUrl, isEmoji, searchCashewIcons } from "@/lib/cashewIcons";
+import { categoryIconUrl, isEmoji, searchCategoryIcons } from "@/lib/categoryIcons";
 import { CloseButton } from "@/components/ui/CloseButton";
 
-// Cashew's icon sheet: search its pictures by name or tag, or type one emoji.
+// Sarvix's icon sheet: search its pictures by name or tag, or type one emoji.
 export function IconPicker({ value, onPick, onClose }: { value: string; onPick: (icon: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [emoji, setEmoji] = useState(value.startsWith("emoji:") ? value.slice(6) : "");
-  const names = useMemo(() => searchCashewIcons(query), [query]);
+  const names = useMemo(() => searchCategoryIcons(query), [query]);
   const emojiOk = isEmoji(emoji.trim());
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -23,8 +23,8 @@ export function IconPicker({ value, onPick, onClose }: { value: string; onPick: 
           {names.map((name) => (
             <button key={name} type="button" onClick={() => onPick(name)} aria-label={name} title={name}
               className={`grid aspect-square place-items-center rounded-2xl ${value === name ? "bg-container ring-2 ring-accent" : "bg-surface-muted hover:bg-surface-strong"}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- small static picture from Cashew's build */}
-              <img src={cashewIconUrl(name)} alt="" width={36} height={36} loading="lazy" decoding="async" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- small static picture from public/category-icons */}
+              <img src={categoryIconUrl(name)} alt="" width={36} height={36} loading="lazy" decoding="async" />
             </button>
           ))}
           {names.length === 0 && <p className="col-span-full py-6 text-center text-sm text-muted">No pictures match. Try an emoji below.</p>}

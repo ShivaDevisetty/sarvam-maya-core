@@ -1,6 +1,6 @@
-// Cashew-style pictures for things listed in the modules (ItemLook): a Cashew picture or an emoji, and a colour.
+// Sarvix-style pictures for things listed in the modules (ItemLook): a Sarvix picture or an emoji, and a colour.
 // No "@/" imports: the API validates with it and looks.check.ts runs it under plain ts-node.
-import { isCategoryIcon, suggestCashewIcon } from "./cashewIcons";
+import { isCategoryIcon, suggestCategoryIcon } from "./categoryIcons";
 import { CATEGORY_COLORS, isHexColor } from "../theme/palettes";
 
 // What a look can belong to, and what its key is: a group's name or a record's id.
@@ -30,7 +30,7 @@ export function parseLook(body: unknown): { kind: LookKind; key: string; icon: s
   return { kind: b.kind, key, icon: b.icon, color: b.color.toUpperCase() };
 }
 
-// The look shown until one is picked: a picture that fits the name (Cashew's suggestion), else the kind's own, and a
+// The look shown until one is picked: a picture that fits the name (Sarvix's suggestion), else the kind's own, and a
 // colour that stays the same for the same name.
 const KIND_ICON: Record<LookKind, string> = {
   "task-list": "clipboard", "note-tag": "sticky-notes", "id-type": "user", "file-folder": "folder",
@@ -39,5 +39,5 @@ const KIND_ICON: Record<LookKind, string> = {
 export function defaultLook(kind: LookKind, name: string): Look {
   let hash = 0;
   for (const char of name.toLowerCase()) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
-  return { icon: suggestCashewIcon(name) ?? KIND_ICON[kind], color: CATEGORY_COLORS[hash % CATEGORY_COLORS.length] };
+  return { icon: suggestCategoryIcon(name) ?? KIND_ICON[kind], color: CATEGORY_COLORS[hash % CATEGORY_COLORS.length] };
 }

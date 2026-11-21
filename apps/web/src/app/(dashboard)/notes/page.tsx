@@ -12,7 +12,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { LookBadge } from "@/components/ui/LookBadge";
 import { dateLocale, hour12 } from "@/lib/displayState";
 
-// Notes in Vertix's three columns (ADR 0024): on wide screens #tags at the left (All, Pinned, each #tag, Recently
+// Notes in Sarvix's three columns (ADR 0024): on wide screens #tags at the left (All, Pinned, each #tag, Recently
 // deleted), the open note in the middle, and the notes as a list at the right, pinned first. Smaller screens keep the
 // tag pills, the list, and a note in a sheet. The editor autosaves; what a note holds and its routes are unchanged.
 

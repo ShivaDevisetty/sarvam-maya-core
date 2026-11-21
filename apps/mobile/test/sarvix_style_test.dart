@@ -18,7 +18,7 @@ void main() {
     final dark = AppColors.from(defaultAccent, ColourStyle.standard, Brightness.dark);
     expect(dark.accent, const Color(0xFFA9C8FF));
     expect(dark.bg, const Color(0xFF131313));
-    // Material You tints the background; full black makes it black in dark mode.
+    // The colourful style tints the background; full black makes it black in dark mode.
     expect(AppColors.from(defaultAccent, ColourStyle.materialYou, Brightness.light).bg, const Color(0xFFF9F9FF));
     expect(AppColors.from(defaultAccent, ColourStyle.materialYouBlack, Brightness.dark).bg, Colors.black);
     // A grey accent goes through the same scheme as any other.
@@ -34,7 +34,7 @@ void main() {
     expect(dark.expense, const Color(0xFFFF9286));
   });
 
-  test('a list gets a Cashew picture that fits its name, and the same look every time', () {
+  test('a list gets a Sarvix picture that fits its name, and the same look every time', () {
     expect(listLook('Groceries').icon, 'groceries');
     expect(listLook('Zzqx').icon, 'clipboard');
     expect(identical(listLook('Home'), listLook('Home')), isTrue);

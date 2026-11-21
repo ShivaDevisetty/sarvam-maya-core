@@ -2,7 +2,7 @@
 
 // Icons for code that imports Lucide components by name: each export keeps Lucide's name and props. With the default
 // Two-colour pack it draws Lucide's line art in two colours (duoIcons.ts); with any other pack, the Material Icons Round
-// version (Google, Apache-2.0; the set Cashew uses).
+// version (Google, Apache-2.0; the set Sarvix uses).
 // Generated once from @material-design-icons/svg 0.14.15; the comment names each Material icon. To add one, import the
 // Lucide icon below and add a make() line with that icon's inner SVG markup. Files and the wallets import lucide-react
 // directly on purpose (the earlier look, ADR 0008).
@@ -22,7 +22,7 @@ function make(displayName: string, markup: string): LucideIcon {
     // The caller's stroke width wins over the pack's 1.75 (scaled like Lucide when absoluteStrokeWidth is set).
     const width = strokeWidth === undefined ? undefined : absoluteStrokeWidth ? (Number(strokeWidth) * 24) / Number(size) : strokeWidth;
     if (duo) { const { className, style, ...attrs } = rest; return <DuoSvg ref={ref} markup={duo} size={size} strokeWidth={width} className={className} style={color ? { ...style, color } : style} {...a11y} {...attrs} />; }
-    // Static markup generated from Google's SVGs (Material Icons Round, the set Cashew uses).
+    // Static markup generated from Google's SVGs (Material Icons Round, the set Sarvix uses).
     return <svg ref={ref} viewBox="0 0 24 24" width={size} height={size} fill={color ?? "currentColor"} {...a11y} {...rest} dangerouslySetInnerHTML={{ __html: markup }} />;
   });
   Icon.displayName = displayName;

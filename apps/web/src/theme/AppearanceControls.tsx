@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { applyPalette } from "./applyPalette";
-import { THEME_PREFS, VERTIX_ACCENTS, isHexColor, onAccentFor, toThemePref, vertixAccent, type ThemePref } from "./palettes";
+import { THEME_PREFS, ACCENTS, isHexColor, onAccentFor, toThemePref, accentFor, type ThemePref } from "./palettes";
 
 const THEME_LABELS: Record<ThemePref, string> = { light: "Light", dark: "Dark", system: "System" };
 
-// Appearance (ADR 0024): one of Vertix's five accents and light, dark or system. Each applies instantly, then saves to
+// Appearance (ADR 0024): one of Sarvix's five accents and light, dark or system. Each applies instantly, then saves to
 // this account after 300 ms; if the save fails the previous choice is put back.
 export function AppearanceControls({ initialTheme, initialAccent }: { initialTheme: string; initialAccent: string | null }) {
   const [theme, setTheme] = useState<ThemePref>(toThemePref(initialTheme));
@@ -43,8 +43,8 @@ export function AppearanceControls({ initialTheme, initialAccent }: { initialThe
     }, 300);
   }
 
-  // An accent saved before Vertix shows as its orange.
-  const current = vertixAccent(accent).accent;
+  // An accent saved before Sarvix shows as its orange.
+  const current = accentFor(accent).accent;
 
   return (
     <div className="flex flex-col">
@@ -57,7 +57,7 @@ export function AppearanceControls({ initialTheme, initialAccent }: { initialThe
           </span>
         </span>
         <div role="radiogroup" aria-labelledby="accent-label" className="flex flex-wrap items-center gap-2.5 pl-10">
-          {VERTIX_ACCENTS.map((a) => {
+          {ACCENTS.map((a) => {
             const selected = current === a.accent;
             return (
               <button key={a.accent} type="button" role="radio" aria-checked={selected} aria-label={a.name} title={a.name}

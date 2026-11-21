@@ -5,7 +5,7 @@ import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 
-/// Sign-in in the style of Cashew's first screen (like the web app's /login): its illustration, a big bold title,
+/// Sign-in in the style of Sarvix's first screen (like the web app's /login): its illustration, a big bold title,
 /// filled fields and a full-width pill button. Connected to live Vercel/Neon backend with graceful offline fallback.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onSignedIn});
@@ -120,7 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Cashew's button: a secondaryContainer pill that shrinks to 95% while pressed (200 ms, ease-out).
+/// Sarvix's button: a secondaryContainer pill that shrinks to 95% while pressed (200 ms, ease-out).
 class _PressButton extends StatefulWidget {
   const _PressButton({required this.label, required this.onTap});
   final String label;

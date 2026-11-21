@@ -1,7 +1,7 @@
 // Item looks: what PUT /api/looks accepts, and the looks shown before one is picked. Run: npm run check:looks
 import assert from "node:assert/strict";
 import { LOOK_KINDS, defaultLook, isLookKind, parseLook, type LookKind } from "./looks";
-import { isCategoryIcon } from "./cashewIcons";
+import { isCategoryIcon } from "./categoryIcons";
 
 // Valid looks, with the colour normalised and the key trimmed.
 assert.deepEqual(parseLook({ kind: "task-list", key: " Groceries ", icon: "groceries", color: "#66bb6a" }), { kind: "task-list", key: "Groceries", icon: "groceries", color: "#66BB6A" });
@@ -16,10 +16,10 @@ for (const body of [
 ]) assert.ok("error" in parseLook(body), `should reject ${JSON.stringify(body)}`);
 assert.equal(isLookKind("hasOwnProperty"), false);
 
-// Every kind's default is a real Cashew picture, the same name always gets the same colour, and names suggest pictures.
+// Every kind's default is a real Sarvix picture, the same name always gets the same colour, and names suggest pictures.
 for (const kind of Object.keys(LOOK_KINDS) as LookKind[]) {
   const look = defaultLook(kind, "zzqx");
-  assert.ok(isCategoryIcon(look.icon), `${kind} default ${look.icon} is not a Cashew picture`);
+  assert.ok(isCategoryIcon(look.icon), `${kind} default ${look.icon} is not a Sarvix picture`);
   assert.deepEqual(defaultLook(kind, "Holidays"), defaultLook(kind, "holidays"));
 }
 assert.equal(defaultLook("task-list", "Groceries").icon, "groceries");

@@ -59,7 +59,7 @@ export default function LoginPage() {
     router.push("/fitness");
   }
 
-  // Cashew's first screen: a large bold title and filled rounded fields.
+  // Sarvix's first screen: a large bold title and filled rounded fields.
   const field = "mt-3 rounded-[15px] bg-surface-muted px-5 py-4 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-10">

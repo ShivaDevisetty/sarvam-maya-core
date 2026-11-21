@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'palettes.dart';
 import 'tokens.dart';
 
-/// Settings › Appearance, Cashew's way: an accent colour, Material You, full black dark mode and light/dark/system,
+/// Settings › Appearance, Sarvix's way: an accent colour, the colourful style, full black dark mode and light/dark/system,
 /// plus the order of the sidebar's modules (Settings › Sidebar). A prototype keeps them in memory only.
 class AppearanceSettings extends ChangeNotifier {
   Color _accent = defaultAccent;
@@ -57,7 +57,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
     extensions: [c],
     splashFactory: InkSparkle.splashFactory,
     textTheme: _text(c),
-    // Cashew's TextInput: a filled well with no border; focus shows the accent.
+    // Sarvix's TextInput: a filled well with no border; focus shows the accent.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surface2,
@@ -68,7 +68,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
       labelStyle: TextStyle(color: c.muted),
       hintStyle: TextStyle(color: c.muted),
     ),
-    // Cashew's Button: a secondaryContainer pill (a pastel of the accent with Material You).
+    // Sarvix's Button: a secondaryContainer pill (a pastel of the accent with the colourful style).
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: c.btnBg,
@@ -78,7 +78,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
         textStyle: const TextStyle(fontFamily: 'Metropolis', fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
-    // Cashew's phone navigation bar.
+    // Sarvix's phone navigation bar.
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.navBg,
       indicatorColor: c.navIndicator,
@@ -110,7 +110,7 @@ TextTheme _text(AppColors c) {
   );
   return TextTheme(
     displaySmall: s(34, FontWeight.w700),
-    headlineSmall: s(30, FontWeight.w700), // Cashew's big page titles
+    headlineSmall: s(30, FontWeight.w700), // Sarvix's big page titles
     titleLarge: s(20, FontWeight.w700),
     titleMedium: s(16, FontWeight.w700),
     bodyLarge: s(15, FontWeight.w400),

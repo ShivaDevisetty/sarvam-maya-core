@@ -16,7 +16,7 @@ void main() {
     await tester.tap(find.text('Look around with sample data'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    // Signed in: the sidebar shows Cashew's clock (today's weekday).
+    // Signed in: the sidebar shows Sarvix's clock (today's weekday).
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     expect(find.text(days[DateTime.now().weekday - 1]), findsWidgets);
 

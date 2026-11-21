@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
 
-/// An API failure as a Cashew snack bar (a floating secondaryContainer pill): the server's own reason when it sent one,
+/// An API failure as a Sarvix snack bar (a floating secondaryContainer pill): the server's own reason when it sent one,
 /// such as the member file quota, else [fallback].
 void showApiError(BuildContext context, Object error, String fallback) {
   final c = context.colors;
@@ -18,7 +18,7 @@ void showApiError(BuildContext context, Object error, String fallback) {
   ));
 }
 
-/// Cashew's container: the card colour with its soft all-round shadow (DESIGN.md §4, §6).
+/// Sarvix's container: the card colour with its soft all-round shadow (DESIGN.md §4, §6).
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
@@ -48,7 +48,7 @@ class SurfaceCard extends StatelessWidget {
   }
 }
 
-/// A layer that floats over other content, solid like Cashew's popups (the name is kept from the earlier liquid
+/// A layer that floats over other content, solid like Sarvix's popups (the name is kept from the earlier liquid
 /// glass). Never stack two.
 class Glass extends StatelessWidget {
   const Glass({
@@ -202,7 +202,7 @@ extension Entrance on Widget {
       .slideY(begin: .06, end: 0, duration: Motion.medium, curve: Motion.ease);
 }
 
-/// Cashew's page (its PageFramework, the web app's PageHeader): a big centred bold title with the page's [actions] at
+/// Sarvix's page (its PageFramework, the web app's PageHeader): a big centred bold title with the page's [actions] at
 /// the right and an optional line under it, then [children]. Once the title scrolls away a tinted bar with the title
 /// fades in at the top. [fab] floats at the bottom right (the list leaves room for it).
 class PageFrame extends StatefulWidget {
@@ -311,7 +311,7 @@ class _PageFrameState extends State<PageFrame> {
   }
 }
 
-/// Cashew's tab selector (the web app's Segmented): a light track with the chosen option in secondaryContainer.
+/// Sarvix's tab selector (the web app's Segmented): a light track with the chosen option in secondaryContainer.
 class Segmented<T> extends StatelessWidget {
   const Segmented({super.key, required this.options, required this.value, required this.onChanged});
   final List<(T, String)> options;
@@ -356,7 +356,7 @@ class Segmented<T> extends StatelessWidget {
   }
 }
 
-/// Cashew's amount with arrows (the web app's Amount): money in green with ▲, money out red with ▼, else plain.
+/// Sarvix's amount with arrows (the web app's Amount): money in green with ▲, money out red with ▼, else plain.
 class Amount extends StatelessWidget {
   const Amount(this.text, {super.key, required this.incoming, this.style});
   final String text;
@@ -383,7 +383,7 @@ class Amount extends StatelessWidget {
   }
 }
 
-/// Cashew's add button (AddFAB, the web app's Fab): a rounded square in the scheme's secondary colour, 60px on phones
+/// Sarvix's add button (AddFAB, the web app's Fab): a rounded square in the scheme's secondary colour, 60px on phones
 /// and 70px on wide screens. Pass it to [PageFrame.fab].
 class Fab extends StatelessWidget {
   const Fab({super.key, required this.label, required this.onPressed});

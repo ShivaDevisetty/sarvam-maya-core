@@ -14,7 +14,7 @@ export function FilterPills<T extends string>({
   // Many pills: wrap onto more rows from tablet width up; phones swipe sideways with no visible scrollbar track.
   wrap?: boolean;
 }) {
-  // Cashew's selection chips: the chosen one in the secondaryContainer colour, the rest on the light track colour.
+  // Sarvix's selection chips: the chosen one in the secondaryContainer colour, the rest on the light track colour.
   // The padding keeps focus rings from being clipped by the scroll box.
   const activeClass =
     activeTone === "peach"

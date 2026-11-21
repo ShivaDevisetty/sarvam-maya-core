@@ -3,7 +3,7 @@ import { Plus } from "@/components/icons/lucide";
 // The page's add button: a rounded square in the accent's container colour at the bottom right (the same as the quick-add +), 60px on phones
 // (above the navigation bar) and 70px from md. One per page, for its main "add" action. Put it last on the page: its
 // spacer keeps the end of the page clear of the button (spacer={false} on full-height layouts that don't scroll).
-// tone="inverse": Cashew's dark square (the text colour, so it turns light in dark mode), Budget's add button.
+// tone="inverse": Sarvix's dark square (the text colour, so it turns light in dark mode), Budget's add button.
 export function Fab({ label, onClick, spacer = true, tone = "container" }: { label: string; onClick: () => void; spacer?: boolean; tone?: "container" | "inverse" }) {
   return (
     <>

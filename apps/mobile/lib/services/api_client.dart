@@ -8,7 +8,7 @@ import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/transaction.dart';
 
-/// Base HTTP API client for connecting the Cashew mobile client to the live Vercel/Neon backend.
+/// Base HTTP API client for connecting the Sarvix mobile client to the live Vercel/Neon backend.
 class ApiClient {
   ApiClient({
     String? baseUrl,

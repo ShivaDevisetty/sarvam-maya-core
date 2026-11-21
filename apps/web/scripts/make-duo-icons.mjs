@@ -11,7 +11,7 @@ const root = new URL("..", import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), "utf8");
 const check = process.argv.includes("--check");
 
-// Every Lucide name the app draws: the registry's imports and lucide.tsx's exports (Lucide names, Material art today).
+// Every Lucide name the app draws: the registry's imports and lucide.tsx's exports (Lucide names, rounded art today).
 const registry = read("src/components/icons/iconRegistry.ts");
 const imported = (registry.match(/import \{([\s\S]*?)\} from "lucide-react";/) ?? [, ""])[1].split(",").map((s) => s.trim()).filter((s) => s && !s.startsWith("type "));
 const wrapped = [...read("src/components/icons/lucide.tsx").matchAll(/export const (\w+) = make\(/g)].map((m) => m[1]);

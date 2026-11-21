@@ -12,7 +12,7 @@ const inputClass = "w-full rounded-[15px] bg-surface-muted px-4 py-3 text-sm tex
 // Which editor is open: a category being edited, or a new one for a group.
 type Editing = { category: CategoryDto } | { group: string; isIncome: boolean } | null;
 
-// Cashew's category list: a tile and name per category, grouped; tapping one opens Cashew's editor (CategoryEditor).
+// Sarvix's category list: a tile and name per category, grouped; tapping one opens Sarvix's editor (CategoryEditor).
 export function CategoriesTab({ categories, summary, onChanged }: { categories: CategoryDto[]; summary: CurrencySummary; onChanged: () => void }) {
   const [newGroupName, setNewGroupName] = useState("");
   const [editing, setEditing] = useState<Editing>(null);

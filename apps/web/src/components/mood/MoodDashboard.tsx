@@ -8,7 +8,7 @@ import { HudWidgets } from "./HudWidgets";
 import { HomeMascot } from "./HomeMascot";
 import type { DashboardPrefs, HomeVideo } from "./prefs";
 
-// Display text (titles, the big numbers) is Inter at semibold, like the rest of the app (Cashew's style).
+// Display text (titles, the big numbers) is Metropolis at semibold, like the rest of the app (Sarvix's style).
 const SERIF = "font-semibold tracking-tight";
 const BUTTON = "liquid-glass rounded-[20px] px-3.5 py-2 text-[13px] hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent max-sm:px-3 max-sm:py-1.5 max-sm:text-xs";
 const ICON = "hit grid h-8 w-8 place-items-center rounded-full hover:bg-fg/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";

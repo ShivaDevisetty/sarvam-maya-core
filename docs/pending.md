@@ -40,7 +40,7 @@ read only, and nothing runs against either branch without asking first.
 | Reminders: Web Push only, or a Telegram bot too | not started | 13 Nov 2026 | A decision. Not WhatsApp or OpenWA. |
 | Retire the Flutter app | dropped | 17 Nov 2026 | Not retiring: the owner's choice on 17 Nov is the Flutter app for Android and the installed web app (PWA) for iPhone. `/api/storage/drive/ticket` stays for it. |
 | Android app: next improvements | not started | 17 Nov 2026 | Proposed on 17 Nov, none picked yet. (1) Stay signed in: keep the session in Android's encrypted storage (`flutter_secure_storage`, one new package); signing out wipes it. (2) When the site answers 401, say the session ended and go to sign-in instead of quietly showing sample data. (3) One release signing key as GitHub secrets, so a new APK installs over the old one (today each build has its own debug key: uninstall first). (4) The phone bar has 6 tabs; Material suggests 3 to 5 (for example 4 plus More). Builds: Actions › Build Android APK (`docs/deploy.md` §3a-1). |
-| Freepik pictures | not started | 13 Nov 2026 | Cashew's category pictures (`apps/mobile/README.md`). Replace them only if the repository ever goes public. |
+| Freepik pictures | not started | 13 Nov 2026 | Sarvix's category pictures (`apps/mobile/README.md`). Replace them only if the repository ever goes public. |
 | Architecture pass (optional) | not started | 13 Nov 2026 | An improve-codebase-architecture review. |
 
 ### Running the move (2a), once it's live

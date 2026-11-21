@@ -1,6 +1,6 @@
 // CI guard for the colour scheme (Settings > Appearance): fails if a purple/indigo/violet colour literal
 // (hex, rgb/rgba, or a Tailwind purple/violet/indigo/fuchsia class) appears in the app outside src/theme/. UI colours
-// come from the scheme tokens in globals.css; Cashew's accent and category colours (purple included) live in theme/.
+// come from the scheme tokens in globals.css; Sarvix's accent and category colours (purple included) live in theme/.
 // Run: npm run check:colors [-- -v]
 const fs = require("fs"), path = require("path");
 const root = process.argv[2] && !process.argv[2].startsWith("-") ? process.argv[2] : "src";

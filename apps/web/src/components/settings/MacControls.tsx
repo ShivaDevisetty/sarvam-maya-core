@@ -158,7 +158,7 @@ export function MacToggle({
         checked ? "border-accent bg-accent" : "border-gray-500 bg-surface-muted"
       } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >
-      {/* Material 3 switch (Cashew): small outlined thumb when off, large on-accent thumb when on. */}
+      {/* Sarvix switch: small outlined thumb when off, large on-accent thumb when on. */}
       <span
         aria-hidden="true"
         className={`pointer-events-none inline-block transform rounded-full transition-all duration-200 ease-in-out ${

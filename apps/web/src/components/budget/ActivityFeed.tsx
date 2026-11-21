@@ -8,7 +8,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Amount } from "@/components/ui/Amount";
 import { Chip } from "@/components/expenses/Chip";
 
-// Cashew's activity list (ADR 0019): All / Expense / Income, grouped under Today, Yesterday, a weekday for the last
+// Sarvix's activity list (ADR 0019): All / Expense / Income, grouped under Today, Yesterday, a weekday for the last
 // week, then the full date; a round category picture, what it was, and the amount with its arrow.
 type Filter = "ALL" | "EXPENSE" | "INCOME";
 const LIMIT = 40;

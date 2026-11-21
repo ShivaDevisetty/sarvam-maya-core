@@ -9,7 +9,7 @@ import { BudgetPaceCard } from "./BudgetPaceCard";
 import { ProgressCard, Tile } from "./cards";
 import { ActivityFeed } from "./ActivityFeed";
 
-// Budget › Home, Cashew's dashboard (ADR 0019): the accounts across the top, pinned budgets, goals and loans, what's
+// Budget › Home, Sarvix's dashboard (ADR 0019): the accounts across the top, pinned budgets, goals and loans, what's
 // due and what's owed, and (laptops: beside it) the month's activity. Everything is this account's own, from Neon.
 type Loan = { id: string; lender: string; loanType: string; currency: string; originalAmount: number | null; currentBalance: number; monthlyPayment: number | null };
 type Owed = { id: string; direction: "RECEIVABLE" | "PAYABLE"; person: string; currency: string; outstanding: number };

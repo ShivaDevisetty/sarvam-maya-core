@@ -14,10 +14,10 @@ import { MEMBER_HOME, memberCanOpen, quickAddFor } from "@/lib/admins";
 import { signOutAndClear } from "@/lib/signOutClean";
 import { useDesktop } from "@/lib/useDesktop";
 
-const PILL_MOVE = { duration: 0.3, ease: [0.22, 1, 0.36, 1] } as const; // v14's indicator curve, kept under 300 ms
+const PILL_MOVE = { duration: 0.3, ease: [0.22, 1, 0.36, 1] } as const; // Sarvix's indicator curve, kept under 300 ms
 const onRoute = (route: string, pathname: string) => pathname === route || pathname.startsWith(`${route}/`);
 
-// Laptops only: Vertix's top bar (ADR 0024), four pills across the top of every page. The brand; this account's sidebar
+// Laptops only: Sarvix's top bar (ADR 0024), four pills across the top of every page. The brand; this account's sidebar
 // groups as tabs, a solid pill on the open one; search, quick add and the bell; and the account, whose menu holds
 // Account, Settings and Sign out. The rail (components/Sidebar.tsx) lists every page. Phones keep the bottom bar.
 // The role comes from the layout, and a member's tabs and quick actions are only their pages.
@@ -50,7 +50,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
   return (
     <header ref={menus} className="relative z-30 flex items-center gap-4 px-4 pt-4">
       {/* The mark stands on the frame with nothing behind it: the stag, SARVIX with an orange full stop, and CORE under it
-          in bold orange (theme/vertix.css). Small laptops keep the stag only, so the tabs have room. */}
+          in bold orange (theme/sarvix.css). Small laptops keep the stag only, so the tabs have room. */}
       <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix Core, Home" className="flex h-[60px] shrink-0 items-center gap-3 pr-2">
         <SarvixStag size={58} />
         <span aria-hidden="true" className="hidden leading-none lg:grid">

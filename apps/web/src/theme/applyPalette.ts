@@ -1,10 +1,10 @@
-// Applies the colour scheme to <html>: Vertix's variables for the account's accent and light/dark (palettes.ts), plus
-// data-palette (theme/vertix.css keys off it), data-mode and data-theme (older dark-mode CSS keys off data-theme).
+// Applies the colour scheme to <html>: Sarvix's variables for the account's accent and light/dark (palettes.ts), plus
+// data-palette (theme/sarvix.css keys off it), data-mode and data-theme (older dark-mode CSS keys off data-theme).
 import { DEFAULT_PALETTE, isHexColor, schemeVars, type Mode, type ThemePref } from "./palettes";
 
 export const STORAGE_THEME = "ui.themePref";
 export const STORAGE_ACCENT = "ui.accent"; // "#rrggbb", or absent for the default accent
-// Both modes' variables, for the no-flash script on pages without a session. ".v2" since Vertix, so a cached Cashew
+// Both modes' variables, for the no-flash script on pages without a session. ".v2" since Sarvix, so a cached Sarvix
 // scheme from before isn't shown on the sign-in page.
 const STORAGE_SCHEME = "ui.scheme.v2";
 

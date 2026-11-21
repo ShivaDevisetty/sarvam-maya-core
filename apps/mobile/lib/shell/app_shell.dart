@@ -19,8 +19,8 @@ class _Dest {
   final Widget Function() build;
 }
 
-/// The signed-in frame, Cashew's way: its navigation sidebar on wide screens (the selected item is a
-/// secondaryContainer pill), its Material 3 navigation bar on phones, and a fade-and-rise between screens. The modules
+/// The signed-in frame, Sarvix's way: its navigation sidebar on wide screens (the selected item is a
+/// secondaryContainer pill), its navigation bar on phones, and a fade-and-rise between screens. The modules
 /// follow the order set in Appearance › Sidebar.
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -121,7 +121,7 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// Cashew's navigation sidebar: the page colour with a 3px edge, 24px icons, 16px labels and a rounded pill
+/// Sarvix's navigation sidebar: the page colour with a 3px edge, 24px icons, 16px labels and a rounded pill
 /// behind the selected item that glides to it (ease-out, no spring).
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
@@ -269,7 +269,7 @@ class _SidebarItemState extends State<_SidebarItem> {
   }
 }
 
-/// Cashew's sidebar clock (the web app's SidebarClock): the time large, then the weekday and the date. Ticks on the
+/// Sarvix's sidebar clock (the web app's SidebarClock): the time large, then the weekday and the date. Ticks on the
 /// minute.
 class _SidebarClock extends StatefulWidget {
   const _SidebarClock();

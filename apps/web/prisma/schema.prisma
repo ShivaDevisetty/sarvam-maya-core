@@ -75,8 +75,8 @@ model User {
   dateFormat  String  @default("DD/MM/YYYY")
   timeFormat  String  @default("24h")
   theme       String  @default("system") // light | dark | system
-  palette     String  @default("cyprus-sand") // colour style: standard | material-you | material-you-black (src/theme/palettes.ts); old palette ids, like the default, read as standard
-  accentColor String? // #rrggbb accent the colour scheme is made from; null = Cashew's default accent
+  palette     String  @default("cyprus-sand") // colour style: only "sarvix" now (src/theme/palettes.ts); older values, like the default, are ignored
+  accentColor String? // #rrggbb accent the colour scheme is made from; null = Sarvix's default accent
   language    String  @default("en")
   iconTheme   String  @default("default") // default (Two-colour) | rounded | lucide | 3d | rive; see components/icons/iconThemes.ts
   preferences Json    @default("{}") // the one per-user UI store: { dashboard: {...} }; see lib/preferences.ts
@@ -1321,7 +1321,7 @@ model StorageConnection {
   @@map("storage_connections")
 }
 
-// A picture or emoji and a colour for something listed in a module, Cashew's way (lib/looks.ts): a record by id (a trip,
+// A picture or emoji and a colour for something listed in a module, Sarvix's way (lib/looks.ts): a record by id (a trip,
 // a bank account) or a group by name (a To-Do list, a note tag). Owned by the data owner.
 model ItemLook {
   id        String   @id @default(cuid())
@@ -1329,7 +1329,7 @@ model ItemLook {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   kind      String // lib/looks.ts LOOK_KINDS
   key       String // the record id or the group name
-  icon      String // a Cashew picture name or "emoji:…" (lib/cashewIcons.ts)
+  icon      String // a Sarvix picture name or "emoji:…" (lib/categoryIcons.ts)
   color     String // "#RRGGBB"
   updatedAt DateTime @updatedAt
 

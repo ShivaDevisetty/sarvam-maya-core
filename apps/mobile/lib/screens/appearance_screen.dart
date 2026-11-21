@@ -6,7 +6,7 @@ import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/storage_card.dart';
 
-/// Appearance, as Cashew's settings (like the web app's Settings › Appearance): accent colour, Material You, full black
+/// Appearance, as Sarvix's settings (like the web app's Settings › Appearance): accent colour, the colourful style, full black
 /// dark mode and theme, plus the sidebar's order. The whole app cross-fades between themes.
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key, required this.settings, this.onSignOut});
@@ -70,7 +70,7 @@ class AppearanceScreen extends StatelessWidget {
                   ),
                   _Row(
                     icon: Icons.brush_rounded,
-                    title: 'Material You',
+                    title: 'Colourful style',
                     subtitle: 'Use a colourful interface made from the accent colour',
                     trailing: Switch(
                       value: you,
@@ -80,7 +80,7 @@ class AppearanceScreen extends StatelessWidget {
                   _Row(
                     icon: Icons.dark_mode_rounded,
                     title: 'Full black dark mode',
-                    subtitle: you ? 'Keep the dark background black with Material You on' : 'Turn on Material You to use this',
+                    subtitle: you ? 'Keep the dark background black with the colourful style on' : 'Turn on the colourful style to use this',
                     trailing: Switch(
                       value: settings.style == ColourStyle.materialYouBlack,
                       onChanged: you
@@ -169,7 +169,7 @@ class AppearanceScreen extends StatelessWidget {
   }
 }
 
-/// One Cashew settings row: an icon, a title and a description, with a control at the end or below.
+/// One Sarvix settings row: an icon, a title and a description, with a control at the end or below.
 class _Row extends StatelessWidget {
   const _Row({required this.icon, required this.title, required this.subtitle, this.trailing, this.below});
   final IconData icon;
