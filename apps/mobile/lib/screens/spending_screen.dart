@@ -7,13 +7,23 @@ import '../data/sample.dart';
 import '../models/budget.dart';
 import '../models/transaction.dart';
 import '../services/api_client.dart';
+import '../services/live_load.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
 import '../widgets/common.dart';
+import '../widgets/live_state.dart';
+
+/// What Cashflow shows from the site.
+typedef _SpendData = ({
+  List<ExpenseTransaction> txs,
+  List<Budget> budgets,
+  List<Goal> goals
+});
 
 /// Spending: stat cards count up, the income/spending lines draw in, the category donut grows, budget bars fill.
-/// Wired to live backend data with pull-to-refresh and graceful offline fallback.
+/// Signed in it shows only the account's own figures (placeholders until they load, the last real ones if a refresh
+/// fails); signed out (Look around), the sample figures.
 class SpendingScreen extends StatefulWidget {
   const SpendingScreen({super.key});
 
@@ -22,9 +32,8 @@ class SpendingScreen extends StatefulWidget {
 }
 
 class _SpendingScreenState extends State<SpendingScreen>
-    with RebuildsOnAmountsHidden {
+    with RebuildsOnAmountsHidden, LiveLoad<SpendingScreen, _SpendData> {
   bool _shown = false;
-  bool _loading = false;
   late List<Category> _categories;
   List<Spend> _spendByCategory = spendByCategory;
   List<double> _incomeByMonth = incomeByMonth;
@@ -36,9 +45,12 @@ class _SpendingScreenState extends State<SpendingScreen>
   double _rate = spendMonth.rate;
   final double _vsAverage = spendMonth.vsAverage;
   int _txCount = 9;
-  // Budgets and goals from the site (ADR 0019); the sample budgets show until it answers, offline or signed out.
+  // Budgets and goals from the site (ADR 0019); signed out, the sample budgets and no goals.
   List<(String, double)> _budgets = budgets;
-  List<Goal>? _goals; // null: not loaded, so the card stays hidden
+  List<Goal>? _goals; // null: none to show, so the card stays hidden
+
+  @override
+  String get cacheKey => 'cashflow';
 
   @override
   void initState() {
@@ -47,119 +59,104 @@ class _SpendingScreenState extends State<SpendingScreen>
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => mounted ? setState(() => _shown = true) : null,
     );
-    _loadData();
+    startLive(_fetch);
   }
 
-  Future<void> _loadData() async {
-    if (!mounted) return;
-    setState(() => _loading = true);
-    try {
-      final List<ExpenseTransaction> txs =
-          await ApiClient.instance.getTransactions();
-      if (txs.isNotEmpty && mounted) {
-        final expenseTxs = txs.where((t) => t.type == 'EXPENSE').toList();
-        final incomeTxs = txs.where((t) => t.type == 'INCOME').toList();
+  Future<void> _loadData() => refreshLive(_fetch);
 
-        final spent = expenseTxs.fold(0.0, (s, t) => s + t.amount);
-        final income = incomeTxs.fold(0.0, (s, t) => s + t.amount);
-        final saved = income - spent;
-        final rate = income > 0 ? (saved / income).clamp(0.0, 1.0) : 0.0;
+  // Content that replaces placeholders fades in at once: a stagger would leave the lower blocks blank for a moment.
+  int _e(int i) => placeholdersShown ? 0 : i;
 
-        // Dynamic categories from transactions
-        final Map<String, double> catTotals = {};
-        for (final t in expenseTxs) {
-          final catName = (t.categoryName != null && t.categoryName!.isNotEmpty)
-              ? t.categoryName!
-              : (t.description.isNotEmpty ? t.description : 'Other');
-          catTotals[catName] = (catTotals[catName] ?? 0.0) + t.amount;
-        }
+  // All three or none: a failure keeps the last real answer on screen, never part old and part sample.
+  static Future<_SpendData> _fetch() async {
+    final api = ApiClient.instance;
+    final r = await Future.wait<Object>(
+        [api.getTransactions(), api.getBudgets(), api.getGoals()]);
+    return (
+      txs: r[0] as List<ExpenseTransaction>,
+      budgets: r[1] as List<Budget>,
+      goals: r[2] as List<Goal>
+    );
+  }
 
-        if (catTotals.isNotEmpty) {
-          final sorted = catTotals.entries.toList()
-            ..sort((a, b) => b.value.compareTo(a.value));
-          _spendByCategory =
-              sorted.map((e) => Spend(e.key, e.value)).toList();
+  @override
+  void applyLive(_SpendData d) {
+    final txs = d.txs;
+    final expenseTxs = txs.where((t) => t.type == 'EXPENSE').toList();
+    final incomeTxs = txs.where((t) => t.type == 'INCOME').toList();
 
-          for (final e in sorted) {
-            if (!_categories
-                .any((c) => c.name.toLowerCase() == e.key.toLowerCase())) {
-              final look = listLook(e.key);
-              _categories.add(Category(e.key, look.icon, look.colour));
-            }
-          }
-        }
+    final spent = expenseTxs.fold(0.0, (s, t) => s + t.amount);
+    final income = incomeTxs.fold(0.0, (s, t) => s + t.amount);
+    final saved = income - spent;
+    final rate = income > 0 ? (saved / income).clamp(0.0, 1.0) : 0.0;
 
-        // Monthly trend (last 6 months)
-        final now = DateTime.now();
-        const mNames = [
-          'Jan',
-          'Feb',
-          'Mar',
-          'Apr',
-          'May',
-          'Jun',
-          'Jul',
-          'Aug',
-          'Sep',
-          'Oct',
-          'Nov',
-          'Dec'
-        ];
-        final labels = <String>[];
-        final incList = <double>[];
-        final spdList = <double>[];
-        for (var i = 5; i >= 0; i--) {
-          final d = DateTime(now.year, now.month - i, 1);
-          labels.add(mNames[d.month - 1]);
-          final mInc = txs
-              .where((t) =>
-                  t.type == 'INCOME' &&
-                  t.date.year == d.year &&
-                  t.date.month == d.month)
-              .fold(0.0, (s, t) => s + t.amount);
-          final mSpd = txs
-              .where((t) =>
-                  t.type == 'EXPENSE' &&
-                  t.date.year == d.year &&
-                  t.date.month == d.month)
-              .fold(0.0, (s, t) => s + t.amount);
-          incList.add(mInc);
-          spdList.add(mSpd);
-        }
-        if (incList.any((v) => v > 0) || spdList.any((v) => v > 0)) {
-          _sixMonths = labels;
-          _incomeByMonth = incList;
-          _spendingByMonth = spdList;
-        }
-
-        setState(() {
-          _spent = spent;
-          _income = income;
-          _saved = saved;
-          _rate = rate;
-          _txCount = txs.length;
-        });
+    // Dynamic categories from transactions
+    final Map<String, double> catTotals = {};
+    for (final t in expenseTxs) {
+      final catName = (t.categoryName != null && t.categoryName!.isNotEmpty)
+          ? t.categoryName!
+          : (t.description.isNotEmpty ? t.description : 'Other');
+      catTotals[catName] = (catTotals[catName] ?? 0.0) + t.amount;
+    }
+    final sorted = catTotals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    _spendByCategory = sorted.map((e) => Spend(e.key, e.value)).toList();
+    for (final e in sorted) {
+      if (!_categories
+          .any((c) => c.name.toLowerCase() == e.key.toLowerCase())) {
+        final look = listLook(e.key);
+        _categories.add(Category(e.key, look.icon, look.colour));
       }
-    } catch (_) {
-      // Graceful fallback to initial values
     }
-    // Budgets and goals load side by side and stand alone: one failing (offline, signed out) leaves the other.
-    final budgetsLoad = ApiClient.instance.getBudgets();
-    final goalsLoad = ApiClient.instance.getGoals();
-    try {
-      final live = await budgetsLoad;
-      if (mounted) setState(() => _budgets = [for (final b in live) (b.name, b.used)]);
-    } catch (_) {
-      // The sample budgets stay.
+
+    // Monthly trend (last 6 months)
+    final now = DateTime.now();
+    const mNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    final labels = <String>[];
+    final incList = <double>[];
+    final spdList = <double>[];
+    for (var i = 5; i >= 0; i--) {
+      final d = DateTime(now.year, now.month - i, 1);
+      labels.add(mNames[d.month - 1]);
+      final mInc = txs
+          .where((t) =>
+              t.type == 'INCOME' &&
+              t.date.year == d.year &&
+              t.date.month == d.month)
+          .fold(0.0, (s, t) => s + t.amount);
+      final mSpd = txs
+          .where((t) =>
+              t.type == 'EXPENSE' &&
+              t.date.year == d.year &&
+              t.date.month == d.month)
+          .fold(0.0, (s, t) => s + t.amount);
+      incList.add(mInc);
+      spdList.add(mSpd);
     }
-    try {
-      final goals = await goalsLoad;
-      if (mounted) setState(() => _goals = goals);
-    } catch (_) {
-      // Goals stay hidden.
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    _sixMonths = labels;
+    _incomeByMonth = incList;
+    _spendingByMonth = spdList;
+
+    _spent = spent;
+    _income = income;
+    _saved = saved;
+    _rate = rate;
+    _txCount = txs.length;
+    _budgets = [for (final b in d.budgets) (b.name, b.used)];
+    _goals = d.goals;
   }
 
   Category _categoryFor(String name) => _categories.firstWhere(
@@ -177,7 +174,9 @@ class _SpendingScreenState extends State<SpendingScreen>
       _Stat(
         'Spent · Total',
         _spent,
-        '▼ ${(_vsAverage.abs() * 100).round()}% vs your average',
+        isLive
+            ? 'from your transactions'
+            : '▼ ${(_vsAverage.abs() * 100).round()}% vs your average',
         c.tintMint,
       ),
       _Stat(
@@ -309,6 +308,9 @@ class _SpendingScreenState extends State<SpendingScreen>
               Expanded(
                 child: Column(
                   children: [
+                    if (_spendByCategory.isEmpty)
+                      Text('No spending yet.',
+                          style: TextStyle(fontSize: 13, color: c.muted)),
                     for (var i = 0;
                         i < math.min(_spendByCategory.length, 6);
                         i++)
@@ -321,7 +323,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                                   .icon,
                               colour: Color(_categoryFor(
                                       _spendByCategory[i].category)
-                                  .colour),
+                                      .colour),
                               size: 26,
                             ),
                             const SizedBox(width: 8),
@@ -410,41 +412,79 @@ class _SpendingScreenState extends State<SpendingScreen>
     return PageFrame(
       title: 'Cashflow',
       actions: const HideAmountsButton(),
-      subtitle: _loading
-          ? 'Refreshing from server…'
-          : '$_txCount transactions logged',
+      subtitle: !isLive
+          ? 'Sample figures. Sign in to see yours.'
+          : awaitingFirst
+              ? 'Loading your figures…'
+              : loading
+                  ? 'Refreshing from server…'
+                  : live != null
+                      ? '$_txCount transactions logged'
+                      : null,
       fab: Fab(label: 'Add category', onPressed: _addCategory),
       onRefresh: _loadData,
       children: [
-        Tiles(
-          minWidth: 230,
-          children: [
-            for (var i = 0; i < stats.length; i++)
-              stats[i].card(context).enter(i + 1),
-            _SavingsGauge(rate: _shown ? _rate : 0).enter(4),
-          ],
-        ),
-        const SizedBox(height: 14),
-        if (wide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 3, child: lines.enter(5)),
-              const SizedBox(width: 14),
-              Expanded(flex: 2, child: donut.enter(6)),
+        if (isLive)
+          LiveStatus(
+              loadedAt: loadedAt,
+              failure: failure,
+              loading: loading,
+              onRetry: _loadData),
+        if (awaitingFirst) ...[
+          Tiles(minWidth: 230, children: [
+            for (var i = 0; i < 4; i++) const SkeletonTile().enter(i + 1),
+          ]),
+          const SizedBox(height: 14),
+          const SkeletonCard(block: 220, label: 'Loading income and spending')
+              .enter(5),
+          const SizedBox(height: 14),
+          const SkeletonCard(rows: 3, label: 'Loading budgets').enter(6),
+          const SizedBox(height: 14),
+        ] else if (failedFirst) ...[
+          LoadFailedCard(
+              failure: failure!, onRetry: _loadData, what: 'your cashflow'),
+          const SizedBox(height: 14),
+        ] else ...[
+          if (isLive && _txCount == 0) ...[
+            const EmptyNote(
+              icon: Icons.receipt_long_rounded,
+              title: 'No transactions yet',
+              body:
+                  'Add them in Budget on the web, or import a statement there, and your cashflow shows here.',
+            ).enter(_e(1)),
+            const SizedBox(height: 14),
+          ] else ...[
+            Tiles(
+              minWidth: 230,
+              children: [
+                for (var i = 0; i < stats.length; i++)
+                  stats[i].card(context).enter(_e(i + 1)),
+                _SavingsGauge(rate: _shown ? _rate : 0).enter(_e(4)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: lines.enter(_e(5))),
+                  const SizedBox(width: 14),
+                  Expanded(flex: 2, child: donut.enter(_e(6))),
+                ],
+              )
+            else ...[
+              lines.enter(_e(5)),
+              const SizedBox(height: 14),
+              donut.enter(_e(6)),
             ],
-          )
-        else ...[
-          lines.enter(5),
+            const SizedBox(height: 14),
+          ],
+          budgetCard.enter(_e(7)),
           const SizedBox(height: 14),
-          donut.enter(6),
-        ],
-        const SizedBox(height: 14),
-        budgetCard.enter(7),
-        const SizedBox(height: 14),
-        if (_goals != null) ...[
-          _goalsCard(context, _goals!).enter(8),
-          const SizedBox(height: 14),
+          if (_goals != null) ...[
+            _goalsCard(context, _goals!).enter(_e(8)),
+            const SizedBox(height: 14),
+          ],
         ],
         _categoriesCard(context).enter(9),
       ],

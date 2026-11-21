@@ -8,12 +8,22 @@ import '../models/account.dart';
 import '../models/subscription.dart';
 import '../models/transaction.dart';
 import '../services/api_client.dart';
+import '../services/live_load.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
 import '../widgets/common.dart';
+import '../widgets/live_state.dart';
 import '../widgets/merchant_avatar.dart';
 
+/// What Home shows from the site: recent transactions, subscriptions, and net worth (null with no accounts).
+typedef _HomeData = ({
+  List<ExpenseTransaction> txs,
+  List<Subscription> subs,
+  double? netWorth
+});
+
 /// Home: a drifting ambient gradient behind Sarvix's info bar and live transaction/subscription cards.
+/// Signed in it shows only the account's own figures (placeholders until they load); signed out, sample ones.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -22,7 +32,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin, RebuildsOnAmountsHidden {
+    with
+        SingleTickerProviderStateMixin,
+        RebuildsOnAmountsHidden,
+        LiveLoad<HomeScreen, _HomeData> {
   late final _drift = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 18),
@@ -31,12 +44,21 @@ class _HomeScreenState extends State<HomeScreen>
   List<ExpenseTransaction> _transactions = const [];
   List<Subscription> _subscriptions = const [];
   double? _liveNetWorth;
-  bool _loading = false;
+
+  @override
+  String get cacheKey => 'home';
+
+  @override
+  void applyLive(_HomeData d) {
+    _transactions = d.txs;
+    _subscriptions = d.subs;
+    _liveNetWorth = d.netWorth;
+  }
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    startLive(_fetch);
   }
 
   @override
@@ -45,55 +67,39 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    if (!mounted) return;
-    setState(() => _loading = true);
+  Future<void> _loadData() => refreshLive(_fetch);
 
-    try {
-      final txFuture = ApiClient.instance.getTransactions(limit: 5);
-      final subFuture = ApiClient.instance.getSubscriptions();
-      final accountsFuture = ApiClient.instance.getAccounts();
-
-      final results = await Future.wait([
-        txFuture.catchError((_) => <ExpenseTransaction>[]),
-        subFuture.catchError((_) => <Subscription>[]),
-        accountsFuture.catchError((_) => <ExpenseAccount>[]),
-      ]);
-
-      final txs = results[0] as List<ExpenseTransaction>;
-      final subs = results[1] as List<Subscription>;
-      final accounts = results[2] as List<ExpenseAccount>;
-
-      double? nw;
-      if (accounts.isNotEmpty) {
-        var assets = 0.0;
-        var debts = 0.0;
-        for (final a in accounts) {
-          if (a.kind == 'CREDIT' || a.kind == 'LOAN') {
-            debts += a.balance.abs();
-          } else {
-            assets += a.balance;
-          }
+  // All three or none: a failure keeps the last real answer on screen instead of filling a gap with nothing.
+  static Future<_HomeData> _fetch() async {
+    final api = ApiClient.instance;
+    // Future.wait throws the first failure itself (a record's .wait would wrap it), so its cause reaches the screen.
+    final r = await Future.wait<Object>([
+      api.getTransactions(limit: 5),
+      api.getSubscriptions(),
+      api.getAccounts(),
+    ]);
+    final txs = r[0] as List<ExpenseTransaction>;
+    final subs = r[1] as List<Subscription>;
+    final accounts = r[2] as List<ExpenseAccount>;
+    double? nw;
+    if (accounts.isNotEmpty) {
+      var assets = 0.0;
+      var debts = 0.0;
+      for (final a in accounts) {
+        if (a.kind == 'CREDIT' || a.kind == 'LOAN') {
+          debts += a.balance.abs();
+        } else {
+          assets += a.balance;
         }
-        nw = assets - debts;
       }
-
-      if (mounted) {
-        setState(() {
-          if (txs.isNotEmpty) _transactions = txs;
-          if (subs.isNotEmpty) _subscriptions = subs;
-          if (nw != null) _liveNetWorth = nw;
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      nw = assets - debts;
     }
+    return (txs: txs, subs: subs, netWorth: nw);
   }
 
   List<ExpenseTransaction> get _effectiveTransactions {
-    if (_transactions.isNotEmpty) return _transactions;
-    // Fallback sample transactions when offline or demoing
+    if (isLive) return _transactions;
+    // Sample transactions for Look around (signed out)
     final now = DateTime.now();
     return [
       ExpenseTransaction(
@@ -151,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   List<Subscription> get _effectiveSubscriptions {
-    if (_subscriptions.isNotEmpty) return _subscriptions;
+    if (isLive) return _subscriptions;
     final now = DateTime.now();
     return [
       Subscription(
@@ -195,7 +201,8 @@ class _HomeScreenState extends State<HomeScreen>
     final yearDone = 1 -
         daysLeft /
             (DateTime(now.year + 1).difference(DateTime(now.year)).inDays);
-    final narrow = MediaQuery.sizeOf(context).width < 700;
+    final width = MediaQuery.sizeOf(context).width;
+    final narrow = width < 700;
 
     final txs = _effectiveTransactions;
     final subs = _effectiveSubscriptions;
@@ -252,33 +259,33 @@ class _HomeScreenState extends State<HomeScreen>
                     const HideAmountsButton(),
                     const SizedBox(width: 8),
                     Glass(
-                    radius: Radii.pill,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.search_rounded,
-                          size: 18,
-                          color: c.accent,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Quick Command',
-                          style: TextStyle(
-                            color: c.text,
-                            fontWeight: FontWeight.w600,
+                      radius: Radii.pill,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            size: 18,
+                            color: c.accent,
                           ),
-                        ),
-                      ],
-                    ),
-                  )
-                      .animate()
-                      .fadeIn(duration: Motion.slow)
-                      .slideX(begin: .1, end: 0, curve: Motion.ease),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Quick Command',
+                            style: TextStyle(
+                              color: c.text,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                        .animate()
+                        .fadeIn(duration: Motion.slow)
+                        .slideX(begin: .1, end: 0, curve: Motion.ease),
                   ],
                 ),
                 const SizedBox(height: 28),
@@ -293,13 +300,20 @@ class _HomeScreenState extends State<HomeScreen>
                     .fadeIn(duration: Motion.slow, delay: Motion.delay(120))
                     .slideY(begin: .2, end: 0, curve: Motion.ease),
                 const SizedBox(height: 18),
+                if (isLive)
+                  LiveStatus(
+                      loadedAt: loadedAt,
+                      failure: failure,
+                      loading: loading,
+                      onRetry: _loadData),
                 Glass(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: GridView.count(
                     crossAxisCount: narrow ? 2 : 4,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: narrow ? 1.9 : 2.6,
+                    // Under 360 px a cell needs more height for its three lines.
+                    childAspectRatio: narrow ? (width < 360 ? 1.5 : 1.9) : 2.6,
                     children: [
                       _InfoCell(
                         label: 'Date and time',
@@ -326,13 +340,24 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                       _InfoCell(
                         label: 'Net worth',
-                        value: CountUp(
-                          _liveNetWorth ?? netWorth.netWorth,
-                          format: money,
-                          style: _big(c),
-                          duration: Motion.chart,
-                        ),
-                        sub: 'Bank, cards, loans and investments',
+                        value: !isLive || _liveNetWorth != null
+                            ? CountUp(
+                                isLive ? _liveNetWorth! : netWorth.netWorth,
+                                format: money,
+                                style: _big(c),
+                                duration: Motion.chart,
+                              )
+                            : awaitingFirst
+                                ? const Shimmer(
+                                    label: 'Loading net worth',
+                                    child: Skeleton(width: 120, height: 26),
+                                  )
+                                : Text('—', style: _big(c)),
+                        sub: !isLive || _liveNetWorth != null || awaitingFirst
+                            ? 'Bank, cards, loans and investments'
+                            : failedFirst
+                                ? "Couldn't load"
+                                : 'No accounts yet',
                       ),
                     ],
                   ),
@@ -346,84 +371,112 @@ class _HomeScreenState extends State<HomeScreen>
                       curve: Motion.ease,
                     ),
                 const SizedBox(height: 18),
-                // Recent Transactions Live Card
-                SurfaceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Recent transactions',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          Text(
-                            _loading ? 'Refreshing…' : '${txs.length} recent',
-                            style: TextStyle(fontSize: 12, color: c.muted),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      for (final tx in txs)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              CategoryTile(
-                                icon: tx.categoryIcon ??
-                                    listLook(tx.categoryName ?? tx.description)
-                                        .icon,
-                                colour: _parseColor(
-                                  tx.categoryColor,
-                                  Color(listLook(
-                                          tx.categoryName ?? tx.description)
-                                      .colour),
-                                ),
-                                size: 38,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
+                // Recent transactions: placeholders until the first answer, why it failed, or the list.
+                (awaitingFirst
+                        ? const SkeletonCard(
+                            rows: 4, label: 'Loading recent transactions')
+                        : failedFirst
+                            ? LoadFailedCard(
+                                failure: failure!,
+                                onRetry: _loadData,
+                                what: 'your transactions')
+                            : SurfaceCard(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      tx.description.isNotEmpty
-                                          ? tx.description
-                                          : (tx.merchant ?? 'Expense'),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Recent transactions',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
+                                        ),
+                                        Text(
+                                          loading
+                                              ? 'Refreshing…'
+                                              : '${txs.length} recent',
+                                          style: TextStyle(
+                                              fontSize: 12, color: c.muted),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      _formatTxDate(tx.date),
-                                      style: TextStyle(
-                                        color: c.muted,
-                                        fontSize: 12,
+                                    const SizedBox(height: 12),
+                                    if (txs.isEmpty)
+                                      Text(
+                                          'No transactions yet. Add one in Budget on the web.',
+                                          style: TextStyle(
+                                              fontSize: 13.5, color: c.muted)),
+                                    for (final tx in txs)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 6),
+                                        child: Row(
+                                          children: [
+                                            CategoryTile(
+                                              icon: tx.categoryIcon ??
+                                                  listLook(tx.categoryName ??
+                                                          tx.description)
+                                                      .icon,
+                                              colour: _parseColor(
+                                                tx.categoryColor,
+                                                Color(listLook(
+                                                        tx.categoryName ??
+                                                            tx.description)
+                                                    .colour),
+                                              ),
+                                              size: 38,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    tx.description.isNotEmpty
+                                                        ? tx.description
+                                                        : (tx.merchant ??
+                                                            'Expense'),
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      fontSize: 14,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    _formatTxDate(tx.date),
+                                                    style: TextStyle(
+                                                      color: c.muted,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Amount(
+                                              money(tx.amount,
+                                                  symbol: tx.currency == 'INR'
+                                                      ? '₹'
+                                                      : r'$'),
+                                              incoming: tx.type == 'INCOME',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
-                              ),
-                              Amount(
-                                money(tx.amount,
-                                    symbol: tx.currency == 'INR' ? '₹' : r'$'),
-                                incoming: tx.type == 'INCOME',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                )
+                              ))
                     .animate()
                     .fadeIn(duration: Motion.slow, delay: Motion.delay(280))
                     .slideY(begin: .15, end: 0, curve: Motion.ease),

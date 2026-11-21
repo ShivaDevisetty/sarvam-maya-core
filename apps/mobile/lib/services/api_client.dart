@@ -7,25 +7,30 @@ import '../models/budget.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/transaction.dart';
+import 'live_load.dart';
 
 /// Base HTTP API client for connecting the Sarvix mobile client to the live Vercel/Neon backend.
 class ApiClient {
   ApiClient({
     String? baseUrl,
     http.Client? client,
+    // Tests only: a client that behaves as signed in, over a mock http.Client.
+    bool signedInForTest = false,
   })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        _client = client ?? http.Client();
+        _client = client ?? http.Client(),
+        _signedIn = signedInForTest;
 
   // Another site (a test deployment): flutter run --dart-define=API_BASE_URL=https://...
   static const String defaultBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://sarvam-maya-core.vercel.app');
-  static final ApiClient instance = ApiClient();
+  // Not final so widget tests can put a client over a mock http.Client here.
+  static ApiClient instance = ApiClient();
 
   final String baseUrl;
   final http.Client _client;
   final Map<String, String> _cookies = {};
   String? _sessionToken;
   String? _userEmail;
-  bool _signedIn = false;
+  bool _signedIn;
 
   /// Why the last sign-in didn't work, in words for the person; null after a success.
   String? lastSignInError;
@@ -115,6 +120,7 @@ class ApiClient {
       if (callbackRes.statusCode < 400 && _sessionToken != null) {
         _signedIn = true;
         _userEmail = email.trim().toLowerCase();
+        LiveCache.clear();
         return true;
       }
       lastSignInError = _signInReason(callbackRes);
@@ -148,6 +154,7 @@ class ApiClient {
     _userEmail = null;
     _signedIn = false;
     storage.value = null;
+    LiveCache.clear();
     if (!hadSession) return;
     try {
       await _client.post(Uri.parse('$baseUrl/api/auth/signout'), headers: headers);
@@ -408,7 +415,10 @@ class HttpException implements Exception {
 
   /// The server's reason for a refusal, when it sends one: MEMBER_FILE_QUOTA_EXCEEDED, STORAGE_NOT_CONFIGURED, ...
   final String? code;
-  const HttpException(this.message, {this.code});
+
+  /// The response's status code, when there was a response.
+  final int? status;
+  const HttpException(this.message, {this.code, this.status});
 
   static const memberFileQuotaExceeded = 'MEMBER_FILE_QUOTA_EXCEEDED';
 
@@ -418,12 +428,12 @@ class HttpException implements Exception {
       final body = jsonDecode(res.body);
       if (body is Map<String, dynamic>) {
         final text = (body['message'] ?? body['error'])?.toString();
-        return HttpException(text ?? '$action (${res.statusCode})', code: body['code']?.toString());
+        return HttpException(text ?? '$action (${res.statusCode})', code: body['code']?.toString(), status: res.statusCode);
       }
     } catch (_) {
       // Not JSON.
     }
-    return HttpException('$action (${res.statusCode})');
+    return HttpException('$action (${res.statusCode})', status: res.statusCode);
   }
 
   /// What to tell the person: a member at the 500-file limit is pointed to the web app, where files can be managed.

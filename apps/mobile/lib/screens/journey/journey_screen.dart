@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/life_milestone.dart';
 import '../../services/api_client.dart';
+import '../../services/live_load.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common.dart';
+import '../../widgets/live_state.dart';
 import 'realm_map.dart';
 
 /// My Journey on the phone: the Living Realm (the map, as on the web app) or the Chronicles (the asset goals with
@@ -16,38 +18,33 @@ class JourneyScreen extends StatefulWidget {
   State<JourneyScreen> createState() => _JourneyScreenState();
 }
 
-class _JourneyScreenState extends State<JourneyScreen> {
-  final _api = ApiClient.instance;
+class _JourneyScreenState extends State<JourneyScreen>
+    with LiveLoad<JourneyScreen, List<LifeMilestone>> {
   List<LifeMilestone>? _milestones;
-  String? _error;
   JourneyFilter _filter = JourneyFilter.all;
   bool _realm = true;
   Atmosphere _atmosphere = Atmosphere.dawn;
 
   @override
+  String get cacheKey => 'journey';
+
+  @override
+  void applyLive(List<LifeMilestone> data) => _milestones = data;
+
+  @override
   void initState() {
     super.initState();
-    _load();
+    startLive(_fetch);
   }
 
-  Future<void> _load() async {
-    try {
-      final list = await _api.getJourney();
-      list.sort((a, b) => a.startYear != b.startYear
-          ? a.startYear.compareTo(b.startYear)
-          : a.sortOrder.compareTo(b.sortOrder));
-      if (mounted) {
-        setState(() {
-          _milestones = list;
-          _error = null;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() =>
-            _error = 'Couldn\'t load your journey. Pull down to try again.');
-      }
-    }
+  Future<void> _load() => refreshLive(_fetch);
+
+  static Future<List<LifeMilestone>> _fetch() async {
+    final list = await ApiClient.instance.getJourney();
+    list.sort((a, b) => a.startYear != b.startYear
+        ? a.startYear.compareTo(b.startYear)
+        : a.sortOrder.compareTo(b.sortOrder));
+    return list;
   }
 
   Future<void> _add() async {
@@ -93,6 +90,12 @@ class _JourneyScreenState extends State<JourneyScreen> {
       onRefresh: _load,
       fab: Fab(label: 'Add milestone', onPressed: _add),
       children: [
+        if (isLive)
+          LiveStatus(
+              loadedAt: loadedAt,
+              failure: failure,
+              loading: loading,
+              onRetry: _load),
         Segmented<bool>(
           options: const [(true, 'The Living Realm'), (false, 'Chronicles')],
           value: _realm,
@@ -122,12 +125,20 @@ class _JourneyScreenState extends State<JourneyScreen> {
           ),
           const SizedBox(height: 14),
         ],
-        if (_error != null) Text(_error!, style: TextStyle(color: c.expense)),
-        if (all == null && _error == null)
-          const Center(
-              child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: CircularProgressIndicator())),
+        if (!isLive)
+          const EmptyNote(
+            icon: Icons.explore_rounded,
+            title: 'Your journey shows here once you sign in',
+            body: 'The sample data has no journey of its own.',
+          ),
+        if (awaitingFirst) ...[
+          const SkeletonCard(block: 220, label: 'Loading your journey'),
+          const SizedBox(height: 12),
+          const SkeletonCard(rows: 2, label: 'Loading your journey'),
+        ],
+        if (failedFirst)
+          LoadFailedCard(
+              failure: failure!, onRetry: _load, what: 'your journey'),
         if (all != null && all.isEmpty)
           SurfaceCard(
             child: Column(
