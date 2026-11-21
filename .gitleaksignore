@@ -1,0 +1,41 @@
+# Reviewed 2026-11-21 (Gitleaks 8.30.1, full history): no secret of this app. Cashew's own public Firebase web key
+# and hash-like strings in its removed web build (ADR 0019), and a field label in dexaFields.ts. Fingerprints only
+# (commit:file:rule:line), never values. A new finding is reviewed before it is added here.
+04a05b91a48ccb811e8d0771aed015d4ac3fea0e:app/src/lib/dexaFields.ts:generic-api-key:17
+09f560bf56ca2e0c9d01cdf8a6365ad336742003:apps/web/public/cashew/assets/assets/translations/generated/pl.json:generic-api-key:328
+09f560bf56ca2e0c9d01cdf8a6365ad336742003:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:10
+09f560bf56ca2e0c9d01cdf8a6365ad336742003:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:152
+09f560bf56ca2e0c9d01cdf8a6365ad336742003:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:163
+09f560bf56ca2e0c9d01cdf8a6365ad336742003:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:50
+09f560bf56ca2e0c9d01cdf8a6365ad336742003:apps/web/public/cashew/index.html:gcp-api-key:80
+09f560bf56ca2e0c9d01cdf8a6365ad336742003:apps/web/public/cashew/main.dart.js:gcp-api-key:207666
+0fe070c6269eec5a0550a7f6a984e788fae72132:apps/web/public/cashew/main.dart.js:gcp-api-key:207607
+182a26c2422121709186750792ce3d06c52b8ca1:apps/web/public/cashew/main.dart.js:gcp-api-key:207666
+2aa91f6acc547ab2a7c97897e2b2c5b56db60810:apps/web/public/cashew/main.dart.js:gcp-api-key:208964
+2b2c06cd4b1cde11a2eeaf3e49fb6c66a29b6b19:apps/web/public/cashew/main.dart.js:gcp-api-key:208168
+4159f07c7d20128171fc5c1aab45db0b215900cc:apps/web/public/cashew/main.dart.js:gcp-api-key:208209
+6434374a30392b0489a7709a08abc5a7264974e2:apps/web/public/cashew/assets/assets/translations/generated/pl.json:generic-api-key:328
+6434374a30392b0489a7709a08abc5a7264974e2:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:10
+6434374a30392b0489a7709a08abc5a7264974e2:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:152
+6434374a30392b0489a7709a08abc5a7264974e2:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:163
+6434374a30392b0489a7709a08abc5a7264974e2:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:50
+6434374a30392b0489a7709a08abc5a7264974e2:apps/web/public/cashew/main.dart.js:gcp-api-key:208197
+923762de87982cbcd983ad87b77b50d126410b42:app/src/lib/dexaFields.ts:generic-api-key:17
+b1f33fcc1533b614dea1309d3b742c2fe58110b0:apps/web/public/cashew/main.dart.js:gcp-api-key:208197
+b5b0d8beacc80f83c3a4ccfac97f6853caedb095:apps/web/public/cashew/assets/assets/translations/generated/pl.json:generic-api-key:328
+b5b0d8beacc80f83c3a4ccfac97f6853caedb095:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:10
+b5b0d8beacc80f83c3a4ccfac97f6853caedb095:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:152
+b5b0d8beacc80f83c3a4ccfac97f6853caedb095:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:163
+b5b0d8beacc80f83c3a4ccfac97f6853caedb095:apps/web/public/cashew/flutter_service_worker.js:generic-api-key:50
+b5b0d8beacc80f83c3a4ccfac97f6853caedb095:apps/web/public/cashew/main.dart.js:gcp-api-key:208197
+c1b3b326ec1e88191ebd3cd257a3bad6aa3eb6ba:app/public/cashew/assets/assets/translations/generated/pl.json:generic-api-key:328
+c1b3b326ec1e88191ebd3cd257a3bad6aa3eb6ba:app/public/cashew/flutter_service_worker.js:generic-api-key:10
+c1b3b326ec1e88191ebd3cd257a3bad6aa3eb6ba:app/public/cashew/flutter_service_worker.js:generic-api-key:152
+c1b3b326ec1e88191ebd3cd257a3bad6aa3eb6ba:app/public/cashew/flutter_service_worker.js:generic-api-key:163
+c1b3b326ec1e88191ebd3cd257a3bad6aa3eb6ba:app/public/cashew/flutter_service_worker.js:generic-api-key:50
+c1b3b326ec1e88191ebd3cd257a3bad6aa3eb6ba:app/public/cashew/index.html:gcp-api-key:80
+c1b3b326ec1e88191ebd3cd257a3bad6aa3eb6ba:app/public/cashew/main.dart.js:gcp-api-key:209049
+d6539b1c7e0dbccc7ff1b13b1a4e736acac85d50:apps/web/src/lib/dexaFields.ts:generic-api-key:17
+eba37f8855174fe554bca35fe84dfadf70dafc7c:apps/web/public/cashew/main.dart.js:gcp-api-key:208207
+ef9642fb8e93c920b7c2859877ba4ef8eeecdfb1:apps/web/public/cashew/main.dart.js:gcp-api-key:208169
+apps/web/src/lib/dexaFields.ts:generic-api-key:17
