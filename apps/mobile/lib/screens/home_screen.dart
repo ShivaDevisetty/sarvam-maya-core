@@ -329,14 +329,19 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                         sub: '${(yearDone * 100).round()}% of ${now.year} done',
                       ),
+                      // The phone has no reminders from the site yet: signed in it says so instead of the sample.
                       _InfoCell(
                         label: 'Reminders',
-                        value: CountUp(
-                          reminders.today.toDouble(),
-                          format: (v) => '${v.round()} today',
-                          style: _big(c),
-                        ),
-                        sub: 'Next: ${reminders.next}',
+                        value: isLive
+                            ? Text('—', style: _big(c))
+                            : CountUp(
+                                reminders.today.toDouble(),
+                                format: (v) => '${v.round()} today',
+                                style: _big(c),
+                              ),
+                        sub: isLive
+                            ? 'Not on the phone yet'
+                            : 'Next: ${reminders.next}',
                       ),
                       _InfoCell(
                         label: 'Net worth',

@@ -18,7 +18,11 @@ const netWorth = (
 
 class WalletCard {
   const WalletCard(this.name, this.last4, this.balance, this.colorValue);
-  final String name, last4;
+  final String name;
+
+  /// The account's real last four digits, when its source supplies them (the sample does); the site sends none, so
+  /// live cards have null and show a neutral label instead.
+  final String? last4;
   final double balance;
   final int colorValue;
 }

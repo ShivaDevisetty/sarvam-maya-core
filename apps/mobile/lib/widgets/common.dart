@@ -324,33 +324,67 @@ class Segmented<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.field)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (option, label) in options)
-            Semantics(
-              button: true,
-              selected: option == value,
-              child: GestureDetector(
-                onTap: () => onChanged(option),
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: AnimatedContainer(
-                    duration: Motion.fast,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: option == value ? c.container : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: option == value ? c.onContainer : c.muted),
-                    ),
-                  ),
-                ),
-              ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (option, label) in options)
+              _SegmentOption(label: label, selected: option == value, onTap: () => onChanged(option)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One choice in [Segmented]: a real button, reached with Tab and chosen with Enter or Space, ringed in the accent
+/// while it has keyboard focus.
+class _SegmentOption extends StatefulWidget {
+  const _SegmentOption({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_SegmentOption> createState() => _SegmentOptionState();
+}
+
+class _SegmentOptionState extends State<_SegmentOption> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(12);
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: widget.onTap,
+        onFocusChange: (f) => setState(() => _focused = f),
+        borderRadius: radius,
+        // The focus ring sits on top and shows at once (keyboard focus never animates); only the fill eases.
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: _focused ? Border.all(color: c.accent, width: 2) : null,
+          ),
+          child: AnimatedContainer(
+            duration: Motion.fast,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: widget.selected ? c.container : Colors.transparent,
+              borderRadius: radius,
             ),
-        ],
+            child: Text(
+              widget.label,
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: widget.selected ? c.onContainer : c.muted),
+            ),
+          ),
+        ),
       ),
     );
   }

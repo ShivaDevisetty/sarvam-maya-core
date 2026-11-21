@@ -89,7 +89,8 @@ class _JourneyScreenState extends State<JourneyScreen>
       title: 'My Journey',
       subtitle: 'Every chapter, from first school to the next horizon.',
       onRefresh: _load,
-      fab: Fab(label: 'Add milestone', onPressed: _add),
+      // Signed out there is nowhere to save a milestone, so there is no Add.
+      fab: isLive ? Fab(label: 'Add milestone', onPressed: _add) : null,
       children: [
         if (isLive)
           LiveStatus(
@@ -295,11 +296,28 @@ class _GoalCard extends StatelessWidget {
   }
 }
 
-/// A chapter of the journey. With more to tell (a description, tags or a file) it opens to show all of it; closed it
-/// shows the description's first two lines.
+/// A chapter of the journey. With more to tell (a description longer than two lines, tags or a file) it opens to
+/// show all of it; closed it shows the description's first two lines. With nothing more it is a plain card, without
+/// the open arrow.
 class _MilestoneCard extends StatelessWidget {
   const _MilestoneCard({required this.milestone});
   final LifeMilestone milestone;
+
+  /// Room the description has beside ExpandableCard's padding and arrow (20 + 14 + 8 + 24).
+  static const _chrome = 66.0;
+
+  /// Whether [text] needs more than two lines at [width] in the card's body style.
+  static bool clipsAtTwoLines(BuildContext context, String text, double width) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: Theme.of(context).textTheme.bodyMedium),
+      maxLines: 2,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: width);
+    final clipped = painter.didExceedMaxLines;
+    painter.dispose();
+    return clipped;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -307,63 +325,76 @@ class _MilestoneCard extends StatelessWidget {
     final m = milestone;
     final place =
         [m.institutionOrOrg, m.location].whereType<String>().join(' · ');
-    Widget summary(bool open) => Column(
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Chips(milestone: m),
+        const SizedBox(height: 8),
+        Text(m.title, style: Theme.of(context).textTheme.titleMedium),
+        if (place.isNotEmpty) Text(place, style: TextStyle(color: c.muted)),
+      ],
+    );
+    final hasExtras = m.skillsOrTags.isNotEmpty || m.driveFileName != null;
+    return LayoutBuilder(builder: (context, box) {
+      final clipped = m.description.isNotEmpty &&
+          clipsAtTwoLines(context, m.description, box.maxWidth - _chrome);
+      if (!hasExtras && !clipped) {
+        return SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              header,
+              if (m.description.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(m.description),
+              ],
+            ],
+          ),
+        );
+      }
+      return ExpandableCard(
+        header: header,
+        preview: m.description.isEmpty
+            ? null
+            : Text(m.description,
+                maxLines: 2, overflow: TextOverflow.ellipsis),
+        details: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Chips(milestone: m),
-            const SizedBox(height: 8),
-            Text(m.title, style: Theme.of(context).textTheme.titleMedium),
-            if (place.isNotEmpty) Text(place, style: TextStyle(color: c.muted)),
-            if (m.description.isNotEmpty) ...[
+            if (m.description.isNotEmpty) Text(m.description),
+            if (m.skillsOrTags.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in m.skillsOrTags)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                          color: c.surface2,
+                          borderRadius: BorderRadius.circular(Radii.pill)),
+                      child: Text(t, style: const TextStyle(fontSize: 12)),
+                    ),
+                ],
+              ),
+            ],
+            if (m.driveFileName != null) ...[
               const SizedBox(height: 6),
-              Text(m.description,
-                  maxLines: open ? null : 2,
-                  overflow: open ? null : TextOverflow.ellipsis),
+              Row(children: [
+                Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
+                const SizedBox(width: 4),
+                Expanded(
+                    child: Text(m.driveFileName!,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.muted, fontSize: 13)))
+              ]),
             ],
           ],
-        );
-    final more = m.skillsOrTags.isNotEmpty || m.driveFileName != null;
-    if (m.description.isEmpty && !more) {
-      return SurfaceCard(child: summary(false));
-    }
-    return ExpandableCard(
-      label: '${m.title}, ${_categoryLabel(m)}, ${m.year}',
-      header: summary,
-      details: !more
-          ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (m.skillsOrTags.isNotEmpty)
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final t in m.skillsOrTags)
-                        Container(
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                              color: c.surface2,
-                              borderRadius: BorderRadius.circular(Radii.pill)),
-                          child: Text(t, style: const TextStyle(fontSize: 12)),
-                        ),
-                    ],
-                  ),
-                if (m.driveFileName != null) ...[
-                  const SizedBox(height: 6),
-                  Row(children: [
-                    Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
-                    const SizedBox(width: 4),
-                    Expanded(
-                        child: Text(m.driveFileName!,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: c.muted, fontSize: 13)))
-                  ]),
-                ],
-              ],
-            ),
-    );
+        ),
+      );
+    });
   }
 }
 

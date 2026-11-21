@@ -5,29 +5,35 @@ import '../services/live_load.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 
-/// A grey placeholder bar or block in the shape of what is loading. Put several inside one [Shimmer].
+/// A placeholder bar or block in the shape of what is loading, in the theme's track colour (surface3, as for empty
+/// progress bars). Put several inside one [Shimmer].
 class Skeleton extends StatelessWidget {
   const Skeleton({super.key, this.width, this.height = 14, this.radius = 8});
   final double? width;
   final double height, radius;
+
+  static Color base(AppColors c) => c.surface3;
 
   @override
   Widget build(BuildContext context) => Container(
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: context.colors.surface2,
+          color: base(context.colors),
           borderRadius: BorderRadius.circular(radius),
         ),
       );
 }
 
-/// A light sweep across its [Skeleton]s, so the screen reads as loading; still under reduced motion. Screen readers
+/// A sweep of the card's own colour (surface) across its [Skeleton]s, so they read as loading in light and dark
+/// alike; still under reduced motion. Screen readers
 /// hear [label] once instead of a row of empty shapes.
 class Shimmer extends StatelessWidget {
   const Shimmer({super.key, required this.child, this.label = 'Loading'});
   final Widget child;
   final String label;
+
+  static Color sweep(AppColors c) => c.surface;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +42,7 @@ class Shimmer extends StatelessWidget {
     return still.animate(onPlay: (c) => c.repeat()).shimmer(
         duration: 1400.ms,
         curve: Curves.easeInOut,
-        color: context.colors.surface3);
+        color: sweep(context.colors));
   }
 }
 

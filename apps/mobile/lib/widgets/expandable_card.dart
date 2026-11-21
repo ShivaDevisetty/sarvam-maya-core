@@ -3,26 +3,26 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 
-/// A card that opens to show its details: tap, Enter or Space on the header. It only shows more; it never deletes,
-/// moves or changes anything. Opens in [Motion.expand] and closes in [Motion.fast]; instant under reduced motion.
+/// A card that opens to show its details: tap, Enter or Space on the header (or a tap on the details). It only shows
+/// more; it never deletes, moves or changes anything. Opens in [Motion.expand] and closes in [Motion.fast], the
+/// details fading out as the card shrinks so they stay on screen until it has closed; instant under reduced motion.
 class ExpandableCard extends StatefulWidget {
   const ExpandableCard({
     super.key,
-    required this.label,
     required this.header,
-    this.details,
+    required this.details,
+    this.preview,
     this.color,
   });
 
-  /// What a screen reader hears for the header, e.g. "HDFC Savings, Debit & bank".
-  final String label;
+  /// Always shown. A screen reader hears it once, as one button with its open or closed state.
+  final Widget header;
 
-  /// Always shown; told whether the card is open (to unclamp a preview, say).
-  final Widget Function(bool open) header;
+  /// Shown under the header while closed (a clamped description, say); replaced by [details] when open.
+  final Widget? preview;
 
-  /// Shown only while open, so nothing in it is reachable or read out when closed. None: opening only changes the
-  /// header (a clamped preview shown in full).
-  final Widget? details;
+  /// Shown only while open (and while closing), so nothing in it is read out when closed.
+  final Widget details;
   final Color? color;
 
   @override
@@ -32,58 +32,79 @@ class ExpandableCard extends StatefulWidget {
 class _ExpandableCardState extends State<ExpandableCard> {
   bool _open = false;
 
+  void _toggle() => setState(() => _open = !_open);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          expanded: _open,
-          label: widget.label,
-          hint: _open ? 'Hide details' : 'Show details',
-          child: InkWell(
-            onTap: () => setState(() => _open = !_open),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 14, 16),
-              child: Row(
-                children: [
-                  Expanded(child: widget.header(_open)),
-                  const SizedBox(width: 8),
-                  AnimatedRotation(
-                    turns: _open ? .5 : 0,
-                    duration: _open ? Motion.expand : Motion.fast,
-                    curve: Motion.ease,
-                    child: Icon(Icons.expand_more_rounded, color: c.muted),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (_open && widget.details != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-            child: widget.details,
-          ),
-      ],
+    final closed = widget.preview == null
+        ? const SizedBox(width: double.infinity)
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: widget.preview,
+          );
+    final open = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+      child: widget.details,
     );
     return SurfaceCard(
       color: widget.color,
       padding: EdgeInsets.zero,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(Radii.card),
-        // Under reduced motion it simply changes size (an AnimatedSize can't run at zero length).
-        child: Motion.reduced
-            ? body
-            : AnimatedSize(
-                duration: Motion.expand,
-                reverseDuration: Motion.fast,
-                curve: Motion.ease,
-                alignment: Alignment.topCenter,
-                child: body,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // One node: the header's own text is its label, so nothing is announced twice.
+            MergeSemantics(
+              child: Semantics(
+                button: true,
+                expanded: _open,
+                hint: _open ? 'Hide details' : 'Show details',
+                child: InkWell(
+                  onTap: _toggle,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 14, 16),
+                    child: Row(
+                      children: [
+                        Expanded(child: widget.header),
+                        const SizedBox(width: 8),
+                        AnimatedRotation(
+                          turns: _open ? .5 : 0,
+                          duration: _open ? Motion.expand : Motion.fast,
+                          curve: Motion.ease,
+                          child:
+                              Icon(Icons.expand_more_rounded, color: c.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
+            ),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true, // the header is the control
+              onTap: _toggle,
+              // Under reduced motion it simply swaps (an animated size can't run at zero length).
+              child: Motion.reduced
+                  ? (_open ? open : closed)
+                  : AnimatedCrossFade(
+                      firstChild: closed,
+                      secondChild: open,
+                      crossFadeState: _open
+                          ? CrossFadeState.showSecond
+                          : CrossFadeState.showFirst,
+                      duration: Motion.expand,
+                      reverseDuration: Motion.fast,
+                      sizeCurve: Motion.ease,
+                      firstCurve: Motion.ease,
+                      secondCurve: Motion.ease,
+                      alignment: Alignment.topLeft,
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

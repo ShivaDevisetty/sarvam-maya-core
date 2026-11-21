@@ -75,6 +75,8 @@ void _size(WidgetTester tester, [double width = 390]) {
   addTearDown(tester.view.reset);
 }
 
+Finder _shown(Finder f) => f.hitTestable();
+
 Finder get _account => find.descendant(
     of: find.byType(ExpandableCard), matching: find.text('HDFC Savings'));
 
@@ -111,29 +113,31 @@ void main() {
     expect(maskTail(''), '••••');
   });
 
-  testWidgets('a Wealth account opens and closes, and never shows its full id',
+  testWidgets(
+      'a Wealth account opens and closes, and shows no id as an account number',
       (tester) async {
     _size(tester);
     _signIn();
     await tester.pumpWidget(_wrap(const NetWorthScreen()));
     await _settle(tester);
     expect(find.text('Accounts'), findsOneWidget);
-    expect(find.text('Share of your assets'), findsNothing);
+    expect(_shown(find.text('Share of your assets')), findsNothing);
 
     await tester.ensureVisible(_account);
     await tester.tap(_account);
     await _settle(tester);
-    expect(find.text('Balance'), findsOneWidget);
-    expect(find.text('Share of your assets'), findsOneWidget);
+    expect(_shown(find.text('Balance')), findsOneWidget);
+    expect(_shown(find.text('Share of your assets')), findsOneWidget);
     expect(find.text('100%'), findsWidgets);
-    expect(find.text('•••• wxyz'), findsWidgets); // the id's last four...
-    expect(find.textContaining('1234wxyz'),
-        findsNothing); // ...and nothing before them
-    expect(find.textContaining(_accountId), findsNothing);
+    // The site sends no account number: nothing made from the record id stands in for one.
+    expect(find.textContaining('wxyz'), findsNothing);
+    expect(find.text('Ends in'), findsNothing);
+    expect(
+        find.text('Account'), findsWidgets); // the wallet card's neutral label
 
     await tester.tap(_account);
     await _settle(tester);
-    expect(find.text('Share of your assets'), findsNothing);
+    expect(_shown(find.text('Share of your assets')), findsNothing);
   });
 
   testWidgets('an open account follows Hide amounts', (tester) async {
@@ -150,7 +154,8 @@ void main() {
         find.descendant(
             of: find.byType(DetailRow), matching: find.text(hiddenAmount)),
         findsOneWidget);
-    expect(find.text('Share of your assets'), findsOneWidget); // still open
+    expect(_shown(find.text('Share of your assets')),
+        findsOneWidget); // still open
   });
 
   testWidgets('Enter on a focused card opens it, and a screen reader hears it',
@@ -161,7 +166,7 @@ void main() {
     await tester.pumpWidget(_wrap(const NetWorthScreen()));
     await _settle(tester);
     await tester.ensureVisible(_account);
-    final header = find.bySemanticsLabel(RegExp('^HDFC Savings, Debit & bank'));
+    final header = _account; // the header is one merged node
     expect(tester.getSemantics(header),
         isSemantics(isButton: true, hasExpandedState: true, isExpanded: false));
 
@@ -169,7 +174,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _settle(tester);
-    expect(find.text('Share of your assets'), findsOneWidget);
+    expect(_shown(find.text('Share of your assets')), findsOneWidget);
     expect(tester.getSemantics(header),
         isSemantics(isButton: true, isExpanded: true));
     semantics.dispose();
@@ -180,7 +185,7 @@ void main() {
     _signIn();
     Motion.reduced = true;
     await _openWealthAccount(tester);
-    expect(find.text('Share of your assets'), findsOneWidget);
+    expect(_shown(find.text('Share of your assets')), findsOneWidget);
     expect(
         find.descendant(
             of: find.byType(ExpandableCard),
@@ -198,14 +203,14 @@ void main() {
     await _settle(tester);
     final title = find.text('Engineering degree');
     await tester.ensureVisible(title);
-    final description = find.textContaining('Four years of circuits');
+    final description = _shown(find.textContaining('Four years of circuits'));
     expect(tester.widget<Text>(description).maxLines, 2);
-    expect(find.text('RF design'), findsNothing);
+    expect(_shown(find.text('RF design')), findsNothing);
 
     await tester.tap(title);
     await _settle(tester);
     expect(tester.widget<Text>(description).maxLines, isNull);
-    expect(find.text('RF design'), findsOneWidget);
+    expect(_shown(find.text('RF design')), findsOneWidget);
   });
 
   for (final width in [320.0, 390.0, 1024.0]) {
@@ -225,7 +230,9 @@ void main() {
             scrollable: find.byType(Scrollable).first);
         await tester.tap(card);
         await _settle(tester);
-        expect(find.text('Share of your assets'), findsOneWidget);
+        await tester.ensureVisible(find.text('Share of your assets'));
+        await tester.pump();
+        expect(_shown(find.text('Share of your assets')), findsOneWidget);
 
         await tester
             .pumpWidget(_wrap(const JourneyScreen(), brightness: brightness));
@@ -235,7 +242,7 @@ void main() {
         await tester.ensureVisible(find.text('Engineering degree'));
         await tester.tap(find.text('Engineering degree'));
         await _settle(tester);
-        expect(find.text('RF design'), findsOneWidget);
+        expect(_shown(find.text('RF design')), findsOneWidget);
         await tester.pumpWidget(_wrap(const SizedBox()));
       });
     }

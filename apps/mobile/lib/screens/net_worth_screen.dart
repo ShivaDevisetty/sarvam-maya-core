@@ -98,8 +98,8 @@ class _NetWorthScreenState extends State<NetWorthScreen>
     final otherCards = <WalletCard>[];
 
     for (final a in accounts) {
-      final last4 =
-          a.id.length >= 4 ? a.id.substring(a.id.length - 4) : '0000';
+      // The site sends no account number, and a database id's tail would only look like one.
+      const String? last4 = null;
       if (a.kind == 'CREDIT' || a.kind == 'LOAN') {
         final bal = a.balance.abs();
         debtTotal += bal;
@@ -400,8 +400,7 @@ class _AccountCard extends StatelessWidget {
     final c = context.colors;
     final share = total > 0 ? (card.balance / total * 100).round() : 0;
     return ExpandableCard(
-      label: '${card.name}, ${wallet.title}',
-      header: (_) => Row(
+      header: Row(
         children: [
           MerchantAvatar(name: card.name, size: 38),
           const SizedBox(width: 12),
@@ -430,7 +429,7 @@ class _AccountCard extends StatelessWidget {
           DetailRow(owed ? 'Owed' : 'Balance', money(card.balance)),
           DetailRow(owed ? 'Share of what you owe' : 'Share of your assets',
               '$share%'),
-          DetailRow('ID', maskTail(card.last4)),
+          if (card.last4 != null) DetailRow('Ends in', maskTail(card.last4!)),
         ],
       ),
     );
@@ -655,7 +654,7 @@ class _CardFace extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              '•••• ${card.last4}',
+              card.last4 == null ? 'Account' : maskTail(card.last4!),
               style: TextStyle(
                 color: onBg.withValues(alpha: .85),
                 fontSize: 12.5,
