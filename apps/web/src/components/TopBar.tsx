@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
-import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
+import { SarvixStag } from "@/components/brand/SarvixLockup";
 import { groupsOf } from "@/components/sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { MEMBER_HOME, memberCanOpen, quickAddFor } from "@/lib/admins";
@@ -49,10 +49,14 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
 
   return (
     <header ref={menus} className="relative z-30 flex items-center gap-4 px-4 pt-4">
-      <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix, Home" className={`${pill} shrink-0 gap-2.5 px-2 lg:pr-5`}>
-        <SarvixStag size={44} />
-        {/* Small laptops keep the logo only, so the tabs have room */}
-        <span className="hidden lg:block"><SarvixWordmark tagline={false} /></span>
+      {/* The mark stands on the frame with nothing behind it: the stag, SARVIX with an orange full stop, and CORE under it
+          in bold orange (theme/vertix.css). Small laptops keep the stag only, so the tabs have room. */}
+      <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix Core, Home" className="flex h-[60px] shrink-0 items-center gap-3 pr-2">
+        <SarvixStag size={58} />
+        <span aria-hidden="true" className="hidden leading-none lg:grid">
+          <span className="brand-wordmark text-[27px]">SARVIX<span className="topbar-mark-dot">.</span></span>
+          <span className="brand-wordmark topbar-mark-core mt-[5px] text-[12.5px]">CORE</span>
+        </span>
       </Link>
 
       <nav aria-label="Groups" className={`${pill} mx-auto min-w-0 gap-2 overflow-x-auto p-[7px] [scrollbar-width:none]`}>

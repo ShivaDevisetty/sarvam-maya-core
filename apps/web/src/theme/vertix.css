@@ -74,3 +74,10 @@ html[data-palette="vertix"] .sb-glass { border-right: 0; }
   }
   html[data-palette="vertix"] [data-phone-bar] > * { height: 64px; }
 }
+
+/* The top bar's mark (components/TopBar.tsx): SARVIX with an orange full stop and CORE under it in bold orange. The
+   stag's own orange, so it stays orange whatever the accent. Bruno Ace SC has one weight; a thin outline in the same
+   colour makes CORE bold, as .brand-wordmark does for SARVIX. */
+:root { --brand-orange: #EA5F30; }
+.topbar-mark-dot { color: var(--brand-orange); -webkit-text-stroke-color: var(--brand-orange); }
+.topbar-mark-core { color: var(--brand-orange); -webkit-text-stroke: 0.7px var(--brand-orange); letter-spacing: 0.12em; }

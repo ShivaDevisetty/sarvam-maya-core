@@ -270,8 +270,8 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
   return (
     <>
-      {/* Laptops: the rail sits under the top bar's brand and stays in view while the page scrolls. */}
-      <aside className="sticky top-4 z-40 hidden shrink-0 self-start pl-4 md:block">
+      {/* Laptops: the rail starts level with the top of the page panel and stays in view while the page scrolls. */}
+      <aside className="sticky top-4 z-40 mt-4 hidden shrink-0 self-start pl-4 md:block">
         {renderPanel(true)}
         {tip && (
           <span role="tooltip" style={{ left: tip.x, top: tip.y }} className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-[var(--bg)] shadow-md">{tip.label}</span>

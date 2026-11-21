@@ -7,7 +7,7 @@ Design system for AI agents building UI in `apps/web/`. Source of truth for toke
 - **Page:** light grey (#F4F4F4) inside a darker grey frame on laptops (#E9E9E9; near-black in dark mode), the page panel rounded 36px.
 - **Cards:** white, flat (no shadow), 22px corners.
 - **Buttons:** solid black pills (white in dark mode) that lift on hover; the accent (orange, blue, green, violet or rose) is for highlights, toggles and selections.
-- **Frame:** v14's pill top bar (brand; this account's sidebar groups as tabs with a sliding solid pill; search, quick add, bell; the account menu) over a round rail of every page, the open one a solid circle. Phones get a floating pill navigation bar.
+- **Frame:** v14's pill top bar (this account's sidebar groups as tabs with a sliding solid pill; search, quick add, bell; the account menu) over a round rail of every page, the open one a solid circle, which starts level with the top of the page panel. At the top left the mark stands on the frame with nothing behind it: the stag, SARVIX with an orange full stop and CORE under it in bold orange (`--brand-orange`, the stag's own orange whatever the accent; `theme/vertix.css`); small laptops show the stag only. Phones get a floating pill navigation bar.
 - **Titles and text:** page titles 44px at weight 500 on laptops (32px on phones); nothing above semibold.
 - **Pop-ups:** the card colour with a hairline and a deep soft shadow.
 
