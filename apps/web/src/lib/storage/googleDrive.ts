@@ -143,6 +143,30 @@ export async function driveCopy(c: DriveConfig, id: string, name: string, folder
   return ((await res.json()) as { id: string }).id;
 }
 
+// ---- Back up to Drive (the rail's card, /api/storage/backup) ----
+// Export everything's zip, without files, saved in the app's own folder and tagged, so the latest one can be found
+// again without a database row. The files clean-up (driveFileIds) only looks in Files and Banking, so it never sees these.
+const BACKUP_KEY = "sarvixBackup";
+export async function putDriveBackup(c: DriveConfig, name: string, data: Buffer) {
+  const start = await call(c, `${UPLOAD_API}/files?uploadType=resumable&fields=id`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "application/zip", "X-Upload-Content-Length": String(data.length) },
+    body: JSON.stringify({ name, mimeType: "application/zip", parents: [c.rootId], appProperties: { [BACKUP_KEY]: "1" } }),
+  });
+  const url = start.headers.get("location");
+  if (!url) throw new DriveError(502, "Google Drive didn't start the upload");
+  const res = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/zip" }, body: new Uint8Array(data) });
+  if (!res.ok) throw new DriveError(res.status, `Upload to Google Drive failed (${res.status})`);
+}
+
+// The newest backup in this account's Drive, or null when there is none.
+export async function latestDriveBackup(c: DriveConfig): Promise<{ at: string; size: number } | null> {
+  const q = encodeURIComponent(`'${c.rootId}' in parents and trashed = false and appProperties has { key='${BACKUP_KEY}' and value='1' }`);
+  const res = await call(c, `${API}/files?q=${q}&orderBy=${encodeURIComponent("createdTime desc")}&pageSize=1&fields=files(size,createdTime)`);
+  const file = ((await res.json()) as { files: { size?: string; createdTime: string }[] }).files[0];
+  return file ? { at: file.createdTime, size: Number(file.size ?? 0) } : null;
+}
+
 export async function driveMeta(c: DriveConfig, id: string) {
   const res = await call(c, `${API}/files/${encodeURIComponent(id)}?fields=id,name,size,mimeType,parents,appProperties`);
   return (await res.json()) as DriveFile;

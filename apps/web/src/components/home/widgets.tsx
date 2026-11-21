@@ -9,10 +9,12 @@ import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { useDisplay } from "@/components/DisplayProvider";
 import { loadSavings, type SavingsInfo } from "@/components/mood/infoData";
 import { formatMoney } from "@/lib/bankingSections";
-import { LiveNumber, useDemoTick } from "@/components/ui/LiveNumber";
-import { DEMO_LIVE, demoFactor } from "@/lib/demoLive";
+import { LiveNumber } from "@/components/ui/LiveNumber";
+import { Sparkline } from "@/components/ui/Sparkline";
+import type { IconName } from "@/components/icons/iconRegistry";
+import { searchHref } from "@/lib/searchCore";
 import { weekStart } from "@/lib/display";
-import { dateLocale, hour12 } from "@/lib/displayState";
+import { dateLocale, hour12, percent } from "@/lib/displayState";
 import { total, useFx } from "@/lib/useFx";
 import type { WidgetId } from "@/lib/homeLayout";
 
@@ -41,7 +43,7 @@ function useJson<T>(url: string | null): { data: T | null; loading: boolean; fai
 }
 const useAfterMount = () => { const [now, setNow] = useState<Date | null>(null); useEffect(() => setNow(new Date()), []); return now; };
 
-type Summary = { currencies?: Record<string, { totals: { expense: number; income: number }; trend: { month: string; expense: number }[]; budgets?: { id: string; name: string; limit: number; spent: number; status: string }[] }> };
+type Summary = { currencies?: Record<string, { totals: { expense: number; income: number }; trend: { month: string; expense: number; income: number }[]; budgets?: { id: string; name: string; limit: number; spent: number; status: string }[] }> };
 type Tx = { id: string; type: string; description: string; merchant: string | null; currency: string; amount: string; date: string; category?: { name: string } | null; account?: { name: string } | null };
 type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string; notes: string };
 type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; paid: string };
@@ -72,41 +74,50 @@ const SmallLink = ({ href, children }: { href: string; children: React.ReactNode
   <Link href={href} className="flex h-8 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold">{children}</Link>
 );
 
-// ---- Net worth, as a stack of the account cards it comes from ----
+// ---- Net worth: the figure, two quick ways in, and three of the accounts behind it ----
+type Held = { id: string; currency: string; currentBalance: number | null };
 function NetWorth() {
   const currency = useCurrency();
   const fx = useFx();
   const [savings, setSavings] = useState<SavingsInfo | null | undefined>(undefined);
   useEffect(() => { void loadSavings().then(setSavings); }, []);
-  const banks = useJson<{ id: string; institution: string | null; accountName: string }[]>("/api/banking/accounts");
-  const cards = useJson<{ id: string; issuer: string | null; cardName: string }[]>("/api/banking/cards");
+  const banks = useJson<(Held & { institution: string | null; accountName: string })[]>("/api/banking/accounts");
+  const cards = useJson<(Held & { issuer: string | null; cardName: string; creditLimit: number | null; paymentDueDay: number | null })[]>("/api/banking/cards");
   const held = savings ? ([["USD", savings.usd], ["INR", savings.inr]] as const).filter(([, v]) => v !== null).map(([c, v]) => ({ currency: c, amount: v as number })) : [];
   const worth = savings === undefined ? "…" : !held.length ? DASH : held.length === 1 ? formatMoney(held[0].amount, held[0].currency) : fx ? formatMoney(total(held, currency, fx) ?? 0, currency) : held.map((h) => formatMoney(h.amount, h.currency)).join(" + ");
-  // One figure counts up (and drifts in demo mode); text like "…" or two currencies side by side stays as it is.
+  // One figure counts up; text like "…" or two currencies side by side stays as it is.
   const worthFigure = savings && held.length === 1 ? { value: held[0].amount, currency: held[0].currency } : savings && held.length > 1 && fx ? { value: total(held, currency, fx) ?? 0, currency } : null;
-  const names = [...(banks.data ?? []).map((b) => b.institution || b.accountName), ...(cards.data ?? []).map((c) => c.issuer || c.cardName)];
-  const brands = Array.from(new Set(names)).slice(0, 3);
+  const minis = [
+    ...(banks.data ?? []).map((b) => ({ key: `a${b.id}`, name: b.institution || b.accountName, sub: b.institution && b.accountName ? b.accountName : "Bank account", amount: b.currentBalance, currency: b.currency, note: "Bank", owed: false })),
+    ...(cards.data ?? []).map((c) => ({ key: `c${c.id}`, name: c.issuer || c.cardName, sub: c.creditLimit ? `Limit ${formatMoney(c.creditLimit, c.currency, { short: true })}` : "Card", amount: c.currentBalance, currency: c.currency, note: c.paymentDueDay ? `Due on the ${c.paymentDueDay}${["th", "st", "nd", "rd"][c.paymentDueDay % 10 > 3 || [11, 12, 13].includes(c.paymentDueDay % 100) ? 0 : c.paymentDueDay % 10]}` : "Owed", owed: true })),
+  ].slice(0, 3);
   const count = (banks.data?.length ?? 0) + (cards.data?.length ?? 0);
   return (
-    <Card id="networth" title="Net worth" action={<SmallLink href="/banking">Accounts</SmallLink>}>
-      <Link href="/banking" aria-label="Open Wealth" className="relative block h-[118px]">
-        <span aria-hidden="true" className="absolute inset-x-6 top-0 h-24 rounded-2xl bg-container" />
-        <span aria-hidden="true" className="absolute inset-x-3 top-2.5 h-24 rounded-2xl bg-accent/50" />
-        <span className="absolute inset-x-0 top-5 flex h-24 flex-col justify-between rounded-2xl bg-accent px-4 py-3.5 text-on-accent">
-          <span className="flex items-center justify-between gap-2">
-            <span className="truncate text-sm font-bold">{brands[0] ?? "Your accounts"}</span>
-            <span className="flex shrink-0">{brands.map((b, i) => <span key={b} className={i ? "-ml-2" : ""}><MerchantAvatar name={b} size={26} /></span>)}</span>
-          </span>
-          <span className="text-xs">{banks.loading || cards.loading ? "…" : count ? `${count} account${count === 1 ? "" : "s"}, cards included` : "Add accounts in Wealth"}</span>
-        </span>
-      </Link>
+    <Card id="networth" title="Net worth" action={<SmallLink href="/banking">Wealth</SmallLink>}>
       <div>
-        <p className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{worthFigure ? <LiveNumber id="networth" value={worthFigure.value} format={(v) => formatMoney(v, worthFigure.currency)} /> : worth}</p>
+        <p className="text-[30px] font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]">{worthFigure ? <LiveNumber id="networth" value={worthFigure.value} format={(v) => formatMoney(v, worthFigure.currency)} /> : worth}</p>
         <p className="text-sm text-muted">{held.length > 1 && !fx ? "Kept separate by currency" : "Across your accounts"}</p>
       </div>
-      <div className="mt-auto grid grid-cols-2 gap-2">
-        <Link href="/budget?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-full bg-accent px-2 text-[13px] font-bold text-on-accent">Add transaction</Link>
-        <Link href="/budget?action=new" className="grid h-10 place-items-center whitespace-nowrap rounded-full bg-container px-2 text-[13px] font-bold text-on-container">Import statement</Link>
+      <div className="grid grid-cols-2 gap-2">
+        <Link href="/budget?action=new" className="sx-press grid h-11 place-items-center whitespace-nowrap rounded-full bg-[var(--btn-bg)] px-2 text-sm font-semibold text-[var(--btn-fg)]">Add transaction</Link>
+        <Link href="/banking" className="sx-press grid h-11 place-items-center whitespace-nowrap rounded-full bg-surface-muted px-2 text-sm font-semibold">Open Wealth</Link>
+      </div>
+      <div className="mt-auto rounded-2xl bg-surface-muted p-3">
+        <p className="text-xs text-muted"><span className="font-semibold text-fg">Accounts</span> · {banks.loading || cards.loading ? "…" : `${count} in Wealth`}</p>
+        {minis.length ? (
+          <ul className="mt-2 grid grid-cols-3 gap-2">
+            {minis.map((m) => (
+              <li key={m.key} className="min-w-0">
+                <Link href="/banking" title={m.amount === null ? m.name : `${m.name}: ${formatMoney(m.amount, m.currency)}`} className="sx-lift flex h-full min-w-0 flex-col gap-1 rounded-xl bg-surface p-2.5">
+                  <span className="flex min-w-0 items-center gap-1.5"><MerchantAvatar name={m.name} size={20} /><span className="min-w-0 truncate text-xs font-semibold">{m.name}</span></span>
+                  <span className="mt-1 whitespace-nowrap text-[13px] font-semibold tabular-nums">{m.amount === null ? DASH : formatMoney(m.amount, m.currency, { short: true })}</span>
+                  <span className="truncate text-[10px] text-muted">{m.sub}</span>
+                  <span className={`text-[11px] font-semibold ${m.owed ? "text-expense" : "text-income"}`}>{m.note}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-xs text-muted">{banks.loading || cards.loading ? "…" : "Add accounts in Wealth and they show here."}</p>}
       </div>
     </Card>
   );
@@ -194,6 +205,65 @@ function SpentIncome() {
   );
 }
 
+// ---- This month in four figures: spent (the coloured one), income, tasks due (a member: budget used), savings rate.
+// Each change compares with last month from the same summary; nothing is shown when there's no month to compare.
+function Delta({ fraction, goodWhenUp, points = false, hot = false }: { fraction: number | null; goodWhenUp: boolean; points?: boolean; hot?: boolean }) {
+  if (fraction === null || !Number.isFinite(fraction)) return null;
+  const up = fraction >= 0;
+  const text = points ? `${Math.abs(Math.round(fraction * 100))} pts` : percent(Math.abs(fraction));
+  const tone = hot ? "bg-surface text-fg" : up === goodWhenUp ? "bg-income/15 text-income" : "bg-expense/15 text-expense";
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tone}`}><span aria-hidden="true">{up ? "▲" : "▼"}</span><span className="sr-only">{up ? "up" : "down"}</span> {text}</span>;
+}
+function Tile({ hot = false, label, icon, value, chip, note, href, full }: { hot?: boolean; label: string; icon: IconName; value: React.ReactNode; chip: React.ReactNode; note: string; href: string; full?: string }) {
+  return (
+    <Link href={href} title={full} className={`sx-lift flex min-h-32 min-w-0 flex-col justify-between gap-3 rounded-card p-4 ${hot ? "bg-accent text-on-accent" : "bg-surface shadow-card"}`}>
+      <span className="flex items-start justify-between gap-2">
+        <span className="min-w-0 text-sm font-medium">{label}</span>
+        <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${hot ? "bg-surface text-fg" : "bg-surface-muted"}`}><AppIcon name={icon} size={16} /></span>
+      </span>
+      <span className="whitespace-nowrap text-[26px] font-semibold leading-tight tabular-nums">{value}</span>
+      <span className="flex flex-wrap items-center gap-1.5 text-xs">{chip}<span className={hot ? "" : "text-muted"}>{note}</span></span>
+    </Link>
+  );
+}
+function Kpis() {
+  const currency = useCurrency();
+  const member = useContext(HomeRole) === "MEMBER";
+  const now = useAfterMount();
+  const { data, loading, failed } = useSummary();
+  const tasks = useJson<Task[]>(member ? null : "/api/tasks?view=planned");
+  const mine = data?.currencies?.[currency];
+  const trend = mine?.trend ?? [];
+  const prev = trend.length > 1 ? trend[trend.length - 2] : null;
+  const spent = mine?.totals.expense, income = mine?.totals.income;
+  const change = (cur: number | undefined, before: number | undefined) => (cur !== undefined && before ? (cur - before) / before : null);
+  const rate = (inc: number | undefined, exp: number | undefined) => (inc && exp !== undefined ? (inc - exp) / inc : null);
+  const savings = rate(income, spent), savedBefore = prev ? rate(prev.income, prev.expense) : null;
+  // Half-width tiles: the short form (₹1.85L) so a full amount never breaks mid-number; the exact one is the tile's title.
+  const money = (id: string, v: number | undefined) => (loading ? "…" : failed || v === undefined ? DASH : <LiveNumber id={id} value={v} format={(n) => formatMoney(n, currency, { short: true })} />);
+  const exact = (v: number | undefined) => (v === undefined ? undefined : formatMoney(v, currency));
+  const share = (id: string, v: number | null) => (loading ? "…" : v === null ? DASH : <LiveNumber id={id} value={v} format={percent} />);
+  const tonight = now ? startOfToday().getTime() + DAY : 0;
+  const open = now && tasks.data ? tasks.data.filter((t) => !t.completed && t.dueDate && localDay(t.dueDate).getTime() < tonight) : null;
+  const overdue = open ? open.filter((t) => localDay(t.dueDate!) < startOfToday()).length : 0;
+  const budgets = mine?.budgets ?? [];
+  const limit = budgets.reduce((n, b) => n + b.limit, 0), used = limit > 0 ? budgets.reduce((n, b) => n + b.spent, 0) / limit : null;
+  return (
+    <section aria-labelledby="w-kpis" className="grid h-full min-w-0 grid-cols-2 gap-3">
+      <h2 id="w-kpis" className="sr-only">This month at a glance</h2>
+      <Tile hot label="Spent this month" icon="send" href="/budget" full={exact(spent)} value={money("spent", spent)} chip={<Delta hot fraction={change(spent, prev?.expense)} goodWhenUp={false} />} note="vs last month" />
+      <Tile label="Income" icon="receive" href="/budget" full={exact(income)} value={money("income", income)} chip={<Delta fraction={change(income, prev?.income)} goodWhenUp />} note="vs last month" />
+      {member ? (
+        <Tile label="Budget used" icon="budget" href="/budget?tab=budgets" value={share("budget-used", used)} chip={null} note={limit ? `of ${formatMoney(limit, currency, { short: true })}` : "No budgets this month"} />
+      ) : (
+        <Tile label="Tasks due" icon="tasks" href="/tasks" value={!open ? (tasks.failed ? DASH : "…") : <LiveNumber id="tasks-due" value={open.length} format={(n) => String(Math.round(n))} />}
+          chip={overdue ? <span className="rounded-full bg-expense/15 px-2 py-0.5 text-[11px] font-semibold text-expense">{overdue} overdue</span> : null} note="by tonight" />
+      )}
+      <Tile label="Savings rate" icon="target" href="/budget?tab=all-spending" value={share("savings-rate", savings)} chip={<Delta points fraction={savings !== null && savedBefore !== null ? savings - savedBefore : null} goodWhenUp />} note="of income kept" />
+    </section>
+  );
+}
+
 // ---- Tasks due by tonight, ticked off right here ----
 function TasksDue() {
   const now = useAfterMount();
@@ -227,37 +297,48 @@ function TasksDue() {
   );
 }
 
-// ---- Six months of spending ----
+// ---- Cashflow: income against spending for each recent month; a month picked shows what was kept ----
 function Chart() {
   const currency = useCurrency();
   const { data, loading } = useSummary();
   const [picked, setPicked] = useState<string | null>(null);
-  const tick = useDemoTick();
-  const trend = (data?.currencies?.[currency]?.trend ?? []).map((t) => (DEMO_LIVE ? { ...t, expense: t.expense * demoFactor(`chart:${t.month}`, tick, 0.12) } : t));
-  const top = Math.max(1, ...trend.map((t) => t.expense));
+  const trend = (data?.currencies?.[currency]?.trend ?? []).slice(-8);
+  const top = Math.max(1, ...trend.flatMap((t) => [t.expense, t.income]));
   const shown = trend.find((t) => t.month === picked) ?? trend[trend.length - 1];
   const monthName = (m: string, style: "short" | "long") => new Date(`${m}-01T00:00`).toLocaleDateString(dateLocale(), { month: style });
+  const bar = (v: number) => `${Math.max(3, (v / top) * 100)}%`;
   return (
-    <Card id="chart" title={shown ? `Spent in ${monthName(shown.month, "long")}` : "Spending"} action={<SmallLink href="/budget?tab=all-spending">All Spending</SmallLink>}>
-      <span className="text-2xl font-extrabold tabular-nums">{loading ? "…" : shown ? <LiveNumber id={`chart-total:${shown.month}`} value={shown.expense} spread={0} format={(n) => formatMoney(n, currency)} /> : DASH}</span>
-      {trend.length > 0 ? (
-        <div className="grid min-h-[110px] flex-1 grid-cols-6 items-end gap-3" role="group" aria-label="Spending per month">
-          {trend.map((t) => {
-            const on = t.month === shown?.month;
-            return (
-              <button key={t.month} type="button" onClick={() => setPicked(t.month)} aria-pressed={on} aria-label={`${monthName(t.month, "long")}: ${formatMoney(t.expense, currency)}`} className="flex h-full flex-col items-center justify-end gap-2">
-                <span className={`sx-grow-y sx-bar-y w-full max-w-[44px] rounded-b-sm rounded-t-lg ${on ? "bg-accent" : "bg-accent/20"}`} style={{ height: `${Math.max(6, (t.expense / top) * 100)}%` }} />
-                <span className={`text-xs ${on ? "font-bold" : "text-muted"}`}>{monthName(t.month, "short")}</span>
-              </button>
-            );
-          })}
+    <Card id="chart" title="Cashflow" action={<SmallLink href="/budget?tab=all-spending">Reports</SmallLink>}>
+      <p className="-mt-2 text-xs text-muted">Income and spending, month by month</p>
+      <div className="flex min-h-[200px] flex-1 flex-col gap-3 rounded-2xl bg-surface-muted p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="min-w-0">{loading ? "…" : shown ? <><span className="text-muted">Kept in {monthName(shown.month, "long")} </span><span className="font-semibold tabular-nums text-fg"><LiveNumber id={`kept:${shown.month}`} value={shown.income - shown.expense} format={(n) => formatMoney(n, currency)} /></span></> : <span className="text-muted">No months yet</span>}</span>
+          <span className="flex gap-3 text-muted" aria-hidden="true"><span className="flex items-center gap-1.5"><span className="sx-hatch h-2 w-2 rounded-sm" />Income</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-[var(--btn-bg)]" />Spent</span></span>
         </div>
-      ) : <Note>{loading ? "…" : "No spending logged yet."}</Note>}
+        {trend.length > 0 ? (
+          <div className="grid flex-1 items-end gap-1.5" style={{ gridTemplateColumns: `repeat(${trend.length}, minmax(0, 1fr))` }} role="group" aria-label="Income and spending per month">
+            {trend.map((t) => {
+              const on = t.month === shown?.month;
+              return (
+                <button key={t.month} type="button" onClick={() => setPicked(t.month)} aria-pressed={on}
+                  aria-label={`${monthName(t.month, "long")}: income ${formatMoney(t.income, currency)}, spent ${formatMoney(t.expense, currency)}`}
+                  className={`flex h-full min-h-[120px] flex-col items-center justify-end gap-1.5 rounded-xl pt-1 ${on ? "bg-surface" : ""}`}>
+                  <span className="flex h-full w-full items-end justify-center gap-[3px]">
+                    <span className="sx-grow-y sx-bar-y sx-hatch w-[38%] max-w-4 rounded-t-md rounded-b-sm" style={{ height: bar(t.income) }} />
+                    <span className="sx-grow-y sx-bar-y w-[38%] max-w-4 rounded-t-md rounded-b-sm bg-[var(--btn-bg)]" style={{ height: bar(t.expense) }} />
+                  </span>
+                  <span className={`text-[11px] ${on ? "font-semibold" : "text-muted"}`}>{monthName(t.month, "short")}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : <Note>{loading ? "…" : "No spending logged yet."}</Note>}
+      </div>
     </Card>
   );
 }
 
-// ---- Upcoming bills and renewals ----
+// ---- Upcoming bills and renewals, as cards in a row: the next one dark, the one after in the accent ----
 function UpcomingBills() {
   const now = useAfterMount();
   const subs = useJson<Sub[]>("/api/budget/subscriptions");
@@ -265,32 +346,37 @@ function UpcomingBills() {
   const [sheet, setSheet] = useState<Sub | null>(null);
   const today = now ? startOfToday() : null;
   const list = today ? [
-    ...(subs.data ?? []).filter((s) => s.active === "true" && s.nextRenewal && localDay(s.nextRenewal) >= today).map((s) => ({ key: `s${s.id}`, id: s.id, sub: s, name: s.name, when: localDay(s.nextRenewal), amount: s.amount, currency: s.currency, cycle: s.billingCycle.toLowerCase() })),
-    ...(bills.data ?? []).filter((b) => b.paid !== "true" && b.dueDate && localDay(b.dueDate) >= today).map((b) => ({ key: `b${b.id}`, id: b.id, sub: null, name: b.name, when: localDay(b.dueDate), amount: b.amount, currency: b.currency, cycle: "bill" })),
-  ].sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, 4) : [];
+    ...(subs.data ?? []).filter((s) => s.active === "true" && s.nextRenewal && localDay(s.nextRenewal) >= today).map((s) => ({ key: `s${s.id}`, id: s.id, sub: s, name: s.name, when: localDay(s.nextRenewal), amount: s.amount, currency: s.currency, kind: "Renewal" })),
+    ...(bills.data ?? []).filter((b) => b.paid !== "true" && b.dueDate && localDay(b.dueDate) >= today).map((b) => ({ key: `b${b.id}`, id: b.id, sub: null, name: b.name, when: localDay(b.dueDate), amount: b.amount, currency: b.currency, kind: "Bill" })),
+  ].sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, 6) : [];
   const loading = subs.loading || bills.loading || !today;
+  const tones = ["bg-[var(--btn-bg)] text-[var(--btn-fg)]", "bg-accent text-on-accent"];
   return (
-    <Card id="upcoming" title="Upcoming bills" action={<Link href="/budget" aria-label="Add a bill in Cashflow" className="grid h-8 w-8 place-items-center rounded-lg border border-line"><AppIcon name="add" size={18} /></Link>}>
-      {loading ? <Note>…</Note> : subs.failed && bills.failed ? <Note>Bills couldn&apos;t load.</Note> : !list.length ? <Note>Nothing due. Bills and subscriptions are kept in Cashflow.</Note> : list.map((u) => {
-        const dueToday = u.when.getTime() === today!.getTime();
-        return (
-          <button key={u.key} data-search-id={u.id} data-search-open type="button" onClick={() => u.sub && setSheet(u.sub)} className="flex flex-col gap-1.5 rounded-2xl border border-line p-3 text-left">
-            <span className="flex items-center gap-2.5">
-              <MerchantAvatar name={u.name} size={36} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold">{u.name}</span>
-                <span className="block text-xs text-muted">{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} · {u.cycle}</span>
-              </span>
-              {u.sub && <ChevronRight size={16} className="shrink-0 text-muted" />}
-            </span>
-            <span className="flex items-center justify-between gap-2">
-              <span className="text-base font-extrabold tabular-nums">{formatMoney(u.amount, u.currency)}</span>
-              <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${dueToday ? "bg-tint-peach" : "bg-surface-muted"}`}>{dueToday ? "Due today" : "Scheduled"}</span>
-            </span>
-          </button>
-        );
-      })}
-      <Link href="/budget" className="mt-auto grid h-10 place-items-center rounded-xl bg-surface-muted text-sm font-bold">View all</Link>
+    <Card id="upcoming" title="Upcoming bills" action={<SmallLink href="/budget">See all</SmallLink>}>
+      {loading ? <Note>…</Note> : subs.failed && bills.failed ? <Note>Bills couldn&apos;t load.</Note> : !list.length ? <Note>Nothing due. Bills and subscriptions are kept in Cashflow.</Note> : (
+        <ul className="-mx-1 -my-1 flex snap-x gap-2.5 overflow-x-auto p-1 [scrollbar-width:thin]">
+          {list.map((u, i) => {
+            const days = Math.round((u.when.getTime() - today!.getTime()) / DAY);
+            const tag = days === 0 ? "Due today" : days === 1 ? "Tomorrow" : `In ${days} days`;
+            const body = (
+              <>
+                <span className="self-start rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-fg">{tag}</span>
+                <span className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 text-[11px]">
+                  <span className="min-w-0"><span className="block">{u.kind}</span><span className="block truncate text-sm font-semibold" title={u.name}>{u.name}</span></span>
+                  <span className="text-right"><span className="block">{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span><span className="block whitespace-nowrap text-sm font-semibold tabular-nums">{formatMoney(u.amount, u.currency)}</span></span>
+                </span>
+              </>
+            );
+            const cls = `sx-lift flex h-full min-h-[120px] w-48 flex-col justify-between gap-3 rounded-2xl p-3.5 text-left ${tones[i] ?? "bg-surface-muted"}`;
+            return (
+              <li key={u.key} className="shrink-0 snap-start">
+                {u.sub ? <button data-search-id={u.id} data-search-open type="button" onClick={() => setSheet(u.sub)} className={cls}>{body}</button>
+                  : <Link href="/budget" data-search-id={u.id} className={cls}>{body}</Link>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {sheet && today && (
         <Sheet label={sheet.name} onClose={() => setSheet(null)}>
           <RenewalDetail sub={sheet} days={Math.round((localDay(sheet.nextRenewal).getTime() - today.getTime()) / DAY)} />
@@ -340,46 +426,96 @@ function RenewalDetail({ sub, days }: { sub: Sub; days: number }) {
   );
 }
 
-// ---- The latest transactions ----
+// ---- The latest transactions: a table on wider screens, a list on phones; search opens Search everything ----
+const TYPE_LABEL: Record<string, [string, string]> = { INCOME: ["Income", "text-income"], EXPENSE: ["Expense", "text-expense"], TRANSFER: ["Transfer", "text-muted"] };
 function Recent() {
   const { data, loading } = useJson<Tx[]>("/api/expenses/transactions?take=6");
+  const [query, setQuery] = useState("");
+  const when = (t: Tx) => new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", timeZone: "UTC" });
+  const sign = (t: Tx) => (t.type === "INCOME" ? "+" : t.type === "EXPENSE" ? "−" : "");
+  const search = (event: React.FormEvent) => { event.preventDefault(); window.dispatchEvent(new CustomEvent("palette:open", { detail: query.trim() })); };
   return (
-    <Card id="recent" title="Recent transactions" action={<SmallLink href="/budget?tab=transactions">All transactions</SmallLink>}>
+    <Card id="recent" title="Recent transactions" action={
+      <span className="flex items-center gap-2">
+        <form role="search" onSubmit={search} className="hidden h-9 items-center gap-2 rounded-full border border-line px-3 sm:flex">
+          <AppIcon name="search" size={16} className="text-muted" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search transactions" placeholder="Search" className="w-28 bg-transparent text-sm outline-none placeholder:text-muted" />
+        </form>
+        <SmallLink href="/budget?tab=transactions">All</SmallLink>
+      </span>
+    }>
       {loading ? <Note>…</Note> : !data ? <Note>Transactions couldn&apos;t load.</Note> : !data.length ? <Note>No transactions yet.</Note> : (
-        <ul className="flex flex-col divide-y divide-line">
-          {data.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 py-2">
-              <MerchantAvatar name={t.merchant || t.description} fallback={t.description || t.merchant || ""} size={32} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{t.description || t.merchant || DASH}</span>
-                <span className="block truncate text-xs text-muted">{[t.category?.name, t.account?.name, new Date(t.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", timeZone: "UTC" })].filter(Boolean).join(" · ")}</span>
-              </span>
-              <span className={`shrink-0 whitespace-nowrap text-sm font-bold tabular-nums ${t.type === "INCOME" ? "text-income" : t.type === "EXPENSE" ? "text-expense" : ""}`}>{t.type === "INCOME" ? "+" : t.type === "EXPENSE" ? "−" : ""}{formatMoney(Number(t.amount), t.currency)}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="hidden overflow-x-auto rounded-2xl border border-line sm:block">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="bg-surface-muted text-left text-xs text-muted">
+                <tr>{["Date", "Merchant", "Category", "Account", "Amount", "Type"].map((h) => <th key={h} scope="col" className="px-3 py-2.5 font-medium">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {data.map((t) => {
+                  const [type, tone] = TYPE_LABEL[t.type] ?? [t.type, "text-muted"];
+                  return (
+                    <tr key={t.id} className="border-t border-line">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-muted">{when(t)}</td>
+                      <td className="px-3 py-2.5"><Link href={searchHref.transaction(t.id, new Date(t.date), t.currency)} className="flex w-[200px] min-w-0 items-center gap-2"><MerchantAvatar name={t.merchant || t.description} fallback={t.description || t.merchant || ""} size={24} /><span className="truncate font-medium" title={t.description || t.merchant || ""}>{t.description || t.merchant || DASH}</span></Link></td>
+                      <td className="px-3 py-2.5"><span className="block max-w-[130px] truncate" title={t.category?.name}>{t.category?.name ?? DASH}</span></td>
+                      <td className="px-3 py-2.5"><span className="block max-w-[130px] truncate" title={t.account?.name}>{t.account?.name ?? DASH}</span></td>
+                      <td className={`whitespace-nowrap px-3 py-2.5 font-semibold tabular-nums ${t.type === "INCOME" ? "text-income" : ""}`}>{sign(t)}{formatMoney(Number(t.amount), t.currency)}</td>
+                      <td className={`whitespace-nowrap px-3 py-2.5 ${tone}`}><span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{type}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <ul className="flex flex-col divide-y divide-line sm:hidden">
+            {data.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 py-2">
+                <MerchantAvatar name={t.merchant || t.description} fallback={t.description || t.merchant || ""} size={32} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{t.description || t.merchant || DASH}</span>
+                  <span className="block truncate text-xs text-muted">{[t.category?.name, t.account?.name, when(t)].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className={`shrink-0 whitespace-nowrap text-sm font-bold tabular-nums ${t.type === "INCOME" ? "text-income" : t.type === "EXPENSE" ? "text-expense" : ""}`}>{sign(t)}{formatMoney(Number(t.amount), t.currency)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Card>
   );
 }
 
-// ---- Budget: each category against its limit ----
+// ---- Budget this month: everything against the total limit, then the three closest to theirs ----
 function Budget() {
   const currency = useCurrency();
+  const now = useAfterMount();
   const { data, loading } = useSummary();
   const budgets = data?.currencies?.[currency]?.budgets ?? [];
-  const tick = useDemoTick();
+  const limit = budgets.reduce((n, b) => n + b.limit, 0), spent = budgets.reduce((n, b) => n + b.spent, 0);
+  const left = now ? new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() : null;
+  const closest = [...budgets].sort((a, b) => (b.limit ? b.spent / b.limit : 0) - (a.limit ? a.spent / a.limit : 0)).slice(0, 3);
+  const fill = (v: number, of: number) => ({ transform: `scaleX(${Math.max(0, Math.min(1, of > 0 ? v / of : 0))})` });
   return (
-    <Card id="budget" title="Budget" action={<SmallLink href="/budget?tab=budgets">Budgets</SmallLink>}>
-      {loading ? <Note>…</Note> : !budgets.length ? <Note>No budgets set for this month.</Note> : (
-        <ul className="flex flex-col gap-3">
-          {budgets.slice(0, 5).map((b) => { const spent = DEMO_LIVE ? b.spent * demoFactor(`budget:${b.id}`, tick, 0.06) : b.spent; return (
-            <li key={b.id} className="flex flex-col gap-1">
-              <span className="flex justify-between gap-2 text-sm font-semibold"><span className="truncate">{b.name}</span><span className="shrink-0 tabular-nums text-muted"><LiveNumber id={`budget-n:${b.id}`} value={spent} spread={0} format={(n) => formatMoney(n, currency)} /> / {formatMoney(b.limit, currency)}</span></span>
-              <span className="h-2 overflow-hidden rounded-full bg-surface-muted"><span className={`anim-grow sx-bar-x block h-full w-full rounded-full ${b.status === "over" ? "bg-expense" : "bg-accent"}`} style={{ transform: `scaleX(${Math.min(1, b.limit > 0 ? spent / b.limit : 0)})` }} /></span>
-            </li>
-          ); })}
-        </ul>
+    <Card id="budget" title="Budget this month" action={<span className="text-xs text-muted">{left === null ? "" : left === 0 ? "Last day" : `${left} day${left === 1 ? "" : "s"} left`}</span>}>
+      {loading ? <Note>…</Note> : !budgets.length ? <Note>No budgets set for this month. <Link href="/budget?tab=budgets" className="font-semibold text-fg underline">Set one in Cashflow</Link></Note> : (
+        <>
+          <span className="sx-track relative block h-3 overflow-hidden rounded-full" role="img" aria-label={`${formatMoney(spent, currency)} spent of ${formatMoney(limit, currency)}`}>
+            <span className={`anim-grow sx-bar-x absolute inset-0 rounded-full ${spent > limit ? "bg-expense" : "bg-accent"}`} style={fill(spent, limit)} />
+          </span>
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+            <span><span className="font-semibold tabular-nums"><LiveNumber id="budget-spent" value={spent} format={(n) => formatMoney(n, currency)} /></span> <span className="text-muted">spent of</span></span>
+            <span className="font-semibold tabular-nums">{formatMoney(limit, currency)}</span>
+          </p>
+          <ul className="mt-auto flex flex-col gap-2">
+            {closest.map((b) => (
+              <li key={b.id} className="flex flex-col gap-1 text-xs">
+                <span className="flex justify-between gap-2"><span className="truncate font-medium" title={b.name}>{b.name}</span><span className="shrink-0 tabular-nums text-muted">{formatMoney(b.spent, currency)} / {formatMoney(b.limit, currency)}</span></span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-surface-muted"><span className={`anim-grow sx-bar-x block h-full w-full rounded-full ${b.status === "over" ? "bg-expense" : "bg-accent"}`} style={fill(b.spent, b.limit)} /></span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Card>
   );
@@ -452,14 +588,25 @@ function Today() {
   );
 }
 
-// ---- Fitness: the latest weigh-in ----
+// ---- Fitness: the latest weigh-in and the last 30 days of them ----
 function Fitness() {
   const { data, loading, failed } = useJson<{ id: string; date: string; weightKg: number | null }[]>("/api/fitness/body");
-  const latest = (data ?? []).filter((r) => r.weightKg !== null).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const rows = (data ?? []).filter((r): r is { id: string; date: string; weightKg: number } => r.weightKg !== null).sort((a, b) => a.date.localeCompare(b.date));
+  const latest = rows[rows.length - 1];
+  const since = latest ? localDay(latest.date).getTime() - 30 * DAY : 0;
+  const month = rows.filter((r) => localDay(r.date).getTime() >= since);
+  const moved = month.length > 1 ? Math.round((latest.weightKg - month[0].weightKg) * 10) / 10 : 0;
   return (
     <Card id="fitness" title="Fitness" action={<SmallLink href="/fitness">Fitness</SmallLink>}>
       {loading ? <Note>…</Note> : failed ? <Note>Fitness couldn&apos;t load.</Note> : !latest ? <Note>No weigh-ins yet.</Note> : (
-        <div><p className="text-[28px] font-extrabold tabular-nums">{latest.weightKg} kg</p><p className="text-sm text-muted">Last weigh-in · {localDay(latest.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</p></div>
+        <>
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-[28px] font-semibold tabular-nums">{latest.weightKg} kg</span>
+            {moved !== 0 && <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums"><span aria-hidden="true">{moved < 0 ? "▼" : "▲"}</span> {Math.abs(moved)} kg in 30 days</span>}
+          </p>
+          <p className="-mt-2 text-sm text-muted">Last weigh-in · {localDay(latest.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</p>
+          {month.length > 1 && <Sparkline data={month.map((r) => r.weightKg)} width={280} height={56} className="mt-auto h-14 w-full" />}
+        </>
       )}
     </Card>
   );
@@ -497,7 +644,7 @@ function Travel() {
 }
 
 export const WIDGET_VIEWS: Record<WidgetId, () => React.ReactElement> = {
-  networth: NetWorth, txdays: TransactionDays, spent: SpentIncome, tasks: TasksDue,
+  networth: NetWorth, kpis: Kpis, txdays: TransactionDays, spent: SpentIncome, tasks: TasksDue,
   chart: Chart, upcoming: UpcomingBills, recent: Recent, budget: Budget, week: Week,
   notes: PinnedNotes, today: Today, fitness: Fitness, journey: Journey, travel: Travel,
 };

@@ -466,6 +466,9 @@ check("a member can't read system health", (await pageFor(bob.cookie, "/api/sett
 const storage = await call("/api/storage/status", { cookie: bob.cookie });
 check("a member reads their own storage status", storage.status === 200 && storage.body.connected === false && storage.body.provider === null, JSON.stringify(storage.body));
 check("a member can't read the admin's Drive details", (await call("/api/storage/drive", { cookie: bob.cookie })).status === 401);
+check("a member can't see the Drive backups", (await call("/api/storage/backup", { cookie: bob.cookie })).status === 401);
+check("a member can't start a Drive backup", (await call("/api/storage/backup", { method: "POST", cookie: bob.cookie })).status === 401);
+check("a backup without Drive asks to connect it", (await call("/api/storage/backup", { method: "POST", cookie: admin })).status === 409);
 check("a member without Drive has nothing to disconnect", (await call("/api/storage/drive", { method: "DELETE", cookie: bob.cookie })).status === 404);
 const start = await call("/api/files/uploads", { json: { files: [{ name: "report.pdf", size: 10, type: "application/pdf" }], folder: "Fitness", shelf: "DOCUMENT" }, cookie: bob.cookie });
 check("a member may start an upload (local storage here; on Vercel their own Drive)", start.status === 200 && start.body.mode === "local", `${start.status} ${JSON.stringify(start.body)}`);

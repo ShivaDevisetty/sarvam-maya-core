@@ -78,8 +78,8 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
           <div className="min-w-0 flex-1">
             <p className="text-sm text-muted md:hidden">{greeting}</p>
             <h1 className="truncate text-xl font-bold md:hidden">{name}</h1>
-            <h1 className="hidden text-[30px] font-bold leading-tight md:block">Overview</h1>
-            <p className="mt-1 hidden text-sm text-muted md:block">Home <span aria-hidden="true">›</span> Overview{today && ` · ${today}`}</p>
+            <h1 className="hidden text-[34px] font-semibold leading-tight md:block">{greeting}, {name.trim().split(/\s+/)[0]}</h1>
+            <p className="mt-1 hidden text-sm text-muted md:block">Your money, plans and health at a glance{today && ` · ${today}`}</p>
           </div>
           {!desktop && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface shadow-card md:hidden"><NotificationCenter /></span>}
           <div className="w-full md:w-auto">{toolbar}</div>

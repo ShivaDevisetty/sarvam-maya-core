@@ -8,6 +8,7 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 | Data | Where |
 |---|---|
 | Every module's records | Neon Postgres: branch `production` for the live site, `dev` for the DEV site |
+| Drive backups | The admin's **Back up to Drive** (laptop rail, `POST /api/storage/backup`): Export everything's zip without files, built in the function's memory (up to 200 MB) and saved as `sarvix-backup-<date>.zip` in the `sarvam-maya-core` folder, tagged `sarvixBackup`; the newest is found by that tag, so there's no table for it. The files clean-up never looks there (it lists `Files` and `Banking` only). |
 | Uploaded files | Google Drive, in the app's `sarvam-maya-core` folder (`Files`, and `Banking` for Net Worth documents). The pipeline's test stage uses a temporary folder instead (`STORAGE_LOCAL_PATH`) |
 | Fitness files from before 2026-11-06 | Cloudflare R2, read-only (`lib/storage.ts`, `docs/deploy.md` §3b), under `uploads/<userId>/`. Nothing new goes there; receipt scans are never stored |
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |

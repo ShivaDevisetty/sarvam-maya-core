@@ -6,7 +6,7 @@ import { defaultHome, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
-type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1; widgets: HomeWidget[] } };
+type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1 | 2; widgets: HomeWidget[] } };
 
 const asObject = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
@@ -66,13 +66,16 @@ export async function updateDisplayPrefs(userId: string, patch: unknown): Promis
 
 // Home's cards (lib/homeLayout.ts): this account's layout, or its role's default; a member's never holds admin widgets.
 export async function getHomeLayout(userId: string, role: string): Promise<{ widgets: HomeWidget[]; custom: boolean }> {
-  const saved = toHomeLayout((await read(userId)).home, role);
+  // v 2 since the 2026-11-21 Home: a layout saved before it is set aside once, so every account opens the new
+  // arrangement; Customize works as before from there.
+  const home = (await read(userId)).home;
+  const saved = home?.v === 2 ? toHomeLayout(home, role) : null;
   return { widgets: saved ?? defaultHome(role), custom: Boolean(saved) };
 }
 
 // Save a layout (cleaned by toHomeLayout), or null to go back to the default.
 export async function setHomeLayout(userId: string, widgets: HomeWidget[] | null) {
-  await writeKey(userId, "home", widgets ? { v: 1, widgets } : null);
+  await writeKey(userId, "home", widgets ? { v: 2, widgets } : null);
 }
 
 export { DASHBOARD_DEFAULTS };

@@ -54,6 +54,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
   const [open, setOpen] = useState(false);
   const [showCheatSheet, setShowCheatSheet] = useState(false);
   const [query, setQuery] = useState("");
+  const seed = useRef("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
   const [records, setRecords] = useState<{ q: string; groups: SearchGroup[] }>({ q: "", groups: [] });
@@ -85,7 +86,10 @@ export function CommandPalette({ role }: { role: UserRole }) {
       }
     }
 
-    function handleCustomOpen() {
+    // Other places open it with words already typed (Home's transaction search, the top bar's search field).
+    function handleCustomOpen(event: Event) {
+      const words = (event as CustomEvent<unknown>).detail;
+      seed.current = typeof words === "string" ? words.slice(0, 200) : "";
       setOpen(true);
     }
 
@@ -100,7 +104,8 @@ export function CommandPalette({ role }: { role: UserRole }) {
   // Focus input on open
   useEffect(() => {
     if (open) {
-      setQuery("");
+      setQuery(seed.current);
+      seed.current = "";
       setActiveIndex(0);
       setNotice(null);
       setTimeout(() => inputRef.current?.focus(), 50);

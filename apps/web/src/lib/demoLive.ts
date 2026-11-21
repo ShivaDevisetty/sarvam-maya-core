@@ -1,7 +1,7 @@
-// Demo mode (owner's choice, 2026-11-21: always on for now): numbers and charts drift a little on their own every few
-// seconds so the motion shows, with a "Demo data · live" badge. Nothing is saved or sent; the real value is shown at
+// Demo mode: numbers and charts drift a little on their own every few seconds so the motion shows, with a
+// "Demo data · live" badge. Off since 2026-11-21 (owner's choice): real values only; they still count up and glide. Nothing is saved or sent; the real value is shown at
 // tick 0 and whenever demo mode is off. No "@/" imports: display.check.ts runs this under plain ts-node.
-export const DEMO_LIVE = true;
+export const DEMO_LIVE = false;
 export const DEMO_TICK_MS = 3500;
 
 // A repeatable wobble for one value: the same id and tick always give the same factor, within ±spread. Tick 0 (and any

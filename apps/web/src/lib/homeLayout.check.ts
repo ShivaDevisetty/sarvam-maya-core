@@ -5,7 +5,7 @@ import { DEFAULT_HOME, defaultHome, HOME_WIDGETS, moveWidget, widgetAllowed, pla
 // The default: every widget once, the old Home's cards and the new ones shown, the rest hidden.
 assert.equal(DEFAULT_HOME.length, HOME_WIDGETS.length);
 assert.equal(new Set(DEFAULT_HOME.map((x) => x.id)).size, HOME_WIDGETS.length);
-assert.deepEqual(DEFAULT_HOME.filter((x) => x.visible).map((x) => x.id), ["networth", "txdays", "spent", "tasks", "chart", "upcoming", "recent"]);
+assert.deepEqual(DEFAULT_HOME.filter((x) => x.visible).map((x) => x.id), ["networth", "kpis", "chart", "budget", "recent", "upcoming", "tasks", "today", "fitness"]);
 
 // Saved layouts are cleaned.
 assert.equal(toHomeLayout(null, "ADMIN"), null);
@@ -18,15 +18,15 @@ assert.ok(saved.slice(2).every((x) => !x.visible)); // …hidden
 
 // Moving up and down skips hidden cards; moving before another; sizes only from the presets.
 const shownIds = (l: typeof DEFAULT_HOME) => l.filter((x) => x.visible).map((x) => x.id);
-assert.deepEqual(shownIds(moveWidget(DEFAULT_HOME, "txdays", -1)).slice(0, 2), ["txdays", "networth"]);
+assert.deepEqual(shownIds(moveWidget(DEFAULT_HOME, "kpis", -1)).slice(0, 2), ["kpis", "networth"]);
 assert.equal(moveWidget(DEFAULT_HOME, "networth", -1), DEFAULT_HOME); // already first
-assert.deepEqual(shownIds(moveWidget(DEFAULT_HOME, "recent", 1)), shownIds(DEFAULT_HOME)); // already last shown
+assert.deepEqual(shownIds(moveWidget(DEFAULT_HOME, "fitness", 1)), shownIds(DEFAULT_HOME)); // already last shown
 assert.deepEqual(shownIds(placeNear(DEFAULT_HOME, "recent", "networth")).slice(0, 2), ["recent", "networth"]);
-assert.deepEqual(shownIds(placeNear(DEFAULT_HOME, "networth", "recent", true)).at(-1), "networth"); // a card can go last
-assert.equal(placeNear(DEFAULT_HOME, "networth", "txdays"), DEFAULT_HOME); // already just before it: the same list
-assert.equal(placeNear(DEFAULT_HOME, "txdays", "networth", true), DEFAULT_HOME);
-assert.equal(resizeWidget(DEFAULT_HOME, "spent", 3, 1).find((x) => x.id === "spent")!.w, 3);
-assert.equal(resizeWidget(DEFAULT_HOME, "spent", 3, 2), DEFAULT_HOME); // 3×2 isn't a preset
+assert.deepEqual(shownIds(placeNear(DEFAULT_HOME, "networth", "fitness", true)).at(-1), "networth"); // a card can go last
+assert.equal(placeNear(DEFAULT_HOME, "networth", "kpis"), DEFAULT_HOME); // already just before it: the same list
+assert.equal(placeNear(DEFAULT_HOME, "kpis", "networth", true), DEFAULT_HOME);
+assert.equal(resizeWidget(DEFAULT_HOME, "kpis", 3, 1).find((x) => x.id === "kpis")!.w, 3);
+assert.equal(resizeWidget(DEFAULT_HOME, "kpis", 3, 2), DEFAULT_HOME); // 3×2 isn't a preset
 assert.equal(sizeLabel(3, 1), "Full width");
 
 // Hiding and adding back: an added card goes to the end of the shown ones.
@@ -37,7 +37,8 @@ assert.equal(shownIds(added).at(-1), "notes");
 
 // A member's Home: only the widgets their data allows (Spending, Fitness, Journey), whatever is sent.
 const member = defaultHome("MEMBER");
-assert.deepEqual(member.filter((x) => x.visible).map((x) => x.id), ["txdays", "spent", "budget", "chart", "recent"]);
+assert.deepEqual(member.filter((x) => x.visible).map((x) => x.id), ["kpis", "chart", "budget", "recent"]);
+assert.equal(widgetAllowed("MEMBER", "kpis"), true); // the four figures read Spending, which members have (their fourth is the budget, not tasks)
 assert.ok(member.every((x) => widgetAllowed("MEMBER", x.id)));
 assert.equal(widgetAllowed("MEMBER", "networth"), false);
 assert.equal(widgetAllowed("ADMIN", "networth"), true);

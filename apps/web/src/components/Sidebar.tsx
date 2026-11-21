@@ -7,7 +7,7 @@ import { MEMBER_HOME, memberCanOpen } from "@/lib/admins";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import Link from "next/link";
 import { signOutAndClear } from "@/lib/signOutClean";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import clsx from "clsx";
 import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
@@ -18,6 +18,8 @@ import { AppIcon } from "./icons/AppIcon";
 import type { IconName } from "./icons/iconRegistry";
 import { Buddy } from "@/components/buddy/Buddy";
 import { useDesktop } from "@/lib/useDesktop";
+import { useDisplay } from "@/components/DisplayProvider";
+import { DriveBackup } from "./sidebar/DriveBackup";
 
 interface SidebarProps {
   role: "ADMIN" | "MEMBER";
@@ -28,6 +30,11 @@ interface SidebarProps {
 }
 
 const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Sarvix's 250 ms switch
+// The rail opens from 60px (icons) to 240px (icons and names); the page beside it resizes with it. Remembered on this
+// device only (a convenience, not an account setting).
+const RAIL_KEY = "sx-rail-wide";
+const RAIL_MOVE = { duration: 0.24, ease: [0.23, 1, 0.32, 1] } as const;
+const LABEL_IN = { initial: { opacity: 0, x: -6 }, animate: { opacity: 1, x: 0 }, transition: { duration: 0.2, delay: 0.06, ease: [0.23, 1, 0.32, 1] } } as const;
 // Phone navigation bar, like Sarvix's Home · Transactions · Budgets · More. More opens the full list.
 const PHONE_BAR = ["dashboard", "budget", "calendar", "tasks"];
 const BAR_LABEL: Record<string, string> = { budget: "Money" }; // shorter names in the phone bar
@@ -101,6 +108,26 @@ function useRailData(member: boolean, pathname: string) {
 
 export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayout = null }: SidebarProps) {
   const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
+  const [wide, setWide] = useState(false);
+  const [settled, setSettled] = useState(false); // false until the saved width is applied, so a reload doesn't animate
+  // The narrow rail is a pill; it takes the card's corners as it opens and goes back to a pill only once it has closed
+  // (a pill's radius at 240px would clip the top and bottom items while it shrinks).
+  const [round, setRound] = useState(true);
+  const reduced = useReducedMotion();
+  const { animations } = useDisplay();
+  useEffect(() => {
+    try { if (localStorage.getItem(RAIL_KEY) === "1") { setWide(true); setRound(false); } } catch { /* storage blocked: start narrow */ }
+    const frame = requestAnimationFrame(() => setSettled(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const toggleWide = () => {
+    const opening = !wide;
+    setTip(null);
+    if (opening) setRound(false);
+    setWide(opening);
+    try { localStorage.setItem(RAIL_KEY, opening ? "1" : "0"); } catch { /* not remembered */ }
+  };
+  const railMove = !settled || reduced || animations === "off" ? { duration: 0 } : RAIL_MOVE;
   const pathname = usePathname();
   const search = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -144,7 +171,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   }, [drawerOpen]);
 
   // The rail: a name tooltip beside each icon on hover or keyboard focus.
-  const tipFor = (label: string) => ({
+  const tipFor = (label: string) => (wide ? {} : {
     onMouseEnter: (event: React.MouseEvent<HTMLElement>) => { const r = event.currentTarget.getBoundingClientRect(); setTip({ label, x: r.right + 10, y: r.top + r.height / 2 }); },
     onFocus: (event: React.FocusEvent<HTMLElement>) => { const r = event.currentTarget.getBoundingClientRect(); setTip({ label, x: r.right + 10, y: r.top + r.height / 2 }); },
     onMouseLeave: () => setTip(null), onBlur: () => setTip(null),
@@ -153,24 +180,22 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   // `rail` is the laptop's round icon rail (Sarvix, ADR 0024); otherwise the phone's More drawer.
   const renderPanel = (rail: boolean) => {
     const pillId = rail ? "sb-pill-rail" : "sb-pill-drawer";
-    const iconsOnly = rail;
+    const iconsOnly = rail && !wide;
     const renderNode = (node: NavNode) =>
       node.heading ? (
-        iconsOnly ? <li key={node.id} aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" /> : (
-        <li key={node.id} className={clsx("truncate whitespace-nowrap font-bold uppercase tracking-[0.06em] text-sb-muted", rail ? "px-3 pb-1 pt-3 text-[11px]" : "px-5 pb-1 pt-4 text-xs")}>
-          {node.label}
-        </li>
-        )
+        <li key={node.id} aria-hidden="true" className={clsx("my-1.5 h-px bg-sb-line", !rail ? "mx-5" : iconsOnly ? "mx-auto w-6" : "mx-3")} />
       ) : (
         <li key={node.id}>
-          <NavLeaf node={node} pillId={pillId} rail={rail} iconsOnly={iconsOnly} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null}
+          <NavLeaf node={node} pillId={pillId} rail={rail} iconsOnly={iconsOnly} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null} labelIn={rail}
             {...(rail ? tipFor(node.id === "tasks" && due ? `${node.label} · ${due} due` : node.label) : {})} />
         </li>
       );
 
     return (
       // On a short laptop screen the whole panel scrolls, so no module hides inside an inner scroll area.
-      <div onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? "max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden rounded-full px-[3px] py-2 [scrollbar-width:none]" : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
+      <motion.div id={rail ? "sx-rail" : undefined} initial={false} animate={rail ? { width: wide ? 240 : 60 } : undefined} transition={railMove}
+        onAnimationComplete={rail ? () => { if (!wide) setRound(true); } : undefined}
+        onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? clsx("max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden px-[9px] py-2 [scrollbar-width:none]", round ? "rounded-full" : "rounded-card") : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
         {/* The Sarvix brand in the phone drawer (laptops have it in the top bar) */}
         {!rail && (
           <div className="relative flex items-center px-3 pb-1 pr-14 pt-4">
@@ -192,6 +217,13 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
         {/* Navigation */}
         <nav aria-label="Main" className={clsx("flex flex-1 flex-col", !rail && "min-h-0")} onKeyDown={handleNavKeys}>
+          {rail && (
+            <button type="button" data-nav-item onClick={toggleWide} aria-expanded={wide} aria-controls="sx-rail" aria-label={wide ? "Collapse sidebar" : "Expand sidebar"} {...tipFor("Expand")}
+              className="sx-press relative mb-1 flex h-[42px] w-full shrink-0 items-center gap-3 rounded-full bg-sb-hover px-3 text-sm font-medium text-sb">
+              <AppIcon name="arrow-right" size={18} className={clsx("shrink-0 transition-transform duration-200", wide && "rotate-180")} />
+              {wide && <motion.span {...LABEL_IN} className="whitespace-nowrap">Collapse</motion.span>}
+            </button>
+          )}
           {!rail && (
             <div className="mx-3 mt-3 flex items-center gap-2 rounded-full bg-sb-input py-1.5 pl-4 pr-1.5">
               <AppIcon name="search" size={20} className="shrink-0 text-sb-muted" />
@@ -219,8 +251,9 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
             {rail && !member && (
               <li>
                 <button type="button" data-nav-item onClick={toggleSavedTheme} {...tipFor("Light or dark")} aria-label="Switch between light and dark"
-                  className="relative mx-auto flex h-[42px] w-[42px] items-center justify-center rounded-full text-sb hover:bg-sb-hover">
-                  <AppIcon name="theme" size={18} />
+                  className="relative flex h-[42px] w-full items-center gap-3 rounded-full px-3 text-sm font-medium text-sb hover:bg-sb-hover">
+                  <AppIcon name="theme" size={18} className="shrink-0" />
+                  {wide && <motion.span {...LABEL_IN} aria-hidden="true" className="truncate whitespace-nowrap">Light or dark</motion.span>}
                 </button>
               </li>
             )}
@@ -233,14 +266,16 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
                 {...(rail ? tipFor("Sign out") : {})}
                 className={clsx(
                   "relative flex items-center text-sb-danger hover:bg-danger/10",
-                  rail ? "mx-auto h-[42px] w-[42px] justify-center rounded-full" : "w-full gap-[15px] rounded-full px-5 py-2.5 text-base",
+                  rail ? "h-[42px] w-full gap-3 rounded-full px-3 text-sm font-medium" : "w-full gap-[15px] rounded-full px-5 py-2.5 text-base",
                 )}
               >
                 <AppIcon name="logout" size={rail ? 18 : 24} className="shrink-0" />
-                <span className={clsx("truncate whitespace-nowrap", iconsOnly && "sr-only")}>Sign out</span>
+                {rail && wide ? <motion.span {...LABEL_IN} className="truncate whitespace-nowrap">Sign out</motion.span>
+                  : <span className={clsx("truncate whitespace-nowrap", iconsOnly && "sr-only")}>Sign out</span>}
               </button>
             </li>
           </ul>
+          {rail && !member && <DriveBackup wide={wide} tip={tipFor} />}
         </nav>
 
         {!rail && (
@@ -261,7 +296,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
             </div>
           </>
         )}
-      </div>
+      </motion.div>
     );
   };
 
@@ -282,12 +317,12 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
       <nav
         data-phone-bar
         aria-label="Quick navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex bg-[var(--nav-bg)] pb-[env(safe-area-inset-bottom)] shadow-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-[45] flex bg-[var(--nav-bg)] pb-[env(safe-area-inset-bottom)] shadow-sm md:hidden"
       >
         {barLinks.map((node) => (
           <BarItem key={node.id} href={node.route} icon={node.icon} label={BAR_LABEL[node.id] ?? node.label} active={!drawerOpen && isRouteActive(node.route, pathname)} />
         ))}
-        <BarItem icon="menu" label="More" active={drawerOpen || !onBarPage} onClick={() => setDrawerOpen(true)} expanded={drawerOpen} />
+        <BarItem icon="menu" label="More" active={drawerOpen || !onBarPage} onClick={() => setDrawerOpen((open) => !open)} expanded={drawerOpen} />
       </nav>
 
       <AnimatePresence>
@@ -323,7 +358,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
 // A sidebar link: on laptops a 42px circle in the rail (18px icon, the To-Do count as a badge); in the phone drawer Sarvix's
 // pill row (24px icon, 16px label).
-function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, ...tip }: { node: NavLink; pillId: string; rail: boolean; iconsOnly?: boolean; active: boolean; count: number | null } & Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", (event: never) => void>>) {
+function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, labelIn = false, ...tip }: { node: NavLink; pillId: string; rail: boolean; iconsOnly?: boolean; active: boolean; count: number | null; labelIn?: boolean } & Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", (event: never) => void>>) {
   return (
     <Link
       href={node.route}
@@ -333,16 +368,17 @@ function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, ...tip 
       {...(tip as object)}
       className={clsx(
         "mi-host group relative flex items-center",
-        rail ? "mx-auto h-[42px] w-[42px] justify-center rounded-full" : "gap-[15px] rounded-full px-5 py-2.5 text-base",
+        rail ? "h-[42px] w-full gap-3 rounded-full px-3 text-sm" : "gap-[15px] rounded-full px-5 py-2.5 text-base",
         active ? "font-bold text-sb-active-fg" : "font-medium text-sb hover:bg-sb-hover"
       )}
     >
       {active && <Pill id={pillId} />}
       <SidebarIcon name={node.icon} size={rail ? 18 : 24} className={clsx("relative", active ? "text-sb-active-fg" : "text-sb-icon")} />
       {/* In the rail the name is for screen readers only: no layout classes, so the icon stays centred. */}
-      <span className={iconsOnly ? "sr-only" : "relative min-w-0 flex-1 truncate whitespace-nowrap"}>{node.label}</span>
+      {labelIn && !iconsOnly ? <motion.span {...LABEL_IN} title={node.label} className="relative min-w-0 flex-1 truncate whitespace-nowrap">{node.label}</motion.span>
+        : <span className={iconsOnly ? "sr-only" : "relative min-w-0 flex-1 truncate whitespace-nowrap"}>{node.label}</span>}
       {count !== null && (iconsOnly ? (
-        <span aria-label={`${count} due`} className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold tabular-nums text-on-accent">{count > 99 ? "99+" : count}</span>
+        <span aria-label={`${count} due`} className="absolute left-[26px] top-0 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold tabular-nums text-on-accent">{count > 99 ? "99+" : count}</span>
       ) : (
         <span aria-label={`${count} due`} className={clsx("relative grid h-5 min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-bold", active ? "bg-sb-active-fg/20 text-sb-active-fg" : "bg-surface-muted text-muted")}>{count}</span>
       ))}
@@ -355,7 +391,13 @@ function BarItem({ href, icon, label, active, onClick, expanded }: { href?: stri
   const body = (
     <>
       <span className={clsx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-200", active && "bg-[var(--nav-indicator)] text-on-container")}>
-        <AppIcon name={icon} size={24} />
+        {onClick ? (
+          <span aria-hidden="true" className="relative block h-4 w-5">
+            <span className={clsx("absolute left-0 top-0.5 h-0.5 w-5 rounded-full bg-current transition-transform duration-200", expanded && "translate-y-[5px] rotate-45")} />
+            <span className={clsx("absolute left-0 top-[7px] h-0.5 w-5 rounded-full bg-current transition-opacity duration-150", expanded && "opacity-0")} />
+            <span className={clsx("absolute left-0 top-3 h-0.5 w-5 rounded-full bg-current transition-transform duration-200", expanded && "-translate-y-[5px] -rotate-45")} />
+          </span>
+        ) : <AppIcon name={icon} size={24} />}
       </span>
       <span className={clsx("max-w-full truncate text-[12px]", active && "font-bold")}>{label}</span>
     </>
@@ -364,6 +406,6 @@ function BarItem({ href, icon, label, active, onClick, expanded }: { href?: stri
   return href ? (
     <Link href={href} aria-current={active ? "page" : undefined} className={className}>{body}</Link>
   ) : (
-    <button type="button" onClick={onClick} aria-expanded={expanded} aria-label="More modules" className={className}>{body}</button>
+    <button type="button" onClick={onClick} aria-expanded={expanded} aria-label={expanded ? "Close the menu" : "More modules"} className={className}>{body}</button>
   );
 }

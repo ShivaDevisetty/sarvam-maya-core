@@ -126,3 +126,13 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 }
 /* Budget bars fill by transform (GPU) at any setting; the width stays 100%. */
 .sx-bar-x { transform-origin: left; }
+/* Home (2026-11-21): income bars striped in the accent, the budget's empty track striped in the line colour, a small
+   lift under a mouse for tiles and cards that open something, and a press-in for buttons. */
+.sx-hatch { background: repeating-linear-gradient(135deg, var(--accent) 0 3px, var(--accent-2) 3px 6px); }
+.sx-track { background: repeating-linear-gradient(135deg, var(--border) 0 3px, transparent 3px 7px); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="all"] .sx-lift { transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-motion="all"] .sx-press { transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-motion="all"] .sx-press:active, [data-motion="all"] .sx-lift:active { transform: scale(0.97); transition-duration: 0.1s; }
+  @media (hover: hover) and (pointer: fine) { [data-motion="all"] .sx-lift:hover { transform: translateY(-2px); } }
+}

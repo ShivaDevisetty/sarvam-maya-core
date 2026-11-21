@@ -5,14 +5,15 @@
 // plain ts-node.
 
 export const HOME_WIDGETS = [
-  { id: "networth", title: "Net worth cards", module: "Wealth" },
+  { id: "networth", title: "Net worth", module: "Wealth" },
+  { member: true, id: "kpis", title: "This month at a glance", module: "Cashflow, To-Do" },
   { member: true, id: "txdays", title: "Transaction days", module: "Spending" },
   { member: true, id: "spent", title: "Spent & income", module: "Spending" },
   { id: "tasks", title: "Tasks due", module: "To-Do" },
-  { member: true, id: "chart", title: "Monthly spending", module: "Spending" },
+  { member: true, id: "chart", title: "Income vs spent", module: "Spending" },
   { id: "upcoming", title: "Upcoming bills", module: "Cashflow" },
   { member: true, id: "recent", title: "Recent transactions", module: "Spending" },
-  { member: true, id: "budget", title: "Budgets", module: "Cashflow" },
+  { member: true, id: "budget", title: "Budget this month", module: "Cashflow" },
   { id: "week", title: "This week", module: "To-Do, Budget" },
   { id: "notes", title: "Pinned notes", module: "Notes" },
   { id: "today", title: "Today", module: "Calendar" },
@@ -29,10 +30,13 @@ export const SIZES = [
 ] as const;
 export const sizeLabel = (w: number, h: number) => SIZES.find((s) => s.w === w && s.h === h)?.label ?? `${w}×${h}`;
 
-// The layout an account starts with: the old Home's cards plus the new ones, the rest ready in "Add widget".
+// The layout an account starts with (2026-11-21, the sample's arrangement): net worth, the month's four figures and the
+// income chart across the top; the budget and bills beside the transactions; tasks, today and fitness below. The rest
+// wait in "Add widget".
 const SHOWN: [WidgetId, 1 | 2 | 3, 1 | 2][] = [
-  ["networth", 1, 2], ["txdays", 1, 2], ["spent", 1, 1], ["tasks", 1, 1],
-  ["chart", 2, 1], ["upcoming", 1, 2], ["recent", 2, 1],
+  ["networth", 1, 1], ["kpis", 1, 1], ["chart", 1, 1],
+  ["budget", 1, 1], ["recent", 2, 2], ["upcoming", 1, 1],
+  ["tasks", 1, 1], ["today", 1, 1], ["fitness", 1, 1],
 ];
 const HIDDEN_SIZE: Partial<Record<WidgetId, [1 | 2 | 3, 1 | 2]>> = { week: [1, 1] };
 export const DEFAULT_HOME: HomeWidget[] = [
@@ -42,7 +46,7 @@ export const DEFAULT_HOME: HomeWidget[] = [
 
 const KNOWN = new Set<string>(HOME_WIDGETS.map((x) => x.id));
 const MEMBER_WIDGETS = new Set<string>(HOME_WIDGETS.filter((x) => "member" in x && x.member).map((x) => x.id));
-const MEMBER_SHOWN: [WidgetId, 1 | 2 | 3, 1 | 2][] = [["txdays", 1, 2], ["spent", 1, 1], ["budget", 1, 1], ["chart", 2, 1], ["recent", 2, 1]];
+const MEMBER_SHOWN: [WidgetId, 1 | 2 | 3, 1 | 2][] = [["kpis", 1, 1], ["chart", 2, 1], ["budget", 1, 1], ["recent", 2, 1]];
 
 // Which widgets a role may have, and the layout it starts with.
 export const widgetAllowed = (role: string, id: string) => role !== "MEMBER" || MEMBER_WIDGETS.has(id);
