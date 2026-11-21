@@ -172,6 +172,11 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 @keyframes sx-plane-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
 @keyframes sx-fly { 20% { transform: translate(-8px, 5px) rotate(-8deg); } to { transform: translate(320px, -240px) rotate(20deg); opacity: 0; } }
 @keyframes sx-drift { 50% { transform: translate(6px, -8px); } }
+/* The vault's lock ring (components/vault/LockScreen.tsx) floats gently, like the unlock sample's. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="all"] .sx-vault-ring { animation: sx-ring-float 4s ease-in-out infinite; }
+}
+@keyframes sx-ring-float { 50% { transform: translateY(-5px); } }
 /* A wrong PIN (components/vault/PinPad.tsx): the boxes shake once; under reduced motion they just clear. */
 @media (prefers-reduced-motion: no-preference) {
   .sx-shake { animation: sx-shake 0.34s ease-out; }

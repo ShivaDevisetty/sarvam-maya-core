@@ -37,9 +37,9 @@ test("set up the vault, lock it, open it with the master password", async ({ pag
   const master = "e2e marigold tram ladder 7419 quietly";
   await page.goto("/vault");
   const setUp = page.getByRole("heading", { name: "Choose a master password" });
-  const locked = page.getByRole("heading", { name: "Vault locked" });
+  const locked = page.getByRole("heading", { name: "Unlock your vault" });
   const masterField = page.getByLabel("Master password", { exact: true });
-  // While it loads, the lock screen already says "Vault locked"; only a finished check shows one of these.
+  // While it loads, the lock screen already says "Unlock your vault"; only a finished check shows one of these.
   await expect(setUp.or(masterField)).toBeVisible();
 
   if (await setUp.isVisible()) {
@@ -52,12 +52,15 @@ test("set up the vault, lock it, open it with the master password", async ({ pag
   } else {
     await page.getByLabel("Master password", { exact: true }).fill(master);
     await page.getByRole("button", { name: "Open vault" }).click();
+    await page.getByRole("button", { name: "Not now" }).click(); // the device-PIN step that follows the master password
   }
 
   await page.getByRole("button", { name: "Lock vault" }).click();
   await expect(locked).toBeVisible();
   await page.getByLabel("Master password", { exact: true }).fill(master);
   await page.getByRole("button", { name: "Open vault" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your 4-digit PIN" })).toBeVisible();
+  await page.getByRole("button", { name: "Not now" }).click();
   await expect(page.getByRole("button", { name: "Lock vault" })).toBeVisible();
 });
 

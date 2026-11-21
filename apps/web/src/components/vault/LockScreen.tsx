@@ -19,7 +19,8 @@ type Mode = "loading" | "unlock" | "legacy" | "setup" | "recovery-key" | "recove
 
 const wordsOf = (account?: string) => (account ?? "").split(/[\s@._-]+/).filter(Boolean);
 const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
-const primary = "w-full rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent shadow transition-transform active:scale-95 disabled:opacity-50";
+// The "vault unlock" sample's tall button, as Sarvix's black pill (its purple is the scheme here).
+const primary = "sx-press flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--btn-bg)] text-base font-semibold text-[var(--btn-fg)] disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted";
 
 function Field({ label, value, onChange, autoComplete, error, autoFocus, mono }: {
   label: string; value: string; onChange: (v: string) => void; autoComplete: string; error?: boolean; autoFocus?: boolean; mono?: boolean;
@@ -74,7 +75,7 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
   // The vault PIN on this device (ADR 0025): the PIN pad first when this device has one; after the master password,
   // an optional step to set one (the master password is kept in memory only for that step).
   const [pinHere, setPinHere] = useState(false);
-  const [wantPin, setWantPin] = useState(false);
+  const [pinTyped, setPinTyped] = useState("");
   const [firstPin, setFirstPin] = useState("");
   const [pinShake, setPinShake] = useState(0);
   const heldPassword = useRef("");
@@ -101,7 +102,8 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
     if (bioSupported && !bioRegistered && enableBio) {
       try { if (await registerBiometricUnlock(status.account || "admin", status.account || "admin", await deviceSecret(pw))) setBioRegistered(true); } catch { /* the password still works */ }
     }
-    if (wantPin && !pinHere) { heldPassword.current = pw; setPw(""); setFirstPin(""); setMode("pin-setup"); return; }
+    // No PIN on this device yet: choose one now (the master password is kept in memory for that step only).
+    if (!pinHere) { heldPassword.current = pw; setPw(""); setFirstPin(""); setMode("pin-setup"); return; }
     setPw("");
     onUnlocked();
   }, "Couldn't open the vault").finally(() => setPw("")); };
@@ -162,26 +164,32 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
     window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   };
 
+  // The sample's lock ring: a soft ring around a tinted circle, floating gently (theme/sarvix.css .sx-vault-ring).
   const header = (title: string, body: string, icon: IconName = "lock") => (
     <>
-      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-container text-on-container"><AppIcon name={icon} size={32} /></div>
+      <div aria-hidden="true" className="sx-vault-ring grid h-24 w-24 place-items-center rounded-full border-[3px] border-container p-1.5">
+        <span className="grid h-full w-full place-items-center rounded-full bg-container text-accent"><AppIcon name={icon} size={32} /></span>
+      </div>
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-fg">{title}</h2>
-        <p className="mt-1 text-sm text-muted">{body}</p>
+        <h2 className="text-[27px] font-semibold tracking-tight text-fg">{title}</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted">{body}</p>
       </div>
     </>
   );
-  const errorLine = error && <p className="w-full text-left text-xs font-medium text-danger" role="alert">{error}</p>;
-  const card = "flex w-full max-w-[420px] flex-col items-center gap-5 rounded-card bg-surface p-8 text-center shadow-card";
+  const errorLine = error && <p className="w-full text-center text-xs font-medium text-danger" role="alert">{error}</p>;
+  const card = "flex w-full max-w-[480px] flex-col items-center gap-6 rounded-card border border-line bg-surface px-6 py-8 text-center shadow-card sm:px-10";
+  const promise = (text: string) => (
+    <p className="flex items-center justify-center gap-2 text-[13px] text-muted"><AppIcon name="lock" size={14} className="text-accent" />{text}</p>
+  );
 
   return (
     <div className="flex justify-center px-4 py-16">
-      {mode === "loading" && <div className={card}>{header("Vault locked", "Checking how this vault opens…")}</div>}
+      {mode === "loading" && <div className={card}>{header("Unlock your vault", "Checking how this vault opens…")}</div>}
 
       {(mode === "unlock" || mode === "legacy") && (
         <form onSubmit={unlock} className={card}>
           {mode === "unlock"
-            ? header("Vault locked", "Your passwords are encrypted in this browser with a key only your master password, recovery key or passkey opens. The server never sees them.")
+            ? header("Unlock your vault", pinHere ? "Enter your master password to open your Personal Vault." : "Enter your master password to open your Personal Vault. Next, choose a 4-digit PIN for this device.")
             : header("Open the vault once more", "The vault now encrypts in your browser. Open it with your current master password, then choose a new one of at least 14 characters.")}
           {mode === "unlock" && bioRegistered && (
             <>
@@ -194,12 +202,6 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
           )}
           <Field label={mode === "legacy" ? "Current master password" : "Master password"} value={pw} onChange={setPw} autoComplete="current-password" error={!!error} autoFocus={!bioRegistered} />
           {errorLine}
-          {mode === "unlock" && !pinHere && (
-            <label className="flex w-full cursor-pointer items-center gap-2 text-left text-xs text-muted">
-              <input type="checkbox" checked={wantPin} onChange={(e) => setWantPin(e.target.checked)} className="rounded border-line text-accent focus:ring-accent" />
-              <span>Set a 4-digit PIN for this device</span>
-            </label>
-          )}
           {mode === "unlock" && pinHere && (
             <button type="button" className="text-xs font-semibold text-accent" onClick={() => { setError(""); setMode("pin"); }}>Use this device&apos;s PIN</button>
           )}
@@ -209,21 +211,24 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
               <span>Turn on passkey unlock on this device</span>
             </label>
           )}
-          <button type="submit" className={primary} disabled={!pw || busy}>{busy ? "Opening…" : mode === "legacy" ? "Continue" : "Open vault"}</button>
+          <button type="submit" className={primary} disabled={!pw || busy}>{busy ? "Opening…" : mode === "legacy" ? "Continue" : <>Open vault <AppIcon name="arrow-right" size={18} /></>}</button>
           {mode === "unlock" && (
             <button type="button" className="text-xs text-muted underline hover:text-fg" onClick={() => { setError(""); setMode("recover"); }}>
               Forgot it? Use your recovery key
             </button>
           )}
-          <span className="text-xs text-muted">The vault locks after 10 minutes without use.</span>
+          {promise("Your passwords are sealed in this browser; the server never sees them")}
         </form>
       )}
 
       {mode === "pin" && (
         <div className={card}>
-          {header("Unlock your vault", "Enter this device's 4-digit PIN.")}
-          <PinPad label="Vault PIN" onComplete={unlockPin} disabled={busy} shake={pinShake} />
-          <p role="status" aria-live="polite" className="min-h-4 text-xs text-muted">{busy ? "Checking the PIN…" : ""}</p>
+          {header("Unlock your vault", "Enter your 4-digit PIN to securely access your Personal Vault.")}
+          <PinPad label="4-digit vault PIN" onComplete={unlockPin} onChange={setPinTyped} submitOnFill={false} disabled={busy} shake={pinShake} />
+          <button type="button" className={primary} disabled={busy || pinTyped.length !== 4} onClick={() => unlockPin(pinTyped)}>
+            {busy ? "Unlocking…" : <>Unlock vault <AppIcon name="arrow-right" size={18} /></>}
+          </button>
+          {promise("Your private space, protected by your PIN")}
           {errorLine}
           {bioRegistered && (
             <button type="button" onClick={unlockWithPasskey} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full border border-line bg-container py-2.5 text-sm font-semibold text-on-container">
@@ -240,10 +245,11 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
 
       {mode === "pin-setup" && (
         <div className={card}>
-          {header(firstPin ? "Type it again" : "Choose a PIN for this device", firstPin ? "The same 4 digits, to be sure." : "4 digits that open the vault here. The master password still opens it anywhere.", "security")}
+          {header(firstPin ? "Type it again" : "Choose your 4-digit PIN", firstPin ? "The same 4 digits, to be sure." : "From now on it opens the vault on this device. Your master password still opens it anywhere.", "security")}
           <PinPad key={firstPin ? "confirm" : "choose"} label={firstPin ? "Confirm the PIN" : "New vault PIN"} onComplete={choosePin} disabled={busy} shake={pinShake} />
           <p role="status" aria-live="polite" className="min-h-4 text-xs text-muted">{busy ? "Setting the PIN…" : ""}</p>
           {errorLine}
+          {promise("The PIN works on this device only")}
           <button type="button" className="text-xs text-muted underline hover:text-fg" onClick={finishPinSetup} disabled={busy}>Not now</button>
         </div>
       )}
