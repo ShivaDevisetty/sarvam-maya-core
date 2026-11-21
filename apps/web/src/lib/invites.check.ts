@@ -1,5 +1,5 @@
 import assert from "assert";
-import { capacityLevel, hasInviteSlot, MAX_USERS, validateInviteTokenState } from "./invitesCore";
+import { capacityLevel, hasInviteSlot, inviteFromText, MAX_USERS, validateInviteTokenState } from "./invitesCore";
 
 console.log("Checking invite token validation logic...");
 
@@ -44,6 +44,14 @@ const expired = validateInviteTokenState({
 });
 assert.strictEqual(expired.valid, false);
 assert.strictEqual(expired.error, "This invite token has expired. Please ask an administrator for a fresh invite link.");
+
+// A pasted invite on /register: the whole link, or just its code; anything else is refused.
+assert.strictEqual(inviteFromText("https://sarvix.example/register?invite=a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9"), "a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9");
+assert.strictEqual(inviteFromText("  a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9  "), "a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9");
+assert.strictEqual(inviteFromText("https://sarvix.example/register"), null);
+assert.strictEqual(inviteFromText("hello there"), null);
+assert.strictEqual(inviteFromText(""), null);
+assert.strictEqual(inviteFromText("<script>alert(1)</script>"), null);
 
 console.log("All invite token validation checks passed!");
 

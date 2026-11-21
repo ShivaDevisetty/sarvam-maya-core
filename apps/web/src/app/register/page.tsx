@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, TriangleAlert } from "@/components/icons/lucide";
 import { AuthShell } from "@/components/brand/AuthShell";
+import { inviteFromText } from "@/lib/invitesCore";
 
 function RegisterForm() {
   const router = useRouter();
@@ -19,6 +20,16 @@ function RegisterForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const [pasteError, setPasteError] = useState("");
+
+  // Opened without an invite (the sign-in page's link, the phone app): paste the link or code the admin sent.
+  function continueWithPasted(e: React.FormEvent) {
+    e.preventDefault();
+    const code = inviteFromText(pasted);
+    if (!code) { setPasteError("That isn't an invite link or code. Paste the whole link your admin sent you."); return; }
+    router.replace(`/register?invite=${encodeURIComponent(code)}`);
+  }
 
   useEffect(() => {
     if (inviteParam) {
@@ -88,26 +99,30 @@ function RegisterForm() {
         </div>
 
         {!inviteParam && !inviteToken ? (
-          <div className="mt-8 rounded-2xl border border-line bg-surface p-6 text-center shadow-[var(--shadow)]">
-            <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-tint-yellow text-fg">
-              <TriangleAlert size={20} />
-            </div>
-            <h2 className="text-base font-bold text-fg">Invitation Required</h2>
-            <p className="mt-2 text-xs leading-relaxed text-muted">
-              Registration on this instance is strictly by invitation only to guarantee permanent 0-cost free tier operation and strict multi-tenant isolation.
+          <form onSubmit={continueWithPasted} className="mt-7 flex flex-col">
+            <label htmlFor="invite-paste" className="mb-2 text-xs font-semibold text-fg">Your invite link</label>
+            <input
+              id="invite-paste"
+              value={pasted}
+              onChange={(e) => { setPasted(e.target.value); setPasteError(""); }}
+              placeholder="Paste the link or code your admin sent"
+              autoComplete="off"
+              spellCheck={false}
+              className="rounded-2xl bg-surface-muted px-5 py-3.5 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+            />
+            {pasteError && <p role="alert" className="mt-2 text-xs font-medium text-danger">{pasteError}</p>}
+            <button type="submit" disabled={!pasted.trim()}
+              className="sx-press mt-5 w-full rounded-full bg-[var(--btn-bg)] py-4 text-base font-semibold text-[var(--btn-fg)] disabled:cursor-not-allowed disabled:opacity-60">
+              Continue
+            </button>
+            <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted">
+              <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+              <span>Accounts are by invitation only. No invite yet? Ask your admin to send you one from Users &amp; Access.</span>
             </p>
-            <p className="mt-2 text-xs text-muted">
-              Please contact your administrator to receive a secure 1-time invite link.
+            <p className="mt-4 text-center text-sm text-muted">
+              Already have an account? <Link href="/login" className="font-semibold text-accent">Sign in</Link>
             </p>
-            <div className="mt-5">
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center rounded-full bg-container px-6 py-2.5 text-xs font-semibold text-on-container hover:opacity-90 transition-opacity"
-              >
-                Return to Sign In
-              </Link>
-            </div>
-          </div>
+          </form>
         ) : (
           <form onSubmit={handleRegister} className="mt-6 flex flex-col">
             <div className="rounded-xl border border-line/60 bg-surface-muted/50 p-3 text-xs text-muted">
