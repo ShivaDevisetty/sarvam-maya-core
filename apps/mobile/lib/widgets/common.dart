@@ -322,7 +322,8 @@ class Segmented<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      padding: const EdgeInsets.all(4),
+      // No vertical padding: each option's 48 px tap area fills the bar's height.
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.field)),
       child: Material(
         type: MaterialType.transparency,
@@ -365,23 +366,31 @@ class _SegmentOptionState extends State<_SegmentOption> {
         onTap: widget.onTap,
         onFocusChange: (f) => setState(() => _focused = f),
         borderRadius: radius,
-        // The focus ring sits on top and shows at once (keyboard focus never animates); only the fill eases.
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: _focused ? Border.all(color: c.accent, width: 2) : null,
-          ),
-          child: AnimatedContainer(
-            duration: Motion.fast,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: widget.selected ? c.container : Colors.transparent,
-              borderRadius: radius,
-            ),
-            child: Text(
-              widget.label,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: widget.selected ? c.onContainer : c.muted),
+        // A 48 × 48 tap area at least, with the pill centred in it at its own size.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            // The focus ring sits on top and shows at once (keyboard focus never animates); only the fill eases.
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: _focused ? Border.all(color: c.accent, width: 2) : null,
+              ),
+              child: AnimatedContainer(
+                duration: Motion.fast,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: widget.selected ? c.container : Colors.transparent,
+                  borderRadius: radius,
+                ),
+                child: Text(
+                  widget.label,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: widget.selected ? c.onContainer : c.muted),
+                ),
+              ),
             ),
           ),
         ),

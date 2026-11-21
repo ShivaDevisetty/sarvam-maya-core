@@ -354,45 +354,45 @@ class _MilestoneCard extends StatelessWidget {
       }
       return ExpandableCard(
         header: header,
-        preview: m.description.isEmpty
+        // One text that grows in place (no crossfade of two copies), then the tags and file below it.
+        body: m.description.isEmpty
             ? null
-            : Text(m.description,
-                maxLines: 2, overflow: TextOverflow.ellipsis),
-        details: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (m.description.isNotEmpty) Text(m.description),
-            if (m.skillsOrTags.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
+            : (open) => ExpandingText(m.description, open: open),
+        details: !hasExtras
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final t in m.skillsOrTags)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                          color: c.surface2,
-                          borderRadius: BorderRadius.circular(Radii.pill)),
-                      child: Text(t, style: const TextStyle(fontSize: 12)),
+                  if (m.skillsOrTags.isNotEmpty) ...[
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final t in m.skillsOrTags)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                                color: c.surface2,
+                                borderRadius: BorderRadius.circular(Radii.pill)),
+                            child: Text(t, style: const TextStyle(fontSize: 12)),
+                          ),
+                      ],
                     ),
+                  ],
+                  if (m.driveFileName != null) ...[
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
+                      const SizedBox(width: 4),
+                      Expanded(
+                          child: Text(m.driveFileName!,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: c.muted, fontSize: 13)))
+                    ]),
+                  ],
                 ],
               ),
-            ],
-            if (m.driveFileName != null) ...[
-              const SizedBox(height: 6),
-              Row(children: [
-                Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
-                const SizedBox(width: 4),
-                Expanded(
-                    child: Text(m.driveFileName!,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.muted, fontSize: 13)))
-              ]),
-            ],
-          ],
-        ),
       );
     });
   }
