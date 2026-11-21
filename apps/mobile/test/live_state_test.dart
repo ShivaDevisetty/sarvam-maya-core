@@ -14,6 +14,7 @@ import 'package:sarvam_maya_core/screens/net_worth_screen.dart';
 import 'package:sarvam_maya_core/screens/spending_screen.dart';
 import 'package:sarvam_maya_core/services/api_client.dart';
 import 'package:sarvam_maya_core/services/live_load.dart';
+import 'package:sarvam_maya_core/services/session.dart';
 import 'package:sarvam_maya_core/theme/app_theme.dart';
 import 'package:sarvam_maya_core/theme/palettes.dart';
 import 'package:sarvam_maya_core/theme/tokens.dart';
@@ -241,8 +242,10 @@ void main() {
     await tester.pumpWidget(_wrap(const NetWorthScreen()));
     await _settle(tester);
     expect(find.text("Couldn't load your balances"), findsOneWidget);
-    expect(find.text('Your session has ended. Sign out and sign in again.'),
-        findsOneWidget);
+    expect(find.text('Your session has ended. Sign in again.'), findsOneWidget);
+    // The site confirmed it (its /api/auth/session answered 401 too): the app goes back to sign-in.
+    expect(ApiClient.instance.ended.value, SessionEnd.expired);
+    expect(ApiClient.instance.isSignedIn, isFalse);
     expect(find.text(money(netWorth.netWorth)), findsNothing);
   });
 

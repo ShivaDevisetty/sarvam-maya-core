@@ -9,7 +9,8 @@ import 'api_client.dart';
 enum LoadFailure {
   offline("You're offline."),
   timeout('The site took too long to answer.'),
-  session('Your session has ended. Sign out and sign in again.'),
+  session('Your session has ended. Sign in again.'),
+  forbidden("This part of Sarvix Core isn't open to your account."),
   server('The site couldn\'t send your figures.');
 
   const LoadFailure(this.reason);
@@ -20,6 +21,7 @@ enum LoadFailure {
         // http 1.x wraps a SocketException (no network, DNS, refused) in a ClientException.
         http.ClientException() => offline,
         HttpException(status: 401) => session,
+        HttpException(status: 403) => forbidden,
         _ => server,
       };
 }
@@ -61,7 +63,9 @@ mixin LiveLoad<W extends StatefulWidget, D extends Object> on State<W> {
   /// Placeholders stood in for the first answer (nothing from earlier in this session to show).
   bool placeholdersShown = false;
 
-  bool get isLive => ApiClient.instance.isSignedIn;
+  // A session that just ended still counts: the screen says so until sign-in replaces it, never sample figures.
+  bool get isLive =>
+      ApiClient.instance.isSignedIn || ApiClient.instance.ended.value != null;
 
   /// Nothing real to show yet: the first load, or a retry after it failed.
   bool get awaitingFirst =>
@@ -102,9 +106,20 @@ mixin LiveLoad<W extends StatefulWidget, D extends Object> on State<W> {
       }
     } catch (e) {
       debugPrint('$cacheKey: load failed: $e');
+      var why = LoadFailure.of(e);
+      // A 401 can mean the session is over, or only that this route isn't for this account (a member on an
+      // admin-only route). Ask the site; only its answer ends the session, never a network failure.
+      if (why == LoadFailure.session) {
+        try {
+          if (await ApiClient.instance.stillSignedIn()) why = LoadFailure.forbidden;
+        } catch (check) {
+          why = LoadFailure.of(check);
+          if (why == LoadFailure.session) why = LoadFailure.server;
+        }
+      }
       if (mounted) {
         setState(() {
-          failure = LoadFailure.of(e);
+          failure = why;
           loading = false;
         });
       }

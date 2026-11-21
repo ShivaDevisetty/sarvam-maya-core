@@ -8,6 +8,7 @@ import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/transaction.dart';
 import 'live_load.dart';
+import 'session.dart';
 
 /// Base HTTP API client for connecting the Sarvix mobile client to the live Vercel/Neon backend.
 class ApiClient {
@@ -38,6 +39,14 @@ class ApiClient {
   bool get isSignedIn => _signedIn;
   String? get userEmail => _userEmail;
   String? get sessionToken => _sessionToken;
+
+  /// Who is signed in, from the site's /api/auth/session: null signed out, in sample mode, or not known yet (then
+  /// the app shows only what every account may open). The site still checks the role on every request.
+  final account = ValueNotifier<Account?>(null);
+
+  /// Set when the site confirms the session is over (it ran out, or was revoked); the app then returns to sign-in.
+  /// A network failure never sets it. Cleared by the next sign-in.
+  final ended = ValueNotifier<SessionEnd?>(null);
 
   /// Update local cookies from HTTP Set-Cookie response header.
   void _updateCookies(String? rawSetCookie) {
@@ -120,7 +129,16 @@ class ApiClient {
       if (callbackRes.statusCode < 400 && _sessionToken != null) {
         _signedIn = true;
         _userEmail = email.trim().toLowerCase();
+        ended.value = null;
         LiveCache.clear();
+        // Learn the role now; if the site can't say, the app shows only what every account may open until it can.
+        try {
+          if (await checkSession() != SessionCheck.active) {
+            _forget();
+            lastSignInError = "Couldn't keep you signed in. Try again.";
+            return false;
+          }
+        } catch (_) {}
         return true;
       }
       lastSignInError = _signInReason(callbackRes);
@@ -149,17 +167,69 @@ class ApiClient {
   Future<void> signOut() async {
     final headers = _buildHeaders();
     final hadSession = _sessionToken != null;
-    _cookies.clear();
-    _sessionToken = null;
-    _userEmail = null;
-    _signedIn = false;
-    storage.value = null;
-    LiveCache.clear();
+    _forget();
     if (!hadSession) return;
     try {
       await _client.post(Uri.parse('$baseUrl/api/auth/signout'), headers: headers);
     } catch (_) {
       // Offline: the session is already gone from this device.
+    }
+  }
+
+  /// Everything this device knows about the session, gone at once.
+  void _forget() {
+    _cookies.clear();
+    _sessionToken = null;
+    _userEmail = null;
+    _signedIn = false;
+    storage.value = null;
+    account.value = null;
+    LiveCache.clear();
+  }
+
+  /// The site has said the session is over: forget it here and send the app back to sign-in.
+  void endSession(SessionEnd why) {
+    _forget();
+    ended.value = why;
+  }
+
+  /// Asks the site whether this session still stands, and who it belongs to. Throws when the site can't say
+  /// (offline, a timeout, its own failure), so a network problem never ends a session.
+  Future<SessionCheck> checkSession() async {
+    final res = await _client
+        .get(Uri.parse('$baseUrl/api/auth/session'), headers: _buildHeaders()..remove('Content-Type'))
+        .timeout(const Duration(seconds: 15));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 401) return SessionCheck.expired;
+    if (res.statusCode != 200) throw HttpException.from(res, "Couldn't check the session");
+    final body = jsonDecode(res.body);
+    if (body is! Map) throw const FormatException('The session answer is not an object');
+    final user = body['user'];
+    if (user is Map && user['role'] is String) {
+      account.value = Account(role: user['role'] as String, email: user['email'] as String? ?? _userEmail);
+      return SessionCheck.active;
+    }
+    // lib/auth.ts: a session whose account was revoked keeps only `expires`; no valid cookie at all gives {}.
+    return body.containsKey('expires') ? SessionCheck.revoked : SessionCheck.expired;
+  }
+
+  /// After a route answered 401: is the session over, or is that route just not for this account (a member on an
+  /// admin-only route)? True when the session still stands. Ends the session only when the site confirms it;
+  /// throws when it can't say, so the caller reports the network problem instead.
+  Future<bool> stillSignedIn() async {
+    final check = await checkSession();
+    if (check == SessionCheck.active) return true;
+    endSession(check == SessionCheck.revoked ? SessionEnd.revoked : SessionEnd.expired);
+    return false;
+  }
+
+  /// On resume: re-checks the session and ends it only if the site confirms it's over.
+  Future<void> revalidate() async {
+    if (!_signedIn) return;
+    try {
+      await stillSignedIn();
+    } catch (_) {
+      // Offline or the site is down: the session stands until the site says otherwise.
     }
   }
 

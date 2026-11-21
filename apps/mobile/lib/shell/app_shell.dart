@@ -8,15 +8,26 @@ import '../screens/journey/journey_screen.dart';
 import '../screens/net_worth_screen.dart';
 import '../screens/spending_screen.dart';
 import '../screens/todo_screen.dart';
+import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/duo_icon.dart';
 
 class _Dest {
-  const _Dest(this.label, this.icon, this.build);
+  const _Dest(this.label, this.icon, this.build, {this.adminOnly = false});
   final String label;
   final String icon; // a Two-colour icon (lib/theme/duo_icons.dart)
   final Widget Function() build;
+
+  /// Signed in, only the admin sees it (the site refuses members on its routes: lib/admins.ts memberCanOpen).
+  final bool adminOnly;
+
+  /// Whether this account may open it. While the role isn't known yet, only what every account may open shows.
+  bool get visible {
+    final api = ApiClient.instance;
+    if (!api.isSignedIn) return true; // Look around: every module with its sample data
+    return !adminOnly || (api.account.value?.isAdmin ?? false);
+  }
 }
 
 /// The signed-in frame, Sarvix's way: its navigation sidebar on wide screens (the selected item is a
@@ -40,7 +51,7 @@ class _AppShellState extends State<AppShell> {
 
   late final _all = <_Dest>[
     _Dest('Home', 'home', () => const HomeScreen()),
-    _Dest('To-Do', 'todo', () => const TodoScreen()),
+    _Dest('To-Do', 'todo', () => const TodoScreen(), adminOnly: true),
     _Dest('My Journey', 'journey', () => const JourneyScreen()),
     _Dest('Cashflow', 'cashflow', () => const SpendingScreen()),
     _Dest('Wealth', 'wealth', () => const NetWorthScreen()),
@@ -49,16 +60,18 @@ class _AppShellState extends State<AppShell> {
 
   /// Every module once, in the saved order (unknown names dropped, new modules at the end).
   List<_Dest> get _dests {
+    final all = _all.where((d) => d.visible).toList();
     final order = widget.appearance.order;
-    if (order == null) return _all;
-    final byLabel = {for (final d in _all) d.label: d};
+    if (order == null) return all;
+    final byLabel = {for (final d in all) d.label: d};
     final listed = [for (final l in order) if (byLabel[l] != null) byLabel[l]!];
-    return [...listed, ..._all.where((d) => !listed.contains(d))];
+    return [...listed, ...all.where((d) => !listed.contains(d))];
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.appearance,
+    // The role can arrive after the frame first shows (sign-in couldn't reach the site): the modules follow it.
+    listenable: Listenable.merge([widget.appearance, ApiClient.instance.account]),
     builder: (context, _) => _frame(context),
   );
 

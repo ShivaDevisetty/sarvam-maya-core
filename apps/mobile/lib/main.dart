@@ -35,6 +35,15 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _links = AppLinks().uriLinkStream.listen(_onLink, onError: (_) {});
+    ApiClient.instance.ended.addListener(_onEnded);
+  }
+
+  // The site confirmed the session is over (it ran out, or was revoked): back to sign-in, saying why.
+  void _onEnded() {
+    final why = ApiClient.instance.ended.value;
+    if (why == null || !_signedIn) return;
+    setState(() => _signedIn = false);
+    _messenger.currentState?.showSnackBar(SnackBar(content: Text(why.message)));
   }
 
   // Back from Google's consent page (sarvixcore://oauth/callback?status=connected|cancelled|error&reason=…).
@@ -52,7 +61,9 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   // Also when the app comes back without the link (the web build, or a browser that didn't hand it over).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _signedIn) ApiClient.instance.refreshStorageStatus();
+    if (state != AppLifecycleState.resumed || !_signedIn) return;
+    ApiClient.instance.refreshStorageStatus();
+    ApiClient.instance.revalidate(); // a session revoked meanwhile ends here; offline, it stands
   }
 
   // The reduce-motion setting can change while the app is open.
@@ -62,6 +73,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    ApiClient.instance.ended.removeListener(_onEnded);
     _links?.cancel();
     _appearance.dispose();
     super.dispose();
@@ -100,7 +112,12 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
               )
             : LoginScreen(
                 key: const ValueKey('login'),
-                onSignedIn: () => setState(() => _signedIn = true),
+                onSignedIn: () {
+                  // A real sign-in already cleared it; Look around must too, or its screens would show the
+                  // ended session instead of their samples.
+                  ApiClient.instance.ended.value = null;
+                  setState(() => _signedIn = true);
+                },
               ),
       ),
     ),
