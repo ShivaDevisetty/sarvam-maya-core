@@ -6,19 +6,15 @@ import 'package:material_color_utilities/material_color_utilities.dart';
 /// "Standard" keeps the neutral roles grey; "Material You" takes them from the accent.
 enum ColourStyle { standard, materialYou, materialYouBlack }
 
-/// The default accent (a deep blue) and the accent picker: HCT hues 140, 185, 235, 265, 290, 320, 20, 55 and 95 at
-/// chroma 52, tone 62 (the web app's ACCENT_PRESETS).
-const defaultAccent = Color(0xFF1B447A);
+/// The default accent and the accent picker: Sarvix's five accents, the same as the web app's ACCENTS
+/// (apps/web/src/theme/palettes.ts; its check:palettes fails if the two lists differ): orange (the default), then blue,
+/// green, violet and rose.
+const defaultAccent = Color(0xFFEA5F30);
 const accentPresets = [
-  Color(0xFF66A54E),
-  Color(0xFF00A898),
-  Color(0xFF00A1D9),
-  Color(0xFF6595EC),
-  Color(0xFF928AEC),
-  Color(0xFFBD7DD7),
-  Color(0xFFE67372),
-  Color(0xFFDC7E2E),
-  Color(0xFFB29300),
+  Color(0xFF3566E8),
+  Color(0xFF14A06A),
+  Color(0xFF7C4FE0),
+  Color(0xFFE5407A),
 ];
 
 /// The earlier two-tone palettes as accent colours, the same as the web app's PALETTE_ACCENTS.

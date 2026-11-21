@@ -49,6 +49,8 @@ PROD runs these before anything goes live (`docs/deploy.md` §3a):
 
 ## Browser tests
 
+Accessibility: `e2e/a11y.spec.ts` (axe-core, WCAG 2.0/2.1 A and AA) runs on every page in Stage 2 and only reports for now: each page's findings are in the run log and attached to the Playwright report. Listing impacts in its `ENFORCE` makes them fail a run.
+
 The tests are in `apps/web/e2e`, and Stage 2 runs them. On a desktop: a wrong then a right password; a transaction added after hiding amounts with the form half-typed; the Vault set up, locked and opened with the master password; a member sent from `/settings`, `/vault` and `/banking` to their own page. On a touch phone at 390px: swiping a task completes it; the Log weight sheet closes when its handle is dragged down; Budget's and Net Worth's headers keep their titles clear of buttons at 390 and 320px. A failed test's screenshots and trace are uploaded with the run for 7 days.
 
 ## By hand after a release

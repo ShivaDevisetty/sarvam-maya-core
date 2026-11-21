@@ -1,7 +1,22 @@
 // WCAG AA contrast for the colour scheme: Sarvix's five accents (and an accent saved before Sarvix, which reads as
 // orange) in both modes. Run: npm run check:palettes (CI runs it too). Body text pairs need 4.5:1; buttons and the
 // small marks on them 3:1.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ACCENTS, schemeVars, accentFor } from "./palettes";
+
+// The phone app's accent picker (apps/mobile/lib/theme/palettes.dart) is the same five, in the same order, default
+// first: defaultAccent, then accentPresets.
+{
+  const dart = readFileSync(path.resolve(__dirname, "../../../mobile/lib/theme/palettes.dart"), "utf8");
+  const hex = (argb: string) => `#${argb.slice(2).toUpperCase()}`;
+  const first = dart.match(/const defaultAccent = Color\(0x([0-9A-Fa-f]{8})\);/);
+  const list = dart.match(/const accentPresets = \[([^\]]*)\];/);
+  assert.ok(first && list, "palettes.dart no longer declares defaultAccent and accentPresets the way this check reads them");
+  const flutter = [hex(first[1]), ...[...list[1].matchAll(/Color\(0x([0-9A-Fa-f]{8})\)/g)].map((m) => hex(m[1]))];
+  assert.deepEqual(flutter, ACCENTS.map((a) => a.accent), "the phone app's accents (palettes.dart) differ from the web app's ACCENTS");
+}
 
 // A CSS colour as rgb, with an rgb(r g b / a) colour laid over `under`.
 function rgb(color: string, under?: number[]): number[] {
@@ -62,4 +77,4 @@ if (failures.length) {
   console.error(`Colour contrast failures (${failures.length}):\n${failures.join("\n")}`);
   process.exit(1);
 }
-console.log(`All ${ACCENTS.length} Sarvix accents (and an older saved accent) × 2 modes pass WCAG AA contrast.`);
+console.log(`All ${ACCENTS.length} Sarvix accents (and an older saved accent) × 2 modes pass WCAG AA contrast; the phone app has the same ${ACCENTS.length}.`);
