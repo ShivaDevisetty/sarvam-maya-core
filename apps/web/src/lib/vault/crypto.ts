@@ -66,6 +66,25 @@ export function parseRecoveryKey(text: string): Uint8Array | null {
 const recoveryKek = (bytes: Uint8Array) => hkdf(bytes, "sarvix-vault-recovery");
 export const passkeyKek = (prfOutput: Uint8Array) => hkdf(prfOutput, "sarvix-vault-passkey");
 
+// The vault PIN (ADR 0025): four digits that open the vault on one device. PBKDF2 over the PIN and this device's own
+// salt (kept only on the device) gives pinKey. Its proof goes to the server, which keeps bcrypt(proof), counts tries and
+// only then releases its share; pinKey and the share together seal the device secret (the vault key and the unlock
+// proof). A copy of the database lacks the device's salt and sealed secret; the device lacks the server's share.
+export const PIN_ITERATIONS = 310_000;
+export const PIN_LENGTH = 4;
+export const isPin = (pin: string) => new RegExp(`^\\d{${PIN_LENGTH}}$`).test(pin);
+export async function fromPin(pin: string, salt: string) {
+  const base = await subtle().importKey("raw", encoder.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const pinKey = new Uint8Array(await subtle().deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromB64(salt) as BufferSource, iterations: PIN_ITERATIONS }, base, 256));
+  return { pinKey, proof: toB64(await hkdf(pinKey, "sarvix-vault-pin-proof")) };
+}
+export function pinKek(pinKey: Uint8Array, share: Uint8Array) {
+  const both = new Uint8Array(pinKey.length + share.length);
+  both.set(pinKey);
+  both.set(share, pinKey.length);
+  return hkdf(both, "sarvix-vault-pin-seal");
+}
+
 // What the server stores (vault_keys), all base64.
 export type KeyRecord = {
   salt: string; iterations: number; wrappedKey: string; wrappedKeyIv: string;

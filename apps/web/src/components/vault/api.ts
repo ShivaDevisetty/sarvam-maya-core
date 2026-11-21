@@ -1,6 +1,6 @@
 import {
-  changeMasterPassword, createKeyring, fromB64, fromMasterPassword, getVaultKey, masterPasswordProblem, open, openEntry,
-  sealEntry, setVaultKey, toB64, unlockWithPassword, unlockWithRecovery, type KeyRecord, type Sealed,
+  changeMasterPassword, createKeyring, fromB64, fromMasterPassword, fromPin, getVaultKey, isPin, masterPasswordProblem, open, openEntry,
+  pinKek, randomBytes, seal, sealEntry, setVaultKey, toB64, unlockWithPassword, unlockWithRecovery, type KeyRecord, type Sealed,
 } from "@/lib/vault/crypto";
 import { hostOf, type Account, type DecryptedSecret } from "@/lib/vault/model";
 import { payloadForSealing, sameSecret } from "@/lib/vault/move";
@@ -345,6 +345,7 @@ export async function setUpVault(password: string): Promise<string> {
 async function sendNewPassword(vaultKey: Uint8Array, currentAuth: string, next: string, via: "password" | "recovery") {
   const { auth: newAuth, part } = await changeMasterPassword(vaultKey, next);
   await call("/key", "PUT", { auth: currentAuth, newAuth, part, via });
+  forgetPinHere(); // the server deleted every device PIN with the old proof
   setVaultKey(vaultKey);
 }
 
@@ -388,6 +389,66 @@ export async function unlockWithDeviceSecret(secret: string): Promise<boolean> {
   await call("/unlock", "POST", { auth: parsed.auth });
   setVaultKey(fromB64(parsed.vk));
   return true;
+}
+
+// ---- The vault PIN on this device (ADR 0025) ----
+// This browser keeps { deviceId, salt, sealed }: the salt makes the PIN's proof, and `sealed` is the device secret
+// (the vault key and the unlock proof) sealed with the PIN key and the server's share together.
+const PIN_STORE = "sx-vault-pin";
+type StoredPin = { deviceId: string; salt: string; sealed: Sealed };
+export class PinGone extends Error {}
+export class VaultRefused extends Error {} // the PIN was right, but the vault itself didn't open (e.g. locked for a while)
+function readPin(): StoredPin | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(PIN_STORE) ?? "null") as StoredPin | null;
+    return v && typeof v.deviceId === "string" && typeof v.salt === "string" && v.sealed?.ciphertext ? v : null;
+  } catch { return null; }
+}
+export const hasDevicePin = () => readPin() !== null;
+const forgetPinHere = () => { try { localStorage.removeItem(PIN_STORE); } catch { /* nothing kept */ } };
+function deviceLabel() {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const os = /iPhone|iPad/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : "this device";
+  return `${browser} on ${os}`;
+}
+
+// Sets this device's PIN, proving the master password (the device secret holds its unlock proof).
+export async function setDevicePin(masterPassword: string, pin: string) {
+  if (!isPin(pin)) throw new Error("The PIN is 4 digits.");
+  const secret = await deviceSecret(masterPassword);
+  const salt = toB64(randomBytes(16));
+  const { pinKey, proof } = await fromPin(pin, salt);
+  const old = readPin();
+  const { deviceId, share } = await call<{ deviceId: string; share: string }>("/pin", "POST", { proof, label: deviceLabel() });
+  const sealed = await seal(await pinKek(pinKey, fromB64(share)), new TextEncoder().encode(secret));
+  try { localStorage.setItem(PIN_STORE, JSON.stringify({ deviceId, salt, sealed } satisfies StoredPin)); }
+  catch { await call("/pin", "DELETE", { deviceId }).catch(() => undefined); throw new Error("This browser can't keep the PIN (site storage is blocked)."); }
+  if (old) await call("/pin", "DELETE", { deviceId: old.deviceId }).catch(() => undefined); // the one it replaces
+}
+
+// Opens the vault with this device's PIN. A wrong PIN throws with the tries left; PinGone when the PIN no longer works
+// here (too many wrong ones, the master password changed, or it was removed), and it's forgotten on this device too.
+export async function unlockWithPin(pin: string) {
+  const stored = readPin();
+  if (!stored) throw new PinGone("There's no PIN on this device.");
+  const { pinKey, proof } = await fromPin(pin, stored.salt);
+  const res = await fetch("/api/vault/pin/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceId: stored.deviceId, proof }), cache: "no-store" });
+  const body = (await res.json().catch(() => ({}))) as { share?: string; error?: string };
+  if (res.status === 410) { forgetPinHere(); throw new PinGone(body.error || "This device's PIN was removed."); }
+  if (!res.ok || !body.share) throw new Error(body.error || `Couldn't check the PIN (${res.status})`);
+  const secret = new TextDecoder().decode(await open(await pinKek(pinKey, fromB64(body.share)), stored.sealed));
+  let opened: boolean;
+  try { opened = await unlockWithDeviceSecret(secret); }
+  catch (e) { throw new VaultRefused(e instanceof Error ? e.message : "The vault didn't open. Try again."); }
+  if (!opened) { forgetPinHere(); throw new PinGone("Set the PIN again with your master password."); }
+}
+
+// Removes this device's PIN, here and on the server.
+export async function removeDevicePin() {
+  const stored = readPin();
+  forgetPinHere();
+  if (stored) await call("/pin", "DELETE", { deviceId: stored.deviceId }).catch(() => undefined);
 }
 
 // Vault release 2a (ADR 0014): moves the entries still sealed on the server to this browser's vault key. Each pass asks
@@ -458,6 +519,10 @@ export async function openSealedItems<T extends { sealed?: Sealed }>(items: T[])
 }
 
 export const ACTION_LABELS: Record<string, string> = {
+  "pin.set": "Set a PIN on a device",
+  "pin.unlock": "Opened with a device PIN",
+  "pin.wrong": "Wrong PIN",
+  "pin.removed": "Removed a device PIN",
   show: "Showed the password",
   copy: "Copied the password",
   change: "Changed the password",

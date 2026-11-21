@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
+import { AuthShell } from "@/components/brand/AuthShell";
+import { AppIcon } from "@/components/icons/AppIcon";
 import { FORGET_KEY, OPEN_COOKIE } from "@/components/RememberMeGate";
 import { PasswordField } from "@/components/ui/PasswordField";
 
@@ -15,6 +16,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,17 +61,14 @@ export default function LoginPage() {
     router.push("/fitness");
   }
 
-  // Sarvix's first screen: a large bold title and filled rounded fields.
-  const field = "mt-3 rounded-[15px] bg-surface-muted px-5 py-4 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
+  // The coral panel and stag come from AuthShell; here, the form: filled rounded fields with an icon each.
+  const field = "rounded-2xl bg-surface-muted py-3.5 pl-12 pr-5 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
+  const icon = "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted";
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-10">
-      <div className="w-full max-w-[400px]">
-        <div className="mb-8 grid justify-items-center gap-4 text-fg">
-          <SarvixStag size={104} alt="Sarvix Core" />
-          <SarvixWordmark large centered />
-        </div>
-        <h1 className="text-center text-[32px] font-bold leading-tight text-fg">Welcome back</h1>
-        <p className="mt-2 text-center text-base text-muted">Sign in to Sarvix Core</p>
+    <AuthShell>
+        <p className="text-[11px] font-semibold tracking-[0.22em] text-accent">GOOD TO SEE YOU AGAIN</p>
+        <h1 className="mt-2 text-[32px] font-semibold leading-tight text-fg">Welcome back</h1>
+        <p className="mt-1.5 text-sm text-muted">Sign in to Sarvix Core.</p>
 
         {DEV_LOGIN && (
           <div className="mt-6 rounded-2xl border border-line bg-surface-muted/70 p-4 text-center">
@@ -86,17 +85,27 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 flex flex-col">
-          <input required name="email" type="email" placeholder="Email" defaultValue={DEV_LOGIN?.email} autoComplete="email" aria-label="Email" className={field} />
-          <PasswordField required name="password" placeholder="Password" defaultValue={DEV_LOGIN?.password} autoComplete="current-password" aria-label="Password" className={field} />
+        <form onSubmit={handleSubmit} onKeyUp={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)} className="mt-7 flex flex-col">
+          <label htmlFor="login-email" className="mb-2 text-xs font-semibold text-fg">Email</label>
+          <span className="relative block">
+            <AppIcon name="mail" size={18} className={icon} />
+            <input id="login-email" required name="email" type="email" placeholder="you@example.com" defaultValue={DEV_LOGIN?.email} autoComplete="email" aria-label="Email" className={`w-full ${field}`} />
+          </span>
 
-          <div className="mt-3 flex items-center justify-between gap-3 px-2 text-sm">
-            <label className="flex cursor-pointer items-center gap-2 text-fg">
-              <input type="checkbox" name="remember" defaultChecked className="h-4 w-4 accent-[var(--accent)]" />
-              Remember me
-            </label>
-            <Link href="/recover" className="text-accent">Forgot password?</Link>
-          </div>
+          <span className="mb-2 mt-5 flex items-center justify-between gap-3">
+            <label htmlFor="login-password" className="text-xs font-semibold text-fg">Password</label>
+            <Link href="/recover" className="text-xs font-semibold text-accent">Forgot password?</Link>
+          </span>
+          <span className="relative block [&_button]:mt-0">
+            <AppIcon name="lock" size={18} className={`${icon} z-10`} />
+            <PasswordField id="login-password" required name="password" placeholder="Your password" defaultValue={DEV_LOGIN?.password} autoComplete="current-password" aria-label="Password" className={field} />
+          </span>
+          {capsLock && <p className="mt-2 text-xs font-medium text-danger">Caps Lock is on.</p>}
+
+          <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-fg">
+            <input type="checkbox" name="remember" defaultChecked className="h-4 w-4 accent-[var(--accent)]" />
+            Remember me on this device
+          </label>
 
           {error && (
             <p role="alert" className="mt-3 text-center text-sm font-medium text-danger">
@@ -107,17 +116,19 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-6 block w-full rounded-[20px] bg-accent py-4 text-base font-semibold text-on-accent disabled:cursor-not-allowed disabled:opacity-60"
+            className="sx-press mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--btn-bg)] py-4 text-base font-semibold text-[var(--btn-fg)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign in"}
+            {!loading && <AppIcon name="arrow-right" size={18} />}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-muted">
           Got an invite? <Link href="/register" className="font-semibold text-accent">Create your account</Link>
         </p>
-
-      </div>
-    </div>
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-muted">
+          <AppIcon name="security" size={14} /> Private. Only your own account signs in here.
+        </p>
+    </AuthShell>
   );
 }

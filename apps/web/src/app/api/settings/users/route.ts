@@ -6,7 +6,7 @@ import { audit, leavesAnAdmin } from "@/lib/audit";
 import { deleteUserUploads } from "@/lib/storage";
 import { StorageUnavailable } from "@/lib/storage/backends";
 import { driveAccessRevoked } from "@/lib/storage/driveRevoked";
-import { passwordMatches } from "@/lib/storage/guard";
+import { ownPasswordCheck } from "@/lib/storage/guard";
 import { purge } from "@/lib/storage/trash";
 
 export const runtime = "nodejs";
@@ -150,9 +150,9 @@ export async function DELETE(req: NextRequest) {
     if (!body || typeof body.userId !== "string") {
       return NextResponse.json({ error: "userId is required" }, { status: 400 });
     }
-    if (!(await passwordMatches(admin.id, body.password))) {
-      return NextResponse.json({ error: "That isn't your password." }, { status: 403 });
-    }
+    const own = await ownPasswordCheck(admin.id, body.password);
+    if (own === "locked") return NextResponse.json({ error: "Too many wrong passwords. Wait 15 minutes and try again." }, { status: 429 });
+    if (own === "wrong") return NextResponse.json({ error: "That isn't your password." }, { status: 403 });
 
     const target = await prisma.user.findUnique({
       where: { id: body.userId },

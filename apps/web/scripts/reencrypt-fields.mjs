@@ -21,6 +21,7 @@ export const COLUMNS = [
   { model: "loan", field: "loanNumberEnc", format: "field", nullable: true },
   { model: "expenseTransaction", field: "merchantEnc", format: "field", nullable: true },
   { model: "calendarFeed", field: "tokenEnc", format: "field", nullable: false }, // Calendar's feed link (ADR 0022)
+  { model: "vaultPinDevice", field: "shareEnc", format: "field", nullable: false }, // the server's half of each device PIN (ADR 0025)
   // Format 2 entries are sealed in the browser with the vault key (ADR 0014); this key never touches them.
   { model: "vaultItem", field: "ciphertext", format: "payload", nullable: false, where: { format: 1 } },
 ];

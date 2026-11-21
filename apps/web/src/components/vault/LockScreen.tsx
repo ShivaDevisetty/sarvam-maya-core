@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import type { IconName } from "@/components/icons/iconRegistry";
 import { clearBiometric, hasBiometricRegistered, isBiometricSupported, registerBiometricUnlock, verifyBiometricUnlock } from "@/lib/webauthnVault";
 import {
-  changeVaultPassword, deviceSecret, keyInfo, masterPasswordProblem, recoverVault, setUpVault, unlockVault, unlockWithDeviceSecret,
+  changeVaultPassword, deviceSecret, hasDevicePin, keyInfo, masterPasswordProblem, PinGone, recoverVault, removeDevicePin, setDevicePin, setUpVault,
+  unlockVault, unlockWithDeviceSecret, unlockWithPin, VaultRefused,
 } from "./api";
+import { PinPad } from "./PinPad";
 import s from "./vault.module.css";
 
 // The master password is used only in this browser (ADR 0014): it opens the vault key here, and the server gets an
 // unlock proof derived from it. Setting it up shows a recovery key once; a passkey can open the vault on this device.
 
 export type LockStatus = { blockedMinutes: number; keySetUp?: boolean; account?: string };
-type Mode = "loading" | "unlock" | "legacy" | "setup" | "recovery-key" | "recover";
+type Mode = "loading" | "unlock" | "legacy" | "setup" | "recovery-key" | "recover" | "pin" | "pin-setup";
 
 const wordsOf = (account?: string) => (account ?? "").split(/[\s@._-]+/).filter(Boolean);
 const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -69,10 +71,21 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
   const [bioSupported, setBioSupported] = useState(false);
   const [bioRegistered, setBioRegistered] = useState(false);
   const [enableBio, setEnableBio] = useState(true);
+  // The vault PIN on this device (ADR 0025): the PIN pad first when this device has one; after the master password,
+  // an optional step to set one (the master password is kept in memory only for that step).
+  const [pinHere, setPinHere] = useState(false);
+  const [wantPin, setWantPin] = useState(false);
+  const [firstPin, setFirstPin] = useState("");
+  const [pinShake, setPinShake] = useState(0);
+  const heldPassword = useRef("");
 
   useEffect(() => {
     isBiometricSupported().then((ok) => { setBioSupported(ok); setBioRegistered(ok && hasBiometricRegistered()); });
-    if (!status.keySetUp) keyInfo().then((info) => setMode(info.setUp ? "unlock" : info.legacy ? "legacy" : "setup")).catch(() => setMode("unlock"));
+    if (status.keySetUp && hasDevicePin()) { setPinHere(true); setMode("pin"); }
+    if (!status.keySetUp) keyInfo().then((info) => {
+      if (info.setUp && hasDevicePin()) { setPinHere(true); setMode("pin"); return; }
+      setMode(info.setUp ? "unlock" : info.legacy ? "legacy" : "setup");
+    }).catch(() => setMode("unlock"));
   }, [status.keySetUp]);
 
   async function run(work: () => Promise<void>, fallback: string) {
@@ -88,9 +101,33 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
     if (bioSupported && !bioRegistered && enableBio) {
       try { if (await registerBiometricUnlock(status.account || "admin", status.account || "admin", await deviceSecret(pw))) setBioRegistered(true); } catch { /* the password still works */ }
     }
+    if (wantPin && !pinHere) { heldPassword.current = pw; setPw(""); setFirstPin(""); setMode("pin-setup"); return; }
     setPw("");
     onUnlocked();
   }, "Couldn't open the vault").finally(() => setPw("")); };
+
+  const unlockPin = (pin: string) => run(async () => {
+    try {
+      await unlockWithPin(pin);
+      onUnlocked();
+    } catch (e) {
+      if (e instanceof PinGone) { setPinHere(false); setMode("unlock"); }
+      else if (!(e instanceof VaultRefused)) setPinShake((n) => n + 1);
+      throw e;
+    }
+  }, "Couldn't open the vault with the PIN");
+
+  const finishPinSetup = () => { heldPassword.current = ""; setFirstPin(""); onUnlocked(); };
+  const choosePin = (pin: string) => {
+    if (!firstPin) { setFirstPin(pin); setError(""); return; }
+    if (pin !== firstPin) { setFirstPin(""); setPinShake((n) => n + 1); setError("The two PINs didn't match. Choose it again."); return; }
+    void run(async () => {
+      await setDevicePin(heldPassword.current, pin);
+      setPinHere(true);
+      finishPinSetup();
+    }, "Couldn't set the PIN");
+  };
+  const forgetPin = () => run(async () => { await removeDevicePin(); setPinHere(false); setMode("unlock"); }, "Couldn't remove the PIN");
 
   const unlockWithPasskey = () => run(async () => {
     const secret = await verifyBiometricUnlock();
@@ -157,6 +194,15 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
           )}
           <Field label={mode === "legacy" ? "Current master password" : "Master password"} value={pw} onChange={setPw} autoComplete="current-password" error={!!error} autoFocus={!bioRegistered} />
           {errorLine}
+          {mode === "unlock" && !pinHere && (
+            <label className="flex w-full cursor-pointer items-center gap-2 text-left text-xs text-muted">
+              <input type="checkbox" checked={wantPin} onChange={(e) => setWantPin(e.target.checked)} className="rounded border-line text-accent focus:ring-accent" />
+              <span>Set a 4-digit PIN for this device</span>
+            </label>
+          )}
+          {mode === "unlock" && pinHere && (
+            <button type="button" className="text-xs font-semibold text-accent" onClick={() => { setError(""); setMode("pin"); }}>Use this device&apos;s PIN</button>
+          )}
           {mode === "unlock" && bioSupported && !bioRegistered && (
             <label className="flex w-full cursor-pointer items-center gap-2 text-left text-xs text-muted">
               <input type="checkbox" checked={enableBio} onChange={(e) => setEnableBio(e.target.checked)} className="rounded border-line text-accent focus:ring-accent" />
@@ -171,6 +217,35 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
           )}
           <span className="text-xs text-muted">The vault locks after 10 minutes without use.</span>
         </form>
+      )}
+
+      {mode === "pin" && (
+        <div className={card}>
+          {header("Unlock your vault", "Enter this device's 4-digit PIN.")}
+          <PinPad label="Vault PIN" onComplete={unlockPin} disabled={busy} shake={pinShake} />
+          <p role="status" aria-live="polite" className="min-h-4 text-xs text-muted">{busy ? "Checking the PIN…" : ""}</p>
+          {errorLine}
+          {bioRegistered && (
+            <button type="button" onClick={unlockWithPasskey} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full border border-line bg-container py-2.5 text-sm font-semibold text-on-container">
+              <AppIcon name="privacy" size={18} />Open with passkey
+            </button>
+          )}
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs">
+            <button type="button" className="font-semibold text-accent" onClick={() => { setError(""); setMode("unlock"); }}>Use master password</button>
+            <button type="button" className="text-muted underline hover:text-fg" onClick={forgetPin} disabled={busy}>Remove the PIN from this device</button>
+          </div>
+          <span className="text-xs text-muted">5 wrong PINs remove it from this device. The vault locks after 10 minutes without use.</span>
+        </div>
+      )}
+
+      {mode === "pin-setup" && (
+        <div className={card}>
+          {header(firstPin ? "Type it again" : "Choose a PIN for this device", firstPin ? "The same 4 digits, to be sure." : "4 digits that open the vault here. The master password still opens it anywhere.", "security")}
+          <PinPad key={firstPin ? "confirm" : "choose"} label={firstPin ? "Confirm the PIN" : "New vault PIN"} onComplete={choosePin} disabled={busy} shake={pinShake} />
+          <p role="status" aria-live="polite" className="min-h-4 text-xs text-muted">{busy ? "Setting the PIN…" : ""}</p>
+          {errorLine}
+          <button type="button" className="text-xs text-muted underline hover:text-fg" onClick={finishPinSetup} disabled={busy}>Not now</button>
+        </div>
       )}
 
       {mode === "setup" && (

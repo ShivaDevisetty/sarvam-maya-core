@@ -76,6 +76,7 @@ export async function PUT(request: Request) {
   await prisma.$transaction([
     prisma.vaultKey.update({ where: { userId: auth.userId }, data: part }),
     prisma.vaultViewSecret.update({ where: { userId: auth.userId }, data: { masterPwHash } }),
+    prisma.vaultPinDevice.deleteMany({ where: { userId: auth.userId } }), // each held the old unlock proof
   ]);
   await touch(auth.userId);
   await logVault(auth.userId, null, "master-change", null, body?.via === "recovery" ? "with the recovery key" : null);

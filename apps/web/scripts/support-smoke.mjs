@@ -469,6 +469,16 @@ check("a member can't read the admin's Drive details", (await call("/api/storage
 check("a member can't see the Drive backups", (await call("/api/storage/backup", { cookie: bob.cookie })).status === 401);
 check("a member can't start a Drive backup", (await call("/api/storage/backup", { method: "POST", cookie: bob.cookie })).status === 401);
 check("a backup without Drive asks to connect it", (await call("/api/storage/backup", { method: "POST", cookie: admin })).status === 409);
+// Setting a member's password (Settings › Users & Access): the admin only, with their own password.
+check("setting a member's password needs a sign-in", (await call("/api/settings/users/password", { json: { userId: "x", password: "x", newPassword: "longenough1" } })).status === 403);
+check("a member can't set anyone's password", (await call("/api/settings/users/password", { json: { userId: "x", password: "x", newPassword: "longenough1" }, cookie: bob.cookie })).status === 403);
+check("setting a member's password needs the admin's own password", (await call("/api/settings/users/password", { json: { userId: "x", password: "wrong-password", newPassword: "longenough1" }, cookie: admin })).status === 403);
+// The vault PIN (ADR 0025): admins only; a device the server doesn't know is gone, with nothing released.
+const pinProof = "A".repeat(43) + "=";
+check("the vault PIN needs a sign-in", (await call("/api/vault/pin/unlock", { json: { deviceId: "x", proof: pinProof } })).status === 401);
+check("a member has no vault PIN", (await call("/api/vault/pin/unlock", { json: { deviceId: "x", proof: pinProof }, cookie: bob.cookie })).status === 401);
+const unknownPin = await call("/api/vault/pin/unlock", { json: { deviceId: "no-such-device", proof: pinProof }, cookie: admin });
+check("an unknown device's PIN is gone and releases nothing", unknownPin.status === 410 && unknownPin.body?.gone === true && !unknownPin.body?.share, JSON.stringify(unknownPin.body));
 check("a member without Drive has nothing to disconnect", (await call("/api/storage/drive", { method: "DELETE", cookie: bob.cookie })).status === 404);
 const start = await call("/api/files/uploads", { json: { files: [{ name: "report.pdf", size: 10, type: "application/pdf" }], folder: "Fitness", shelf: "DOCUMENT" }, cookie: bob.cookie });
 check("a member may start an upload (local storage here; on Vercel their own Drive)", start.status === 200 && start.body.mode === "local", `${start.status} ${JSON.stringify(start.body)}`);

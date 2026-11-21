@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { SarvixStag } from "@/components/brand/SarvixLockup";
+import { AuthShell } from "@/components/brand/AuthShell";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { MIN_PASSWORD_LENGTH } from "@/lib/admins";
 
@@ -29,11 +29,11 @@ export default function RecoverPage() {
 
   const field = "mt-3 rounded-[15px] bg-surface-muted px-5 py-4 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-10">
-      <div className="w-full max-w-[400px]">
-        <div className="mb-6 grid justify-items-center"><SarvixStag size={72} alt="Sarvix Core" /></div>
-        <h1 className="text-center text-[28px] font-bold leading-tight text-fg">Reset admin password</h1>
-        <p className="mt-2 text-center text-sm text-muted">Use the recovery key saved in your Vercel settings. Members: ask your admin for help.</p>
+    <AuthShell>
+      <div>
+        <p className="text-[11px] font-semibold tracking-[0.22em] text-accent">ACCOUNT RECOVERY</p>
+        <h1 className="mt-2 text-[28px] font-semibold leading-tight text-fg">Reset admin password</h1>
+        <p className="mt-2 text-sm text-muted">Use the recovery key saved in your Vercel settings. A member: ask your admin to set you a new password (Settings › Users &amp; Access).</p>
 
         {done ? (
           <div role="status" className="mt-8 rounded-2xl bg-surface-muted p-5 text-center">
@@ -54,6 +54,6 @@ export default function RecoverPage() {
           </form>
         )}
       </div>
-    </div>
+    </AuthShell>
   );
 }

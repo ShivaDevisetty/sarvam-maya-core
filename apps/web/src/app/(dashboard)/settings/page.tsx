@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   UsersRound,
   CheckCircle2,
+  Mail,
 } from "@/components/icons/lucide";
 import { signOutAndClear } from "@/lib/signOutClean";
 import { AppIcon } from "@/components/icons/AppIcon";
@@ -52,6 +53,7 @@ import {
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
 import { ModulesPanel, isModuleId } from "@/components/settings/ModulesPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
+import { ContactPanel } from "@/components/settings/ContactPanel";
 import { replacedSection } from "@/lib/settingsLinks";
 import { showLocalNotification, subscribeToPush } from "@/lib/pushClient";
 import { REMINDER_HOURS } from "@/lib/txReminder";
@@ -122,6 +124,7 @@ type Section =
   | "admin"
   | "telemetry"
   | "about"
+  | "contact"
   | "credits";
 
 // Settings (since 2026-11-20): grouped sections, each one More-style panel. `find`: the settings inside each section,
@@ -144,6 +147,7 @@ const sections: {
   { id: "admin", group: "Admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit" },
   { id: "telemetry", group: "Admin", label: "System Telemetry", icon: Cpu, find: "errors logs database neon tables scheduled jobs cron auto pay reminders" },
   { id: "about", group: "About", label: "About", icon: Info, find: "sarvix core app details development team graphics major tools release" },
+  { id: "contact", group: "About", label: "Contact us", icon: Mail, find: "contact us message support help feedback question problem" },
   { id: "credits", group: "About", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses cashew freepik" },
 ];
 
@@ -370,6 +374,7 @@ export default function SettingsPage() {
               {current.id === "admin" && <SettingsPanel title="Users & Access"><AdminPanel data={data} /></SettingsPanel>}
               {current.id === "telemetry" && <SettingsPanel title="System Telemetry"><div className="px-5 pt-4 sm:px-10"><SystemTelemetry /></div></SettingsPanel>}
               {current.id === "about" && <SettingsPanel title="About"><div className="px-5 pt-4 sm:px-10"><AboutPanel /></div></SettingsPanel>}
+              {current.id === "contact" && <SettingsPanel title="Contact us"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={data.profile.name} email={data.profile.email} /></div></SettingsPanel>}
               {current.id === "credits" && <SettingsPanel title="Credits"><div className="px-5 pt-4 sm:px-10"><UsedReposView /></div></SettingsPanel>}
             </main>
         </div>

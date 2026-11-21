@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, TriangleAlert } from "@/components/icons/lucide";
-import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
+import { AuthShell } from "@/components/brand/AuthShell";
 
 function RegisterForm() {
   const router = useRouter();
@@ -79,15 +79,11 @@ function RegisterForm() {
     "mt-3 w-full rounded-[15px] bg-surface-muted px-5 py-4 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-10">
-      <div className="w-full max-w-[420px]">
-        {/* Header Branding */}
-        <div className="text-center">
-          <div className="mb-5 grid justify-items-center gap-3 text-fg">
-            <SarvixStag size={72} alt="Sarvix Core" />
-            <SarvixWordmark centered />
-          </div>
-          <h1 className="text-[28px] font-bold leading-tight text-fg">Join Sarvix Core</h1>
+    <AuthShell>
+      <div>
+        <div>
+          <p className="text-[11px] font-semibold tracking-[0.22em] text-accent">YOU WERE INVITED</p>
+          <h1 className="mt-2 text-[28px] font-semibold leading-tight text-fg">Join Sarvix Core</h1>
           <p className="mt-1 text-sm text-muted">One ecosystem. Every part of your life.</p>
         </div>
 
@@ -185,7 +181,7 @@ function RegisterForm() {
         )}
 
       </div>
-    </div>
+    </AuthShell>
   );
 }
 

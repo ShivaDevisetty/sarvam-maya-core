@@ -152,6 +152,38 @@ export default function UserManagementPage() {
     }
   }
 
+  // A member who forgot their password: the admin sets a temporary one (the app sends no email).
+  const [resetTarget, setResetTarget] = useState<TenantUser | null>(null);
+  const [resetForm, setResetForm] = useState({ newPassword: "", password: "" });
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
+  function openReset(user: TenantUser) {
+    setResetForm({ newPassword: "", password: "" });
+    setResetError(null);
+    setResetTarget(user);
+  }
+  async function handleResetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setResetting(true);
+    setResetError(null);
+    try {
+      const res = await fetch("/api/settings/users/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: resetTarget.id, ...resetForm }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Couldn't set the password");
+      showToast(`${resetTarget.name}'s password is set and they're signed out everywhere. Share it with them; they can change it in Settings › Security.`);
+      setResetTarget(null);
+    } catch (err: unknown) {
+      setResetError(err instanceof Error ? err.message : "Couldn't set the password");
+    } finally {
+      setResetting(false);
+    }
+  }
+
   function openDelete(user: TenantUser) {
     setDeleteForm({ confirm: "", password: "" });
     setDeleteError(null);
@@ -266,6 +298,15 @@ export default function UserManagementPage() {
                   >
                     Sign out everywhere
                   </button>
+                  {u.role === "MEMBER" && (
+                    <button
+                      type="button"
+                      onClick={() => openReset(u)}
+                      className="hit rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg hover:bg-surface-strong"
+                    >
+                      Set password
+                    </button>
+                  )}
                   {u.role === "MEMBER" && (
                     <button
                       type="button"
@@ -416,6 +457,40 @@ export default function UserManagementPage() {
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Set a member's password */}
+      {resetTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onKeyDown={(e) => { if (e.key === "Escape") setResetTarget(null); }}>
+          <form onSubmit={handleResetPassword} role="dialog" aria-modal="true" aria-labelledby="reset-title" className="liquid-glass w-full max-w-md space-y-4 rounded-3xl p-6">
+            <div>
+              <h3 id="reset-title" className="text-base font-semibold text-fg">Set a password for {resetTarget.name}</h3>
+              <p className="mt-1 text-xs text-muted">
+                For a member who forgot theirs. They&apos;re signed out everywhere; give them the new password and they can change it in Settings › Security.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="reset-new" className="mb-1 block text-xs font-semibold text-muted">New password (at least 8 characters)</label>
+              <input id="reset-new" type="text" autoFocus value={resetForm.newPassword} autoComplete="off" spellCheck={false}
+                onChange={(e) => setResetForm((form) => ({ ...form, newPassword: e.target.value }))}
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-fg outline-none focus:border-accent" />
+            </div>
+            <div>
+              <label htmlFor="reset-password" className="mb-1 block text-xs font-semibold text-muted">Your password</label>
+              <input id="reset-password" type="password" value={resetForm.password} autoComplete="current-password"
+                onChange={(e) => setResetForm((form) => ({ ...form, password: e.target.value }))}
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-fg outline-none focus:border-accent" />
+            </div>
+            {resetError && <p role="alert" className="text-xs font-medium text-danger">{resetError}</p>}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setResetTarget(null)} className="hit rounded-full px-4 py-2 text-xs font-medium text-muted hover:text-fg">Cancel</button>
+              <button type="submit" disabled={resetting || resetForm.newPassword.length < 8 || !resetForm.password}
+                className="hit rounded-full bg-accent px-5 py-2 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+                {resetting ? "Setting…" : "Set password"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

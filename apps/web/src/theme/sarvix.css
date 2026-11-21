@@ -126,6 +126,57 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 }
 /* Budget bars fill by transform (GPU) at any setting; the width stays 100%. */
 .sx-bar-x { transform-origin: left; }
+/* Signed-out pages (components/brand/AuthShell.tsx): the stag's own coral gradient (fixed, like the logo, whatever the
+   accent), soft rings and two waves; a header above the form on phones. */
+.sx-auth-page { background: var(--sx-page, var(--bg)); }
+/* A soft dark wash where the text sits keeps white text readable on the light end of the gradient (about 4.8:1). */
+.sx-auth-hero { color: #fff; background: radial-gradient(ellipse 75% 60% at 50% 45%, rgba(120, 24, 12, 0.45), transparent 72%), linear-gradient(146deg, #FFB350 0%, #FF671E 36%, #E93125 73%, #BF1E32 100%); min-height: 220px; border-radius: 0 0 36px 36px; }
+.sx-auth-hero-in { padding: 30px 24px 64px; text-align: center; display: grid; justify-items: center; }
+.sx-auth-stag { width: 88px !important; height: 88px !important; filter: drop-shadow(0 14px 18px rgba(139, 23, 27, 0.25)); }
+.sx-auth-eyebrow, .sx-auth-copy { display: none; }
+.sx-auth-title { margin: 12px 0 0; font-size: 24px; line-height: 1.1; }
+.sx-auth-title span { color: #FFE7B3; }
+.sx-auth-ring { position: absolute; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; }
+.sx-auth-ring-a { width: 300px; height: 300px; left: -140px; bottom: 30px; }
+.sx-auth-ring-b { width: 380px; height: 380px; right: -150px; top: 150px; }
+.sx-auth-ring-c { width: 620px; height: 620px; right: -320px; top: -340px; }
+.sx-auth-wave { position: absolute; left: -18%; width: 140%; height: 200px; border-radius: 50% 50% 0 0; bottom: -150px; background: rgba(255, 255, 255, 0.16); transform: rotate(-11deg); }
+.sx-auth-wave-back { bottom: -125px; background: rgba(255, 177, 71, 0.5); transform: rotate(13deg); }
+@media (min-width: 1024px) {
+  .sx-auth-shell { border-radius: 30px; min-height: 640px; box-shadow: 0 24px 80px rgba(77, 32, 17, 0.1); }
+  .sx-auth-hero { border-radius: 0; min-height: 640px; background: radial-gradient(ellipse 70% 50% at 30% 38%, rgba(120, 24, 12, 0.5), transparent 70%), linear-gradient(146deg, #FFB350 0%, #FF671E 36%, #E93125 73%, #BF1E32 100%); }
+  .sx-auth-hero-in { padding: 17% 10% 0 11%; text-align: left; justify-items: start; }
+  .sx-auth-stag { width: 128px !important; height: 128px !important; }
+  .sx-auth-eyebrow { display: block; margin: 24px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.24em; }
+  .sx-auth-title { margin: 16px 0; font-size: clamp(32px, 3.6vw, 46px); }
+  .sx-auth-copy { display: block; margin: 0; max-width: 300px; line-height: 1.7; font-size: 14px; }
+  .sx-auth-wave { bottom: -120px; }
+  .sx-auth-wave-back { bottom: -95px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="all"] .sx-auth-stag, .sx-auth-page .sx-auth-stag { animation: sx-bob 5s ease-in-out infinite; }
+  .sx-auth-ring-a, .sx-auth-ring-b { animation: sx-drift 7s ease-in-out infinite; }
+  .sx-auth-ring-b { animation-delay: -2s; }
+  .sx-auth-wave:not(.sx-auth-wave-back) { animation: sx-sway 8s ease-in-out infinite; }
+}
+@keyframes sx-bob { 50% { transform: translateY(-8px) rotate(1.5deg); } }
+@keyframes sx-sway { 50% { transform: rotate(-8deg) translateX(-14px); } }
+/* Contact us (components/settings/ContactPanel.tsx): the paper plane floats, and takes off when a message goes. */
+@media (prefers-reduced-motion: no-preference) {
+  /* After a send the plane eases back in (no snap to its start), then floats again. */
+  [data-motion="all"] .sx-plane { animation: sx-plane-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) backwards, sx-float 4.2s ease-in-out 0.4s infinite; }
+  [data-motion="all"] .sx-plane-fly { animation: sx-fly 1.1s cubic-bezier(0.55, 0, 0.7, 0.4) forwards; }
+  [data-motion="all"] .sx-bubble { animation: sx-drift 6s ease-in-out infinite; }
+}
+@keyframes sx-float { 50% { transform: translateY(-12px) rotate(1.2deg); } }
+@keyframes sx-plane-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes sx-fly { 20% { transform: translate(-8px, 5px) rotate(-8deg); } to { transform: translate(320px, -240px) rotate(20deg); opacity: 0; } }
+@keyframes sx-drift { 50% { transform: translate(6px, -8px); } }
+/* A wrong PIN (components/vault/PinPad.tsx): the boxes shake once; under reduced motion they just clear. */
+@media (prefers-reduced-motion: no-preference) {
+  .sx-shake { animation: sx-shake 0.34s ease-out; }
+}
+@keyframes sx-shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
 /* Home (2026-11-21): income bars striped in the accent, the budget's empty track striped in the line colour, a small
    lift under a mouse for tiles and cards that open something, and a press-in for buttons. */
 .sx-hatch { background: repeating-linear-gradient(135deg, var(--accent) 0 3px, var(--accent-2) 3px 6px); }

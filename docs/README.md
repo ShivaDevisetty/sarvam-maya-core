@@ -11,7 +11,7 @@ Everything about how sarvam-maya-core is built, run and decided. The app itself 
 | [security.md](security.md) | What's protected and from whom (threat model), every route by who can reach it (attack surface), open findings |
 | [data-storage.md](data-storage.md) | Where data lives, how uploads reach Google Drive, trash, export and import, the audit log |
 | [ai-reference.md](ai-reference.md) | Module-by-module notes, architecture and runbooks, for assistants and for me |
-| [adr/](adr/) | Lasting decisions and why they were made (new ones start from [0000-template.md](adr/0000-template.md)); the latest is [0024, Sarvix replaces Sarvix's look](adr/0024-sarvix-look.md) |
+| [adr/](adr/) | Lasting decisions and why they were made (new ones start from [0000-template.md](adr/0000-template.md)); the latest is [0025, a 4-digit vault PIN per device](adr/0025-vault-pin.md) |
 | [free-resources.md](free-resources.md) | Free APIs and services that were checked, and which ones are in use |
 | [icon-sources.md](icon-sources.md) | Where each icon set comes from, and its licence |
 | [screenshots/](screenshots/) | Older screenshots, to be refreshed for the README |

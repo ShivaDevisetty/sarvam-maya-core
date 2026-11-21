@@ -115,6 +115,7 @@ model User {
   auditLogs         AuditLog[]               @relation("AuditActor")
   vaultViewSecret   VaultViewSecret?         @relation("VaultViewSecret")
   vaultKey          VaultKey?                @relation("VaultKey")
+  vaultPins         VaultPinDevice[]         @relation("VaultPins")
   vaultActivity     VaultActivity[]          @relation("VaultActivity")
   vaultItems        VaultItem[]              @relation("UserVaultItems")
   pushSubscriptions PushSubscription[]       @relation("UserPushSubscriptions")
@@ -1244,6 +1245,24 @@ model VaultKey {
   updatedAt     DateTime @updatedAt
 
   @@map("vault_keys")
+}
+
+// A device where the vault opens with a 4-digit PIN (ADR 0025). verifier is bcrypt of the PIN's proof (which needs the
+// device's own salt to make); share is the server's half of the PIN key, sealed with FIELD_ENCRYPTION_KEY and released
+// only for the right proof. failures counts tries since the last right one; the fifth wrong one deletes the row.
+model VaultPinDevice {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation("VaultPins", fields: [userId], references: [id], onDelete: Cascade)
+  label      String
+  verifier   String
+  shareEnc   String
+  failures   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([userId])
+  @@map("vault_pin_devices")
 }
 
 // Hash of each admin's view password & failed attempt counters

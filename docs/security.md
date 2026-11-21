@@ -11,7 +11,7 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 
 | Asset | Where it lives | Protection |
 |---|---|---|
-| Vault passwords | `vault_items.ciphertext`: new entries sealed in the browser with a vault key the server never sees (ADR 0014, `lib/vault/crypto.ts`); older ones still AES-256-GCM on the server (`lib/fieldCrypto.ts`) until the owner runs release 2a's move (`/api/vault/move`) | Admin only. The master password never reaches the server (it gets an unlock proof; five wrong ones lock the vault); a recovery key shown once; PRF passkeys on supporting devices. A server-sealed password reaches the browser only through routes that check the view password (`/api/vault/accounts/[id]/reveal`) or, for the move to the browser's key, the master password's proof (`POST /api/vault/move`, 50 at a time, logged); list and detail responses never carry one |
+| Vault passwords | `vault_items.ciphertext`: new entries sealed in the browser with a vault key the server never sees (ADR 0014, `lib/vault/crypto.ts`); older ones still AES-256-GCM on the server (`lib/fieldCrypto.ts`) until the owner runs release 2a's move (`/api/vault/move`) | Admin only. The master password never reaches the server (it gets an unlock proof; five wrong ones lock the vault); a recovery key shown once; PRF passkeys on supporting devices; a 4-digit PIN per device (ADR 0025: the key split between the device and `vault_pin_devices`, five tries, every device PIN deleted when the master password changes). A server-sealed password reaches the browser only through routes that check the view password (`/api/vault/accounts/[id]/reveal`) or, for the move to the browser's key, the master password's proof (`POST /api/vault/move`, 50 at a time, logged); list and detail responses never carry one |
 | Net Worth numbers (account, routing, card, loan numbers) | `*Enc` columns, same encryption | The owner of the record (loans: members too, ADR 0019; the rest admin only); revealed through `/api/banking/[section]/[id]/reveal` after the signed-in account's password |
 | Each account's Google Drive | The account's own Drive; the refresh token in `storage_connections.configEnc` (encrypted) | Never sent to the page (`GET /api/storage/drive` returns only the email) |
 | The admin account | `users` (bcrypt hash) | Sign-in limits, trusted browsers, `sessionVersion` revocation, the recovery key (ADR 0013) |
@@ -65,12 +65,13 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 | Clients | Web app; Flutter app (`apps/mobile/lib/services/api_client.dart`, session kept in memory only) | Same routes and guards |
 | Pipelines | `prod.yml`, `backup.yml`, `rotate-key.yml`, `monitor.yml`, `restore-reminder.yml` (25 November: opens an issue while `NEON_RESTORE_READER_URL` is unset; sees only whether it exists), `restore-test.yml` (monthly: newest backup from the admin's Drive into a Postgres inside the job; prints counts only, masks the Drive token, shreds the dump and sampled rows) | By hand from `main` (PROD, rotation) or on a schedule; secrets in GitHub; private repository, no pull-request trigger on jobs that hold secrets |
 
-## Open findings (2026-11-14)
+## Open findings (2026-11-21)
 
 All low or informational; none lets one account reach another's data. Fixes wait for approval.
 
 5. Low: `/account?drive=error&reason=…` shows any text as an error (escaped, so no script).
 6. Info: deleting an account answers a server error with the raw error text (admin only, `api/settings/users`).
+22. Info: the vault PIN (ADR 0025, `api/vault/pin`, `api/vault/pin/unlock`) is admin only and scoped to the caller; a device id the server doesn't know answers 410 with nothing in it, the share leaves only for the right proof, and five wrong PINs delete the device's row. The proof can't be tested offline without the device's salt, which never reaches the server.
 7. Info: `users.dataOwnerId` (shared data) is still in the schema; nothing sets it. The pipelines now fail if any account has it (`apps/web/scripts/check-no-shared-data.sql`: after the CI smoke tests, and on Neon before every migrate). The column is kept for now.
 8. Info: no rate limit on register or invite creation beyond the 5 tries per invite; invite tokens can't be guessed (24 random bytes).
 10. Low: the Content-Security-Policy allows inline scripts (`'unsafe-inline'`), so once enforced it still won't stop an injected inline script; it stops outside scripts, framing, `<base>` changes and unlisted hosts. Nonces would close it.
@@ -80,6 +81,8 @@ All low or informational; none lets one account reach another's data. Fixes wait
 19. Info: Clearbit's brand suggestions (`/api/logos/search`, after the app's own list) aren't filtered, so an odd or unsuitable company name can appear in the merchant dropdown. Only a name and domain are shown, and nothing is chosen without a click.
 20. Info: Calendar's feed link (ADR 0022) isn't a session, so "Sign out on every device" doesn't stop it; Turn off or New link in Calendar's Sync to Google Calendar does at once (Vercel's CDN can serve a cached copy for up to an hour), and deactivating the account does too. Anyone holding the link sees the included dates (never notes, participants or, unless switched on, amounts).
 16. Info: once an address has used its 20 new error groups, a known error still answers 204 and a new one 429, so a prober could tell whether a given error was already logged.
+
+Fixed 2026-11-21: 21, setting a member's password (`POST /api/settings/users/password`) and deleting a member (`DELETE /api/settings/users`) checked the admin's own password with no count of wrong tries; both now count wrong tries (`ownPasswordCheck` in `lib/storage/guard.ts`: five wrong in 15 minutes, then 429), under a key of their own (`confirm:<account id>` in `login_attempts`), so the sign-in lock can't block the dialogs and mistakes in them don't lock signing in. Setting a member's password also clears that member's sign-in lock.
 
 Fixed 2026-11-14: 18, `/api/logos` followed any redirect from its logo source; it now follows at most two, and only to the logo hosts (`lib/logoProviders.ts`).
 

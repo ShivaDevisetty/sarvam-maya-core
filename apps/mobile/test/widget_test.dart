@@ -115,4 +115,20 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text(r'$14,500.55'), findsNothing);
   });
+
+  testWidgets('sign-in offers Forgot password and the invite link', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const SarvamApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Create your account'), findsOneWidget);
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Forgot your password?'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Forgot your password?'), findsNothing);
+  });
 }
