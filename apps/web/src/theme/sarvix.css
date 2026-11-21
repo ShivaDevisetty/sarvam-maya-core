@@ -92,3 +92,37 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Segoe UI Semibold"), local("SegoeUI-Semibold"), local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"); }
 :root { --font-figures: "Sarvix Figures", var(--font-app), sans-serif; }
 .tabular-nums { font-family: var(--font-figures); }
+
+/* ---- Motion (ADR 0024, motion 5/10). Settings › Animations: All runs everything below, Minimal keeps fades only,
+   Off (and the device's reduced-motion setting) stops it (globals.css). Only transform and opacity animate. ---- */
+@keyframes sx-rise { from { opacity: 0; transform: translateY(12px) scale(0.985); } }
+@keyframes sx-fade { from { opacity: 0; } }
+@keyframes sx-grow-y { from { transform: scaleY(0); } }
+@keyframes sx-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Cards rise one after another as a page opens: only while the page template sets data-page-enter (its first
+     0.8 s), so cards that appear later (forms, filtered lists, new rows) show at once. 0.3 s each, 45 ms apart, the
+     sixth and later together, so the whole page has settled by about half a second. */
+  [data-motion="all"] [data-page-enter] .rounded-card { animation: sx-rise 0.3s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+  [data-motion="all"] [data-page-enter] .rounded-card:nth-child(2) { animation-delay: 45ms; }
+  [data-motion="all"] [data-page-enter] .rounded-card:nth-child(3) { animation-delay: 90ms; }
+  [data-motion="all"] [data-page-enter] .rounded-card:nth-child(4) { animation-delay: 135ms; }
+  [data-motion="all"] [data-page-enter] .rounded-card:nth-child(5) { animation-delay: 180ms; }
+  [data-motion="all"] [data-page-enter] .rounded-card:nth-child(n + 6) { animation-delay: 225ms; }
+  [data-motion="minimal"] [data-page-enter] .rounded-card { animation: sx-fade 0.2s ease-out backwards; }
+  /* Chart bars grow from the bottom when they first appear; later changes glide (.sx-bar-y, .sx-bar-x). */
+  [data-motion="all"] .sx-grow-y { transform-origin: bottom; animation: sx-grow-y 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+  /* Height, not transform, on purpose: scaleY would squash the bars' rounded tops; six bars in a fixed box are cheap. */
+  [data-motion="all"] .sx-bar-y { transition: height 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-motion="all"] .sx-bar-x { transform-origin: left; transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+  /* Navigation icons: a small lift and tilt under a mouse, a press on tap; the active pill already glides. */
+  [data-motion="all"] :is(.sb-glass [data-nav-item], [data-topbar] button) svg { transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-motion="all"] :is(.sb-glass [data-nav-item], [data-topbar] button):active svg { transform: scale(0.88); transition-duration: 0.1s; }
+  @media (hover: hover) and (pointer: fine) {
+    [data-motion="all"] :is(.sb-glass [data-nav-item]:not([aria-current="page"]), [data-topbar] button):hover svg { transform: translateY(-1px) rotate(-6deg); }
+  }
+  /* Demo mode's badge (components/ui/LiveNumber.tsx) */
+  [data-motion="all"] .demo-dot { animation: sx-pulse 1.6s ease-in-out infinite; }
+}
+/* Budget bars fill by transform (GPU) at any setting; the width stays 100%. */
+.sx-bar-x { transform-origin: left; }

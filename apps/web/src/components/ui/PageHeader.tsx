@@ -12,6 +12,7 @@ import { CurrencyPickerDropdown } from "@/components/ui/CurrencyPickerDropdown";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { useStartPage } from "@/components/StartPage";
 import { useDesktop } from "@/lib/useDesktop";
+import { DemoBadge } from "@/components/ui/LiveNumber";
 
 // Sarvix's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
 // the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
@@ -106,6 +107,8 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
             {actions}
           </div>
           {bell && <span className="flex max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end">{bell}</span>}
+          {/* Phones have no top bar, so demo mode's badge sits under the title (CSS, not useDesktop, so it never flashes on a laptop). */}
+          <span className="flex justify-center max-sm:col-span-3 md:hidden"><DemoBadge /></span>
         </div>
       </div>
       {subtitle && <p data-page-sub className="px-5 text-center text-sm text-muted sm:px-8 md:pl-9 md:pr-6 md:text-left">{subtitle}</p>}

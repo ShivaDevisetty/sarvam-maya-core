@@ -9,6 +9,8 @@ import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { useDisplay } from "@/components/DisplayProvider";
 import { loadSavings, type SavingsInfo } from "@/components/mood/infoData";
 import { formatMoney } from "@/lib/bankingSections";
+import { LiveNumber, useDemoTick } from "@/components/ui/LiveNumber";
+import { DEMO_LIVE, demoFactor } from "@/lib/demoLive";
 import { weekStart } from "@/lib/display";
 import { dateLocale, hour12 } from "@/lib/displayState";
 import { total, useFx } from "@/lib/useFx";
@@ -80,6 +82,8 @@ function NetWorth() {
   const cards = useJson<{ id: string; issuer: string | null; cardName: string }[]>("/api/banking/cards");
   const held = savings ? ([["USD", savings.usd], ["INR", savings.inr]] as const).filter(([, v]) => v !== null).map(([c, v]) => ({ currency: c, amount: v as number })) : [];
   const worth = savings === undefined ? "…" : !held.length ? DASH : held.length === 1 ? formatMoney(held[0].amount, held[0].currency) : fx ? formatMoney(total(held, currency, fx) ?? 0, currency) : held.map((h) => formatMoney(h.amount, h.currency)).join(" + ");
+  // One figure counts up (and drifts in demo mode); text like "…" or two currencies side by side stays as it is.
+  const worthFigure = savings && held.length === 1 ? { value: held[0].amount, currency: held[0].currency } : savings && held.length > 1 && fx ? { value: total(held, currency, fx) ?? 0, currency } : null;
   const names = [...(banks.data ?? []).map((b) => b.institution || b.accountName), ...(cards.data ?? []).map((c) => c.issuer || c.cardName)];
   const brands = Array.from(new Set(names)).slice(0, 3);
   const count = (banks.data?.length ?? 0) + (cards.data?.length ?? 0);
@@ -97,7 +101,7 @@ function NetWorth() {
         </span>
       </Link>
       <div>
-        <p className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{worth}</p>
+        <p className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{worthFigure ? <LiveNumber id="networth" value={worthFigure.value} format={(v) => formatMoney(v, worthFigure.currency)} /> : worth}</p>
         <p className="text-sm text-muted">{held.length > 1 && !fx ? "Kept separate by currency" : "Across your accounts"}</p>
       </div>
       <div className="mt-auto grid grid-cols-2 gap-2">
@@ -179,12 +183,12 @@ function SpentIncome() {
   const currency = useCurrency();
   const { data, loading, failed } = useSummary();
   const mine = data?.currencies?.[currency];
-  const money = (v: number | undefined) => (loading ? "…" : failed || v === undefined ? DASH : formatMoney(v, currency));
+  const money = (id: string, v: number | undefined) => (loading ? "…" : failed || v === undefined ? DASH : <LiveNumber id={id} value={v} format={(n) => formatMoney(n, currency)} />);
   return (
     <Card id="spent" title="This month" action={<SmallLink href="/budget">Cashflow</SmallLink>}>
       <div className="grid flex-1 grid-cols-2 gap-3">
-        <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Spent</span><span className="text-lg font-extrabold tabular-nums text-expense [overflow-wrap:anywhere]">{money(mine?.totals.expense)}</span></div>
-        <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Income</span><span className="text-lg font-extrabold tabular-nums text-income [overflow-wrap:anywhere]">{money(mine?.totals.income)}</span></div>
+        <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Spent</span><span className="text-lg font-extrabold tabular-nums text-expense [overflow-wrap:anywhere]">{money("spent", mine?.totals.expense)}</span></div>
+        <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Income</span><span className="text-lg font-extrabold tabular-nums text-income [overflow-wrap:anywhere]">{money("income", mine?.totals.income)}</span></div>
       </div>
     </Card>
   );
@@ -228,20 +232,21 @@ function Chart() {
   const currency = useCurrency();
   const { data, loading } = useSummary();
   const [picked, setPicked] = useState<string | null>(null);
-  const trend = data?.currencies?.[currency]?.trend ?? [];
+  const tick = useDemoTick();
+  const trend = (data?.currencies?.[currency]?.trend ?? []).map((t) => (DEMO_LIVE ? { ...t, expense: t.expense * demoFactor(`chart:${t.month}`, tick, 0.12) } : t));
   const top = Math.max(1, ...trend.map((t) => t.expense));
   const shown = trend.find((t) => t.month === picked) ?? trend[trend.length - 1];
   const monthName = (m: string, style: "short" | "long") => new Date(`${m}-01T00:00`).toLocaleDateString(dateLocale(), { month: style });
   return (
     <Card id="chart" title={shown ? `Spent in ${monthName(shown.month, "long")}` : "Spending"} action={<SmallLink href="/budget?tab=all-spending">All Spending</SmallLink>}>
-      <span className="text-2xl font-extrabold tabular-nums">{loading ? "…" : shown ? formatMoney(shown.expense, currency) : DASH}</span>
+      <span className="text-2xl font-extrabold tabular-nums">{loading ? "…" : shown ? <LiveNumber id={`chart-total:${shown.month}`} value={shown.expense} spread={0} format={(n) => formatMoney(n, currency)} /> : DASH}</span>
       {trend.length > 0 ? (
         <div className="grid min-h-[110px] flex-1 grid-cols-6 items-end gap-3" role="group" aria-label="Spending per month">
           {trend.map((t) => {
             const on = t.month === shown?.month;
             return (
               <button key={t.month} type="button" onClick={() => setPicked(t.month)} aria-pressed={on} aria-label={`${monthName(t.month, "long")}: ${formatMoney(t.expense, currency)}`} className="flex h-full flex-col items-center justify-end gap-2">
-                <span className={`w-full max-w-[44px] rounded-b-sm rounded-t-lg ${on ? "bg-accent" : "bg-accent/20"}`} style={{ height: `${Math.max(6, (t.expense / top) * 100)}%` }} />
+                <span className={`sx-grow-y sx-bar-y w-full max-w-[44px] rounded-b-sm rounded-t-lg ${on ? "bg-accent" : "bg-accent/20"}`} style={{ height: `${Math.max(6, (t.expense / top) * 100)}%` }} />
                 <span className={`text-xs ${on ? "font-bold" : "text-muted"}`}>{monthName(t.month, "short")}</span>
               </button>
             );
@@ -363,16 +368,17 @@ function Budget() {
   const currency = useCurrency();
   const { data, loading } = useSummary();
   const budgets = data?.currencies?.[currency]?.budgets ?? [];
+  const tick = useDemoTick();
   return (
     <Card id="budget" title="Budget" action={<SmallLink href="/budget?tab=budgets">Budgets</SmallLink>}>
       {loading ? <Note>…</Note> : !budgets.length ? <Note>No budgets set for this month.</Note> : (
         <ul className="flex flex-col gap-3">
-          {budgets.slice(0, 5).map((b) => (
+          {budgets.slice(0, 5).map((b) => { const spent = DEMO_LIVE ? b.spent * demoFactor(`budget:${b.id}`, tick, 0.06) : b.spent; return (
             <li key={b.id} className="flex flex-col gap-1">
-              <span className="flex justify-between gap-2 text-sm font-semibold"><span className="truncate">{b.name}</span><span className="shrink-0 tabular-nums text-muted">{formatMoney(b.spent, currency)} / {formatMoney(b.limit, currency)}</span></span>
-              <span className="h-2 overflow-hidden rounded-full bg-surface-muted"><span className={`block h-full rounded-full ${b.status === "over" ? "bg-expense" : "bg-accent"}`} style={{ width: `${Math.min(100, b.limit > 0 ? (b.spent / b.limit) * 100 : 0)}%` }} /></span>
+              <span className="flex justify-between gap-2 text-sm font-semibold"><span className="truncate">{b.name}</span><span className="shrink-0 tabular-nums text-muted"><LiveNumber id={`budget-n:${b.id}`} value={spent} spread={0} format={(n) => formatMoney(n, currency)} /> / {formatMoney(b.limit, currency)}</span></span>
+              <span className="h-2 overflow-hidden rounded-full bg-surface-muted"><span className={`anim-grow sx-bar-x block h-full w-full rounded-full ${b.status === "over" ? "bg-expense" : "bg-accent"}`} style={{ transform: `scaleX(${Math.min(1, b.limit > 0 ? spent / b.limit : 0)})` }} /></span>
             </li>
-          ))}
+          ); })}
         </ul>
       )}
     </Card>

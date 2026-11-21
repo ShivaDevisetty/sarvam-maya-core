@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DOC_TYPES, formatMoney, type DocumentDto, type Row, type SectionKey } from "@/lib/bankingSections";
+import { LiveNumber } from "@/components/ui/LiveNumber";
 import { rateNote, total, useFx } from "@/lib/useFx";
 import { TripleWalletShowcase } from "./TripleWalletShowcase";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
@@ -213,22 +214,21 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             <div className="rounded-2xl bg-surface-muted/40 p-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">Combined Net Worth</span>
               <div className="mt-2 text-2xl font-bold tracking-tight text-fg">
-                {combined[0]! < 0 ? "−" : ""}
-                {formatMoney(Math.abs(combined[0]!), showIn, { short: true })}
+                <LiveNumber id={`wealth-net:${showIn}`} value={combined[0]!} format={(v) => `${v < 0 ? "−" : ""}${formatMoney(Math.abs(v), showIn, { short: true })}`} />
               </div>
               <p className="mt-1 text-xs text-muted">Converted net worth</p>
             </div>
             <div className="rounded-2xl bg-surface-muted/40 p-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">Combined Assets</span>
               <div className="mt-2 text-2xl font-bold tracking-tight text-income">
-                {formatMoney(combined[1]!, showIn, { short: true })}
+                <LiveNumber id={`wealth-assets:${showIn}`} value={combined[1]!} format={(v) => formatMoney(v, showIn, { short: true })} />
               </div>
               <p className="mt-1 text-xs text-muted">Accounts · Investments · Cash</p>
             </div>
             <div className="rounded-2xl bg-surface-muted/40 p-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">Combined Liabilities</span>
               <div className="mt-2 text-2xl font-bold tracking-tight text-expense">
-                {formatMoney(combined[2]!, showIn, { short: true })}
+                <LiveNumber id={`wealth-owed:${showIn}`} value={combined[2]!} format={(v) => formatMoney(v, showIn, { short: true })} />
               </div>
               <p className="mt-1 text-xs text-muted">Credit Cards · Loans</p>
             </div>
@@ -283,7 +283,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
             <div className="grid grid-cols-3 gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:gap-4">
               <section aria-label="Total net worth" className="col-span-3 flex min-w-0 flex-col gap-1 rounded-card bg-container p-4 text-on-container lg:col-span-1 lg:bg-accent lg:p-5 lg:text-on-accent">
                 <span className="text-[13px] font-semibold">Total net worth</span>
-                <span className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]">{w.net < 0 ? "−" : ""}{ms(Math.abs(w.net))}</span>
+                <span className="text-[28px] font-extrabold leading-tight tabular-nums [overflow-wrap:anywhere]"><LiveNumber id={`wealth-net:${cu}:own`} value={w.net} format={(v) => `${v < 0 ? "−" : ""}${ms(Math.abs(v))}`} /></span>
                 <span className="text-[12.5px]">Assets {ms(w.assets)} · Owed {ms(w.liabilities)}{change !== null && ` · ${change >= 0 ? "▲" : "▼"} ${ms(Math.abs(change))} in ${history.length - 1} months`}</span>
               </section>
               {[

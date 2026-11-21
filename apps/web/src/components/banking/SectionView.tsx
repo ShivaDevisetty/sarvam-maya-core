@@ -287,7 +287,7 @@ export function SectionView({
             </div>
           )}
 
-          {tiles.length > 0 && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile) => <StatTile key={tile.label} tint="mint" label={tile.label} value={tile.value} sublabel={tile.sublabel} sparkline={tile.sparkline} />)}</div>}
+          {tiles.length > 0 && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile) => <StatTile key={tile.label} tint="mint" label={tile.label} value={tile.value} sublabel={tile.sublabel} sparkline={tile.sparkline} amount={tile.amount} />)}</div>}
 
           {present.length > 1 && <FilterPills<string> value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, ...present.map((option) => ({ value: option.value, label: option.label }))]} />}
 

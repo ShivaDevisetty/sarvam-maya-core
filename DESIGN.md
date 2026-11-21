@@ -90,13 +90,15 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - Rounded (from Material Icons Round, credited in docs/icon-sources.md), Lucide ("Line"), 3D and Rive are optional styles in Settings.
   - Country flags are circles (Travel); brand, merchant and account logos are circles too.
 - **Focus:** a 3px ring of `--focus-ring` (accent at 55%) with a 2px offset. Never remove it.
-- **Motion** (web `lib/motion.ts` at 3/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006):
+- **Motion** (web `lib/motion.ts` and `theme/sarvix.css` at 5/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006):
   - Motion shows meaning (grouping, order, cause, change), never decoration.
   - One focal animation at a time; the rest holds still.
   - Change a thing in place rather than swapping it out (the wallet cards fan out of the same pocket).
   - Nothing moves while text is being read.
   - Ease out and settle, with no bounce.
   - With reduced motion on, the same things appear in the same order without moving.
+  - Web at 5/10: a page fades in over 0.25 s (opacity only, so fixed layers stay put); its cards rise 12 px one after another, 45 ms apart, up to the sixth (only cards there in its first 0.8 s; later ones show at once); KPI numbers count up from 0 the first time they show, then glide to new values; bars grow in from their base and then glide; rail and top-bar icons lift on hover (mouse only) and press in on tap. Animations Minimal keeps the fades and drops the movement; Off and reduced motion show everything at once.
+  - Demo mode (`lib/demoLive.ts`, on for now): numbers and bars drift a little every 3.5 s, on screen only, under a "Demo data · live" badge in the top bar (phones: under the page title). It breaks "nothing moves while text is being read" on purpose, to show the motion; switch `DEMO_LIVE` off before real use.
 
 ## 5. Layout Principles
 Generous padding, large radii, card-based grid. Group related content in a single card; separate groups with consistent gaps rather than dividers.

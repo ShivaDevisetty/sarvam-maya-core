@@ -58,3 +58,4 @@ The browser tests run in Chromium, so these still need a real phone or a person:
 - Phone: install from Safari and Chrome; the update prompt after a release; bill alerts arriving without amounts; anything that only Safari does.
 - Light and dark at 320, 390 and 1024px: the currency menu, the install banner, and pages without a browser test.
 - Vault: open with the recovery key and with a passkey.
+- Motion (5/10): moving between modules fades the page and rises its cards with no jump of the top bar, rail or + button; Home and Wealth numbers count up once, then glide; with demo mode on the badge shows and values drift every few seconds, and stop while the tab is hidden; Settings › Animations Minimal and Off, and the system's reduced motion, show everything at once.

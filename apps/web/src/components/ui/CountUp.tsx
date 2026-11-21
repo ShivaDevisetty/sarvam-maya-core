@@ -23,6 +23,13 @@ export function CountUp({ value, format = (v) => Math.round(v).toLocaleString(),
     return () => controls.stop();
   }, [inView, value, still, duration]);
 
-  // The real value for screen readers; the animated one is visual only.
-  return <span ref={ref}><span className="sr-only">{format(value)}</span><span aria-hidden="true">{format(shown)}</span></span>;
+  // The real value for screen readers; the animated one is visual only. An invisible copy of the final value holds the
+  // width in the same grid cell, so a number counting up (₹0 → ₹12,34,56,789) doesn't push its neighbours or rewrap.
+  return (
+    <span ref={ref} className="inline-grid">
+      <span className="sr-only">{format(value)}</span>
+      <span aria-hidden="true" className="invisible [grid-area:1/1]">{format(value)}</span>
+      <span aria-hidden="true" className="[grid-area:1/1]">{format(shown)}</span>
+    </span>
+  );
 }

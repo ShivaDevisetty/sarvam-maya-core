@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { DemoBadge } from "@/components/ui/LiveNumber";
 import { SarvixStag } from "@/components/brand/SarvixLockup";
 import { groupsOf } from "@/components/sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "@/components/sidebar/navLayout";
@@ -48,7 +49,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
   const menuItem = "flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm text-fg hover:bg-surface-muted";
 
   return (
-    <header ref={menus} className="relative z-30 flex items-center gap-4 px-4 pt-4">
+    <header ref={menus} data-topbar className="relative z-30 flex items-center gap-4 px-4 pt-4">
       {/* The mark stands on the frame with nothing behind it: the stag, SARVIX with an orange full stop, and CORE under it
           in bold orange (theme/sarvix.css). Small laptops keep the stag only, so the tabs have room. */}
       <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix Core, Home" className="flex h-[60px] shrink-0 items-center gap-3 pr-2">
@@ -72,6 +73,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
         })}
       </nav>
 
+      <DemoBadge short />
       <div className={`${pill} shrink-0 gap-1.5 px-2.5`}>
         <button type="button" onClick={() => window.dispatchEvent(new Event("palette:open"))} aria-label="Search everything" title="Search everything (Ctrl K)"
           className="grid h-11 w-11 place-items-center rounded-full text-fg hover:bg-surface-muted">

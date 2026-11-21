@@ -1,6 +1,7 @@
 // The app-wide display settings: cleaning stored values, and money and percentage formatting. Run: npm run check:display
 import assert from "node:assert/strict";
 import { billAlertText, DISPLAY_DEFAULTS, daysIntoWeek, formatAmount, formatPercent, toDisplayPrefs, weekStart } from "./display";
+import { demoFactor } from "./demoLive";
 
 // Stored values are cleaned: unknown fields dropped, bad values fall back, good ones kept.
 assert.deepEqual(toDisplayPrefs(null), DISPLAY_DEFAULTS);
@@ -61,5 +62,14 @@ assert.equal(billAlertText("Netflix", due, now, "YYYY-MM-DD").body, "Due tomorro
 assert.equal(billAlertText("Rent", now, now, "nonsense").body, "Due today, 08/11/2026. Open Sarvix to see the amount.");
 assert.match(billAlertText("Gym", new Date("2026-11-11T00:00:00.000Z"), now, "DD/MM/YYYY").body, /^Due in 3 days, 11\/11\/2026\./);
 assert.doesNotMatch(JSON.stringify(billAlertText("Gym 499", due, now, "DD/MM/YYYY")), /\d+\.\d{2}|₹|\$|INR|USD/);
+
+// Demo mode's drift (lib/demoLive.ts): the real value at tick 0, the same factor for the same id and tick, within the
+// spread, different values drifting apart, none when the spread is 0.
+assert.equal(demoFactor("spent", 0), 1);
+assert.equal(demoFactor("spent", -3), 1);
+assert.equal(demoFactor("spent", 4, 0), 1);
+assert.equal(demoFactor("spent", 7), demoFactor("spent", 7));
+for (let t = 1; t < 200; t++) { const f = demoFactor(`v${t % 9}`, t, 0.05); assert.ok(f >= 0.95 && f <= 1.05, `factor ${f} at tick ${t}`); }
+assert.notEqual(demoFactor("spent", 5), demoFactor("income", 5));
 
 console.log("display: all checks pass");

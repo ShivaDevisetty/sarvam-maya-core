@@ -27,7 +27,7 @@ export type Field = {
 };
 
 export type Row = Record<string, any> & { id: string; currency?: string };
-export type Tile = { label: string; value: string; sublabel?: string; sparkline?: number[] };
+export type Tile = { label: string; value: string; sublabel?: string; sparkline?: number[]; amount?: { value: number; currency: string } };
 
 export type SectionConfig<K extends string = SectionKey> = {
   key: K;
@@ -116,7 +116,7 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
       { key: "routingNumber", label: "Routing number", kind: "secret" },
       notes,
     ],
-    summary: (rows) => sumByCurrency(rows, (r) => num(r.currentBalance)).map(([code, { total, count }]) => ({ label: `Total ${code}`, value: formatMoney(total, code), sublabel: plural(count, "account") })),
+    summary: (rows) => sumByCurrency(rows, (r) => num(r.currentBalance)).map(([code, { total, count }]) => ({ label: `Total ${code}`, value: formatMoney(total, code), amount: { value: total, currency: code }, sublabel: plural(count, "account") })),
   },
 
   cards: {
@@ -148,7 +148,7 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
     },
     summary: (rows) => sumByCurrency(rows, (r) => num(r.currentBalance)).map(([code, { total, count }]) => {
       const limit = rows.filter((r) => r.currency === code).reduce((sum, r) => sum + (num(r.creditLimit) ?? 0), 0);
-      return { label: `Owed ${code}`, value: formatMoney(total, code), sublabel: limit > 0 ? `${plural(count, "card")} · ${Math.round((total / limit) * 100)}% of ${formatMoney(limit, code)} limit` : plural(count, "card") };
+      return { label: `Owed ${code}`, value: formatMoney(total, code), amount: { value: total, currency: code }, sublabel: limit > 0 ? `${plural(count, "card")} · ${Math.round((total / limit) * 100)}% of ${formatMoney(limit, code)} limit` : plural(count, "card") };
     }),
   },
 
@@ -183,7 +183,7 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
     },
     summary: (rows) => sumByCurrency(rows, (r) => num(r.currentBalance)).map(([code, { total, count }]) => {
       const monthly = rows.filter((r) => r.currency === code).reduce((sum, r) => sum + (num(r.monthlyPayment) ?? 0), 0);
-      return { label: `Owed ${code}`, value: formatMoney(total, code), sublabel: `${plural(count, "loan")}${monthly > 0 ? ` · ${formatMoney(monthly, code)}/month` : ""}` };
+      return { label: `Owed ${code}`, value: formatMoney(total, code), amount: { value: total, currency: code }, sublabel: `${plural(count, "loan")}${monthly > 0 ? ` · ${formatMoney(monthly, code)}/month` : ""}` };
     }),
   },
 
@@ -206,7 +206,7 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
     derived: (r) => (typeof r.costBasis === "number" && r.costBasis > 0 && r.currency
       ? [{ label: "Gain / loss", value: formatMoney(r.currentValue - r.costBasis, r.currency) }]
       : []),
-    summary: (rows) => sumByCurrency(rows, (r) => num(r.currentValue)).map(([code, { total, count }]) => ({ label: `Value ${code}`, value: formatMoney(total, code), sublabel: plural(count, "account") })),
+    summary: (rows) => sumByCurrency(rows, (r) => num(r.currentValue)).map(([code, { total, count }]) => ({ label: `Value ${code}`, value: formatMoney(total, code), amount: { value: total, currency: code }, sublabel: plural(count, "account") })),
   },
 
   cash: {
@@ -243,7 +243,7 @@ export const SECTIONS: { [K in SectionKey]: SectionConfig<K> } = {
     summary: (rows) => sumByCurrency(rows, (r) => (TRANSACTION_IN.includes(r.type) ? r.amount : TRANSACTION_OUT.includes(r.type) ? -r.amount : null)).map(([code, { total }]) => {
       const inflow = rows.filter((r) => r.currency === code && TRANSACTION_IN.includes(r.type)).reduce((sum, r) => sum + r.amount, 0);
       const outflow = rows.filter((r) => r.currency === code && TRANSACTION_OUT.includes(r.type)).reduce((sum, r) => sum + r.amount, 0);
-      return { label: `Net ${code}`, value: formatMoney(total, code), sublabel: `In ${formatMoney(inflow, code)} · Out ${formatMoney(outflow, code)}` };
+      return { label: `Net ${code}`, value: formatMoney(total, code), amount: { value: total, currency: code }, sublabel: `In ${formatMoney(inflow, code)} · Out ${formatMoney(outflow, code)}` };
     }),
   },
 
