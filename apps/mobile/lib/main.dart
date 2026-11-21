@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/login_screen.dart';
 import 'services/api_client.dart';
+import 'services/session.dart';
 import 'shell/app_shell.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
@@ -29,6 +30,8 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   StreamSubscription<Uri>? _links;
   bool _signedIn = false;
+  // Until the kept session (if any) has been checked: nothing signed-in shows before that.
+  bool _restoring = true;
 
   @override
   void initState() {
@@ -36,6 +39,19 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _links = AppLinks().uriLinkStream.listen(_onLink, onError: (_) {});
     ApiClient.instance.ended.addListener(_onEnded);
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    final found = await ApiClient.instance.restore();
+    if (!mounted) return;
+    setState(() {
+      _restoring = false;
+      _signedIn = found == Restore.restored || found == Restore.offline;
+    });
+    if (found == Restore.ended) {
+      _messenger.currentState?.showSnackBar(SnackBar(content: Text(SessionEnd.expired.message)));
+    }
   }
 
   // The site confirmed the session is over (it ran out, or was revoked): back to sign-in, saying why.
@@ -101,7 +117,9 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
       home: AnimatedSwitcher(
         duration: Motion.slow,
         switchInCurve: Motion.ease,
-        child: _signedIn
+        child: _restoring
+            ? const _Checking(key: ValueKey('checking'))
+            : _signedIn
             ? AppShell(
                 key: const ValueKey('shell'),
                 appearance: _appearance,
@@ -119,6 +137,21 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
                   setState(() => _signedIn = true);
                 },
               ),
+      ),
+    ),
+  );
+}
+
+/// While the kept session is checked at launch: the page colour and a spinner, never a signed-in screen.
+class _Checking extends StatelessWidget {
+  const _Checking({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Semantics(
+        label: 'Checking your session',
+        child: CircularProgressIndicator(color: context.colors.accent),
       ),
     ),
   );

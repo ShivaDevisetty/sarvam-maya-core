@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvam_maya_core/main.dart';
+import 'package:sarvam_maya_core/services/api_client.dart';
 
 // Smoke test: sign in, then open every screen in the shell without errors.
 void main() {
+  // No secure store in tests: the app's own client would wait on a platform channel that isn't there.
+  setUp(() => ApiClient.instance = ApiClient());
+
   testWidgets('sign in and visit every screen', (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
@@ -79,6 +83,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
     await tester.pumpWidget(const SarvamApp());
+    await tester.pump(); // the launch check of a kept session (none here) finishes
     await tester.tap(find.text('Look around with sample data'));
     await tester.pump(
       const Duration(seconds: 1),

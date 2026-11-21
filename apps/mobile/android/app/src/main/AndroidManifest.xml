@@ -1,7 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Release builds talk to the live site; only the debug and profile manifests add this by themselves. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No cloud backup: the kept session (flutter_secure_storage) must stay on this device, and a restored copy
+         could not be decrypted with a new device's Keystore anyway. -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:label="Sarvix"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

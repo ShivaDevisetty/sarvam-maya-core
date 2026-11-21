@@ -105,7 +105,9 @@ mixin LiveLoad<W extends StatefulWidget, D extends Object> on State<W> {
         });
       }
     } catch (e) {
-      debugPrint('$cacheKey: load failed: $e');
+      // Type and status only: debugPrint reaches the device log in release builds too.
+      debugPrint(
+          '$cacheKey: load failed: ${e.runtimeType}${e is HttpException ? ' ${e.status}' : ''}');
       var why = LoadFailure.of(e);
       // A 401 can mean the session is over, or only that this route isn't for this account (a member on an
       // admin-only route). Ask the site; only its answer ends the session, never a network failure.

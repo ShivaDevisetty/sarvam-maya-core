@@ -17,18 +17,30 @@ class ApiClient {
     http.Client? client,
     // Tests only: a client that behaves as signed in, over a mock http.Client.
     bool signedInForTest = false,
+    // Where the session is kept between launches; none on the web (no secure store there) and by default in tests.
+    SessionStore? store,
   })  : baseUrl = baseUrl ?? defaultBaseUrl,
         _client = client ?? http.Client(),
-        _signedIn = signedInForTest;
+        _signedIn = signedInForTest,
+        _store = store ?? const NoSessionStore();
+
+  /// The app's own client: on a phone it keeps the session in the secure store (Keystore, Keychain).
+  factory ApiClient.forDevice() => ApiClient(store: kIsWeb ? const NoSessionStore() : SecureSessionStore());
 
   // Another site (a test deployment): flutter run --dart-define=API_BASE_URL=https://...
   static const String defaultBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://sarvam-maya-core.vercel.app');
   // Not final so widget tests can put a client over a mock http.Client here.
-  static ApiClient instance = ApiClient();
+  static ApiClient instance = ApiClient.forDevice();
 
   final String baseUrl;
   final http.Client _client;
   final Map<String, String> _cookies = {};
+  final SessionStore _store;
+  // Writes and clears run one after another, so a clear can't be overtaken by an older write.
+  Future<void> _storeOps = Future.value();
+
+  /// Finishes when every queued write or clear of the kept session has (tests wait on it).
+  Future<void> get storeIdle => _storeOps;
   String? _sessionToken;
   String? _userEmail;
   bool _signedIn;
@@ -58,10 +70,13 @@ class ApiClient {
       if (eq > 0) {
         final name = cookiePart.substring(0, eq).trim();
         final value = cookiePart.substring(eq + 1).trim();
+        final renewed = name.contains('session-token') && _cookies[name] != value;
         _cookies[name] = value;
         if (name.contains('session-token')) {
           _sessionToken = value;
         }
+        // The site renews the cookie as the session goes on: keep the new one, or the next launch has an old one.
+        if (renewed && _signedIn) _keep();
       }
     }
   }
@@ -176,8 +191,52 @@ class ApiClient {
     }
   }
 
-  /// Everything this device knows about the session, gone at once.
+  void _queue(Future<void> Function() op) {
+    _storeOps = _storeOps.then((_) => op()).catchError((Object e) {
+      // The type only: never the value, which may hold the session cookie.
+      debugPrint('Session storage failed: ${e.runtimeType}');
+    });
+  }
+
+  /// Keeps the session cookie(s) and whose they are; nothing else.
+  void _keep() {
+    final cookies = {for (final e in _cookies.entries) if (e.key.contains('session-token')) e.key: e.value};
+    if (cookies.isEmpty) return;
+    final kept = StoredSession(cookies: cookies, role: account.value?.role, email: _userEmail);
+    _queue(() => _store.write(kept));
+  }
+
+  /// On launch: the session kept on this device, checked with the site. Only the site's answer clears it; offline
+  /// or with the site failing, the app stays signed in on the kept role until it can say.
+  Future<Restore> restore() async {
+    StoredSession? kept;
+    try {
+      // A store that never answers must not hold the app on its first screen: sign in instead.
+      kept = await _store.read().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('Session storage unreadable: ${e.runtimeType}');
+      return Restore.none;
+    }
+    if (kept == null || kept.cookies.isEmpty) return Restore.none;
+    _cookies
+      ..clear()
+      ..addAll(kept.cookies);
+    _sessionToken = kept.cookies.values.first;
+    _userEmail = kept.email;
+    _signedIn = true;
+    account.value = kept.role == null ? null : Account(role: kept.role!, email: kept.email);
+    try {
+      if (await checkSession() == SessionCheck.active) return Restore.restored;
+    } catch (_) {
+      return Restore.offline;
+    }
+    _forget();
+    return Restore.ended;
+  }
+
+  /// Everything this device knows about the session, gone at once (the kept copy too).
   void _forget() {
+    _queue(_store.clear);
     _cookies.clear();
     _sessionToken = null;
     _userEmail = null;
@@ -207,6 +266,7 @@ class ApiClient {
     final user = body['user'];
     if (user is Map && user['role'] is String) {
       account.value = Account(role: user['role'] as String, email: user['email'] as String? ?? _userEmail);
+      if (_signedIn) _keep();
       return SessionCheck.active;
     }
     // lib/auth.ts: a session whose account was revoked keeps only `expires`; no valid cookie at all gives {}.
