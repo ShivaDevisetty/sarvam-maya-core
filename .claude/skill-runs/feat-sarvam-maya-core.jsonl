@@ -351,3 +351,5 @@
 {"skill":"plan-review","session":"64f9350a-5d15-45fc-8fb0-0356a75c1e90","date":"2026-11-21T14:19:35.074Z","trigger":"tool","branch":"feat/sarvam-maya-core"}
 {"skill":"humanizer","session":"64f9350a-5d15-45fc-8fb0-0356a75c1e90","date":"2026-11-21T14:19:54.186Z","trigger":"tool","branch":"feat/sarvam-maya-core"}
 {"skill":"design-review","session":"64f9350a-5d15-45fc-8fb0-0356a75c1e90","date":"2026-11-21T14:41:49.334Z","trigger":"tool","branch":"feat/sarvam-maya-core"}
+{"skill":"review-animations","session":"64f9350a-5d15-45fc-8fb0-0356a75c1e90","date":"2026-11-21T14:48:18.679Z","trigger":"tool","branch":"feat/sarvam-maya-core"}
+{"skill":"design-review","session":"64f9350a-5d15-45fc-8fb0-0356a75c1e90","date":"2026-11-21T14:48:45.818Z","trigger":"tool","branch":"feat/sarvam-maya-core"}

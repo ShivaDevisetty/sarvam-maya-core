@@ -1,32 +1,44 @@
 // The startup sound (Ambient rise): a warm swell that opens up as the antlers grow, and a shimmer with two high notes for
 // the light sweep. It is made with Web Audio, so there is no file to load. `lagMs` is how far the startup screen's
 // animation already is, so the sound lines up with it. Browsers only let it play without a click in an installed app;
-// anywhere else the audio stays locked and it is dropped silently.
-export async function playStartupSound(lagMs: number) {
+// anywhere else the audio stays locked and it is dropped silently. The score is written for the first, slower reveal and
+// played at PACE, the same factor as the animation in globals.css (.app-splash-*). `stop` (a skipped splash) fades it out
+// at once and closes the audio.
+const PACE = 0.6;
+export async function playStartupSound(lagMs: number, stop?: AbortSignal) {
+  if (stop?.aborted) return;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   const ctx = new AC();
   // resume() never settles while the browser blocks sound, so give it a moment and give up
   await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 250))]);
-  if (ctx.state !== "running") { void ctx.close(); return; }
+  if (ctx.state !== "running" || stop?.aborted) { void ctx.close().catch(() => {}); return; }
 
   const now = ctx.currentTime, lag = (lagMs + 250) / 1000;
-  const at = (t: number) => now + Math.max(0, t - lag);
+  const at = (t: number) => now + Math.max(0, t * PACE - lag);
   const hz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
-  const out = ctx.createGain(); out.gain.value = 0.55; out.connect(ctx.destination);
+  const out = ctx.createGain(); out.gain.value = 0.55;
+  // Everything (dry and reverb) goes through one master level, so a stop can fade it all.
+  const master = ctx.createGain(); master.connect(ctx.destination); out.connect(master);
+  const close = () => void ctx.close().catch(() => {});
+  stop?.addEventListener("abort", () => {
+    const t = ctx.currentTime;
+    master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + 0.1);
+    setTimeout(close, 150);
+  }, { once: true });
   // a short room: noise that dies away, used as a reverb
   const len = Math.round(ctx.sampleRate * 2.4), room = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
   const verb = ctx.createConvolver(), wet = ctx.createGain(); verb.buffer = room; wet.gain.value = 0.35;
-  out.connect(verb); verb.connect(wet); wet.connect(ctx.destination);
+  out.connect(verb); verb.connect(wet); wet.connect(master);
 
   const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.7; lp.connect(out);
   lp.frequency.setValueAtTime(500, at(0)); lp.frequency.linearRampToValueAtTime(900, at(1.65)); lp.frequency.exponentialRampToValueAtTime(3800, at(3.45));
 
   const pad = (notes: number[], from: number, vol: number) => {
     const t = at(from), end = at(6.2), g = ctx.createGain();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 1.1); g.gain.setValueAtTime(vol, end - 1.2); g.gain.linearRampToValueAtTime(0, end);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 1.1 * PACE); g.gain.setValueAtTime(vol, end - 1.2 * PACE); g.gain.linearRampToValueAtTime(0, end);
     g.connect(lp);
     for (const n of notes) for (const cents of [-6, 6]) {
       const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = hz(n); o.detune.value = cents;
@@ -55,7 +67,7 @@ export async function playStartupSound(lagMs: number) {
   pad([48, 55], 0, 0.07);        // shield
   pad([64], 0.75, 0.05);         // face
   pad([67, 71], 1.65, 0.035);    // antlers
-  shimmer(3.15, 1.8, 0.05);      // light sweep
+  shimmer(3.15, 1.8 * PACE, 0.05); // light sweep
   bell(84, 3.4, 0.07, 2.4); bell(91, 3.7, 0.04, 2.2);
-  setTimeout(() => void ctx.close(), 9000);
+  setTimeout(close, 9000 * PACE);
 }
