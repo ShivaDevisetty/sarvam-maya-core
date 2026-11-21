@@ -3,49 +3,48 @@
 Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/theme/palettes.ts` (the colour scheme), `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 
 ## 1. Visual Theme & Atmosphere
-**Cashew's style** ([Cashew](https://github.com/jameskokoska/Cashew), ADR 0008): Material 3 colours generated from one accent colour, Montserrat text with Metropolis headings (§2), Material rounded icons, and Cashew's shapes.
-- **Page:** plain white (or black in dark mode). With Material You on, the background is a pastel of the accent.
-- **Cards:** the card colour with a soft all-round shadow.
-- **Buttons:** rounded pills in the accent's light tint (secondaryContainer).
-- **Sidebar:** a plain panel with a 3px edge; the selected item is a rounded pill. Phones get Cashew's bottom navigation bar.
-- **Titles and text:** big bold titles; text is pure black or white.
+**Vertix** (Dashboard v14, ADR 0024), for every account: grey neutrals, flat white cards, solid black buttons, one of five accents for highlights, with Cashew's Montserrat and Metropolis for type. It replaced Cashew's Material colours (ADR 0008), whose fonts, layouts, Material rounded icons and page header stay. Colours come from `schemeVars` in `theme/palettes.ts`; type, shapes and depth from `theme/vertix.css`, keyed off `data-palette="vertix"` on `<html>`.
+- **Page:** light grey (#F4F4F4) inside a darker grey frame on laptops (#E9E9E9; near-black in dark mode), the page panel rounded 36px.
+- **Cards:** white, flat (no shadow), 22px corners.
+- **Buttons:** solid black pills (white in dark mode) that lift on hover; the accent (orange, blue, green, violet or rose) is for highlights, toggles and selections.
+- **Frame:** v14's pill top bar (brand; this account's sidebar groups as tabs with a sliding solid pill; search, quick add, bell; the account menu) over a round rail of every page, the open one a solid circle. Phones get a floating pill navigation bar.
+- **Titles and text:** page titles 44px at weight 500 on laptops (32px on phones); nothing above semibold.
+- **Pop-ups:** the card colour with a hairline and a deep soft shadow.
 
 Every module follows it, Files and Net Worth's Personal Digital Wallets included (the earlier `.legacy-theme` is gone). Budget is native (ADR 0019) and rebuilt in Cashew's layouts (`components/budget/`): an account strip, budget cards with a band tinted in the category colour (`.cat-band`, `.cat-fill` beside `.cat-tile` in globals.css), a Today mark and a per-day allowance, round category pictures in the activity list, and a + that opens a quick-add drawer.
 
 ## 2. Color Palette & Roles
-`schemeVars(accent, style, mode)` in `palettes.ts` builds the variables. Each one is a Material 3 role from `@material/material-color-utilities` (a tonal-spot scheme seeded by the accent; `MaterialDynamicColors`). "Standard" keeps the neutral roles grey; "Material You" takes them from the accent; "full black" makes the dark page black. No code is ported from Cashew (ADR 0007, ADR 0008). The Flutter app uses the same mapping (`apps/mobile/lib/theme/palettes.dart`, `tokens.dart`).
+`schemeVars(accent, mode)` in `palettes.ts` builds the variables from Vertix's neutrals (its base.css) and one of its five accents. A few of v14's colours are nudged until they pass WCAG AA: grey text #8C8C8C → #6B6B6B, orange #EF6537 → #EA5F30, blue #3D6EF5 → #3566E8; accent-coloured text (`--accent-text`) is darkened (lightened in dark mode) to 4.5:1. The Flutter app keeps Cashew's Material mapping (`apps/mobile/lib/theme/palettes.dart`, `tokens.dart`).
 
-| Variable (Tailwind) | Material 3 role |
+| Variable (Tailwind) | Role |
 |---|---|
-| `--bg` | `surface`: the page (grey with "standard", tinted with Material You, black with full black in dark mode) |
-| `--text` (`fg`), `--text-muted` (`muted`) | `onSurface` and `onSurfaceVariant` (passes WCAG AA on every surface). `gray-*` is mixed from these |
-| `--accent` (`accent`), `--on-accent` (`on-accent`) | Material primary: toggles, links, focus, selected marks. Accent text (`text-accent`) is the same primary |
-| `--container` (`container`), `--on-container` (`on-container`) | secondaryContainer: the sidebar pill, selected chips, the Theme select |
-| `--btn-bg`, `--btn-fg` | The tonal button: `secondaryContainer` (standard) or `primaryContainer` (Material You). `bg-accent` buttons and links get it automatically |
-| `--secondary` (`secondary`), `--accent-2` (`accent2`) | Material secondary (unselected sidebar icons), tertiary (charts, badges) |
-| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--surface-3` (`surface-strong`) | Cards (`surfaceContainerLowest` light, `surfaceContainer` dark); inputs, chips and inner panels (`surfaceContainerLow`); progress tracks and disabled controls (`surfaceContainerHighest`) |
-| `--border` (`line` / `border`) | `surfaceContainerHigh`: hairlines |
+| `--bg` | The page: #F4F4F4, #0F0F11 in dark mode |
+| `--text` (`fg`), `--text-muted` (`muted`) | Ink #141414 and grey #6B6B6B (dark: #F4F4F5, #8D8D96), AA on every surface. `gray-*` is mixed from these |
+| `--accent` (`accent`), `--on-accent` (`on-accent`) | The chosen accent: toggles, focus, selected marks, highlights; `--on-accent` is near-black or white, whichever reads. Accent text (`text-accent`) is `--accent-text`, the accent darkened to 4.5:1 |
+| `--container` (`container`), `--on-container` (`on-container`) | v14's accent-soft (12% of the accent on the card; 18% in dark mode) with the accent darkened to 4.5:1: selected chips, the Theme select |
+| `--btn-bg`, `--btn-fg` | v14's solid button: #181818 with white (dark mode: #F4F4F5 with near-black). `bg-accent` buttons and links get it automatically |
+| `--secondary` (`secondary`), `--accent-2` (`accent2`) | v14's ink-2 (unselected sidebar icons), the accent's lighter partner (charts, badges) |
+| `--surface` (`surface`), `--surface-2` (`surface-muted`), `--surface-3` (`surface-strong`) | Cards (white, #18181B dark); inputs, chips and inner panels (v14's soft); progress tracks and disabled controls (soft-3) |
+| `--border` (`line` / `border`) | v14's line: hairlines |
 | `--sb-*` (`sb`, `sb-muted`, `sb-dim`, `sb-active`, `sb-active-fg`, `sb-line`, `sb-hover`, `sb-input`) | Sidebar only; derived from the above, plus `--sb-border` for its edge |
-| `--nav-bg`, `--nav-indicator` | Phone navigation bar (`surfaceContainer`) and its selected pill (`secondaryContainer`) |
+| `--nav-bg`, `--nav-indicator` | Phone navigation bar (the card colour) and its selected pill (the container) |
 | `--income`, `--expense` (`income`, `expense`) | Income green and spending red, HCT hues 145 and 25, AA on every surface |
 | `--danger`, `--success`, `--warning` | Status colours; never themed |
 | `--tint-yellow/mint/pink/lilac/peach` | Category card backgrounds, mixed toward the card colour |
 
 **Settings > Appearance:**
-- **Accent colour:** the default #1B447A, nine picker colours (HCT hues from green round to yellow, chroma 52, tone 62), or a custom colour. Grey accents go through the same scheme.
-- **Material You.**
-- **Full black dark mode:** with Material You on.
+- **Accent colour:** Orange (the default), Blue, Green, Violet or Rose. An accent saved before Vertix shows as orange.
 - **Theme:** Light, Dark or System.
 
-They are saved per account: `User.accentColor` (null = default), `User.palette` (colour style: `standard`, `material-you`, `material-you-black`) and `User.theme`. An inline script paints them before first paint. `<html>` carries `data-palette` (the style), `data-mode` and `data-theme`. Tailwind `dark:` variants key off `[data-mode="dark"]`.
+They are saved per account: `User.accentColor` (null = orange) and `User.theme`; `User.palette` is always `vertix` now. An inline script paints them before first paint. `<html>` carries `data-palette="vertix"` (also from the server), `data-mode` and `data-theme`. Tailwind `dark:` variants key off `[data-mode="dark"]`.
 
 **Rules:**
-- Every accent, style and mode passes WCAG AA (`npm run check:palettes`).
-- CI fails on a purple/indigo literal outside `src/theme/` (`npm run check:colors`). Cashew's purple accents and category colours live in `src/theme/`.
+- Every accent and mode passes WCAG AA (`npm run check:palettes`).
+- CI fails on a purple/indigo literal outside `src/theme/` (`npm run check:colors`). Vertix's violet accent and the category colours live in `src/theme/`.
 - Category colours (expense categories, workout types, file kinds) are fixed, distinct hues, not scheme colours.
 
 ## 3. Typography
-**Montserrat** (SIL Open Font Licence) for text, as `--font-app` (weights 400–800), and **Metropolis**, the old mobile UI's font, for every heading (`h1`–`h3`, `--font-heading`, weights 600–800, `app/fonts/`). The Sarvix brand is locked: the SARVIX CORE wordmark is Bruno Ace SC (`.brand-wordmark`, one weight made bold by a thin outline in the text's colour) and the tagline Rajdhani 600 (`.brand-tagline`), as in the original logo; nothing in Settings changes them. All four are served from the app (`next/font`, `app/layout.tsx`), never from Google at run time. Budget (Cashew's own build) and the Flutter app use Metropolis throughout. My Journey (`/profile/journey`) styles its title and subtitles with `.brand-wordmark` and `.brand-tagline`, and its hero takes one of three atmospheres built only from scheme tokens: Dawn `bg-tint-peach`, Day `bg-tint-yellow`, Twilight `bg-on-container text-container` (`container` / `on-container` swapped in dark mode, so night stays dark). The Living Realm map is an illustration, so like the category colours its landscape (hills, river, buildings, gold, lanterns) uses fixed hues from `theme/realmPalette.ts`, one palette per atmosphere, with gradients only inside that picture; its pills, sheets and buttons stay on scheme tokens. Nowhere else uses any of this. The startup screen (`components/brand/AppSplash.tsx`) plays "Head forms" inside the app (not on the sign-in pages), once per browser tab and again right after signing in, on the palette's own background:
+**Montserrat** (SIL Open Font Licence) for text, as `--font-app`, and **Metropolis**, the old mobile UI's font, for every heading (`h1`–`h3`, `--font-heading`, `app/fonts/`): Cashew's pair, kept in the Vertix look (ADR 0024), which shows nothing above semibold, so only weights 400–600 are loaded. The Sarvix brand is locked: the SARVIX CORE wordmark is Bruno Ace SC (`.brand-wordmark`, one weight made bold by a thin outline in the text's colour) and the tagline Rajdhani 600 (`.brand-tagline`), as in the original logo; nothing in Settings changes them. All four are served from the app (`next/font`, `app/layout.tsx`), never from Google at run time. Budget (Cashew's own build) and the Flutter app use Metropolis throughout. My Journey (`/profile/journey`) styles its title and subtitles with `.brand-wordmark` and `.brand-tagline`, and its hero takes one of three atmospheres built only from scheme tokens: Dawn `bg-tint-peach`, Day `bg-tint-yellow`, Twilight `bg-on-container text-container` (`container` / `on-container` swapped in dark mode, so night stays dark). The Living Realm map is an illustration, so like the category colours its landscape (hills, river, buildings, gold, lanterns) uses fixed hues from `theme/realmPalette.ts`, one palette per atmosphere, with gradients only inside that picture; its pills, sheets and buttons stay on scheme tokens. Nowhere else uses any of this. The startup screen (`components/brand/AppSplash.tsx`) plays "Head forms" inside the app (not on the sign-in pages), once per browser tab and again right after signing in, on the palette's own background:
 - The stag builds from three layers cut from the logo (`public/brand/stag-body|face|antlers.webp`): the shield settles, the face grows in, the antlers grow out of it.
 - SARVIX CORE rises, a light sweeps across the stag, and Fluent-style dots in the stag's orange orbit underneath.
 - It lasts 5.3 s (at most 8 s). Under reduced motion it holds still.
@@ -77,11 +76,10 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - Display settings (Settings › Preferences › Formatting and › Appearance › Accessibility & motion, `DisplayProvider`): `[data-contrast="more"]` darkens muted and grey text, `[data-motion="off"]` stops CSS motion (Minimal stops framer-motion movement), and compact headers make `PageHeader` the tinted bar from the start. `CountUp` honours Number animation.
   - `Fab`: the page's main add action, a 60px (70px from `md`) rounded square in `secondary` at the bottom right. Put it last on the page; one per page.
 - **Switches:** Material 3 (`MacToggle`): an accent track with an on-accent thumb when on; outlined when off.
-- **Laptop layout (md and up):** a grey frame (`bg-surface-strong/50`) holding the sidebar, the top bar (`components/TopBar.tsx`: search, quick add, bell, account) and each page's rounded panel (`bg-[var(--bg)]`). Cards there carry a hairline border instead of a shadow (`--shadow-card`, globals.css). Page headers are left-aligned with a breadcrumb of the page's section (`sectionOf`, `sidebar/nav-config.ts`).
-- **Sidebar:** `.sb-glass` panel, 268px on laptops.
-  - Laptop rows are 34px: 18px icons, 14px labels, uppercase section headings, the To-Do due count; Vault, Settings and a red Sign out at the bottom, then the account's Google Drive card in the accent. It doesn't fold.
+- **Laptop layout (md and up):** v14's frame (ADR 0024) on a grey ground: the top bar across the top (`components/TopBar.tsx`: the brand, the groups from `groupsOf` in `sidebar/nav-config.ts` as tabs, search, quick add, the bell and the account menu with Account, Settings and Sign out), the round rail at the left (`components/Sidebar.tsx`) and each page's rounded panel (`bg-[var(--bg)]`, 36px corners). Cards are flat (`--shadow-card`, `theme/vertix.css`). Page headers are left-aligned with a breadcrumb of the page's section (`sectionOf`, `sidebar/nav-config.ts`).
+- **Rail (laptops):** a `.sb-glass` pill of 42px circles: every page's 18px icon (its name as a tooltip and for screen readers), a thin line between groups, the To-Do due count as a badge; then light/dark, Vault (or Account for a member), Settings and a red Sign out. It stays in view as the page scrolls and scrolls inside itself on a short window.
   - The phone's More drawer keeps 24px icons with 16px labels, the module search and the profile with the buddy.
-  - The selected item is a `bg-sb-active` pill (rounded-xl on laptops, round in the drawer) that glides (tween, no spring).
+  - The selected item is a round `bg-sb-active` pill that glides (tween, no spring).
 - **Phone navigation bar:**
   - Four destinations: Home, Money, Calendar, To-Do, then More.
   - The selected one has a 64×32 `--nav-indicator` pill behind its icon and a bold 13px label.
@@ -104,7 +102,7 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
 Generous padding, large radii, card-based grid. Group related content in a single card; separate groups with consistent gaps rather than dividers.
 
 ## 6. Depth & Elevation
-Cashew uses two shadows, both coloured `--shadow-color` (grey at 12%; transparent with Material You in dark mode):
+Vertix's cards are flat (`--shadow-card` is a near-invisible 1px line, `theme/vertix.css`). The two shadow tiers below remain, coloured `--shadow-color` (grey at 6%; transparent in dark mode), and pop-ups use v14's deep soft shadow (`--vx-pop`):
 - **`boxShadowGeneral`** for cards: `--shadow`, `0 0 20px 8px`. Tailwind `shadow-md`, `shadow-lg` and `shadow-xl` map to it.
 - **`boxShadowSharp`** for small controls and the phone bar: `--neu-sm`, `0 0 2px 2px`, Tailwind `shadow-sm`.
 
@@ -112,7 +110,7 @@ Cashew uses two shadows, both coloured `--shadow-color` (grey at 12%; transparen
 
 ## 7. Do's and Don'ts
 - Do use CSS variables and Tailwind token classes (`bg-accent`, `bg-container`, `text-muted`, `text-income`).
-- Do support both themes and Material You for every new component; test dark mode.
+- Do support both themes and every accent for every new component; test dark mode.
 - Do keep text at WCAG AA contrast (4.5:1).
 - Don't introduce new brand colours, gradients or font families.
 - Don't use borders, glass blur or gradients on in-page chrome; depth comes only from Cashew's shadows.
@@ -126,4 +124,4 @@ Tailwind breakpoints; the main breakpoint is `md`.
 Cards stack single-column on small screens. Touch targets are at least 44px.
 
 ## 9. Agent Prompt Guide
-"Build this as a Cashew card (`bg-surface rounded-card`), use a `bg-accent` button for the primary action (it renders as Cashew's pill) and a `tint-*` background for category emphasis. Follow DESIGN.md; verify light, dark and Material You."
+"Build this as a card (`bg-surface rounded-card`), use a `bg-accent` button for the primary action (it renders as Vertix's solid pill) and a `tint-*` background for category emphasis. Follow DESIGN.md; verify light and dark with more than one accent."

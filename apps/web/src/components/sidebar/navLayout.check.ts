@@ -1,8 +1,7 @@
 // Checks for the editable sidebar layout. Run: npm run check:sidebar
 import assert from "node:assert/strict";
-import { NAV } from "./nav-config";
+import { NAV, groupsOf } from "./nav-config";
 import { DEFAULT_LAYOUT, MAX_LABEL, MAX_SECTIONS, navFromLayout, toNavLayout } from "./navLayout";
-import { afterDrag, DEFAULT_SIDEBAR_SIZE, toSidebarSize } from "./sidebarSize";
 
 const linkIds = NAV.filter((n) => !n.heading).map((n) => n.id);
 const allItems = (layout: { sections: { items: string[] }[] }) => layout.sections.flatMap((s) => s.items);
@@ -45,12 +44,10 @@ assert.equal(nodes[0].id, "dashboard");
 
 console.log("navLayout: all checks passed");
 
-// The sidebar's width (sidebarSize.ts): 200–320 px, the 72 px rail below 140 px, odd saved values back to the default.
-assert.deepEqual(toSidebarSize(null), DEFAULT_SIDEBAR_SIZE);
-assert.deepEqual(toSidebarSize({ collapsed: "yes", width: "wide" }), { collapsed: false, width: 240 });
-assert.deepEqual(toSidebarSize({ collapsed: true, width: 999 }), { collapsed: true, width: 320 });
-assert.deepEqual(toSidebarSize({ width: 150.4 }), { collapsed: false, width: 200 });
-assert.deepEqual(afterDrag(139, { collapsed: false, width: 280 }), { collapsed: true, width: 280 }); // keeps the open width
-assert.deepEqual(afterDrag(150, { collapsed: false, width: 280 }), { collapsed: false, width: 200 });
-assert.deepEqual(afterDrag(287.6, { collapsed: true, width: 240 }), { collapsed: false, width: 288 });
-console.log("sidebar size: all checks pass");
+// The top bar's tabs (groupsOf): the app's groups with Home first; a group a member can't open anything in is dropped;
+// links before the first heading join the first link's group.
+assert.deepEqual(groupsOf(NAV).map((g) => [g.label, g.links.length]), [["Home", 1], ["Plan", 5], ["Money", 2], ["Places", 1], ["Documents", 2]]);
+const memberOnly = NAV.filter((n) => n.heading || ["dashboard", "fitness", "journey", "budget"].includes(n.id));
+assert.deepEqual(groupsOf(memberOnly).map((g) => g.label), ["Home", "Plan", "Money"]);
+assert.deepEqual(groupsOf(navFromLayout({ sections: [{ label: "", items: ["budget", "dashboard"] }, { label: "Rest", items: linkIds.filter((id) => !["budget", "dashboard"].includes(id)) }] }))[0], { label: "Cashflow", links: NAV.filter((n) => n.id === "budget" || n.id === "dashboard").reverse() });
+console.log("top bar groups: all checks pass");

@@ -81,3 +81,24 @@ test("a member opening an admin page lands on their own", async ({ page, browser
   }
   await member.close();
 });
+
+// ADR 0024: every page is Vertix, and the accent picked in Appearance stays after a reload. Ends on orange.
+test("the Vertix accent is saved and every page keeps it", async ({ page }) => {
+  const saved = () => page.waitForResponse((r) => r.url().includes("/api/settings") && r.request().method() === "PATCH" && r.ok());
+  const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase());
+  await page.goto("/settings?section=appearance");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "vertix");
+  let save = saved();
+  await page.getByRole("radio", { name: "Blue" }).click();
+  await save;
+  await page.reload();
+  expect(await accent()).toBe("#3566E8");
+  await page.goto("/budget");
+  expect(await accent()).toBe("#3566E8");
+
+  await page.goto("/settings?section=appearance");
+  save = saved();
+  await page.getByRole("radio", { name: "Orange" }).click();
+  await save;
+  expect(await accent()).toBe("#EA5F30");
+});

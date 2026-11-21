@@ -11,9 +11,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import clsx from "clsx";
 import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
-import { afterDrag, DEFAULT_SIDEBAR_SIZE, SIDEBAR, type SidebarSize } from "./sidebar/sidebarSize";
-import { ChevronLeft, ChevronRight } from "./icons/lucide";
-import { useDebouncedSave } from "@/lib/useDebouncedSave";
+import { toggleSavedTheme } from "@/theme/applyPalette";
 import { SidebarIcon } from "./icons/SidebarIcon";
 import { SarvixStag, SarvixWordmark } from "./brand/SarvixLockup";
 import { AppIcon } from "./icons/AppIcon";
@@ -27,7 +25,6 @@ interface SidebarProps {
   avatarUrl?: string | null; // User.profilePhotoUrl; the initial shows when there is none
   buddyOutfit?: string | null; // User.buddyOutfit: the buddy's chosen outfit (null = automatic)
   navLayout?: NavLayout | null; // User.preferences.sidebar: this account's groups (null = nav-config's)
-  size?: SidebarSize; // User.preferences.sidebarSize: the laptop panel's width, or folded to the icon rail
 }
 
 const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease-out, like Cashew's 250 ms switch
@@ -70,24 +67,23 @@ function handleNavKeys(event: ReactKeyboardEvent<HTMLElement>) {
   items[next]?.focus();
 }
 
-// Selected item: a dark pill (Cashew's on laptops, rounder in the phone drawer) that glides to the new item.
-function Pill({ id, rail }: { id: string; rail: boolean }) {
+// Selected item: Vertix's solid circle in the rail, a pill in the phone drawer, gliding to the new item.
+function Pill({ id }: { id: string }) {
   return (
     <motion.span
       layoutId={id}
       aria-hidden
       transition={PILL_MOVE}
-      className={clsx("pointer-events-none absolute inset-0 bg-sb-active", rail ? "rounded-xl" : "rounded-full")}
+      className="pointer-events-none absolute inset-0 rounded-full bg-sb-active"
     />
   );
 }
 
-// Laptops only: the open tasks due by tonight (the To-Do count) and whether this account's Drive is connected (the card
-// at the bottom). Both come from routes that check the role; the count refreshes on each page change.
+// Laptops only: the open tasks due by tonight (the To-Do count on the rail). The route checks the role; the count
+// refreshes on each page change.
 function useRailData(member: boolean, pathname: string) {
   const desktop = useDesktop();
   const [due, setDue] = useState<number | null>(null);
-  const [drive, setDrive] = useState<{ connected: boolean; email?: string } | null>(null);
   useEffect(() => {
     if (!desktop || member) return;
     fetch("/api/tasks?view=planned", { cache: "no-store" })
@@ -100,46 +96,10 @@ function useRailData(member: boolean, pathname: string) {
       })
       .catch(() => undefined);
   }, [desktop, member, pathname]);
-  useEffect(() => {
-    if (!desktop) return;
-    fetch("/api/storage/status", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s) => s && setDrive({ connected: Boolean(s.connected), email: s.email ?? undefined }))
-      .catch(() => undefined);
-  }, [desktop]);
-  return { due, drive };
+  return { due };
 }
 
-// Laptops: the panel's width (dragged from 200 to 320 px) or the 72 px icon rail, saved to this account. The server
-// renders it at the saved width, so nothing shifts on load; a drag shows live and is saved when let go.
-function useSidebarSize(initial: SidebarSize) {
-  const [size, setSize] = useState(initial);
-  const [dragging, setDragging] = useState<number | null>(null); // the panel's width while the edge is being dragged
-  // Saved once a burst of arrow keys or toggles settles, and right away when the page is hidden, closed or left
-  // (lib/useDebouncedSave.ts).
-  const saver = useDebouncedSave<SidebarSize>(300, (next, keepalive) =>
-    fetch("/api/preferences/sidebar/size", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive }));
-  const save = (next: SidebarSize) => { setSize(next); saver.schedule(next); };
-  const toggle = () => save({ ...size, collapsed: !size.collapsed });
-  // Ctrl+B folds and unfolds it, except while typing (a text editor's Ctrl+B is bold).
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "b" || event.altKey || event.shiftKey) return;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "") || target?.isContentEditable) return;
-      if (!window.matchMedia("(min-width: 768px)").matches) return;
-      event.preventDefault();
-      toggle();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-  const width = dragging ?? (size.collapsed ? SIDEBAR.rail : size.width);
-  return { size, width, compact: width < SIDEBAR.min, dragging: dragging !== null, setDragging, save, toggle };
-}
-
-export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayout = null, size: savedSize = DEFAULT_SIDEBAR_SIZE }: SidebarProps) {
-  const panel = useSidebarSize(savedSize);
+export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayout = null }: SidebarProps) {
   const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
   const pathname = usePathname();
   const search = useSearchParams();
@@ -157,7 +117,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   });
   const fullNav = useMemo(() => memberNav(navFromLayout(navLayout)), [navLayout, member]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawerNav = useMemo(() => filterNav(fullNav, query), [fullNav, query]);
-  const { due, drive } = useRailData(member, pathname);
+  const { due } = useRailData(member, pathname);
 
   // A member who lands on another page (Home, a bookmark) goes to their own. The pages' APIs refuse them anyway.
   const router = useRouter();
@@ -183,19 +143,17 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
-  // Folded to the icon rail: a name tooltip beside each icon on hover or keyboard focus.
-  const compact = panel.compact;
-  const tipFor = (label: string) => compact ? {
+  // The rail: a name tooltip beside each icon on hover or keyboard focus.
+  const tipFor = (label: string) => ({
     onMouseEnter: (event: React.MouseEvent<HTMLElement>) => { const r = event.currentTarget.getBoundingClientRect(); setTip({ label, x: r.right + 10, y: r.top + r.height / 2 }); },
     onFocus: (event: React.FocusEvent<HTMLElement>) => { const r = event.currentTarget.getBoundingClientRect(); setTip({ label, x: r.right + 10, y: r.top + r.height / 2 }); },
     onMouseLeave: () => setTip(null), onBlur: () => setTip(null),
-  } : {};
-  useEffect(() => { if (!compact) setTip(null); }, [compact]);
+  });
 
-  // `rail` is the laptop sidebar (the web layout: compact rows, counts, the Drive card); otherwise the phone's More drawer.
+  // `rail` is the laptop's round icon rail (Vertix, ADR 0024); otherwise the phone's More drawer.
   const renderPanel = (rail: boolean) => {
     const pillId = rail ? "sb-pill-rail" : "sb-pill-drawer";
-    const iconsOnly = rail && compact;
+    const iconsOnly = rail;
     const renderNode = (node: NavNode) =>
       node.heading ? (
         iconsOnly ? <li key={node.id} aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" /> : (
@@ -206,26 +164,20 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
       ) : (
         <li key={node.id}>
           <NavLeaf node={node} pillId={pillId} rail={rail} iconsOnly={iconsOnly} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null}
-            {...tipFor(rail && node.id === "tasks" && due ? `${node.label} · ${due} due` : node.label)} />
+            {...(rail ? tipFor(node.id === "tasks" && due ? `${node.label} · ${due} due` : node.label) : {})} />
         </li>
       );
 
     return (
       // On a short laptop screen the whole panel scrolls, so no module hides inside an inner scroll area.
-      <div onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex h-full flex-col text-sb", rail ? clsx("overflow-y-auto overflow-x-hidden rounded-card py-4 [scrollbar-width:thin]", iconsOnly ? "px-2" : "px-3") : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
-        {/* The Sarvix brand, the same for every account */}
-        <div className={clsx("relative flex", iconsOnly ? "flex-col items-center gap-2 pb-3" : "items-center", rail ? (iconsOnly ? "" : "px-1 pb-3") : "px-3 pb-1 pt-4 pr-14")}>
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-            <SarvixStag size={rail ? (iconsOnly ? 36 : 40) : 60} />
-            {!iconsOnly && <SarvixWordmark muted="text-sb-muted" />}
-          </div>
-          {rail && (
-            <button type="button" onClick={panel.toggle} aria-label={iconsOnly ? "Expand the sidebar" : "Fold the sidebar to icons"} aria-keyshortcuts="Control+B" title={iconsOnly ? "Expand (Ctrl+B)" : "Fold to icons (Ctrl+B)"}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-sb hover:bg-sb-hover">
-              {iconsOnly ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-            </button>
-          )}
-          {!rail && (
+      <div onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? "max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden rounded-full px-[3px] py-2 [scrollbar-width:none]" : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
+        {/* The Sarvix brand in the phone drawer (laptops have it in the top bar) */}
+        {!rail && (
+          <div className="relative flex items-center px-3 pb-1 pr-14 pt-4">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+              <SarvixStag size={60} />
+              <SarvixWordmark muted="text-sb-muted" />
+            </div>
             <button
               ref={drawerCloseRef}
               type="button"
@@ -235,8 +187,8 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
             >
               <AppIcon name="close" size={22} />
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Navigation */}
         <nav aria-label="Main" className={clsx("flex flex-1 flex-col", !rail && "min-h-0")} onKeyDown={handleNavKeys}>
@@ -259,20 +211,29 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
             {!rail && drawerNav.length === 0 && <li className="px-5 py-2 text-sm text-sb-muted">No matching modules</li>}
           </ul>
 
-          {rail ? <div className="flex-1" /> : <div className="mx-4 h-[3px] rounded-full bg-sb-line" />}
+          {rail ? <div aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" /> : <div className="mx-4 h-[3px] rounded-full bg-sb-line" />}
 
           {/* Vault, Settings and Sign out */}
-          <ul className={clsx("flex flex-col gap-0.5", rail ? "pt-2" : "px-1.5 py-2")}>
+          <ul className={clsx("flex flex-col gap-0.5", rail ? "gap-1.5" : "px-1.5 py-2")}>
+            {/* Light or dark, saved to this account (Vertix keeps it on the rail). Admins only: /api/settings is theirs. */}
+            {rail && !member && (
+              <li>
+                <button type="button" data-nav-item onClick={toggleSavedTheme} {...tipFor("Light or dark")} aria-label="Switch between light and dark"
+                  className="relative mx-auto flex h-[42px] w-[42px] items-center justify-center rounded-full text-sb hover:bg-sb-hover">
+                  <AppIcon name="theme" size={18} />
+                </button>
+              </li>
+            )}
             {(member ? MEMBER_BOTTOM_NAV : BOTTOM_NAV).map(renderNode)}
             <li>
               <button
                 type="button"
                 data-nav-item
                 onClick={() => signOutAndClear()}
-                {...tipFor("Sign out")}
+                {...(rail ? tipFor("Sign out") : {})}
                 className={clsx(
-                  "relative flex w-full items-center text-sb-danger hover:bg-danger/10",
-                  rail ? clsx("h-[34px] gap-3 rounded-xl text-sm font-medium", iconsOnly ? "justify-center" : "px-3") : "gap-[15px] rounded-full px-5 py-2.5 text-base",
+                  "relative flex items-center text-sb-danger hover:bg-danger/10",
+                  rail ? "mx-auto h-[42px] w-[42px] justify-center rounded-full" : "w-full gap-[15px] rounded-full px-5 py-2.5 text-base",
                 )}
               >
                 <AppIcon name="logout" size={rail ? 18 : 24} className="shrink-0" />
@@ -282,21 +243,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
           </ul>
         </nav>
 
-        {rail && iconsOnly ? (
-          <Link href={member ? "/account" : "/files"} aria-label={`Your Google Drive: ${drive === null ? "checking" : drive.connected ? "connected" : "not connected"}`} {...tipFor("Your Google Drive")}
-            className="mt-3 grid h-11 place-items-center rounded-xl bg-accent text-on-accent">
-            <AppIcon name="files" size={20} />
-          </Link>
-        ) : rail ? (
-          // This account's own Google Drive, where its files go (ADR 0011).
-          <div className="mt-3 flex flex-col gap-2 rounded-2xl bg-accent p-3.5 text-on-accent">
-            <span className="text-[13.5px] font-bold">Your Google Drive</span>
-            <span className="truncate text-xs">{drive === null ? "…" : drive.connected ? drive.email ?? "Connected" : "Not connected"}</span>
-            <Link href={member ? "/account" : "/files"} className="grid h-[34px] place-items-center rounded-xl bg-on-accent text-[13px] font-bold text-accent">
-              {member ? "Open Account" : "Open Files"}
-            </Link>
-          </div>
-        ) : (
+        {!rail && (
           <>
             <div className="mx-4 h-[3px] rounded-full bg-sb-line" />
             {/* Profile and buddy */}
@@ -323,43 +270,9 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
   return (
     <>
-      {/* Folding and unfolding glide (200 ms, the owner's choice); a drag follows the pointer with no transition. */}
-      <aside style={{ width: panel.width + 16 }} className={clsx("sticky top-0 z-40 hidden h-dvh shrink-0 self-start py-4 pl-4 md:block", panel.dragging ? "transition-none" : "transition-[width] duration-200 ease-out motion-reduce:transition-none")}>
+      {/* Laptops: the rail sits under the top bar's brand and stays in view while the page scrolls. */}
+      <aside className="sticky top-4 z-40 hidden shrink-0 self-start pl-4 md:block">
         {renderPanel(true)}
-        {/* The edge: drag to any width from 200 to 320 px (below 140 px it folds to the rail); arrow keys too. */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Sidebar width"
-          aria-valuemin={SIDEBAR.rail}
-          aria-valuemax={SIDEBAR.max}
-          aria-valuenow={Math.round(panel.width)}
-          tabIndex={0}
-          onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            const left = (event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0) + 16;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            event.currentTarget.dataset.left = String(left);
-            panel.setDragging(panel.width);
-          }}
-          onPointerMove={(event) => {
-            if (!panel.dragging) return;
-            const left = Number(event.currentTarget.dataset.left ?? 0);
-            panel.setDragging(Math.min(SIDEBAR.max, Math.max(SIDEBAR.rail, event.clientX - left)));
-          }}
-          onPointerUp={() => { if (panel.dragging) { panel.save(afterDrag(panel.width, panel.size)); panel.setDragging(null); } }}
-          onPointerCancel={() => panel.setDragging(null)}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-              event.preventDefault();
-              if (panel.size.collapsed) { if (event.key === "ArrowRight") panel.toggle(); return; } // the rail opens to its last width
-              panel.save(afterDrag(panel.size.width + (event.key === "ArrowRight" ? 16 : -16), panel.size));
-            } else if (event.key === "Enter") { event.preventDefault(); panel.toggle(); }
-          }}
-          className="group absolute bottom-8 right-[-5px] top-8 z-10 flex w-[10px] cursor-col-resize touch-none justify-center outline-none"
-        >
-          <span className={clsx("w-1 rounded-full transition-colors", panel.dragging ? "bg-accent" : "bg-transparent group-hover:bg-line group-focus-visible:bg-accent")} />
-        </div>
         {tip && (
           <span role="tooltip" style={{ left: tip.x, top: tip.y }} className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-[var(--bg)] shadow-md">{tip.label}</span>
         )}
@@ -367,6 +280,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
       {/* Phone: Cashew's navigation bar */}
       <nav
+        data-phone-bar
         aria-label="Quick navigation"
         className="fixed inset-x-0 bottom-0 z-40 flex bg-[var(--nav-bg)] pb-[env(safe-area-inset-bottom)] shadow-sm md:hidden"
       >
@@ -407,7 +321,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   );
 }
 
-// A sidebar link: on laptops a compact 34px row (18px icon, 14px label, the To-Do count); in the phone drawer Cashew's
+// A sidebar link: on laptops a 42px circle in the rail (18px icon, the To-Do count as a badge); in the phone drawer Cashew's
 // pill row (24px icon, 16px label).
 function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, ...tip }: { node: NavLink; pillId: string; rail: boolean; iconsOnly?: boolean; active: boolean; count: number | null } & Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", (event: never) => void>>) {
   return (
@@ -419,16 +333,16 @@ function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, ...tip 
       {...(tip as object)}
       className={clsx(
         "mi-host group relative flex items-center",
-        rail ? clsx("h-[34px] gap-3 rounded-xl text-sm", iconsOnly ? "justify-center" : "px-3") : "gap-[15px] rounded-full px-5 py-2.5 text-base",
+        rail ? "mx-auto h-[42px] w-[42px] justify-center rounded-full" : "gap-[15px] rounded-full px-5 py-2.5 text-base",
         active ? "font-bold text-sb-active-fg" : "font-medium text-sb hover:bg-sb-hover"
       )}
     >
-      {active && <Pill id={pillId} rail={rail} />}
+      {active && <Pill id={pillId} />}
       <SidebarIcon name={node.icon} size={rail ? 18 : 24} className={clsx("relative", active ? "text-sb-active-fg" : "text-sb-icon")} />
       {/* In the rail the name is for screen readers only: no layout classes, so the icon stays centred. */}
       <span className={iconsOnly ? "sr-only" : "relative min-w-0 flex-1 truncate whitespace-nowrap"}>{node.label}</span>
       {count !== null && (iconsOnly ? (
-        <span aria-label={`${count} due`} className="absolute left-1/2 top-0 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">{count}</span>
+        <span aria-label={`${count} due`} className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold tabular-nums text-on-accent">{count > 99 ? "99+" : count}</span>
       ) : (
         <span aria-label={`${count} due`} className={clsx("relative grid h-5 min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-bold", active ? "bg-sb-active-fg/20 text-sb-active-fg" : "bg-surface-muted text-muted")}>{count}</span>
       ))}

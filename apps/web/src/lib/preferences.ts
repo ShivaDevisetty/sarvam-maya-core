@@ -3,11 +3,10 @@ import { DASHBOARD_DEFAULTS, toDashboardPrefs, type DashboardPrefs } from "@/com
 import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
 import { defaultHome, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
-import { toSidebarSize, type SidebarSize } from "@/components/sidebar/sidebarSize";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
-type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1; widgets: HomeWidget[] }; sidebarSize?: SidebarSize };
+type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1; widgets: HomeWidget[] } };
 
 const asObject = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
@@ -21,8 +20,8 @@ async function write(userId: string, next: Stored) {
 }
 
 // Set (or with null, remove) one key inside User.preferences in a single statement, so a save of one feature's key
-// can't overwrite another saved at the same moment (Home's layout and the sidebar's width, say).
-async function writeKey(userId: string, key: "home" | "sidebarSize", value: unknown | null) {
+// can't overwrite another saved at the same moment.
+async function writeKey(userId: string, key: "home", value: unknown | null) {
   if (value === null) await prisma.$executeRaw`UPDATE "users" SET "preferences" = COALESCE("preferences", '{}'::jsonb) - ${key} WHERE "id" = ${userId}`;
   else await prisma.$executeRaw`UPDATE "users" SET "preferences" = jsonb_set(COALESCE("preferences", '{}'::jsonb), ARRAY[${key}]::text[], ${JSON.stringify(value)}::jsonb, true) WHERE "id" = ${userId}`;
 }
@@ -74,13 +73,6 @@ export async function getHomeLayout(userId: string, role: string): Promise<{ wid
 // Save a layout (cleaned by toHomeLayout), or null to go back to the default.
 export async function setHomeLayout(userId: string, widgets: HomeWidget[] | null) {
   await writeKey(userId, "home", widgets ? { v: 1, widgets } : null);
-}
-
-// The laptop sidebar's width and fold (components/sidebar/sidebarSize.ts).
-export async function setSidebarSize(userId: string, patch: unknown): Promise<SidebarSize> {
-  const next = toSidebarSize({ ...toSidebarSize((await read(userId)).sidebarSize), ...asObject(patch) });
-  await writeKey(userId, "sidebarSize", next);
-  return next;
 }
 
 export { DASHBOARD_DEFAULTS };

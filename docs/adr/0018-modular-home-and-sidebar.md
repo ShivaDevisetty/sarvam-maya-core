@@ -23,7 +23,7 @@ icon rail and can be dragged to any width. A preview was approved first.
 - **Your circle** shows contacts pinned with a new `Contact.pinned` column (migration `contact_pinned`, a plain added
   column with a default; the Contacts page has a pin button). Quick actions: view, log a split (Net Worth › Owed &
   Lent), call, message or email.
-- **The sidebar's width** (`components/sidebar/sidebarSize.ts`): dragged from 200 to 320 px (default 240), folded to a
+- **The sidebar's width** (removed 2026-11-20: Vertix's round rail and top bar replaced the sidebar on laptops, ADR 0024; what follows is history) (`components/sidebar/sidebarSize.ts`): dragged from 200 to 320 px (default 240), folded to a
   72 px icon rail by the arrow button or Ctrl+B (not while typing), and snapping to the rail when let go below 140 px.
   The rail shows a name tooltip on hover or focus. Saved in `User.preferences.sidebarSize` through
   `PATCH /api/preferences/sidebar/size` (every account, since members have the sidebar too) and rendered at that width

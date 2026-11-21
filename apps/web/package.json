@@ -53,7 +53,7 @@
     "check:depgate": "node scripts/check-deps.check.mjs",
     "check:branches": "node ../../scripts/neon-backup-branch.check.mjs",
     "check:migrations": "node ../../scripts/check-migrations.check.mjs",
-    "check:sidebar":"ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
+    "check:sidebar": "ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
     "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
     "check:homelayout": "ts-node -P scripts/tsconfig.node.json src/lib/homeLayout.check.ts",
     "check:wealth": "ts-node -P scripts/tsconfig.node.json src/lib/wealth.check.ts",
@@ -68,7 +68,6 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1156.0",
     "@aws-sdk/s3-request-presigner": "^3.1156.0",
-    "@material/material-color-utilities": "^0.3.0",
     "@prisma/client": "^5.20.0",
     "@rive-app/canvas-lite": "2.43.1",
     "@tesseract.js-data/eng": "^1.0.0",

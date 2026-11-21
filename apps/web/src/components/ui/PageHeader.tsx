@@ -93,7 +93,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
       <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-sm:relative px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)] md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-end md:px-6 md:pt-5">
         <span className="flex items-center gap-1">{backLink}{refresh}</span>
         <div className="min-w-0 text-center md:text-left">
-          <h1 className="text-[32px] font-bold leading-tight sm:text-[38px] md:text-[30px]">{title}</h1>
+          <h1 data-page-title className="text-[32px] font-bold leading-tight sm:text-[38px] md:text-[30px]">{title}</h1>
           <nav aria-label="Breadcrumb" className="mt-1 hidden text-sm text-muted md:block">
             {section ?? <Link href={start.href} className="hover:text-fg">{start.label}</Link>} <span aria-hidden="true">›</span> {title}
           </nav>
@@ -108,7 +108,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
           {bell && <span className="flex max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end">{bell}</span>}
         </div>
       </div>
-      {subtitle && <p className="px-5 text-center text-sm text-muted sm:px-8 md:pl-9 md:pr-6 md:text-left">{subtitle}</p>}
+      {subtitle && <p data-page-sub className="px-5 text-center text-sm text-muted sm:px-8 md:pl-9 md:pr-6 md:text-left">{subtitle}</p>}
     </>
   );
 }

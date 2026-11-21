@@ -1014,12 +1014,12 @@ function NotificationsPanel({
   );
 }
 
-// Appearance › Theme: accent colour, colour style and light or dark.
+// Appearance › Theme: accent colour and light or dark.
 function AppearancePanel({ profile }: { profile: Profile }) {
   return (
-    <MacCard title="Theme" description="Accent colour, colour style and light or dark.">
+    <MacCard title="Theme" description="Accent colour and light or dark.">
       <div className="px-5 py-2 sm:px-10">
-        <AppearanceControls initialPalette={profile.palette} initialTheme={profile.theme} initialAccent={profile.accentColor} />
+        <AppearanceControls initialTheme={profile.theme} initialAccent={profile.accentColor} />
       </div>
     </MacCard>
   );

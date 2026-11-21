@@ -35,6 +35,18 @@ export function sectionOf(pathname: string): string | null {
   return null;
 }
 
+// The top bar's tabs (ADR 0024): each group with its links, in order. Links before the first heading make a group named
+// after the first of them ("Home"); a group left with no links (all of them hidden from a member) is dropped.
+export function groupsOf(nodes: NavNode[]): { label: string; links: Extract<NavNode, { route: string }>[] }[] {
+  const groups: { label: string; links: Extract<NavNode, { route: string }>[] }[] = [];
+  for (const node of nodes) {
+    if (node.heading) groups.push({ label: node.label, links: [] });
+    else if (groups.length) groups[groups.length - 1].links.push(node);
+    else groups.push({ label: node.label, links: [node] });
+  }
+  return groups.filter((group) => group.links.length > 0);
+}
+
 // Pinned to the bottom, under a divider. Sign out and the profile row are added by the Sidebar.
 // Settings is one link: its sections (and Credits, the old Used Repos page) live on the Settings page.
 export const BOTTOM_NAV: NavNode[] = [

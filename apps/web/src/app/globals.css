@@ -90,7 +90,7 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Headings are Metropolis, the old mobile UI's font (layout.tsx); text stays Montserrat. */
+/* Headings are Metropolis, text is Montserrat (layout.tsx): Cashew's pair, kept in the Vertix look (ADR 0024). */
 h1, h2, h3 { font-family: var(--font-heading), var(--font-app), sans-serif; }
 
 /* Laptops (the web layout): cards sit on the page panel with a hairline border instead of a shadow. */
@@ -151,7 +151,7 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
     background-color: var(--surface-2);
   }
 
-  /* Primary actions are Cashew's buttons: a secondaryContainer pill (with Material You, a pastel of the accent). This
+  /* Primary actions are a pill in --btn-bg (Vertix's solid black, white in dark mode; ADR 0024). This
      outranks text-on-accent on purpose; other bg-accent fills (badges, dots, toggles) keep the accent. */
   :is(button, a).bg-accent {
     background-color: var(--btn-bg);

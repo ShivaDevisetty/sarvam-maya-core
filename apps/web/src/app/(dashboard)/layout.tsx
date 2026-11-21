@@ -19,7 +19,6 @@ import { AppSplash } from "@/components/brand/AppSplash";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { PaletteSync } from "@/theme/PaletteSync";
 import { toNavLayout } from "@/components/sidebar/navLayout";
-import { toSidebarSize } from "@/components/sidebar/sidebarSize";
 import { DisplayProvider } from "@/components/DisplayProvider";
 import { StartPageProvider } from "@/components/StartPage";
 import { TopBar } from "@/components/TopBar";
@@ -40,7 +39,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (isMember(role) && !memberCanOpen((await headers()).get(PATH_HEADER) ?? "")) redirect(MEMBER_HOME);
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
-  const { iconTheme, palette, theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat, lastOpenedOn } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, palette: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true, lastOpenedOn: true } })) ?? { iconTheme: "default", palette: "cyprus-sand", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h", lastOpenedOn: null };
+  const { iconTheme, theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat, lastOpenedOn } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true, lastOpenedOn: true } })) ?? { iconTheme: "default", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h", lastOpenedOn: null };
   // The day this account last opened the app, for the "if not opened today" transaction reminder (lib/txReminder.ts):
   // written at most once a day, with raw SQL so it doesn't move the account's updatedAt, and a failure never stops the page.
   const today = reminderDay(new Date());
@@ -56,22 +55,24 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <DisplayProvider value={display}>
           <CurrencyProvider defaultCurrency={currency || "INR"}>
           {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
-          <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ palette, theme, accent: accentColor }) }} />
-          <PaletteSync palette={palette} theme={theme} accent={accentColor} />
+          <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ theme, accent: accentColor }) }} />
+          <PaletteSync theme={theme} accent={accentColor} />
           {/* The startup screen: inside the app only, on a cold start and right after signing in (components/brand/AppSplash.tsx). */}
           <AppSplash />
-          {/* Laptops: a grey frame holding the sidebar, the top bar and the page's own rounded panel. */}
-          <div className="flex md:bg-surface-strong/50">
-            <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} size={toSidebarSize((preferences as { sidebarSize?: unknown } | null)?.sidebarSize)} />
-            {/* On phones the page stops above Cashew's navigation bar (80px plus the home-indicator area). */}
-            <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:flex md:min-h-dvh md:flex-col md:gap-4 md:py-4 md:pl-5 md:pr-4">
-              {/* Where this account starts, for links like the crash page's (the role comes from the server). */}
-              <StartPageProvider value={isMember(role) ? { href: MEMBER_HOME, label: "Spending" } : { href: "/dashboard", label: "Home" }}>
-                {/* Laptops: search, quick add, the bell and the account above every page (phones keep them in each page). */}
-                <TopBar role={role} name={name} avatarUrl={profilePhotoUrl} />
-                <div className="min-w-0 md:flex-1 md:overflow-clip md:rounded-card md:bg-[var(--bg)]">{children}</div>
-              </StartPageProvider>
-            </main>
+          {/* Laptops: Vertix's frame (ADR 0024), the top bar across the top, the round rail at the left and the page's own
+              rounded panel, on a grey ground. Phones: the page and the bottom bar. */}
+          <div data-app-frame className="md:min-h-dvh md:bg-surface-strong/50">
+            <TopBar role={role} name={name} avatarUrl={profilePhotoUrl} navLayout={navLayout} />
+            <div className="flex">
+              <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
+              {/* On phones the page stops above the navigation bar (80px plus the home-indicator area). */}
+              <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:flex md:min-h-[calc(100dvh-76px)] md:flex-col md:py-4 md:pl-5 md:pr-4">
+                {/* Where this account starts, for links like the crash page's (the role comes from the server). */}
+                <StartPageProvider value={isMember(role) ? { href: MEMBER_HOME, label: "Spending" } : { href: "/dashboard", label: "Home" }}>
+                  <div data-app-panel className="min-w-0 md:flex-1 md:overflow-clip md:rounded-card md:bg-[var(--bg)]">{children}</div>
+                </StartPageProvider>
+              </main>
+            </div>
             <CommandPalette role={role} />
             <Suspense fallback={null}><SearchTarget /></Suspense>
             <SessionKeepAlive />

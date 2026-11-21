@@ -35,8 +35,7 @@ import { formatMoney } from "@/lib/expensesClient";
 import { dateLocale } from "@/lib/displayState";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { SUPPORT_HREF, type SearchGroup } from "@/lib/searchCore";
-import { applyPalette } from "@/theme/applyPalette";
-import { DEFAULT_PALETTE } from "@/theme/palettes";
+import { toggleSavedTheme } from "@/theme/applyPalette";
 
 interface CommandItem {
   id: string;
@@ -108,19 +107,8 @@ export function CommandPalette({ role }: { role: UserRole }) {
     }
   }, [open]);
 
-  // Flip Light/Dark within the current colour palette and save it to this account (same as Settings > Appearance). If
-  // the save fails, the screen goes back to the saved theme, unless a newer toggle has happened since.
-  const themeToggles = useRef(0);
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const previousTheme = root.dataset.mode === "dark" ? "dark" : "light";
-    const nextTheme = root.dataset.mode === "dark" ? "light" : "dark";
-    const toggle = ++themeToggles.current;
-    applyPalette(root.dataset.palette ?? DEFAULT_PALETTE, nextTheme);
-    fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: nextTheme }) })
-      .then((response) => { if (!response.ok) throw new Error("save failed"); })
-      .catch(() => { if (toggle === themeToggles.current) applyPalette(root.dataset.palette ?? DEFAULT_PALETTE, previousTheme); });
-  };
+  // Flip Light/Dark and save it to this account (theme/applyPalette.ts; the rail's button does the same).
+  const toggleTheme = toggleSavedTheme;
 
   const commands = useMemo<CommandItem[]>(() => {
     const navItem = (title: string, path: string, icon: React.ReactNode, keywords?: string[]): CommandItem => ({

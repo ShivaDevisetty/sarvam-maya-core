@@ -1,6 +1,6 @@
 # 0008. The whole app uses Cashew's style
 
-- Status: accepted
+- Status: accepted; its colours superseded by [0024](0024-vertix-look.md) (Vertix); its fonts, layouts, icons and page header still apply
 - Date: 2026-10-24
 
 ## Context

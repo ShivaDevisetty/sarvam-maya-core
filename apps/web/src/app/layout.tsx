@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bruno_Ace_SC, Montserrat, Rajdhani } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import "@/theme/vertix.css";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { ErrorReporter } from "@/components/ErrorReporter";
@@ -31,14 +32,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 // Fonts, all open-licence and served from this app (Next downloads the Google ones at build time, never at run time):
-// Montserrat for text, Metropolis (the old mobile UI's font, ./fonts) for headings, and the locked Sarvix brand: the
-// SARVIX CORE wordmark in Bruno Ace SC and the tagline in Rajdhani (components/brand/SarvixLockup.tsx).
-const appFont = Montserrat({ weight: ["400", "500", "600", "700", "800"], subsets: ["latin"], variable: "--font-app", display: "swap" });
+// Cashew's pair inside the Vertix look (ADR 0024): Montserrat for text, Metropolis (./fonts) for headings, and the
+// locked Sarvix brand: the SARVIX CORE wordmark in Bruno Ace SC and the tagline in Rajdhani (components/brand/SarvixLockup.tsx).
+// Vertix shows nothing above semibold (theme/vertix.css), so only 400-600 are loaded.
+const appFont = Montserrat({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--font-app", display: "swap" });
 const headingFont = localFont({
   src: [
+    { path: "./fonts/metropolis-latin-500-normal.woff2", weight: "500" },
     { path: "./fonts/metropolis-latin-600-normal.woff2", weight: "600" },
-    { path: "./fonts/metropolis-latin-700-normal.woff2", weight: "700" },
-    { path: "./fonts/metropolis-latin-800-normal.woff2", weight: "800" },
   ],
   variable: "--font-heading",
   display: "swap",
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // The inline script sets the colour variables from the last cached choice before first paint (no flash);
     // it changes attributes on <html>, hence suppressHydrationWarning.
-    <html lang="en" className={`${appFont.variable} ${headingFont.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
+    <html lang="en" data-palette="vertix" className={`${appFont.variable} ${headingFont.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#F9F9F9" />
         <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
