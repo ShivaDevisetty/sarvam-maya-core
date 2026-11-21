@@ -6,6 +6,7 @@ import '../models/account.dart';
 import '../models/budget.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
+import '../models/task.dart';
 import '../models/transaction.dart';
 import 'live_load.dart';
 import 'session.dart';
@@ -497,6 +498,64 @@ class ApiClient {
 
 /// My Journey: this account's milestones (GET/POST /api/profile/journey, PATCH/DELETE /api/profile/journey/<id>).
 extension JourneyApi on ApiClient {
+  // To-Do (/api/tasks, /api/tasks/lists): the admin's; the site refuses members with 401.
+
+  Future<List<LiveTask>> getTasks() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/tasks'), headers: _buildHeaders()..remove('Content-Type'));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load tasks');
+    return [for (final t in jsonDecode(res.body) as List<dynamic>) LiveTask.fromJson(t as Map<String, dynamic>)];
+  }
+
+  /// The task lists in the site's order ("Tasks" first).
+  Future<List<String>> getTaskLists() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/tasks/lists'), headers: _buildHeaders()..remove('Content-Type'));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load the task lists');
+    return [for (final l in (jsonDecode(res.body) as Map<String, dynamic>)['lists'] as List<dynamic>) l.toString()];
+  }
+
+  /// POST /api/tasks: title (required), list, important, dueDate ("YYYY-MM-DD"), notes.
+  Future<LiveTask> createTask({required String title, String? list, bool important = false, String? dueDay, String? notes}) async {
+    final res = await _client.post(Uri.parse('$baseUrl/api/tasks'),
+        headers: _buildHeaders(),
+        body: jsonEncode({
+          'title': title,
+          if (list != null) 'list': list,
+          if (important) 'important': true,
+          if (dueDay != null) 'dueDate': dueDay,
+          if (notes != null && notes.isNotEmpty) 'notes': notes,
+        }));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 201) throw HttpException.from(res, 'Failed to add the task');
+    return LiveTask.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  /// PATCH /api/tasks with only the fields that change (title, notes, list, completed, important, dueDate,
+  /// reminderAt). A 404 means the task is gone (deleted on another device).
+  Future<LiveTask> updateTask(String id, Map<String, Object?> changes) async {
+    final res = await _client.patch(Uri.parse('$baseUrl/api/tasks'),
+        headers: _buildHeaders(), body: jsonEncode({...changes, 'id': id}));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to save the task');
+    return LiveTask.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  /// PATCH /api/tasks {order}: the drag-and-drop order, every id in the order shown.
+  Future<void> reorderTasks(List<String> ids) async {
+    final res = await _client.patch(Uri.parse('$baseUrl/api/tasks'), headers: _buildHeaders(), body: jsonEncode({'order': ids}));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to save the order');
+  }
+
+  /// DELETE /api/tasks?id=: gone for good (the site answers 204, also for a task already gone).
+  Future<void> deleteTask(String id) async {
+    final res = await _client.delete(Uri.parse('$baseUrl/api/tasks').replace(queryParameters: {'id': id}),
+        headers: _buildHeaders()..remove('Content-Type'));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 204) throw HttpException.from(res, 'Failed to delete the task');
+  }
+
   Future<List<LifeMilestone>> getJourney() async {
     final res = await _client.get(Uri.parse('$baseUrl/api/profile/journey'), headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);

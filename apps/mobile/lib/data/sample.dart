@@ -120,8 +120,7 @@ class Task {
   });
   final String title, list;
   final Due due;
-  final bool important;
-  bool done;
+  bool important, done; // the sample's stars and ticks change in memory only
 }
 
 List<Task> sampleTasks() => [
