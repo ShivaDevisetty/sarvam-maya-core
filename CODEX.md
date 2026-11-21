@@ -18,7 +18,7 @@ workflow only; it must not contradict `CLAUDE.md`, `GEMINI.md`, `DESIGN.md`, or
 
 ## Codex skills
 
-- Project-local Codex skills live in `.agents/skills/`.
+- Project-local Codex skills live in `.agents/skills/`. The shared Ponytail skills there are copies of `.claude/skills/` (the source): after changing one, run `node scripts/check-skills-sync.mjs --write`. Codex keeps its own `ponytail`, `ponytail-help` and `ponytail-update`; `check:skills` fails on any other drift.
 - Use the smallest matching skill. Do not copy Codex skills into `.claude/` or
   modify Claude routing unless the user explicitly asks.
 - For multi-file edits or shared paths, use `what-could-break` first. Prove the

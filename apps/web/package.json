@@ -13,6 +13,7 @@
     "prisma:studio": "prisma studio",
     "check:colors": "node scripts/check-colors.cjs",
     "check:palettes": "ts-node -P scripts/tsconfig.node.json src/theme/palettes.check.ts",
+    "check:skills": "node ../../scripts/check-skills-sync.mjs",
     "check:calendar": "ts-node -P scripts/tsconfig.node.json src/lib/calendar.check.ts",
     "check:quickadd": "ts-node -P scripts/tsconfig.node.json src/lib/quickAdd.check.ts",
     "check:scan": "ts-node -P scripts/tsconfig.node.json src/lib/scan.check.ts",
