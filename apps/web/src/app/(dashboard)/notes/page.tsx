@@ -1,22 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { NotebookPen, Pin, Search, Trash2 } from "@/components/icons/lucide";
+import { ListChecks, NotebookPen, Pin, Plus, Search, Trash2 } from "@/components/icons/lucide";
 import { localYmd } from "@/lib/taskDates";
-import { noteTint, preview } from "@/lib/notesFormat";
+import { blocks, preview } from "@/lib/notesFormat";
 import { NoteEditor, type Note } from "@/components/notes/NoteEditor";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FilterPills } from "@/components/ui/FilterPills";
 import { Fab } from "@/components/ui/Fab";
 import { Sheet } from "@/components/ui/Sheet";
 import { LookBadge } from "@/components/ui/LookBadge";
-import { tintClasses } from "@/components/ui/Card";
 import { dateLocale, hour12 } from "@/lib/displayState";
 
-// Notes, in Cashflow's shape: tab pills (All, Pinned, each #tag, Recently deleted), a search, then the notes as cards in
-// Cashew's tints (one per first #tag), pinned ones first. A card opens the note in a sheet; the editor autosaves.
+// Notes in Vertix's three columns (ADR 0024): on wide screens #tags at the left (All, Pinned, each #tag, Recently
+// deleted), the open note in the middle, and the notes as a list at the right, pinned first. Smaller screens keep the
+// tag pills, the list, and a note in a sheet. The editor autosaves; what a note holds and its routes are unchanged.
 
 type Tab = "all" | "pinned" | "deleted" | `#${string}`;
+
+// Three columns from 1024px; below that, the list and a sheet.
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
 
 export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -27,6 +40,7 @@ export default function NotesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null); // just created: focus its title
   const [toast, setToast] = useState("");
+  const wide = useWide();
 
   const load = useCallback(async () => {
     const res = await fetch("/api/notes");
@@ -49,7 +63,12 @@ export default function NotesPage() {
   const split = tab === "all" || tab.startsWith("#");
   const pinned = split ? inTab.filter((n) => n.pinned) : [];
   const rest = split ? inTab.filter((n) => !n.pinned) : inTab;
+  const ordered = [...pinned, ...rest];
   const open = notes.find((n) => n.id === openId) ?? null;
+  // Wide screens always show a note in the middle: the first of the list when none is open or it left the list.
+  const firstId = ordered[0]?.id ?? null;
+  const openInList = ordered.some((n) => n.id === openId);
+  useEffect(() => { if (wide && !openInList) setOpenId(firstId); }, [wide, openInList, firstId]);
 
   // ---- saving ----
   async function patch(id: string, data: Record<string, unknown>) {
@@ -81,67 +100,111 @@ export default function NotesPage() {
 
   const when = (iso: string) => (iso.slice(0, 10) === today ? new Date(iso).toLocaleTimeString(dateLocale(), { hour12: hour12(), hour: "2-digit", minute: "2-digit" }) : new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }));
   const options = [
-    { value: "all" as Tab, label: `All · ${live.length}` },
-    { value: "pinned" as Tab, label: `Pinned · ${live.filter((n) => n.pinned).length}`, icon: <Pin size={15} /> },
-    ...tags.map(([t, n]) => ({ value: `#${t}` as Tab, label: `#${t} · ${n}`, icon: <LookBadge kind="note-tag" lookKey={t} name={t} size={20} /> })),
-    { value: "deleted" as Tab, label: trash.length ? `Recently deleted · ${trash.length}` : "Recently deleted", icon: <Trash2 size={15} /> },
+    { value: "all" as Tab, label: "All", count: live.length, icon: <NotebookPen size={15} /> },
+    { value: "pinned" as Tab, label: "Pinned", count: live.filter((n) => n.pinned).length, icon: <Pin size={15} /> },
+    ...tags.map(([t, n]) => ({ value: `#${t}` as Tab, label: `#${t}`, count: n, icon: <LookBadge kind="note-tag" lookKey={t} name={t} size={20} /> })),
+    { value: "deleted" as Tab, label: "Recently deleted", count: trash.length, icon: <Trash2 size={15} /> },
   ];
+  const openNote = (n: Note) => { setOpenId(n.id); setFresh(null); };
 
-  const card = (n: Note) => {
-    const tint = tab === "deleted" ? null : noteTint(n.tags);
+  // One note in the list: title and date, the first line, its #tags and checklist count.
+  const row = (n: Note) => {
+    const checks = blocks(n.content).filter((b) => b.kind === "check");
+    const selected = wide && n.id === openId;
     return (
-      <button key={n.id} type="button" data-search-id={n.id} data-search-open onClick={() => { setOpenId(n.id); setFresh(null); }}
-        className={`flex w-full flex-col gap-1.5 rounded-card p-4 text-left text-fg transition-transform active:scale-[0.98] motion-reduce:transition-none ${tint ? tintClasses[tint] : "bg-surface shadow-card"}`}>
-        <span className="line-clamp-2 text-[15.5px] font-bold leading-snug">{n.title || "Untitled"}</span>
-        <span className="line-clamp-4 text-[13px] leading-relaxed opacity-80">{preview(n.content) || "No additional text"}</span>
-        <span className="mt-1 flex items-center justify-between gap-2 text-[11.5px] font-bold opacity-75">
-          <span className="min-w-0 truncate">{n.tags.map((t) => "#" + t).join(" ")}</span>
-          <span className="flex shrink-0 items-center gap-1" suppressHydrationWarning>{n.pinned && tab !== "deleted" && <Pin size={12} aria-label="Pinned" />}{tab === "deleted" && n.deletedAt ? `Deleted ${when(n.deletedAt)}` : when(n.updatedAt)}</span>
+      <button key={n.id} type="button" data-search-id={n.id} data-search-open onClick={() => openNote(n)} aria-current={selected ? "true" : undefined}
+        className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 rounded-2xl px-3 py-3 text-left text-fg transition-colors ${selected ? "bg-surface-muted" : "hover:bg-surface-muted"}`}>
+        <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-snug">
+          {n.pinned && tab !== "deleted" && <Pin size={13} className="shrink-0" aria-label="Pinned" />}
+          <span className="truncate [font-family:var(--font-heading),var(--font-app)]">{n.title || "Untitled"}</span>
         </span>
+        <span className="text-xs text-muted" suppressHydrationWarning>{tab === "deleted" && n.deletedAt ? `Deleted ${when(n.deletedAt)}` : when(n.updatedAt)}</span>
+        <span className="col-span-2 truncate text-[13px] text-muted">{preview(n.content) || "No additional text"}</span>
+        {(n.tags.length > 0 || checks.length > 0) && (
+          <span className="col-span-2 mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+            {n.tags.slice(0, 3).map((t) => <span key={t} className={`max-w-[10rem] truncate rounded-full px-2 py-0.5 font-medium ${selected ? "bg-surface" : "bg-surface-muted"}`}>#{t}</span>)}
+            {n.tags.length > 3 && <span className="font-medium" title={n.tags.slice(3).map((t) => "#" + t).join(" ")}>+{n.tags.length - 3}</span>}
+            {checks.length > 0 && <span className="inline-flex items-center gap-1 tabular-nums"><ListChecks size={13} />{checks.filter((b) => b.checked).length}/{checks.length}</span>}
+          </span>
+        )}
       </button>
     );
   };
-  // Rows, so newest-first reads across, the way a page is read.
-  const grid = (list: Note[]) => <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map(card)}</div>;
+
+  const empty = (
+    <div className="flex flex-col items-center gap-2 rounded-card bg-surface p-10 text-center text-sm text-muted">
+      <NotebookPen size={28} className="text-accent" />
+      {q ? <>No notes match “{q.trim()}”.<button type="button" onClick={() => setQ("")} className="font-semibold text-accent hover:underline">Clear the search</button></>
+        : tab === "deleted" ? "Nothing in Recently deleted. Deleted notes stay here for 30 days."
+        : tab === "pinned" ? "Pin a note to keep it at the top."
+        : <>No notes yet. Start one; add #tags to group them.<button type="button" onClick={create} className="font-semibold text-accent hover:underline">New note</button></>}
+    </div>
+  );
+  const list = loading || !today ? <p className="rounded-card bg-surface p-10 text-center text-sm text-muted">Loading…</p>
+    : inTab.length === 0 ? empty
+    : (
+      <div className="flex flex-col gap-0.5 rounded-card bg-surface p-1.5">
+        {pinned.length > 0 && <h2 className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Pinned</h2>}
+        {pinned.map(row)}
+        {pinned.length > 0 && rest.length > 0 && <h2 className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Notes</h2>}
+        {rest.map(row)}
+      </div>
+    );
+  const editor = (inline: boolean) => open && (
+    <NoteEditor key={open.id} note={open} inline={inline} autoEdit={fresh === open.id} onSave={(p) => patch(open.id, p)} onPin={() => pin(open)} onTrash={() => trashNote(open)}
+      onRestore={() => restore(open)} onDeleteForever={() => deleteForever(open)} onBack={() => setOpenId(null)} />
+  );
+  const search = (
+    <label className="flex h-11 min-w-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm focus-within:border-fg lg:w-64">
+      <Search size={16} className="shrink-0 text-muted" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes" aria-label="Search notes" className="w-full !border-0 !bg-transparent !p-0 text-base !shadow-none outline-none lg:text-sm" />
+    </label>
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
-      <PageHeader title="Notes" />
-      <div className="flex flex-col gap-4 px-5 pb-28 pt-3 sm:px-8">
-        <FilterPills<Tab> value={tab} onChange={setTab} options={options} wrap />
-        <label className="flex h-11 items-center gap-2 rounded-card bg-surface-muted px-4 text-sm">
-          <Search size={16} className="text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes" aria-label="Search notes" className="w-full !border-0 !bg-transparent !p-0 text-base !shadow-none outline-none lg:text-sm" />
-        </label>
+      <PageHeader title="Notes" subtitle={live.length ? `${live.length} ${live.length === 1 ? "note" : "notes"} · ${live.filter((n) => n.pinned).length} pinned` : undefined}
+        actions={wide ? <>{search}<button type="button" onClick={create} className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent"><Plus size={17} />New note</button></> : undefined} />
 
-        {loading || !today ? <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading…</p>
-          : inTab.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">
-              <NotebookPen size={28} className="text-accent" />
-              {q ? <>No notes match “{q.trim()}”.<button type="button" onClick={() => setQ("")} className="font-semibold text-accent hover:underline">Clear the search</button></>
-                : tab === "deleted" ? "Nothing in Recently deleted. Deleted notes stay here for 30 days."
-                : tab === "pinned" ? "Pin a note to keep it at the top."
-                : <>No notes yet. Tap + to start one; add #tags to group them.<button type="button" onClick={create} className="font-semibold text-accent hover:underline">New note</button></>}
-            </div>
-          ) : (
-            <>
-              {pinned.length > 0 && <h2 className="-mb-1 flex items-baseline justify-between px-1 text-base font-extrabold">Pinned<span className="text-xs font-semibold text-muted">{pinned.length}</span></h2>}
-              {pinned.length > 0 && grid(pinned)}
-              {pinned.length > 0 && rest.length > 0 && <h2 className="-mb-1 flex items-baseline justify-between px-1 text-base font-extrabold">Notes<span className="text-xs font-semibold text-muted">{rest.length}</span></h2>}
-              {rest.length > 0 && grid(rest)}
-            </>
-          )}
-      </div>
+      {wide ? (
+        <div className="grid grid-cols-[200px_minmax(0,1.45fr)_minmax(0,0.85fr)] items-start gap-5 px-6 pb-10 pt-4">
+          {/* #tags */}
+          <nav aria-label="Show" className="sticky top-4 flex max-h-[calc(100dvh-2rem)] flex-col gap-0.5 overflow-y-auto rounded-card bg-surface p-2.5 [scrollbar-width:thin]">
+            {options.map((o, i) => (
+              <div key={o.value}>
+                {(i === 0 || i === 2 || o.value === "deleted") && (i !== 2 || tags.length > 0) && (
+                  <p className="px-2.5 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{i === 0 ? "Notes" : o.value === "deleted" ? "More" : "Tags"}</p>
+                )}
+                <button type="button" onClick={() => setTab(o.value)} aria-current={tab === o.value ? "true" : undefined}
+                  className={`flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm ${tab === o.value ? "bg-[var(--btn-bg)] text-[var(--btn-fg)]" : "text-fg hover:bg-surface-muted"}`}>
+                  <span className="grid w-5 shrink-0 place-items-center">{o.icon}</span>
+                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                  <span className="text-xs tabular-nums opacity-70">{o.count}</span>
+                </button>
+              </div>
+            ))}
+          </nav>
+          {/* The open note */}
+          <section aria-label="Note" className="min-h-[560px] rounded-card bg-surface">
+            {open ? editor(true) : <div className="grid min-h-[560px] place-items-center p-10 text-center text-sm text-muted">{inTab.length ? "Pick a note from the list." : "No note open."}</div>}
+          </section>
+          {/* The notes */}
+          <section aria-label="Notes" className="sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto [scrollbar-width:thin]">{list}</section>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 px-5 pb-28 pt-3 sm:px-8">
+          <FilterPills<Tab> value={tab} onChange={setTab} options={options.map((o) => ({ value: o.value, label: o.count || o.value === "all" ? `${o.label} · ${o.count}` : o.label, icon: o.value === "all" ? undefined : o.icon }))} wrap />
+          {search}
+          {list}
+        </div>
+      )}
 
-      {open && (
+      {open && !wide && (
         <Sheet label={open.title || "Note"} onClose={() => setOpenId(null)} wide>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <NoteEditor key={open.id} note={open} autoEdit={fresh === open.id} onSave={(p) => patch(open.id, p)} onPin={() => pin(open)} onTrash={() => trashNote(open)}
-              onRestore={() => restore(open)} onDeleteForever={() => deleteForever(open)} onBack={() => setOpenId(null)} />
-          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{editor(false)}</div>
         </Sheet>
       )}
-      <Fab label="New note" tone="inverse" onClick={create} spacer={false} />
+      {!wide && <Fab label="New note" tone="inverse" onClick={create} spacer={false} />}
       {toast && <div role="status" className="fixed bottom-44 left-1/2 z-[70] md:bottom-6 -translate-x-1/2 rounded-full liquid-glass px-4 py-2.5 text-sm">{toast}</div>}
     </div>
   );
