@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../screens/appearance_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/ids_screen.dart';
 import '../screens/journey/journey_screen.dart';
 import '../screens/net_worth_screen.dart';
 import '../screens/spending_screen.dart';
@@ -14,7 +15,7 @@ import '../theme/tokens.dart';
 import '../widgets/duo_icon.dart';
 
 class _Dest {
-  const _Dest(this.label, this.icon, this.build, {this.adminOnly = false});
+  const _Dest(this.label, this.icon, this.build, {this.adminOnly = false, this.inSample = true});
   final String label;
   final String icon; // a Two-colour icon (lib/theme/duo_icons.dart)
   final Widget Function() build;
@@ -22,10 +23,13 @@ class _Dest {
   /// Signed in, only the admin sees it (the site refuses members on its routes: lib/admins.ts memberCanOpen).
   final bool adminOnly;
 
+  /// Shown in Look around (signed out), with sample data; false where there's no sample (My IDs, Files).
+  final bool inSample;
+
   /// Whether this account may open it. While the role isn't known yet, only what every account may open shows.
   bool get visible {
     final api = ApiClient.instance;
-    if (!api.isSignedIn) return true; // Look around: every module with its sample data
+    if (!api.isSignedIn) return inSample; // Look around: the modules that have sample data
     return !adminOnly || (api.account.value?.isAdmin ?? false);
   }
 }
@@ -55,6 +59,7 @@ class _AppShellState extends State<AppShell> {
     _Dest('My Journey', 'journey', () => const JourneyScreen()),
     _Dest('Cashflow', 'cashflow', () => const SpendingScreen()),
     _Dest('Wealth', 'wealth', () => const NetWorthScreen()),
+    _Dest('My IDs', 'ids', () => const IdsScreen(), adminOnly: true, inSample: false),
     _Dest('Appearance', 'appearance', () => AppearanceScreen(settings: widget.appearance, onSignOut: widget.onSignOut)),
   ];
 
@@ -112,26 +117,62 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  // A phone's bar holds six at most; past that the first five stay and the rest sit behind More.
+  static const _barMax = 6;
+
   Widget _phone(BuildContext context, List<_Dest> dests, int index, void Function(int) go, Widget page) {
+    final overflow = dests.length > _barMax;
+    final inBar = overflow ? dests.take(_barMax - 1).toList() : dests;
+    final more = overflow ? dests.skip(_barMax - 1).toList() : const <_Dest>[];
+    final accent = context.colors.accent;
     return Scaffold(
       body: SafeArea(bottom: false, child: page),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(boxShadow: context.colors.sharpShadow),
         child: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: go,
+          selectedIndex: index < inBar.length ? index : inBar.length,
+          onDestinationSelected: (i) => i < inBar.length ? go(i) : _showMore(context, dests, more, index, go),
           destinations: [
-            for (final d in dests)
+            for (final d in inBar)
               NavigationDestination(
-                icon: DuoIcon(d.icon, accent: context.colors.accent),
-                selectedIcon: DuoIcon(d.icon, accent: context.colors.accent, selected: true),
+                icon: DuoIcon(d.icon, accent: accent),
+                selectedIcon: DuoIcon(d.icon, accent: accent, selected: true),
                 label: d.label,
+              ),
+            if (overflow)
+              NavigationDestination(
+                icon: DuoIcon('more', accent: accent),
+                selectedIcon: DuoIcon('more', accent: accent, selected: true),
+                label: 'More',
               ),
           ],
         ),
       ),
     );
   }
+
+  Future<void> _showMore(BuildContext context, List<_Dest> dests, List<_Dest> more, int index, void Function(int) go) =>
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final d in more)
+                ListTile(
+                  leading: DuoIcon(d.icon, accent: context.colors.accent, selected: dests.indexOf(d) == index),
+                  title: Text(d.label),
+                  selected: dests.indexOf(d) == index,
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    go(dests.indexOf(d));
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
 }
 
 /// Sarvix's navigation sidebar: the page colour with a 3px edge, 24px icons, 16px labels and a rounded pill

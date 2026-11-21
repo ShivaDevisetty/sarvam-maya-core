@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
 import '../models/budget.dart';
+import '../models/identity.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/task.dart';
@@ -556,6 +559,65 @@ extension JourneyApi on ApiClient {
     if (res.statusCode != 204) throw HttpException.from(res, 'Failed to delete the task');
   }
 
+  // My IDs (/api/identity): the admin's; the site refuses members with 403.
+
+  Future<List<IdentityDoc>> getIdentity() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/identity'), headers: _buildHeaders()..remove('Content-Type'));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load My IDs');
+    final records = (jsonDecode(res.body) as Map<String, dynamic>)['records'] as List<dynamic>;
+    return [for (final r in records) IdentityDoc.fromJson(r as Map<String, dynamic>)];
+  }
+
+  /// GET /api/files/<id>: the file's bytes, in memory only (never written to the device). Stops with [FileTooLarge]
+  /// past [maxBytes], so a big file goes to the web instead; [cancel] completing stops it with [DownloadCancelled];
+  /// a stream that stalls for 30 s ends with a TimeoutException. [onProgress] gets the bytes so far and the total
+  /// when the site says it.
+  Future<Uint8List> fetchFile(String id,
+      {int maxBytes = 25 << 20, void Function(int received, int? total)? onProgress, Future<void>? cancel}) async {
+    final req = http.Request('GET', Uri.parse('$baseUrl/api/files/$id').replace(queryParameters: {'inline': '1'}))
+      ..headers.addAll(_buildHeaders()..remove('Content-Type'));
+    final res = await _client.send(req).timeout(const Duration(seconds: 20));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) {
+      throw HttpException.from(await http.Response.fromStream(res), "Couldn't open the file");
+    }
+    final total = res.contentLength;
+    if (total != null && total > maxBytes) {
+      unawaited(res.stream.listen(null).cancel());
+      throw const FileTooLarge();
+    }
+    final out = BytesBuilder(copy: false);
+    final done = Completer<Uint8List>();
+    var received = 0;
+    late final StreamSubscription<List<int>> sub;
+    sub = res.stream.timeout(const Duration(seconds: 30)).listen(
+      (chunk) {
+        received += chunk.length;
+        if (received > maxBytes) {
+          sub.cancel();
+          if (!done.isCompleted) done.completeError(const FileTooLarge());
+          return;
+        }
+        out.add(chunk);
+        onProgress?.call(received, total);
+      },
+      onError: (Object e) {
+        if (!done.isCompleted) done.completeError(e);
+      },
+      onDone: () {
+        if (!done.isCompleted) done.complete(out.takeBytes());
+      },
+      cancelOnError: true,
+    );
+    cancel?.then((_) {
+      if (done.isCompleted) return;
+      sub.cancel();
+      done.completeError(const DownloadCancelled());
+    });
+    return done.future;
+  }
+
   Future<List<LifeMilestone>> getJourney() async {
     final res = await _client.get(Uri.parse('$baseUrl/api/profile/journey'), headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
@@ -599,6 +661,16 @@ class StorageStatus {
       );
 }
 
+/// A file bigger than the phone opens in memory (Files and My IDs send it to the web instead).
+class FileTooLarge implements Exception {
+  const FileTooLarge();
+}
+
+/// A download the person stopped.
+class DownloadCancelled implements Exception {
+  const DownloadCancelled();
+}
+
 class HttpException implements Exception {
   final String message;
 
@@ -610,6 +682,7 @@ class HttpException implements Exception {
   const HttpException(this.message, {this.code, this.status});
 
   static const memberFileQuotaExceeded = 'MEMBER_FILE_QUOTA_EXCEEDED';
+  static const storageNotConfigured = 'STORAGE_NOT_CONFIGURED';
 
   /// From an error response: the server's JSON `{ code, message | error }` when there is one, else the status.
   factory HttpException.from(http.Response res, String action) {

@@ -14,7 +14,7 @@ class AppearanceScreen extends StatelessWidget {
   // Phones have no sidebar, so Sign out sits at the end of this screen.
   final VoidCallback? onSignOut;
 
-  static const _modules = ['Home', 'To-Do', 'My Journey', 'Cashflow', 'Wealth', 'Appearance'];
+  static const _modules = ['Home', 'To-Do', 'My Journey', 'Cashflow', 'Wealth', 'My IDs', 'Files', 'Appearance'];
 
   @override
   Widget build(BuildContext context) {

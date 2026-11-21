@@ -16,7 +16,7 @@ const registry = read("src/components/icons/iconRegistry.ts");
 const imported = (registry.match(/import \{([\s\S]*?)\} from "lucide-react";/) ?? [, ""])[1].split(",").map((s) => s.trim()).filter((s) => s && !s.startsWith("type "));
 const wrapped = [...read("src/components/icons/lucide.tsx").matchAll(/export const (\w+) = make\(/g)].map((m) => m[1]);
 // The Flutter app's navigation (lib/shell/app_shell.dart): its own names for the same Lucide icons.
-const FLUTTER = { home: "House", todo: "ListChecks", journey: "Compass", cashflow: "Wallet", wealth: "Landmark", appearance: "Palette", signout: "LogOut" };
+const FLUTTER = { home: "House", todo: "ListChecks", journey: "Compass", cashflow: "Wallet", wealth: "Landmark", appearance: "Palette", signout: "LogOut", files: "FolderOpen", ids: "ShieldCheck", more: "MoreHorizontal" };
 const wanted = [...new Set([...imported, ...wrapped, ...Object.values(FLUTTER)])].sort();
 
 // Lucide's index: export alias -> icon file.

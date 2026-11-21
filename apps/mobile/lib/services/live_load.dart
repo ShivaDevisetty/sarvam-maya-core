@@ -55,6 +55,9 @@ mixin LiveLoad<W extends StatefulWidget, D extends Object> on State<W> {
   /// Puts a real answer into the screen's fields (called inside setState).
   void applyLive(D data);
 
+  /// False for a screen whose answer must not outlive it (My IDs' document numbers): nothing goes to [LiveCache].
+  bool get cacheable => true;
+
   D? live;
   DateTime? loadedAt;
   LoadFailure? failure;
@@ -77,7 +80,7 @@ mixin LiveLoad<W extends StatefulWidget, D extends Object> on State<W> {
   /// Call from initState: shows the last answer from this session, if any, then asks again.
   void startLive(Future<D> Function() fetch) {
     if (!isLive) return;
-    final hit = LiveCache.read<D>(cacheKey);
+    final hit = cacheable ? LiveCache.read<D>(cacheKey) : null;
     if (hit != null) {
       live = hit.$1;
       loadedAt = hit.$2;
@@ -94,7 +97,7 @@ mixin LiveLoad<W extends StatefulWidget, D extends Object> on State<W> {
     try {
       final data = await fetch().timeout(liveTimeout);
       final at = DateTime.now();
-      LiveCache.write(cacheKey, data, at);
+      if (cacheable) LiveCache.write(cacheKey, data, at);
       if (mounted) {
         setState(() {
           live = data;

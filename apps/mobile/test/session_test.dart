@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -64,6 +65,13 @@ Widget _wrap(Widget child) => MaterialApp(
     );
 
 void main() {
+  // The app's own font, so text is as wide as on a phone (the test font's square glyphs are wider).
+  setUpAll(() async {
+    await (FontLoader('Metropolis')
+          ..addFont(rootBundle.load('assets/fonts/Metropolis-Regular.otf'))
+          ..addFont(rootBundle.load('assets/fonts/Metropolis-Bold.otf')))
+        .load();
+  });
   tearDown(() {
     ApiClient.instance = ApiClient();
     LiveCache.clear();
@@ -201,11 +209,46 @@ void main() {
       expect(find.text('To-Do'), findsWidgets, reason: 'arrives with the role');
     });
 
+    testWidgets("My IDs is the admin's; Look around has no sample of it",
+        (tester) async {
+      ApiClient.instance = _client((_) => _json(<Object>[]));
+      ApiClient.instance.account.value = const Account(role: 'ADMIN');
+      await shell(tester);
+      expect(find.text('My IDs'), findsWidgets);
+      ApiClient.instance.account.value = const Account(role: 'MEMBER');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('My IDs'), findsNothing);
+    });
+
+    testWidgets('on a phone, modules past six sit behind More', (tester) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ApiClient.instance = _client((_) => _json(<Object>[]));
+      ApiClient.instance.account.value = const Account(role: 'ADMIN');
+      await tester.pumpWidget(
+          _wrap(AppShell(appearance: AppearanceSettings(), onSignOut: () {})));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(NavigationDestination), findsNWidgets(6));
+      expect(find.text('More'), findsOneWidget);
+      await tester.tap(find.text('More'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.descendant(
+          of: find.byType(BottomSheet), matching: find.text('My IDs')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Read only on the phone · change them on the web'),
+          findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('Look around shows every module with its samples',
         (tester) async {
       ApiClient.instance = _client((_) => _json(<Object>[]), signedIn: false);
       await shell(tester);
       expect(find.text('To-Do'), findsWidgets);
+      expect(find.text('My IDs'), findsNothing);
     });
   });
 
