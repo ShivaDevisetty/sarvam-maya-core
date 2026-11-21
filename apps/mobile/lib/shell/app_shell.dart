@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../screens/appearance_screen.dart';
+import '../screens/files_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/ids_screen.dart';
 import '../screens/journey/journey_screen.dart';
@@ -60,6 +61,7 @@ class _AppShellState extends State<AppShell> {
     _Dest('Cashflow', 'cashflow', () => const SpendingScreen()),
     _Dest('Wealth', 'wealth', () => const NetWorthScreen()),
     _Dest('My IDs', 'ids', () => const IdsScreen(), adminOnly: true, inSample: false),
+    _Dest('Files', 'files', () => const FilesScreen(), adminOnly: true, inSample: false),
     _Dest('Appearance', 'appearance', () => AppearanceScreen(settings: widget.appearance, onSignOut: widget.onSignOut)),
   ];
 

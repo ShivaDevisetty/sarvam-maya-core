@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
 import '../models/budget.dart';
+import '../models/file_item.dart';
 import '../models/identity.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
@@ -567,6 +568,17 @@ extension JourneyApi on ApiClient {
     if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load My IDs');
     final records = (jsonDecode(res.body) as Map<String, dynamic>)['records'] as List<dynamic>;
     return [for (final r in records) IdentityDoc.fromJson(r as Map<String, dynamic>)];
+  }
+
+  /// GET /api/files: the admin's files, newest first, without hidden ones. Members are refused with 401.
+  Future<List<FileItem>> getFiles() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/files'), headers: _buildHeaders()..remove('Content-Type'));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load Files');
+    return [
+      for (final f in jsonDecode(res.body) as List<dynamic>)
+        if (FileItem.fromJson(f as Map<String, dynamic>) case final item?) item,
+    ];
   }
 
   /// GET /api/files/<id>: the file's bytes, in memory only (never written to the device). Stops with [FileTooLarge]

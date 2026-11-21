@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../models/file_item.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
 import '../services/secure_screen.dart';
@@ -181,8 +182,8 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
             const SizedBox(height: 12),
             Text(
                 total == null
-                    ? _size(_received)
-                    : '${_size(_received)} of ${_size(total)}',
+                    ? fileSize(_received)
+                    : '${fileSize(_received)} of ${fileSize(total)}',
                 style: TextStyle(color: c.muted)),
             const SizedBox(height: 8),
             TextButton(
@@ -214,10 +215,3 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
     );
   }
 }
-
-/// "1.4 MB" for a byte count.
-String _size(int bytes) => bytes < 1024
-    ? '$bytes B'
-    : bytes < 1 << 20
-        ? '${(bytes / 1024).toStringAsFixed(0)} KB'
-        : '${(bytes / (1 << 20)).toStringAsFixed(1)} MB';
