@@ -5,6 +5,7 @@ import '../../services/api_client.dart';
 import '../../services/live_load.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common.dart';
+import '../../widgets/expandable_card.dart';
 import '../../widgets/live_state.dart';
 import 'realm_map.dart';
 
@@ -118,10 +119,14 @@ class _JourneyScreenState extends State<JourneyScreen>
           const SizedBox(height: 80),
         ],
         if (!_realm) ...[
-          Segmented<JourneyFilter>(
-            options: [for (final f in JourneyFilter.values) (f, f.label)],
-            value: _filter,
-            onChanged: (f) => setState(() => _filter = f),
+          // Every group's name doesn't fit on a phone: the bar scrolls sideways.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Segmented<JourneyFilter>(
+              options: [for (final f in JourneyFilter.values) (f, f.label)],
+              value: _filter,
+              onChanged: (f) => setState(() => _filter = f),
+            ),
           ),
           const SizedBox(height: 14),
         ],
@@ -290,6 +295,8 @@ class _GoalCard extends StatelessWidget {
   }
 }
 
+/// A chapter of the journey. With more to tell (a description, tags or a file) it opens to show all of it; closed it
+/// shows the description's first two lines.
 class _MilestoneCard extends StatelessWidget {
   const _MilestoneCard({required this.milestone});
   final LifeMilestone milestone;
@@ -300,49 +307,62 @@ class _MilestoneCard extends StatelessWidget {
     final m = milestone;
     final place =
         [m.institutionOrOrg, m.location].whereType<String>().join(' · ');
-    return SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Chips(milestone: m),
-          const SizedBox(height: 8),
-          Text(m.title, style: Theme.of(context).textTheme.titleMedium),
-          if (place.isNotEmpty) Text(place, style: TextStyle(color: c.muted)),
-          if (m.description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(m.description, maxLines: 4, overflow: TextOverflow.ellipsis),
-          ],
-          if (m.skillsOrTags.isNotEmpty) ...[
+    Widget summary(bool open) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Chips(milestone: m),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
+            Text(m.title, style: Theme.of(context).textTheme.titleMedium),
+            if (place.isNotEmpty) Text(place, style: TextStyle(color: c.muted)),
+            if (m.description.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(m.description,
+                  maxLines: open ? null : 2,
+                  overflow: open ? null : TextOverflow.ellipsis),
+            ],
+          ],
+        );
+    final more = m.skillsOrTags.isNotEmpty || m.driveFileName != null;
+    if (m.description.isEmpty && !more) {
+      return SurfaceCard(child: summary(false));
+    }
+    return ExpandableCard(
+      label: '${m.title}, ${_categoryLabel(m)}, ${m.year}',
+      header: summary,
+      details: !more
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final t in m.skillsOrTags)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                        color: c.surface2,
-                        borderRadius: BorderRadius.circular(Radii.pill)),
-                    child: Text(t, style: const TextStyle(fontSize: 12)),
+                if (m.skillsOrTags.isNotEmpty)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final t in m.skillsOrTags)
+                        Container(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                              color: c.surface2,
+                              borderRadius: BorderRadius.circular(Radii.pill)),
+                          child: Text(t, style: const TextStyle(fontSize: 12)),
+                        ),
+                    ],
                   ),
+                if (m.driveFileName != null) ...[
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
+                    const SizedBox(width: 4),
+                    Expanded(
+                        child: Text(m.driveFileName!,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.muted, fontSize: 13)))
+                  ]),
+                ],
               ],
             ),
-          ],
-          if (m.driveFileName != null) ...[
-            const SizedBox(height: 6),
-            Row(children: [
-              Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
-              const SizedBox(width: 4),
-              Expanded(
-                  child: Text(m.driveFileName!,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: c.muted, fontSize: 13)))
-            ]),
-          ],
-        ],
-      ),
     );
   }
 }

@@ -197,6 +197,8 @@ abstract final class Motion {
   static Duration delay(int ms) => _d(ms);
   static Duration get fast => _d(180);
   static Duration get medium => _d(320);
+  /// A card opening its details (collapsing uses [fast]).
+  static Duration get expand => _d(220);
   static Duration get slow => _d(600);
   static Duration get chart => _d(900);
   static const ease = Curves.easeOutCubic;

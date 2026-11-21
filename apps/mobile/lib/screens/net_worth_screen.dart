@@ -8,6 +8,7 @@ import '../services/api_client.dart';
 import '../services/live_load.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
+import '../widgets/expandable_card.dart';
 import '../widgets/live_state.dart';
 import '../widgets/merchant_avatar.dart';
 
@@ -357,8 +358,81 @@ class _NetWorthScreenState extends State<NetWorthScreen>
               ],
             ),
           ).enter(_e(9)),
+          const SizedBox(height: 22),
+          Text('Accounts', style: Theme.of(context).textTheme.titleMedium)
+              .enter(_e(10)),
+          const SizedBox(height: 10),
+          for (final (i, (w, card)) in [
+            for (final w in _wallets)
+              for (final card in w.cards) (w, card)
+          ].indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _AccountCard(
+                wallet: w,
+                card: card,
+                total: w.title == 'Credit cards' ? _liabilities : _assets,
+                owed: w.title == 'Credit cards',
+              ).enter(_e(11 + (i < 4 ? i : 4))),
+            ),
         ],
       ],
+    );
+  }
+}
+
+/// One account in Wealth's list: its name, group and balance; open it for what it owes or holds, its share, and its
+/// id masked to the last four characters. Amounts follow the Hide amounts switch.
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.wallet,
+    required this.card,
+    required this.total,
+    required this.owed,
+  });
+  final Wallet wallet;
+  final WalletCard card;
+  final double total;
+  final bool owed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final share = total > 0 ? (card.balance / total * 100).round() : 0;
+    return ExpandableCard(
+      label: '${card.name}, ${wallet.title}',
+      header: (_) => Row(
+        children: [
+          MerchantAvatar(name: card.name, size: 38),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(card.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(wallet.title,
+                    style: TextStyle(color: c.muted, fontSize: 12)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(money(card.balance),
+              style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: [FontFeature.tabularFigures()])),
+        ],
+      ),
+      details: Column(
+        children: [
+          DetailRow(owed ? 'Owed' : 'Balance', money(card.balance)),
+          DetailRow(owed ? 'Share of what you owe' : 'Share of your assets',
+              '$share%'),
+          DetailRow('ID', maskTail(card.last4)),
+        ],
+      ),
     );
   }
 }
