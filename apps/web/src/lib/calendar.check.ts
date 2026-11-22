@@ -5,6 +5,7 @@ import { shownTasks, taskMinutes, taskRange, taskSpan, tasksByDay, tasksOn, type
 import { itemDays, itemsByDay, plusMonths, repeats, touches, type LayerItem } from "./calendarLayers";
 import { attentionOf, dayItems, heatOf } from "./calendarDay";
 import { buildIcs, dayIn, feedLayers, feedTimeZone, fold, icsText, isFeedToken, nextDay } from "./calendarFeedCore";
+import { atMinutes, dragSpan, editableSpan, savedTimes, snap } from "./calendarGesture";
 
 const ics = [
   "BEGIN:VCALENDAR",
@@ -121,3 +122,40 @@ console.log("calendar day items: all checks pass");
   assert.equal((ics.match(/BEGIN:VEVENT/g) ?? []).length, 2);
 }
 console.log("calendar feed: all checks pass");
+
+// Dragging and resizing on the week and day grids (calendarGesture.ts).
+{
+  assert.deepEqual([snap(607), snap(608), snap(7)], [600, 615, 0], "snaps to 15 minutes");
+  const from = { start: 600, end: 660 };
+  assert.deepEqual(dragSpan("move", from, 700, 10), { span: { start: 690, end: 750 }, ok: true }, "a move keeps the length");
+  assert.deepEqual(dragSpan("move", from, 5, 30), { span: { start: 0, end: 60 }, ok: true }, "no earlier than midnight");
+  assert.equal(dragSpan("move", from, 1420, 0).ok, false, "a move past midnight isn't allowed");
+  assert.deepEqual(dragSpan("start", from, 700, 0).span, { start: 645, end: 660 }, "the start stops 15 minutes before the end");
+  assert.deepEqual(dragSpan("start", from, 530, 0).span, { start: 525, end: 660 }, "the start edge moves only the start");
+  assert.deepEqual(dragSpan("end", from, 560, 0).span, { start: 600, end: 615 }, "the end stops 15 minutes after the start");
+  assert.deepEqual(dragSpan("end", from, 1500, 0).span, { start: 600, end: 1440 }, "the end stops at midnight");
+
+  const ev = (startsAt: Date, endsAt: Date | null, extra: { allDay?: boolean; repeatRule?: string } = {}) =>
+    ({ startsAt: startsAt.toISOString(), endsAt: endsAt?.toISOString() ?? null, allDay: false, repeatRule: "none", ...extra });
+  const d = (h: number, m = 0, day = 23) => new Date(2026, 10, day, h, m);
+  assert.deepEqual(editableSpan(ev(d(10), d(11, 30))), { start: 600, end: 690 });
+  assert.deepEqual(editableSpan(ev(d(22), d(0, 0, 24))), { start: 1320, end: 1440 }, "ending at midnight is the same day");
+  assert.equal(editableSpan(ev(d(22), d(1, 0, 24))), null, "an event into the next day isn't dragged");
+  assert.equal(editableSpan(ev(d(10), d(11), { repeatRule: "weekly" })), null, "a repeating event isn't dragged");
+  assert.equal(editableSpan(ev(d(0), d(0, 0, 24), { allDay: true })), null, "an all-day event isn't dragged");
+  assert.deepEqual(editableSpan(ev(d(9), null)), { start: 540, end: 600 }, "no end shows as an hour");
+  assert.equal(editableSpan(ev(d(23, 30), null)), null, "no end, too late to show an hour");
+  assert.equal(savedTimes(d(0, 0, 24), { start: 600, end: 660 }, "move", false).endsAt, null, "a moved event without an end keeps none");
+  assert.equal(savedTimes(d(0, 0, 24), { start: 600, end: 660 }, "end", false).endsAt, d(11, 0, 24).toISOString(), "a resized one gets one");
+  assert.equal(atMinutes(d(15, 45), 1440).getTime(), d(0, 0, 24).getTime(), "1440 minutes is the next midnight");
+
+  // The clocks go back in New York on 1 Nov 2026: a 10:00 event moved from Saturday to Sunday stays at 10:00, 25 hours later.
+  const zone = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  const saturday = new Date(2026, 9, 31, 10), sunday = atMinutes(new Date(2026, 10, 1), 600);
+  assert.equal(sunday.getHours(), 10, "the clock time is kept across the change");
+  assert.equal((sunday.getTime() - saturday.getTime()) / 3600000, 25, "the day is 25 hours long");
+  assert.deepEqual(editableSpan(ev(new Date(2026, 10, 1, 22), new Date(2026, 10, 2, 0))), { start: 1320, end: 1440 }, "midnight after a 25-hour day");
+  if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+}
+console.log("calendar gestures: all checks pass");

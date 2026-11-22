@@ -1,4 +1,4 @@
-import { ADMIN, expect, signIn, test } from "./helpers";
+import { ADMIN, centre, expect, signIn, test } from "./helpers";
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -104,4 +104,98 @@ test("the Sarvix accent is saved and every page keeps it", async ({ page }) => {
   await page.getByRole("radio", { name: "Orange" }).click();
   await save;
   expect(await accent()).toBe("#EA5F30");
+});
+
+// Calendar: dragging and stretching a one-off event on the week grid (components/calendar/TimeGrid.tsx). Each test
+// makes its own event today at 10:00-11:00 in the browser's time and deletes it afterwards.
+test.describe("calendar drag and resize", () => {
+  const HOUR = 48; // px per hour on the grid
+  let id = "";
+  let title = "";
+  const minutes = (page: import("@playwright/test").Page) => page.evaluate(async (eventId) => {
+    const from = new Date(); from.setHours(0, 0, 0, 0);
+    const to = new Date(from); to.setDate(to.getDate() + 2);
+    const rows: { id: string; startsAt: string; endsAt: string | null }[] = await fetch(`/api/calendar?start=${from.toISOString()}&end=${to.toISOString()}`).then((r) => r.json());
+    const row = rows.find((r) => r.id === eventId);
+    const at = (iso: string) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes(); };
+    return row ? [at(row.startsAt), row.endsAt ? at(row.endsAt) : null] : null;
+  }, id);
+
+  test.beforeEach(async ({ page }, info) => {
+    title = `E2E drag ${Date.now()} ${info.workerIndex}`;
+    await page.goto("/calendar");
+    id = await page.evaluate(async (name) => {
+      const start = new Date(); start.setHours(10, 0, 0, 0);
+      const end = new Date(start); end.setHours(11);
+      const made = await fetch("/api/calendar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: name, startsAt: start.toISOString(), endsAt: end.toISOString() }) });
+      return (await made.json()).id as string;
+    }, title);
+    await page.reload();
+    await page.getByRole("group", { name: "Calendar view" }).getByRole("button", { name: "Day", exact: true }).click();
+  });
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    if (id) await page.evaluate((eventId) => fetch(`/api/calendar/${eventId}`, { method: "DELETE" }), id);
+  });
+  const block = (page: import("@playwright/test").Page) => page.locator("[data-event]").filter({ hasText: title });
+
+  test("a click opens the event; a drag moves it an hour after Save", async ({ page }) => {
+    const event = block(page);
+    await event.scrollIntoViewIfNeeded();
+    await event.click();
+    await expect(page.getByRole("button", { name: "Edit event" })).toBeVisible();
+    await page.getByRole("button", { name: "Close detail" }).click();
+
+    const { x, y } = await centre(event);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + HOUR, { steps: 8 });
+    await page.mouse.up();
+    const confirm = page.getByRole("group", { name: "Confirm the change" });
+    await expect(confirm).toContainText(`Move “${title}”`);
+    await expect(page.getByRole("button", { name: "Edit event" })).toHaveCount(0); // the drag didn't open it
+    await confirm.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `Saved “${title}”` })).toBeVisible();
+    expect(await minutes(page)).toEqual([660, 720]);
+  });
+
+  test("the bottom edge stretches it; Escape cancels a drag", async ({ page }) => {
+    const event = block(page);
+    await event.scrollIntoViewIfNeeded();
+    const { x, box } = await centre(event);
+    await page.mouse.move(x, box.y + box.height - 2);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + box.height - 2 + HOUR / 2, { steps: 6 });
+    await page.mouse.up();
+    const confirm = page.getByRole("group", { name: "Confirm the change" });
+    await expect(confirm).toContainText(`Change “${title}”`);
+    await confirm.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+    expect(await minutes(page)).toEqual([600, 690]);
+
+    const again = await centre(block(page));
+    await page.mouse.move(again.x, again.y);
+    await page.mouse.down();
+    await page.mouse.move(again.x, again.y + HOUR * 2, { steps: 8 });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(page.getByRole("status").filter({ hasText: "Move cancelled" })).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    expect(await minutes(page)).toEqual([600, 690]);
+  });
+
+  test("a failed save puts the event back and says why", async ({ page }) => {
+    await page.route(`**/api/calendar/${id}`, (route) => route.request().method() === "PATCH"
+      ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Simulated failure" }) }) : route.continue());
+    const event = block(page);
+    await event.scrollIntoViewIfNeeded();
+    const { x, y } = await centre(event);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + HOUR, { steps: 8 });
+    await page.mouse.up();
+    await page.getByRole("group", { name: "Confirm the change" }).getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: `Couldn't save “${title}”: Simulated failure.` })).toBeVisible();
+    expect(await minutes(page)).toEqual([600, 660]);
+  });
 });

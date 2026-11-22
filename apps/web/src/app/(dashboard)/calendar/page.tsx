@@ -174,6 +174,16 @@ export default function CalendarPage() {
     const response = await fetch(payload.id ? `/api/calendar/${payload.id}` : "/api/calendar", { method: payload.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     if (response.ok) { setForm(null); setOpenEvent(null); loadEvents(); }
   }
+  // A drag or an edge pulled on the week or day grid. The route rewrites every field, so the whole event goes back
+  // with only its times changed. Resolves to null once saved and the range reloaded, or to why it wasn't saved.
+  async function moveEvent(event: CalendarEvent, startsAt: string, endsAt: string | null) {
+    const response = await fetch(`/api/calendar/${event.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...event, startsAt, endsAt }) }).catch(() => null);
+    if (!response) return "the site couldn't be reached.";
+    if (!response.ok) { const body = await response.json().catch(() => null); return `${body?.error ?? `the site answered ${response.status}`}.`; }
+    setEvents((list) => list.map((e) => (e.id === event.id ? { ...e, startsAt, endsAt } : e))); // kept even if the reload fails
+    await loadEvents();
+    return null;
+  }
   async function deleteEvent() {
     if (!openEvent || !window.confirm(`Delete "${openEvent.title}"?`)) return;
     const response = await fetch(`/api/calendar/${openEvent.id}`, { method: "DELETE" });
@@ -206,7 +216,7 @@ export default function CalendarPage() {
     : view === "month"
       ? anchor.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" })
       : new Intl.DateTimeFormat(dateLocale(), { month: "long", day: "numeric", year: "numeric" }).formatRange(days[0], days[days.length - 1]);
-  const grid = { days, events: shownEvents, holidays: shownHolidays, tasks: taskDays, taskColor, extras: extraDays, onExtra: setOpenExtra, onEvent: setOpenEvent, onHoliday: setOpenHoliday, onTask: setOpenTask, onCreate: create, onDay: openDay };
+  const grid = { days, events: shownEvents, holidays: shownHolidays, tasks: taskDays, taskColor, extras: extraDays, onExtra: setOpenExtra, onEvent: setOpenEvent, onHoliday: setOpenHoliday, onTask: setOpenTask, onCreate: create, onDay: openDay, onMove: moveEvent };
 
   // The summary over the month (its own days) or the shown range.
   const counted = view === "month" ? days.filter((d) => d.getMonth() === anchor.getMonth()) : days;
