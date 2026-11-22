@@ -267,7 +267,7 @@ docs/                      index: docs/README.md
   data-storage.md          files, Drive, trash, export and import
   ai-reference.md          module-by-module notes and runbooks
   adr/                     architecture decisions
-  screenshots/             older screenshots, to be refreshed
+  screenshots/             placeholder for current screenshots
 .github/workflows/         DEV and PROD pipelines and their stages (ADR 0009)
 ```
 

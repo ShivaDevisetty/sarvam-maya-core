@@ -15,7 +15,7 @@ Everything about how sarvam-maya-core is built, run and decided. The app itself 
 | [adr/](adr/) | Lasting decisions and why they were made (new ones start from [0000-template.md](adr/0000-template.md)); the latest is [0025, a 4-digit vault PIN per device](adr/0025-vault-pin.md) |
 | [free-resources.md](free-resources.md) | Free APIs and services that were checked, and which ones are in use |
 | [icon-sources.md](icon-sources.md) | Where each icon set comes from, and its licence |
-| [screenshots/](screenshots/) | Older screenshots, to be refreshed for the README |
+| [screenshots/](screenshots/) | Placeholder for current screenshots (how to take them: its README) |
 | [reference/](reference/) | An HTML mock-up of the Settings and Control Center design |
 
 The technical requirements have no document of their own; each topic lives where it's kept current: architecture and rules in [ai-reference.md](ai-reference.md) §3–4 and [CLAUDE.md](../CLAUDE.md), hosting and limits in [deploy.md](deploy.md) (§7 for Vercel and Neon's limits), security in [security.md](security.md), data in [data-storage.md](data-storage.md) and the Prisma schema, and every lasting decision in [adr/](adr/).
