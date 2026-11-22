@@ -134,7 +134,7 @@ Both are free, and the app works without them.
 - Receipt scans are read in the browser and never stored.
 
 Keep `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME` on Vercel only while you want two things:
-- Fitness documents uploaded before 2026-11-06 to stay readable (`/api/storage/presigned` signs a short-lived download link for the owner).
+- Fitness documents uploaded before 2026-11-06 to stay readable (`/api/fitness/documents/[id]` signs a short-lived download link for the owner).
 - Deleting an account to also remove its old R2 files.
 
 **Web push (bill alerts).** Run `npx web-push generate-vapid-keys`, then set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:you@example.com`) on Vercel. Without them push stays off. `/api/cron/recurring` sends alerts once a day, and the in-app bell works either way. The bell checks every 15 minutes, only while its tab is visible, so Neon can sleep.
