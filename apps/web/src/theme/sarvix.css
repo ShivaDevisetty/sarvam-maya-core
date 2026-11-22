@@ -193,7 +193,7 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
   @media (hover: hover) and (pointer: fine) { [data-motion="all"] .sx-lift:hover { transform: translateY(-2px); } }
 }
 
-/* The sign-in page's orb (app/login/LoginIllustration.tsx): the design's own blue and violet, the same in every accent. */
+/* The sign-in and sign-up pages' orb (components/brand/AuthIllustration.tsx): the design's own blue and violet, the same in every accent. */
 .sx-login-orb { background: radial-gradient(circle at 26% 19%, #ded7ff, #8779f7 43%, #6077ec 73%, #84e6ec 100%); box-shadow: inset -9px -9px 15px #5365d922, 0 18px 36px #c6504433; }
 .sx-login-orb::after { content: ""; position: absolute; left: 19%; top: 8%; width: 37%; height: 25%; background: #ffffff62; filter: blur(8px); transform: rotate(-30deg); border-radius: 50%; }
 .sx-login-orb-eye { background: #fff; box-shadow: 0 0 7px #fff; }

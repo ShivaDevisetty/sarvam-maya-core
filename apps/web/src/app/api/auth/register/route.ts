@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+      return NextResponse.json({ error: "That request couldn't be read. Try again." }, { status: 400 });
     }
 
     const { inviteToken, name, email, password } = body as {
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     if (!inviteToken || typeof inviteToken !== "string" || !inviteToken.trim()) {
       return NextResponse.json(
-        { error: "An invite token is strictly required. Public registration is prohibited." },
+        { error: "You need an invite to join. Ask your admin for an invite link." },
         { status: 403 }
       );
     }
@@ -37,15 +37,15 @@ export async function POST(req: NextRequest) {
     const cleanPassword = password || "";
 
     if (!cleanName || cleanName.length < 2) {
-      return NextResponse.json({ error: "Please provide a valid full name (at least 2 characters)." }, { status: 400 });
+      return NextResponse.json({ error: "Enter your full name (at least 2 characters)." }, { status: 400 });
     }
 
     if (!cleanEmail || !cleanEmail.includes("@")) {
-      return NextResponse.json({ error: "Please provide a valid email address." }, { status: 400 });
+      return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
     }
 
     if (!cleanPassword || cleanPassword.length < 8) {
-      return NextResponse.json({ error: "Password must be at least 8 characters long." }, { status: 400 });
+      return NextResponse.json({ error: "Use at least 8 characters for your password." }, { status: 400 });
     }
 
     // 1. Verify invite token
@@ -55,21 +55,21 @@ export async function POST(req: NextRequest) {
 
     if (!tokenRecord) {
       return NextResponse.json(
-        { error: "Invalid invite token. Please request an invite link from an administrator." },
+        { error: "That invite isn't valid. Ask your admin for a new invite link." },
         { status: 400 }
       );
     }
 
     if (tokenRecord.usedAt) {
       return NextResponse.json(
-        { error: "This 1-time invite token has already been claimed." },
+        { error: "This invite has already been used. Ask your admin for a new invite link." },
         { status: 400 }
       );
     }
 
     if (new Date() > new Date(tokenRecord.expiresAt)) {
       return NextResponse.json(
-        { error: "This invite token has expired. Please ask an administrator for a fresh invite link." },
+        { error: "This invite has expired. Ask your admin for a new invite link." },
         { status: 400 }
       );
     }
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     });
     if (counted.count === 0) {
       return NextResponse.json(
-        { error: "This invite has had too many tries. Please ask an administrator for a fresh invite link." },
+        { error: "This invite has had too many tries. Ask your admin for a new invite link." },
         { status: 429 }
       );
     }
@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
 
     if (!newUser) {
       return NextResponse.json(
-        { error: "This 1-time invite token has already been claimed." },
+        { error: "This invite has already been used. Ask your admin for a new invite link." },
         { status: 400 }
       );
     }
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (err: unknown) {
     console.error("Registration failed", err);
-    return NextResponse.json({ error: "Registration failed" }, { status: 500 });
+    return NextResponse.json({ error: "Your account couldn't be created. Try again." }, { status: 500 });
   }
 }
 

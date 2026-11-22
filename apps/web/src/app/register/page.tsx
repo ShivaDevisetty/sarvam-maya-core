@@ -3,10 +3,14 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, TriangleAlert } from "@/components/icons/lucide";
-import { AuthShell } from "@/components/brand/AuthShell";
+import { AuthCard, authButton, authField as field, authFieldIcon as icon } from "@/components/brand/AuthCard";
+import { AppIcon } from "@/components/icons/AppIcon";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { inviteFromText } from "@/lib/invitesCore";
 
+// Sign up with an invite (2026-11-22), in the centred card it shares with sign-in (components/brand/AuthCard.tsx).
+// Opened without an invite: paste the link or code the admin sent. With one: name, email and a password, sent to
+// POST /api/auth/register, which checks the invite again; then on to sign in.
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,17 +47,17 @@ function RegisterForm() {
     setSuccess("");
 
     if (!inviteToken.trim()) {
-      setError("An invite token is strictly required to join. Public signups are closed.");
+      setError("You need an invite to join. Paste the link your admin sent you.");
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match. Please verify both fields.");
+      setError("The passwords don't match.");
       return;
     }
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+      setError("Use at least 8 characters for your password.");
       return;
     }
 
@@ -72,131 +76,99 @@ function RegisterForm() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Registration failed");
+        throw new Error(data.error || "Your account couldn't be created. Try again.");
       }
 
-      setSuccess("Account successfully provisioned! Redirecting to login…");
+      setSuccess("Your account is ready. Taking you to sign in…");
       setTimeout(() => {
         router.push("/login");
       }, 2000);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(err instanceof Error ? err.message : "Your account couldn't be created. Try again.");
     } finally {
       setLoading(false);
     }
   }
 
-  const field =
-    "mt-3 w-full rounded-[15px] bg-surface-muted px-5 py-4 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
-
+  const label = "mb-2 text-sm font-medium text-fg";
   return (
-    <AuthShell>
-      <div>
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.22em] text-accent">YOU WERE INVITED</p>
-          <h1 className="mt-2 text-[28px] font-semibold leading-tight text-fg">Join Sarvix Core</h1>
-          <p className="mt-1 text-sm text-muted">One ecosystem. Every part of your life.</p>
-        </div>
+    <AuthCard>
+      <p className="mt-8 text-[11px] font-semibold tracking-[0.22em] text-accent">YOU WERE INVITED</p>
+      <h1 className="mt-2 text-[34px] font-semibold leading-tight text-fg">Join Sarvix Core</h1>
 
-        {!inviteParam && !inviteToken ? (
+      {!inviteParam && !inviteToken ? (
+        <>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted">Accounts are by invitation. Paste the link or code your admin sent you to create yours.</p>
           <form onSubmit={continueWithPasted} className="mt-7 flex flex-col">
-            <label htmlFor="invite-paste" className="mb-2 text-xs font-semibold text-fg">Your invite link</label>
-            <input
-              id="invite-paste"
-              value={pasted}
-              onChange={(e) => { setPasted(e.target.value); setPasteError(""); }}
-              placeholder="Paste the link or code your admin sent"
-              autoComplete="off"
-              spellCheck={false}
-              className="rounded-2xl bg-surface-muted px-5 py-3.5 text-base text-fg outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
-            />
-            {pasteError && <p role="alert" className="mt-2 text-xs font-medium text-danger">{pasteError}</p>}
-            <button type="submit" disabled={!pasted.trim()}
-              className="sx-press mt-5 w-full rounded-full bg-[var(--btn-bg)] py-4 text-base font-semibold text-[var(--btn-fg)] disabled:cursor-not-allowed disabled:opacity-60">
+            <label htmlFor="invite-paste" className={label}>Your invite link or code</label>
+            <span className="relative block">
+              <AppIcon name="link" size={18} className={icon} />
+              <input id="invite-paste" value={pasted} onChange={(e) => { setPasted(e.target.value); setPasteError(""); }}
+                placeholder="Paste the link or code" autoComplete="off" spellCheck={false} className={field} />
+            </span>
+            {pasteError && <p role="alert" className="mt-2 text-sm font-medium text-danger">{pasteError}</p>}
+            <button type="submit" disabled={!pasted.trim()} className={authButton}>
               Continue
+              <AppIcon name="arrow-right" size={18} />
             </button>
-            <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted">
-              <TriangleAlert size={16} className="mt-0.5 shrink-0" />
-              <span>Accounts are by invitation only. No invite yet? Ask your admin to send you one from Users &amp; Access.</span>
-            </p>
-            <p className="mt-4 text-center text-sm text-muted">
-              Already have an account? <Link href="/login" className="font-semibold text-accent">Sign in</Link>
+            <p className="mt-5 flex items-start gap-2 text-sm leading-relaxed text-muted">
+              <AppIcon name="security" size={16} className="mt-0.5 shrink-0" />
+              <span>No invite yet? Ask your admin to send you one from Users &amp; Access.</span>
             </p>
           </form>
-        ) : (
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted">Create your account to accept the invite. You&apos;ll sign in with this email and password.</p>
           <form onSubmit={handleRegister} className="mt-6 flex flex-col">
-            <div className="rounded-xl border border-line/60 bg-surface-muted/50 p-3 text-xs text-muted">
-              <span className="font-semibold text-fg">1-Time Token Attached:</span>{" "}
-              <span className="font-mono text-[11px] opacity-80">{inviteToken.slice(0, 16)}…</span>
-            </div>
+            <p className="flex items-center gap-2 rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm text-fg">
+              <AppIcon name="check" size={16} className="shrink-0 text-income" />
+              Invite attached
+              <span className="ml-auto truncate font-mono text-xs text-muted">{inviteToken.slice(0, 12)}…</span>
+            </p>
 
-            <input
-              required
-              type="text"
-              placeholder="Full Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={field}
-            />
+            <label htmlFor="register-name" className={`${label} mt-5`}>Your name</label>
+            <span className="relative block">
+              <AppIcon name="user" size={18} className={icon} />
+              <input id="register-name" required name="name" type="text" autoComplete="name" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+            </span>
 
-            <input
-              required
-              type="email"
-              placeholder="Email Address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={field}
-            />
+            <label htmlFor="register-email" className={`${label} mt-5`}>Your email</label>
+            <span className="relative block">
+              <AppIcon name="mail" size={18} className={icon} />
+              <input id="register-email" required name="email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+            </span>
 
-            <input
-              required
-              type="password"
-              placeholder="Master Password (min 8 chars)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={field}
-            />
+            <label htmlFor="register-password" className={`${label} mt-5`}>Password</label>
+            <span className="relative block [&_button]:mt-0">
+              <AppIcon name="lock" size={18} className={`${icon} z-10`} />
+              <PasswordField id="register-password" required name="password" autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+            </span>
 
-            <input
-              required
-              type="password"
-              placeholder="Confirm Password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className={field}
-            />
+            <label htmlFor="register-confirm" className={`${label} mt-5`}>Confirm password</label>
+            <span className="relative block [&_button]:mt-0">
+              <AppIcon name="lock" size={18} className={`${icon} z-10`} />
+              <PasswordField id="register-confirm" required name="confirm" autoComplete="new-password" placeholder="Type it again" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={field} />
+            </span>
 
-            {error && (
-              <p role="alert" className="mt-4 text-center text-xs font-medium text-danger">
-                {error}
+            {error && <p role="alert" className="mt-4 text-center text-sm font-medium text-danger">{error}</p>}
+            {success && (
+              <p role="status" className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-fg">
+                <AppIcon name="check" size={16} className="text-income" />{success}
               </p>
             )}
 
-            {success && (
-              <div className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-fg">
-                <CheckCircle2 size={16} className="text-accent" />
-                <span>{success}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-6 block w-full rounded-[20px] bg-accent py-4 text-base font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 shadow-sm"
-            >
-              {loading ? "Creating Account…" : "Accept Invite & Create Account"}
+            <button type="submit" disabled={loading || !!success} className={authButton}>
+              {loading ? "Creating your account…" : "Accept invite and create account"}
             </button>
-
-            <div className="mt-5 text-center">
-              <Link href="/login" className="text-xs font-medium text-muted hover:text-accent transition-colors">
-                Already have an account? Sign In
-              </Link>
-            </div>
           </form>
-        )}
+        </>
+      )}
 
-      </div>
-    </AuthShell>
+      <p className="mt-7 text-center text-sm text-muted">
+        Already have an account? <Link href="/login" className="font-semibold text-accent">Sign in</Link>
+      </p>
+    </AuthCard>
   );
 }
 
@@ -205,7 +177,7 @@ export default function RegisterPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center">
-          <p className="text-sm font-medium text-muted animate-pulse">Loading registration…</p>
+          <p className="text-sm font-medium text-muted animate-pulse">Loading…</p>
         </div>
       }
     >
@@ -213,4 +185,3 @@ export default function RegisterPage() {
     </Suspense>
   );
 }
-

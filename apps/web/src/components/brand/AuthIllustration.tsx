@@ -4,14 +4,14 @@ import { motion, useReducedMotion } from "framer-motion";
 import { SarvixStag } from "@/components/brand/SarvixLockup";
 import { AppIcon } from "@/components/icons/AppIcon";
 
-// The sign-in page's left panel (2026-11-22): overlapping example cards that float together, an orb, and a caption, on
+// The sign-in and sign-up pages' left panel (AuthCard.tsx, 2026-11-22): overlapping example cards that float together, an orb, and a caption, on
 // an accent wash. Everything is decorative (aria-hidden) and drawn from the scheme tokens, so it follows the five
 // accents and dark mode. The figures are illustrations, not anyone's data.
 const tint = (amount: number, color = "var(--accent)") => `color-mix(in oklab, ${color} ${amount}%, var(--surface))`;
 const ease = [0.22, 1, 0.36, 1] as const;
 const LINE = "M0 110 C22 105 26 99 44 103 S70 113 83 98 S110 89 127 98 S151 92 163 86 S192 88 210 77 S237 88 254 71 S282 78 299 66 S331 78 344 44 L358 32";
 
-export function LoginIllustration() {
+export function AuthIllustration() {
   const still = useReducedMotion();
   // Cards rise in turn once, then the group drifts gently; reduced motion keeps them still.
   const rise = (order: number) => (still ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, delay: 0.15 + order * 0.08, ease } });

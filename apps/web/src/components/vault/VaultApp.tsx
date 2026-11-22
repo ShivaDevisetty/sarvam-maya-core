@@ -807,9 +807,9 @@ function NotLoggedIn() {
         <div className="grid h-14 w-14 place-items-center rounded-2xl bg-surface-muted text-muted">
           <AppIcon name="lock" size={28} />
         </div>
-        <h2 className="text-xl font-bold text-fg">Sign-in Required</h2>
+        <h2 className="text-xl font-bold text-fg">Sign in required</h2>
         <p className="text-sm text-muted">
-          Please sign in to your dashboard account to access encrypted vault items.
+          Sign in to your Sarvix Core account to open the Vault.
         </p>
         <Link href="/login" className={s.btn}>
           Sign in
