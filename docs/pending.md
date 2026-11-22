@@ -1,15 +1,20 @@
 # Pending work
 
-The one backlog for everything parked while the web and phone UI/UX work is under way. Each item has a status (not
-started, planned, built, done) and the date its status was last checked. Section A doesn't wait for the UI work;
-CLAUDE.md asks for any of its items due within 14 days to be raised before work starts.
+The one backlog for everything parked while the web and phone UI/UX work is under way. Each item has a status and the
+date its status was last checked. Section A doesn't wait for the UI work; CLAUDE.md asks for any of its items due within
+14 days to be raised before work starts.
+
+The release and hardening backlog (P0 to P2) holds everything still open from the documentation audit and the
+20-point production-hardening audit of 22 Nov 2026. Statuses there are Pending, Partially Implemented, Unverified or
+Blocked, and an item moves to "Done" only with the evidence its "Done when" asks for. "Unverified" means nobody has
+shown the change was made; it doesn't mean the old value is proven still in use. No secret value appears here.
 
 ## A. Deadline or safety
 
 | Item | Status | Due | Last checked | Notes |
 |---|---|---|---|---|
-| `restore_reader` Neon role and the `NEON_RESTORE_READER_URL` repository secret | planned | before 2 Dec 2026 | 22 Nov 2026 | The monthly restore test (`restore-test.yml`, on the 2nd) stops at its first step without the secret, and never falls back to the owner's URL. On 13 Nov the secret was in neither the repository nor any environment; whether the role exists wasn't checked (the Neon connector needs signing in). Steps: `docs/deploy.md`, section 5 (the role in the Neon SQL Editor, then the secret). `restore-reminder.yml` opens an issue on 25 Nov if the secret is still missing. On 22 Nov the secret was still missing, the last two `restore-test.yml` runs had failed (7 and 9 Nov), and no restore has been done (launch checklist). |
-| Release prerequisites still open (production deployed without them) | not started | before the next release | 22 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. 1) A backup restored successfully (`restore-test.yml` passing, after the `restore_reader` row above). 2) The admin password changed (Settings › Security). 3) New VAPID keys (`npx web-push generate-vapid-keys`, set on Vercel; the old key was committed to git). Details in `docs/launch-checklist.md`. Check and raise all three before any PROD run. Checked again 22 Nov (no secret values read): the restore test still failing and `NEON_RESTORE_READER_URL` still missing; the Neon password reset (checklist item) not evidenced; the live VAPID public key can't be read without signing in. Monitor's "The admin can sign in" step skips and still passes when `MONITOR_ADMIN_EMAIL` and `MONITOR_ADMIN_PASSWORD` aren't set (its log on 22 Nov: "Sign-in check skipped"), and neither is set, so it proves nothing about the admin password: set both with the new password after the change, and the next Monitor run checks it. |
+| Restore test with the `restore_reader` role (P0-1 below) | blocked | **2 Dec 2026** | 22 Nov 2026 | The monthly `restore-test.yml` runs on the 2nd and stops at its first step without `NEON_RESTORE_READER_URL`. Full task, steps and evidence under P0-1. |
+| Release prerequisites (P0-1 to P0-4 below) | open | before the next release | 22 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. Check and raise all four before any PROD run. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 
@@ -26,21 +31,301 @@ read only, and nothing runs against either branch without asking first.
 4. Anything left is a real transaction that went missing. List it for the owner; restoring it on production needs their
    approval and a Neon restore point first.
 
+## Release and hardening backlog
+
+### P0: Critical security and recovery
+
+None of these is done. PROD's Guard doesn't check them, so they're raised by hand before every PROD run (memory and
+CLAUDE.md's section A rule).
+
+#### P0-1 A backup restores, read through the least-privilege role
+
+- **Status:** Blocked, on the role and the secret. **Owner:** User (the role and secret), then Joint (the run).
+  **Due:** 2 Dec 2026.
+- **Why open:** `restore-test.yml` signs in to Neon as `restore_reader` through `NEON_RESTORE_READER_URL`, and that
+  secret isn't in the repository or any environment, so every run since the switch has stopped at "The secrets are set".
+  Whether the role already exists is unknown: the Neon connector here needs signing in.
+- **Where:** `.github/workflows/restore-test.yml`, `.github/workflows/restore-reminder.yml`, `docs/deploy.md` §5,
+  Neon project `crimson-fog-91611445`, the GitHub repository secrets.
+- **Next:** 1) In the Neon SQL Editor on production, create the role with the SQL in `docs/deploy.md` §5 (a new random
+  password; column grants only). 2) Add its connection string as the repository secret `NEON_RESTORE_READER_URL`.
+  3) Run `restore-test.yml` by hand (Actions › Monthly backup restore test › Run workflow). 4) Tick "Restore a backup" in
+  `docs/launch-checklist.md` only after P1-6, which is the full drill.
+- **Depends on:** nothing. Do it before 2 Dec, when the monthly run fires.
+- **Done when:** a `restore-test.yml` run on the current workflow passes every step, including its check that
+  `restore_reader` is refused `users.email`, and the run URL is recorded here.
+- **Evidence:** run [42413852187](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/42413852187)
+  (7 Nov, commit `17d5232`) passed: download, decrypt, restore into a throwaway Postgres, row checks, sealed fields
+  opened. It read Neon as the owner role, before security fix 12 moved it to `restore_reader`. Runs
+  [42417295209](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/42417295209) (7 Nov) and
+  [42693523241](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/42693523241) (9 Nov) failed at
+  "The secrets are set". On 22 Nov the secret was still missing, and `restore-reminder.yml` had never run (it opens an
+  issue on 25 Nov if the secret is still missing). Daily `backup.yml` passes (last 21 Nov).
+
+#### P0-2 The admin password changed, and Monitor really signs in
+
+- **Status:** Unverified. **Owner:** User.
+- **Why open:** the admin password was exposed earlier (launch checklist) and nothing shows it was changed. Monitor's
+  "The admin can sign in" step skips, and still passes, while `MONITOR_ADMIN_EMAIL` and `MONITOR_ADMIN_PASSWORD` are
+  unset, and neither is set. An earlier report that Monitor proved the admin sign-in was wrong.
+- **Where:** Settings › Security (live site), `.github/workflows/monitor.yml`, the GitHub repository secrets.
+- **Next:** 1) Change the password in Settings › Security and save the new one in the Vault. 2) Add
+  `MONITOR_ADMIN_EMAIL` and `MONITOR_ADMIN_PASSWORD` with the new login. 3) Wait for the next Monitor run (every
+  6 hours) or run it by hand.
+- **Depends on:** nothing.
+- **Done when:** the owner confirms the change, and a Monitor run's sign-in step runs (no "skipped" line) and passes;
+  then tick the launch-checklist item.
+- **Evidence:** Monitor run [44967644643](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/44967644643)
+  (22 Nov) passed with "Sign-in check skipped (no MONITOR_ADMIN_* secrets)". Secret names checked 22 Nov; neither
+  Monitor secret exists.
+
+#### P0-3 The Neon owner password reset, with every copy updated
+
+- **Status:** Unverified. **Owner:** User (console and secrets), Joint (the redeploy).
+- **Why open:** the `neondb_owner` password was pasted into a chat (launch checklist), and nothing shows it was reset.
+- **Where:** Neon console (Roles › `neondb_owner`), Vercel Production `DATABASE_URL` (pooled) and `DIRECT_URL`, the
+  GitHub PROD environment `DATABASE_URL` and `DIRECT_URL`, the repository secret `NEON_DIRECT_URL` (backups).
+- **Next:** 1) Reset the password in the Neon console. 2) Straight away, update all five copies above. 3) Redeploy
+  through `prod.yml` (the owner starts it, or tells Claude Code to). Expect a short outage between the reset and the
+  redeploy.
+- **Depends on:** a quiet time for the outage. `restore_reader` (P0-1) is a separate role and isn't affected.
+- **Done when:** the owner confirms the reset date, the PROD run passes, the next `backup.yml` passes (it uses
+  `NEON_DIRECT_URL`), and Monitor passes after the deploy.
+- **Evidence:** launch checklist item unticked; no rotation evidence on 22 Nov. The five secret names exist; values
+  weren't read.
+
+#### P0-4 New VAPID keys
+
+- **Status:** Unverified. **Owner:** User (keys on Vercel), Joint (redeploy and check).
+- **Why open:** the old private key was in the code as a fallback from `c3a6b56` (26 Oct) until `7cf343b` (30 Oct),
+  so it stays in git history. Anyone with that history could send notifications to subscribers if production still uses
+  that pair. The live public key can't be read without signing in, so whether it changed is unknown.
+- **Where:** Vercel Production `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`;
+  `apps/web/src/lib/pushServer.ts`; each device's push subscription.
+- **Next:** 1) `npx web-push generate-vapid-keys` on the owner's machine. 2) Set the three variables on Vercel.
+  3) Redeploy through `prod.yml`. 4) Turn notifications on again on each device (old subscriptions stop working).
+- **Depends on:** nothing; it can share the P0-3 redeploy.
+- **Done when:** the signed-in admin's browser shows a public key that doesn't start like the committed one (compare
+  the first characters only), and a test notification reaches a device that subscribed again.
+- **Evidence:** git history (checked 22 Nov, values not printed); launch checklist "Web push keys" unticked.
+
+### P1: Important security and reliability
+
+#### P1-1 Content-Security-Policy enforced
+
+- **Status:** Partially Implemented. **Owner:** Joint.
+- **Why open:** the policy is sent as `Content-Security-Policy-Report-Only`, so it blocks nothing yet (control 04).
+- **Where:** `apps/web/next.config.js` (the `CSP` string and header).
+- **Next:** 1) Collect violations from every page: a Playwright pass in CI that records `securitypolicyviolation`
+  events on the smoke-test pages, since DEV is dropped. 2) Fix what it reports. 3) Rename the header to
+  `Content-Security-Policy` in a release of its own.
+- **Depends on:** nothing.
+- **Done when:** the live site sends the enforced header, CI's pages show no violations, and Monitor passes after the
+  release.
+- **Evidence:** `next.config.js` line 100 on 22 Nov; 22 Nov audit, control 04.
+
+#### P1-2 Inline scripts under the policy (security finding 10)
+
+- **Status:** Pending. **Owner:** Claude Code (after approval).
+- **Why open:** `script-src` allows `'unsafe-inline'` because Next's inline scripts and the palette boot script carry no
+  nonce, so an injected inline script would still run once P1-1 is enforced.
+- **Where:** `apps/web/next.config.js`, `apps/web/src/middleware.ts`, the palette boot script in `apps/web/src/app/layout.tsx`.
+- **Next:** a per-request nonce from the middleware on every inline script, then drop `'unsafe-inline'` from
+  `script-src`. Styles keep `'unsafe-inline'` (Framer Motion).
+- **Depends on:** P1-1.
+- **Done when:** the enforced policy has no `'unsafe-inline'` in `script-src`, and CI's pages show no violations.
+- **Evidence:** `docs/security.md` finding 10.
+
+#### P1-3 Rate limits on search and logo lookups (security finding 17)
+
+- **Status:** Pending. **Owner:** Claude Code (after approval).
+- **Why open:** a signed-in account can call `/api/search`, `/api/logos` and `/api/logos/search` without limit, using
+  up Logo.dev's free 500,000 a month and the keyless sources' fair use. No private data is exposed.
+- **Where:** `apps/web/src/app/api/search/route.ts`, `apps/web/src/app/api/logos/route.ts`,
+  `apps/web/src/app/api/logos/search/route.ts`; the `loginAttempt` counter that `ownPasswordCheck` in `lib/storage/guard.ts` already uses.
+- **Next:** a per-account limit on each route, reusing that counter under a key of its own, a 429 that the web and
+  Flutter clients handle without breaking the merchant field or Search, and an assert in a `*.check.ts`. Finding 8 (register and invite creation) gets the same decision.
+- **Depends on:** nothing.
+- **Done when:** repeated calls past the limit answer 429 in a CI check, and ordinary typing in the merchant field and
+  Search never hits it.
+- **Evidence:** none of the three routes mentions a limit (22 Nov); `docs/security.md` findings 8 and 17.
+
+#### P1-4 Uploaded files checked by content, not only name
+
+- **Status:** Partially Implemented. **Owner:** Claude Code (after approval).
+- **Why open:** a file's type comes from its name and the browser's claimed type (control 09). Files are served with
+  `nosniff` and previews other than PDF are sandboxed, which limits the harm, but a renamed file is stored as what it
+  claims.
+- **Where:** `apps/web/src/app/api/files/uploads/` and its `finish` route, `apps/web/src/lib/storage/googleDrive.ts`,
+  `apps/web/src/app/api/files/[id]/route.ts`.
+- **Next:** at `/finish`, read the first bytes of the Drive object (a small range request, inside the 4.5 MB and 300 s
+  limits) and compare them with the claimed type for the types previewed inline (images, PDF); refuse or mark a
+  mismatch.
+- **Depends on:** nothing.
+- **Done when:** a check shows a renamed file is refused or served as a download only, and ordinary uploads still pass
+  the storage API checks.
+- **Evidence:** 22 Nov audit, control 09; no content check in the upload routes.
+
+#### P1-5 Install scripts and the Vercel CLI in CI (security finding 14)
+
+- **Status:** Pending. **Owner:** Joint (it changes workflows, which need the owner's approval).
+- **Why open:** PROD's jobs run `npm ci` without secrets, but a package's install script could change files in
+  `node_modules` that later steps run with secrets. The Vercel CLI's own dependencies carry known advisories.
+- **Where:** `.github/workflows/prod.yml` (`npm ci` at lines 127 and 167), `apps/web/package.json` (`vercel`),
+  `apps/web/audit-allowlist.json`.
+- **Next:** list which packages need install scripts (Prisma, for one), try `npm ci --ignore-scripts` with
+  those steps run by name, and update `vercel` when a release clears its advisories.
+- **Depends on:** the owner's approval for the workflow change.
+- **Done when:** a PROD run passes with install scripts off or limited to named packages, and `check:deps` has no
+  allowlisted Vercel advisory left.
+- **Evidence:** `docs/security.md` finding 14; `prod.yml` on 22 Nov.
+
+#### P1-6 A full restore drill into a Neon branch
+
+- **Status:** Pending. **Owner:** Joint (a new Neon branch needs the owner's go-ahead).
+- **Why open:** the restore test (P0-1) proves a backup restores into a throwaway Postgres. Nobody has restored one into
+  a Neon branch and opened the app against it.
+- **Where:** `docs/deploy.md` §5, `docs/launch-checklist.md` ("Restore a backup"), Neon (a new branch, never
+  `production` or `dev`).
+- **Next:** decrypt the newest dump with `BACKUP_PASSPHRASE`, restore it into a new branch, open the app against it,
+  check a few records and files, then delete the branch.
+- **Depends on:** P0-1.
+- **Done when:** the drill's date and what was checked are written in `deploy.md` §5, and the checklist item is ticked.
+- **Evidence:** launch checklist item unticked on 22 Nov.
+
+#### P1-7 The phone app on a real Android device
+
+- **Status:** Blocked, on a device or emulator. **Owner:** User (the phone), Joint (the checklist).
+- **Why open:** phases A to F (role and session, secure session storage, live To-Do, My IDs, Files, biometric unlock)
+  pass `flutter analyze` and 168 tests, but none has run on Android hardware. This machine has no emulator (Android
+  cmdline-tools missing, licences not accepted). APK distribution is on hold until this passes.
+- **Where:** `apps/mobile/`, the "Build Android APK" workflow, `docs/test-plan.md` (the Flutter rows).
+- **Next:** build the APK from the workflow, install it, and run: sign-in as the admin and as a member (a member sees no
+  To-Do, My IDs or Files); kill and relaunch (the session is restored after the site confirms it); sign out (the store
+  is cleared); 5 minutes in the background, then the biometric lock; screenshots blocked on My IDs and Files; a To-Do
+  change; opening an ID; downloading and previewing a file; airplane mode (the last figures stay with their time).
+- **Depends on:** a phone or an emulator.
+- **Done when:** every step above passes on a device and the result is recorded in `docs/test-plan.md`.
+- **Evidence:** the 17 Nov Android check covered the earlier APK only (section C); debug APK builds on 22 Nov.
+
+#### P1-8 Dependabot updates to the pinned actions
+
+- **Status:** Pending. **Owner:** Joint (each one changes a workflow).
+- **Why open:** five pull requests are waiting: #1 `actions/cache` 4 to 6, #2 `actions/setup-node` 4 to 7,
+  #3 `actions/checkout` 4 to 7, #5 `actions/upload-artifact` 4 to 7, #6 `actions/setup-java` 4 to 6.
+- **Where:** `.github/workflows/`, `.github/dependabot.yml`.
+- **Next:** for each, check the new version keeps the pinned commit SHA form, let CI run, and merge it with the owner's
+  go-ahead.
+- **Depends on:** nothing.
+- **Done when:** no Dependabot pull request is open, and the workflows still pin full SHAs.
+- **Evidence:** `gh pr list` on 22 Nov.
+
+### P2: Enhancements, documentation and product decisions
+
+#### P2-1 Bounded list endpoints (control 13)
+
+- **Status:** Partially Implemented. **Owner:** Claude Code (after approval).
+- **Why open:** many routes list an account's records with no row limit. With at most 15 accounts this is a growth risk
+  (the 4.5 MB response limit, Neon compute), not a current one.
+- **Where:** `apps/web/src/app/api/**/route.ts`.
+- **Next:** list every route that calls `findMany` with its expected size, then add `take` and a cursor where a list can
+  grow (transactions, files, notes, the error log), with a matching change in the web and Flutter clients.
+- **Depends on:** nothing; a client change goes with each route.
+- **Done when:** each list route has a stated upper bound, recorded in `docs/test-plan.md`, and the contract between the
+  routes and both clients is checked (`contract-audit`).
+- **Evidence:** on 22 Nov, 24 of the 47 route files that call `findMany` contained no `take` at all (a text search);
+  the 22 Nov audit counted 38 of 47 files with an unbounded list. The per-route list will settle the number.
+
+#### P2-2 Wealth for members: web and phone disagree
+
+- **Status:** Pending (a decision). **Owner:** User decides, Claude Code applies it.
+- **Why open:** on the web `/wealth` is the admin's (not in `MEMBER_ROUTES`); the phone shows members a Wealth screen
+  built from their own Budget accounts. No data crosses accounts.
+- **Where:** `apps/web/src/lib/admins.ts` (`MEMBER_ROUTES`), `apps/mobile/lib/shell/app_shell.dart` (`adminOnly`),
+  `docs/app-flow.md` (open decisions), `docs/prd.md`.
+- **Next:** the owner picks one: members get Wealth on both, or on neither. Then change the one app that differs, and
+  update `prd.md` and `app-flow.md`.
+- **Depends on:** the owner's decision.
+- **Done when:** both apps match, and the open decision is gone from `app-flow.md`.
+- **Evidence:** `docs/app-flow.md`, 22 Nov.
+
+#### P2-3 The remaining low and informational security findings
+
+- **Status:** Pending (fix or accept each). **Owner:** User decides, Claude Code fixes.
+- **Why open:** findings 5 (`/account?drive=error&reason=` shows any text, escaped), 6 (deleting an account shows the
+  raw server error, admin only), 7 (`users.dataOwnerId` still in the schema), 15 (anyone may write into the error log)
+  and 16 (the error log's 204 and 429 answers tell a prober whether an error was logged) are open. Findings 8, 10, 14
+  and 17 are P1-3, P1-2 and P1-5. Findings 19, 20 and 22 are informational, with nothing proposed.
+- **Where:** `docs/security.md` (Open findings), and each finding's route.
+- **Next:** the owner marks each fix or accept; accepted ones are written as accepted in `security.md`.
+- **Depends on:** nothing.
+- **Done when:** each of 5, 6, 7, 15 and 16 is fixed, with a check, or recorded as accepted.
+- **Evidence:** `docs/security.md`, open findings dated 21 Nov.
+
+#### P2-4 Launch checklist and backlog agree
+
+- **Status:** Pending. **Owner:** User confirms, Claude Code edits.
+- **Why open:** "Turn on the daily database backup" is unticked in `docs/launch-checklist.md`, but `backup.yml` passes
+  daily (last 21 Nov). The other unticked items (admin password, Neon password, VAPID, restore) are P0-1 to P0-4 and
+  P1-6, and are ticked only with their evidence.
+- **Where:** `docs/launch-checklist.md`.
+- **Next:** the owner confirms the backup reaches their Drive, then the item is ticked with the run as evidence.
+- **Depends on:** nothing.
+- **Done when:** every ticked item names its evidence, and no item is ticked that this backlog still holds open.
+- **Evidence:** `gh run list --workflow backup.yml`, 22 Nov.
+
+#### P2-5 Android release signing key
+
+- **Status:** Pending. **Owner:** Joint (the key is the owner's, held as GitHub secrets).
+- **Why open:** each APK is signed with a debug key, so a new build won't install over the old one (uninstall first).
+- **Where:** `apps/mobile/android/app/build.gradle.kts` (`signingConfigs.getByName("debug")`), the "Build Android APK"
+  workflow.
+- **Next:** the owner makes a release key; it goes in as GitHub secrets and the release build signs with it.
+- **Depends on:** P1-7 (no distribution before the device test).
+- **Done when:** two builds in a row install over each other on one phone.
+- **Evidence:** `build.gradle.kts`, 22 Nov.
+
+#### P2-6 `dev.yml` still uses `npx`
+
+- **Status:** Pending. **Owner:** Claude Code (after approval).
+- **Why open:** `npx prisma` and `npx --yes vercel@63.1.2` resolve dependencies at run time, outside the lockfile
+  (`prod.yml` was fixed in security finding 13). DEV is disabled, so nothing runs it now.
+- **Where:** `.github/workflows/dev.yml`.
+- **Next:** use the exact devDependencies, as `prod.yml` does, before DEV is turned back on.
+- **Depends on:** a decision to bring DEV back.
+- **Done when:** `dev.yml` has no `npx` call.
+- **Evidence:** `dev.yml`, 13 Nov.
+
+### Done: evidence kept from the 22 Nov audits
+
+- **The five planning documents** (commit `0926144`): product requirements in `docs/prd.md`, with acceptance in
+  `docs/test-plan.md`; technical requirements indexed in `docs/README.md` rather than duplicated; application flow
+  created as `docs/app-flow.md`; UI and design in `DESIGN.md` and ADR 0024; backend schema in `schema.prisma`, with
+  "Schema at a glance" added to `docs/data-storage.md`. The one contradiction found is P2-2.
+- **Controls implemented, with evidence:** 02 authentication and authorisation (every API route guarded; the public
+  entry points have their own checks), 03 no raw SQL, 05 bcrypt with a dummy comparison, 06 NextAuth's CSRF token and
+  SameSite=Lax, 08 data isolation (`support-smoke.mjs`, two users, in CI), 10 a 30-day JWT re-read on every request,
+  11 schema (56 models, cascades), 12 indexes (63), 14 a scrubbed and bounded error log, 15 Monitor every 6 hours,
+  17 tests (Playwright desktop, phone, a11y and screens; `check:all` 49 checks; Flutter 168 tests), 18 release
+  separation (manual PROD Guard, throwaway CI database), 20 a review log enforced in CI. Control 19 is in place apart
+  from P1-5 and P1-8. The partial controls are 01 (P0-2 to P0-4), 04 (P1-1, P1-2), 07 (P1-3), 09 (P1-4), 13 (P2-1)
+  and 16 (P0-1, P1-6).
+- **Security fixes:** findings 1, 2, 3, 4, 9, 11, 12 and 13 (7 Nov), 18 (14 Nov) and 21 (21 Nov), in
+  `docs/security.md`.
+- **Releases:** PROD runs [44966649513](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/44966649513)
+  (`d3c5206`) and [44969630762](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/44969630762)
+  (`67f2fb6`) on 22 Nov; the live build is `67f2fb6`. Commits `0926144` and `8f0bddd` are documentation only and
+  aren't deployed.
+
 ## B. After the UI work
 
 | Item | Status | Last checked | Notes |
 |---|---|---|---|
-| Vault release 2a, the move | built | 13 Nov 2026 | Commit 27aa9f7 on `feat/sarvam-maya-core`; the web stages passed by hand (run 42864762789). Not on `main` and not live. Next: the owner confirms the 77c5f45 batch (live since 10 Nov) on both phones, then `main` and PROD, then the move itself (checklist below). |
+| Vault release 2a, the move | live; move not confirmed | 22 Nov 2026 | Commit 27aa9f7 is on `main` and in the live build `67f2fb6`. Whether the owner has run the move isn't known. Next: run it (checklist below), then 2b. |
 | Vault release 2b | planned | 13 Nov 2026 | Imports sealed in the browser, the server refusing format 1, the zero-knowledge wording in the docs, then delete the plaintext export kept for the move. |
-| Content-Security-Policy, enforced | not started | 13 Nov 2026 | Report-only now (`next.config.js`). Open every module with the browser console open, fix what it reports, then switch to enforced. Security finding 10 (inline scripts) stays open after that. |
-| Dependabot pull requests | not started | 13 Nov 2026 | #1 `actions/cache` 4 to 6, #2 `actions/setup-node` 4 to 7, #3 `actions/checkout` 4 to 7. Merge each once its CI passes. |
-| Security Lows | not started | 13 Nov 2026 | Findings 5, 6, 7, 8, 10 and 14 in `docs/security.md`. |
-| Error-log Lows | not started | 13 Nov 2026 | Findings 15 and 16 in `docs/security.md`. |
-| Vercel CLI advisories | not started | 13 Nov 2026 | Its own dependencies carry known advisories (finding 14); they stay until `vercel` is updated in `package.json`. |
-| `dev.yml` still uses `npx` | not started | 13 Nov 2026 | `npx prisma` and `npx --yes vercel@63.1.2` in `.github/workflows/dev.yml`. DEV is disabled. |
 | Reminders: Web Push only, or a Telegram bot too | not started | 13 Nov 2026 | A decision. Not WhatsApp or OpenWA. |
 | Retire the Flutter app | dropped | 17 Nov 2026 | Not retiring: the owner's choice on 17 Nov is the Flutter app for Android and the installed web app (PWA) for iPhone. `/api/storage/drive/ticket` stays for it. |
-| Android app: next improvements | not started | 17 Nov 2026 | Proposed on 17 Nov, none picked yet. (1) Stay signed in: keep the session in Android's encrypted storage (`flutter_secure_storage`, one new package); signing out wipes it. (2) When the site answers 401, say the session ended and go to sign-in instead of quietly showing sample data. (3) One release signing key as GitHub secrets, so a new APK installs over the old one (today each build has its own debug key: uninstall first). (4) The phone bar has 6 tabs; Material suggests 3 to 5 (for example 4 plus More). Builds: Actions › Build Android APK (`docs/deploy.md` §3a-1). |
+| Android app: next improvements | mostly done | 22 Nov 2026 | Of the four proposed on 17 Nov: staying signed in (phase B, `flutter_secure_storage`), the 401 handling (phase A) and five tabs plus More are built; the release signing key is P2-5. None is device-tested yet (P1-7). |
 | Freepik pictures | not started | 13 Nov 2026 | Sarvix's category pictures (`apps/mobile/README.md`). Replace them only if the repository ever goes public. |
 | Architecture pass (optional) | not started | 13 Nov 2026 | An improve-codebase-architecture review. |
 
@@ -66,7 +351,7 @@ These move into the UI plan.
 
 | Item | Status | Last checked | Notes |
 |---|---|---|---|
-| Phone test checklist on iPhone and Android | Android done | 17 Nov 2026 | Android (the Flutter APK from run 44141937759, on the owner's phone, 17 Nov): the Sarvix icon and name, a wrong password stays on sign-in with its reason, the real sign-in shows live data, back goes to Home then leaves, Sign out under Appearance, sample data. iPhone (the installed web app) still to do, including the update prompt and alerts after Add to Home Screen. |
+| Phone test checklist on iPhone and Android | Android done | 17 Nov 2026 | Android (the Flutter APK from run 44141937759, on the owner's phone, 17 Nov): the Sarvix icon and name, a wrong password stays on sign-in with its reason, the real sign-in shows live data, back goes to Home then leaves, Sign out under Appearance, sample data. iPhone (the installed web app) still to do, including the update prompt and alerts after Add to Home Screen. The phases built since are P1-7. |
 | The remaining ~25 dialogs as phone sheets | not started | 13 Nov 2026 | `components/ui/Sheet.tsx` is the pattern. |
 | The remaining phone and money-display Lows | not started | 13 Nov 2026 | |
 | Space backgrounds and the dashboard intro | not started | 13 Nov 2026 | Canvas 2D. |
