@@ -119,7 +119,7 @@ class AppColors extends ThemeExtension<AppColors> {
       success = Color(0xFF30A46C),
       warning = Color(0xFFF5A524);
 
-  /// Chart colours that read on light and dark (the web app's Grafana kit `G`).
+  /// Chart colours that read on light and dark.
   static const chart = [
     Color(0xFF3B82F6),
     Color(0xFF30A46C),

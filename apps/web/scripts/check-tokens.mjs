@@ -1,5 +1,5 @@
 // Colours, radii and shadows come from the scheme tokens (DESIGN.md, CLAUDE.md UI rules), not raw values. About 1,500
-// raw values predate this check (fixed severity colours, the Grafana panels, red delete buttons...), so it's a ratchet:
+// raw values predate this check (fixed severity colours, red delete buttons...), so it's a ratchet:
 // scripts/token-baseline.json holds each file's count, and the check fails when a file gains raw values or a new file
 // has any. src/theme/ is where raw colours belong and isn't counted.
 //   npm run check:tokens                 check against the baseline

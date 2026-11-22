@@ -31,8 +31,6 @@
  "components/files/records.module.css": 2,
  "components/files/RecordsIcon.tsx": 12,
  "components/fitness/BiomarkerRanges.ts": 2,
- "components/grafana/grafana.module.css": 1,
- "components/grafana/Grafana.tsx": 8,
  "components/icons/moduleIcon.module.css": 2,
  "components/icons/ModuleIcon.tsx": 133,
  "components/icons/RiveIcon.tsx": 1,
