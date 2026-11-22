@@ -22,6 +22,16 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 id or the local path. All reads and writes go through `lib/storage/backends.ts`; Drive itself is `lib/storage/googleDrive.ts`
 (REST API, `drive.file` scope, no SDK).
 
+## Schema at a glance
+
+`apps/web/prisma/schema.prisma` is the source; this is its shape as of 22 Nov 2026 (74 migrations, the latest `20261121064230_vault_pin_devices`).
+
+- 56 models. 43 carry a `userId` and belong to one account; queries scope them to `dataOwnerOf(session user id)` (CLAUDE.md, Security). The other 13 are the account itself (`User`), sign-in and invite records (`LoginAttempt`, `InviteToken`), logs (`AuditLog`, `ErrorLog`), shared caches (`Geocache`, `FxRate`, `FileThumb`), settings (`StorageSettings`, `VaultMeta`), support threads (`SupportMessage`) and payments reached through their parent (`CashflowPayment`, `LoanPayment`).
+- Deleting an account deletes what it owns: 56 relations are `onDelete: Cascade`, 8 are `SetNull` (links that may outlive their target, such as a file a record pointed at).
+- 18 unique constraints and 63 indexes; 43 of the indexes lead with `userId`, which every list query filters on.
+- 7 columns hold sealed values (`fieldCrypto.ts` or the Vault's own sealing): `accountNumberEnc`, `routingNumberEnc`, `loanNumberEnc`, `merchantEnc`, `configEnc`, `tokenEnc` and `shareEnc`. `npm run check:rotate` fails when a sealed column is missing from `scripts/reencrypt-fields.mjs`.
+- Migrations reach Neon only through PROD's migrate step, after a restore point; one that deletes data needs `approve_destructive` with its folder name ([deploy.md §3a](deploy.md#3a-dev-and-prod-adr-0009)).
+
 ## Uploads
 
 The browser asks `/api/files/uploads` where to send the bytes (`lib/uploadClient.ts` does this for every page):
