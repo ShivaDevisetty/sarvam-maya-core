@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sarvam_maya_core/main.dart';
+import 'package:sarvam_maya_core/services/app_lock.dart';
 import 'package:sarvam_maya_core/services/api_client.dart';
 import 'package:sarvam_maya_core/services/live_load.dart';
 import 'package:sarvam_maya_core/services/session.dart';
@@ -75,6 +76,8 @@ StoredSession _keptFirst() => const StoredSession(
     cookies: {_cookie: 'first'}, role: 'MEMBER', email: 'someone@example.test');
 
 void main() {
+  // No phone unlock in tests unless a test brings its own (lock_test.dart).
+  setUp(() => LocalUnlock.instance = const NoUnlock());
   tearDown(() {
     ApiClient.instance = ApiClient();
     LiveCache.clear();

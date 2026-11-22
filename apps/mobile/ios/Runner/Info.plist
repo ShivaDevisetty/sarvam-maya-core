@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID unlocks Sarvix Core and shows a document number only to you.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Sarvam Maya Core</string>
 	<key>CFBundleExecutable</key>

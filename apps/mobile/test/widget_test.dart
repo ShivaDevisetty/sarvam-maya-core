@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvam_maya_core/main.dart';
+import 'package:sarvam_maya_core/services/app_lock.dart';
 import 'package:sarvam_maya_core/services/api_client.dart';
 
 // Smoke test: sign in, then open every screen in the shell without errors.
 void main() {
+  // No phone unlock in tests unless a test brings its own (lock_test.dart).
+  setUp(() => LocalUnlock.instance = const NoUnlock());
   // No secure store in tests: the app's own client would wait on a platform channel that isn't there.
   setUp(() => ApiClient.instance = ApiClient());
 

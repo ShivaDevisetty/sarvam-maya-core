@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
+import 'screens/ids_screen.dart';
+import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/app_lock.dart';
 import 'services/api_client.dart';
 import 'services/session.dart';
 import 'shell/app_shell.dart';
@@ -32,6 +35,10 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   bool _signedIn = false;
   // Until the kept session (if any) has been checked: nothing signed-in shows before that.
   bool _restoring = true;
+  // The phone's own unlock in front of the signed-in app (after a restore, and after 5 minutes away).
+  final _lock = AppLock();
+  // The shell is first built after the first unlock, so nothing loads behind a lock that was never opened.
+  bool _shellOpened = false;
 
   @override
   void initState() {
@@ -39,11 +46,29 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _links = AppLinks().uriLinkStream.listen(_onLink, onError: (_) {});
     ApiClient.instance.ended.addListener(_onEnded);
+    _lock.addListener(_onLockChanged);
+    // A document number shows only after the phone confirms the person (when it can).
+    IdsScreen.confirmReveal = (_) => _lock.confirm('Show the document number');
     _restore();
+  }
+
+  void _onLockChanged() => setState(() {});
+
+  // From the lock screen: forget the kept session and sign in with the password.
+  void _usePassword() {
+    _lock.release();
+    ApiClient.instance.signOut();
+    setState(() {
+      _signedIn = false;
+      _shellOpened = false;
+    });
   }
 
   Future<void> _restore() async {
     final found = await ApiClient.instance.restore();
+    if (!mounted) return;
+    // A kept session is someone's open account: the phone confirms who is holding it before it shows.
+    if (found == Restore.restored || found == Restore.offline) await _lock.lockIfAvailable();
     if (!mounted) return;
     setState(() {
       _restoring = false;
@@ -58,7 +83,11 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   void _onEnded() {
     final why = ApiClient.instance.ended.value;
     if (why == null || !_signedIn) return;
-    setState(() => _signedIn = false);
+    _lock.release();
+    setState(() {
+      _signedIn = false;
+      _shellOpened = false;
+    });
     _messenger.currentState?.showSnackBar(SnackBar(content: Text(why.message)));
   }
 
@@ -77,7 +106,11 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   // Also when the app comes back without the link (the web build, or a browser that didn't hand it over).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || !_signedIn) return;
+    // Look around (no session) never locks.
+    if (!_signedIn || !ApiClient.instance.isSignedIn) return;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _lock.wentAway();
+    if (state != AppLifecycleState.resumed) return;
+    _lock.cameBack();
     ApiClient.instance.refreshStorageStatus();
     ApiClient.instance.revalidate(); // a session revoked meanwhile ends here; offline, it stands
   }
@@ -90,6 +123,8 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     ApiClient.instance.ended.removeListener(_onEnded);
+    _lock.removeListener(_onLockChanged);
+    _lock.dispose();
     _links?.cancel();
     _appearance.dispose();
     super.dispose();
@@ -101,6 +136,41 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
     Motion.reduced = a11y.disableAnimations || a11y.reduceMotion;
     return _app();
+  }
+
+  /// The shell, with the lock screen over it while locked. Locked, the shell isn't painted, read out or animated,
+  /// and before the first unlock it isn't built at all.
+  Widget _signedInView() {
+    final locked = _lock.locked;
+    if (!locked) _shellOpened = true;
+    return Stack(
+      key: const ValueKey('shell'),
+      fit: StackFit.expand,
+      children: [
+        if (_shellOpened)
+          Offstage(
+            offstage: locked,
+            child: TickerMode(
+              enabled: !locked,
+              child: ExcludeSemantics(
+                excluding: locked,
+                child: AppShell(
+                  appearance: _appearance,
+                  onSignOut: () {
+                    _lock.release();
+                    ApiClient.instance.signOut();
+                    setState(() {
+                      _signedIn = false;
+                      _shellOpened = false;
+                    });
+                  },
+                ),
+              ),
+            ),
+          ),
+        if (locked) LockScreen(lock: _lock, onUsePassword: _usePassword),
+      ],
+    );
   }
 
   Widget _app() => ListenableBuilder(
@@ -120,14 +190,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
         child: _restoring
             ? const _Checking(key: ValueKey('checking'))
             : _signedIn
-            ? AppShell(
-                key: const ValueKey('shell'),
-                appearance: _appearance,
-                onSignOut: () {
-                  ApiClient.instance.signOut();
-                  setState(() => _signedIn = false);
-                },
-              )
+            ? _signedInView()
             : LoginScreen(
                 key: const ValueKey('login'),
                 onSignedIn: () {

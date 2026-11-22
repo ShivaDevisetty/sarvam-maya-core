@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sarvam_maya_core/main.dart';
+import 'package:sarvam_maya_core/services/app_lock.dart';
 import 'package:sarvam_maya_core/services/api_client.dart';
 import 'package:sarvam_maya_core/services/live_load.dart';
 import 'package:sarvam_maya_core/services/session.dart';
@@ -65,6 +66,8 @@ Widget _wrap(Widget child) => MaterialApp(
     );
 
 void main() {
+  // No phone unlock in tests unless a test brings its own (lock_test.dart).
+  setUp(() => LocalUnlock.instance = const NoUnlock());
   // The app's own font, so text is as wide as on a phone (the test font's square glyphs are wider).
   setUpAll(() async {
     await (FontLoader('Metropolis')

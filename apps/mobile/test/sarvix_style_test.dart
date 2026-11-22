@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvam_maya_core/main.dart';
+import 'package:sarvam_maya_core/services/app_lock.dart';
 import 'package:sarvam_maya_core/theme/palettes.dart';
 import 'package:sarvam_maya_core/theme/tokens.dart';
 import 'package:sarvam_maya_core/widgets/category.dart';
 
 // The app's style (ADR 0008): the colours match the web app's, and categories can be edited.
 void main() {
+  // No phone unlock in tests unless a test brings its own (lock_test.dart).
+  setUp(() => LocalUnlock.instance = const NoUnlock());
   test('scheme colours worked out from one accent', () {
     // A deep blue (#1B447A, the default before Sarvix's accents) through ADR 0008's tonal scheme gives these.
     const blue = Color(0xFF1B447A);
