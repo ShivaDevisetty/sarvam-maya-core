@@ -35,6 +35,19 @@
       ]
     },
     {
+      "id": "reference",
+      "label": "Reference design",
+      "paths": [
+        ".claude/skills/sarvix-reference-design/**"
+      ],
+      "prompt": "\\b(reference (site|design|page|website)|(look|feel)s? like [a-z0-9.-]+\\.[a-z]{2,}|match (this|that|the) (site|website|layout|design)|(style|design|look) (of|from) [a-z0-9.-]+\\.[a-z]{2,}|extract[- ]design|draw[- ]svg)\\b",
+      "skills": [
+        "sarvix-reference-design",
+        "design-review",
+        "review-animations"
+      ]
+    },
+    {
       "id": "module-api",
       "label": "Module or API change",
       "paths": [
@@ -139,6 +152,10 @@
     {
       "prompt": "\\bimpeccable\\b.*\\b(bold|redesign)\\b|\\b(bold|redesign)\\b.*\\bimpeccable\\b",
       "message": "Impeccable's 'go bold' advice conflicts with the UI dials in CLAUDE.md; the dials win."
+    },
+    {
+      "prompt": "\\b(extract-design|draw-svg|design-skills\\.zip)\\b",
+      "message": "extract-design and draw-svg have no licence and would write DESIGN.md and design tokens: use /sarvix-reference-design, which measures a public page and writes nothing in the repository."
     }
   ]
 }
