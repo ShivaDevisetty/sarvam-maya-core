@@ -433,7 +433,7 @@ export function VaultApp() {
               <div className={s.warn}>
                 Set your view password before you can show, copy or change passwords:{" "}
                 <Link href="/settings?section=security" className="font-semibold underline">
-                  Settings › Profile &amp; Security
+                  Settings › Security
                 </Link>
                 .
               </div>

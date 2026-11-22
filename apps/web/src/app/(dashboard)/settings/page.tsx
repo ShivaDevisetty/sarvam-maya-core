@@ -37,6 +37,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { PhotoPicker } from "@/components/settings/PhotoPicker";
 import { BuddyPicker } from "@/components/settings/BuddyPicker";
 import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
+import { ViewPasswordCard } from "@/components/settings/ViewPasswordCard";
 import { DataStorage } from "@/components/storage/DataStorage";
 import { SystemTelemetry } from "@/components/settings/SystemTelemetry";
 import { UsedReposView } from "@/components/UsedReposView";
@@ -137,7 +138,7 @@ const sections: {
   find: string;
 }[] = [
   { id: "account", group: "Account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar buddy account role" },
-  { id: "security", group: "Account", label: "Security", icon: ShieldCheck, find: "password sign out everywhere devices sessions vault passkeys recovery" },
+  { id: "security", group: "Account", label: "Security", icon: ShieldCheck, find: "password view password sign out everywhere devices sessions vault passkeys recovery" },
   { id: "notifications", group: "Account", label: "Notifications", icon: Bell, find: "push alerts this device cashflow transaction reminder upcoming bills subscriptions my ids expiry to-do task reminders" },
   { id: "appearance", group: "Personalise", label: "Appearance", icon: Palette, find: "theme dark light accent colour color palette material icons contrast animations motion number animation compact headers" },
   { id: "region", group: "Personalise", label: "Region & formats", icon: Globe, find: "country region timezone currency date time format number short numbers percentage week first day" },
@@ -1053,6 +1054,7 @@ function SecurityPanel({ profile }: { profile: Profile }) {
           right={<button type="button" disabled={busy} onClick={() => void signOutEverywhere()} className="shrink-0 rounded-full bg-container/60 px-4 py-2 text-sm font-semibold text-expense disabled:opacity-50">{busy ? "…" : "Sign out"}</button>} />
         {error && <p role="alert" className="px-5 text-sm text-danger sm:px-10">{error}</p>}
       </MacCard>
+      {profile.role === "ADMIN" && <ViewPasswordCard />}
       <MacCard title="Vault">
         <ActionRow icon={Lock} title="Vault security" sub="Master password, passkeys and recovery kit, in Vault" href="/vault" right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
       </MacCard>

@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { VIEW_PASSWORD_MIN } from "./viewPassword";
 import { prisma } from "@/lib/prisma";
 
 // The view password: asked before every Show / Copy / Change / old-version view / file open. Stored as an
@@ -40,7 +41,7 @@ export async function setViewPassword(userId: string, next: string, current: str
     const check = await checkViewPassword(userId, current, null);
     if (!check.ok) return check;
   }
-  if (next.length < 8) return { ok: false, status: 400, error: "Use at least 8 characters." };
+  if (next.length < VIEW_PASSWORD_MIN) return { ok: false, status: 400, error: `Use at least ${VIEW_PASSWORD_MIN} characters.` };
   await prisma.vaultViewSecret.update({ where: { userId }, data: { viewPwHash: await bcrypt.hash(next, 10), failedAttempts: 0, lockedUntil: null } });
   return { ok: true };
 }
