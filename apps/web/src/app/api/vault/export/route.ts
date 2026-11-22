@@ -2,13 +2,16 @@ import { prisma } from "@/lib/prisma";
 import { json, logVault, vaultUser } from "@/lib/vault/guard";
 import { checkViewPassword } from "@/lib/vault/secrets";
 import { listVaultItems } from "@/lib/vaultActions";
+import { exportDue } from "@/lib/vault/export";
+import { EXPORT_SNOOZE_ACTION } from "@/lib/vault/exportReminder";
 
-// GET /api/vault/export -> export status
+// GET /api/vault/export -> export status. `due`: this account has made no export (and chose no "Not this month")
+// this month, in the reminder time zone (lib/vault/exportReminder.ts).
 export async function GET() {
   const auth = await vaultUser({ unlocked: false });
   if (auth.error) return auth.error;
   return json({
-    due: false,
+    due: await exportDue(auth.userId),
     last: null,
     mailConfigured: false,
     email: null,
@@ -17,6 +20,7 @@ export async function GET() {
   });
 }
 
+// POST /api/vault/export { snooze: true } -> hides this month's reminder ("Not this month"); nothing is exported.
 // POST /api/vault/export { viewPassword, backup? } -> the archive with server-encrypted secrets, or with backup: true the
 // decrypted items for the browser to encrypt with the backup passphrase (.enc.json). Format-2 entries come as their
 // sealed value (`sealed`) either way; the browser opens them for a backup (ADR 0014).
@@ -25,6 +29,10 @@ export async function POST(request: Request) {
   if (auth.error) return auth.error;
 
   const body = await request.json().catch(() => ({}));
+  if (body.snooze === true) {
+    await logVault(auth.userId, null, EXPORT_SNOOZE_ACTION);
+    return json({ ok: true, due: false });
+  }
   const check = await checkViewPassword(auth.userId, body.viewPassword, null);
   if (!check.ok) return json({ error: check.error }, check.status);
 

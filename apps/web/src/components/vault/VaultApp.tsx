@@ -187,6 +187,12 @@ export function VaultApp() {
     if (unlocked && pending.current) setView({ name: "details", id: pending.current.item });
   }, [unlocked]);
 
+  // "Not this month": hides the export reminder until the 1st (saved for the account, so it stays hidden elsewhere).
+  async function snoozeExport() {
+    setExportDue(false);
+    await vaultApi("/export", { body: { snooze: true } }).catch(() => setExportDue(true));
+  }
+
   useEffect(() => {
     if (!unlocked) return;
     vaultApi<{ due: boolean }>("/export")
@@ -440,11 +446,16 @@ export function VaultApp() {
             )}
             <MoveCard onExport={() => setExporting(true)} onMoved={loadRows} onLocked={locked} />
             {exportDue && status.viewPasswordSet && (
-              <div className={`${s.note} flex flex-wrap items-center justify-between gap-3`}>
-                <span>This month&apos;s encrypted vault export is due.</span>
-                <button type="button" className={s.btnOutline} onClick={() => setExporting(true)}>
-                  Create it now
-                </button>
+              <div className={`${s.note} flex flex-wrap items-center justify-between gap-3`} role="status">
+                <span>This month&apos;s encrypted Vault export is due. It saves a copy you can restore from; nothing leaves this device until you download it.</span>
+                <span className="flex flex-wrap gap-2">
+                  <button type="button" className={s.btnOutline} onClick={() => void snoozeExport()}>
+                    Not this month
+                  </button>
+                  <button type="button" className={s.btnOutline} onClick={() => setExporting(true)}>
+                    Create it now
+                  </button>
+                </span>
               </div>
             )}
 

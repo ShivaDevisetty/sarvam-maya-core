@@ -537,6 +537,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "copy-version": "Copied an old version",
   "failed-view-password": "Wrong view password",
   "backup-export": "Exported an encrypted backup",
+  "monthly-export": "Made the monthly export",
+  "export-reminder-snoozed": "Hid this month's export reminder",
   "move-read": "Opened entries to move them to the browser key",
   move: "Moved entries to the browser key",
 };
