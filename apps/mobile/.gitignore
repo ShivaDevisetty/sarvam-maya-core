@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Kotlin daemon session files (Gradle builds of the Android app)
+/android/.kotlin/
