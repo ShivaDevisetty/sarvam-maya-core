@@ -1,7 +1,7 @@
 // Category icons in Sarvix's style (ADR 0008). A category's or account's `icon` is one of:
-//   - a Sarvix picture name, e.g. "groceries" (categoryIconList.ts);
+//   - a category picture name, e.g. "groceries" (categoryIconList.ts);
 //   - "emoji:<emoji>", Sarvix's emoji icons;
-//   - an older built-in key, e.g. "cart" (lib/expenseIcons.tsx ICON_KEYS), drawn as its closest Sarvix picture.
+//   - an older built-in key, e.g. "cart" (lib/expenseIcons.tsx ICON_KEYS), drawn as its closest category picture.
 // No React and relative imports only, so the API and `npm run check:categories` can use it.
 import { CATEGORY_ICONS } from "./categoryIconList";
 
@@ -16,7 +16,7 @@ export const ICON_KEYS = [
 export const CATEGORY_ICON_NAMES: ReadonlySet<string> = new Set(CATEGORY_ICONS.map(([name]) => name));
 export const categoryIconUrl = (name: string) => `/category-icons/${encodeURIComponent(name)}.png`;
 
-// The older built-in keys and the Sarvix picture each one is shown as. "more-horizontal" has none and stays a glyph.
+// The older built-in keys and the category picture each one is shown as. "more-horizontal" has none and stays a glyph.
 const LEGACY: Record<string, string> = {
   cart: "shopping-cart", utensils: "cutlery", coffee: "coffee", home: "house", zap: "lightning-bolt", wrench: "gears",
   car: "car", fuel: "fuel", bus: "tram", "shopping-bag": "shopping", shirt: "tshirt", cpu: "desktop-computer",
@@ -40,7 +40,7 @@ const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Com
 const PICTOGRAPH = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 export const isEmoji = (value: string) => [...value].length <= 16 && EMOJI.test(value) && PICTOGRAPH.test(value);
 
-// What the API accepts as an icon: a Sarvix picture, an emoji, or one of the older built-in keys.
+// What the API accepts as an icon: a category picture, an emoji, or one of the older built-in keys.
 export function isCategoryIcon(value: string) {
   if (value.startsWith("emoji:")) return isEmoji(value.slice(6));
   return CATEGORY_ICON_NAMES.has(value) || (ICON_KEYS as readonly string[]).includes(value);

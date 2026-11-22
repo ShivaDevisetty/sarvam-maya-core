@@ -1,4 +1,4 @@
-// Bill Splitter (Settings › More, from Sarvix's): how a bill's total divides between the people who shared it. Money is
+// Bill Splitter (Settings › More): how a bill's total divides between the people who shared it. Money is
 // worked in paise (or cents) so the parts always add up to the total: whatever can't divide evenly goes to the first
 // people, starting with you. No `@/` imports: moreActions.check.ts runs this under plain ts-node.
 

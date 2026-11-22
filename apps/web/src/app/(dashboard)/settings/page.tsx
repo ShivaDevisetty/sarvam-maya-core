@@ -241,7 +241,7 @@ export default function SettingsPage() {
       transition={{ duration: 0.2 }}
       className="relative min-h-screen"
     >
-      {/* Sarvix's settings page: the page header, then the sections as rounded rows */}
+      {/* The settings page: the page header, then the sections as rounded rows */}
       <PageHeader title="Settings" />
       <div className="relative mx-auto max-w-6xl p-5 sm:p-8">
 
@@ -386,7 +386,7 @@ export default function SettingsPage() {
 const SELECT =
   "rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none transition focus:ring-2 focus:ring-accent";
 
-// How every page shows numbers and motion (lib/display.ts, Sarvix's settings): each change saves at once, then the page
+// How every page shows numbers and motion (lib/display.ts): each change saves at once, then the page
 // refreshes so every module and Budget pick it up. If the save fails the previous setting is put back.
 function useDisplaySettings() {
   const router = useRouter();
@@ -858,7 +858,7 @@ function NotificationsPanel({
       }
   );
 
-  // Cashflow reminders (from Sarvix's notification settings; lib/txReminder.ts). Upcoming Transactions is the Bills
+  // Cashflow reminders (lib/txReminder.ts). Upcoming Transactions is the Bills
   // module's switch, so the two stay in step.
   const [reminder, setReminder] = useState(data.profile.txReminder);
   const [reminderMode, setReminderMode] = useState(data.profile.txReminderMode);

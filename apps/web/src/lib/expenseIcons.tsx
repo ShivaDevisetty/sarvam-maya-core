@@ -1,5 +1,5 @@
 // Expenses & Spending icon/color registry. No brand-logo lookup service: an icon and colour are picked
-// automatically from the name (a Sarvix picture where one fits, see lib/categoryIcons.ts), the user can override
+// automatically from the name (a category picture where one fits, see lib/categoryIcons.ts), the user can override
 // either, or upload a real logo (stored via the Files module, see ExpenseAccount.logoFileId).
 import {
   Baby, Banknote, BookOpen, Briefcase, Bus, Car, Coffee, CreditCard, Cpu, Dumbbell, Film, Fuel, Gift,
@@ -23,7 +23,7 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   baby: Baby, star: Star, book: BookOpen, "trending-up": TrendingUp, "more-horizontal": MoreHorizontal,
 };
 
-// A category or account icon: its Sarvix picture, its emoji, or the older glyph.
+// A category or account icon: its category picture, its emoji, or the older glyph.
 export function ExpenseIcon({ name, size = 18 }: { name: string; size?: number }) {
   const icon = parseCategoryIcon(name);
   // eslint-disable-next-line @next/next/no-img-element -- small static picture from public/category-icons

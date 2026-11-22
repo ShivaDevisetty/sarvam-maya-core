@@ -85,7 +85,7 @@ const nextConfig = {
     config.resolve.alias = { ...config.resolve.alias, "wobnimo/react$": require("path").join(__dirname, "node_modules/wobnimo/dist/react.js") };
     return config;
   },
-  // No other site may show these pages in a frame (Budget's Cashew frame is this site's own), browsers mustn't guess a
+  // No other site may show these pages in a frame (the app frames only its own pages), browsers mustn't guess a
   // file's type, and links out don't carry the page's full address.
   // The installed app (ADR 0015): the service worker and manifest are always checked for a newer copy, so a release
   // reaches installed apps; splash screens and icons never change under the same name.

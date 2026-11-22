@@ -15,7 +15,7 @@ import { Amount } from "@/components/ui/Amount";
 import { LookBadge } from "@/components/ui/LookBadge";
 import type { LookKind } from "@/lib/looks";
 
-// Net Worth sections whose records get a Sarvix picture (bank accounts and cards are drawn as cards).
+// Net Worth sections whose records get a category picture (bank accounts and cards are drawn as cards).
 const LOOK_OF_SECTION: Partial<Record<string, LookKind>> = { loans: "loan", investments: "investment", cash: "cash" };
 
 const inputClass = "w-full rounded-card border border-surface-muted bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";

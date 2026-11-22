@@ -8,7 +8,7 @@ import { Chip } from "@/components/expenses/Chip";
 import { CloseButton } from "@/components/ui/CloseButton";
 import { IconPicker } from "@/components/ui/IconPicker";
 
-// Something's Sarvix picture (or emoji) on its colour tile, from its saved look or the default for its name. Tap it to
+// Something's category picture (or emoji) on its colour tile, from its saved look or the default for its name. Tap it to
 // change the look. It is a button, so never put it inside another button or link: place it beside one.
 export function LookBadge({ kind, lookKey, name, size = 36, editable = true }: { kind: LookKind; lookKey: string; name: string; size?: number; editable?: boolean }) {
   const { lookOf, isCustom } = useLooks();

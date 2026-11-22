@@ -1348,7 +1348,7 @@ model ItemLook {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   kind      String // lib/looks.ts LOOK_KINDS
   key       String // the record id or the group name
-  icon      String // a Sarvix picture name or "emoji:…" (lib/categoryIcons.ts)
+  icon      String // a category picture name or "emoji:…" (lib/categoryIcons.ts)
   color     String // "#RRGGBB"
   updatedAt DateTime @updatedAt
 

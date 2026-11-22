@@ -27,8 +27,8 @@ export async function signOutAndClear(callbackUrl = "/login") {
   } catch {
     // Storage may be blocked (private mode); signing out still goes ahead.
   }
-  // Until 2026-11-19 Settings ran Sarvix, which kept its own database (IndexedDB) and settings (localStorage "flutter.*")
-  // in each browser. Signing out still clears whatever it left; the app itself uses no IndexedDB, so every database here is Sarvix's.
+  // Until 2026-11-19 Settings ran an embedded budget app (ADR 0019), which kept its own database (IndexedDB) and settings (localStorage "flutter.*")
+  // in each browser. Signing out still clears whatever it left; the app itself uses no IndexedDB, so every database here is that app's.
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith("flutter.")) localStorage.removeItem(key);
     const dbs = (await indexedDB.databases?.()) ?? [];

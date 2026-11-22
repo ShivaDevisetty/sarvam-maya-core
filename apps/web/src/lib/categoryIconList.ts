@@ -1,6 +1,6 @@
 // The category pictures (Freepik / Flaticon, credited in Settings > Credits) and the words that find them, written
-// for this app from the picture names (ADR 0008). The images are served from public/category-icons (taken from
-// Sarvix's assets; ADR 0019). apps/mobile/lib/data/category_icons.dart has the same list.
+// for this app from the picture names (ADR 0008). The images are served from public/category-icons.
+// apps/mobile/lib/data/category_icons.dart has the same list.
 export const CATEGORY_ICONS: [name: string, tags: string[]][] = [
   ["air-hockey", ["arcade","table game","puck","game night"]],
   ["anchor", ["boat","harbour","sailing","marina","cruise"]],

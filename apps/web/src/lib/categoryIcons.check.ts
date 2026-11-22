@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { categoryIconUrl, isCategoryIcon, isEmoji, parseCategoryIcon, searchCategoryIcons, suggestCategoryIcon } from "./categoryIcons";
 
-// Parsing: Sarvix pictures, emoji, older keys shown as Sarvix pictures, and keys with no picture.
+// Parsing: category pictures, emoji, older keys shown as category pictures, and keys with no picture.
 assert.deepEqual(parseCategoryIcon("groceries"), { kind: "picture", name: "groceries" });
 assert.deepEqual(parseCategoryIcon("emoji:🍕"), { kind: "emoji", emoji: "🍕" });
 assert.deepEqual(parseCategoryIcon("cart"), { kind: "picture", name: "shopping-cart" });

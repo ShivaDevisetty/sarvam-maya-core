@@ -40,7 +40,7 @@ class CategoryTile extends StatelessWidget {
 }
 
 /// Each To-Do list's picture and colour (the web app's item looks), in memory like the rest of the prototype. Until one
-/// is picked: a Sarvix picture named or tagged like the list, else a clipboard, and a colour that follows the name.
+/// is picked: a category picture named or tagged like the list, else a clipboard, and a colour that follows the name.
 final _listLooks = <String, Category>{};
 Category listLook(String name) => _listLooks.putIfAbsent(name, () {
   final lower = name.toLowerCase();

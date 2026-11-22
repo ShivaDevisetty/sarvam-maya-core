@@ -36,7 +36,7 @@ export const FREQUENCY_LABEL: Record<(typeof FREQUENCIES)[number], string> = {
   WEEK: "Week", MONTH: "Month", QUARTER: "Quarter", YEAR: "Year",
 };
 
-// A Sarvix picture, an emoji ("emoji:🍕") or an older built-in key (lib/categoryIcons.ts).
+// A category picture, an emoji ("emoji:🍕") or an older built-in key (lib/categoryIcons.ts).
 const iconField = z.string().trim().max(40).refine(isCategoryIcon, "Unknown icon");
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a valid date").refine((value) => !Number.isNaN(Date.parse(value)), "must be a valid date");

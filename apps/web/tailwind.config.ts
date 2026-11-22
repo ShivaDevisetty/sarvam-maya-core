@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// Colour scheme variables (set by src/theme/applyPalette.ts; Cashew's style). Wrapping them in color-mix keeps
+// Colour scheme variables (set by src/theme/applyPalette.ts; Sarvix, ADR 0024). Wrapping them in color-mix keeps
 // Tailwind's opacity modifiers working, e.g. bg-accent/10.
 const token = (value: string) => `color-mix(in srgb, ${value} calc(<alpha-value> * 100%), transparent)`;
 const v = (name: string) => token(`var(${name})`);
@@ -59,7 +59,7 @@ const config: Config = {
       // Accent-coloured text uses --accent-text (the Material primary; inside .legacy-theme, the accent pulled toward
       // the text colour). Fills and borders keep the pure accent.
       textColor: { accent: v("--accent-text") },
-      // Every shadow utility maps to one of Cashew's two shadows (see --neu-* in globals.css), so existing
+      // Every shadow utility maps to one of the two Sarvix shadows (see --neu-* in globals.css), so existing
       // shadow-sm/md/lg classes across the app follow the style.
       boxShadow: {
         sm: "var(--neu-sm)",
@@ -73,7 +73,7 @@ const config: Config = {
         card: "var(--shadow-card)", // the cards' shadow on phones, a hairline border on laptops (globals.css --shadow-card)
       },
       borderRadius: {
-        card: "var(--radius-card)", // 20px, Cashew's containers; 24px inside .legacy-theme
+        card: "var(--radius-card)", // 20px, the card containers; 24px inside .legacy-theme
         chip: "16px",
       },
     },

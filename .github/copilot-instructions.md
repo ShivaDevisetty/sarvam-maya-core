@@ -41,7 +41,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 
 - Application code lives in `apps/web/`.
 - Next.js uses the App Router, TypeScript, Tailwind CSS, Framer Motion, lucide-react, Prisma, PostgreSQL, and NextAuth.
-- Style is Cashew's (ADR 0008, `DESIGN.md`): colours only from the scheme tokens (`accent`, `on-accent`, `container`, `on-container`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `income`, `expense`, `sb-*`), no purple/indigo literals outside `apps/web/src/theme/` (`npm run check:colors`, `npm run check:palettes`), the Metropolis font, and `<PageHeader>` at the top of every page.
+- Style is Sarvix (ADR 0024, `DESIGN.md`): colours only from the scheme tokens (`accent`, `on-accent`, `container`, `on-container`, `surface`, `surface-muted`, `fg`, `muted`, `line`, `income`, `expense`, `sb-*`), no purple/indigo literals outside `apps/web/src/theme/` (`npm run check:colors`, `npm run check:palettes`), the Metropolis font, and `<PageHeader>` at the top of every page.
 - Money, numbers and dates follow the account's display settings: `formatMoney`, `percent()`, `dateLocale()`/`hour12()` and `useDisplay()` (`apps/web/src/lib/display.ts`, `displayState.ts`). Never hard-code a display locale.
 - Money → Budget is native (ADR 0019): `components/expenses/BudgetShell.tsx` on the Expense*, Subscription, Bill and Loan tables; `/expenses` only redirects there.
 - Use shared motion variants from `apps/web/src/lib/motion.ts` when adding animated module pages.

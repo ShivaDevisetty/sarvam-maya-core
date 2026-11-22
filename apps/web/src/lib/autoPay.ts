@@ -1,4 +1,4 @@
-// Auto Pay (Settings › More, from Sarvix's "Auto Pay Transactions"): each morning the daily job (lib/cron.ts,
+// Auto Pay (Settings › More): each morning the daily job (lib/cron.ts,
 // runAutoPay) settles what's due in Cashflow: it records the expense from the account chosen in "Pay from", marks a
 // scheduled bill paid (adding the next one for a repeating bill) and moves a subscription to its next billing date.
 // Only items due on or after the day Auto Pay was switched on (`since`) are settled, so turning it on never replays old

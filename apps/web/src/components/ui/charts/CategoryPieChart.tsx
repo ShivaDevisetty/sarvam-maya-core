@@ -8,7 +8,7 @@ import { Chip } from "@/components/expenses/Chip";
 // Sarvix signature circular category donut pie chart:
 // - Colored category arc wedges
 // - Dual-ring inner depth
-// - Outer circular category badges with Sarvix pictures/icons positioned along slice midpoints
+// - Outer circular category badges with category pictures/icons positioned along slice midpoints
 // - Interactive hover elevation, center metrics, and synchronized legend
 
 export interface CategorySlice {
@@ -38,7 +38,7 @@ export function CategoryPieChart({
 
   const total = useMemo(() => slices.reduce((acc, s) => acc + s.amount, 0), [slices]);
 
-  // Sort slices by amount descending for a clean, natural Sarvix progression
+  // Sort slices by amount descending for a clean progression
   const sortedSlices = useMemo(() => {
     return [...slices].sort((a, b) => b.amount - a.amount);
   }, [slices]);

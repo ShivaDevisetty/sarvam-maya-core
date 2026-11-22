@@ -21,8 +21,7 @@
         "apps/mobile/lib/screens/**",
         "apps/mobile/lib/widgets/**",
         "apps/mobile/lib/theme/**",
-        "apps/mobile/lib/shell/**",
-        "apps/web/public/cashew/**"
+        "apps/mobile/lib/shell/**"
       ],
       "prompt": "\\b(ui|screen|page|layout|styl(e|ing)|colou?rs?|animat\\w*|button|pills?|sidebar|component|dark mode)\\b",
       "skills": [

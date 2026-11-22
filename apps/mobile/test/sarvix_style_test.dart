@@ -38,7 +38,7 @@ void main() {
     expect(dark.expense, const Color(0xFFFF9286));
   });
 
-  test('a list gets a Sarvix picture that fits its name, and the same look every time', () {
+  test('a list gets a category picture that fits its name, and the same look every time', () {
     expect(listLook('Groceries').icon, 'groceries');
     expect(listLook('Zzqx').icon, 'clipboard');
     expect(identical(listLook('Home'), listLook('Home')), isTrue);

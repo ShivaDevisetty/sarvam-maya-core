@@ -44,7 +44,7 @@ phones find Sign out at the end of Appearance (wide screens: the sidebar).
 - `lib/screens/`: one file per screen
 - `lib/services/api_client.dart`: sign-in and live data; `lib/models/`: its records
 - `lib/data/sample.dart`: sample data; `lib/data/category_icons.dart`: Sarvix's category pictures and search words
-- `assets/`: Sarvix's category pictures (Freepik / Flaticon) and sign-in picture (pch.vector), and Metropolis (public domain, its
+- `assets/`: the category pictures (by Freepik, from Flaticon), the stag logo, and Metropolis (public domain, its
   licence in `assets/fonts/`)
 
 The eye button on Home, Spending and Net Worth hides every amount and is remembered on the device (`amountsHidden` in

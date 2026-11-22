@@ -4,8 +4,8 @@ import { DEFAULT_PALETTE, isHexColor, schemeVars, type Mode, type ThemePref } fr
 
 export const STORAGE_THEME = "ui.themePref";
 export const STORAGE_ACCENT = "ui.accent"; // "#rrggbb", or absent for the default accent
-// Both modes' variables, for the no-flash script on pages without a session. ".v2" since Sarvix, so a cached Sarvix
-// scheme from before isn't shown on the sign-in page.
+// Both modes' variables, for the no-flash script on pages without a session. ".v2" since Sarvix, so a scheme cached
+// before it isn't shown on the sign-in page.
 const STORAGE_SCHEME = "ui.scheme.v2";
 
 type Tables = Record<Mode, Record<string, string>>;

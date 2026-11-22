@@ -59,7 +59,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Sarvix's category pictures (Freepik / Flaticon), its sign-in picture (pch.vector), both credited in README, and Metropolis, one of Sarvix's fonts
+  # The category pictures (by Freepik, from Flaticon; credited in README), the stag logo, and Metropolis, the app's font
   # (public domain, assets/fonts/Metropolis-LICENSE.txt). ADR 0008.
   assets:
     - assets/categories/

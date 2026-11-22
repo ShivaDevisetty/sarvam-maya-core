@@ -1,4 +1,4 @@
-// Sarvix-style pictures for things listed in the modules (ItemLook): a Sarvix picture or an emoji, and a colour.
+// Pictures for things listed in the modules (ItemLook): a category picture or an emoji, and a colour.
 // No "@/" imports: the API validates with it and looks.check.ts runs it under plain ts-node.
 import { isCategoryIcon, suggestCategoryIcon } from "./categoryIcons";
 import { CATEGORY_COLORS, isHexColor } from "../theme/palettes";
@@ -30,7 +30,7 @@ export function parseLook(body: unknown): { kind: LookKind; key: string; icon: s
   return { kind: b.kind, key, icon: b.icon, color: b.color.toUpperCase() };
 }
 
-// The look shown until one is picked: a picture that fits the name (Sarvix's suggestion), else the kind's own, and a
+// The look shown until one is picked: a picture that fits the name (suggestCategoryIcon), else the kind's own, and a
 // colour that stays the same for the same name.
 const KIND_ICON: Record<LookKind, string> = {
   "task-list": "clipboard", "note-tag": "sticky-notes", "id-type": "user", "file-folder": "folder",

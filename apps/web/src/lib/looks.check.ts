@@ -16,10 +16,10 @@ for (const body of [
 ]) assert.ok("error" in parseLook(body), `should reject ${JSON.stringify(body)}`);
 assert.equal(isLookKind("hasOwnProperty"), false);
 
-// Every kind's default is a real Sarvix picture, the same name always gets the same colour, and names suggest pictures.
+// Every kind's default is a real category picture, the same name always gets the same colour, and names suggest pictures.
 for (const kind of Object.keys(LOOK_KINDS) as LookKind[]) {
   const look = defaultLook(kind, "zzqx");
-  assert.ok(isCategoryIcon(look.icon), `${kind} default ${look.icon} is not a Sarvix picture`);
+  assert.ok(isCategoryIcon(look.icon), `${kind} default ${look.icon} is not a category picture`);
   assert.deepEqual(defaultLook(kind, "Holidays"), defaultLook(kind, "holidays"));
 }
 assert.equal(defaultLook("task-list", "Groceries").icon, "groceries");
