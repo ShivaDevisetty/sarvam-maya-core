@@ -2,9 +2,13 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/sample.dart';
 import '../models/budget.dart';
+import '../models/account.dart';
+import '../models/subscription.dart';
+import '../models/remittance.dart';
 import '../models/transaction.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
@@ -18,7 +22,9 @@ import '../widgets/live_state.dart';
 typedef _SpendData = ({
   List<ExpenseTransaction> txs,
   List<Budget> budgets,
-  List<Goal> goals
+  List<Goal> goals,
+  List<ExpenseAccount> accounts,
+  List<Subscription> subscriptions,
 });
 
 /// Spending: stat cards count up, the income/spending lines draw in, the category donut grows, budget bars fill.
@@ -48,6 +54,12 @@ class _SpendingScreenState extends State<SpendingScreen>
   // Budgets and goals from the site (ADR 0019); signed out, the sample budgets and no goals.
   List<(String, double)> _budgets = budgets;
   List<Goal>? _goals; // null: none to show, so the card stays hidden
+  List<ExpenseAccount> _accounts = const [];
+  List<Subscription> _subscriptions = const [];
+  List<Remittance> _remittances = const [];
+  List<ExpenseTransaction> _transactions = const [];
+  List<Map<String, dynamic>> _salaryPlans = const [];
+  final _affordController = TextEditingController(text: '250');
 
   @override
   String get cacheKey => 'cashflow';
@@ -57,12 +69,459 @@ class _SpendingScreenState extends State<SpendingScreen>
     super.initState();
     _categories = sampleCategories();
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => mounted ? setState(() => _shown = true) : null,
+      (_) {
+        if (!mounted) return;
+        setState(() => _shown = true);
+        if (isLive) _loadSalaryPlans();
+      },
     );
     startLive(_fetch);
   }
 
+  @override
+  void dispose() {
+    _affordController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadData() => refreshLive(_fetch);
+
+  Future<void> _loadSalaryPlans() async {
+    try {
+      final plans = await ApiClient.instance.getSalaryPlans();
+      if (mounted) setState(() => _salaryPlans = plans);
+    } catch (_) {
+      // Planning is supplementary to the atomic Cashflow load; keep its error isolated.
+    }
+  }
+
+  Future<void> _showRemittanceHistory() async {
+    try {
+      final rows = await ApiClient.instance.getRemittances();
+      if (!mounted) return;
+      setState(() => _remittances = rows);
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Remittance history'),
+          content: SizedBox(
+            width: 420,
+            child: rows.isEmpty
+                ? const Text('No manual remittance records yet.')
+                : ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: rows.length,
+                    separatorBuilder: (_, __) => const Divider(height: 16),
+                    itemBuilder: (_, index) {
+                      final row = rows[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(row.recipientAlias),
+                        subtitle: Text(
+                            '${row.status} · ${row.sourceCurrency} ${row.sourceAmount.toStringAsFixed(2)} → ${row.destinationCurrency} ${row.destinationAmount.toStringAsFixed(2)}'),
+                        trailing: row.effectiveRate == null
+                            ? null
+                            : Text(row.effectiveRate!.toStringAsFixed(2)),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Close'))
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Remittance history is unavailable until the finance migration is active')));
+      }
+    }
+  }
+
+  Future<void> _checkInSubscription(Subscription subscription) async {
+    final note = TextEditingController(text: subscription.usageNote ?? '');
+    try {
+      final save = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Check in: ${subscription.name}'),
+          content: TextField(
+              controller: note,
+              maxLines: 2,
+              decoration:
+                  const InputDecoration(labelText: 'Optional usage note')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Save check-in')),
+          ],
+        ),
+      );
+      if (save != true || !mounted) return;
+      final updated = await ApiClient.instance.updateSubscriptionCheckIn(
+          id: subscription.id,
+          lastUsedAt: DateTime.now(),
+          usageNote: note.text.trim());
+      setState(() => _subscriptions = [
+            for (final item in _subscriptions)
+              item.id == updated.id ? updated : item
+          ]);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Subscription check-in could not be saved')));
+      }
+    } finally {
+      note.dispose();
+    }
+  }
+
+  Future<void> _showSalaryPlanning() async {
+    final current = _salaryPlans.isNotEmpty
+        ? _salaryPlans.first
+        : const <String, dynamic>{};
+    final payday = TextEditingController(text: '${current['payday'] ?? 1}');
+    final bills = TextEditingController(
+        text: '${(current['allocations'] as Map?)?['bills'] ?? 50}');
+    final savings = TextEditingController(
+        text: '${(current['allocations'] as Map?)?['savings'] ?? 20}');
+    final discretionary = TextEditingController(
+        text: '${(current['allocations'] as Map?)?['discretionary'] ?? 30}');
+    final purchase = TextEditingController(text: '0');
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            final total = (double.tryParse(bills.text) ?? 0) +
+                (double.tryParse(savings.text) ?? 0) +
+                (double.tryParse(discretionary.text) ?? 0);
+            final datedGoals = _goals
+                    ?.where((g) => g.currency == 'USD' && g.targetDate != null)
+                    .toList() ??
+                const <Goal>[];
+            final goal = datedGoals.isEmpty ? null : datedGoals.first;
+            final monthly = _saved > 0 ? _saved : 0;
+            final cost = double.tryParse(purchase.text) ?? 0;
+            final delay =
+                monthly > 0 && cost > 0 ? (cost / monthly).ceil() : null;
+            return AlertDialog(
+              title: const Text('Planning & forecasts'),
+              content: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                        'Salary allocation is a planning rule only; it does not move money.')),
+                TextField(
+                    controller: payday,
+                    keyboardType: TextInputType.number,
+                    decoration:
+                        const InputDecoration(labelText: 'Payday (1–28)')),
+                Row(children: [
+                  Expanded(
+                      child: TextField(
+                          controller: bills,
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setDialogState(() {}),
+                          decoration:
+                              const InputDecoration(labelText: 'Bills %'))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: TextField(
+                          controller: savings,
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setDialogState(() {}),
+                          decoration:
+                              const InputDecoration(labelText: 'Savings %'))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: TextField(
+                          controller: discretionary,
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setDialogState(() {}),
+                          decoration:
+                              const InputDecoration(labelText: 'Flexible %')))
+                ]),
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                        '${total.toStringAsFixed(0)}% allocated${total == 100 ? '' : ' · must equal 100%'}')),
+                const Divider(height: 24),
+                const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Goal impact estimate',
+                        style: TextStyle(fontWeight: FontWeight.w600))),
+                TextField(
+                    controller: purchase,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'Purchase amount (USD)')),
+                Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(goal == null
+                        ? 'Add a dated USD goal to model its delay.'
+                        : delay == null
+                            ? 'Add observed monthly savings to estimate delay.'
+                            : 'Estimated delay: $delay month${delay == 1 ? '' : 's'} for ${goal.name}.')),
+              ])),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Close')),
+                FilledButton(
+                    onPressed: total != 100
+                        ? null
+                        : () async {
+                            final day = int.tryParse(payday.text);
+                            if (day == null || day < 1 || day > 28) return;
+                            final allocations = {
+                              'bills': double.parse(bills.text),
+                              'savings': double.parse(savings.text),
+                              'discretionary': double.parse(discretionary.text)
+                            };
+                            await ApiClient.instance.saveSalaryPlan(
+                                id: current['id']?.toString(),
+                                payday: day,
+                                allocations: allocations);
+                            if (mounted) {
+                              setState(() => _salaryPlans = [
+                                    {
+                                      ...current,
+                                      'payday': day,
+                                      'allocations': allocations
+                                    }
+                                  ]);
+                            }
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
+                          },
+                    child: const Text('Save plan'))
+              ],
+            );
+          },
+        ),
+      );
+    } finally {
+      payday.dispose();
+      bills.dispose();
+      savings.dispose();
+      discretionary.dispose();
+      purchase.dispose();
+    }
+  }
+
+  int _payoffMonths(List<Map<String, dynamic>> rows, double extra,
+      {required bool avalanche}) {
+    final debts = rows
+        .map((row) => <String, double>{
+              'balance': _number(row['currentBalance']),
+              'apr': _number(row['interestRate']),
+              'minimum': _number(row['monthlyPayment']),
+            })
+        .where((row) => row['balance']! > 0)
+        .toList();
+    var months = 0;
+    while (debts.any((row) => row['balance']! > 0.005) && months < 600) {
+      months++;
+      for (final debt in debts) {
+        debt['balance'] =
+            debt['balance']! + debt['balance']! * debt['apr']! / 1200;
+      }
+      var available = extra;
+      for (final debt in debts) {
+        final payment = math.min(debt['balance']!, debt['minimum']!);
+        debt['balance'] = debt['balance']! - payment;
+        available += math.max(0, debt['minimum']! - payment);
+      }
+      debts.sort((a, b) => avalanche
+          ? (b['apr']! == a['apr']!
+              ? a['balance']!.compareTo(b['balance']!)
+              : b['apr']!.compareTo(a['apr']!))
+          : a['balance']!.compareTo(b['balance']!));
+      for (final debt in debts) {
+        final payment = math.min(debt['balance']!, available);
+        debt['balance'] = debt['balance']! - payment;
+        available = math.max(0, available - payment);
+      }
+    }
+    return months;
+  }
+
+  double _number(Object? value) => value is num
+      ? value.toDouble()
+      : double.tryParse(value?.toString() ?? '') ?? 0;
+
+  Future<void> _showDebt() async {
+    try {
+      final result = await Future.wait(
+          [ApiClient.instance.getBankLoans(), ApiClient.instance.getIous()]);
+      if (!mounted) return;
+      final loans = result[0];
+      final ious = result[1];
+      final extra = TextEditingController(text: '0');
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+                  title: const Text('Debt & IOUs'),
+                  content: SizedBox(
+                    width: 480,
+                    child: SingleChildScrollView(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          if (loans.isEmpty && ious.isEmpty)
+                            const Text('No loans or IOUs recorded.'),
+                          if (loans.isNotEmpty) ...[
+                            const Text('Loans',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                            for (final loan in loans)
+                              ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                      loan['lender']?.toString() ?? 'Loan'),
+                                  subtitle: Text(
+                                      '${loan['currency'] ?? 'USD'} ${_number(loan['currentBalance']).toStringAsFixed(2)} · ${_number(loan['interestRate']).toStringAsFixed(2)}% APR')),
+                            TextField(
+                                controller: extra,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
+                                onChanged: (_) => setDialogState(() {}),
+                                decoration: const InputDecoration(
+                                    labelText: 'Extra monthly payment')),
+                            const SizedBox(height: 8),
+                            Text(
+                                'Snowball: ${_payoffMonths(loans, _number(extra.text), avalanche: false) >= 600 ? 'over 50 years' : '${_payoffMonths(loans, _number(extra.text), avalanche: false)} months'}'),
+                            Text(
+                                'Avalanche: ${_payoffMonths(loans, _number(extra.text), avalanche: true) >= 600 ? 'over 50 years' : '${_payoffMonths(loans, _number(extra.text), avalanche: true)} months'}'),
+                            const Text(
+                                'Uses recorded balances, APRs, minimums and the extra amount; planning only.',
+                                style: TextStyle(fontSize: 12)),
+                          ],
+                          if (ious.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            const Text('IOUs',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                            for (final iou in ious)
+                              ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(
+                                      iou['person']?.toString() ?? 'Person'),
+                                  subtitle: Text(
+                                      '${iou['currency'] ?? 'USD'} ${_number(iou['amount']).toStringAsFixed(2)}'),
+                                  trailing: IconButton(
+                                      tooltip: 'Copy reminder draft',
+                                      icon: const Icon(Icons.copy_rounded),
+                                      onPressed: () {
+                                        final draft =
+                                            'Hi ${iou['person'] ?? 'there'}, a reminder about ${iou['currency'] ?? 'USD'} ${_number(iou['amount']).toStringAsFixed(2)}. Could you let me know when you expect to settle it?';
+                                        Clipboard.setData(
+                                            ClipboardData(text: draft));
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(const SnackBar(
+                                                content: Text(
+                                                    'Reminder draft copied')));
+                                      })),
+                          ],
+                        ])),
+                  ),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Close'))
+                  ],
+                )),
+      );
+      extra.dispose();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Debt data is unavailable')));
+      }
+    }
+  }
+
+  Future<void> _addRemittance() async {
+    final recipient = TextEditingController();
+    final source = TextEditingController();
+    final destination = TextEditingController();
+    final fee = TextEditingController(text: '0');
+    try {
+      final save = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+                title: const Text('Track money home'),
+                content: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(
+                      controller: recipient,
+                      decoration:
+                          const InputDecoration(labelText: 'Recipient')),
+                  TextField(
+                      controller: source,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(labelText: 'USD sent')),
+                  TextField(
+                      controller: destination,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration:
+                          const InputDecoration(labelText: 'INR received')),
+                  TextField(
+                      controller: fee,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration:
+                          const InputDecoration(labelText: 'Fee (USD)')),
+                ]),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text('Save'))
+                ],
+              ));
+      if (save != true || !mounted) return;
+      final sourceAmount = double.tryParse(source.text),
+          destinationAmount = double.tryParse(destination.text),
+          feeAmount = double.tryParse(fee.text) ?? 0;
+      if (recipient.text.trim().isEmpty ||
+          sourceAmount == null ||
+          destinationAmount == null ||
+          sourceAmount <= 0 ||
+          destinationAmount <= 0 ||
+          feeAmount < 0) {
+        return;
+      }
+      await ApiClient.instance.createRemittance(
+          recipientAlias: recipient.text.trim(),
+          sourceAmount: sourceAmount,
+          destinationAmount: destinationAmount,
+          feeAmount: feeAmount);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Remittance tracking record saved')));
+      }
+    } finally {
+      recipient.dispose();
+      source.dispose();
+      destination.dispose();
+      fee.dispose();
+    }
+  }
 
   // Content that replaces placeholders fades in at once: a stagger would leave the lower blocks blank for a moment.
   int _e(int i) => placeholdersShown ? 0 : i;
@@ -70,12 +529,19 @@ class _SpendingScreenState extends State<SpendingScreen>
   // All three or none: a failure keeps the last real answer on screen, never part old and part sample.
   static Future<_SpendData> _fetch() async {
     final api = ApiClient.instance;
-    final r = await Future.wait<Object>(
-        [api.getTransactions(), api.getBudgets(), api.getGoals()]);
+    final r = await Future.wait<Object>([
+      api.getTransactions(),
+      api.getBudgets(),
+      api.getGoals(),
+      api.getAccounts(),
+      api.getSubscriptions(),
+    ]);
     return (
       txs: r[0] as List<ExpenseTransaction>,
       budgets: r[1] as List<Budget>,
-      goals: r[2] as List<Goal>
+      goals: r[2] as List<Goal>,
+      accounts: r[3] as List<ExpenseAccount>,
+      subscriptions: r[4] as List<Subscription>,
     );
   }
 
@@ -157,6 +623,9 @@ class _SpendingScreenState extends State<SpendingScreen>
     _txCount = txs.length;
     _budgets = [for (final b in d.budgets) (b.name, b.used)];
     _goals = d.goals;
+    _accounts = d.accounts;
+    _subscriptions = d.subscriptions;
+    _transactions = d.txs;
   }
 
   Category _categoryFor(String name) => _categories.firstWhere(
@@ -187,6 +656,209 @@ class _SpendingScreenState extends State<SpendingScreen>
       ),
       _Stat('Net saved', _saved, 'income minus spending', c.tintMint),
     ];
+
+    final activeSubscriptions =
+        _subscriptions.where((s) => s.active && s.currency == 'USD').toList();
+    final today = DateTime.now();
+    final dueSoon = activeSubscriptions
+        .where((s) =>
+            s.nextRenewal != null &&
+            s.nextRenewal!.difference(today).inDays <= 7 &&
+            !s.nextRenewal!.isBefore(today))
+        .fold<double>(0, (sum, s) => sum + s.amount);
+    final currentBalance = _accounts
+        .where((a) => !a.archived && a.currency == 'USD')
+        .fold<double>(0, (sum, a) => sum + a.balance);
+    final weeklyRunRate = (_income - _spent) / 4.345;
+    final safeAmount =
+        math.max(0, currentBalance + weeklyRunRate - dueSoon).toDouble();
+    final purchase = double.tryParse(_affordController.text) ?? 0;
+    final remaining = safeAmount - math.max(0, purchase).toDouble();
+    final weekStart = DateTime(today.year, today.month, today.day)
+        .subtract(const Duration(days: 6));
+    final previousWeekStart = weekStart.subtract(const Duration(days: 7));
+    final previousWeekEnd = weekStart.subtract(const Duration(days: 1));
+    double weekTotal(DateTime from, DateTime to, String type) => _transactions
+        .where((t) =>
+            t.type == type && !t.date.isBefore(from) && !t.date.isAfter(to))
+        .fold(0.0, (sum, t) => sum + t.amount);
+    final weeklySpent = weekTotal(weekStart, today, 'EXPENSE');
+    final weeklyIncome = weekTotal(weekStart, today, 'INCOME');
+    final previousSpent =
+        weekTotal(previousWeekStart, previousWeekEnd, 'EXPENSE');
+    final weeklySummary = SurfaceCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const _CardTitle('Weekly financial summary',
+            trailing: 'Live transactions'),
+        const SizedBox(height: 6),
+        Text('Last seven days compared with the previous seven days.',
+            style: TextStyle(fontSize: 13, color: c.muted)),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(
+              child: _PlanningMetric(
+                  label: 'Spent',
+                  value: money(weeklySpent),
+                  tint: c.tintPeach)),
+          const SizedBox(width: 10),
+          Expanded(
+              child: _PlanningMetric(
+                  label: 'Received',
+                  value: money(weeklyIncome),
+                  tint: c.tintMint)),
+        ]),
+        const SizedBox(height: 10),
+        Text(
+            previousSpent == 0
+                ? 'There is not enough prior-week data for a comparison yet.'
+                : weeklySpent <= previousSpent
+                    ? '${money(previousSpent - weeklySpent)} lower than the previous week.'
+                    : '${money(weeklySpent - previousSpent)} higher than the previous week.',
+            style: TextStyle(fontSize: 12.5, color: c.muted)),
+      ]),
+    );
+    final planning = SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _CardTitle('Planning & Forecasts', trailing: 'Cashflow data'),
+          const SizedBox(height: 6),
+          Text(
+              'Safe to spend over the next 7 days, after known subscription renewals.',
+              style: TextStyle(fontSize: 13, color: c.muted)),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(
+                child: _PlanningMetric(
+                    label: 'Safe to spend',
+                    value: money(safeAmount),
+                    tint: c.tintMint)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: _PlanningMetric(
+                    label: 'Renewals soon',
+                    value: money(dueSoon),
+                    tint: c.tintPeach)),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(
+                child: TextField(
+              controller: _affordController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                  labelText: 'Can I afford it?',
+                  prefixText: r'$ ',
+                  isDense: true),
+            )),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text(
+                    remaining >= 0
+                        ? '${money(remaining)} left in plan'
+                        : '${money(-remaining)} over plan',
+                    style: TextStyle(
+                        color: remaining >= 0
+                            ? AppColors.success
+                            : AppColors.warning,
+                        fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+              'Planning only: it does not reserve money or create a transaction.',
+              style: TextStyle(fontSize: 11.5, color: c.muted)),
+        ],
+      ),
+    );
+    final remittance = isLive
+        ? SurfaceCard(
+            child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _CardTitle('Money home', trailing: 'Manual tracking'),
+              Text(
+                  _remittances.isEmpty
+                      ? 'Record a USD/INR remittance without sending funds.'
+                      : '${_remittances.length} tracked transfer${_remittances.length == 1 ? '' : 's'} loaded on demand.',
+                  style: TextStyle(fontSize: 13, color: c.muted)),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 4,
+                children: [
+                  TextButton(
+                      onPressed: _showRemittanceHistory,
+                      child: const Text('History')),
+                  TextButton(
+                      onPressed: _addRemittance,
+                      child: const Text('Add record')),
+                ],
+              ),
+              if (_accounts.isNotEmpty)
+                TextButton.icon(
+                    onPressed: _showDebt,
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('Debt & IOUs')),
+            ],
+          ))
+        : null;
+
+    final subscriptionsCard = isLive && _subscriptions.isNotEmpty
+        ? SurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _CardTitle('Subscriptions', trailing: 'Manual review'),
+                const SizedBox(height: 6),
+                Text(
+                    'Check usage yourself; Sarvix does not inspect external apps.',
+                    style: TextStyle(fontSize: 13, color: c.muted)),
+                const SizedBox(height: 8),
+                for (final sub
+                    in _subscriptions.where((item) => item.active).take(5))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(sub.name),
+                    subtitle: Text([
+                      '${sub.currency} ${sub.amount.toStringAsFixed(2)} · ${sub.billingCycle}',
+                      if (sub.cancelBy != null)
+                        'cancel by ${_formatTxDate(sub.cancelBy!)}',
+                      if (sub.lastUsedAt != null)
+                        'last used ${_formatTxDate(sub.lastUsedAt!)}',
+                    ].join(' · ')),
+                    trailing: TextButton(
+                        onPressed: () => _checkInSubscription(sub),
+                        child: const Text('Check in')),
+                  ),
+              ],
+            ),
+          )
+        : null;
+
+    final salaryPlanCard = isLive
+        ? SurfaceCard(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _CardTitle('Planning & forecasts',
+                  trailing: _salaryPlans.isEmpty ? 'Not set' : 'Account-owned'),
+              const SizedBox(height: 6),
+              Text(
+                  _salaryPlans.isEmpty
+                      ? 'Set a payday and allocation rule, then model a purchase against your dated goal.'
+                      : 'Payday ${_salaryPlans.first['payday'] ?? '—'} · ${(_salaryPlans.first['allocations'] as Map?)?['savings'] ?? 0}% savings',
+                  style: TextStyle(fontSize: 13, color: c.muted)),
+              const SizedBox(height: 4),
+              Text(
+                  'Annual and festival funds reuse dated Goals; no second balance is created.',
+                  style: TextStyle(fontSize: 12, color: c.muted)),
+              TextButton.icon(
+                  onPressed: _showSalaryPlanning,
+                  icon: const Icon(Icons.edit_calendar_outlined),
+                  label: const Text('Plan salary and goal impact')),
+            ]),
+          )
+        : null;
 
     final maxVal = [..._incomeByMonth, ..._spendingByMonth].fold(0.0, math.max);
     final maxY = maxVal > 0 ? (maxVal * 1.25).clamp(1000.0, 100000.0) : 5000.0;
@@ -321,8 +993,8 @@ class _SpendingScreenState extends State<SpendingScreen>
                             CategoryTile(
                               icon: _categoryFor(_spendByCategory[i].category)
                                   .icon,
-                              colour: Color(_categoryFor(
-                                      _spendByCategory[i].category)
+                              colour: Color(
+                                  _categoryFor(_spendByCategory[i].category)
                                       .colour),
                               size: 26,
                             ),
@@ -337,8 +1009,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                               total > 0
                                   ? '${(_spendByCategory[i].amount / total * 100).round()}%'
                                   : '0%',
-                              style:
-                                  TextStyle(fontSize: 12.5, color: c.muted),
+                              style: TextStyle(fontSize: 12.5, color: c.muted),
                             ),
                           ],
                         ),
@@ -356,7 +1027,8 @@ class _SpendingScreenState extends State<SpendingScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle('Budgets', trailing: '${_budgets.where((b) => b.$2 > 1).length} over'),
+          _CardTitle('Budgets',
+              trailing: '${_budgets.where((b) => b.$2 > 1).length} over'),
           const SizedBox(height: 12),
           if (_budgets.isEmpty)
             Text('No budgets yet. Add them in Budget on the web.',
@@ -374,16 +1046,16 @@ class _SpendingScreenState extends State<SpendingScreen>
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.pill),
                       child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: _shown ? used.clamp(0.0, 1.0) : 0),
+                        tween: Tween(
+                            begin: 0, end: _shown ? used.clamp(0.0, 1.0) : 0),
                         duration: Motion.chart,
                         curve: Motion.ease,
                         builder: (_, v, __) => LinearProgressIndicator(
                           value: v,
                           minHeight: 10,
                           backgroundColor: c.surface2,
-                          color: used >= 1
-                              ? AppColors.warning
-                              : AppColors.success,
+                          color:
+                              used >= 1 ? AppColors.warning : AppColors.success,
                         ),
                       ),
                     ),
@@ -395,9 +1067,8 @@ class _SpendingScreenState extends State<SpendingScreen>
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: used >= 1
-                            ? AppColors.warning
-                            : AppColors.success,
+                        color:
+                            used >= 1 ? AppColors.warning : AppColors.success,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -445,6 +1116,8 @@ class _SpendingScreenState extends State<SpendingScreen>
               failure: failure!, onRetry: _loadData, what: 'your cashflow'),
           const SizedBox(height: 14),
         ] else ...[
+          budgetCard.enter(_e(7)),
+          const SizedBox(height: 14),
           if (isLive && _txCount == 0) ...[
             const EmptyNote(
               icon: Icons.receipt_long_rounded,
@@ -463,30 +1136,44 @@ class _SpendingScreenState extends State<SpendingScreen>
               ],
             ),
             const SizedBox(height: 14),
+            planning.enter(_e(5)),
+            const SizedBox(height: 14),
+            if (remittance != null) ...[
+              remittance.enter(_e(6)),
+              const SizedBox(height: 14)
+            ],
+            if (subscriptionsCard != null) ...[
+              subscriptionsCard.enter(_e(6)),
+              const SizedBox(height: 14)
+            ],
+            if (salaryPlanCard != null) ...[
+              salaryPlanCard.enter(_e(6)),
+              const SizedBox(height: 14)
+            ],
+            weeklySummary.enter(_e(6)),
+            const SizedBox(height: 14),
             if (wide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 3, child: lines.enter(_e(5))),
+                  Expanded(flex: 3, child: lines.enter(_e(7))),
                   const SizedBox(width: 14),
-                  Expanded(flex: 2, child: donut.enter(_e(6))),
+                  Expanded(flex: 2, child: donut.enter(_e(8))),
                 ],
               )
             else ...[
-              lines.enter(_e(5)),
+              lines.enter(_e(7)),
               const SizedBox(height: 14),
-              donut.enter(_e(6)),
+              donut.enter(_e(8)),
             ],
             const SizedBox(height: 14),
           ],
-          budgetCard.enter(_e(7)),
-          const SizedBox(height: 14),
           if (_goals != null) ...[
-            _goalsCard(context, _goals!).enter(_e(8)),
+            _goalsCard(context, _goals!).enter(_e(10)),
             const SizedBox(height: 14),
           ],
         ],
-        _categoriesCard(context).enter(9),
+        _categoriesCard(context).enter(11),
       ],
     );
   }
@@ -504,7 +1191,9 @@ class _SpendingScreenState extends State<SpendingScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle('Goals', trailing: '${goals.where((g) => g.progress >= 1).length} reached'),
+          _CardTitle('Goals',
+              trailing:
+                  '${goals.where((g) => g.progress >= 1).length} reached'),
           const SizedBox(height: 12),
           if (goals.isEmpty)
             Text('No goals yet. Add them in Budget on the web.',
@@ -520,7 +1209,8 @@ class _SpendingScreenState extends State<SpendingScreen>
                       Expanded(
                         child: Text(g.name,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            style: const TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w600)),
                       ),
                       Text(
                         '${money(g.saved, symbol: g.currency == 'INR' ? '₹' : r'$')} of ${money(g.target, symbol: g.currency == 'INR' ? '₹' : r'$')}',
@@ -562,8 +1252,8 @@ class _SpendingScreenState extends State<SpendingScreen>
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(Radii.chip)),
-                leading: CategoryTile(
-                    icon: cat.icon, colour: Color(cat.colour)),
+                leading:
+                    CategoryTile(icon: cat.icon, colour: Color(cat.colour)),
                 title: Text(cat.name, style: const TextStyle(fontSize: 16)),
                 trailing: Icon(Icons.chevron_right_rounded,
                     color: context.colors.muted),
@@ -574,6 +1264,24 @@ class _SpendingScreenState extends State<SpendingScreen>
           ],
         ),
       );
+
+  static String _formatTxDate(DateTime d) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[d.month - 1]} ${d.day}';
+  }
 
   LineChartBarData _line(
     List<double> values,
@@ -595,6 +1303,25 @@ class _SpendingScreenState extends State<SpendingScreen>
           show: filled,
           color: color.withValues(alpha: .12),
         ),
+      );
+}
+
+class _PlanningMetric extends StatelessWidget {
+  const _PlanningMetric(
+      {required this.label, required this.value, required this.tint});
+  final String label, value;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => SurfaceCard(
+        color: tint,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 6),
+          Text(value,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        ]),
       );
 }
 

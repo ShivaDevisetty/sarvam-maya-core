@@ -1,5 +1,5 @@
 // Budget's tabs (ADR 0019), and where Spending's old /expenses links land. Plain logic: npm run check:budget.
-export const BUDGET_TABS = ["home", "transactions", "budgets", "all-spending", "subscriptions", "scheduled", "goals", "loans", "accounts"] as const;
+export const BUDGET_TABS = ["home", "planning", "transactions", "budgets", "all-spending", "subscriptions", "scheduled", "goals", "loans", "accounts", "remittances"] as const;
 export type BudgetTab = (typeof BUDGET_TABS)[number];
 
 // Spending's tab names. Categories and Export became views on Transactions, opened from its header.

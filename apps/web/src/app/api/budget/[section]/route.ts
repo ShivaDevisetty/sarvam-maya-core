@@ -34,6 +34,10 @@ function toDto(section: string, row: any) {
       autoRenew: row.autoRenew === false ? "false" : "true",
       active: row.active ? "true" : "false",
       notes: row.notes || "",
+      cancelBy: row.cancelBy ? new Date(row.cancelBy).toISOString().slice(0, 10) : null,
+      cancelUrl: row.cancelUrl || null,
+      lastUsedAt: row.lastUsedAt ? new Date(row.lastUsedAt).toISOString().slice(0, 10) : null,
+      usageNote: row.usageNote || null,
     };
   }
   if (section === "scheduled") {
@@ -117,9 +121,15 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     if (Number.isNaN(nextRenewal.getTime())) return bad("Valid next renewal date is required");
     const active = body.active === true || body.active === "true" || body.active === undefined;
     const notes = typeof body.notes === "string" ? body.notes.trim() : null;
+    const cancelBy = body.cancelBy ? new Date(body.cancelBy) : null;
+    if (cancelBy && Number.isNaN(cancelBy.getTime())) return bad("Invalid cancel-by date");
+    const cancelUrl = body.cancelUrl === undefined ? null : typeof body.cancelUrl === "string" && /^https?:\/\//i.test(body.cancelUrl) ? body.cancelUrl.trim() : null;
+    const lastUsedAt = body.lastUsedAt ? new Date(body.lastUsedAt) : null;
+    if (lastUsedAt && Number.isNaN(lastUsedAt.getTime())) return bad("Invalid usage date");
+    const usageNote = body.usageNote === undefined ? null : typeof body.usageNote === "string" ? body.usageNote.trim().slice(0, 500) : null;
 
     const row = await prisma.subscription.create({
-      data: { userId, name, amount, currency, billingCycle, nextRenewal, active, notes },
+      data: { userId, name, amount, currency, billingCycle, nextRenewal, active, notes, cancelBy, cancelUrl, lastUsedAt, usageNote },
     });
     await prisma.activityLog.create({
       data: { userId, module: "SUBSCRIPTIONS", action: "created", entityId: row.id, summary: `Added subscription ${row.name}` },
@@ -181,6 +191,10 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     }
     if (body.active !== undefined) data.active = body.active === true || body.active === "true";
     if (body.notes !== undefined) data.notes = typeof body.notes === "string" ? body.notes.trim() : null;
+    if (body.cancelBy !== undefined) { const d = body.cancelBy ? new Date(body.cancelBy) : null; if (d && Number.isNaN(d.getTime())) return bad("Invalid cancel-by date"); data.cancelBy = d; }
+    if (body.cancelUrl !== undefined) { if (body.cancelUrl !== null && (typeof body.cancelUrl !== "string" || !/^https?:\/\//i.test(body.cancelUrl))) return bad("Cancellation URL must be http or https"); data.cancelUrl = body.cancelUrl ? body.cancelUrl.trim() : null; }
+    if (body.lastUsedAt !== undefined) { const d = body.lastUsedAt ? new Date(body.lastUsedAt) : null; if (d && Number.isNaN(d.getTime())) return bad("Invalid usage date"); data.lastUsedAt = d; }
+    if (body.usageNote !== undefined) data.usageNote = typeof body.usageNote === "string" ? body.usageNote.trim().slice(0, 500) : null;
 
     const row = await prisma.subscription.update({ where: { id: existing.id }, data });
     await prisma.activityLog.create({

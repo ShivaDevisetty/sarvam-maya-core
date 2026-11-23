@@ -13,6 +13,8 @@ import { LoansTab } from "@/components/budget/LoansTab";
 import { TransactionsTab } from "./TransactionsTab";
 import { BudgetTab } from "./BudgetTab";
 import { ReportsTab } from "./ReportsTab";
+import { PlanningTab } from "./PlanningTab";
+import { RemittanceTab } from "./RemittanceTab";
 import { AccountsTab } from "./AccountsTab";
 import { CategoriesTab } from "./CategoriesTab";
 import { ExportTab } from "./ExportTab";
@@ -34,6 +36,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 type Tab = TabName;
 const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "home", label: "Home", icon: <Home size={14} /> },
+  { value: "planning", label: "Planning & Forecasts", icon: <PiggyBank size={14} /> },
   { value: "transactions", label: "Transactions", icon: <FileText size={14} /> },
   { value: "budgets", label: "Budgets", icon: <Wallet size={14} /> },
   { value: "all-spending", label: "All Spending", icon: <Receipt size={14} /> },
@@ -42,6 +45,7 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "goals", label: "Goals", icon: <PiggyBank size={14} /> },
   { value: "loans", label: "Loans", icon: <HandCoins size={14} /> },
   { value: "accounts", label: "Accounts", icon: <Landmark size={14} /> },
+  { value: "remittances", label: "Remittances", icon: <HandCoins size={14} /> },
 ];
 
 export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
@@ -155,7 +159,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
 
   if (!month) return null;
   // Subscriptions, scheduled bills, goals and loans aren't kept by month: no month switcher or month loading there.
-  const monthBound = tab !== "subscriptions" && tab !== "scheduled" && tab !== "goals" && tab !== "loans";
+  const monthBound = tab !== "subscriptions" && tab !== "scheduled" && tab !== "goals" && tab !== "loans" && tab !== "planning" && tab !== "remittances";
 
   return (
     <motion.div {...pageEnter} className="flex min-h-screen flex-col">
@@ -214,6 +218,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
             switch (tab) {
               case "budgets": return <BudgetTab currency={cur} summary={summary} categories={categories} onChanged={refreshAll} />;
               case "all-spending": return <ReportsTab currency={cur} summary={summary} transactions={transactions} />;
+              case "planning": return <PlanningTab currency={cur} summary={summary} />;
               default: return null;
             }
           }}
@@ -256,6 +261,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
       {tab === "scheduled" && <ScheduledTab key={sampleVersion} />}
       {!loading && tab === "goals" && <GoalsTab key={sampleVersion} accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
       {tab === "loans" && <LoansTab key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />}
+      {tab === "remittances" && <RemittanceTab key={sampleVersion} />}
       {!loading && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}

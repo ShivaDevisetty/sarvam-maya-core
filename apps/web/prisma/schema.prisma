@@ -139,6 +139,8 @@ model User {
   cashHoldings       CashHolding[]
   financialDocuments FinancialDocument[]
   subscriptions      Subscription[]
+  remittances        Remittance[]
+  fxThresholds       FxThreshold[]
   bills              Bill[]
   trips              Trip[]
   identityRecords    IdentityRecord[]
@@ -1095,14 +1097,80 @@ model Subscription {
   active          Boolean   @default(true)
   autoRenew       Boolean   @default(true)
   notes           String?
+  cancelBy        DateTime? @db.Date
+  cancelUrl       String?
+  lastUsedAt      DateTime? @db.Date
+  usageNote       String?
   isSample        Boolean   @default(false)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+  charges         SubscriptionCharge[]
 
   @@index([userId])
   @@index([userId, nextRenewal])
   @@index([nextBillingDate])
   @@map("subscriptions")
+}
+
+// Manual tracking only: this never initiates or settles a transfer. Source and destination
+// amounts remain separate from Cashflow transactions so reporting can reconcile them explicitly.
+model Remittance {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipientAlias      String
+  provider            String?
+  reference           String?
+  sourceCurrency      String
+  destinationCurrency String
+  sourceAmount        Decimal  @db.Decimal(14, 2)
+  destinationAmount   Decimal  @db.Decimal(14, 2)
+  feeAmount           Decimal  @default(0) @db.Decimal(14, 2)
+  effectiveRate       Decimal? @db.Decimal(18, 8)
+  status              String   @default("PLANNED") // PLANNED | SENT | SETTLED | CANCELLED
+  sentOn              DateTime? @db.Date
+  estimatedOn         DateTime? @db.Date
+  settledOn           DateTime? @db.Date
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@map("remittances")
+}
+
+model FxThreshold {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  baseCurrency String
+  quoteCurrency String
+  direction    String   @default("AT_OR_ABOVE")
+  rate         Decimal  @db.Decimal(18, 8)
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, baseCurrency, quoteCurrency, direction, rate])
+  @@index([userId, enabled])
+  @@map("fx_thresholds")
+}
+
+model SubscriptionCharge {
+  id             String       @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  amount         Decimal      @db.Decimal(10, 2)
+  currency       String
+  chargedOn      DateTime     @db.Date
+  source         String       @default("MANUAL") // MANUAL | IMPORTED
+  confirmed     Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@unique([subscriptionId, chargedOn, amount])
+  @@index([subscriptionId, chargedOn])
+  @@map("subscription_charges")
 }
 
 model PushSubscription {

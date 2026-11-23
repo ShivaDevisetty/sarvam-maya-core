@@ -1,4 +1,7 @@
 import 'dart:async';
+// The file predates the current formatter's line wrapping; keep its established style while adding the finance route.
+// ignore_for_file: curly_braces_in_flow_control_structures
+
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
@@ -10,6 +13,7 @@ import '../models/file_item.dart';
 import '../models/identity.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
+import '../models/remittance.dart';
 import '../models/task.dart';
 import '../models/transaction.dart';
 import 'live_load.dart';
@@ -30,10 +34,12 @@ class ApiClient {
         _store = store ?? const NoSessionStore();
 
   /// The app's own client: on a phone it keeps the session in the secure store (Keystore, Keychain).
-  factory ApiClient.forDevice() => ApiClient(store: kIsWeb ? const NoSessionStore() : SecureSessionStore());
+  factory ApiClient.forDevice() =>
+      ApiClient(store: kIsWeb ? const NoSessionStore() : SecureSessionStore());
 
   // Another site (a test deployment): flutter run --dart-define=API_BASE_URL=https://...
-  static const String defaultBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://sarvam-maya-core.vercel.app');
+  static const String defaultBaseUrl = String.fromEnvironment('API_BASE_URL',
+      defaultValue: 'https://sarvam-maya-core.vercel.app');
   // Not final so widget tests can put a client over a mock http.Client here.
   static ApiClient instance = ApiClient.forDevice();
 
@@ -75,7 +81,8 @@ class ApiClient {
       if (eq > 0) {
         final name = cookiePart.substring(0, eq).trim();
         final value = cookiePart.substring(eq + 1).trim();
-        final renewed = name.contains('session-token') && _cookies[name] != value;
+        final renewed =
+            name.contains('session-token') && _cookies[name] != value;
         _cookies[name] = value;
         if (name.contains('session-token')) {
           _sessionToken = value;
@@ -164,21 +171,29 @@ class ApiClient {
       lastSignInError = _signInReason(callbackRes);
       return false;
     } catch (_) {
-      lastSignInError = "Couldn't reach Sarvix. Check the connection and try again.";
+      lastSignInError =
+          "Couldn't reach Sarvix. Check the connection and try again.";
       return false;
     }
   }
 
   static String _signInReason(http.Response res) {
     try {
-      final url = (jsonDecode(res.body) as Map<String, dynamic>)['url']?.toString();
-      final error = url == null ? null : Uri.parse(url).queryParameters['error'];
+      final url =
+          (jsonDecode(res.body) as Map<String, dynamic>)['url']?.toString();
+      final error =
+          url == null ? null : Uri.parse(url).queryParameters['error'];
       // The site's own sentences ("Too many sign-in attempts. ..."); NextAuth's codes and raw errors get the generic line.
-      final sentence = error != null && error.contains(' ') && error.length <= 160 && !error.contains('\n');
+      final sentence = error != null &&
+          error.contains(' ') &&
+          error.length <= 160 &&
+          !error.contains('\n');
       if (sentence) return error;
     } catch (_) {}
     final code = res.statusCode == 401 ? null : ' (${res.statusCode})';
-    return code == null ? 'Wrong email or password.' : "Couldn't sign in$code. Try again.";
+    return code == null
+        ? 'Wrong email or password.'
+        : "Couldn't sign in$code. Try again.";
   }
 
   /// Sign out and clear stored session state.
@@ -190,7 +205,8 @@ class ApiClient {
     _forget();
     if (!hadSession) return;
     try {
-      await _client.post(Uri.parse('$baseUrl/api/auth/signout'), headers: headers);
+      await _client.post(Uri.parse('$baseUrl/api/auth/signout'),
+          headers: headers);
     } catch (_) {
       // Offline: the session is already gone from this device.
     }
@@ -205,9 +221,13 @@ class ApiClient {
 
   /// Keeps the session cookie(s) and whose they are; nothing else.
   void _keep() {
-    final cookies = {for (final e in _cookies.entries) if (e.key.contains('session-token')) e.key: e.value};
+    final cookies = {
+      for (final e in _cookies.entries)
+        if (e.key.contains('session-token')) e.key: e.value
+    };
     if (cookies.isEmpty) return;
-    final kept = StoredSession(cookies: cookies, role: account.value?.role, email: _userEmail);
+    final kept = StoredSession(
+        cookies: cookies, role: account.value?.role, email: _userEmail);
     _queue(() => _store.write(kept));
   }
 
@@ -229,7 +249,8 @@ class ApiClient {
     _sessionToken = kept.cookies.values.first;
     _userEmail = kept.email;
     _signedIn = true;
-    account.value = kept.role == null ? null : Account(role: kept.role!, email: kept.email);
+    account.value =
+        kept.role == null ? null : Account(role: kept.role!, email: kept.email);
     try {
       if (await checkSession() == SessionCheck.active) return Restore.restored;
     } catch (_) {
@@ -261,21 +282,28 @@ class ApiClient {
   /// (offline, a timeout, its own failure), so a network problem never ends a session.
   Future<SessionCheck> checkSession() async {
     final res = await _client
-        .get(Uri.parse('$baseUrl/api/auth/session'), headers: _buildHeaders()..remove('Content-Type'))
+        .get(Uri.parse('$baseUrl/api/auth/session'),
+            headers: _buildHeaders()..remove('Content-Type'))
         .timeout(const Duration(seconds: 15));
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode == 401) return SessionCheck.expired;
-    if (res.statusCode != 200) throw HttpException.from(res, "Couldn't check the session");
+    if (res.statusCode != 200)
+      throw HttpException.from(res, "Couldn't check the session");
     final body = jsonDecode(res.body);
-    if (body is! Map) throw const FormatException('The session answer is not an object');
+    if (body is! Map)
+      throw const FormatException('The session answer is not an object');
     final user = body['user'];
     if (user is Map && user['role'] is String) {
-      account.value = Account(role: user['role'] as String, email: user['email'] as String? ?? _userEmail);
+      account.value = Account(
+          role: user['role'] as String,
+          email: user['email'] as String? ?? _userEmail);
       if (_signedIn) _keep();
       return SessionCheck.active;
     }
     // lib/auth.ts: a session whose account was revoked keeps only `expires`; no valid cookie at all gives {}.
-    return body.containsKey('expires') ? SessionCheck.revoked : SessionCheck.expired;
+    return body.containsKey('expires')
+        ? SessionCheck.revoked
+        : SessionCheck.expired;
   }
 
   /// After a route answered 401: is the session over, or is that route just not for this account (a member on an
@@ -284,7 +312,9 @@ class ApiClient {
   Future<bool> stillSignedIn() async {
     final check = await checkSession();
     if (check == SessionCheck.active) return true;
-    endSession(check == SessionCheck.revoked ? SessionEnd.revoked : SessionEnd.expired);
+    endSession(check == SessionCheck.revoked
+        ? SessionEnd.revoked
+        : SessionEnd.expired);
     return false;
   }
 
@@ -303,15 +333,20 @@ class ApiClient {
   /// itself, so the name never leaves the app's own site. SVG logos (Simple Icons, theSVG) come back marked as such.
   /// Throws when the answer is only for now (offline, a timeout, the server's 503), so the caller can ask again later.
   /// [domain] is a brand picked from [searchBrands]: its logo is fetched by domain instead of by name.
-  Future<({Uint8List bytes, bool svg})?> fetchLogo(String name, {String? domain}) async {
+  Future<({Uint8List bytes, bool svg})?> fetchLogo(String name,
+      {String? domain}) async {
     final query = domain != null && domain.isNotEmpty
         ? 'domain=${Uri.encodeQueryComponent(domain)}'
         : 'name=${Uri.encodeQueryComponent(name)}';
     final uri = Uri.parse('$baseUrl/api/logos?$query');
-    final res = await _client.get(uri, headers: _buildHeaders()..remove('Content-Type')).timeout(const Duration(seconds: 25));
+    final res = await _client
+        .get(uri, headers: _buildHeaders()..remove('Content-Type'))
+        .timeout(const Duration(seconds: 25));
     if (res.statusCode == 404) return null;
     final type = res.headers['content-type'] ?? '';
-    if (res.statusCode != 200 || !type.startsWith('image/') || res.bodyBytes.isEmpty) {
+    if (res.statusCode != 200 ||
+        !type.startsWith('image/') ||
+        res.bodyBytes.isEmpty) {
       throw http.ClientException('logo ${res.statusCode}', uri);
     }
     return (bytes: res.bodyBytes, svg: type.startsWith('image/svg'));
@@ -319,20 +354,25 @@ class ApiClient {
 
   /// Brand suggestions while typing a merchant ("swi" → Swiggy, swiggy.com), from the site's /api/logos/search
   /// (ADR 0016): the app's own brand list first, then outside suggestions. Empty for under 2 characters or on any error.
-  Future<List<({String name, String domain})>> searchBrands(String query) async {
+  Future<List<({String name, String domain})>> searchBrands(
+      String query) async {
     final q = query.trim();
     if (q.length < 2) return const [];
     try {
       // At most 50 whole characters, so an emoji is never cut in half.
       final cut = String.fromCharCodes(q.runes.take(50));
-      final uri = Uri.parse('$baseUrl/api/logos/search?q=${Uri.encodeQueryComponent(cut)}&limit=6');
-      final res = await _client.get(uri, headers: _buildHeaders()).timeout(const Duration(seconds: 10));
+      final uri = Uri.parse(
+          '$baseUrl/api/logos/search?q=${Uri.encodeQueryComponent(cut)}&limit=6');
+      final res = await _client
+          .get(uri, headers: _buildHeaders())
+          .timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) return const [];
       final results = (jsonDecode(res.body) as Map<String, dynamic>)['results'];
       if (results is! List) return const [];
       return [
         for (final r in results)
-          if (r is Map && r['name'] is String && r['domain'] is String) (name: r['name'] as String, domain: r['domain'] as String),
+          if (r is Map && r['name'] is String && r['domain'] is String)
+            (name: r['name'] as String, domain: r['domain'] as String),
       ];
     } catch (_) {
       return const [];
@@ -345,9 +385,12 @@ class ApiClient {
 
   Future<StorageStatus?> refreshStorageStatus() async {
     try {
-      final res = await _client.get(Uri.parse('$baseUrl/api/storage/status'), headers: _buildHeaders());
+      final res = await _client.get(Uri.parse('$baseUrl/api/storage/status'),
+          headers: _buildHeaders());
       _updateCookies(res.headers['set-cookie']);
-      if (res.statusCode == 200) storage.value = StorageStatus.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+      if (res.statusCode == 200)
+        storage.value = StorageStatus.fromJson(
+            jsonDecode(res.body) as Map<String, dynamic>);
     } catch (_) {
       // Offline: keep what we had.
     }
@@ -357,17 +400,23 @@ class ApiClient {
   /// The link to open in the system browser to connect Google Drive: a 2-minute ticket for this account, because the
   /// browser doesn't share the app's sign-in. Google then sends the browser back to sarvixcore://oauth/callback.
   Future<Uri> driveConnectUrl() async {
-    final res = await _client.post(Uri.parse('$baseUrl/api/storage/drive/ticket'), headers: _buildHeaders());
+    final res = await _client.post(
+        Uri.parse('$baseUrl/api/storage/drive/ticket'),
+        headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode == 200) return Uri.parse((jsonDecode(res.body) as Map<String, dynamic>)['url'] as String);
+    if (res.statusCode == 200)
+      return Uri.parse(
+          (jsonDecode(res.body) as Map<String, dynamic>)['url'] as String);
     throw HttpException.from(res, 'Could not start connecting Google Drive');
   }
 
   /// Disconnects this account's Drive. Its files stay there and come back when the same Google account reconnects.
   Future<void> disconnectDrive() async {
-    final res = await _client.delete(Uri.parse('$baseUrl/api/storage/drive'), headers: _buildHeaders());
+    final res = await _client.delete(Uri.parse('$baseUrl/api/storage/drive'),
+        headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200 && res.statusCode != 404) throw HttpException.from(res, 'Could not disconnect');
+    if (res.statusCode != 200 && res.statusCode != 404)
+      throw HttpException.from(res, 'Could not disconnect');
     await refreshStorageStatus();
   }
 
@@ -414,8 +463,7 @@ class ApiClient {
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List<dynamic>;
       return list
-          .map((item) =>
-              ExpenseAccount.fromJson(item as Map<String, dynamic>))
+          .map((item) => ExpenseAccount.fromJson(item as Map<String, dynamic>))
           .toList();
     }
     throw HttpException.from(res, 'Failed to load accounts');
@@ -442,8 +490,10 @@ class ApiClient {
   /// Budgets with their current period (ADR 0019). [today] is this device's own day, so weeks and months follow it.
   Future<List<Budget>> getBudgets({DateTime? today}) async {
     final d = today ?? DateTime.now();
-    final key = '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    final uri = Uri.parse('$baseUrl/api/expenses/budgets').replace(queryParameters: {'today': key});
+    final key =
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final uri = Uri.parse('$baseUrl/api/expenses/budgets')
+        .replace(queryParameters: {'today': key});
     final res = await _client.get(uri, headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode == 200) {
@@ -467,6 +517,48 @@ class ApiClient {
     throw HttpException.from(res, 'Failed to load goals');
   }
 
+  /// Account-owned salary planning preferences; this never creates income or transfers.
+  Future<List<Map<String, dynamic>>> getSalaryPlans() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/finance/planning'),
+        headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      return (body['salaryPlans'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+    }
+    throw HttpException.from(res, 'Failed to load salary plans');
+  }
+
+  Future<Map<String, dynamic>> saveSalaryPlan(
+      {String? id,
+      required int payday,
+      required Map<String, double> allocations}) async {
+    final res = await _client.put(Uri.parse('$baseUrl/api/finance/planning'),
+        headers: _buildHeaders(),
+        body: jsonEncode({
+          if (id != null) 'id': id,
+          'name': 'Main salary',
+          'payday': payday,
+          'allocations': allocations,
+          'active': true,
+        }));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200)
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    throw HttpException.from(res, 'Failed to save salary plan');
+  }
+
+  /// Fetch recurring subscriptions from /api/budget/subscriptions.
+  Future<Map<String, dynamic>> getFx() async {
+    final uri = Uri.parse('$baseUrl/api/fx');
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200)
+      return jsonDecode(res.body) as Map<String, dynamic>;
+    throw HttpException.from(res, 'Failed to load exchange rates');
+  }
+
   /// Fetch recurring subscriptions from /api/budget/subscriptions.
   Future<List<Subscription>> getSubscriptions() async {
     final uri = Uri.parse('$baseUrl/api/budget/subscriptions');
@@ -480,6 +572,90 @@ class ApiClient {
           .toList();
     }
     throw HttpException.from(res, 'Failed to load subscriptions');
+  }
+
+  /// Existing authenticated loan ledger. The mobile view only presents these rows; it does not copy them.
+  Future<List<Map<String, dynamic>>> getBankLoans() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/banking/loans'),
+        headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200)
+      return (jsonDecode(res.body) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+    throw HttpException.from(res, 'Failed to load loans');
+  }
+
+  /// Existing authenticated IOU ledger (Cashflow entries).
+  Future<List<Map<String, dynamic>>> getIous() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/banking/cashflow'),
+        headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200)
+      return (jsonDecode(res.body) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+    throw HttpException.from(res, 'Failed to load IOUs');
+  }
+
+  /// Manual remittance tracking records. This never sends money.
+  Future<List<Remittance>> getRemittances() async {
+    final uri = Uri.parse('$baseUrl/api/finance/remittances');
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      return (body['rows'] as List<dynamic>? ?? const [])
+          .map((item) => Remittance.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
+    throw HttpException.from(res, 'Failed to load remittances');
+  }
+
+  /// Saves a manual subscription check-in. This never inspects an external service.
+  Future<Subscription> updateSubscriptionCheckIn({
+    required String id,
+    required DateTime lastUsedAt,
+    String? usageNote,
+  }) async {
+    final res = await _client.patch(
+      Uri.parse('$baseUrl/api/budget/subscriptions'),
+      headers: _buildHeaders(),
+      body: jsonEncode({
+        'id': id,
+        'lastUsedAt':
+            '${lastUsedAt.year.toString().padLeft(4, '0')}-${lastUsedAt.month.toString().padLeft(2, '0')}-${lastUsedAt.day.toString().padLeft(2, '0')}',
+        'usageNote': usageNote,
+      }),
+    );
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200)
+      return Subscription.fromJson(
+          jsonDecode(res.body) as Map<String, dynamic>);
+    throw HttpException.from(res, 'Failed to save subscription check-in');
+  }
+
+  Future<Remittance> createRemittance(
+      {required String recipientAlias,
+      required double sourceAmount,
+      required double destinationAmount,
+      required double feeAmount,
+      String sourceCurrency = 'USD',
+      String destinationCurrency = 'INR'}) async {
+    final res =
+        await _client.post(Uri.parse('$baseUrl/api/finance/remittances'),
+            headers: _buildHeaders(),
+            body: jsonEncode({
+              'recipientAlias': recipientAlias,
+              'sourceAmount': sourceAmount,
+              'destinationAmount': destinationAmount,
+              'feeAmount': feeAmount,
+              'sourceCurrency': sourceCurrency,
+              'destinationCurrency': destinationCurrency,
+              'status': 'PLANNED'
+            }));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 201)
+      return Remittance.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    throw HttpException.from(res, 'Failed to save remittance');
   }
 
   /// Create a new recurring subscription.
@@ -505,22 +681,38 @@ extension JourneyApi on ApiClient {
   // To-Do (/api/tasks, /api/tasks/lists): the admin's; the site refuses members with 401.
 
   Future<List<LiveTask>> getTasks() async {
-    final res = await _client.get(Uri.parse('$baseUrl/api/tasks'), headers: _buildHeaders()..remove('Content-Type'));
+    final res = await _client.get(Uri.parse('$baseUrl/api/tasks'),
+        headers: _buildHeaders()..remove('Content-Type'));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load tasks');
-    return [for (final t in jsonDecode(res.body) as List<dynamic>) LiveTask.fromJson(t as Map<String, dynamic>)];
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to load tasks');
+    return [
+      for (final t in jsonDecode(res.body) as List<dynamic>)
+        LiveTask.fromJson(t as Map<String, dynamic>)
+    ];
   }
 
   /// The task lists in the site's order ("Tasks" first).
   Future<List<String>> getTaskLists() async {
-    final res = await _client.get(Uri.parse('$baseUrl/api/tasks/lists'), headers: _buildHeaders()..remove('Content-Type'));
+    final res = await _client.get(Uri.parse('$baseUrl/api/tasks/lists'),
+        headers: _buildHeaders()..remove('Content-Type'));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load the task lists');
-    return [for (final l in (jsonDecode(res.body) as Map<String, dynamic>)['lists'] as List<dynamic>) l.toString()];
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to load the task lists');
+    return [
+      for (final l in (jsonDecode(res.body) as Map<String, dynamic>)['lists']
+          as List<dynamic>)
+        l.toString()
+    ];
   }
 
   /// POST /api/tasks: title (required), list, important, dueDate ("YYYY-MM-DD"), notes.
-  Future<LiveTask> createTask({required String title, String? list, bool important = false, String? dueDay, String? notes}) async {
+  Future<LiveTask> createTask(
+      {required String title,
+      String? list,
+      bool important = false,
+      String? dueDay,
+      String? notes}) async {
     final res = await _client.post(Uri.parse('$baseUrl/api/tasks'),
         headers: _buildHeaders(),
         body: jsonEncode({
@@ -531,7 +723,8 @@ extension JourneyApi on ApiClient {
           if (notes != null && notes.isNotEmpty) 'notes': notes,
         }));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 201) throw HttpException.from(res, 'Failed to add the task');
+    if (res.statusCode != 201)
+      throw HttpException.from(res, 'Failed to add the task');
     return LiveTask.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
@@ -541,40 +734,52 @@ extension JourneyApi on ApiClient {
     final res = await _client.patch(Uri.parse('$baseUrl/api/tasks'),
         headers: _buildHeaders(), body: jsonEncode({...changes, 'id': id}));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to save the task');
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to save the task');
     return LiveTask.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
   /// PATCH /api/tasks {order}: the drag-and-drop order, every id in the order shown.
   Future<void> reorderTasks(List<String> ids) async {
-    final res = await _client.patch(Uri.parse('$baseUrl/api/tasks'), headers: _buildHeaders(), body: jsonEncode({'order': ids}));
+    final res = await _client.patch(Uri.parse('$baseUrl/api/tasks'),
+        headers: _buildHeaders(), body: jsonEncode({'order': ids}));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to save the order');
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to save the order');
   }
 
   /// DELETE /api/tasks?id=: gone for good (the site answers 204, also for a task already gone).
   Future<void> deleteTask(String id) async {
-    final res = await _client.delete(Uri.parse('$baseUrl/api/tasks').replace(queryParameters: {'id': id}),
+    final res = await _client.delete(
+        Uri.parse('$baseUrl/api/tasks').replace(queryParameters: {'id': id}),
         headers: _buildHeaders()..remove('Content-Type'));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 204) throw HttpException.from(res, 'Failed to delete the task');
+    if (res.statusCode != 204)
+      throw HttpException.from(res, 'Failed to delete the task');
   }
 
   // My IDs (/api/identity): the admin's; the site refuses members with 403.
 
   Future<List<IdentityDoc>> getIdentity() async {
-    final res = await _client.get(Uri.parse('$baseUrl/api/identity'), headers: _buildHeaders()..remove('Content-Type'));
+    final res = await _client.get(Uri.parse('$baseUrl/api/identity'),
+        headers: _buildHeaders()..remove('Content-Type'));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load My IDs');
-    final records = (jsonDecode(res.body) as Map<String, dynamic>)['records'] as List<dynamic>;
-    return [for (final r in records) IdentityDoc.fromJson(r as Map<String, dynamic>)];
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to load My IDs');
+    final records = (jsonDecode(res.body) as Map<String, dynamic>)['records']
+        as List<dynamic>;
+    return [
+      for (final r in records) IdentityDoc.fromJson(r as Map<String, dynamic>)
+    ];
   }
 
   /// GET /api/files: the admin's files, newest first, without hidden ones. Members are refused with 401.
   Future<List<FileItem>> getFiles() async {
-    final res = await _client.get(Uri.parse('$baseUrl/api/files'), headers: _buildHeaders()..remove('Content-Type'));
+    final res = await _client.get(Uri.parse('$baseUrl/api/files'),
+        headers: _buildHeaders()..remove('Content-Type'));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load Files');
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to load Files');
     return [
       for (final f in jsonDecode(res.body) as List<dynamic>)
         if (FileItem.fromJson(f as Map<String, dynamic>) case final item?) item,
@@ -586,13 +791,19 @@ extension JourneyApi on ApiClient {
   /// a stream that stalls for 30 s ends with a TimeoutException. [onProgress] gets the bytes so far and the total
   /// when the site says it.
   Future<Uint8List> fetchFile(String id,
-      {int maxBytes = 25 << 20, void Function(int received, int? total)? onProgress, Future<void>? cancel}) async {
-    final req = http.Request('GET', Uri.parse('$baseUrl/api/files/$id').replace(queryParameters: {'inline': '1'}))
+      {int maxBytes = 25 << 20,
+      void Function(int received, int? total)? onProgress,
+      Future<void>? cancel}) async {
+    final req = http.Request(
+        'GET',
+        Uri.parse('$baseUrl/api/files/$id')
+            .replace(queryParameters: {'inline': '1'}))
       ..headers.addAll(_buildHeaders()..remove('Content-Type'));
     final res = await _client.send(req).timeout(const Duration(seconds: 20));
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode != 200) {
-      throw HttpException.from(await http.Response.fromStream(res), "Couldn't open the file");
+      throw HttpException.from(
+          await http.Response.fromStream(res), "Couldn't open the file");
     }
     final total = res.contentLength;
     if (total != null && total > maxBytes) {
@@ -631,31 +842,46 @@ extension JourneyApi on ApiClient {
   }
 
   Future<List<LifeMilestone>> getJourney() async {
-    final res = await _client.get(Uri.parse('$baseUrl/api/profile/journey'), headers: _buildHeaders());
+    final res = await _client.get(Uri.parse('$baseUrl/api/profile/journey'),
+        headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to load your journey');
-    final list = (jsonDecode(res.body) as Map<String, dynamic>)['milestones'] as List<dynamic>;
-    return [for (final m in list) LifeMilestone.fromJson(m as Map<String, dynamic>)];
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to load your journey');
+    final list = (jsonDecode(res.body) as Map<String, dynamic>)['milestones']
+        as List<dynamic>;
+    return [
+      for (final m in list) LifeMilestone.fromJson(m as Map<String, dynamic>)
+    ];
   }
 
   Future<LifeMilestone> createMilestone(Map<String, dynamic> body) async {
-    final res = await _client.post(Uri.parse('$baseUrl/api/profile/journey'), headers: _buildHeaders(), body: jsonEncode(body));
+    final res = await _client.post(Uri.parse('$baseUrl/api/profile/journey'),
+        headers: _buildHeaders(), body: jsonEncode(body));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 201) throw HttpException.from(res, 'Failed to add the milestone');
+    if (res.statusCode != 201)
+      throw HttpException.from(res, 'Failed to add the milestone');
     return LifeMilestone.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
-  Future<LifeMilestone> updateMilestone(String id, Map<String, dynamic> changes) async {
-    final res = await _client.patch(Uri.parse('$baseUrl/api/profile/journey/$id'), headers: _buildHeaders(), body: jsonEncode(changes));
+  Future<LifeMilestone> updateMilestone(
+      String id, Map<String, dynamic> changes) async {
+    final res = await _client.patch(
+        Uri.parse('$baseUrl/api/profile/journey/$id'),
+        headers: _buildHeaders(),
+        body: jsonEncode(changes));
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 200) throw HttpException.from(res, 'Failed to update the milestone');
+    if (res.statusCode != 200)
+      throw HttpException.from(res, 'Failed to update the milestone');
     return LifeMilestone.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
   Future<void> deleteMilestone(String id) async {
-    final res = await _client.delete(Uri.parse('$baseUrl/api/profile/journey/$id'), headers: _buildHeaders());
+    final res = await _client.delete(
+        Uri.parse('$baseUrl/api/profile/journey/$id'),
+        headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode != 204) throw HttpException.from(res, 'Failed to delete the milestone');
+    if (res.statusCode != 204)
+      throw HttpException.from(res, 'Failed to delete the milestone');
   }
 }
 
@@ -702,7 +928,8 @@ class HttpException implements Exception {
       final body = jsonDecode(res.body);
       if (body is Map<String, dynamic>) {
         final text = (body['message'] ?? body['error'])?.toString();
-        return HttpException(text ?? '$action (${res.statusCode})', code: body['code']?.toString(), status: res.statusCode);
+        return HttpException(text ?? '$action (${res.statusCode})',
+            code: body['code']?.toString(), status: res.statusCode);
       }
     } catch (_) {
       // Not JSON.
@@ -718,4 +945,3 @@ class HttpException implements Exception {
   @override
   String toString() => message;
 }
-

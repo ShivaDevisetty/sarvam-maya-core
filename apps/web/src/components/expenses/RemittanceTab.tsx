@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { expensesApi, formatMoney, type RemittanceDto } from "@/lib/expensesClient";
+import { useFx, rateNote } from "@/lib/useFx";
+
+type Threshold = { id: string; baseCurrency: string; quoteCurrency: string; direction: string; rate: number };
+
+export function RemittanceTab() {
+  const [rows, setRows] = useState<RemittanceDto[]>([]);
+  const [ytd, setYtd] = useState<Record<string, number>>({});
+  const [error, setError] = useState("");
+  const fx = useFx();
+  const [thresholds, setThresholds] = useState<Threshold[]>([]);
+  const [thresholdRate, setThresholdRate] = useState("");
+  const [form, setForm] = useState({ recipientAlias: "", sourceCurrency: "USD", destinationCurrency: "INR", sourceAmount: "", destinationAmount: "", feeAmount: "", status: "PLANNED" });
+  async function load() { const result = await expensesApi.remittances(); if (result.data) { setRows(result.data.rows); setYtd(result.data.ytd); } else setError(result.error ?? "Could not load remittances."); }
+  useEffect(() => { load(); }, []);
+  useEffect(() => { fetch("/api/finance/fx-thresholds", { cache: "no-store" }).then((r) => r.ok ? r.json() : []).then(setThresholds).catch(() => setThresholds([])); }, []);
+  async function addThreshold(event: React.FormEvent) {
+    event.preventDefault();
+    const rate = Number(thresholdRate);
+    if (!Number.isFinite(rate) || rate <= 0) return;
+    const response = await fetch("/api/finance/fx-thresholds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseCurrency: "USD", quoteCurrency: "INR", direction: "AT_OR_ABOVE", rate }) });
+    if (response.ok) { const data = await response.json() as Threshold; setThresholdRate(""); setThresholds((current) => [data, ...current]); }
+  }
+  async function save(event: React.FormEvent) {
+    event.preventDefault(); setError("");
+    const result = await expensesApi.createRemittance({ ...form, sourceAmount: Number(form.sourceAmount), destinationAmount: Number(form.destinationAmount), feeAmount: Number(form.feeAmount || 0) });
+    if (result.error) { setError(result.error); return; }
+    setForm({ ...form, recipientAlias: "", sourceAmount: "", destinationAmount: "", feeAmount: "" });
+    load();
+  }
+  return <div className="flex flex-col gap-5">
+    <section className="rounded-card bg-surface p-5 shadow-card">
+      <h2 className="text-lg font-semibold">Send money home · manual tracking</h2>
+      <p className="mt-1 text-sm text-muted">Tracking only. Sarvix never sends funds or connects to a provider.</p>
+      <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="text-sm font-semibold">Recipient<input required value={form.recipientAlias} onChange={(e) => setForm({ ...form, recipientAlias: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label>
+        <label className="text-sm font-semibold">From amount<input required inputMode="decimal" value={form.sourceAmount} onChange={(e) => setForm({ ...form, sourceAmount: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label>
+        <label className="text-sm font-semibold">To amount<input required inputMode="decimal" value={form.destinationAmount} onChange={(e) => setForm({ ...form, destinationAmount: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label>
+        <label className="text-sm font-semibold">Fee<input inputMode="decimal" value={form.feeAmount} onChange={(e) => setForm({ ...form, feeAmount: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label>
+        <label className="text-sm font-semibold">From currency<select value={form.sourceCurrency} onChange={(e) => setForm({ ...form, sourceCurrency: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3"><option>USD</option><option>INR</option></select></label>
+        <label className="text-sm font-semibold">To currency<select value={form.destinationCurrency} onChange={(e) => setForm({ ...form, destinationCurrency: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3"><option>INR</option><option>USD</option></select></label>
+        <label className="text-sm font-semibold">Status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3"><option>PLANNED</option><option>SENT</option><option>SETTLED</option><option>CANCELLED</option></select></label>
+        <button type="submit" className="h-11 self-end rounded-full bg-accent px-4 font-semibold text-on-accent">Save tracking record</button>
+      </form>
+      {error && <p role="alert" className="mt-3 text-sm text-expense">{error}</p>}
+    </section>
+    <section aria-label="Remittance history" className="rounded-card bg-surface p-5 shadow-card">
+      <div className="flex flex-wrap items-center gap-3"><h2 className="mr-auto text-lg font-semibold">Year to date</h2>{Object.entries(ytd).map(([currency, amount]) => <span key={currency} className="rounded-full bg-surface-muted px-3 py-1 text-sm font-semibold">{formatMoney(amount, currency)} sent + fees</span>)}</div>
+      {!rows.length ? <p className="mt-4 text-sm text-muted">No manual remittance records yet.</p> : <ul className="mt-4 flex flex-col gap-2">{rows.map((row) => <li key={row.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-muted px-3 py-3 text-sm"><span className="min-w-0 flex-1"><strong>{row.recipientAlias}</strong><span className="ml-2 text-muted">{row.status.toLowerCase()}</span></span><span className="tabular-nums">{formatMoney(row.sourceAmount, row.sourceCurrency)} → {formatMoney(row.destinationAmount, row.destinationCurrency)}</span><span className="text-xs text-muted">Rate {row.effectiveRate?.toFixed(4) ?? "—"}</span></li>)}</ul>}
+    </section>
+    <section aria-label="Exchange rate monitoring" className="rounded-card bg-surface p-5 shadow-card">
+      <h2 className="text-lg font-semibold">USD/INR rate monitor</h2>
+      {fx ? <p className="mt-1 text-sm text-muted">{rateNote(fx)}{fx.stale ? " · stale rate" : " · current cached rate"}</p> : <p className="mt-1 text-sm text-muted">No rate available; add a manual rate to the remittance record.</p>}
+      <form onSubmit={addThreshold} className="mt-3 flex flex-wrap items-end gap-2"><label className="text-sm font-semibold">Alert when USD/INR is at least<input required inputMode="decimal" value={thresholdRate} onChange={(event) => setThresholdRate(event.target.value)} className="mt-1 h-10 rounded-xl bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label><button type="submit" className="h-10 rounded-full bg-container px-4 text-sm font-bold text-on-container">Save threshold</button></form>
+      {thresholds.length > 0 && <ul className="mt-3 flex flex-wrap gap-2">{thresholds.map((threshold) => <li key={threshold.id} className="rounded-full bg-surface-muted px-3 py-1.5 text-xs font-semibold">{threshold.baseCurrency}/{threshold.quoteCurrency} ≥ {threshold.rate}</li>)}</ul>}
+    </section>
+  </div>;
+}

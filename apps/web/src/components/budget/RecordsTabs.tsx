@@ -12,7 +12,8 @@ import { Tile } from "./cards";
 // Budget › Subscriptions and Scheduled in Sarvix's look (ADR 0019): summary tiles and rows over the existing
 // routes. Adding and editing stay in each section's own form (SectionView), folded under "Add or edit"; the rows load
 // again when it's closed.
-type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string };
+type Sub = { id: string; name: string; amount: number; currency: string; billingCycle: string; nextRenewal: string; active: string; cancelBy: string | null; cancelUrl: string | null; lastUsedAt: string | null; usageNote: string | null };
+type Charge = { id: string; amount: number; currency: string; chargedOn: string; confirmed: boolean };
 type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; recurring: string; paid: string };
 
 const PER_MONTH: Record<string, number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
@@ -61,9 +62,31 @@ function Row({ name, sub, amount, currency, children }: { name: string; sub: str
 
 export function SubscriptionsTab() {
   const [subs, reload] = useList<Sub>("/api/budget/subscriptions");
+  const [charges, setCharges] = useState<Record<string, Charge[]>>({});
+  const [selected, setSelected] = useState("");
   const active = (subs ?? []).filter((s) => s.active === "true").sort((a, b) => a.nextRenewal.localeCompare(b.nextRenewal));
   const inactive = (subs ?? []).filter((s) => s.active !== "true");
   const monthly = active.map((s) => ({ amount: s.amount * (PER_MONTH[s.billingCycle] ?? 1), currency: s.currency }));
+  const selectedSub = (subs ?? []).find((s) => s.id === selected);
+  async function refreshCharges(id: string) {
+    const response = await fetch(`/api/budget/subscription-charges?subscriptionId=${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (response.ok) { const data = await response.json() as Charge[]; setCharges((current) => ({ ...current, [id]: data })); }
+  }
+  async function checkIn() {
+    if (!selectedSub) return;
+    const note = window.prompt(`Where did you last use ${selectedSub.name}? (optional)`, selectedSub.usageNote ?? "");
+    if (note === null) return;
+    await fetch("/api/budget/subscriptions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedSub.id, lastUsedAt: today(), usageNote: note }) });
+    reload();
+  }
+  async function addCharge() {
+    if (!selectedSub) return;
+    const amount = Number(window.prompt(`Actual ${selectedSub.name} charge`, String(selectedSub.amount)));
+    const chargedOn = window.prompt("Charge date (YYYY-MM-DD)", today());
+    if (!Number.isFinite(amount) || amount <= 0 || !chargedOn) return;
+    const response = await fetch("/api/budget/subscription-charges", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscriptionId: selectedSub.id, amount, currency: selectedSub.currency, chargedOn, confirmed: true }) });
+    if (response.ok) refreshCharges(selectedSub.id);
+  }
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -78,10 +101,22 @@ export function SubscriptionsTab() {
             <ul>
               {[...active, ...inactive].map((s) => (
                 <Row key={s.id} name={s.name} amount={s.amount} currency={s.currency}
-                  sub={s.active === "true" ? `${s.billingCycle.charAt(0).toUpperCase()}${s.billingCycle.slice(1)} · renews ${shortDate(s.nextRenewal)}` : "Paused"} />
+                  sub={s.active === "true" ? `${s.billingCycle.charAt(0).toUpperCase()}${s.billingCycle.slice(1)} · renews ${shortDate(s.nextRenewal)}${s.cancelBy ? ` · cancel by ${shortDate(s.cancelBy)}` : ""}` : "Paused"}>
+                  {s.cancelUrl && <a href={s.cancelUrl} target="_blank" rel="noreferrer" className="hit shrink-0 rounded-full bg-surface-muted px-3 py-2 text-xs font-bold">Cancel link</a>}
+                </Row>
               ))}
             </ul>
           )}
+      </section>
+      <section aria-label="Subscription checks" className="rounded-card bg-surface p-5 shadow-card">
+        <h2 className="text-lg font-semibold">Usage and actual charges</h2>
+        <p className="mt-1 text-sm text-muted">Manual check-ins only; Sarvix never inspects another app’s usage.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <select value={selected} onChange={(event) => { setSelected(event.target.value); if (event.target.value) refreshCharges(event.target.value); }} className="h-10 rounded-xl bg-surface-muted px-3 text-sm"><option value="">Choose a subscription</option>{(subs ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          <button type="button" disabled={!selectedSub} onClick={checkIn} className="h-10 rounded-full bg-surface-muted px-4 text-sm font-bold disabled:opacity-50">Record usage check-in</button>
+          <button type="button" disabled={!selectedSub} onClick={addCharge} className="h-10 rounded-full bg-container px-4 text-sm font-bold text-on-container disabled:opacity-50">Add actual charge</button>
+        </div>
+        {selectedSub && <div className="mt-3 text-sm text-muted">{selectedSub.lastUsedAt ? `Last checked ${shortDate(selectedSub.lastUsedAt)}${selectedSub.usageNote ? ` Â· ${selectedSub.usageNote}` : ""}` : "No usage check-in yet; review whether to pause."}{(charges[selectedSub.id] ?? []).length > 1 && <span className="ml-2 text-expense">Latest price: {formatMoney((charges[selectedSub.id]![0].amount - charges[selectedSub.id]![1].amount), selectedSub.currency)} change vs previous</span>}</div>}
       </section>
       <Manage label="Add or edit subscriptions" onClosed={reload}><SectionView cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} /></Manage>
     </div>

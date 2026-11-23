@@ -54,6 +54,13 @@ Accessibility: `e2e/a11y.spec.ts` (axe-core, WCAG 2.0/2.1 A and AA) runs on ever
 
 The tests are in `apps/web/e2e`, and Stage 2 runs them. On a desktop: a wrong then a right password; a transaction added after hiding amounts with the form half-typed; the Vault set up, locked and opened with the master password; a member sent from `/settings`, `/vault` and `/banking` to their own page. On a touch phone at 390px: swiping a task completes it; the Log weight sheet closes when its handle is dragged down; Budget's and Net Worth's headers keep their titles clear of buttons at 390 and 320px. A failed test's screenshots and trace are uploaded with the run for 7 days.
 
+Finance Gate 2 coverage is in `apps/web/e2e/finance.spec.ts`. The existing
+throwaway-PostgreSQL Stage 2 selects it through the `finance-desktop` (1280px)
+and `finance-phone` (390px) projects. It covers the five Cashflow destinations,
+salary-plan CRUD, remittance/FX history, subscription metadata and duplicate
+charge upsert, plus signed-out API refusal. It is not a local-server test and
+must never target a live URL.
+
 ## By hand after a release
 
 The browser tests run in Chromium, so these still need a real phone or a person:

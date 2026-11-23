@@ -53,9 +53,17 @@ void main() {
     });
 
     test('a wrong password or a refused sign-in is not a sign-in', () async {
-      MockClient answer(int status, String error) => MockClient((request) async {
-            if (request.url.path == '/api/auth/csrf') return http.Response(jsonEncode({'csrfToken': 'c'}), 200);
-            return http.Response(jsonEncode({'url': 'https://sarvam-maya-core.vercel.app/login?error=$error'}), status);
+      MockClient answer(int status, String error) =>
+          MockClient((request) async {
+            if (request.url.path == '/api/auth/csrf') {
+              return http.Response(jsonEncode({'csrfToken': 'c'}), 200);
+            }
+            return http.Response(
+                jsonEncode({
+                  'url':
+                      'https://sarvam-maya-core.vercel.app/login?error=$error'
+                }),
+                status);
           });
 
       final wrong = ApiClient(client: answer(401, 'CredentialsSignin'));
@@ -63,9 +71,12 @@ void main() {
       expect(wrong.isSignedIn, isFalse);
       expect(wrong.lastSignInError, 'Wrong email or password.');
 
-      final limited = ApiClient(client: answer(401, 'Too many sign-in attempts. Wait 15 minutes and try again.'));
+      final limited = ApiClient(
+          client: answer(401,
+              'Too many sign-in attempts. Wait 15 minutes and try again.'));
       expect(await limited.signIn('a@b.c', 'nope'), isFalse);
-      expect(limited.lastSignInError, 'Too many sign-in attempts. Wait 15 minutes and try again.');
+      expect(limited.lastSignInError,
+          'Too many sign-in attempts. Wait 15 minutes and try again.');
 
       // A 200 without a session cookie (a redirect page, a proxy) isn't a sign-in either.
       final noCookie = ApiClient(client: answer(200, ''));
@@ -236,27 +247,147 @@ void main() {
       expect(created.name, 'Spotify');
       expect(created.amount, 9.99);
     });
-  });
 
-  group('API errors', () {
-    test('a member at the file limit gets the quota message', () {
-      final e = HttpException.from(
-        http.Response(jsonEncode({'code': 'MEMBER_FILE_QUOTA_EXCEEDED', 'message': 'Member storage quota reached (500 files max). Delete existing files to upload more.'}), 403),
-        'Upload failed',
+    test('loads remittance history and saves a manual subscription check-in',
+        () async {
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/finance/remittances') {
+          return http.Response(
+            jsonEncode({
+              'rows': [
+                {
+                  'id': 'rem-1',
+                  'recipientAlias': 'Family',
+                  'sourceCurrency': 'USD',
+                  'destinationCurrency': 'INR',
+                  'sourceAmount': 100,
+                  'destinationAmount': 8300,
+                  'feeAmount': 2,
+                  'effectiveRate': 83,
+                  'status': 'SETTLED',
+                  'settledOn': '2026-11-20',
+                }
+              ]
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path == '/api/budget/subscriptions' &&
+            request.method == 'PATCH') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['id'], 'sub-1');
+          expect(body['lastUsedAt'], '2026-11-22');
+          expect(body['usageNote'], 'Used yesterday');
+          return http.Response(
+            jsonEncode({
+              'id': 'sub-1',
+              'name': 'Music',
+              'amount': 9.99,
+              'currency': 'USD',
+              'billingCycle': 'monthly',
+              'active': true,
+              'lastUsedAt': '2026-11-22',
+              'usageNote': 'Used yesterday',
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final api = ApiClient(client: client);
+      final remittances = await api.getRemittances();
+      expect(remittances.single.status, 'SETTLED');
+      expect(remittances.single.destinationAmount, 8300);
+      final updated = await api.updateSubscriptionCheckIn(
+        id: 'sub-1',
+        lastUsedAt: DateTime(2026, 11, 22),
+        usageNote: 'Used yesterday',
       );
-      expect(e.code, HttpException.memberFileQuotaExceeded);
-      expect(e.userMessage, 'Member upload quota reached (500 files limit). Please manage storage on Web.');
+      expect(updated.lastUsedAt, DateTime(2026, 11, 22));
+      expect(updated.usageNote, 'Used yesterday');
     });
 
-    test('other refusals keep the server message', () {
-      final e = HttpException.from(http.Response(jsonEncode({'code': 'STORAGE_NOT_CONFIGURED', 'message': 'Connect your Drive'}), 400), 'Upload failed');
-      expect(e.userMessage, 'Connect your Drive');
+    test('loads and saves account-owned salary planning preferences', () async {
+      var saved = false;
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/finance/planning' &&
+            request.method == 'GET') {
+          return http.Response(
+              jsonEncode({
+                'salaryPlans': [
+                  {
+                    'id': 'salary-1',
+                    'name': 'Main salary',
+                    'payday': 15,
+                    'allocations': {
+                      'bills': 50,
+                      'savings': 20,
+                      'discretionary': 30
+                    },
+                    'active': true
+                  }
+                ]
+              }),
+              200);
+        }
+        if (request.url.path == '/api/finance/planning' &&
+            request.method == 'PUT') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['payday'], 15);
+          expect((body['allocations'] as Map)['savings'], 25.0);
+          saved = true;
+          return http.Response(jsonEncode({...body, 'id': 'salary-1'}), 200);
+        }
+        return http.Response('Not Found', 404);
+      });
+      final api = ApiClient(client: client);
+      final plans = await api.getSalaryPlans();
+      expect(plans.single['id'], 'salary-1');
+      await api.saveSalaryPlan(
+          id: 'salary-1',
+          payday: 15,
+          allocations: {'bills': 45, 'savings': 25, 'discretionary': 30});
+      expect(saved, isTrue);
     });
 
-    test('a response without JSON falls back to the action and status', () {
-      final e = HttpException.from(http.Response('<html>', 502), 'Failed to load accounts');
-      expect(e.code, isNull);
-      expect(e.message, 'Failed to load accounts (502)');
+    group('API errors', () {
+      test('a member at the file limit gets the quota message', () {
+        final e = HttpException.from(
+          http.Response(
+              jsonEncode({
+                'code': 'MEMBER_FILE_QUOTA_EXCEEDED',
+                'message':
+                    'Member storage quota reached (500 files max). Delete existing files to upload more.'
+              }),
+              403),
+          'Upload failed',
+        );
+        expect(e.code, HttpException.memberFileQuotaExceeded);
+        expect(e.userMessage,
+            'Member upload quota reached (500 files limit). Please manage storage on Web.');
+      });
+
+      test('other refusals keep the server message', () {
+        final e = HttpException.from(
+            http.Response(
+                jsonEncode({
+                  'code': 'STORAGE_NOT_CONFIGURED',
+                  'message': 'Connect your Drive'
+                }),
+                400),
+            'Upload failed');
+        expect(e.userMessage, 'Connect your Drive');
+      });
+
+      test('a response without JSON falls back to the action and status', () {
+        final e = HttpException.from(
+            http.Response('<html>', 502), 'Failed to load accounts');
+        expect(e.code, isNull);
+        expect(e.message, 'Failed to load accounts (502)');
+      });
     });
   });
 }

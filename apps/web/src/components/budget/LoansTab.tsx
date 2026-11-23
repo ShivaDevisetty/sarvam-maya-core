@@ -7,6 +7,7 @@ import { SECTIONS } from "@/lib/bankingSections";
 import { MODULE_FOLDERS } from "@/lib/moduleFolders";
 import { uploadFiles } from "@/lib/uploadClient";
 import { addDays, addMonths, emi, loanBalance, monthlyRate, monthsBetween, monthsLeft, r2, schedule, scheduled, scheduledStatus, storyMonths, type InterestStyle, type Month, type Rollover, type Schedule, type Terms } from "@/lib/interestSchedule";
+import { compareDebtStrategies } from "@/lib/financeMath";
 import { SectionView } from "@/components/banking/SectionView";
 import { Sheet, SheetCloseButton } from "@/components/ui/Sheet";
 import { Manage } from "./RecordsTabs";
@@ -455,6 +456,33 @@ function ProofForm({ parent, parentId, room, onClose, onSaved }: { parent: "cash
   );
 }
 
+function IouDraft({ entry, remaining }: { entry: Entry; remaining: number }) {
+  const [draft, setDraft] = useState(`Hi ${entry.person}, just a reminder about ${formatMoney(remaining, entry.currency)}${entry.description ? ` for ${entry.description}` : ""}. Could you let me know when you expect to settle it? Thanks!`);
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try { await navigator.clipboard.writeText(draft); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { setCopied(false); }
+  }
+  return <div className="rounded-2xl bg-surface-muted p-3">
+    <p className="text-xs font-bold uppercase tracking-wide text-muted">Reminder draft</p>
+    <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={3} className="mt-2 w-full resize-y rounded-xl bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent" aria-label="IOU reminder draft" />
+    <div className="mt-2 flex flex-wrap items-center gap-2"><button type="button" onClick={copy} className="hit rounded-full bg-container px-3 py-2 text-xs font-bold text-on-container">{copied ? "Copied" : "Copy draft"}</button><span className="text-xs text-muted">You choose whether to send it.</span></div>
+  </div>;
+}
+
+function PayoffComparison({ loans }: { loans: Loan[] }) {
+  const [extra, setExtra] = useState("0");
+  const [show, setShow] = useState(false);
+  const currency = loans[0]?.currency ?? "USD";
+  const debts = loans.map((loan) => ({ name: loan.lender, balanceCents: Math.round(loan.currentBalance * 100), aprBps: Math.round((loan.interestRate ?? 0) * 100), minimumCents: Math.round((loan.monthlyPayment ?? 0) * 100) }));
+  const result = compareDebtStrategies(debts, Math.max(0, Math.round(Number(extra || 0) * 100)));
+  return <section className="rounded-card bg-surface p-4 shadow-card" aria-label="Loan payoff simulator">
+    <div className="flex flex-wrap items-start gap-3"><div className="mr-auto"><h3 className="text-lg font-extrabold">Payoff simulator</h3><p className="text-xs text-muted">{loans.length} {loans.length === 1 ? "loan" : "loans"} · pure planning math; it does not schedule or execute a payment.</p></div><button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="hit rounded-full bg-surface-muted px-3 py-2 text-xs font-bold">{show ? "Hide" : "Try scenarios"}</button></div>
+    {show && <><label className="mt-3 block max-w-xs text-sm font-semibold">Extra monthly payment<input inputMode="decimal" value={extra} onChange={(event) => setExtra(event.target.value)} className="mt-1 h-10 w-full rounded-xl bg-surface-muted px-3 tabular-nums outline-none focus:ring-2 focus:ring-accent" /></label>
+       <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-surface-muted p-3"><p className="text-xs text-muted">Snowball</p><p className="text-lg font-bold">{result.snowball.months >= 600 ? "Over 50 years" : `${result.snowball.months} months`}</p><p className="text-xs text-muted">Interest {formatMoney(result.snowball.interestCents / 100, currency)}</p></div><div className="rounded-2xl bg-surface-muted p-3"><p className="text-xs text-muted">Avalanche</p><p className="text-lg font-bold">{result.avalanche.months >= 600 ? "Over 50 years" : `${result.avalanche.months} months`}</p><p className="text-xs text-muted">Interest {formatMoney(result.avalanche.interestCents / 100, currency)}</p></div></div>
+       <p className="mt-3 text-xs text-muted">Assumptions: current balances, recorded APRs, minimum payments and extra payment only. Loans are compared within {currency}; missing APRs are treated as 0%.</p></>}
+  </section>;
+}
+
 // ---------- The tab ----------
 export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -552,6 +580,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
             <button type="button" onClick={() => setEditing({ entry: null, person: person.name })} className="h-10 flex-1 rounded-full bg-surface-muted px-4 text-sm font-bold hover:bg-container sm:flex-none">+ Add</button>
           </div>
         </header>
+        {es.filter((e) => st(e).left > 0).map((e) => <IouDraft key={e.id} entry={e} remaining={st(e).left} />)}
         <Stats cells={[
           ["You lent", R.length ? perCurrency(R.map((e) => ({ currency: e.currency, amount: e.amount }))) : "—", R.length ? `${paidBack(R).join(" · ") || "nothing"} paid back` : "", "text-income"],
           ["You borrowed", P.length ? perCurrency(P.map((e) => ({ currency: e.currency, amount: e.amount }))) : "—", P.length ? `${paidBack(P).join(" · ") || "nothing"} repaid` : "", "text-expense"],
@@ -638,6 +667,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
               ["Paid off by", payoff, Number.isFinite(ls.left) && ls.left > 0 ? `${ls.left} more payments` : ls.left === 0 ? "" : "the payment doesn't cover the interest", Number.isFinite(ls.left) ? "" : "text-expense"],
             ]} />
             {!loan.payments.length && <p className="text-sm text-muted">The balance stays as typed in until the first payment is recorded here; from then on it's worked out from the payments.</p>}
+            <PayoffComparison loans={[loan]} />
             <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
               <section aria-label="Monthly breakdown" className="flex flex-col gap-4 rounded-card bg-surface p-4 shadow-card">
                 {loan.files.length > 0 && <div><p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">Documents</p><Thumbs files={loan.files} size={56} onRemove={async (f) => { if (window.confirm(`Remove ${f.name}? It moves to Files › Trash.`)) { const r = await send(`/api/banking/attachments?id=${encodeURIComponent(f.id)}`, "DELETE"); if (r.error) setError(r.error); else load(); } }} /></div>}
@@ -710,6 +740,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
         </section>
       ) : (
         <section aria-label="Long-term loans" className="flex flex-col gap-4">
+          {bankLoans.length > 1 && <PayoffComparison loans={bankLoans.filter((item) => item.currency === bankLoans[0].currency)} />}
           <div className="rounded-card bg-surface p-3 shadow-card">
             <p className="px-2 pb-1 pt-1 text-sm text-muted">{loansLeft.length ? `${loansLeft.join(" · ")} left` : "No long-term loans yet."}</p>
             {bankLoans.length > 0 && (

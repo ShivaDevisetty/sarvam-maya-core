@@ -1,0 +1,25 @@
+export type SalaryPlan = { id: string; name: string; payday: number; allocations: { bills: number; savings: number; discretionary: number }; active: boolean };
+export type PreferenceObject = Record<string, unknown>;
+
+const object = (value: unknown): PreferenceObject => value && typeof value === "object" && !Array.isArray(value) ? value as PreferenceObject : {};
+
+export function isSalaryPlan(value: unknown): value is SalaryPlan {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const plan = value as Partial<SalaryPlan>, allocations = plan.allocations, payday = plan.payday;
+  return typeof plan.id === "string" && typeof plan.name === "string" && typeof payday === "number" && Number.isInteger(payday) && payday >= 1 && payday <= 28 && !!allocations && typeof allocations === "object" && [allocations.bills, allocations.savings, allocations.discretionary].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0) && allocations.bills + allocations.savings + allocations.discretionary === 100 && typeof plan.active === "boolean";
+}
+
+export function readSalaryPlans(preferences: unknown): { preferences: PreferenceObject; salaryPlans: SalaryPlan[] } {
+  const prefs = object(preferences), finance = object(prefs.financePlanning);
+  return { preferences: prefs, salaryPlans: Array.isArray(finance.salaryPlans) ? finance.salaryPlans.filter(isSalaryPlan).slice(0, 10) : [] };
+}
+
+export function withSalaryPlan(preferences: unknown, plan: SalaryPlan): PreferenceObject {
+  const { preferences: prefs, salaryPlans } = readSalaryPlans(preferences);
+  return { ...prefs, financePlanning: { ...object(prefs.financePlanning), salaryPlans: [...salaryPlans.filter((item) => item.id !== plan.id), plan] } };
+}
+
+export function withoutSalaryPlan(preferences: unknown, id: string): PreferenceObject {
+  const { preferences: prefs, salaryPlans } = readSalaryPlans(preferences);
+  return { ...prefs, financePlanning: { ...object(prefs.financePlanning), salaryPlans: salaryPlans.filter((item) => item.id !== id) } };
+}

@@ -37,6 +37,8 @@ async function api<T>(url: string, init?: RequestInit): Promise<{ data?: T; erro
 }
 
 export const expensesApi = {
+  remittances: () => api<{ rows: RemittanceDto[]; ytd: Record<string, number> }>("/api/finance/remittances"),
+  createRemittance: (body: unknown) => api<RemittanceDto>("/api/finance/remittances", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   accounts: () => api<AccountDto[]>("/api/expenses/accounts"),
   createAccount: (body: unknown) => api<AccountDto>("/api/expenses/accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   updateAccount: (id: string, body: unknown) => api<AccountDto>(`/api/expenses/accounts/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -70,6 +72,12 @@ export const expensesApi = {
   deleteTransaction: (id: string) => api<{ ok: true }>(`/api/expenses/transactions/${id}`, { method: "DELETE" }),
 
   summary: (month: string, currency: CurrencyFilter) => api<SummaryResponse>(`/api/expenses/summary?month=${month}&currency=${currency}`),
+};
+
+export type RemittanceDto = {
+  id: string; recipientAlias: string; provider: string | null; reference: string | null; sourceCurrency: string; destinationCurrency: string;
+  sourceAmount: number; destinationAmount: number; feeAmount: number; effectiveRate: number | null; status: string;
+  sentOn: string | null; estimatedOn: string | null; settledOn: string | null; notes: string | null;
 };
 
 export type CurrencySummary = {

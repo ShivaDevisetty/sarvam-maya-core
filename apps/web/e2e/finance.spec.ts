@@ -1,0 +1,96 @@
+import { ADMIN, expect, test } from "./helpers";
+
+const plan = {
+  id: `e2e-finance-${Date.now()}`,
+  name: "CI salary plan",
+  payday: 15,
+  allocations: { bills: 40, savings: 30, discretionary: 30 },
+  active: true,
+};
+
+test.describe("finance Gate 2 on disposable CI data", () => {
+  test.afterEach(async ({ page }) => {
+    await page.request.delete("/api/finance/planning", { data: { id: plan.id } });
+  });
+
+  test("the five approved web destinations render at phone and desktop widths", async ({ page }) => {
+    for (const [tab, label] of [
+      ["planning", "Planning & Forecasts"],
+      ["remittances", "Remittances"],
+      ["subscriptions", "Subscriptions"],
+      ["loans", "Loans"],
+      ["all-spending", "All Spending"],
+    ] as const) {
+      await page.goto(`/budget?tab=${tab}`, { waitUntil: "networkidle" });
+      await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+    }
+  });
+
+  test("salary planning is authenticated, account-owned and CRUD-capable", async ({ page }) => {
+    const saved = await page.request.put("/api/finance/planning", { data: plan });
+    expect(saved.status()).toBe(200);
+    expect((await saved.json()).id).toBe(plan.id);
+
+    const read = await page.request.get("/api/finance/planning");
+    expect(read.status()).toBe(200);
+    expect((await read.json()).salaryPlans.some((item: { id: string }) => item.id === plan.id)).toBe(true);
+
+    const removed = await page.request.delete("/api/finance/planning", { data: { id: plan.id } });
+    expect(removed.status()).toBe(200);
+  });
+
+  test("remittances and FX thresholds stay in the signed-in account", async ({ page }) => {
+    const remittance = await page.request.post("/api/finance/remittances", { data: {
+      recipientAlias: "CI recipient",
+      sourceCurrency: "USD",
+      destinationCurrency: "INR",
+      sourceAmount: 100,
+      destinationAmount: 8300,
+      feeAmount: 2,
+      status: "PLANNED",
+    } });
+    expect(remittance.status()).toBe(201);
+    const remittanceId = (await remittance.json()).id as string;
+    const history = await page.request.get("/api/finance/remittances");
+    expect(history.status()).toBe(200);
+    expect((await history.json()).rows.some((item: { id: string }) => item.id === remittanceId)).toBe(true);
+
+    const threshold = await page.request.post("/api/finance/fx-thresholds", { data: {
+      baseCurrency: "USD", quoteCurrency: "INR", direction: "AT_OR_ABOVE", rate: 84.25,
+    } });
+    expect(threshold.status()).toBe(201);
+    const thresholdId = (await threshold.json()).id as string;
+    const thresholds = await page.request.get("/api/finance/fx-thresholds");
+    expect(thresholds.status()).toBe(200);
+    expect((await thresholds.json()).some((item: { id: string }) => item.id === thresholdId)).toBe(true);
+    expect((await page.request.delete(`/api/finance/fx-thresholds?id=${thresholdId}`)).status()).toBe(204);
+
+    const subscriptions = await page.request.get("/api/budget/subscriptions");
+    expect(subscriptions.status()).toBe(200);
+    const subscription = (await subscriptions.json())[0] as { id?: string; cancelBy?: string | null; cancelUrl?: string | null; lastUsedAt?: string | null; usageNote?: string | null } | undefined;
+    if (subscription?.id) {
+      const before = { cancelBy: subscription.cancelBy ?? null, cancelUrl: subscription.cancelUrl ?? null, lastUsedAt: subscription.lastUsedAt ?? null, usageNote: subscription.usageNote ?? null };
+      const edit = { id: subscription.id, cancelBy: "2026-12-15", cancelUrl: "https://example.test/cancel", lastUsedAt: "2026-11-20", usageNote: "CI manual check-in" };
+      expect((await page.request.patch("/api/budget/subscriptions", { data: edit })).status()).toBe(200);
+      const charge = { subscriptionId: subscription.id, amount: 12.34, currency: "USD", chargedOn: "2026-11-22", confirmed: true };
+      const firstCharge = await page.request.post("/api/budget/subscription-charges", { data: charge });
+      const secondCharge = await page.request.post("/api/budget/subscription-charges", { data: charge });
+      expect(firstCharge.status()).toBe(201);
+      expect(secondCharge.status()).toBe(201);
+      expect((await firstCharge.json()).id).toBe((await secondCharge.json()).id);
+      expect((await page.request.patch("/api/budget/subscriptions", { data: { id: subscription.id, ...before } })).status()).toBe(200);
+    }
+  });
+
+  test("signed-out finance APIs refuse access", async ({ browser, page }) => {
+    await page.goto("/budget");
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    const request = context.request;
+    for (const path of ["/api/finance/planning", "/api/finance/remittances", "/api/finance/fx-thresholds"]) {
+      expect((await request.get(path)).status()).toBe(401);
+    }
+    await context.close();
+  });
+});
+
+void ADMIN; // helpers validates the CI-only seeded credentials before the suite starts.

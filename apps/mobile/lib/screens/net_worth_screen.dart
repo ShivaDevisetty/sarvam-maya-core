@@ -41,6 +41,10 @@ class _NetWorthScreenState extends State<NetWorthScreen>
 
   List<Wallet> _wallets = wallets;
   List<(String, double)> _moneySplit = moneySplit;
+  Map<String, double> _netByCurrency = const {};
+  double? _convertedNetWorth;
+  String? _fxNote;
+  bool _fxLoading = false;
 
   @override
   void initState() {
@@ -92,6 +96,7 @@ class _NetWorthScreenState extends State<NetWorthScreen>
     var cashTotal = 0.0;
     var debtTotal = 0.0;
     var otherTotal = 0.0;
+    final netByCurrency = <String, double>{};
 
     final creditCards = <WalletCard>[];
     final bankCards = <WalletCard>[];
@@ -100,6 +105,11 @@ class _NetWorthScreenState extends State<NetWorthScreen>
     for (final a in accounts) {
       // The site sends no account number, and a database id's tail would only look like one.
       const String? last4 = null;
+      final signedBalance = (a.kind == 'CREDIT' || a.kind == 'LOAN')
+          ? -a.balance.abs()
+          : a.balance;
+      netByCurrency[a.currency] =
+          (netByCurrency[a.currency] ?? 0) + signedBalance;
       if (a.kind == 'CREDIT' || a.kind == 'LOAN') {
         final bal = a.balance.abs();
         debtTotal += bal;
@@ -162,6 +172,38 @@ class _NetWorthScreenState extends State<NetWorthScreen>
     _change = change;
     _wallets = liveWallets;
     _moneySplit = liveSplit;
+    _netByCurrency = netByCurrency;
+  }
+
+  Future<void> _loadConverted() async {
+    setState(() => _fxLoading = true);
+    try {
+      final fx = await ApiClient.instance.getFx();
+      final rates = (fx['rates'] as Map).map(
+          (key, value) => MapEntry(key.toString(), (value as num).toDouble()));
+      var total = 0.0;
+      for (final entry in _netByCurrency.entries) {
+        final rate = entry.key == 'USD' ? 1.0 : rates[entry.key];
+        if (rate == null || rate <= 0) {
+          throw StateError('No ${entry.key} rate available');
+        }
+        total += entry.value / rate;
+      }
+      if (mounted) {
+        setState(() {
+          _convertedNetWorth = total;
+          _fxNote =
+              'Converted to USD · ${fx['stale'] == true ? 'last known rate' : 'current cached rate'} · ${fx['asOf'] ?? 'unknown date'}';
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _fxNote =
+            'Conversion unavailable: ${error is StateError ? error.message : 'rate service unavailable'}');
+      }
+    } finally {
+      if (mounted) setState(() => _fxLoading = false);
+    }
   }
 
   @override
@@ -292,6 +334,31 @@ class _NetWorthScreenState extends State<NetWorthScreen>
                 ).enter(_e(i + 4)),
             ],
           ),
+          if (isLive)
+            SurfaceCard(
+              child: Row(children: [
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text('Converted net worth',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                          _convertedNetWorth == null
+                              ? 'Native balances stay grouped by currency.'
+                              : money(_convertedNetWorth!),
+                          style: const TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w800)),
+                      if (_fxNote != null)
+                        Text(_fxNote!,
+                            style: Theme.of(context).textTheme.bodySmall),
+                    ])),
+                TextButton(
+                    onPressed: _fxLoading ? null : _loadConverted,
+                    child: Text(_fxLoading ? 'Loading…' : 'Convert to USD')),
+              ]),
+            ).enter(_e(9)),
           const SizedBox(height: 14),
           SurfaceCard(
             child: Row(
@@ -604,9 +671,8 @@ class _CardFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = Color(card.colorValue);
-    final onBg = bg.computeLuminance() > .5
-        ? const Color(0xFF14213D)
-        : Colors.white;
+    final onBg =
+        bg.computeLuminance() > .5 ? const Color(0xFF14213D) : Colors.white;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
