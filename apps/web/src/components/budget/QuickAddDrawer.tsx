@@ -284,7 +284,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
               <div className="flex flex-col gap-3 pt-2">
                 <label className={label}>{transfer ? "What's it for? (optional)" : "What was it? (optional)"}
                   <input autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(1); } }}
-                    placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" className={`${field} h-14 text-lg`} />
+                    aria-label="Description" placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" className={`${field} h-14 text-lg`} />
                 </label>
                 <p className="text-[13px] text-muted">Left empty, it takes the category's name. Press Enter for the next step.</p>
                 {!transfer && (
