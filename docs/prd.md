@@ -9,7 +9,7 @@ One private dashboard for the owner's life admin: calendar, to-dos, notes, fitne
 | The admin (the owner) | 1, the seeded account | Every module, Settings, and the invites and accounts of everyone else |
 | Members (family, friends) | Up to 14, by invite only (ADR 0010) | Cashflow, Fitness, My Journey and their own Account, each with only their own data (`MEMBER_ROUTES`, `lib/admins.ts`) |
 
-Each account keeps its files in its own Google Drive (ADR 0011). On phones the app is installed from the browser (ADR 0015); the Flutter client is frozen (ADR 0006).
+Each account keeps its files in its own Google Drive (ADR 0011). On phones the app is installed from the browser (ADR 0015); the Flutter client remains a companion app with approved active development alongside the installed web app.
 
 ## Modules
 
@@ -44,7 +44,7 @@ Not in this product unless this page changes first:
 - Connections to banks. Wealth and Cashflow are entered by hand or imported from a statement file.
 - Records shared between accounts. Every account works on its own data; `users.dataOwnerId` stays unused and CI fails if anything sets it.
 - More than one admin, or more than 15 accounts (ADR 0010).
-- New Flutter features. The client is frozen; the installed web app replaced it on phones (ADR 0015).
+- New Flutter features. The client is a companion app with approved active development; the installed web app remains the iPhone path (ADR 0015).
 - An AI chatbot (removed, ADR 0003), Penpot (ADR 0002) and Vaultwarden (replaced by the native Vault, ADR 0012).
 
 Planned for later: Vault release 2 (moving the older server-sealed entries to browser sealing, ADR 0014) and animated space backgrounds. The rest of the deferred work is in `docs/launch-checklist.md`.

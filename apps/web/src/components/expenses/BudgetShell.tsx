@@ -18,7 +18,6 @@ import { CategoriesTab } from "./CategoriesTab";
 import { ExportTab } from "./ExportTab";
 import { BatchCsvImportModal } from "./BatchCsvImportModal";
 import { StatementDropZone } from "./StatementDropZone";
-import { AddTransactionTab } from "./AddTransactionTab";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { HideAmountsButton } from "@/components/ui/HideAmountsButton";
 import { FilterPills } from "@/components/ui/FilterPills";
@@ -29,9 +28,10 @@ import { BillAlertsBanner } from "@/components/notifications/BillAlertsBanner";
 import { useCurrency } from "@/context/CurrencyContext";
 
 // Money › Budget (ADR 0019): every account's own transactions, budgets, subscriptions, bills, loans and accounts, in
-// Neon. "add" (the expense form) opens from the add button, not a tab; Categories and Export open in place of
-// Transactions' list, from its header.
-type Tab = TabName | "add";
+// Neon. Adding goes through one form, the quick-add drawer (the +, "Add transaction", ?action=new and the command
+// palette's expense:new); "Import statement" and a dropped file open the statement importer. Categories and Export open
+// in place of Transactions' list, from its header.
+type Tab = TabName;
 const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "home", label: "Home", icon: <Home size={14} /> },
   { value: "transactions", label: "Transactions", icon: <FileText size={14} /> },
@@ -71,7 +71,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
 
   useEffect(() => {
     function handleNewExpense() {
-      setTab("add");
+      setQuickAddOpen(true);
     }
     window.addEventListener("expense:new", handleNewExpense);
     const params = new URLSearchParams(window.location.search);
@@ -99,6 +99,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
   }, [selectedCurrency]);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [statementFile, setStatementFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [summaries, setSummaries] = useState<Record<string, CurrencySummary>>({});
@@ -180,11 +181,11 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
             <span className="w-32 text-center text-sm font-medium">{monthLabel(month)}</span>
             <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month" className="hit-44 rounded-[12px] p-1.5 text-muted hover:bg-container hover:text-on-container"><ChevronRight size={16} /></button>
           </div>}
-          {/* Laptops: the add form, which also takes a dropped statement; phones and quick entry use the + button. */}
+          {/* Laptops: the statement importer and the add form (the same drawer as the + button on every screen). */}
           {!readOnly && (
             <>
-              <button type="button" onClick={() => setTab("add")} className="hidden h-10 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-bold md:inline-flex">Import statement</button>
-              <button type="button" onClick={() => setTab("add")} className="hidden h-10 items-center rounded-xl bg-fg px-4 text-[13px] font-bold text-[var(--bg)] md:inline-flex">Add transaction</button>
+              <button type="button" onClick={() => setImporting(true)} className="hidden h-10 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-bold md:inline-flex">Import statement</button>
+              <button type="button" onClick={() => setQuickAddOpen(true)} className="hidden h-10 items-center rounded-xl bg-fg px-4 text-[13px] font-bold text-[var(--bg)] md:inline-flex">Add transaction</button>
             </>
           )}
         </div>
@@ -196,8 +197,10 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
       {sampleError && <p role="alert" className="rounded-card bg-surface p-4 text-sm text-expense shadow-card">{sampleError}</p>}
 
       {/* Statement import where transactions are added, not on every tab */}
-      {!readOnly && (tab === "transactions" || tab === "add") && <StatementDropZone onFile={setStatementFile} />}
-      {statementFile && <BatchCsvImportModal initialFile={statementFile} onClose={() => setStatementFile(null)} onImported={refreshAll} />}
+      {!readOnly && tab === "transactions" && <StatementDropZone onFile={setStatementFile} />}
+      {!readOnly && (statementFile || importing) && (
+        <BatchCsvImportModal initialFile={statementFile ?? undefined} onClose={() => { setStatementFile(null); setImporting(false); }} onImported={refreshAll} />
+      )}
 
       <FilterPills<Tab> value={tab} onChange={openTab} options={TABS} wrap />
 
@@ -254,16 +257,17 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
       {!loading && tab === "goals" && <GoalsTab key={sampleVersion} accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
       {tab === "loans" && <LoansTab key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />}
       {!loading && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
-      {!loading && tab === "add" && !readOnly && (
-        <AddTransactionTab accounts={accounts} categories={categories} onImported={refreshAll} onSaved={(savedMonth, savedCurrency) => { setMonth(savedMonth); setCurrency(savedCurrency); setTab("transactions"); refreshAll(); }} />
-      )}
-      {readOnly && tab === "add" && <p className="rounded-card bg-surface p-6 text-sm text-muted shadow-card">You have read-only access to Budget.</p>}
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
-      {!readOnly && tab !== "add" && <Fab label="Add transaction" tone="inverse" onClick={() => setQuickAddOpen(true)} />}
-      {quickAddOpen && (
+      {!readOnly && <Fab label="Add transaction" tone="inverse" onClick={() => setQuickAddOpen(true)} />}
+      {!readOnly && quickAddOpen && (
         <QuickAddDrawer accounts={accounts} categories={categories} currency={shownCurrencies[0] ?? "USD"} onClose={() => setQuickAddOpen(false)}
-          onSaved={() => { setSampleVersion((v) => v + 1); refreshAll(); }} />
+          onSaved={(savedMonth, savedCurrency) => {
+            if (savedMonth) setMonth(savedMonth);
+            if (savedCurrency) setCurrency(savedCurrency);
+            setSampleVersion((v) => v + 1);
+            refreshAll();
+          }} />
       )}
     </motion.div>
   );

@@ -7,6 +7,9 @@ import { Sheet, SheetCloseButton } from "@/components/ui/Sheet";
 import { Chip } from "@/components/expenses/Chip";
 import { ReceiptScannerModal } from "@/components/expenses/ReceiptScannerModal";
 import { parseExpenseInput } from "@/lib/inAppParser";
+import { matchCategoryRule } from "@/lib/categoryRules";
+import { BrandAutocompleteInput } from "@/components/ui/BrandAutocompleteInput";
+import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { ADD_TYPES, OPS, amountOf, countsToward, evalExpr, exprFrom, kindFor, missing, pressKey, typesFor, type AddType, type MoneyKind } from "@/lib/quickAddCore";
 
 // Budget's add flow in Sarvix's shape (ADR 0019): the + opens it full height on phones and as a large card on wider
@@ -25,7 +28,7 @@ const todayKey = () => new Date().toLocaleDateString("en-CA");
 
 // startKind / startGoalId: open on a kind (a goal's "+ Add funds" opens on its amount with that goal chosen).
 export function QuickAddDrawer({ accounts, categories, currency, onClose, onSaved, startKind = "EXPENSE", startGoalId = "" }: {
-  accounts: AccountDto[]; categories: CategoryDto[]; currency: Currency; onClose: () => void; onSaved: () => void; startKind?: Kind; startGoalId?: string;
+  accounts: AccountDto[]; categories: CategoryDto[]; currency: Currency; onClose: () => void; onSaved: (month?: string, currency?: Currency) => void; startKind?: Kind; startGoalId?: string;
 }) {
   const open = accounts.filter((a) => !a.archived);
   const [kind, setKind] = useState<MoneyKind>(startKind === "INCOME" || startKind === "TRANSFER" ? startKind : "EXPENSE");
@@ -33,6 +36,10 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
   const [step, setStep] = useState(startKind === "GOAL" ? 2 : 0);
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
+  const [merchant, setMerchant] = useState("");
+  const [merchantDomain, setMerchantDomain] = useState("");
+  const [tags, setTags] = useState("");
+  const [ends, setEnds] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [expr, setExpr] = useState("");
   const [accountId, setAccountId] = useState(open.find((a) => a.currency === currency)?.id ?? open[0]?.id ?? "");
@@ -130,7 +137,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
     return res?.ok ? {} : { error: (await res?.json().catch(() => null))?.error ?? "Couldn't save that. Check your connection and try again." };
   }
   const transaction = (body: Record<string, unknown>) =>
-    expensesApi.createTransaction({ merchant: null, tags: [], notes: notes.trim() || null, isRecurring: type === "repetitive", frequency: type === "repetitive" ? frequency : null, date, ...body });
+    expensesApi.createTransaction({ merchant: merchant.trim() || null, tags: tags.split(",").map((t) => t.trim()).filter(Boolean), notes: notes.trim() || null, isRecurring: type === "repetitive", frequency: type === "repetitive" ? frequency : null, recurringEnds: type === "repetitive" ? ends || null : null, date, ...body });
 
   async function save() {
     if (still.length) return setError(`Still needed: ${still.join(", ")}.`);
@@ -155,7 +162,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
     }
     setSaving(false);
     if (result.error) return setError(result.error);
-    onSaved();
+    onSaved(date.slice(0, 7), goal?.currency ?? (owed ? owedCurrency : account?.currency ?? currency));
     onClose();
   }
 
@@ -168,7 +175,11 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
           pickKind("EXPENSE");
           setExpr(exprFrom(p.amount));
           if (p.date) setDate(p.date);
-          if (p.merchant) setTitle(p.merchant);
+          if (p.merchant) {
+            setTitle(p.merchant);
+            setMerchant(p.merchant);
+            setMerchantDomain("");
+          }
           if (p.categoryId) setCategoryId(p.categoryId);
           setScanning(false);
           go(3);
@@ -276,6 +287,29 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
                     placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" className={`${field} h-14 text-lg`} />
                 </label>
                 <p className="text-[13px] text-muted">Left empty, it takes the category's name. Press Enter for the next step.</p>
+                {!transfer && (
+                  <label className={`${label} mt-2`}>Where? (optional)
+                    <span className="flex items-center gap-3">
+                      {merchant && <MerchantAvatar name={merchant} domain={merchantDomain || undefined} size={44} />}
+                      <BrandAutocompleteInput id="qa-merchant" value={merchant} placeholder="Swiggy, Amazon, Shell…" className={`${field} w-full`}
+                        onChange={(v) => {
+                          setMerchant(v);
+                          setMerchantDomain("");
+                          if (!categoryId) {
+                            const m = matchCategoryRule(v, choices);
+                            if (m) setCategoryId(m.categoryId);
+                          }
+                        }}
+                        onPick={(b) => {
+                          setMerchant(b.name);
+                          setMerchantDomain(b.domain);
+                          // The merchant rules (lib/categoryRules.ts) pick a category when none is chosen yet.
+                          if (!categoryId) { const m = matchCategoryRule(b.name, choices); if (m) setCategoryId(m.categoryId); }
+                        }} />
+                    </span>
+                  </label>
+                )}
+                {!transfer && merchant && category && <p className="text-[13px] text-muted">Category picked from the merchant: <b className="font-semibold text-fg">{category.name}</b>. Change it in the next step.</p>}
               </div>
             )}
 
@@ -296,7 +330,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
                 {(transfer ? toChoices : choices).length === 0 ? (
                   <p className="text-sm text-muted">{transfer ? "No other account in this currency. Add one in Accounts." : "No categories yet. Add some in Categories."}</p>
                 ) : (
-                  <div className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-6">
+                  <div className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-6" role="group" aria-label={transfer ? "Accounts" : "Categories"}>
                     {transfer
                       ? toChoices.map((a) => (
                         <button key={a.id} type="button" aria-pressed={toAccountId === a.id} onClick={() => { setToAccountId(a.id); go(2); }} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl">
@@ -353,6 +387,10 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
                   {type === "repetitive" && (
                     <label className={`${label} mt-3 max-w-[220px]`}>Repeats
                       <select value={frequency} onChange={(e) => setFrequency(e.target.value)} className={field}>{FREQUENCIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+                  )}
+                  {type === "repetitive" && (
+                    <label className={`${label} mt-3 max-w-[220px]`}>Ends on (optional)
+                      <input type="date" value={ends} min={date} onChange={(e) => setEnds(e.target.value)} className={field} /></label>
                   )}
                   {type === "subscription" && (
                     <label className={`${label} mt-3 max-w-[220px]`}>Billed
@@ -411,6 +449,8 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
 
                 {!owed && type !== "upcoming" && !(goal && !goal.accountId && !goal.categoryId) && (
                   <section className="py-4">
+                    <label className={`${label} mb-3 font-semibold`}>Tags (optional)
+                      <input value={tags} maxLength={200} onChange={(e) => setTags(e.target.value)} placeholder="goa-trip, reimbursable" autoComplete="off" className={`${field} font-normal`} /></label>
                     <label className={`${label} font-semibold`}>Notes (optional)
                       <textarea value={notes} rows={3} maxLength={500} onChange={(e) => setNotes(e.target.value)} placeholder="Anything to remember about it"
                         className="resize-none rounded-2xl bg-surface-muted px-3.5 py-3 text-base font-normal text-fg outline-none focus:ring-2 focus:ring-accent" /></label>

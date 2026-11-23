@@ -6,6 +6,8 @@
 
 ## 1. Project Overview & Target Platform
 
+* **Current Cashflow entry flow:** the header's **Add transaction** action and the `+` button use the same `components/budget/QuickAddDrawer.tsx`; **Import statement** opens the separate CSV importer.
+
 * **Application:** Private personal life operating system and dashboard.
 * **Stack:** Next.js 15 (App Router) + TypeScript + Tailwind CSS + Framer Motion + Prisma 5 + PostgreSQL 16 + NextAuth v4.
 * **Hosting (2026-10-23, ADR 0005):** **Vercel Hobby** (serverless; 4.5 MB request/response body, 300 s per function, daily cron) + **Neon** Postgres + **Google Drive** for files + **Native Vault** for passwords. Setup: `docs/deploy.md`.
