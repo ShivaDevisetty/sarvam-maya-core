@@ -4,7 +4,9 @@ Updated: 2026-11-22
 Repository: `D:\sarvam-maya-core`  
 Branch: `Codex-incomplete`  
 HEAD at handoff: `c967b0a5559b799ede8920360a428d4aa9127593`  
-Production release: **held; no release commit, push, migration, or deployment**
+Preservation branch: `Codex-incomplete`  
+Preservation commit: `c031877` (`WIP: preserve incomplete Codex finance and UI implementation`)  
+Production release: **held; no production migration or deployment**
 
 This is the canonical continuation note for the current Gate 2 finance release
 candidate. The existing uncommitted worktree must be preserved. The approved Gate
@@ -57,7 +59,8 @@ Publication was held before commit/push because the production review gate faile
 `node scripts/check-reviews.mjs c967b0a5559b799ede8920360a428d4aa9127593` reported 20
 changed UI/API/migration files with no counted review record. `registry.check.mjs`
 passed, but the missing counted reviews are a mandatory `prod.yml` guard and must
-not be bypassed. Therefore there is no release commit SHA, push confirmation,
+not be bypassed. The incomplete candidate is preserved separately on
+`Codex-incomplete`; this is not a production release commit. There is no production
 deployment URL, migration result, or production smoke-test evidence.
 
 The `restore_reader` recovery rehearsal remains an unresolved P0 and is still
