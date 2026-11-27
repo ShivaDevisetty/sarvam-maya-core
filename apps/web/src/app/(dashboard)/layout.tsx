@@ -5,6 +5,7 @@ import { authOptions, isAuthorizedUser, isMember } from "@/lib/auth";
 import { MEMBER_HOME, memberCanOpen, PATH_HEADER } from "@/lib/admins";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
+import { AccountProvider } from "@/components/mobile/AccountChip";
 import { IconProvider } from "@/components/icons/IconProvider";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Suspense } from "react";
@@ -61,6 +62,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <AppSplash />
           {/* Laptops: Sarvix's frame (ADR 0024), the top bar across the top, the round rail at the left and the page's own
               rounded panel, on a grey ground. Phones: the page and the bottom bar. */}
+          <AccountProvider value={{ name, avatarUrl: profilePhotoUrl }}>
           <div data-app-frame className="md:min-h-dvh md:bg-surface-strong/50">
             <TopBar role={role} name={name} avatarUrl={profilePhotoUrl} navLayout={navLayout} />
             <div className="flex">
@@ -81,6 +83,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             {isMember(role) && <SupportDrawer />}
             <QuickAddFab role={role} />
           </div>
+          </AccountProvider>
           </CurrencyProvider>
         </DisplayProvider>
       </MotionProvider>

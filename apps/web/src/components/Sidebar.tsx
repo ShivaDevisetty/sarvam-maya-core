@@ -20,6 +20,7 @@ import { Buddy } from "@/components/buddy/Buddy";
 import { useDesktop } from "@/lib/useDesktop";
 import { useDisplay } from "@/components/DisplayProvider";
 import { DriveBackup } from "./sidebar/DriveBackup";
+import { DRAWER_IDS, PRIMARY_IDS, PRIMARY_LABEL, primaryOf, rememberPrimary, swipeCloses, swipeOpens, EDGE } from "@/lib/mobileNav";
 
 interface SidebarProps {
   role: "ADMIN" | "MEMBER";
@@ -35,26 +36,14 @@ const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease
 const RAIL_KEY = "sx-rail-wide";
 const RAIL_MOVE = { duration: 0.24, ease: [0.23, 1, 0.32, 1] } as const;
 const LABEL_IN = { initial: { opacity: 0, x: -6 }, animate: { opacity: 1, x: 0 }, transition: { duration: 0.2, delay: 0.06, ease: [0.23, 1, 0.32, 1] } } as const;
-// Phone navigation bar, like Sarvix's Home · Transactions · Budgets · More. More opens the full list.
-const PHONE_BAR = ["dashboard", "budget", "calendar", "tasks"];
-const BAR_LABEL: Record<string, string> = { budget: "Money" }; // shorter names in the phone bar
+// Phones (docs/mobile-ui/README.md, lib/mobileNav.ts): a floating capsule with Home · Notes · Cashflow · Vault · Menu
+// on those four pages; Menu, or a swipe right from the left edge, opens the drawer of the other eight modules.
 
 type NavLink = Extract<NavNode, { route: string }>;
 
 // A link is active on its page and any page below it (e.g. /settings?section=data highlights Settings).
 function isRouteActive(route: string, pathname: string) {
   return pathname === route || pathname.startsWith(`${route}/`);
-}
-
-// While searching, only the matching links show (headings would just be noise); a heading match keeps its links.
-function filterNav(nodes: NavNode[], query: string): NavNode[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return nodes;
-  let headingMatches = false;
-  return nodes.filter((node) => {
-    if (node.heading) { headingMatches = node.label.toLowerCase().includes(q); return false; }
-    return headingMatches || node.label.toLowerCase().includes(q);
-  });
 }
 
 // Arrow/Home/End move focus between nav items inside the same container.
@@ -114,6 +103,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   // (a pill's radius at 240px would clip the top and bottom items while it shrinks).
   const [round, setRound] = useState(true);
   const reduced = useReducedMotion();
+  const desktop = useDesktop();
   const { animations } = useDisplay();
   useEffect(() => {
     try { if (localStorage.getItem(RAIL_KEY) === "1") { setWide(true); setRound(false); } } catch { /* storage blocked: start narrow */ }
@@ -131,8 +121,18 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   const pathname = usePathname();
   const search = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  // Phones: an open drawer adds a history entry, so the device's Back closes it instead of leaving the page. A module
+  // opened from it replaces that entry (Link replace), so Back from the module returns to the page underneath.
+  const pushed = useRef(false);
+  const openDrawer = () => {
+    setDrawerOpen(true);
+    if (!pushed.current) { window.history.pushState({ ...window.history.state, sxDrawer: true }, ""); pushed.current = true; }
+  };
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+  };
 
   // Admins see every item, in this account's groups; a member sees their pages. The filter applies the drawer's search box.
   const member = role === "MEMBER";
@@ -143,7 +143,8 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     return nodes.slice(i + 1, nextHeading < 0 ? undefined : nextHeading).some((other) => !other.heading && memberCanOpen(other.route));
   });
   const fullNav = useMemo(() => memberNav(navFromLayout(navLayout)), [navLayout, member]); // eslint-disable-line react-hooks/exhaustive-deps
-  const drawerNav = useMemo(() => filterNav(fullNav, query), [fullNav, query]);
+  // Phones: the drawer lists the eight modules that aren't in the capsule (this account's names for them).
+  const drawerNav = useMemo(() => DRAWER_IDS.map((id) => fullNav.find((node) => node.id === id) ?? NAV.find((node) => node.id === id)).filter((node): node is NavLink => Boolean(node) && !node!.heading && (!member || memberCanOpen((node as NavLink).route))), [fullNav, member]);
   const { due } = useRailData(member, pathname);
 
   // A member who lands on another page (Home, a bookmark) goes to their own. The pages' APIs refuse them anyway.
@@ -159,13 +160,37 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   useEffect(() => setAvatarFailed(false), [avatarUrl]);
   const searchKey = search.toString();
 
-  // Close the drawer after navigating.
-  useEffect(() => setDrawerOpen(false), [pathname, searchKey]);
+  // Close the drawer after navigating (the module's link replaced the drawer's history entry), and remember the primary
+  // page for the full-screen pages' back arrow.
+  useEffect(() => { pushed.current = false; setDrawerOpen(false); rememberPrimary(pathname); }, [pathname, searchKey]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onPop = () => { if (pushed.current) { pushed.current = false; setDrawerOpen(false); } };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [drawerOpen]);
+  // A swipe right from the left edge opens it, on the four capsule pages only. Nothing is cancelled, so the page and
+  // the system keep their own gestures; the edge strip is narrow (lib/mobileNav.ts).
+  const onPrimary = primaryOf(pathname) !== null;
+  useEffect(() => {
+    if (desktop || !onPrimary || drawerOpen) return;
+    let start: { x: number; y: number } | null = null;
+    const down = (event: TouchEvent) => { const t = event.touches[0]; start = t && t.clientX <= EDGE ? { x: t.clientX, y: t.clientY } : null; };
+    const up = (event: TouchEvent) => {
+      const t = event.changedTouches[0];
+      if (start && t && swipeOpens(start.x, t.clientX - start.x, t.clientY - start.y)) openDrawer();
+      start = null;
+    };
+    window.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchend", up, { passive: true });
+    return () => { window.removeEventListener("touchstart", down); window.removeEventListener("touchend", up); };
+  }, [desktop, onPrimary, drawerOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drawerSwipe = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (!drawerOpen) return;
     drawerCloseRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setDrawerOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeDrawer(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
@@ -186,7 +211,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         <li key={node.id} aria-hidden="true" className={clsx("my-1.5 h-px bg-sb-line", !rail ? "mx-5" : iconsOnly ? "mx-auto w-6" : "mx-3")} />
       ) : (
         <li key={node.id}>
-          <NavLeaf node={node} pillId={pillId} rail={rail} iconsOnly={iconsOnly} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null} labelIn={rail}
+          <NavLeaf node={node} pillId={pillId} rail={rail} replace={!rail} iconsOnly={iconsOnly} active={isRouteActive(node.route, pathname)} count={rail && node.id === "tasks" && due ? due : null} labelIn={rail}
             {...(rail ? tipFor(node.id === "tasks" && due ? `${node.label} · ${due} due` : node.label) : {})} />
         </li>
       );
@@ -206,7 +231,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
             <button
               ref={drawerCloseRef}
               type="button"
-              onClick={() => setDrawerOpen(false)}
+              onClick={closeDrawer}
               aria-label="Close menu"
               className="absolute right-3 top-3 grid h-10 w-10 shrink-0 place-items-center rounded-full text-sb hover:bg-sb-hover"
             >
@@ -224,29 +249,15 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               {wide && <motion.span {...LABEL_IN} className="whitespace-nowrap">Collapse</motion.span>}
             </button>
           )}
-          {!rail && (
-            <div className="mx-3 mt-3 flex items-center gap-2 rounded-full bg-sb-input py-1.5 pl-4 pr-1.5">
-              <AppIcon name="search" size={20} className="shrink-0 text-sb-muted" />
-              <input
-                data-nav-item
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search modules"
-                aria-label="Filter modules"
-                className="min-w-0 flex-1 bg-transparent py-1 text-sm text-sb outline-none placeholder:text-sb-dim"
-              />
-            </div>
-          )}
-
           <ul className={clsx("flex flex-col gap-0.5", !rail && "mt-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1.5 pb-2 [scrollbar-width:none]")}>
             {(rail ? fullNav : drawerNav).map(renderNode)}
-            {!rail && drawerNav.length === 0 && <li className="px-5 py-2 text-sm text-sb-muted">No matching modules</li>}
           </ul>
 
-          {rail ? <div aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" /> : <div className="mx-4 h-[3px] rounded-full bg-sb-line" />}
+          {rail && <div aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" />}
 
-          {/* Vault, Settings and Sign out */}
-          <ul className={clsx("flex flex-col gap-0.5", rail ? "gap-1.5" : "px-1.5 py-2")}>
+          {/* Vault, Settings and Sign out: the rail only. On phones Vault is in the capsule, and Settings and Sign out
+              are on the Account page (the photo at the top right). */}
+          <ul className={clsx("flex flex-col gap-0.5", rail ? "gap-1.5" : "hidden")}>
             {/* Light or dark, saved to this account (Sarvix keeps it on the rail). Admins only: /api/settings is theirs. */}
             {rail && !member && (
               <li>
@@ -300,8 +311,8 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     );
   };
 
-  const barLinks = PHONE_BAR.map((id) => NAV.find((node): node is NavLink => node.id === id && !node.heading)).filter((node): node is NavLink => Boolean(node) && (!member || memberCanOpen(node!.route)));
-  const onBarPage = barLinks.some((node) => isRouteActive(node.route, pathname));
+  // Vault sits in nav-config's BOTTOM_NAV (the rail's bottom group), the other three in NAV.
+  const barLinks = PRIMARY_IDS.map((id) => [...NAV, ...BOTTOM_NAV].find((node): node is NavLink => node.id === id && !node.heading)).filter((node): node is NavLink => Boolean(node) && (!member || memberCanOpen(node!.route)));
 
   return (
     <>
@@ -313,17 +324,20 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
         )}
       </aside>
 
-      {/* Phone: Sarvix's navigation bar */}
-      <nav
-        data-phone-bar
-        aria-label="Quick navigation"
-        className="fixed inset-x-0 bottom-0 z-[45] flex bg-[var(--nav-bg)] pb-[env(safe-area-inset-bottom)] shadow-sm md:hidden"
-      >
-        {barLinks.map((node) => (
-          <BarItem key={node.id} href={node.route} icon={node.icon} label={BAR_LABEL[node.id] ?? node.label} active={!drawerOpen && isRouteActive(node.route, pathname)} />
-        ))}
-        <BarItem icon="menu" label="More" active={drawerOpen || !onBarPage} onClick={() => setDrawerOpen((open) => !open)} expanded={drawerOpen} />
-      </nav>
+      {/* Phone: the capsule (theme/sarvix.css floats it as a pill), on the four primary pages only; modules, Account and
+          Settings are full screen. */}
+      {onPrimary && (
+        <nav
+          data-phone-bar
+          aria-label="Quick navigation"
+          className="fixed inset-x-0 bottom-0 z-[45] flex bg-[var(--nav-bg)] pb-[env(safe-area-inset-bottom)] shadow-sm md:hidden"
+        >
+          {barLinks.map((node) => (
+            <BarItem key={node.id} href={node.route} icon={node.icon} label={PRIMARY_LABEL[node.id] ?? node.label} active={!drawerOpen && isRouteActive(node.route, pathname)} />
+          ))}
+          <BarItem icon="menu" label="Menu" active={drawerOpen} onClick={() => (drawerOpen ? closeDrawer() : openDrawer())} expanded={drawerOpen} />
+        </nav>
+      )}
 
       <AnimatePresence>
         {drawerOpen && (
@@ -333,7 +347,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setDrawerOpen(false)}
+              onClick={closeDrawer}
               className="fixed inset-0 z-40 bg-black/40"
             />
             <motion.aside
@@ -345,6 +359,9 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               animate={{ x: 0 }}
               exit={{ x: "-105%" }}
               transition={{ duration: 0.28, ease: [0.33, 1, 0.68, 1] }}
+              // A swipe left closes it (mostly sideways, so scrolling the list doesn't).
+              onTouchStart={(event) => { const t = event.touches[0]; drawerSwipe.current = t ? { x: t.clientX, y: t.clientY } : null; }}
+              onTouchEnd={(event) => { const t = event.changedTouches[0], from = drawerSwipe.current; drawerSwipe.current = null; if (from && t && swipeCloses(t.clientX - from.x, t.clientY - from.y)) closeDrawer(); }}
               className="fixed bottom-0 left-0 top-0 z-50 w-[min(300px,calc(100vw-3rem))]"
             >
               {renderPanel(false)}
@@ -358,10 +375,11 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
 // A sidebar link: on laptops a 42px circle in the rail (18px icon, the To-Do count as a badge); in the phone drawer Sarvix's
 // pill row (24px icon, 16px label).
-function NavLeaf({ node, pillId, rail, iconsOnly = false, active, count, labelIn = false, ...tip }: { node: NavLink; pillId: string; rail: boolean; iconsOnly?: boolean; active: boolean; count: number | null; labelIn?: boolean } & Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", (event: never) => void>>) {
+function NavLeaf({ node, pillId, rail, replace = false, iconsOnly = false, active, count, labelIn = false, ...tip }: { node: NavLink; pillId: string; rail: boolean; replace?: boolean; iconsOnly?: boolean; active: boolean; count: number | null; labelIn?: boolean } & Partial<Record<"onMouseEnter" | "onMouseLeave" | "onFocus" | "onBlur", (event: never) => void>>) {
   return (
     <Link
       href={node.route}
+      replace={replace}
       data-nav-item
       aria-current={active ? "page" : undefined}
       onClick={node.route === "/dashboard" ? () => window.dispatchEvent(new Event("mood:replay")) : undefined}
@@ -391,13 +409,7 @@ function BarItem({ href, icon, label, active, onClick, expanded }: { href?: stri
   const body = (
     <>
       <span className={clsx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-200", active && "bg-[var(--nav-indicator)] text-on-container")}>
-        {onClick ? (
-          <span aria-hidden="true" className="relative block h-4 w-5">
-            <span className={clsx("absolute left-0 top-0.5 h-0.5 w-5 rounded-full bg-current transition-transform duration-200", expanded && "translate-y-[5px] rotate-45")} />
-            <span className={clsx("absolute left-0 top-[7px] h-0.5 w-5 rounded-full bg-current transition-opacity duration-150", expanded && "opacity-0")} />
-            <span className={clsx("absolute left-0 top-3 h-0.5 w-5 rounded-full bg-current transition-transform duration-200", expanded && "-translate-y-[5px] -rotate-45")} />
-          </span>
-        ) : <AppIcon name={icon} size={24} />}
+        {onClick ? <MuseMark /> : <AppIcon name={icon} size={24} />}
       </span>
       <span className={clsx("max-w-full truncate text-[12px]", active && "font-bold")}>{label}</span>
     </>
@@ -406,6 +418,18 @@ function BarItem({ href, icon, label, active, onClick, expanded }: { href?: stri
   return href ? (
     <Link href={href} aria-current={active ? "page" : undefined} className={className}>{body}</Link>
   ) : (
-    <button type="button" onClick={onClick} aria-expanded={expanded} aria-label={expanded ? "Close the menu" : "More modules"} className={className}>{body}</button>
+    <button type="button" onClick={onClick} aria-expanded={expanded} aria-label={expanded ? "Close the menu" : "Menu: more modules"} className={className}>{body}</button>
+  );
+}
+
+// The Menu mark: four small shapes, a diamond, a triangle, a circle and a square, in a 2 by 2 grid (Muse style).
+function MuseMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={24} height={24} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+      <path d="M7 2.5 11 6.5 7 10.5 3 6.5Z" />
+      <path d="M17 3 21 10H13Z" />
+      <circle cx="7" cy="17" r="3.6" />
+      <rect x="13.4" y="13.4" width="7.2" height="7.2" rx="1.2" />
+    </svg>
   );
 }

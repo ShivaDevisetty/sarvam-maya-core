@@ -12,6 +12,7 @@ import 'package:sarvam_maya_core/services/api_client.dart';
 import 'package:sarvam_maya_core/services/live_load.dart';
 import 'package:sarvam_maya_core/services/session.dart';
 import 'package:sarvam_maya_core/shell/app_shell.dart';
+import 'package:sarvam_maya_core/shell/phone_navigation.dart';
 import 'package:sarvam_maya_core/theme/app_theme.dart';
 import 'package:sarvam_maya_core/theme/palettes.dart';
 import 'package:sarvam_maya_core/widgets/live_state.dart';
@@ -223,27 +224,111 @@ void main() {
       expect(find.text('My IDs'), findsNothing);
     });
 
-    testWidgets('on a phone, modules past six sit behind More', (tester) async {
+    testWidgets('on a phone, the capsule holds four pages and Menu, and the drawer the eight modules', (tester) async {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       ApiClient.instance = _client((_) => _json(<Object>[]));
-      ApiClient.instance.account.value = const Account(role: 'ADMIN');
+      ApiClient.instance.account.value = const Account(role: 'ADMIN', email: 'admin@example.test');
       await tester.pumpWidget(
           _wrap(AppShell(appearance: AppearanceSettings(), onSignOut: () {})));
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(NavigationDestination), findsNWidgets(6));
-      expect(find.text('More'), findsOneWidget);
-      await tester.tap(find.text('More'));
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+      final capsule = find.byType(PhoneCapsule);
+      expect(capsule, findsOneWidget);
+      for (final label in ['Home', 'Notes', 'Cashflow', 'Vault', 'Menu']) {
+        expect(find.descendant(of: capsule, matching: find.text(label)), findsOneWidget, reason: label);
       }
-      await tester.tap(find.descendant(
-          of: find.byType(BottomSheet), matching: find.text('My IDs')));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Read only on the phone · change them on the web'),
-          findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
+      expect(find.descendant(of: capsule, matching: find.text('To-Do')), findsNothing);
+
+      await tester.tap(find.descendant(of: capsule, matching: find.text('Menu')));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      final drawer = find.byType(ModuleDrawer);
+      expect(drawer, findsOneWidget);
+      for (final label in ['To-Do', 'Calendar', 'Fitness', 'My Journey', 'Wealth', 'Travel', 'Files', 'My IDs']) {
+        expect(find.descendant(of: drawer, matching: find.text(label)), findsOneWidget, reason: label);
+      }
+      // A module opens full screen: no capsule, and a way back to the page it came from.
+      await tester.tap(find.descendant(of: drawer, matching: find.text('My IDs')));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(find.text('Read only on the phone · change them on the web'), findsOneWidget);
+      expect(find.byType(PhoneCapsule), findsNothing);
+      expect(find.byTooltip('Back to Home'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back to Home'));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(find.byType(PhoneCapsule), findsOneWidget);
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+    });
+
+    testWidgets('on a phone, a module the app lacks says so and offers the web page', (tester) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ApiClient.instance = _client((_) => _json(<Object>[]));
+      ApiClient.instance.account.value = const Account(role: 'ADMIN', email: 'admin@example.test');
+      await tester.pumpWidget(
+          _wrap(AppShell(appearance: AppearanceSettings(), onSignOut: () {})));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.descendant(of: find.byType(PhoneCapsule), matching: find.text('Vault')));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(find.byType(WebModuleScreen), findsOneWidget);
+      expect(find.text('Open Vault on the web'), findsOneWidget);
+      // Vault is a capsule page, so the capsule stays.
+      expect(find.byType(PhoneCapsule), findsOneWidget);
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+    });
+
+    testWidgets('a member sees only the pages a member may open', (tester) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ApiClient.instance = _client((_) => _json(<Object>[]));
+      ApiClient.instance.account.value = const Account(role: 'MEMBER', email: 'member@example.test');
+      await tester.pumpWidget(
+          _wrap(AppShell(appearance: AppearanceSettings(), onSignOut: () {})));
+      await tester.pump(const Duration(milliseconds: 500));
+      final capsule = find.byType(PhoneCapsule);
+      expect(find.descendant(of: capsule, matching: find.text('Notes')), findsNothing);
+      expect(find.descendant(of: capsule, matching: find.text('Vault')), findsNothing);
+      await tester.tap(find.descendant(of: capsule, matching: find.text('Menu')));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      final drawer = find.byType(ModuleDrawer);
+      for (final label in ['Fitness', 'My Journey', 'Wealth']) {
+        expect(find.descendant(of: drawer, matching: find.text(label)), findsOneWidget, reason: label);
+      }
+      for (final label in ['To-Do', 'Calendar', 'Travel', 'Files', 'My IDs']) {
+        expect(find.descendant(of: drawer, matching: find.text(label)), findsNothing, reason: label);
+      }
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+    });
+
+    testWidgets('the account button opens the Account page, and a swipe from the edge opens the drawer', (tester) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ApiClient.instance = _client((_) => _json(<Object>[]));
+      ApiClient.instance.account.value = const Account(role: 'ADMIN', email: 'admin@example.test');
+      var signedOut = false;
+      await tester.pumpWidget(
+          _wrap(AppShell(appearance: AppearanceSettings(), onSignOut: () => signedOut = true)));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.dragFrom(const Offset(4, 700), const Offset(220, 0));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(find.byType(ModuleDrawer), findsOneWidget);
+      await tester.tap(find.byTooltip('Close menu'));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+
+      await tester.tap(find.byType(AccountButton));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(find.byType(AccountScreen), findsOneWidget);
+      for (final label in ['My Profile', 'Sync & Backup', 'Notifications', 'Appearance', 'Security & Privacy', 'Settings', 'Help & Support', 'About SARVIX CORE']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      await tester.tap(find.text('Sign out'));
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(signedOut, isTrue);
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
     });
 
     testWidgets('Look around shows every module with its samples',

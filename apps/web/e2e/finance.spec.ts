@@ -21,7 +21,7 @@ test.describe("finance Gate 2 on disposable CI data", () => {
       ["loans", "Loans"],
       ["all-spending", "All Spending"],
     ] as const) {
-      await page.goto(`/budget?tab=${tab}`, { waitUntil: "networkidle" });
+      await page.goto(`/budget?tab=${tab}`); // not networkidle: the app keeps polling in the background
       await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
     }
   });
@@ -96,7 +96,8 @@ test.describe("finance Gate 2 on disposable CI data", () => {
 
   test("signed-out finance APIs refuse access", async ({ browser, page }) => {
     await page.goto("/budget");
-    const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    // No cookies: a new context would otherwise take the project's signed-in storageState.
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin, storageState: { cookies: [], origins: [] } });
     const request = context.request;
     for (const path of ["/api/finance/planning", "/api/finance/remittances", "/api/finance/fx-thresholds"]) {
       expect((await request.get(path)).status()).toBe(401);

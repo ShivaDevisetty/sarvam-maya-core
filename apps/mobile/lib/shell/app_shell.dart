@@ -14,9 +14,10 @@ import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/duo_icon.dart';
+import 'phone_navigation.dart';
 
 class _Dest {
-  const _Dest(this.label, this.icon, this.build, {this.adminOnly = false, this.inSample = true});
+  const _Dest(this.label, this.icon, this.build, {this.adminOnly = false, this.inSample = true, this.phoneOnly = false});
   final String label;
   final String icon; // a Two-colour icon (lib/theme/duo_icons.dart)
   final Widget Function() build;
@@ -26,6 +27,10 @@ class _Dest {
 
   /// Shown in Look around (signed out), with sample data; false where there's no sample (My IDs, Files).
   final bool inSample;
+
+  /// A phone capsule or drawer entry the app has no screen for yet: it opens the web page (WebModuleScreen). Wide
+  /// screens keep their sidebar as it was, without these.
+  final bool phoneOnly;
 
   /// Whether this account may open it. While the role isn't known yet, only what every account may open shows.
   bool get visible {
@@ -63,11 +68,20 @@ class _AppShellState extends State<AppShell> {
     _Dest('My IDs', 'ids', () => const IdsScreen(), adminOnly: true, inSample: false),
     _Dest('Files', 'files', () => const FilesScreen(), adminOnly: true, inSample: false),
     _Dest('Appearance', 'appearance', () => AppearanceScreen(settings: widget.appearance, onSignOut: widget.onSignOut)),
+    // Phones: the capsule's and drawer's modules the app doesn't have yet, each a labelled way to the web page.
+    for (final (label, icon, path, admin) in const [
+      ('Notes', 'notes', '/notes', true),
+      ('Vault', 'vault', '/vault', true),
+      ('Calendar', 'calendar', '/calendar', true),
+      ('Fitness', 'fitness', '/fitness', false),
+      ('Travel', 'travel', '/trips', true),
+    ])
+      _Dest(label, icon, () => WebModuleScreen(label: label, icon: icon, path: path), adminOnly: admin, inSample: false, phoneOnly: true),
   ];
 
   /// Every module once, in the saved order (unknown names dropped, new modules at the end).
-  List<_Dest> get _dests {
-    final all = _all.where((d) => d.visible).toList();
+  List<_Dest> _dests(bool wide) {
+    final all = _all.where((d) => d.visible && !(wide && d.phoneOnly)).toList();
     final order = widget.appearance.order;
     if (order == null) return all;
     final byLabel = {for (final d in all) d.label: d};
@@ -83,10 +97,13 @@ class _AppShellState extends State<AppShell> {
   );
 
   Widget _frame(BuildContext context) {
-    final dests = _dests;
-    final index = dests.indexWhere((d) => d.label == _current).clamp(0, dests.length - 1);
-    void go(int i) => setState(() => _current = dests[i].label);
     final wide = MediaQuery.sizeOf(context).width >= kWideLayout;
+    final dests = _dests(wide);
+    final index = dests.indexWhere((d) => d.label == _current).clamp(0, dests.length - 1);
+    void go(int i) => setState(() {
+          _current = dests[i].label;
+          if (kPrimary.contains(_current)) _lastPrimary = _current;
+        });
     final page = AnimatedSwitcher(
       duration: Motion.medium,
       switchInCurve: Motion.ease,
@@ -101,10 +118,14 @@ class _AppShellState extends State<AppShell> {
       child: KeyedSubtree(key: ValueKey(dests[index].label), child: dests[index].build()),
     );
     final home = dests.indexWhere((d) => d.label == 'Home');
+    // Back: on a phone, a full-screen module returns to the capsule page it came from, then to Home; wide screens go
+    // straight to Home. An open drawer closes first (the Scaffold handles that).
+    final last = dests.indexWhere((d) => d.label == _lastPrimary);
+    final secondary = !wide && !kPrimary.contains(dests[index].label);
     return PopScope(
       canPop: index == home,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) go(home);
+        if (!didPop) go(secondary && last >= 0 ? last : home);
       },
       child: wide
           ? Scaffold(
@@ -119,62 +140,73 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  // A phone's bar holds six at most; past that the first five stay and the rest sit behind More.
-  static const _barMax = 6;
+  final _scaffold = GlobalKey<ScaffoldState>();
+  String _lastPrimary = 'Home';
+  bool _menuOpen = false;
 
+  // Phones (phone_navigation.dart): the capsule on the four primary pages, the drawer of eight modules, and a slim bar
+  // with a way back (on a full-screen module) and the account at the right.
   Widget _phone(BuildContext context, List<_Dest> dests, int index, void Function(int) go, Widget page) {
-    final overflow = dests.length > _barMax;
-    final inBar = overflow ? dests.take(_barMax - 1).toList() : dests;
-    final more = overflow ? dests.skip(_barMax - 1).toList() : const <_Dest>[];
-    final accent = context.colors.accent;
+    final c = context.colors;
+    final current = dests[index].label;
+    final primary = kPrimary.contains(current);
+    void open(String label) {
+      final i = dests.indexWhere((d) => d.label == label);
+      if (i >= 0) go(i);
+    }
+
+    final back = dests.any((d) => d.label == _lastPrimary) ? _lastPrimary : 'Home';
     return Scaffold(
-      body: SafeArea(bottom: false, child: page),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(boxShadow: context.colors.sharpShadow),
-        child: NavigationBar(
-          selectedIndex: index < inBar.length ? index : inBar.length,
-          onDestinationSelected: (i) => i < inBar.length ? go(i) : _showMore(context, dests, more, index, go),
-          destinations: [
-            for (final d in inBar)
-              NavigationDestination(
-                icon: DuoIcon(d.icon, accent: accent),
-                selectedIcon: DuoIcon(d.icon, accent: accent, selected: true),
-                label: d.label,
-              ),
-            if (overflow)
-              NavigationDestination(
-                icon: DuoIcon('more', accent: accent),
-                selectedIcon: DuoIcon('more', accent: accent, selected: true),
-                label: 'More',
-              ),
-          ],
-        ),
+      key: _scaffold,
+      drawer: ModuleDrawer(
+        items: [for (final label in kDrawer) for (final d in dests) if (d.label == label) (label: d.label, icon: d.icon)],
+        current: current,
+        onSelect: open,
       ),
+      // A swipe right from the left edge opens it on the capsule pages only (Scaffold's own edge strip).
+      drawerEnableOpenDragGesture: primary,
+      onDrawerChanged: (opened) => setState(() => _menuOpen = opened),
+      body: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          SizedBox(
+            height: 52,
+            child: Row(children: [
+              if (!primary)
+                IconButton(tooltip: 'Back to $back', icon: Icon(Icons.arrow_back_rounded, color: c.text), onPressed: () => open(back))
+              else
+                const SizedBox(width: 12),
+              const Spacer(),
+              Padding(padding: const EdgeInsets.only(right: 12), child: AccountButton(onTap: () => _openAccount(context))),
+            ]),
+          ),
+          Expanded(child: page),
+        ]),
+      ),
+      bottomNavigationBar: primary
+          ? PhoneCapsule(
+              items: [for (final label in kPrimary) for (final d in dests) if (d.label == label) CapsuleItem(d.label, d.icon, selected: d.label == current)],
+              menuOpen: _menuOpen,
+              onSelect: open,
+              onMenu: () => _scaffold.currentState?.openDrawer(),
+            )
+          : null,
     );
   }
 
-  Future<void> _showMore(BuildContext context, List<_Dest> dests, List<_Dest> more, int index, void Function(int) go) =>
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        builder: (sheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final d in more)
-                ListTile(
-                  leading: DuoIcon(d.icon, accent: context.colors.accent, selected: dests.indexOf(d) == index),
-                  title: Text(d.label),
-                  selected: dests.indexOf(d) == index,
-                  onTap: () {
-                    Navigator.pop(sheet);
-                    go(dests.indexOf(d));
-                  },
-                ),
-            ],
-          ),
+  // The full-screen Account page; its Appearance row opens the app's own Appearance page.
+  void _openAccount(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AccountScreen(
+          onSignOut: widget.onSignOut,
+          onAppearance: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (page) => Scaffold(
+              backgroundColor: page.colors.bg,
+              appBar: AppBar(title: const Text('Appearance'), backgroundColor: page.colors.bg, surfaceTintColor: Colors.transparent),
+              body: AppearanceScreen(settings: widget.appearance),
+            ),
+          )),
         ),
-      );
+      ));
 }
 
 /// Sarvix's navigation sidebar: the page colour with a 3px edge, 24px icons, 16px labels and a rounded pill

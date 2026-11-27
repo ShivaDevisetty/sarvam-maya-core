@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvam_maya_core/main.dart';
+import 'package:sarvam_maya_core/shell/phone_navigation.dart';
 import 'package:sarvam_maya_core/services/app_lock.dart';
 import 'package:sarvam_maya_core/services/api_client.dart';
 
@@ -56,7 +57,9 @@ void main() {
   });
 
   testWidgets("Android's back goes to Home before it leaves the app", (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
+    // A phone layout wide enough for the test font (Ahem, every letter a square): at 400 px its Home headings can't
+    // fit once the sample data has loaded, which real fonts do.
+    tester.view.physicalSize = const Size(600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -64,15 +67,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Look around with sample data'));
     await tester.pump(const Duration(seconds: 2));
-    await tester.tap(find.text('To-Do').last);
-    await tester.pump(const Duration(seconds: 2));
-    final bar = find.byType(NavigationBar);
-    expect(tester.widget<NavigationBar>(bar).selectedIndex, isNot(0));
+    // Menu, then To-Do: the module opens full screen, without the capsule.
+    await tester.tap(find.descendant(of: find.byType(PhoneCapsule), matching: find.text('Menu')));
+    for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+    await tester.tap(find.descendant(of: find.byType(ModuleDrawer), matching: find.text('To-Do')));
+    for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+    expect(find.byType(PhoneCapsule), findsNothing);
 
+    // Back returns to the capsule page it came from (Home), and the capsule is back.
     await tester.binding.handlePopRoute();
-    await tester.pump(const Duration(seconds: 2));
-    expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
-    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+    expect(find.byType(PhoneCapsule), findsOneWidget);
+    expect(find.byTooltip('Back to Home'), findsNothing);
+    for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
   });
 
   testWidgets('reduced motion shows final values without animating', (

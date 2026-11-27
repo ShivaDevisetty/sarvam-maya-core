@@ -13,6 +13,8 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { useStartPage } from "@/components/StartPage";
 import { useDesktop } from "@/lib/useDesktop";
 import { DemoBadge } from "@/components/ui/LiveNumber";
+import { AccountChip } from "@/components/mobile/AccountChip";
+import { lastPrimary, primaryOf } from "@/lib/mobileNav";
 
 // Sarvix's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
 // the page's actions at the right. Once it scrolls away, a tinted bar with the title stays pinned to the top. The bar
@@ -27,9 +29,15 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
   const { compactHeader } = useDisplay();
   const desktop = useDesktop();
   const start = useStartPage();
-  const section = sectionOf(usePathname());
+  const pathname = usePathname();
+  const section = sectionOf(pathname);
   const picker = currency && <CurrencyPickerDropdown />;
-  const bell = !desktop && <NotificationCenter />;
+  // Phones: the bell, then the account's photo, which opens the full-screen Account page (not on Account itself).
+  const bell = !desktop && <span className="flex items-center gap-1"><NotificationCenter />{pathname !== "/account" && <AccountChip />}</span>;
+  // Phones: a module, Account or Settings opens full screen without the navigation capsule, so its header gets a way
+  // back to the primary page last open (lib/mobileNav.ts). Read after mounting: it lives in this tab's storage.
+  const [phoneBack, setPhoneBack] = useState<string | null>(null);
+  useEffect(() => setPhoneBack(!back && !primaryOf(pathname) ? lastPrimary(undefined, start.href) : null), [back, pathname, start.href]);
 
   useEffect(() => {
     const el = header.current;
@@ -39,8 +47,9 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
     return () => observer.disconnect();
   }, [compactHeader]);
 
-  const backLink = back && (
-    <Link href={back.href} aria-label={back.label} title={back.label} className="grid h-10 w-10 place-items-center rounded-full text-fg transition-colors hover:bg-surface-muted">
+  const backTo = back ?? (!desktop && phoneBack ? { href: phoneBack, label: "Back" } : null);
+  const backLink = backTo && (
+    <Link href={backTo.href} aria-label={backTo.label} title={backTo.label} className="grid h-10 w-10 place-items-center rounded-full text-fg transition-colors hover:bg-surface-muted">
       <ArrowLeft size={24} />
     </Link>
   );

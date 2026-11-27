@@ -25,8 +25,9 @@ test("a half-typed transaction survives moving between steps, then saves", async
   await drawer.getByRole("button", { name: "Next", exact: true }).click();
 
   await drawer.getByRole("group", { name: "Categories" }).getByRole("button").first().click(); // picking one moves to Amount
-  for (const key of ["1", "2", "Point", "3", "4"]) await drawer.getByRole("button", { name: key, exact: true }).click();
-  await expect(drawer.getByRole("button", { name: "Change amount" })).toContainText(/12[.,]34/); // the account's number format
+  // A whole amount: the seeded INR account shows no decimals (the account's number format).
+  for (const key of ["1", "2"]) await drawer.getByRole("button", { name: key, exact: true }).click();
+  await expect(drawer.getByRole("button", { name: "Change amount" })).toContainText("12");
 
   await drawer.getByRole("button", { name: "Back", exact: true }).click();
   await drawer.getByRole("button", { name: "Back", exact: true }).click();
