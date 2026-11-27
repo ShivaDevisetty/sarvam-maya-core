@@ -83,7 +83,14 @@ Fixed on `Codex-incomplete` (local commit, not pushed):
 - CI's smoke test now covers `/api/finance/*` (200 signed in, 401 signed out); CLAUDE.md lists the routes for members; `docs/security.md` lists them in the attack surface.
 - Phase 7 (on the feature branch): `?action=new` opened the add drawer before accounts loaded, so no account was picked; the browser test still drove the old form, and a hidden `aria-label="Description"` had been added to make it pass. The test now drives the drawer; the label is gone; the unused `ScanButton.tsx` is removed.
 
-Still open, each needing the owner's approval because it changes a screen: a delete (or status change) for remittances, and a status picker on the phone, which records every remittance as Planned; inline inputs instead of `window.prompt` in the subscription checks; Planning's tiles nested inside cards, and its three salary tiles at phone width.
+Then, at the owner's word ("ship all, whatever pending"), the five open items were built:
+
+- Remittances: a status change (`PATCH /api/finance/remittances {id, status}`) and a delete (`DELETE ?id=`), both scoped to the owner, logged, and a 404 for anything else. The tab has a status picker and Delete per record, an × per rate target, and a loading state. The phone's form has a status picker (Sent by default) and says when a save fails.
+- Subscription checks: inline fields (where it was last used, the actual charge, the date) instead of browser prompts, with a line saying how each save went.
+- Planning: its figures are flat blocks, not cards inside cards; the salary row stacks on phones.
+- Loans: each open IOU's reminder draft opens from a "Draft a reminder" button.
+- Phone: money uses the app's format and symbol, and follows Hide amounts.
+- The payoff estimate rolls a paid-off debt's minimum into the next one (it didn't on the web).
 
 ## Original 29-feature matrix
 

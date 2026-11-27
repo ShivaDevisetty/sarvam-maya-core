@@ -6,7 +6,6 @@ import type { GoalDto } from "@/lib/expensesTypes";
 import { affordability, goalReserve, obligationTotal, safeToSpend as calculateSafeToSpend } from "@/lib/planningCore";
 import { goalPurchaseImpact, sinkingFundMonthlyNeed } from "@/lib/financeMath";
 import { CashFlowForecastCard } from "./CashFlowForecastCard";
-import { Tile } from "@/components/budget/cards";
 import { parseTripMetadata, type TripDto } from "@/lib/trips";
 import { dateLocale } from "@/lib/displayState";
 
@@ -19,6 +18,18 @@ const addDays = (days: number) => {
   date.setDate(date.getDate() + days);
   return dayKey(date);
 };
+
+// A figure inside a Planning card: a flat tinted block, not a card of its own (no cards inside cards). On a tint the
+// note keeps the text colour: no grey on colour.
+function Stat({ title, value, note, tone = "", tint }: { title: string; value: string; note: string; tone?: string; tint?: string }) {
+  return (
+    <div className={`flex min-w-0 flex-col items-center rounded-2xl p-3.5 text-center ${tint ?? "bg-surface-muted"}`}>
+      <span className="text-sm font-semibold">{title}</span>
+      <span className={`my-1 text-xl font-semibold tabular-nums ${tone}`}>{value}</span>
+      <span className={`text-xs ${tint ? "text-fg" : "text-muted"}`}>{note}</span>
+    </div>
+  );
+}
 
 export function PlanningTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
   const [bills, setBills] = useState<Bill[]>([]);
@@ -134,9 +145,9 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           <span className="rounded-full bg-container px-3 py-1 text-xs font-semibold text-on-container">{obligations.length} known obligations</span>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <Tile title="Safe to spend · 7 days" value={formatMoney(safeAmount, currency)} note="After known obligations" tone="text-income" tint="bg-tint-mint" />
-          <Tile title="Due · 30 days" value={formatMoney(obligations30, currency)} note={`${obligations.filter((row) => row.date <= addDays(30)).length} bills and renewals`} tone="text-expense" tint="bg-tint-peach" />
-          <Tile title="Goal reserve" value={formatMoney(reserve, currency)} note="Remaining across goals" />
+          <Stat title="Safe to spend · 7 days" value={formatMoney(safeAmount, currency)} note="After known obligations" tone="text-income" tint="bg-tint-mint" />
+          <Stat title="Due · 30 days" value={formatMoney(obligations30, currency)} note={`${obligations.filter((row) => row.date <= addDays(30)).length} bills and renewals`} tone="text-expense" tint="bg-tint-peach" />
+          <Stat title="Goal reserve" value={formatMoney(reserve, currency)} note="Remaining across goals" />
         </div>
       </section>
 
@@ -168,10 +179,10 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
             {(["bills", "savings", "discretionary"] as const).map((key) => <label key={key} className="text-sm font-semibold capitalize">{key}<input aria-label={`${key} allocation`} inputMode="numeric" value={allocation[key]} onChange={(event) => setAllocation((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => saveSalaryPlan()} className="mt-1 h-10 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /><span className="text-xs font-normal text-muted">%</span></label>)}
           </div>
           <p className={`mt-2 text-xs ${allocationTotal === 100 ? "text-income" : "text-expense"}`}>{allocationTotal}% allocated{allocationTotal === 100 ? " · ready for the next payday" : " · adjust to total 100%"}{planNote && ` · ${planNote}`}</p>
-          <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-            <Tile title="Income" value={formatMoney(monthlyIncome, currency)} note="Observed average" />
-            <Tile title="Spending" value={formatMoney(monthlySpend, currency)} note="Observed average" />
-            <Tile title="Commitments" value={formatMoney(obligations30, currency)} note="Next 30 days" tone="text-expense" />
+          <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+            <Stat title="Income" value={formatMoney(monthlyIncome, currency)} note="Observed average" />
+            <Stat title="Spending" value={formatMoney(monthlySpend, currency)} note="Observed average" />
+            <Stat title="Commitments" value={formatMoney(obligations30, currency)} note="Next 30 days" tone="text-expense" />
           </div>
         </div>
         <div className="rounded-card bg-surface p-5 shadow-card">
@@ -212,9 +223,9 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
               <label className="text-sm font-semibold">Monthly contribution<input aria-label="Goal monthly contribution" inputMode="decimal" value={goalContribution} onChange={(event) => setGoalContribution(event.target.value)} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3 tabular-nums outline-none focus:ring-2 focus:ring-accent" /></label>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <Tile title="Goal remaining" value={formatMoney(goalImpact!.afterPurchaseMinor / 100, currency)} note="After this purchase" />
-              <Tile title="Estimated delay" value={goalImpact!.delayMonths === null ? "Needs input" : `${goalImpact!.delayMonths} month${goalImpact!.delayMonths === 1 ? "" : "s"}`} note={goalImpact!.reason ?? "Based on contribution"} tone={goalImpact!.delayMonths ? "text-expense" : "text-income"} />
-              <Tile title="Sinking-fund need" value={sinkingFund ? formatMoney(sinkingFund.monthlyMinor / 100, currency) : "No target date"} note={sinkingFund ? "Per month to target date" : "Add a goal target date"} />
+              <Stat title="Goal remaining" value={formatMoney(goalImpact!.afterPurchaseMinor / 100, currency)} note="After this purchase" />
+              <Stat title="Estimated delay" value={goalImpact!.delayMonths === null ? "Needs input" : `${goalImpact!.delayMonths} month${goalImpact!.delayMonths === 1 ? "" : "s"}`} note={goalImpact!.reason ?? "Based on contribution"} tone={goalImpact!.delayMonths ? "text-expense" : "text-income"} />
+              <Stat title="Sinking-fund need" value={sinkingFund ? formatMoney(sinkingFund.monthlyMinor / 100, currency) : "No target date"} note={sinkingFund ? "Per month to target date" : "Add a goal target date"} />
             </div>
           </>
         )}

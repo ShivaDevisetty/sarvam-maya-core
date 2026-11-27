@@ -459,12 +459,15 @@ function ProofForm({ parent, parentId, room, onClose, onSaved }: { parent: "cash
 function IouDraft({ entry, remaining }: { entry: Entry; remaining: number }) {
   const [draft, setDraft] = useState(`Hi ${entry.person}, just a reminder about ${formatMoney(remaining, entry.currency)}${entry.description ? ` for ${entry.description}` : ""}. Could you let me know when you expect to settle it? Thanks!`);
   const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(false);
   async function copy() {
     try { await navigator.clipboard.writeText(draft); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { setCopied(false); }
   }
+  // Closed by default: a long list of open IOUs stays a list, and a draft opens only for the one being chased.
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="hit self-start rounded-full bg-surface-muted px-3 py-2 text-xs font-semibold">Draft a reminder to {entry.person}</button>;
   return <div className="rounded-2xl bg-surface-muted p-3">
     <p className="text-xs font-bold uppercase tracking-wide text-muted">Reminder draft</p>
-    <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={3} className="mt-2 w-full resize-y rounded-xl bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent" aria-label="IOU reminder draft" />
+    <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={3} className="mt-2 w-full resize-y rounded-xl bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent" aria-label={`Reminder draft for ${entry.person}`} />
     <div className="mt-2 flex flex-wrap items-center gap-2"><button type="button" onClick={copy} className="hit rounded-full bg-container px-3 py-2 text-xs font-bold text-on-container">{copied ? "Copied" : "Copy draft"}</button><span className="text-xs text-muted">You choose whether to send it.</span></div>
   </div>;
 }

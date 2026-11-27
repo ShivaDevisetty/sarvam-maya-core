@@ -108,7 +108,6 @@ export function ReportsTab({ currency, summary, transactions }: { currency: Curr
             <h2 className="text-base font-bold">Weekly financial summary</h2>
             <p className="mt-1 text-xs text-muted">Plain-language view of the last seven days from your existing transactions.</p>
           </div>
-          <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-muted">Live data</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl bg-surface-muted p-3"><p className="text-xs text-muted">You spent</p><p className="mt-1 text-lg font-bold tabular-nums">{formatMoney(weekly.spent, currency)}</p></div>

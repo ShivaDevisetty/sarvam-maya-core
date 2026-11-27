@@ -639,7 +639,8 @@ class ApiClient {
       required double destinationAmount,
       required double feeAmount,
       String sourceCurrency = 'USD',
-      String destinationCurrency = 'INR'}) async {
+      String destinationCurrency = 'INR',
+      String status = 'SENT'}) async {
     final res =
         await _client.post(Uri.parse('$baseUrl/api/finance/remittances'),
             headers: _buildHeaders(),
@@ -650,7 +651,7 @@ class ApiClient {
               'feeAmount': feeAmount,
               'sourceCurrency': sourceCurrency,
               'destinationCurrency': destinationCurrency,
-              'status': 'PLANNED'
+              'status': status
             }));
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode == 201)

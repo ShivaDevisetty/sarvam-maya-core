@@ -118,7 +118,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                         contentPadding: EdgeInsets.zero,
                         title: Text(row.recipientAlias),
                         subtitle: Text(
-                            '${row.status[0]}${row.status.substring(1).toLowerCase()} · ${row.sourceCurrency} ${row.sourceAmount.toStringAsFixed(2)} → ${row.destinationCurrency} ${row.destinationAmount.toStringAsFixed(2)}'),
+                            '${row.status[0]}${row.status.substring(1).toLowerCase()} · ${_cash(row.sourceAmount, row.sourceCurrency)} → ${_cash(row.destinationAmount, row.destinationCurrency)}'),
                         trailing: row.effectiveRate == null
                             ? null
                             : Text(row.effectiveRate!.toStringAsFixed(2)),
@@ -357,6 +357,9 @@ class _SpendingScreenState extends State<SpendingScreen>
     return months;
   }
 
+  // Money in the app's format, with its currency's symbol; follows Hide amounts (money() in widgets/common.dart).
+  String _cash(double value, String? currency) => money(value, symbol: currency == 'INR' ? '₹' : r'$');
+
   double _number(Object? value) => value is num
       ? value.toDouble()
       : double.tryParse(value?.toString() ?? '') ?? 0;
@@ -391,7 +394,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                                   title: Text(
                                       loan['lender']?.toString() ?? 'Loan'),
                                   subtitle: Text(
-                                      '${loan['currency'] ?? 'USD'} ${_number(loan['currentBalance']).toStringAsFixed(2)} · ${_number(loan['interestRate']).toStringAsFixed(2)}% APR')),
+                                      '${_cash(_number(loan['currentBalance']), loan['currency']?.toString())} · ${_number(loan['interestRate']).toStringAsFixed(2)}% APR')),
                             TextField(
                                 controller: extra,
                                 keyboardType:
@@ -419,7 +422,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                                   title: Text(
                                       iou['person']?.toString() ?? 'Person'),
                                   subtitle: Text(
-                                      '${iou['currency'] ?? 'USD'} ${_number(iou['amount']).toStringAsFixed(2)}'),
+                                      _cash(_number(iou['amount']), iou['currency']?.toString())),
                                   trailing: IconButton(
                                       tooltip: 'Copy reminder draft',
                                       icon: const Icon(Icons.copy_rounded),
@@ -457,6 +460,7 @@ class _SpendingScreenState extends State<SpendingScreen>
     final source = TextEditingController();
     final destination = TextEditingController();
     final fee = TextEditingController(text: '0');
+    var status = 'SENT';
     try {
       final save = await showDialog<bool>(
           context: context,
@@ -484,6 +488,18 @@ class _SpendingScreenState extends State<SpendingScreen>
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration:
                           const InputDecoration(labelText: 'Fee (USD)')),
+                  // Only Sent and Settled count toward the year's total (web's Remittances tab).
+                  StatefulBuilder(
+                      builder: (context, setLocal) => DropdownButtonFormField<String>(
+                            initialValue: status,
+                            decoration: const InputDecoration(labelText: 'Status'),
+                            items: const [
+                              DropdownMenuItem(value: 'PLANNED', child: Text('Planned')),
+                              DropdownMenuItem(value: 'SENT', child: Text('Sent')),
+                              DropdownMenuItem(value: 'SETTLED', child: Text('Settled')),
+                            ],
+                            onChanged: (value) => setLocal(() => status = value ?? status),
+                          )),
                 ]),
                 actions: [
                   TextButton(
@@ -510,10 +526,16 @@ class _SpendingScreenState extends State<SpendingScreen>
           recipientAlias: recipient.text.trim(),
           sourceAmount: sourceAmount,
           destinationAmount: destinationAmount,
-          feeAmount: feeAmount);
+          feeAmount: feeAmount,
+          status: status);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Remittance tracking record saved')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text("Couldn't save the remittance. Try again.")));
       }
     } finally {
       recipient.dispose();
@@ -821,7 +843,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                     contentPadding: EdgeInsets.zero,
                     title: Text(sub.name),
                     subtitle: Text([
-                      '${sub.currency} ${sub.amount.toStringAsFixed(2)} · ${sub.billingCycle}',
+                      '${_cash(sub.amount, sub.currency)} · ${sub.billingCycle}',
                       if (sub.cancelBy != null)
                         'cancel by ${_formatTxDate(sub.cancelBy!)}',
                       if (sub.lastUsedAt != null)

@@ -72,20 +72,30 @@ export function SubscriptionsTab() {
     const response = await fetch(`/api/budget/subscription-charges?subscriptionId=${encodeURIComponent(id)}`, { cache: "no-store" });
     if (response.ok) { const data = await response.json() as Charge[]; setCharges((current) => ({ ...current, [id]: data })); }
   }
+  // Inline fields for the selected subscription (no browser prompts); each action says how it went.
+  const [usageNote, setUsageNote] = useState("");
+  const [chargeAmount, setChargeAmount] = useState("");
+  const [chargeDate, setChargeDate] = useState(today());
+  const [checkNote, setCheckNote] = useState("");
+  function choose(id: string) {
+    const sub = (subs ?? []).find((s) => s.id === id);
+    setSelected(id); setCheckNote("");
+    setUsageNote(sub?.usageNote ?? ""); setChargeAmount(sub ? String(sub.amount) : ""); setChargeDate(today());
+    if (id) refreshCharges(id);
+  }
   async function checkIn() {
     if (!selectedSub) return;
-    const note = window.prompt(`Where did you last use ${selectedSub.name}? (optional)`, selectedSub.usageNote ?? "");
-    if (note === null) return;
-    await fetch("/api/budget/subscriptions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedSub.id, lastUsedAt: today(), usageNote: note }) });
+    const response = await fetch("/api/budget/subscriptions", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: selectedSub.id, lastUsedAt: today(), usageNote: usageNote.trim() }) }).catch(() => null);
+    setCheckNote(response?.ok ? "Check-in saved." : "Couldn't save the check-in.");
     reload();
   }
   async function addCharge() {
     if (!selectedSub) return;
-    const amount = Number(window.prompt(`Actual ${selectedSub.name} charge`, String(selectedSub.amount)));
-    const chargedOn = window.prompt("Charge date (YYYY-MM-DD)", today());
-    if (!Number.isFinite(amount) || amount <= 0 || !chargedOn) return;
-    const response = await fetch("/api/budget/subscription-charges", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscriptionId: selectedSub.id, amount, currency: selectedSub.currency, chargedOn, confirmed: true }) });
-    if (response.ok) refreshCharges(selectedSub.id);
+    const amount = Number(chargeAmount);
+    if (!Number.isFinite(amount) || amount <= 0 || !chargeDate) return setCheckNote("Enter the amount and date of the charge.");
+    const response = await fetch("/api/budget/subscription-charges", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscriptionId: selectedSub.id, amount, currency: selectedSub.currency, chargedOn: chargeDate, confirmed: true }) }).catch(() => null);
+    setCheckNote(response?.ok ? "Charge saved." : (await response?.json().catch(() => null))?.error ?? "Couldn't save the charge.");
+    if (response?.ok) refreshCharges(selectedSub.id);
   }
   return (
     <div className="flex flex-col gap-5">
@@ -112,10 +122,18 @@ export function SubscriptionsTab() {
         <h2 className="text-lg font-semibold">Usage and actual charges</h2>
         <p className="mt-1 text-sm text-muted">Manual check-ins only; Sarvix never inspects another app’s usage.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <select value={selected} onChange={(event) => { setSelected(event.target.value); if (event.target.value) refreshCharges(event.target.value); }} className="h-10 rounded-xl bg-surface-muted px-3 text-sm"><option value="">Choose a subscription</option>{(subs ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          <select value={selected} onChange={(event) => choose(event.target.value)} aria-label="Subscription to check" className="h-10 rounded-xl bg-surface-muted px-3 text-sm"><option value="">Choose a subscription</option>{(subs ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        </div>
+        {selectedSub && <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+          <label className="text-sm font-semibold">Where you last used it (optional)<input value={usageNote} maxLength={500} onChange={(e) => setUsageNote(e.target.value)} className="mt-1 h-10 w-full rounded-xl bg-surface-muted px-3 font-normal outline-none focus:ring-2 focus:ring-accent" /></label>
+          <label className="text-sm font-semibold">Actual charge<input value={chargeAmount} inputMode="decimal" onChange={(e) => setChargeAmount(e.target.value)} className="mt-1 h-10 w-full rounded-xl bg-surface-muted px-3 font-normal tabular-nums outline-none focus:ring-2 focus:ring-accent sm:w-28" /></label>
+          <label className="text-sm font-semibold">Charged on<input type="date" value={chargeDate} onChange={(e) => setChargeDate(e.target.value)} className="mt-1 h-10 w-full rounded-xl bg-surface-muted px-3 font-normal outline-none focus:ring-2 focus:ring-accent" /></label>
+        </div>}
+        <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" disabled={!selectedSub} onClick={checkIn} className="h-10 rounded-full bg-surface-muted px-4 text-sm font-bold disabled:opacity-50">Record usage check-in</button>
           <button type="button" disabled={!selectedSub} onClick={addCharge} className="h-10 rounded-full bg-container px-4 text-sm font-bold text-on-container disabled:opacity-50">Add actual charge</button>
         </div>
+        {checkNote && <p role="status" className="mt-2 text-sm">{checkNote}</p>}
         {selectedSub && <div className="mt-3 text-sm text-muted">{selectedSub.lastUsedAt ? `Last checked ${shortDate(selectedSub.lastUsedAt)}${selectedSub.usageNote ? ` · ${selectedSub.usageNote}` : ""}` : "No usage check-in yet; review whether to pause."}{(charges[selectedSub.id] ?? []).length > 1 && <span className="ml-2 text-expense">Latest price: {formatMoney((charges[selectedSub.id]![0].amount - charges[selectedSub.id]![1].amount), selectedSub.currency)} change vs previous</span>}</div>}
       </section>
       <Manage label="Add or edit subscriptions" onClosed={reload}><SectionView cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} /></Manage>

@@ -58,3 +58,36 @@ export async function POST(req: NextRequest) {
   });
   return NextResponse.json(dto(row), { status: 201 });
 }
+
+const STATUSES = ["PLANNED", "SENT", "SETTLED", "CANCELLED"] as const;
+
+// Change a record's status ({ id, status }); only the caller's own records, and the same 404 for "not yours" or missing.
+export async function PATCH(req: NextRequest) {
+  const auth = await getExpensesUser();
+  if (auth.error) return auth.error;
+  const parsed = z.object({ id: z.string().min(1).max(64), status: z.enum(STATUSES) }).safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? "Invalid status change");
+  const { id, status } = parsed.data, userId = auth.userId!;
+  const row = await prisma.$transaction(async (tx) => {
+    const updated = await tx.remittance.updateMany({ where: { id, userId }, data: { status } });
+    if (!updated.count) return null;
+    await tx.activityLog.create({ data: { userId, module: "FINANCE", action: "updated", entityId: id, summary: `Marked a remittance ${status.toLowerCase()}` } });
+    return tx.remittance.findFirst({ where: { id, userId } });
+  });
+  return row ? NextResponse.json(dto(row)) : NextResponse.json({ error: "Not found" }, { status: 404 });
+}
+
+// Remove a mistaken record (?id=); only the caller's own.
+export async function DELETE(req: NextRequest) {
+  const auth = await getExpensesUser();
+  if (auth.error) return auth.error;
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) return bad("id is required");
+  const userId = auth.userId!;
+  const removed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.remittance.deleteMany({ where: { id, userId } });
+    if (count) await tx.activityLog.create({ data: { userId, module: "FINANCE", action: "deleted", entityId: id, summary: "Removed a remittance record" } });
+    return count;
+  });
+  return removed ? new NextResponse(null, { status: 204 }) : NextResponse.json({ error: "Not found" }, { status: 404 });
+}

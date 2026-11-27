@@ -54,6 +54,15 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     const history = await page.request.get("/api/finance/remittances");
     expect(history.status()).toBe(200);
     expect((await history.json()).rows.some((item: { id: string }) => item.id === remittanceId)).toBe(true);
+    // Planned money is not in the year's total until it is sent; a status change and a delete stay in the account.
+    const before = ((await history.json()).ytd.USD ?? 0) as number;
+    const sent = await page.request.patch("/api/finance/remittances", { data: { id: remittanceId, status: "SENT" } });
+    expect(sent.status()).toBe(200);
+    expect((await sent.json()).status).toBe("SENT");
+    expect(((await (await page.request.get("/api/finance/remittances")).json()).ytd.USD ?? 0) as number).toBeCloseTo(before + 102, 2); // 100 sent + 2 fee
+    expect((await page.request.patch("/api/finance/remittances", { data: { id: "not-a-real-id", status: "SENT" } })).status()).toBe(404);
+    expect((await page.request.delete(`/api/finance/remittances?id=${remittanceId}`)).status()).toBe(204);
+    expect((await page.request.delete(`/api/finance/remittances?id=${remittanceId}`)).status()).toBe(404);
 
     const threshold = await page.request.post("/api/finance/fx-thresholds", { data: {
       baseCurrency: "USD", quoteCurrency: "INR", direction: "AT_OR_ABOVE", rate: 84.25,
