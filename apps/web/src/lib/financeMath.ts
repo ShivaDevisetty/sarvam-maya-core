@@ -43,7 +43,7 @@ function simulateDebts(input: DebtInput[], extraCents: number, strategy: DebtStr
     for (const debt of debts) { const interest = Math.round(debt.balanceCents * debt.aprBps / 120000); debt.balanceCents += interest; interestCents += interest; }
     let available = Math.max(0, Math.round(extraCents));
     for (const debt of debts) {
-      if (debt.balanceCents <= 0) continue;
+      if (debt.balanceCents <= 0) { available += debt.minimumCents; continue; } // a paid-off debt's minimum rolls over
       const payment = Math.min(debt.balanceCents, debt.minimumCents);
       debt.balanceCents -= payment;
       available += Math.max(0, debt.minimumCents - payment);

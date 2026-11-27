@@ -118,7 +118,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                         contentPadding: EdgeInsets.zero,
                         title: Text(row.recipientAlias),
                         subtitle: Text(
-                            '${row.status} · ${row.sourceCurrency} ${row.sourceAmount.toStringAsFixed(2)} → ${row.destinationCurrency} ${row.destinationAmount.toStringAsFixed(2)}'),
+                            '${row.status[0]}${row.status.substring(1).toLowerCase()} · ${row.sourceCurrency} ${row.sourceAmount.toStringAsFixed(2)} → ${row.destinationCurrency} ${row.destinationAmount.toStringAsFixed(2)}'),
                         trailing: row.effectiveRate == null
                             ? null
                             : Text(row.effectiveRate!.toStringAsFixed(2)),
