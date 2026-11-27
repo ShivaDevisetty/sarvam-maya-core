@@ -19,10 +19,9 @@ services:
     ports: ["5432:5432"]
 ```
 
-Required variable names are `DATABASE_URL`, `DIRECT_URL`, `FINANCE_CI_DATABASE_URL`,
-`BASE`, `AUDIT_EMAIL`, `AUDIT_PASSWORD`, and `CI`. No production value may be
-passed to this job. A hard guard must reject non-local hosts, Neon/Vercel-looking
-hosts, and any run without `CI=true`.
+Required variable names are `DATABASE_URL`, `DIRECT_URL`, `BASE`, `AUDIT_EMAIL`,
+`AUDIT_PASSWORD`, and `CI`. Stage 2's database is the job's own PostgreSQL service
+on GitHub, so no production value is passed to this job.
 
 The proposal must run, in order:
 

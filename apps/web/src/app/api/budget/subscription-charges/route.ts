@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { bad, getExpensesUser } from "@/lib/expensesServer";
+import { isDateKey } from "@/lib/budgetPeriods";
 
 const input = z.object({
   subscriptionId: z.string().min(1),
   amount: z.number().finite().positive().max(1e9),
   currency: z.enum(["USD", "INR"]),
-  chargedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  chargedOn: z.string().refine(isDateKey, "Use a real date (YYYY-MM-DD)."),
   confirmed: z.boolean().default(false),
 });
 

@@ -307,14 +307,3 @@ git -C ../sarvix-app push public main
 ```
 
 **Before adding screenshots,** take them signed in as a **member**: an admin's sidebar shows the private modules and the admin's name. Use sample data only. Never push the export repository with `--force`, and never add a `public` remote to this repository.
-# Finance validation-only variables
-
-The following names are CI-only and must point to the ephemeral PostgreSQL
-service described in `docs/finance/ci-validation-plan.md`. They are never
-production secrets and must not be configured in Vercel Production:
-
-- `FINANCE_CI_DATABASE_URL`
-- `FINANCE_CI_DB_HOST_ALLOWLIST`
-
-The finance integration guard also requires `CI=true`; it rejects production-
-looking hosts and any non-local, non-allowlisted target.

@@ -123,7 +123,9 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const notes = typeof body.notes === "string" ? body.notes.trim() : null;
     const cancelBy = body.cancelBy ? new Date(body.cancelBy) : null;
     if (cancelBy && Number.isNaN(cancelBy.getTime())) return bad("Invalid cancel-by date");
-    const cancelUrl = body.cancelUrl === undefined ? null : typeof body.cancelUrl === "string" && /^https?:\/\//i.test(body.cancelUrl) ? body.cancelUrl.trim() : null;
+    // Like PATCH: a cancel link is http(s) or nothing (it renders as a link).
+    if (body.cancelUrl && (typeof body.cancelUrl !== "string" || !/^https?:\/\//i.test(body.cancelUrl))) return bad("Cancellation URL must be http or https");
+    const cancelUrl = body.cancelUrl ? (body.cancelUrl as string).trim() : null;
     const lastUsedAt = body.lastUsedAt ? new Date(body.lastUsedAt) : null;
     if (lastUsedAt && Number.isNaN(lastUsedAt.getTime())) return bad("Invalid usage date");
     const usageNote = body.usageNote === undefined ? null : typeof body.usageNote === "string" ? body.usageNote.trim().slice(0, 500) : null;

@@ -8,6 +8,7 @@ import { goalPurchaseImpact, sinkingFundMonthlyNeed } from "@/lib/financeMath";
 import { CashFlowForecastCard } from "./CashFlowForecastCard";
 import { Tile } from "@/components/budget/cards";
 import { parseTripMetadata, type TripDto } from "@/lib/trips";
+import { dateLocale } from "@/lib/displayState";
 
 type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; paid: string };
 type Subscription = { id: string; name: string; amount: number; currency: string; nextRenewal: string; active: string; billingCycle: string };
@@ -79,16 +80,21 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
       .catch(() => undefined);
   }, []);
 
-  const saveSalaryPlan = (nextDay = salaryDay, nextAllocation = allocation) => {
-    void fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday: Number(nextDay), allocations: Object.fromEntries(Object.entries(nextAllocation).map(([key, value]) => [key, Number(value)])), active: true }) });
-  };
+  const [planNote, setPlanNote] = useState("");
   const allocationTotal = Object.values(allocation).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  // Saved on leaving a field, only once it's valid (payday 1–28, shares totalling 100%); a failed save says so.
+  const saveSalaryPlan = async () => {
+    const payday = Number(salaryDay);
+    if (!Number.isInteger(payday) || payday < 1 || payday > 28 || allocationTotal !== 100) return setPlanNote("");
+    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }) }).catch(() => null);
+    setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? "Couldn't save the plan. Check your connection and try again.");
+  };
   const nextPayday = useMemo(() => {
     const now = new Date();
     const day = Math.min(28, Math.max(1, Number(salaryDay) || 1));
     const candidate = new Date(now.getFullYear(), now.getMonth(), day);
     if (candidate < now) candidate.setMonth(candidate.getMonth() + 1);
-    return candidate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return candidate.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" });
   }, [salaryDay]);
   const tripBudgets = trips.filter((trip) => trip.status === "planned").map((trip) => ({ trip, envelope: parseTripMetadata(trip.notes).envelope })).filter(({ envelope }) => envelope.targetBudget != null && (envelope.currency ?? "USD") === currency);
 
@@ -161,7 +167,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {(["bills", "savings", "discretionary"] as const).map((key) => <label key={key} className="text-sm font-semibold capitalize">{key}<input aria-label={`${key} allocation`} inputMode="numeric" value={allocation[key]} onChange={(event) => setAllocation((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => saveSalaryPlan()} className="mt-1 h-10 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /><span className="text-xs font-normal text-muted">%</span></label>)}
           </div>
-          <p className={`mt-2 text-xs ${allocationTotal === 100 ? "text-income" : "text-expense"}`}>{allocationTotal}% allocated{allocationTotal === 100 ? " · ready for the next payday" : " · adjust to total 100%"}</p>
+          <p className={`mt-2 text-xs ${allocationTotal === 100 ? "text-income" : "text-expense"}`}>{allocationTotal}% allocated{allocationTotal === 100 ? " · ready for the next payday" : " · adjust to total 100%"}{planNote && ` · ${planNote}`}</p>
           <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
             <Tile title="Income" value={formatMoney(monthlyIncome, currency)} note="Observed average" />
             <Tile title="Spending" value={formatMoney(monthlySpend, currency)} note="Observed average" />
@@ -172,7 +178,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           <h2 className="text-lg font-semibold">Future obligations</h2>
           <p className="mt-1 text-sm text-muted">Existing scheduled bills and active subscriptions, ordered by date.</p>
           <ul className="mt-3 flex flex-col gap-2">
-            {obligations.slice(0, 5).map((row) => <li key={`${row.name}-${row.date}`} className="flex items-center gap-3 rounded-2xl bg-surface-muted px-3 py-2 text-sm"><span className="min-w-0 flex-1 truncate">{row.name}</span><span className="text-muted">{row.date.slice(5)}</span><strong className="tabular-nums">{formatMoney(row.amount, currency)}</strong></li>)}
+            {obligations.slice(0, 5).map((row, i) => <li key={`${i}-${row.name}-${row.date}`} className="flex items-center gap-3 rounded-2xl bg-surface-muted px-3 py-2 text-sm"><span className="min-w-0 flex-1 truncate">{row.name}</span><span className="text-muted">{new Date(`${row.date.slice(0, 10)}T00:00:00`).toLocaleDateString(dateLocale(), { month: "short", day: "numeric" })}</span><strong className="tabular-nums">{formatMoney(row.amount, currency)}</strong></li>)}
             {!obligations.length && <li className="text-sm text-muted">No future bills or renewals are recorded.</li>}
           </ul>
         </div>

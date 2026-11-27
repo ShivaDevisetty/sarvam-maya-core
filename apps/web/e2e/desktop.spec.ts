@@ -14,20 +14,27 @@ test.describe("signed out", () => {
   });
 });
 
-test("a half-typed transaction survives hiding amounts, then saves", async ({ page }) => {
+// Budget's one add form, the quick-add drawer (ADR 0019): ?action=new opens it. A half-typed entry survives going
+// back through its steps, then saves and shows in Transactions.
+test("a half-typed transaction survives moving between steps, then saves", async ({ page }) => {
   const description = `E2E coffee ${Date.now()}`;
   await page.goto("/budget?action=new");
-  await page.getByLabel("Description", { exact: true }).fill(description);
-  await page.getByLabel("Amount", { exact: true }).fill("12.34");
+  const drawer = page.getByRole("dialog", { name: "Add transaction" });
+  const title = drawer.getByLabel("What was it? (optional)", { exact: true });
+  await title.fill(description);
+  await drawer.getByRole("button", { name: "Next", exact: true }).click();
 
-  await page.getByRole("button", { name: "Hide amounts" }).click();
-  await expect(page.getByRole("button", { name: "Show amounts" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByLabel("Description", { exact: true })).toHaveValue(description);
-  await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("12.34");
-  await page.getByRole("button", { name: "Show amounts" }).click();
+  await drawer.getByRole("group", { name: "Categories" }).getByRole("button").first().click(); // picking one moves to Amount
+  for (const key of ["1", "2", "Point", "3", "4"]) await drawer.getByRole("button", { name: key, exact: true }).click();
+  await expect(drawer.getByRole("button", { name: "Change amount" })).toContainText(/12[.,]34/); // the account's number format
 
-  await page.getByRole("combobox", { name: /^Category/ }).selectOption({ index: 1 }); // a select's name includes its chosen option
-  await page.getByRole("button", { name: "Save transaction" }).click();
+  await drawer.getByRole("button", { name: "Back", exact: true }).click();
+  await drawer.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(title).toHaveValue(description);
+
+  await drawer.getByRole("button", { name: "Save expense" }).click();
+  await expect(drawer).toBeHidden();
+  await page.goto("/budget?tab=transactions");
   await expect(page.getByText(description).first()).toBeVisible();
 });
 

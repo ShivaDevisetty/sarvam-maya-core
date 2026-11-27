@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { bad, getExpensesUser } from "@/lib/expensesServer";
+import { isDateKey } from "@/lib/budgetPeriods";
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional();
+const date = z.string().refine(isDateKey, "Use a real date (YYYY-MM-DD).").nullable().optional();
 const schema = z.object({
   recipientAlias: z.string().trim().min(1).max(80),
   provider: z.string().trim().max(80).nullable().optional(),
@@ -31,7 +32,8 @@ export async function GET() {
   if (auth.error) return auth.error;
   const yearStart = new Date(new Date().getFullYear(), 0, 1);
   const rows = await prisma.remittance.findMany({ where: { userId: auth.userId, createdAt: { gte: yearStart } }, orderBy: { createdAt: "desc" }, take: 200 });
-  const ytd = rows.reduce<Record<string, number>>((totals, row) => { totals[row.sourceCurrency] = (totals[row.sourceCurrency] ?? 0) + Number(row.sourceAmount) + Number(row.feeAmount); return totals; }, {});
+  // Year to date counts money that actually left: sent or settled, not planned or cancelled.
+  const ytd = rows.filter((row) => row.status === "SENT" || row.status === "SETTLED").reduce<Record<string, number>>((totals, row) => { totals[row.sourceCurrency] = (totals[row.sourceCurrency] ?? 0) + Number(row.sourceAmount) + Number(row.feeAmount); return totals; }, {});
   return NextResponse.json({ rows: rows.map(dto), ytd });
 }
 
@@ -41,12 +43,18 @@ export async function POST(req: NextRequest) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? "Invalid remittance");
   const data = parsed.data;
-  const row = await prisma.remittance.create({ data: {
-    userId: auth.userId!, recipientAlias: data.recipientAlias, provider: data.provider ?? null, reference: data.reference ?? null,
-    sourceCurrency: data.sourceCurrency, destinationCurrency: data.destinationCurrency, sourceAmount: data.sourceAmount,
-    destinationAmount: data.destinationAmount, feeAmount: data.feeAmount, effectiveRate: data.effectiveRate ?? data.destinationAmount / data.sourceAmount,
-    status: data.status, sentOn: data.sentOn ? new Date(data.sentOn) : null, estimatedOn: data.estimatedOn ? new Date(data.estimatedOn) : null,
-    settledOn: data.settledOn ? new Date(data.settledOn) : null, notes: data.notes ?? null,
-  } });
+  const userId = auth.userId!;
+  // The record and its activity-log line together, so a failed log can't leave a saved row behind a 500.
+  const row = await prisma.$transaction(async (tx) => {
+    const created = await tx.remittance.create({ data: {
+      userId, recipientAlias: data.recipientAlias, provider: data.provider ?? null, reference: data.reference ?? null,
+      sourceCurrency: data.sourceCurrency, destinationCurrency: data.destinationCurrency, sourceAmount: data.sourceAmount,
+      destinationAmount: data.destinationAmount, feeAmount: data.feeAmount, effectiveRate: data.effectiveRate ?? data.destinationAmount / data.sourceAmount,
+      status: data.status, sentOn: data.sentOn ? new Date(data.sentOn) : null, estimatedOn: data.estimatedOn ? new Date(data.estimatedOn) : null,
+      settledOn: data.settledOn ? new Date(data.settledOn) : null, notes: data.notes ?? null,
+    } });
+    await tx.activityLog.create({ data: { userId, module: "FINANCE", action: "created", entityId: created.id, summary: `Tracked a remittance to ${created.recipientAlias}` } });
+    return created;
+  });
   return NextResponse.json(dto(row), { status: 201 });
 }

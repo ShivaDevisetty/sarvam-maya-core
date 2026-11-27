@@ -266,7 +266,8 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
       {!readOnly && <Fab label="Add transaction" tone="inverse" onClick={() => setQuickAddOpen(true)} />}
-      {!readOnly && quickAddOpen && (
+      {/* After loading: the drawer picks its starting account and categories when it opens (?action=new opens it at once) */}
+      {!readOnly && quickAddOpen && !loading && (
         <QuickAddDrawer accounts={accounts} categories={categories} currency={shownCurrencies[0] ?? "USD"} onClose={() => setQuickAddOpen(false)}
           onSaved={(savedMonth, savedCurrency) => {
             if (savedMonth) setMonth(savedMonth);

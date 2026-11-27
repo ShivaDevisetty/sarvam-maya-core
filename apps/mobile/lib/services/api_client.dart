@@ -549,7 +549,7 @@ class ApiClient {
     throw HttpException.from(res, 'Failed to save salary plan');
   }
 
-  /// Fetch recurring subscriptions from /api/budget/subscriptions.
+  /// Fetch the cached exchange rates from /api/fx.
   Future<Map<String, dynamic>> getFx() async {
     final uri = Uri.parse('$baseUrl/api/fx');
     final res = await _client.get(uri, headers: _buildHeaders());

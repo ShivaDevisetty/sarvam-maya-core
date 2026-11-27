@@ -228,7 +228,7 @@ jobs:
           expect "$admin" "/api/vault/accounts" 423 # locked until the master password
           expect "$admin" "/api/vault/move" 423 # the move to the browser key (Vault release 2a), locked likewise
           expect "$admin" "/api/settings/errors" 200 # the built-in error log (Settings > System Telemetry)
-          for api in tasks notes profile/journey fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots budget/subscriptions budget/scheduled budget/loans trips expenses/accounts expenses/categories expenses/budgets expenses/goals preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
+          for api in tasks notes profile/journey fitness/body fitness/dexa fitness/goals fitness/documents fitness/phases fitness/notes calendar files identity banking/accounts banking/cards banking/loans banking/investments banking/cash banking/transactions banking/documents banking/cashflow banking/snapshots budget/subscriptions budget/scheduled budget/loans finance/planning finance/remittances finance/fx-thresholds trips expenses/accounts expenses/categories expenses/budgets expenses/goals preferences/dashboard preferences/sidebar preferences/display settings looks storage/overview storage/settings storage/drive storage/status storage/trash storage/cleanup; do expect "$admin" "/api/$api" 200; done
           expect "$admin" "/api/storage/export" 200
           expect "$admin" "/api/storage/backup" 200 # Back up to Drive: { connected: false } without Drive
           # Brand logos (ADR 0016): anything that isn't a plain public domain, or an unlisted name, is a 404 with no outside request.
@@ -256,6 +256,7 @@ jobs:
           expect /dev/null "/api/storage/status" 401
           expect /dev/null "/api/storage/backup" 401
           expect /dev/null "/api/profile/journey" 401
+          for api in finance/planning finance/remittances finance/fx-thresholds; do expect /dev/null "/api/$api" 401; done # Cashflow's planning and remittances
           expect /dev/null "/api/cron/daily-runner" 401
           expect /dev/null "/api/cron/health" 401
           expect /dev/null "/api/cron/reminders" 401

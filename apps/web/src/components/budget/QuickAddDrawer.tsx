@@ -284,7 +284,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
               <div className="flex flex-col gap-3 pt-2">
                 <label className={label}>{transfer ? "What's it for? (optional)" : "What was it? (optional)"}
                   <input autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(1); } }}
-                    aria-label="Description" placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" className={`${field} h-14 text-lg`} />
+                    placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" className={`${field} h-14 text-lg`} />
                 </label>
                 <p className="text-[13px] text-muted">Left empty, it takes the category's name. Press Enter for the next step.</p>
                 {!transfer && (
@@ -293,7 +293,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
                       {merchant && <MerchantAvatar name={merchant} domain={merchantDomain || undefined} size={44} />}
                       <BrandAutocompleteInput id="qa-merchant" value={merchant} placeholder="Swiggy, Amazon, Shell…" className={`${field} w-full`}
                         onChange={(v) => {
-                          setMerchant(v);
+                          setMerchant(v.slice(0, 80)); // the transaction's merchant limit (lib/expensesTypes.ts)
                           setMerchantDomain("");
                           if (!categoryId) {
                             const m = matchCategoryRule(v, choices);

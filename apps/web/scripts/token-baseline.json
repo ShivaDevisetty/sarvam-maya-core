@@ -17,7 +17,6 @@
  "components/calendar/EventDetail.tsx": 1,
  "components/calendar/EventForm.tsx": 1,
  "components/expenses/AccountsTab.tsx": 11,
- "components/expenses/AddTransactionTab.tsx": 4,
  "components/expenses/BudgetShell.tsx": 5,
  "components/expenses/CategoriesTab.tsx": 1,
  "components/expenses/CategoryEditor.tsx": 5,

@@ -1,4 +1,4 @@
-import { ADMIN, expect, test } from "./helpers";
+import { expect, test } from "./helpers";
 
 const plan = {
   id: `e2e-finance-${Date.now()}`,
@@ -60,6 +60,9 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     } });
     expect(threshold.status()).toBe(201);
     const thresholdId = (await threshold.json()).id as string;
+    const again = await page.request.post("/api/finance/fx-thresholds", { data: { baseCurrency: "USD", quoteCurrency: "INR", direction: "AT_OR_ABOVE", rate: 84.25 } });
+    expect(again.status()).toBe(409); // the same target twice is refused, not a 500
+    expect(typeof (await threshold.json()).rate).toBe("number");
     const thresholds = await page.request.get("/api/finance/fx-thresholds");
     expect(thresholds.status()).toBe(200);
     expect((await thresholds.json()).some((item: { id: string }) => item.id === thresholdId)).toBe(true);
@@ -92,5 +95,3 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     await context.close();
   });
 });
-
-void ADMIN; // helpers validates the CI-only seeded credentials before the suite starts.

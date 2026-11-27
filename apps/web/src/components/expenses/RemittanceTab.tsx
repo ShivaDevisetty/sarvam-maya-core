@@ -23,7 +23,11 @@ export function RemittanceTab() {
     if (!Number.isFinite(rate) || rate <= 0) return;
     const response = await fetch("/api/finance/fx-thresholds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseCurrency: "USD", quoteCurrency: "INR", direction: "AT_OR_ABOVE", rate }) });
     if (response.ok) { const data = await response.json() as Threshold; setThresholdRate(""); setThresholds((current) => [data, ...current]); }
+    else setError((await response.json().catch(() => null))?.error ?? "Couldn't save that rate target.");
   }
+  // USD/INR from the cached rates (USD-based); null when there's no rate to compare with.
+  const usdInr = fx ? (fx.base === "USD" ? fx.rates.INR : fx.rates.INR && fx.rates.USD ? fx.rates.INR / fx.rates.USD : undefined) : undefined;
+  const reached = (t: Threshold) => (usdInr && t.baseCurrency === "USD" && t.quoteCurrency === "INR" ? (t.direction === "AT_OR_BELOW" ? usdInr <= t.rate : usdInr >= t.rate) : null);
   async function save(event: React.FormEvent) {
     event.preventDefault(); setError("");
     const result = await expensesApi.createRemittance({ ...form, sourceAmount: Number(form.sourceAmount), destinationAmount: Number(form.destinationAmount), feeAmount: Number(form.feeAmount || 0) });
@@ -42,7 +46,7 @@ export function RemittanceTab() {
         <label className="text-sm font-semibold">Fee<input inputMode="decimal" value={form.feeAmount} onChange={(e) => setForm({ ...form, feeAmount: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label>
         <label className="text-sm font-semibold">From currency<select value={form.sourceCurrency} onChange={(e) => setForm({ ...form, sourceCurrency: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3"><option>USD</option><option>INR</option></select></label>
         <label className="text-sm font-semibold">To currency<select value={form.destinationCurrency} onChange={(e) => setForm({ ...form, destinationCurrency: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3"><option>INR</option><option>USD</option></select></label>
-        <label className="text-sm font-semibold">Status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3"><option>PLANNED</option><option>SENT</option><option>SETTLED</option><option>CANCELLED</option></select></label>
+        <label className="text-sm font-semibold">Status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3"><option value="PLANNED">Planned</option><option value="SENT">Sent</option><option value="SETTLED">Settled</option><option value="CANCELLED">Cancelled</option></select></label>
         <button type="submit" className="h-11 self-end rounded-full bg-accent px-4 font-semibold text-on-accent">Save tracking record</button>
       </form>
       {error && <p role="alert" className="mt-3 text-sm text-expense">{error}</p>}
@@ -54,8 +58,9 @@ export function RemittanceTab() {
     <section aria-label="Exchange rate monitoring" className="rounded-card bg-surface p-5 shadow-card">
       <h2 className="text-lg font-semibold">USD/INR rate monitor</h2>
       {fx ? <p className="mt-1 text-sm text-muted">{rateNote(fx)}{fx.stale ? " · stale rate" : " · current cached rate"}</p> : <p className="mt-1 text-sm text-muted">No rate available; add a manual rate to the remittance record.</p>}
-      <form onSubmit={addThreshold} className="mt-3 flex flex-wrap items-end gap-2"><label className="text-sm font-semibold">Alert when USD/INR is at least<input required inputMode="decimal" value={thresholdRate} onChange={(event) => setThresholdRate(event.target.value)} className="mt-1 h-10 rounded-xl bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label><button type="submit" className="h-10 rounded-full bg-container px-4 text-sm font-bold text-on-container">Save threshold</button></form>
-      {thresholds.length > 0 && <ul className="mt-3 flex flex-wrap gap-2">{thresholds.map((threshold) => <li key={threshold.id} className="rounded-full bg-surface-muted px-3 py-1.5 text-xs font-semibold">{threshold.baseCurrency}/{threshold.quoteCurrency} ≥ {threshold.rate}</li>)}</ul>}
+      <form onSubmit={addThreshold} className="mt-3 flex flex-wrap items-end gap-2"><label className="text-sm font-semibold">Target USD/INR rate (at least)<input required inputMode="decimal" value={thresholdRate} onChange={(event) => setThresholdRate(event.target.value)} className="mt-1 h-10 rounded-xl bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label><button type="submit" className="h-10 rounded-full bg-container px-4 text-sm font-bold text-on-container">Save threshold</button></form>
+      {thresholds.length > 0 && <ul className="mt-3 flex flex-wrap gap-2">{thresholds.map((threshold) => <li key={threshold.id} className="rounded-full bg-surface-muted px-3 py-1.5 text-xs font-semibold">{threshold.baseCurrency}/{threshold.quoteCurrency} ≥ {threshold.rate}{reached(threshold) === null ? "" : reached(threshold) ? " · reached" : " · not yet"}</li>)}</ul>}
+      <p className="mt-2 text-xs text-muted">Checked against the rate above when this page opens; Sarvix doesn&apos;t send rate alerts.</p>
     </section>
   </div>;
 }

@@ -68,6 +68,23 @@ deferred to the future Claude follow-up below. The finance migration also remain
 unapplied. Browser E2E, disposable PostgreSQL integration tests, and physical
 device validation remain unverified.
 
+## Claude review, 27 Nov 2026
+
+Fixed on `Codex-incomplete` (local commit, not pushed):
+
+- The migration's two unique-index names didn't match what the schema generates (`fx_thresholds_unique`, `subscription_charges_unique`); it's now Prisma's own `migrate diff` output. Still unapplied anywhere.
+- A duplicate rate target returned a 500; it's a 409 now, and rates come back as numbers. At most 50 per account.
+- Remittances: year to date counted planned and cancelled records as sent; it counts Sent and Settled only. The record and its activity-log line are written in one transaction. Impossible dates (31 Feb) are a 400, not a 500, here and for subscription charges.
+- Subscriptions: a create with a non-http(s) cancel link is refused, as an edit already was.
+- Remittances tab: "Alert when…" promised an alert nothing sends; it's a rate target marked reached or not against the cached rate. Statuses read Planned, Sent and so on.
+- Planning tab: the payday and obligation dates follow display settings; a salary plan saves only when valid and says when a save fails.
+- A `Â·` encoding slip in the subscription check-in line.
+- `scripts/finance-ci-db-guard.mjs` was never wired into CI; it's removed with its `FINANCE_CI_*` names in `docs/deploy.md`.
+- CI's smoke test now covers `/api/finance/*` (200 signed in, 401 signed out); CLAUDE.md lists the routes for members; `docs/security.md` lists them in the attack surface.
+- Phase 7 (on the feature branch): `?action=new` opened the add drawer before accounts loaded, so no account was picked; the browser test still drove the old form, and a hidden `aria-label="Description"` had been added to make it pass. The test now drives the drawer; the label is gone; the unused `ScanButton.tsx` is removed.
+
+Still open, each needing the owner's approval because it changes a screen: a delete (or status change) for remittances, and a status picker on the phone, which records every remittance as Planned; inline inputs instead of `window.prompt` in the subscription checks; Planning's tiles nested inside cards, and its three salary tiles at phone width.
+
 ## Original 29-feature matrix
 
 | ID | Feature | Web | Flutter | Persistence/runtime classification |
