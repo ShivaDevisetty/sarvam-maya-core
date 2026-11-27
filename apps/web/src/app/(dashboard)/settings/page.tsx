@@ -23,6 +23,7 @@ import {
   UsersRound,
   CheckCircle2,
   Mail,
+  RefreshCw,
 } from "@/components/icons/lucide";
 import { signOutAndClear } from "@/lib/signOutClean";
 import { AppIcon } from "@/components/icons/AppIcon";
@@ -55,6 +56,8 @@ import { SidebarEditor } from "@/components/settings/SidebarEditor";
 import { ModulesPanel, isModuleId } from "@/components/settings/ModulesPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
 import { ContactPanel } from "@/components/settings/ContactPanel";
+import { SyncBackupPanel } from "@/components/settings/SyncBackupPanel";
+import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { replacedSection } from "@/lib/settingsLinks";
 import { showLocalNotification, subscribeToPush } from "@/lib/pushClient";
 import { REMINDER_HOURS } from "@/lib/txReminder";
@@ -122,14 +125,16 @@ type Section =
   | "home"
   | "modules"
   | "data"
+  | "sync"
   | "admin"
   | "telemetry"
   | "about"
   | "contact"
   | "credits";
 
-// Settings (since 2026-11-20): grouped sections, each one More-style panel. `find`: the settings inside each section,
-// so "Search settings" can point at the section that holds one.
+// Settings (since 2026-11-20; regrouped 2026-11-27, docs/settings-redesign): grouped sections, each one panel. The first
+// group is the same on laptops, phones and the Flutter app; the rest are this app's other settings. `find`: the
+// settings inside each section, so "Search settings" can point at the section that holds one.
 const sections: {
   id: Section;
   group: string;
@@ -137,20 +142,35 @@ const sections: {
   icon: typeof CircleUserRound;
   find: string;
 }[] = [
-  { id: "account", group: "Account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar buddy account role" },
-  { id: "security", group: "Account", label: "Security", icon: ShieldCheck, find: "password view password sign out everywhere devices sessions vault passkeys recovery" },
+  { id: "account", group: "Account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar buddy account role edit profile details" },
+  { id: "appearance", group: "Account", label: "Appearance", icon: Palette, find: "theme dark light system accent colour color palette material icons contrast animations motion number animation compact headers" },
   { id: "notifications", group: "Account", label: "Notifications", icon: Bell, find: "push alerts this device cashflow transaction reminder upcoming bills subscriptions my ids expiry to-do task reminders" },
-  { id: "appearance", group: "Personalise", label: "Appearance", icon: Palette, find: "theme dark light accent colour color palette material icons contrast animations motion number animation compact headers" },
-  { id: "region", group: "Personalise", label: "Region & formats", icon: Globe, find: "country region timezone currency date time format number short numbers percentage week first day" },
-  { id: "home", group: "Personalise", label: "Home & sidebar", icon: Home, find: "home layout widgets video motion info bar mascot sidebar order names size" },
-  { id: "modules", group: "Modules", label: "Modules", icon: LayoutDashboard, find: "cashflow bill splitter auto pay statement import sample data accounts categories wealth calendar sync google iphone holidays to-do lists notes fitness weigh-ins journey travel files thumbnails my ids renewals vault auto-lock" },
-  { id: "data", group: "Data", label: "Data & Storage", icon: HardDrive, find: "google drive files storage uploads trash cleanup backup export import csv audit" },
-  { id: "admin", group: "Admin", label: "Users & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit" },
+  { id: "security", group: "Account", label: "Privacy & Security", icon: ShieldCheck, find: "password view password sign out everywhere devices sessions vault passkeys recovery privacy" },
+  { id: "data", group: "Account", label: "Data & Storage", icon: HardDrive, find: "google drive files storage uploads trash cleanup csv audit space" },
+  { id: "sync", group: "Account", label: "Sync & Backup", icon: RefreshCw, find: "backup back up drive export import zip archive restore calendar sync feed" },
+  { id: "contact", group: "Support", label: "Help & Support", icon: Mail, find: "contact us message support help feedback question problem" },
+  { id: "about", group: "Support", label: "About", icon: Info, find: "sarvix core app details version development team graphics major tools release" },
+  { id: "credits", group: "Support", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses freepik legal" },
+  { id: "region", group: "More", label: "Region & formats", icon: Globe, find: "country region timezone currency date time format number short numbers percentage week first day" },
+  { id: "home", group: "More", label: "Home & sidebar", icon: Home, find: "home layout widgets video motion info bar mascot sidebar order names size" },
+  { id: "modules", group: "More", label: "Modules", icon: LayoutDashboard, find: "cashflow bill splitter auto pay statement import sample data accounts categories wealth calendar sync google iphone holidays to-do lists notes fitness weigh-in journey travel files ids vault" },
+  { id: "admin", group: "Admin", label: "Members & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit access" },
   { id: "telemetry", group: "Admin", label: "System Telemetry", icon: Cpu, find: "errors logs database neon tables scheduled jobs cron auto pay reminders" },
-  { id: "about", group: "About", label: "About", icon: Info, find: "sarvix core app details development team graphics major tools release" },
-  { id: "contact", group: "About", label: "Contact us", icon: Mail, find: "contact us message support help feedback question problem" },
-  { id: "credits", group: "About", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses cashew freepik" },
 ];
+
+// Under 1024 px Settings is a list screen and a screen per section (?section=); wider, the two panes side by side.
+// Known after mount; until then the panes show, as on a laptop.
+function useWideSettings() {
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
 
 export default function SettingsPage() {
   const [data, setData] = useState<SettingsData | null>(null);
@@ -159,6 +179,9 @@ export default function SettingsPage() {
   const [modulesKey, setModulesKey] = useState(0); // choosing Modules again goes back to its list
   const router = useRouter();
   const searchParams = useSearchParams();
+  const wide = useWideSettings();
+  // Phones: a section opens as its own screen when the URL names one; without one, the list shows.
+  const detail = wide || Boolean(searchParams.get("section"));
 
   // The sidebar deep-links to /settings?section=...; keep the visible section in sync with the URL.
   useEffect(() => {
@@ -176,12 +199,15 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
+  // A failed first load says so and offers a retry, instead of loading for ever.
+  const [loadError, setLoadError] = useState(false);
   async function load() {
-    const response = await fetch("/api/settings");
-    if (response.ok) {
+    const response = await fetch("/api/settings").catch(() => null);
+    if (response?.ok) {
       const next = await response.json();
       setData(next);
-    }
+      setLoadError(false);
+    } else setLoadError(true);
   }
 
   useEffect(() => {
@@ -207,6 +233,14 @@ export default function SettingsPage() {
     router.refresh();
   }
 
+  if (!data && loadError) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-8 text-center text-sm">
+        <p role="alert">Settings couldn&apos;t be loaded. Check your connection and try again.</p>
+        <button type="button" onClick={() => void load()} className="rounded-full bg-accent px-5 py-2.5 font-semibold text-on-accent">Try again</button>
+      </div>
+    );
+  }
   if (!data) {
     return (
       <div className="flex min-h-screen items-center justify-center p-8 text-sm text-muted">
@@ -232,8 +266,17 @@ export default function SettingsPage() {
   const open = (id: Section) => {
     setSection(id);
     if (id === "modules") setModulesKey((k) => k + 1);
-    router.replace(`/settings?section=${id}`, { scroll: false });
+    // Laptops swap the right pane in place; phones go forward a screen, so Back returns to the list.
+    if (wide) router.replace(`/settings?section=${id}`, { scroll: false });
+    else router.push(`/settings?section=${id}`, { scroll: false });
   };
+  const roleLabel = data.profile.role === "ADMIN" ? "Administrator" : "Member";
+  const displayName = data.profile.name || "Administrator";
+  const avatar = (size: string, text: string) => data.profile.profilePhotoUrl ? (
+    <FramedPhoto url={data.profile.profilePhotoUrl} className={`${size} shrink-0 rounded-full`} />
+  ) : (
+    <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-accent ${text} font-semibold text-on-accent`}>{displayName.charAt(0).toUpperCase()}</span>
+  );
 
   return (
     <motion.div
@@ -242,29 +285,41 @@ export default function SettingsPage() {
       transition={{ duration: 0.2 }}
       className="relative min-h-screen"
     >
-      {/* The settings page: the page header, then the sections as rounded rows */}
-      <PageHeader title="Settings" />
+      {/* The settings page: the page header, then the sections as rounded rows. On phones a section is its own screen,
+          with a back arrow to the list. */}
+      <PageHeader title="Settings" back={!wide && detail ? { href: "/settings", label: "All settings" } : undefined} />
       <div className="relative mx-auto max-w-6xl p-5 sm:p-8">
 
-        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside>
-            <button
-              type="button"
-              onClick={() => {
-                setSection("account");
-                router.replace(`/settings?section=account`, { scroll: false });
-              }}
-              className={`mb-3 flex w-full items-center gap-3 rounded-card p-3 text-left ${current.id === "account" ? "bg-container text-on-container" : "bg-surface-muted hover:bg-surface-strong"}`}
-            >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-base font-bold text-on-accent">
-                {data.profile.name ? data.profile.name.charAt(0).toUpperCase() : "U"}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-semibold">{data.profile.name || "Administrator"}</span>
-                <span className="block truncate text-sm opacity-75">{data.profile.role === "ADMIN" ? "Administrator" : "User"}</span>
-              </span>
-              <ChevronRight size={20} className="shrink-0 opacity-70" />
-            </button>
+        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <aside className={!wide && detail ? "hidden" : undefined}>
+            {/* Phones: the account at the top, Telegram style. */}
+            {!wide && (
+              <div className="mb-5 flex flex-col items-center gap-2 text-center">
+                {avatar("h-24 w-24", "text-4xl")}
+                <div className="min-w-0 max-w-full">
+                  <p className="break-words text-xl font-semibold">{displayName}</p>
+                  <p className="break-all text-sm text-muted">{data.profile.email}</p>
+                  <p className="text-xs text-muted">{roleLabel}</p>
+                </div>
+                <button type="button" onClick={() => open("account")} className="rounded-full bg-container px-4 py-2 text-sm font-semibold text-on-container">Edit profile</button>
+              </div>
+            )}
+            {wide && (
+              <button
+                type="button"
+                onClick={() => open("account")}
+                aria-current={current.id === "account" ? "page" : undefined}
+                className={`mb-3 flex w-full items-center gap-3 rounded-card p-3 text-left ${current.id === "account" ? "bg-container text-on-container" : "bg-surface-muted hover:bg-surface-strong"}`}
+              >
+                {avatar("h-12 w-12", "text-lg")}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base font-semibold">{displayName}</span>
+                  <span className="block truncate text-sm opacity-75">{data.profile.email}</span>
+                  <span className="block truncate text-xs opacity-75">{roleLabel}</span>
+                </span>
+                <ChevronRight size={20} className="shrink-0 opacity-70" />
+              </button>
+            )}
 
             <label className="relative mb-3 flex items-center">
               <span className="pointer-events-none absolute left-4 text-muted">
@@ -277,7 +332,7 @@ export default function SettingsPage() {
                   setFind(e.target.value);
                   // Typing jumps to the first section that holds the setting, so the right pane matches the list.
                   const hits = matching(e.target.value);
-                  if (hits.length && !hits.some((item) => item.id === current.id)) open(hits[0].id);
+                  if (wide && hits.length && !hits.some((item) => item.id === current.id)) open(hits[0].id);
                 }}
                 placeholder="Search settings"
                 aria-label="Search settings"
@@ -290,7 +345,7 @@ export default function SettingsPage() {
               {!listed.length && <p className="px-4 py-3 text-sm text-muted">No setting matches &ldquo;{find.trim()}&rdquo;.</p>}
               {listed.map((item, i) => {
                 const Icon = item.icon;
-                const isActive = current.id === item.id;
+                const isActive = wide && current.id === item.id; // the phone list has no selected row
                 const heading = i === 0 || listed[i - 1].group !== item.group;
                 return (
                   <div key={item.id} className="contents">
@@ -321,8 +376,9 @@ export default function SettingsPage() {
             </nav>
           </aside>
 
-            {/* Content Pane */}
-            <main className="min-w-0">
+            {/* Content Pane: a short ease-out slide as a section opens (reduced motion: Settings › Appearance and the device) */}
+            <motion.main key={current.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+              className={`min-w-0 ${detail ? "" : "hidden"}`}>
               {/* Alert / Save Message */}
               {message && (
                 <div
@@ -339,9 +395,15 @@ export default function SettingsPage() {
               )}
 
               {current.id === "account" && (
-                <SettingsPanel title="Profile"><AccountPanel profile={data.profile} onSave={save} saving={saving} /></SettingsPanel>
+                <>
+                  <ProfileOverview name={displayName} email={data.profile.email} role={roleLabel} avatar={avatar("h-20 w-20", "text-3xl")}
+                    rows={visibleSections.filter((item) => ["admin", "sync", "appearance", "notifications", "security", "data"].includes(item.id))} onOpen={open} />
+                  <div id="edit-profile" className="mt-6 scroll-mt-24">
+                    <SettingsPanel title="Edit profile"><AccountPanel profile={data.profile} onSave={save} saving={saving} /></SettingsPanel>
+                  </div>
+                </>
               )}
-              {current.id === "security" && <SettingsPanel title="Security"><SecurityPanel profile={data.profile} /></SettingsPanel>}
+              {current.id === "security" && <SettingsPanel title="Privacy & Security"><SecurityPanel profile={data.profile} /></SettingsPanel>}
               {current.id === "notifications" && (
                 <SettingsPanel title="Notifications"><NotificationsPanel data={data} onSave={save} saving={saving} /></SettingsPanel>
               )}
@@ -372,12 +434,13 @@ export default function SettingsPage() {
                   initial={modulesKey === 0 && isModuleId(searchParams.get("module")) ? (searchParams.get("module") as Parameters<typeof ModulesPanel>[0]["initial"]) : null} />
               )}
               {current.id === "data" && <SettingsPanel title="Data & Storage"><DataStorage /></SettingsPanel>}
-              {current.id === "admin" && <SettingsPanel title="Users & Access"><AdminPanel data={data} /></SettingsPanel>}
+              {current.id === "sync" && <SettingsPanel title="Sync & Backup"><SyncBackupPanel /></SettingsPanel>}
+              {current.id === "admin" && <SettingsPanel title="Members & Access"><AdminPanel data={data} /></SettingsPanel>}
               {current.id === "telemetry" && <SettingsPanel title="System Telemetry"><div className="px-5 pt-4 sm:px-10"><SystemTelemetry /></div></SettingsPanel>}
               {current.id === "about" && <SettingsPanel title="About"><div className="px-5 pt-4 sm:px-10"><AboutPanel /></div></SettingsPanel>}
-              {current.id === "contact" && <SettingsPanel title="Contact us"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={data.profile.name} email={data.profile.email} /></div></SettingsPanel>}
+              {current.id === "contact" && <SettingsPanel title="Help & Support"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={data.profile.name} email={data.profile.email} /></div></SettingsPanel>}
               {current.id === "credits" && <SettingsPanel title="Credits"><div className="px-5 pt-4 sm:px-10"><UsedReposView /></div></SettingsPanel>}
-            </main>
+            </motion.main>
         </div>
       </div>
     </motion.div>
@@ -657,6 +720,41 @@ function IconsPanel() {
 }
 
 // Account Panel
+// Profile, Telegram style: the account (real photo, name, email and role), Edit profile, and rows to the sections that
+// belong to the account. Members & Access shows only for the admin (the caller passes the sections this account sees).
+function ProfileOverview({ name, email, role, avatar, rows, onOpen }: {
+  name: string; email: string; role: string; avatar: React.ReactNode;
+  rows: { id: Section; label: string; icon: typeof CircleUserRound }[]; onOpen: (id: Section) => void;
+}) {
+  return (
+    <section aria-label="Profile" className="overflow-hidden rounded-card bg-surface shadow-card">
+      <div className="flex flex-col items-center gap-3 px-5 pb-5 pt-6 text-center sm:flex-row sm:text-left">
+        {avatar}
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-2xl font-semibold">{name}</p>
+          <p className="break-all text-sm text-muted">{email}</p>
+          <p className="mt-1 inline-flex rounded-full bg-container px-2.5 py-0.5 text-xs font-semibold text-on-container">{role}</p>
+        </div>
+        <a href="#edit-profile" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent">Edit profile</a>
+      </div>
+      <ul className="border-t border-line">
+        {rows.map((row) => {
+          const Icon = row.icon;
+          return (
+            <li key={row.id} className="border-b border-line last:border-b-0">
+              <button type="button" onClick={() => onOpen(row.id)} className="flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-muted">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-container text-on-container"><Icon size={20} /></span>
+                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                <ChevronRight size={18} className="shrink-0 text-muted" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function AccountPanel({
   profile,
   onSave,

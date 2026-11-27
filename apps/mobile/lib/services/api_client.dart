@@ -14,6 +14,7 @@ import '../models/identity.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/remittance.dart';
+import '../models/account_settings.dart';
 import '../models/task.dart';
 import '../models/transaction.dart';
 import 'live_load.dart';
@@ -395,6 +396,63 @@ class ApiClient {
       // Offline: keep what we had.
     }
     return storage.value;
+  }
+
+  // Settings (lib/screens/settings): the same routes and payloads as the web app's Settings, so a change on either shows
+  // on the other.
+
+  /// GET /api/settings: the admin's account fields and preferences. Members get 401 (HttpException with status 401).
+  Future<AccountSettings> getSettings() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/settings'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) return AccountSettings.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    throw HttpException.from(res, "Couldn't load settings");
+  }
+
+  /// PATCH /api/settings with only the fields that changed (the server validates each one).
+  Future<void> patchSettings(Map<String, Object?> changes) async {
+    final res = await _client.patch(Uri.parse('$baseUrl/api/settings'), headers: _buildHeaders(), body: jsonEncode(changes));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, "Couldn't save settings");
+  }
+
+  /// POST /api/user/password. On success every session of the account ends, this one included.
+  Future<void> changePassword(String current, String next) async {
+    final res = await _client.post(Uri.parse('$baseUrl/api/user/password'),
+        headers: _buildHeaders(), body: jsonEncode({'currentPassword': current, 'newPassword': next}));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, "Couldn't change the password");
+  }
+
+  /// POST /api/user/sign-out-everywhere: ends every session of the account, this one included.
+  Future<void> signOutEverywhere() async {
+    final res = await _client.post(Uri.parse('$baseUrl/api/user/sign-out-everywhere'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) throw HttpException.from(res, "Couldn't sign out everywhere");
+  }
+
+  /// GET /api/storage/backup (the admin's): Drive connection and the newest backup.
+  Future<BackupStatus> getBackupStatus() async {
+    final res = await _client.get(Uri.parse('$baseUrl/api/storage/backup'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) return BackupStatus.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    throw HttpException.from(res, "Couldn't check the backup");
+  }
+
+  /// POST /api/storage/backup: backs up now into the admin's own Drive; returns the new status.
+  Future<BackupStatus> runBackup() async {
+    final res = await _client.post(Uri.parse('$baseUrl/api/storage/backup'), headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) return BackupStatus.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    throw HttpException.from(res, "The backup didn't finish");
+  }
+
+  /// POST /api/support: opens a support ticket (Help & Support), answered in the web app's Support.
+  Future<void> sendSupport(String subject, String content) async {
+    final res = await _client.post(Uri.parse('$baseUrl/api/support'),
+        headers: _buildHeaders(), body: jsonEncode({'subject': subject, 'content': content}));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 201 && res.statusCode != 200) throw HttpException.from(res, "Couldn't send the message");
   }
 
   /// The link to open in the system browser to connect Google Drive: a 2-minute ticket for this account, because the

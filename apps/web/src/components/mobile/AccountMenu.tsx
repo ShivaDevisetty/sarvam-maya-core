@@ -15,7 +15,7 @@ type Row = { label: string; icon: IconName; href: string };
 const ADMIN_GROUPS: Row[][] = [
   [
     { label: "My Profile", icon: "profile", href: "/settings?section=account" },
-    { label: "Sync & Backup", icon: "upload", href: "/settings?section=data" },
+    { label: "Sync & Backup", icon: "upload", href: "/settings?section=sync" },
     { label: "Notifications", icon: "notification", href: "/settings?section=notifications" },
   ],
   [

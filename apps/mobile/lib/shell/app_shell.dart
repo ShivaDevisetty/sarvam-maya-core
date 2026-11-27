@@ -15,6 +15,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import '../widgets/duo_icon.dart';
 import 'phone_navigation.dart';
+import '../screens/settings/settings_screen.dart';
 
 class _Dest {
   const _Dest(this.label, this.icon, this.build, {this.adminOnly = false, this.inSample = true, this.phoneOnly = false});
@@ -194,18 +195,9 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  // The full-screen Account page; its Appearance row opens the app's own Appearance page.
+  // Settings, full screen (screens/settings): the account, then a page per section, the same as the web app's Settings.
   void _openAccount(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => AccountScreen(
-          onSignOut: widget.onSignOut,
-          onAppearance: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (page) => Scaffold(
-              backgroundColor: page.colors.bg,
-              appBar: AppBar(title: const Text('Appearance'), backgroundColor: page.colors.bg, surfaceTintColor: Colors.transparent),
-              body: AppearanceScreen(settings: widget.appearance),
-            ),
-          )),
-        ),
+        builder: (_) => SettingsScreen(appearance: widget.appearance, onSignOut: widget.onSignOut),
       ));
 }
 

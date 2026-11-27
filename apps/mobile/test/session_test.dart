@@ -13,6 +13,7 @@ import 'package:sarvam_maya_core/services/live_load.dart';
 import 'package:sarvam_maya_core/services/session.dart';
 import 'package:sarvam_maya_core/shell/app_shell.dart';
 import 'package:sarvam_maya_core/shell/phone_navigation.dart';
+import 'package:sarvam_maya_core/screens/settings/settings_screen.dart';
 import 'package:sarvam_maya_core/theme/app_theme.dart';
 import 'package:sarvam_maya_core/theme/palettes.dart';
 import 'package:sarvam_maya_core/widgets/live_state.dart';
@@ -301,11 +302,13 @@ void main() {
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
     });
 
-    testWidgets('the account button opens the Account page, and a swipe from the edge opens the drawer', (tester) async {
+    testWidgets('the account button opens Settings, and a swipe from the edge opens the drawer', (tester) async {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      ApiClient.instance = _client((_) => _json(<Object>[]));
+      ApiClient.instance = _client((req) => req.url.path == '/api/settings'
+          ? _json({'profile': {'name': 'Asha Rao', 'email': 'admin@example.test', 'role': 'ADMIN'}, 'notifications': <Object>[]})
+          : _json(<Object>[]));
       ApiClient.instance.account.value = const Account(role: 'ADMIN', email: 'admin@example.test');
       var signedOut = false;
       await tester.pumpWidget(
@@ -320,10 +323,12 @@ void main() {
 
       await tester.tap(find.byType(AccountButton));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
-      expect(find.byType(AccountScreen), findsOneWidget);
-      for (final label in ['My Profile', 'Sync & Backup', 'Notifications', 'Appearance', 'Security & Privacy', 'Settings', 'Help & Support', 'About SARVIX CORE']) {
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('Asha Rao'), findsOneWidget); // from GET /api/settings
+      for (final label in ['Edit profile', 'Appearance', 'Notifications', 'Privacy & Security', 'Data & Storage', 'Sync & Backup', 'Help & Support', 'About SARVIX CORE']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
+      expect(find.byType(PhoneCapsule), findsNothing, reason: 'Settings is full screen');
       await tester.scrollUntilVisible(find.text('Sign out'), 200);
       await tester.tap(find.text('Sign out'));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }

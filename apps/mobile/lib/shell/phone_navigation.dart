@@ -263,7 +263,7 @@ class WebModuleScreen extends StatelessWidget {
 }
 
 /// The account's photo spot at the top right of every phone page: the email's first letter (the app knows the
-/// account's email and role, not its photo). Opens [AccountScreen].
+/// account's email and role, not its photo). Opens Settings (screens/settings).
 class AccountButton extends StatelessWidget {
   const AccountButton({super.key, required this.onTap});
   final VoidCallback onTap;
@@ -288,114 +288,6 @@ class AccountButton extends StatelessWidget {
           child: Text(initial, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.onContainer)),
         ),
       ),
-    );
-  }
-}
-
-/// The full-screen Account page: the account at the top, then grouped rows. Appearance opens in the app; the rest are
-/// the web app's own Settings pages (the admin's) or Account page (a member's), opened in the browser and marked so.
-class AccountScreen extends StatelessWidget {
-  const AccountScreen({super.key, required this.onAppearance, required this.onSignOut});
-  final VoidCallback onAppearance;
-  final VoidCallback onSignOut;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final account = ApiClient.instance.account.value;
-    final admin = account?.isAdmin ?? false;
-    final signedIn = ApiClient.instance.isSignedIn; // false in Look around (sample data, no account)
-    final email = account?.email ?? '';
-    Widget row(String label, String icon, VoidCallback onTap, {bool web = false}) => ListTile(
-          minVerticalPadding: 12,
-          leading: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(12)),
-            child: DuoIcon(icon, accent: c.accent, size: 20),
-          ),
-          title: Text(label, style: TextStyle(color: c.text)),
-          subtitle: web ? Text('Opens on the web', style: TextStyle(fontSize: 12, color: c.muted)) : null,
-          trailing: Icon(web ? Icons.open_in_new_rounded : Icons.chevron_right_rounded, size: 18, color: c.muted),
-          onTap: onTap,
-        );
-    // A Material, not a coloured box, so each row's tap ripple shows.
-    Widget group(List<Widget> rows) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Material(
-            color: c.surface,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(Radii.card),
-            child: Column(children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) Divider(height: 1, indent: 64, color: c.line),
-              rows[i],
-            ],
-          ]),
-          ),
-        );
-    void web(String path, String what) => openOnWeb(context, path, what);
-    return Scaffold(
-      backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Account'), backgroundColor: c.bg, surfaceTintColor: Colors.transparent),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: c.container, shape: BoxShape.circle),
-            child: Text(email.isEmpty ? '?' : email.characters.first.toUpperCase(),
-                style: TextStyle(fontSize: 36, fontWeight: FontWeight.w600, color: c.onContainer)),
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (email.isNotEmpty) Text(email, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.text)),
-        Text(!signedIn ? 'Look around: sample data' : admin ? 'Administrator' : 'Member', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.muted)),
-        if (admin) ...[
-          const SizedBox(height: 10),
-          Center(child: OutlinedButton(onPressed: () => web('/settings?section=account', 'your profile'), child: const Text('Edit profile on the web'))),
-        ],
-        const SizedBox(height: 18),
-        if (!signedIn) ...[
-          group([row('Appearance', 'appearance', onAppearance)]),
-        ] else if (admin) ...[
-          group([
-            row('My Profile', 'profile', () => web('/settings?section=account', 'My Profile'), web: true),
-            row('Sync & Backup', 'backup', () => web('/settings?section=data', 'Sync & Backup'), web: true),
-            row('Notifications', 'notification', () => web('/settings?section=notifications', 'Notifications'), web: true),
-          ]),
-          group([
-            row('Appearance', 'appearance', onAppearance),
-            row('Security & Privacy', 'security', () => web('/settings?section=security', 'Security & Privacy'), web: true),
-            row('Settings', 'settings', () => web('/settings', 'Settings'), web: true),
-          ]),
-          group([
-            row('Help & Support', 'help', () => web('/settings?section=contact', 'Help & Support'), web: true),
-            row('About SARVIX CORE', 'info', () => web('/settings?section=about', 'About'), web: true),
-          ]),
-        ] else ...[
-          // A member has no Settings: their password, storage and contact form are on the web's Account page.
-          group([
-            row('Appearance', 'appearance', onAppearance),
-            row('Security & Privacy', 'security', () => web('/account#account-password', 'Security & Privacy'), web: true),
-            row('Sync & Backup', 'backup', () => web('/account#account-storage', 'Sync & Backup'), web: true),
-          ]),
-          group([row('Help & Support', 'help', () => web('/account#account-contact', 'Help & Support'), web: true)]),
-        ],
-        group([
-          ListTile(
-            minVerticalPadding: 12,
-            leading: Icon(Icons.logout_rounded, color: c.expense),
-            title: Text(signedIn ? 'Sign out' : 'Leave Look around', style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
-            onTap: () {
-              Navigator.pop(context);
-              onSignOut();
-            },
-          ),
-        ]),
-      ]),
     );
   }
 }

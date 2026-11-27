@@ -38,7 +38,7 @@ Appearance → `appearance`; Security & Privacy → `security`; Settings; Help &
 | Home, Cashflow, To-Do, My Journey, Wealth, Files, My IDs | Native (unchanged) |
 | Appearance | Native, from the Account page |
 | Notes, Vault, Calendar, Fitness, Travel | **Web fallback**: a page that says the app doesn't have it yet, with a button that opens the web page in the browser. You sign in there as usual; there's no web view and nothing is kept on the phone. |
-| Account | Native page. Appearance opens in the app; the other rows open the web app's Settings sections (the admin's) or Account page (a member's), marked "Opens on the web". |
+| Account | Native Settings (docs/settings-redesign): the account, Edit profile, Appearance, Notifications, Privacy & Security, Data & Storage, Sync & Backup, Help & Support and About, on the same routes as the web app's Settings. |
 
 The app knows the account's email and role but not its name or photo, so the account button shows the email's first
 letter. `lib/shell/app_shell.dart` uses the capsule and drawer under 900 px (`kWideLayout`); wide windows keep the

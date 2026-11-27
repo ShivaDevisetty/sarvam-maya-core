@@ -51,7 +51,7 @@ export async function POST() {
     const last = await latestDriveBackup(drive);
     if (last && Date.now() - Date.parse(last.at) < 60_000) return json({ error: "A backup was made less than a minute ago." }, 429);
     const data = await exportBytes();
-    if (!data) return json({ error: "The backup is too large to make in one go. Use Export everything in Settings › Data & Storage." }, 413);
+    if (!data) return json({ error: "The backup is too large to make in one go. Use Export everything in Settings › Sync & Backup." }, 413);
     const at = new Date();
     await putDriveBackup(drive, `sarvix-backup-${at.toISOString().slice(0, 16).replace(/[:T]/g, "-")}.zip`, data);
     await audit(auth.userId, "data-storage", "backup.drive", null, { size: data.length });

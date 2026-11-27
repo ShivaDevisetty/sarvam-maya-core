@@ -33,7 +33,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
   const section = sectionOf(pathname);
   const picker = currency && <CurrencyPickerDropdown />;
   // Phones: the bell, then the account's photo, which opens the full-screen Account page (not on Account itself).
-  const bell = !desktop && <span className="flex items-center gap-1"><NotificationCenter />{pathname !== "/account" && <AccountChip />}</span>;
+  const bell = !desktop && <span className="flex items-center gap-1"><NotificationCenter />{pathname !== "/account" && pathname !== "/settings" && <AccountChip />}</span>;
   // Phones: a module, Account or Settings opens full screen without the navigation capsule, so its header gets a way
   // back to the primary page last open (lib/mobileNav.ts). Read after mounting: it lives in this tab's storage.
   const [phoneBack, setPhoneBack] = useState<string | null>(null);

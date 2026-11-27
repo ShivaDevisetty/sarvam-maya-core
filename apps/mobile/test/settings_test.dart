@@ -1,0 +1,257 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sarvam_maya_core/models/account_settings.dart';
+import 'package:sarvam_maya_core/screens/settings/settings_pages.dart';
+import 'package:sarvam_maya_core/screens/settings/settings_screen.dart';
+import 'package:sarvam_maya_core/services/api_client.dart';
+import 'package:sarvam_maya_core/services/app_lock.dart';
+import 'package:sarvam_maya_core/services/live_load.dart';
+import 'package:sarvam_maya_core/services/session.dart';
+import 'package:sarvam_maya_core/theme/app_theme.dart';
+import 'package:sarvam_maya_core/theme/palettes.dart';
+
+// Settings on the phone (docs/settings-redesign): the same routes and payloads as the web app's Settings.
+
+http.Response _json(Object body, [int status = 200]) =>
+    http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+
+const _admin = {
+  'profile': {
+    'name': 'Asha Rao',
+    'email': 'asha@example.test',
+    'role': 'ADMIN',
+    'nickname': 'Asha',
+    'phoneNumber': null,
+    'theme': 'dark',
+    'accentColor': '#3566E8',
+    'txReminder': false,
+    'notifyIdExpiry': true,
+    'notifyTaskReminders': false,
+  },
+  'notifications': [
+    {'module': 'BILLS', 'enabled': true, 'timingHours': 24},
+  ],
+};
+
+/// A client that answers like the site and records what the app sent.
+class _Site {
+  final sent = <http.Request>[];
+  ApiClient client({required bool admin}) => ApiClient(
+        client: MockClient((req) async {
+          sent.add(req);
+          final path = req.url.path;
+          if (path == '/api/settings' && req.method == 'GET') return admin ? _json(_admin) : _json({'error': 'Unauthorized'}, 401);
+          if (path == '/api/settings' && req.method == 'PATCH') return _json({'ok': true});
+          if (path == '/api/user/password') {
+            final body = jsonDecode(req.body) as Map;
+            return body['currentPassword'] == 'right-one' ? _json({'ok': true}) : _json({'error': 'Current password is incorrect'}, 400);
+          }
+          if (path == '/api/support') return _json({'ok': true}, 201);
+          if (path == '/api/storage/backup') return _json({'connected': true, 'last': {'at': '2026-11-20T10:00:00.000Z', 'size': 3145728}});
+          return _json(<Object>[]);
+        }),
+        signedInForTest: true,
+      );
+  List<Map<String, dynamic>> patches() => [
+        for (final r in sent)
+          if (r.method == 'PATCH') (jsonDecode(r.body) as Map).cast<String, dynamic>(),
+      ];
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<AppearanceSettings> _open(WidgetTester tester, {required bool admin, required _Site site, VoidCallback? onSignOut}) async {
+  tester.view.physicalSize = const Size(400, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  ApiClient.instance = site.client(admin: admin);
+  ApiClient.instance.account.value = Account(role: admin ? 'ADMIN' : 'MEMBER', email: admin ? 'asha@example.test' : 'member@example.test');
+  final appearance = AppearanceSettings();
+  await tester.pumpWidget(MaterialApp(
+    theme: buildTheme(defaultAccent, ColourStyle.standard, Brightness.light),
+    home: Builder(builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => SettingsScreen(appearance: appearance, onSignOut: onSignOut ?? () {}),
+              )),
+              child: const Text('open settings'),
+            ),
+          ),
+        )),
+  ));
+  await tester.tap(find.text('open settings'));
+  await _settle(tester);
+  return appearance;
+}
+
+void main() {
+  setUp(() => LocalUnlock.instance = const NoUnlock());
+  setUpAll(() async {
+    await (FontLoader('Metropolis')
+          ..addFont(rootBundle.load('assets/fonts/Metropolis-Regular.otf'))
+          ..addFont(rootBundle.load('assets/fonts/Metropolis-Bold.otf')))
+        .load();
+  });
+  tearDown(() {
+    ApiClient.instance = ApiClient();
+    LiveCache.clear();
+  });
+
+  test('accent and theme convert the way the web app stores them', () {
+    expect(hexOf(const Color(0xFFEA5F30)), '#EA5F30');
+    expect(colorOf('#3566e8'), const Color(0xFF3566E8));
+    expect(colorOf('blue'), isNull);
+    for (final m in ThemeMode.values) {
+      expect(modeOf(themeOf(m)), m);
+    }
+    expect(modeOf('sepia'), isNull);
+  });
+
+  test('the settings answer is read like the web sends it', () {
+    final s = AccountSettings.fromJson(_admin);
+    expect(s.name, 'Asha Rao');
+    expect(s.isAdmin, isTrue);
+    expect(s.bills?.enabled, isTrue);
+    expect(s.notifyIdExpiry, isTrue);
+    expect(AccountSettings.fromJson({'profile': <String, Object>{}}).bills, isNull);
+  });
+
+  testWidgets("the admin's Settings shows the account and applies its theme and accent", (tester) async {
+    final site = _Site();
+    final appearance = await _open(tester, admin: true, site: site);
+    expect(find.text('Asha Rao'), findsOneWidget);
+    expect(find.text('asha@example.test'), findsOneWidget);
+    expect(find.text('Administrator'), findsOneWidget);
+    for (final label in ['Edit profile', 'Appearance', 'Notifications', 'Privacy & Security', 'Data & Storage', 'Sync & Backup', 'Help & Support', 'About SARVIX CORE', 'Sign out']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    // Account-wide: the theme and accent saved on the web apply on the phone.
+    expect(appearance.mode, ThemeMode.dark);
+    expect(appearance.accent, const Color(0xFF3566E8));
+  });
+
+  testWidgets('Edit profile refuses an empty name and saves the fields the web saves', (tester) async {
+    final site = _Site();
+    await _open(tester, admin: true, site: site);
+    await tester.tap(find.text('Edit profile'));
+    await _settle(tester);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Full name'), '   ');
+    await tester.tap(find.text('Save'));
+    await _settle(tester);
+    expect(find.text('Enter your name'), findsOneWidget);
+    expect(site.patches(), isEmpty);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Full name'), 'Asha R. Rao');
+    await tester.tap(find.text('Save'));
+    await _settle(tester);
+    expect(site.patches().single, {'name': 'Asha R. Rao', 'nickname': 'Asha', 'phoneNumber': ''});
+    expect(find.text('Profile saved'), findsOneWidget);
+  });
+
+  testWidgets('a notification switch saves at once', (tester) async {
+    final site = _Site();
+    await _open(tester, admin: true, site: site);
+    await tester.tap(find.text('Notifications'));
+    await _settle(tester);
+    await tester.tap(find.text('Transaction reminder'));
+    await _settle(tester);
+    await tester.tap(find.text('Upcoming bills'));
+    await _settle(tester);
+    expect(site.patches(), [
+      {'txReminder': true},
+      {'notifications': [{'module': 'BILLS', 'enabled': false, 'timingHours': 24, 'quietHoursStart': null, 'quietHoursEnd': null}]},
+    ]);
+  });
+
+  testWidgets("the admin's theme change is saved to the account", (tester) async {
+    final site = _Site();
+    final appearance = await _open(tester, admin: true, site: site);
+    await tester.tap(find.text('Appearance'));
+    await _settle(tester);
+    appearance.setMode(ThemeMode.light);
+    await _settle(tester);
+    expect(site.patches().last, {'theme': 'light', 'accentColor': '#3566E8'});
+  });
+
+  testWidgets('a wrong current password says so, and a changed one signs out', (tester) async {
+    final site = _Site();
+    var signedOut = false;
+    await _open(tester, admin: true, site: site, onSignOut: () => signedOut = true);
+    await tester.tap(find.text('Privacy & Security'));
+    await _settle(tester);
+    Future<void> fill(String current, String next, String again) async {
+      await tester.enterText(find.widgetWithText(TextFormField, 'Current password'), current);
+      await tester.enterText(find.widgetWithText(TextFormField, 'New password'), next);
+      await tester.enterText(find.widgetWithText(TextFormField, 'New password again'), again);
+      await tester.tap(find.widgetWithText(FilledButton, 'Change password'));
+      await _settle(tester);
+    }
+
+    await fill('right-one', 'short', 'short');
+    expect(find.text('Use at least 8 characters'), findsOneWidget);
+    await fill('right-one', 'long enough 1', 'long enough 2');
+    expect(find.text("The two don't match"), findsOneWidget);
+    await fill('wrong-one', 'long enough 1', 'long enough 1');
+    expect(find.text('Current password is incorrect'), findsOneWidget);
+    expect(signedOut, isFalse);
+
+    await fill('right-one', 'long enough 1', 'long enough 1');
+    expect(find.text('Password changed'), findsOneWidget);
+    await tester.tap(find.text('Sign in again'));
+    await _settle(tester);
+    expect(signedOut, isTrue);
+  });
+
+  testWidgets('Help & Support checks the form and sends a ticket', (tester) async {
+    final site = _Site();
+    await _open(tester, admin: true, site: site);
+    await tester.tap(find.text('Help & Support'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+    await _settle(tester);
+    expect(find.text('Add a subject'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Subject'), 'Backup question');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Message'), 'When does it run?');
+    await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+    await _settle(tester);
+    final sent = site.sent.where((r) => r.url.path == '/api/support').single;
+    expect(jsonDecode(sent.body), {'subject': 'Backup question', 'content': 'When does it run?'});
+  });
+
+  testWidgets('Sync & Backup shows the real last backup', (tester) async {
+    final site = _Site();
+    await _open(tester, admin: true, site: site);
+    await tester.tap(find.text('Sync & Backup'));
+    await _settle(tester);
+    expect(find.textContaining('Last backup'), findsOneWidget);
+    expect(find.textContaining('3.0 MB'), findsOneWidget);
+    expect(find.text('Back up now'), findsOneWidget);
+  });
+
+  testWidgets('a member sees their account and only what a member has', (tester) async {
+    final site = _Site();
+    await _open(tester, admin: false, site: site);
+    expect(find.text('member@example.test'), findsOneWidget);
+    expect(find.text('Member'), findsOneWidget);
+    await tester.tap(find.text('Edit profile'));
+    await _settle(tester);
+    expect(find.textContaining("there's no profile to edit on a member account"), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.pageBack();
+    await _settle(tester);
+    await tester.tap(find.text('Sync & Backup'));
+    await _settle(tester);
+    expect(find.text('Back up now'), findsNothing);
+    expect(site.sent.where((r) => r.url.path == '/api/storage/backup'), isEmpty, reason: "a member doesn't ask for the admin's backup");
+  });
+}
