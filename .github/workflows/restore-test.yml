@@ -73,12 +73,14 @@ jobs:
           exit $missing
 
       # The Neon login must be restore_reader and nothing more: not in neon_superuser, and refused anything outside its
-      # four columns (users.email stands in for the rest). Nothing a query returns is printed.
+      # four columns (users.email stands in for the rest). Only the login's role name and its neon_superuser flag are
+      # ever printed, and only when the check fails.
       - name: The Neon login is the read-only role
         run: |
           set -uo pipefail
-          # $PGURL is expanded inside the container (single quotes), so the URL never appears in the runner's process list.
-          q() { docker run --rm -e PGURL="$READER_URL" "$PG_IMAGE" sh -c 'psql "$PGURL" -X -tA -v ON_ERROR_STOP=1 -c "$1"' sh "$1"; }
+          # `-e PGURL` with no value: docker copies it from its own environment, so the URL isn't in any process's
+          # arguments; the single quotes make the container's shell, not the runner's, expand it.
+          q() { PGURL="$READER_URL" docker run --rm -e PGURL "$PG_IMAGE" sh -c 'psql "$PGURL" -X -tA -v ON_ERROR_STOP=1 -c "$1"' sh "$1"; }
           who=$(q "SELECT current_user || ' ' || pg_has_role(current_user, 'neon_superuser', 'MEMBER')") || { echo "::error::Couldn't sign in to Neon with NEON_RESTORE_READER_URL."; exit 1; }
           [ "$who" = "restore_reader false" ] || { echo "::error::NEON_RESTORE_READER_URL must sign in as restore_reader, outside neon_superuser (docs/deploy.md section 5). Got (role, in neon_superuser): $who"; exit 1; }
           if out=$(q 'SELECT email FROM users LIMIT 1' 2>&1 >/dev/null); then
@@ -96,7 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          DRIVE_CONFIG_ENC=$(docker run --rm -e PGURL="$READER_URL" "$PG_IMAGE" sh -c \
+          DRIVE_CONFIG_ENC=$(PGURL="$READER_URL" docker run --rm -e PGURL "$PG_IMAGE" sh -c \
             "psql \"\$PGURL\" -tAc 'SELECT c.\"configEnc\" FROM storage_connections c JOIN users u ON u.id = c.\"userId\" WHERE u.role = '\''ADMIN'\'' LIMIT 1'")
           if [ -z "$DRIVE_CONFIG_ENC" ]; then
             echo "::error::The admin hasn't connected their Google Drive, so there are no backups to test."
@@ -119,11 +121,14 @@ jobs:
         run: |
           set -euo pipefail
           # Neon's dumps carry a Neon-only column option, `ALTER COLUMN … SET (pg_attver=N);`, that plain Postgres
-          # refuses. Drop exactly those lines and load the rest, stopping at the first error. Piped, so no plain SQL copy
-          # of the data is written to disk.
+          # refuses. Drop exactly those statements, never a line inside a COPY block (that's data), and load the rest,
+          # stopping at the first error. A pg_attver beside other options isn't dropped and fails the run loudly.
+          # Piped, so no plain SQL copy of the data is written to disk; terse errors leave row values out of the log.
           docker run --rm -v "$PWD:/w" "$PG_IMAGE" pg_restore --no-owner --no-privileges -f - /w/db.dump \
-            | sed -E '/^ALTER TABLE ONLY [^;]+ ALTER COLUMN [^;]+ SET \(pg_attver=[0-9]+\);$/d' \
-            | docker run --rm -i --network host "$PG_IMAGE" psql "$TEST_URL" -X -q -v ON_ERROR_STOP=1 > /dev/null
+            | awk '/^COPY .* FROM stdin;$/ { copy = 1 }
+                   copy { print; if ($0 == "\\.") copy = 0; next }
+                   !/^ALTER TABLE ONLY [^;]+ ALTER COLUMN [^;]+ SET \(pg_attver=[0-9]+\);$/' \
+            | docker run --rm -i --network host "$PG_IMAGE" psql "$TEST_URL" -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse > /dev/null
 
       - name: Check what came back
         run: |
