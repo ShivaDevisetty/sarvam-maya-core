@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { categoryIconUrl, isEmoji, searchCategoryIcons } from "@/lib/categoryIcons";
+import { isEmoji, searchCategoryIcons } from "@/lib/categoryIcons";
+import { CategoryPicture } from "@/components/icons/CategoryPicture";
 import { CloseButton } from "@/components/ui/CloseButton";
 
 // Sarvix's icon sheet: search its pictures by name or tag, or type one emoji.
@@ -23,8 +24,7 @@ export function IconPicker({ value, onPick, onClose }: { value: string; onPick: 
           {names.map((name) => (
             <button key={name} type="button" onClick={() => onPick(name)} aria-label={name} title={name}
               className={`grid aspect-square place-items-center rounded-2xl ${value === name ? "bg-container ring-2 ring-accent" : "bg-surface-muted hover:bg-surface-strong"}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- small static picture from public/category-icons */}
-              <img src={categoryIconUrl(name)} alt="" width={36} height={36} loading="lazy" decoding="async" />
+              <CategoryPicture name={name} size={36} />
             </button>
           ))}
           {names.length === 0 && <p className="col-span-full py-6 text-center text-sm text-muted">No pictures match. Try an emoji below.</p>}

@@ -31,3 +31,20 @@ the Home Screen, upright:
 4. Light and dark mode.
 5. If the row is still soft, raise the 38 px in `globals.css`; if there's too much empty space, lower it. Safari in a
    tab should look as before.
+
+## 28 Nov 2026: reported on mobile PWAs generally, not only iPhone
+
+Checked in the code, nothing found that would soften text on a phone:
+
+- Filters: no `filter` or `backdrop-filter` on headers, pages or the phone bar; the only `backdrop-blur`s are the shade
+  behind pop-up windows.
+- Transforms: the page entrance animates opacity only (`template.tsx`); the cards' rise (`sx-rise`) fills backwards, so
+  no transform stays after 0.3 s; the pinned header's `-translate-y-2` applies only while it is hidden.
+- Fonts: Metropolis 400, 500 and 600 are loaded and `sarvix.css` caps bold at 600 on every account (always the Sarvix
+  palette), so the browser never synthesises a bold.
+- Scaling: `initialScale: 1`, `width: device-width`, no `zoom`, `-webkit-text-size-adjust: 100%`.
+- Install: `display: standalone`, portrait; iPhone splash screens are static images that leave once the page paints.
+
+Not found in code, so not changed. Still needed: a screenshot from the phone that shows it, with the phone model,
+browser (Chrome, Samsung Internet, Safari) and whether the app was opened from the Home Screen. The iPhone clearance
+above (`--sx-safe-top`) stays as it is, and isn't live until the feature branch is released.

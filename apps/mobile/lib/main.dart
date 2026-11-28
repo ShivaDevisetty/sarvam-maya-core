@@ -74,6 +74,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
       _restoring = false;
       _signedIn = found == Restore.restored || found == Restore.offline;
     });
+    if (found == Restore.restored) ApiClient.instance.refreshCategoryLook(); // the account's shape on a cold start
     if (found == Restore.ended) {
       _messenger.currentState?.showSnackBar(SnackBar(content: Text(SessionEnd.expired.message)));
     }
@@ -112,6 +113,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) return;
     _lock.cameBack();
     ApiClient.instance.refreshStorageStatus();
+    ApiClient.instance.refreshCategoryLook();
     ApiClient.instance.revalidate(); // a session revoked meanwhile ends here; offline, it stands
   }
 

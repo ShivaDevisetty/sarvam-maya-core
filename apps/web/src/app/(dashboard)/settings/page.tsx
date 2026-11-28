@@ -28,9 +28,11 @@ import {
 import { signOutAndClear } from "@/lib/signOutClean";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { useIconTheme } from "@/components/icons/IconProvider";
-import { ICON_THEME_IDS, ICON_THEMES, toIconTheme } from "@/components/icons/iconThemes";
-import type { IconName } from "@/components/icons/iconRegistry";
+import { useCategoryLook } from "@/components/icons/CategoryLookProvider";
+import { CATEGORY_PACKS, CATEGORY_SHAPES, SHAPE_LABELS, coverage, selectablePacks, type CategoryLook } from "@/lib/categoryLook";
+import { CATEGORY_ICONS } from "@/lib/categoryIconList";
+import { Chip } from "@/components/expenses/Chip";
+import { CATEGORY_COLORS } from "@/theme/palettes";
 import { DASHBOARD_DEFAULTS, videoTitle, type DashboardPrefs, type HomeVideo } from "@/components/mood/prefs";
 import { AppearanceControls } from "@/theme/AppearanceControls";
 import { NUMBER_FORMATS, formatAmount, formatPercent, type DisplayPrefs } from "@/lib/display";
@@ -89,7 +91,6 @@ type Profile = {
   palette: string;
   accentColor: string | null;
   language: string;
-  iconTheme: string;
   createdAt: string;
   updatedAt: string;
   txReminder: boolean;
@@ -410,7 +411,7 @@ export default function SettingsPage() {
               {current.id === "appearance" && (
                 <SettingsPanel title="Appearance">
                   <AppearancePanel profile={data.profile} />
-                  <IconsPanel />
+                  <CategoryIconsPanel />
                   <AccessibilityPanel />
                 </SettingsPanel>
               )}
@@ -639,81 +640,83 @@ function DashboardPrefsPanel() {
   );
 }
 
-const PREVIEW_ICONS: IconName[] = [
-  "home",
-  "credit-card",
-  "money",
-  "bank",
-  "security",
-  "settings",
-  "wallet",
-  "notification",
+// Settings › Appearance › Category icons (lib/categoryLook.ts): the artwork pack and the background shape behind the
+// pictures beside categories and accounts. Interface icons (buttons, menus, this page) are always Two-colour.
+const CATEGORY_ICON_LIST = CATEGORY_ICONS.map(([name]) => name);
+const PREVIEW_CATEGORIES: [label: string, picture: string][] = [
+  ["Dining", "fast-food"], ["Groceries", "groceries"], ["Shopping", "shopping"], ["Transport", "car"],
+  ["Housing", "house"], ["Entertainment", "popcorn"], ["Health", "heart"], ["Travel", "plane"],
+  ["Education", "school-backpack"], ["Utilities", "bills"], ["Income", "money"], ["Savings", "piggy-bank"],
 ];
 
-// Icon System Customizer
-function IconsPanel() {
-  const { theme, setTheme } = useIconTheme();
+function CategoryIconsPanel() {
+  const look = useCategoryLook();
   const [status, setStatus] = useState("");
+  const installed = selectablePacks();
 
-  async function choose(value: string) {
-    const next = toIconTheme(value);
-    const previous = theme;
-    setTheme(next);
+  async function save(patch: Partial<CategoryLook>) {
+    const previous = { pack: look.pack, shape: look.shape };
+    look.setLook({ ...previous, ...patch });
     setStatus("Saving...");
-    const response = await fetch("/api/settings", {
+    const response = await fetch("/api/preferences/category-icons", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ iconTheme: next }),
-    });
-    if (response.ok) {
-      setStatus("Saved");
-    } else {
-      setTheme(previous);
-      setStatus("Could not save. Kept your previous icons.");
-    }
+      body: JSON.stringify(patch),
+    }).catch(() => null);
+    if (response?.ok) setStatus("Saved");
+    else { look.setLook(previous); setStatus("Couldn't save. Kept your previous choice."); }
   }
 
+  const families = [...new Set(installed.map((p) => p.family))];
   return (
-    <MacCard
-      title="System icons"
-      description="Choose how small icons (buttons, lists, chips) appear throughout the dashboard."
-    >
-      <MacRow
-        label="Icon pack"
-        sub={ICON_THEMES[theme].description}
-      >
-        <div className="flex items-center gap-2">
-          <select
-            value={theme}
-            onChange={(event) => choose(event.target.value)}
-            aria-label="Icon pack"
-            className={SELECT}
-          >
-            {ICON_THEME_IDS.map((id) => (
-              <option key={id} value={id}>
-                {ICON_THEMES[id].label}
-              </option>
+    <MacCard title="Category icons" description="The pictures beside categories and accounts in Cashflow, budgets and charts. Buttons and menus keep the Two-colour icons.">
+      <MacRow label="Artwork pack" sub={installed.length ? "Missing pictures use the app's own." : "No artwork pack is installed yet, so categories use the app's own pictures."}>
+        {installed.length > 0 && (
+          <select value={look.pack ?? ""} onChange={(event) => save({ pack: event.target.value || null })} aria-label="Artwork pack" className={SELECT}>
+            <option value="">The app's own pictures</option>
+            {families.map((family) => (
+              <optgroup key={family} label={family}>
+                {installed.filter((p) => p.family === family).map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} ({p.provider}, {coverage(p, CATEGORY_ICON_LIST)}%)</option>
+                ))}
+              </optgroup>
             ))}
           </select>
-          {status && <span className="text-xs text-accent">{status}</span>}
-        </div>
+        )}
       </MacRow>
-
-      <div className="p-4 bg-surface-muted/20">
-        <div className="text-xs font-medium text-muted mb-2">
-          Live Icon Preview {theme === "rive" ? "(interactive)" : ""}
-        </div>
-        <div className={`flex flex-wrap items-center gap-2.5 rounded-xl border border-line/60 bg-surface/50 p-3 ${theme === "default" ? "text-fg" : "text-accent"}`}>
-          {PREVIEW_ICONS.map((name) => (
-            <span
-              key={name}
-              title={name}
-              className={`flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft transition hover:scale-105 ${theme === "default" ? "text-fg" : "text-accent"}`}
-            >
-              <AppIcon name={name} size={22} aria-label={name} />
-            </span>
+      <details className="border-t border-line px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Packs waiting to be downloaded ({CATEGORY_PACKS.filter((p) => p.status === "manual").length})</summary>
+        <ul className="mt-2 space-y-1.5">
+          {CATEGORY_PACKS.filter((p) => p.status === "manual").map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-x-2">
+              <a href={p.sourceUrl} target="_blank" rel="noreferrer" className="text-accent underline-offset-2 hover:underline">{p.name}</a>
+              <span className="text-muted">{p.provider} · {p.family}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted">Each needs a download from your own account; see docs/category-icon-packs.md.</p>
+      </details>
+      <MacRow label="Background shape" sub={look.shape ? SHAPE_LABELS[look.shape] : "Not chosen: rounded squares, circles in lists"}>
+        <div role="group" aria-label="Background shape" className="flex flex-wrap gap-2">
+          {CATEGORY_SHAPES.map((shape) => (
+            <button key={shape} type="button" aria-pressed={look.shape === shape} aria-label={SHAPE_LABELS[shape]} title={SHAPE_LABELS[shape]}
+              onClick={() => save({ shape })}
+              className={`grid h-12 w-12 place-items-center rounded-xl ${look.shape === shape ? "bg-container ring-2 ring-accent" : "bg-surface-muted hover:bg-surface-strong"}`}>
+              <Chip icon="groceries" color={CATEGORY_COLORS[3]} size={34} shape={shape} />
+            </button>
           ))}
         </div>
+      </MacRow>
+      <div className="border-t border-line p-4">
+        <p className="mb-2 text-xs font-medium text-muted">Preview <span role="status" aria-live="polite" className="text-accent">{status && `· ${status}`}</span></p>
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+          {PREVIEW_CATEGORIES.map(([label, picture], i) => (
+            <li key={label} className="flex flex-col items-center gap-1.5 text-center">
+              <Chip icon={picture} color={CATEGORY_COLORS[i % CATEGORY_COLORS.length]} size={44} />
+              <span className="text-xs">{label}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </MacCard>
   );

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../app_info.dart';
+import '../../data/category_look.dart';
 import '../../models/account_settings.dart';
 import '../../services/api_client.dart';
 import '../../services/app_lock.dart';
 import '../../shell/phone_navigation.dart' show openOnWeb;
 import '../../theme/app_theme.dart';
+import '../../theme/palettes.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/category.dart';
 import '../../widgets/storage_card.dart';
 import '../appearance_screen.dart';
 import 'settings_screen.dart';
@@ -231,7 +234,59 @@ class _AppearancePageState extends State<AppearancePage> {
             style: TextStyle(fontSize: 13, color: c.muted),
           ),
         ),
+        if (widget.syncs) const _CategoryShapePicker(),
         Expanded(child: AppearanceScreen(settings: widget.appearance)),
+      ]),
+    );
+  }
+}
+
+/// Settings › Appearance › Category icons on the phone: the six background shapes, saved to the account like the web
+/// app's, so both draw category pictures the same way. Artwork packs are chosen on the web (none is installed yet).
+class _CategoryShapePicker extends StatelessWidget {
+  const _CategoryShapePicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text('Category icon shape', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted)),
+        ),
+        ValueListenableBuilder<String?>(
+          valueListenable: ApiClient.instance.categoryShape,
+          builder: (context, chosen, _) => Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final shape in categoryShapes)
+              Semantics(
+                label: categoryShapeLabels[shape],
+                selected: chosen == shape,
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () async {
+                    try {
+                      await ApiClient.instance.saveCategoryShape(shape);
+                    } catch (e) {
+                      if (context.mounted) _say(context, _reason(e));
+                    }
+                  },
+                  child: Ink(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: chosen == shape ? c.container : c.surface2,
+                      borderRadius: BorderRadius.circular(14),
+                      border: chosen == shape ? Border.all(color: c.accent, width: 2) : null,
+                    ),
+                    child: Center(child: CategoryTile(icon: 'groceries', colour: categoryColours[3], size: 34, shape: shape)),
+                  ),
+                ),
+              ),
+          ]),
+        ),
       ]),
     );
   }

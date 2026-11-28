@@ -86,8 +86,9 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - More opens the full list as a drawer.
 - **Floating layers** (dialogs, popovers, command palette, toasts): `.liquid-glass`, which is now solid like Sarvix's popups (page background, deep soft shadow). Never stack them.
 - **Icons:**
-  - `<AppIcon name="..." />`. The default style (since 2026-11-17) is **Two-colour**: Lucide's line icons with the outline in the icon's text colour and the details in the accent (`components/icons/duoIcons.ts`, from `scripts/make-duo-icons.mjs`; `.duo` in globals.css). The details draw in once (0.28 s) on hover (mouse), on press (touch) and when an item becomes current or selected; with reduced motion they're simply there. On an accent fill or a status colour (delete, income, warning) the whole icon takes that one colour. The Flutter app's navigation uses the same drawings (`DuoIcon`).
-  - Rounded (from Material Icons Round, credited in docs/icon-sources.md), Lucide ("Line"), 3D and Rive are optional styles in Settings.
+  - `<AppIcon name="..." />`. Interface icons are **Two-colour** only (since 2026-11-28; no style choice): Lucide's line icons with the outline in the icon's text colour and the details in the accent (`components/icons/duoIcons.ts`, from `scripts/make-duo-icons.mjs`; `.duo` in globals.css). The details draw in once (0.28 s) on hover (mouse), on press (touch) and when an item becomes current or selected; with reduced motion they're simply there. On an accent fill or a status colour (delete, income, warning) the whole icon takes that one colour. The Flutter app's navigation uses the same drawings (`DuoIcon`).
+  - A name with no two-colour drawing uses its Rounded icon (Material Icons Round, credited in docs/icon-sources.md).
+  - Category pictures are separate: an artwork pack on one of six background shapes chosen in Settings › Appearance › Category icons (`lib/categoryLook.ts`, docs/category-icon-packs.md).
   - Country flags are circles (Travel); brand, merchant and account logos are circles too.
 - **Focus:** a 3px ring of `--focus-ring` (accent at 55%) with a 2px offset. Never remove it.
 - **Motion** (web `lib/motion.ts` and `theme/sarvix.css` at 5/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006):

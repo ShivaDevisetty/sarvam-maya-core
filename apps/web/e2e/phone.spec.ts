@@ -73,3 +73,19 @@ test("Settings opens a section as its own screen, and back returns to the list",
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("button", { name: "Sync & Backup" })).toBeVisible();
 });
+
+// The quick-add + (QuickAddFab) stays off Settings, whose rows run to the right edge, and elsewhere the page ends above it
+// so its last rows can scroll clear of the button.
+test("the quick-add + stays off Settings and never covers the end of a page", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Sync & Backup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick add" })).toHaveCount(0);
+
+  await page.goto("/tasks");
+  const plus = page.getByRole("button", { name: "Quick add" });
+  await expect(plus).toBeVisible();
+  const top = await plus.evaluate((el) => el.getBoundingClientRect().top);
+  // Scrolled to the end, the page's padding below its content reaches up past the button's top edge.
+  const room = await page.locator("main").evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  expect(page.viewportSize()!.height - room).toBeLessThanOrEqual(top);
+});

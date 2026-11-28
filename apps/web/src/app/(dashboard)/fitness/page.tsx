@@ -641,7 +641,7 @@ export default function FitnessPage() {
           );
         })()}
 
-        <Fab label="Log weight" tone="inverse" onClick={() => setDialog({ kind: "weight" })} />
+        <Fab label="Log weight" tone="inverse" phoneOnly onClick={() => setDialog({ kind: "weight" })} />
 
         {toast && (
           <div role="status" className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full liquid-glass px-5 py-2.5 text-sm font-semibold shadow-lg">

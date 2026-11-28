@@ -210,6 +210,12 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
   }
 }
 
+/* Phones: while the quick-add + shows (components/ui/QuickAddFab.tsx: 60px, 96px up), the page ends 16px above it, so
+   the last rows can scroll clear of it. Pages with their own + get the same room from Fab's spacer. */
+@media (max-width: 767px) {
+  [data-app-frame]:has([data-quick-add]) main { padding-bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* Phones: toasts (fixed role="status" messages at the bottom) sit above Sarvix's navigation bar. */
 @media (max-width: 767px) {
   .fixed[role="status"] { bottom: calc(92px + env(safe-area-inset-bottom)); }

@@ -8,6 +8,7 @@ import { quickAddFor } from "@/lib/admins";
 
 // These pages have their own add button in the same corner, so this one steps aside there.
 const PAGES_WITH_A_FAB = ["/budget", "/calendar", "/fitness", "/identity", "/notes", "/trips"];
+const PAGES_WITHOUT_ADD = ["/settings", "/account"];
 
 // Phones only: a + on every page that opens a sheet of quick actions.
 export function QuickAddFab({ role }: { role: string }) {
@@ -22,8 +23,9 @@ export function QuickAddFab({ role }: { role: string }) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [open]);
 
-  // One + per page: a page with its own keeps only that one; laptops use the top bar's menu.
-  if (PAGES_WITH_A_FAB.some((page) => pathname.startsWith(page))) return null;
+  // One + per page: a page with its own keeps only that one; laptops use the top bar's menu. Settings and Account have
+  // nothing to add, and their rows run to the right edge, where the + would cover them.
+  if ([...PAGES_WITH_A_FAB, ...PAGES_WITHOUT_ADD].some((page) => pathname.startsWith(page))) return null;
   const bottom = "bottom-[calc(96px+env(safe-area-inset-bottom))]";
 
   return (
@@ -33,6 +35,7 @@ export function QuickAddFab({ role }: { role: string }) {
         onClick={() => setOpen(true)}
         aria-label="Quick add"
         aria-haspopup="dialog"
+        data-quick-add
         className={`fixed ${bottom} right-[18px] z-30 grid h-[60px] w-[60px] place-items-center rounded-2xl bg-container text-on-container shadow-card transition-transform active:scale-95 md:hidden`}
       >
         <AppIcon name="add" size={26} />

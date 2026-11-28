@@ -5,7 +5,6 @@ import { kindOf } from "@/lib/fileKinds";
 import { FRAME_FRAGMENT } from "@/lib/photoFrame";
 import { OUTFIT_IDS } from "@/lib/buddyOutfits";
 import { prisma } from "@/lib/prisma";
-import { ICON_THEME_IDS } from "@/components/icons/iconThemes";
 import { PALETTE_IDS, THEME_PREFS, isHexColor } from "@/theme/palettes";
 import { CURRENCIES, DATE_FORMATS, TIME_FORMATS } from "@/lib/display";
 import { REMINDER_HOURS, REMINDER_MODES, isReminderHour, isReminderMode } from "@/lib/txReminder";
@@ -26,7 +25,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [profile, notifications, activity, users] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true, createdAt: true, updatedAt: true, txReminder: true, txReminderMode: true, txReminderHour: true, autoPay: true, autoPayRepeating: true, autoPaySubscriptions: true, autoPayOneOff: true, autoPayDate: true, autoPayAccountId: true, autoPaySince: true, notifyIdExpiry: true, notifyTaskReminders: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { id: true, name: true, email: true, phoneNumber: true, profilePhotoUrl: true, buddyOutfit: true, nickname: true, role: true, timezone: true, country: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, createdAt: true, updatedAt: true, txReminder: true, txReminderMode: true, txReminderHour: true, autoPay: true, autoPayRepeating: true, autoPaySubscriptions: true, autoPayOneOff: true, autoPayDate: true, autoPayAccountId: true, autoPaySince: true, notifyIdExpiry: true, notifyTaskReminders: true } }),
     prisma.notificationPreference.findMany({ where: { userId: user.id, module: { in: [...notificationModules] } }, orderBy: { module: "asc" } }),
     prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 12 }),
     prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true } }),
@@ -82,7 +81,6 @@ export async function PATCH(request: NextRequest) {
     ...("theme" in body ? { theme: body.theme } : {}),
     ...("palette" in body ? { palette: body.palette } : {}),
     ...("accentColor" in body ? { accentColor: body.accentColor === null ? null : body.accentColor.toUpperCase() } : {}),
-    ...(typeof body.iconTheme === "string" && (ICON_THEME_IDS as readonly string[]).includes(body.iconTheme) ? { iconTheme: body.iconTheme } : {}),
     ...(typeof body.language === "string" ? { language: body.language } : {}),
     ...(typeof body.txReminder === "boolean" ? { txReminder: body.txReminder } : {}),
     ...("txReminderMode" in body ? { txReminderMode: body.txReminderMode } : {}),
@@ -96,7 +94,7 @@ export async function PATCH(request: NextRequest) {
     // Other modules' alerts (Settings › Notifications): the daily job and the evening reminder runs read them.
     ...(typeof body.notifyIdExpiry === "boolean" ? { notifyIdExpiry: body.notifyIdExpiry } : {}),
     ...(typeof body.notifyTaskReminders === "boolean" ? { notifyTaskReminders: body.notifyTaskReminders } : {}),
-  }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true, iconTheme: true } });
+  }, select: { id: true, name: true, email: true, nickname: true, phoneNumber: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, palette: true, accentColor: true, language: true } });
 
   if (Array.isArray(body.notifications)) {
     for (const notification of body.notifications) {

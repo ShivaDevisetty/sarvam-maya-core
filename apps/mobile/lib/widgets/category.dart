@@ -1,42 +1,84 @@
 import 'package:flutter/material.dart';
 
 import '../data/category_icons.dart';
+import '../services/api_client.dart';
 import '../data/sample.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 
-/// A category icon: the picture (or emoji) on a rounded square in a light shade of the category colour (HCT tone 90;
-/// tone 30 in dark mode), like the web app's `Chip`.
+/// A category icon: the picture (or emoji) on a tile in a light shade of the category colour (HCT tone 90; tone 30 in
+/// dark mode), like the web app's `Chip`. The tile's shape is the account's choice (Settings › Appearance › Category
+/// icons, data/category_look.dart), or a rounded square until one is chosen; [shape] draws one shape regardless.
 class CategoryTile extends StatelessWidget {
-  const CategoryTile({super.key, required this.icon, required this.colour, this.size = 44});
+  const CategoryTile({super.key, required this.icon, required this.colour, this.size = 44, this.shape});
   final String icon;
   final Color colour;
   final double size;
+  final String? shape;
 
   @override
   Widget build(BuildContext context) {
+    if (shape != null) return _tile(context, shape);
+    return ValueListenableBuilder<String?>(
+      valueListenable: ApiClient.instance.categoryShape,
+      builder: (context, chosen, _) => _tile(context, chosen),
+    );
+  }
+
+  Widget _tile(BuildContext context, String? chosen) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final inner = size * .6;
+    final fill = atTone(colour, dark ? 30 : 90);
+    final picture = icon.startsWith('emoji:')
+        ? Text(icon.substring(6), style: TextStyle(fontSize: inner * .9, height: 1))
+        : Image.asset(
+            'assets/categories/$icon.png',
+            width: inner,
+            height: inner,
+            excludeFromSemantics: true,
+            errorBuilder: (_, __, ___) => Icon(Icons.category_rounded, size: inner, color: colour),
+          );
+    final ShapeBorder? border = switch (chosen) {
+      'none' => null,
+      'circle' => const CircleBorder(),
+      'square' => const RoundedRectangleBorder(),
+      'rounded' => RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * .28)),
+      'squircle' => ContinuousRectangleBorder(borderRadius: BorderRadius.circular(size * .9)),
+      'hexagon' => const _HexagonBorder(),
+      _ => RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * .3)),
+    };
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: atTone(colour, dark ? 30 : 90),
-        borderRadius: BorderRadius.circular(size * .3),
-      ),
-      child: icon.startsWith('emoji:')
-          ? Text(icon.substring(6), style: TextStyle(fontSize: inner * .9, height: 1))
-          : Image.asset(
-              'assets/categories/$icon.png',
-              width: inner,
-              height: inner,
-              excludeFromSemantics: true,
-              errorBuilder: (_, __, ___) =>
-                  Icon(Icons.category_rounded, size: inner, color: colour),
-            ),
+      decoration: border == null ? null : ShapeDecoration(color: fill, shape: border),
+      child: picture,
     );
   }
+}
+
+/// A flat-sided hexagon filling the tile, the same points as the web app's (theme/sarvix.css): the picture is 60% of
+/// the tile, so the corners never reach it.
+class _HexagonBorder extends ShapeBorder {
+  const _HexagonBorder();
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+  Path _path(Rect r) => Path()
+    ..moveTo(r.left + r.width * .25, r.top + r.height * .03)
+    ..lineTo(r.left + r.width * .75, r.top + r.height * .03)
+    ..lineTo(r.right, r.top + r.height * .5)
+    ..lineTo(r.left + r.width * .75, r.top + r.height * .97)
+    ..lineTo(r.left + r.width * .25, r.top + r.height * .97)
+    ..lineTo(r.left, r.top + r.height * .5)
+    ..close();
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+  @override
+  ShapeBorder scale(double t) => this;
 }
 
 /// Each To-Do list's picture and colour (the web app's item looks), in memory like the rest of the prototype. Until one

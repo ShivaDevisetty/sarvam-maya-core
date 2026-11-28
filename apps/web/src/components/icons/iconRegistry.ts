@@ -50,36 +50,3 @@ export const DEFAULT_ICONS: Record<IconName, LucideIcon> = {
   health: HeartPulse, fitness: Dumbbell, habits: Target, tasks: ListChecks, notes: FileText, files: FolderOpen, identity: ShieldCheck,
   vault: Lock, family: Users, trips: Plane, tracker: Radar, expenses: Wallet, "used-repos": GitFork, weight: Scale, target: Target, scan: ScanLine, cards: WalletCards, journey: Compass,
 };
-
-// 3D style: file slugs under public/icons/3d/<slug>.webp (CC0, realvjy/3dicons). Names not listed fall back to the Sarvix icons.
-export const THREE_D_ICONS: Partial<Record<IconName, string>> = {
-  settings: "setting", appearance: "color-palette", theme: "moon", wallet: "wallet", expenses: "wallet", money: "money", cash: "money-bag",
-  budget: "money-bag", loan: "money-bag", dollar: "dollar", rupee: "rupee", "credit-card": "card", "debit-card": "card", chart: "chart",
-  analytics: "chart", security: "sheild", lock: "lock", privacy: "lock", vault: "locker", success: "tick", check: "tick",
-  calendar: "calender", clock: "clock", document: "file-text", invoice: "file-text", bill: "file-text", receipt: "file-text",
-  folder: "folder", files: "folder", delete: "trash-can", edit: "pencil", add: "plus", search: "zoom", gift: "gift", fitness: "gym",
-  health: "heart", trips: "travel", location: "map-pin", mail: "mail", star: "star", habits: "target", target: "target",
-  tracker: "target", trophy: "trophy", calculator: "calculator", notes: "notebook", copy: "copy", link: "link", image: "picture",
-  phone: "mobile", recharge: "mobile", help: "bulb", info: "bulb", key: "key", notification: "megaphone", alert: "megaphone",
-};
-
-// Rive style: artboards in public/icons/rive/icon-set.riv (MIT, nikkieke/rive_animated_icons). Names not listed fall back.
-export type RiveArtboard = { artboard: string; stateMachine: string };
-const sm1 = (artboard: string): RiveArtboard => ({ artboard, stateMachine: "State Machine 1" });
-export const RIVE_ICONS: Partial<Record<IconName, RiveArtboard>> = {
-  home: { artboard: "HOME", stateMachine: "HOME_interactivity" },
-  search: { artboard: "SEARCH", stateMachine: "SEARCH_Interactivity" },
-  settings: { artboard: "SETTINGS", stateMachine: "SETTINGS_Interactivity" },
-  user: { artboard: "USER", stateMachine: "USER_Interactivity" },
-  profile: { artboard: "USER", stateMachine: "USER_Interactivity" },
-  notification: { artboard: "BELL", stateMachine: "BELL_Interactivity" },
-  clock: { artboard: "TIMER", stateMachine: "TIMER_Interactivity" },
-  more: { artboard: "Dots-CLICK", stateMachine: "State-machine" },
-  mail: { artboard: "Mail-CLICK", stateMachine: "State-machine" },
-  "arrow-right": { artboard: "Arrow-CLICK", stateMachine: "State-machine" },
-  "arrow-up": { artboard: "arrow-up", stateMachine: "arrowUP" },
-  "arrow-down": sm1("arrow-down"), add: sm1("add"), delete: sm1("archive-box"), "credit-card": sm1("card"), "debit-card": sm1("card"),
-  check: sm1("check"), success: sm1("check"), close: sm1("cross"), remove: sm1("cross"), edit: sm1("edit"), security: sm1("shield"),
-  analytics: sm1("graph"), chart: sm1("graph"), upload: sm1("upload"), refresh: sm1("arrow-path"), warning: sm1("warning"),
-  alert: sm1("warning"), gift: sm1("gift"), location: sm1("location"), language: sm1("globe"), appearance: sm1("adjustments-horizontal"),
-};

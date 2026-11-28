@@ -265,7 +265,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
       {!loading && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
-      {!readOnly && <Fab label="Add transaction" tone="inverse" onClick={() => setQuickAddOpen(true)} />}
+      {!readOnly && <Fab label="Add transaction" tone="inverse" phoneOnly onClick={() => setQuickAddOpen(true)} />}
       {/* After loading: the drawer picks its starting account and categories when it opens (?action=new opens it at once) */}
       {!readOnly && quickAddOpen && !loading && (
         <QuickAddDrawer accounts={accounts} categories={categories} currency={shownCurrencies[0] ?? "USD"} onClose={() => setQuickAddOpen(false)}

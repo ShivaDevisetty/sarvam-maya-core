@@ -3,10 +3,11 @@ import { DASHBOARD_DEFAULTS, toDashboardPrefs, type DashboardPrefs } from "@/com
 import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
 import { defaultHome, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
+import { toCategoryLook, type CategoryLook } from "@/lib/categoryLook";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
-type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1 | 2; widgets: HomeWidget[] } };
+type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1 | 2; widgets: HomeWidget[] }; categoryIcons?: CategoryLook };
 
 const asObject = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
@@ -21,7 +22,7 @@ async function write(userId: string, next: Stored) {
 
 // Set (or with null, remove) one key inside User.preferences in a single statement, so a save of one feature's key
 // can't overwrite another saved at the same moment.
-async function writeKey(userId: string, key: "home", value: unknown | null) {
+async function writeKey(userId: string, key: "home" | "categoryIcons", value: unknown | null) {
   if (value === null) await prisma.$executeRaw`UPDATE "users" SET "preferences" = COALESCE("preferences", '{}'::jsonb) - ${key} WHERE "id" = ${userId}`;
   else await prisma.$executeRaw`UPDATE "users" SET "preferences" = jsonb_set(COALESCE("preferences", '{}'::jsonb), ARRAY[${key}]::text[], ${JSON.stringify(value)}::jsonb, true) WHERE "id" = ${userId}`;
 }
@@ -79,3 +80,15 @@ export async function setHomeLayout(userId: string, widgets: HomeWidget[] | null
 }
 
 export { DASHBOARD_DEFAULTS };
+
+// How category pictures look (lib/categoryLook.ts): the artwork pack and background shape, for this account.
+export async function getCategoryLook(userId: string): Promise<CategoryLook> {
+  return toCategoryLook((await read(userId)).categoryIcons);
+}
+
+// Merge a partial update ({ pack?, shape? }); unknown values become the default rather than being stored.
+export async function updateCategoryLook(userId: string, patch: unknown): Promise<CategoryLook> {
+  const next = toCategoryLook({ ...(await getCategoryLook(userId)), ...asObject(patch) });
+  await writeKey(userId, "categoryIcons", next);
+  return next;
+}

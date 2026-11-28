@@ -78,7 +78,7 @@ model User {
   palette     String  @default("cyprus-sand") // colour style: only "sarvix" now (src/theme/palettes.ts); older values, like the default, are ignored
   accentColor String? // #rrggbb accent the colour scheme is made from; null = Sarvix's default accent
   language    String  @default("en")
-  iconTheme   String  @default("default") // default (Two-colour) | rounded | lucide | 3d | rive; see components/icons/iconThemes.ts
+  iconTheme   String  @default("default") // unused since 2026-11-28: interface icons are Two-colour only (kept, not dropped, so no data-losing migration)
   preferences Json    @default("{}") // the one per-user UI store: { dashboard: {...} }; see lib/preferences.ts
 
   // Cashflow's transaction reminder (Settings > Notifications; lib/txReminder.ts, sent by /api/cron/reminders)

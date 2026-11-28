@@ -1,14 +1,13 @@
 "use client";
 
-// Icons for code that imports Lucide components by name: each export keeps Lucide's name and props. With the default
-// Two-colour pack it draws Lucide's line art in two colours (duoIcons.ts); with any other pack, the Material Icons Round
-// version (Google, Apache-2.0; the set Sarvix uses).
+// Icons for code that imports Lucide components by name: each export keeps Lucide's name and props. It draws Lucide's
+// line art in two colours (duoIcons.ts, the only interface style since 28 Nov 2026), or, for a name with no two-colour
+// drawing, the Material Icons Round version (Google, Apache-2.0; the set Sarvix uses).
 // Generated once from @material-design-icons/svg 0.14.15; the comment names each Material icon. To add one, import the
 // Lucide icon below and add a make() line with that icon's inner SVG markup. Files and the wallets import lucide-react
 // directly on purpose (the earlier look, ADR 0008).
 import { forwardRef } from "react";
 import type { LucideIcon, LucideProps } from "lucide-react";
-import { useIconTheme } from "./IconProvider";
 import { DUO_ICONS } from "./duoIcons";
 import { DuoSvg } from "./duoSvg";
 
@@ -17,8 +16,7 @@ export type { LucideIcon, LucideProps };
 function make(displayName: string, markup: string): LucideIcon {
   const Icon = forwardRef<SVGSVGElement, Omit<LucideProps, "ref">>(function Icon({ size = 24, color, strokeWidth, absoluteStrokeWidth, children, ...rest }, ref) {
     const a11y = rest["aria-label"] ? { role: "img" } : { "aria-hidden": true };
-    const { theme } = useIconTheme();
-    const duo = theme === "default" ? DUO_ICONS[displayName] : undefined;
+    const duo = DUO_ICONS[displayName];
     // The caller's stroke width wins over the pack's 1.75 (scaled like Lucide when absoluteStrokeWidth is set).
     const width = strokeWidth === undefined ? undefined : absoluteStrokeWidth ? (Number(strokeWidth) * 24) / Number(size) : strokeWidth;
     if (duo) { const { className, style, ...attrs } = rest; return <DuoSvg ref={ref} markup={duo} size={size} strokeWidth={width} className={className} style={color ? { ...style, color } : style} {...a11y} {...attrs} />; }

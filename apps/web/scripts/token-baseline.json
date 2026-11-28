@@ -32,7 +32,6 @@
  "components/fitness/BiomarkerRanges.ts": 2,
  "components/icons/moduleIcon.module.css": 2,
  "components/icons/ModuleIcon.tsx": 133,
- "components/icons/RiveIcon.tsx": 1,
  "components/mood/HudWidgets.tsx": 2,
  "components/mood/MoodDashboard.tsx": 7,
  "components/settings/MacControls.tsx": 4,

@@ -212,7 +212,7 @@ export default function IdentityPage() {
             if (res.ok && viewerDoc) setDocs((cur) => cur.map((d) => (d.key === viewerDoc.key ? { ...d, proofs: d.proofs.map((p) => (p.id === file.id ? { ...p, hidden: !p.hidden } : p)) } : d)));
           }} />
       </div>
-      <Fab label="Add document" tone="inverse" onClick={() => setEditing(blankDoc())} />
+      <Fab label="Add document" tone="inverse" phoneOnly onClick={() => setEditing(blankDoc())} />
     </div>
   );
 }

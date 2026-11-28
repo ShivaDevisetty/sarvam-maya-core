@@ -6,7 +6,8 @@ import { MEMBER_HOME, memberCanOpen, PATH_HEADER } from "@/lib/admins";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { AccountProvider } from "@/components/mobile/AccountChip";
-import { IconProvider } from "@/components/icons/IconProvider";
+import { CategoryLookProvider } from "@/components/icons/CategoryLookProvider";
+import { toCategoryLook } from "@/lib/categoryLook";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Suspense } from "react";
 import { CommandPalette } from "@/components/palette/CommandPalette";
@@ -40,7 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (isMember(role) && !memberCanOpen((await headers()).get(PATH_HEADER) ?? "")) redirect(MEMBER_HOME);
 
   // Name and photo come from the database, not the sign-in token, so a change in Settings shows straight away.
-  const { iconTheme, theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat, lastOpenedOn } = (await prisma.user.findUnique({ where: { id: userId }, select: { iconTheme: true, theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true, lastOpenedOn: true } })) ?? { iconTheme: "default", theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h", lastOpenedOn: null };
+  const { theme, accentColor, name, profilePhotoUrl, buddyOutfit, preferences, currency, dateFormat, timeFormat, lastOpenedOn } = (await prisma.user.findUnique({ where: { id: userId }, select: { theme: true, accentColor: true, name: true, profilePhotoUrl: true, buddyOutfit: true, preferences: true, currency: true, dateFormat: true, timeFormat: true, lastOpenedOn: true } })) ?? { theme: "system", accentColor: null, name: session.user.name ?? null, profilePhotoUrl: null, buddyOutfit: null, preferences: null, currency: "INR", dateFormat: "DD/MM/YYYY", timeFormat: "24h", lastOpenedOn: null };
   // The day this account last opened the app, for the "if not opened today" transaction reminder (lib/txReminder.ts):
   // written at most once a day, with raw SQL so it doesn't move the account's updatedAt, and a failure never stops the page.
   const today = reminderDay(new Date());
@@ -49,9 +50,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const navLayout = toNavLayout((preferences as { sidebar?: unknown } | null)?.sidebar);
   // How every page shows numbers, dates and motion (Settings > Preferences and Appearance; lib/display.ts).
   const display = { ...toDisplayPrefs((preferences as { display?: unknown } | null)?.display), currency, dateFormat, timeFormat };
+  // How category pictures look (Settings > Appearance > Category icons; lib/categoryLook.ts): the shape is CSS on the frame.
+  const categoryLook = toCategoryLook((preferences as { categoryIcons?: unknown } | null)?.categoryIcons);
 
   return (
-    <IconProvider initialTheme={iconTheme}>
+    <CategoryLookProvider initial={categoryLook}>
       <MotionProvider animations={display.animations}>
         <DisplayProvider value={display}>
           <CurrencyProvider defaultCurrency={currency || "INR"}>
@@ -63,7 +66,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {/* Laptops: Sarvix's frame (ADR 0024), the top bar across the top, the round rail at the left and the page's own
               rounded panel, on a grey ground. Phones: the page and the bottom bar. */}
           <AccountProvider value={{ name, avatarUrl: profilePhotoUrl }}>
-          <div data-app-frame className="md:min-h-dvh md:bg-surface-strong/50">
+          <div data-app-frame data-cat-shape={categoryLook.shape ?? undefined} className="md:min-h-dvh md:bg-surface-strong/50">
             <TopBar role={role} name={name} avatarUrl={profilePhotoUrl} navLayout={navLayout} />
             <div className="flex">
               <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
@@ -87,6 +90,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </CurrencyProvider>
         </DisplayProvider>
       </MotionProvider>
-    </IconProvider>
+    </CategoryLookProvider>
   );
 }

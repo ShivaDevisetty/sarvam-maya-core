@@ -14,6 +14,26 @@ test.describe("signed out", () => {
   });
 });
 
+// Settings › Appearance › Category icons (lib/categoryLook.ts): a background shape shows at once on the page's tiles,
+// survives a reload, and the interface icon style choice is gone (Two-colour only).
+test("a category icon shape applies at once and stays after a reload", async ({ page }) => {
+  await page.goto("/settings?section=appearance");
+  await expect(page.getByRole("combobox", { name: "Icon pack" })).toHaveCount(0);
+  try {
+    const saved = page.waitForResponse((r) => r.url().includes("/api/preferences/category-icons") && r.request().method() === "PATCH" && r.ok());
+    await page.getByRole("button", { name: "Hexagon" }).click();
+    await saved;
+    await expect(page.locator("[data-app-frame]")).toHaveAttribute("data-cat-shape", "hexagon");
+    await expect(page.getByRole("button", { name: "Hexagon" })).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(page.locator("[data-app-frame]")).toHaveAttribute("data-cat-shape", "hexagon");
+    expect((await page.request.patch("/api/preferences/category-icons", { data: { shape: "star" } })).status()).toBe(400);
+  } finally {
+    // Back to "not chosen" so later tests and screenshots keep the default tiles.
+    await page.request.patch("/api/preferences/category-icons", { data: { shape: null } });
+  }
+});
+
 // Budget's one add form, the quick-add drawer (ADR 0019): ?action=new opens it. A half-typed entry survives going
 // back through its steps, then saves and shows in Transactions.
 test("a half-typed transaction survives moving between steps, then saves", async ({ page }) => {
@@ -37,6 +57,13 @@ test("a half-typed transaction survives moving between steps, then saves", async
   await expect(drawer).toBeHidden();
   await page.goto("/budget?tab=transactions");
   await expect(page.getByText(description).first()).toBeVisible();
+});
+
+// On a laptop, Budget's header has Add transaction, so the floating + (Fab phoneOnly) stays hidden there instead of
+// covering the right-hand column.
+test("Budget shows one Add transaction button on a laptop, in its header", async ({ page }) => {
+  await page.goto("/budget");
+  await expect(page.getByRole("button", { name: "Add transaction" }).filter({ visible: true })).toHaveCount(1);
 });
 
 // ADR 0014: the master password never leaves the browser. A retry finds the vault already set up with the same

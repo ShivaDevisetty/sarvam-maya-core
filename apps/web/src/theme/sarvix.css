@@ -198,3 +198,16 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 .sx-login-orb::after { content: ""; position: absolute; left: 19%; top: 8%; width: 37%; height: 25%; background: #ffffff62; filter: blur(8px); transform: rotate(-30deg); border-radius: 50%; }
 .sx-login-orb-eye { background: #fff; box-shadow: 0 0 7px #fff; }
 .sx-login-orb-smile { border-bottom: 3px solid #fff; border-radius: 50%; }
+
+/* Category picture tiles (components/expenses/Chip.tsx): the shape chosen in Settings › Appearance › Category icons,
+   set as data-cat-shape on the app frame (lib/categoryLook.ts). With none chosen, each tile keeps its own corners
+   (--tile-radius: rounded squares, and circles in rows and badges). A tile with its own data-shape (Settings' swatches)
+   ignores the frame's. Every rule sets all four properties so one shape never inherits another's. The picture is 60% of
+   the tile, so the hexagon's corners never reach it. An uploaded account logo stays a circle under None. */
+.cat-tile { border-radius: var(--tile-radius, 30%); clip-path: none; -webkit-mask: none; mask: none; }
+[data-cat-shape="circle"] .cat-tile:not([data-shape]), .cat-tile[data-shape="circle"] { border-radius: 9999px; clip-path: none; -webkit-mask: none; mask: none; }
+[data-cat-shape="square"] .cat-tile:not([data-shape]), .cat-tile[data-shape="square"] { border-radius: 0; clip-path: none; -webkit-mask: none; mask: none; }
+[data-cat-shape="rounded"] .cat-tile:not([data-shape]), .cat-tile[data-shape="rounded"] { border-radius: 28%; clip-path: none; -webkit-mask: none; mask: none; }
+[data-cat-shape="squircle"] .cat-tile:not([data-shape]), .cat-tile[data-shape="squircle"] { border-radius: 0; clip-path: none; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C88 0 100 12 100 50s-12 50-50 50S0 88 0 50 12 0 50 0z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C88 0 100 12 100 50s-12 50-50 50S0 88 0 50 12 0 50 0z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+[data-cat-shape="hexagon"] .cat-tile:not([data-shape]), .cat-tile[data-shape="hexagon"] { border-radius: 0; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); -webkit-mask: none; mask: none; }
+[data-cat-shape="none"] .cat-tile:not([data-shape]):not([data-logo]), .cat-tile.cat-tile[data-shape="none"] { background: transparent; border-radius: 0; clip-path: none; -webkit-mask: none; mask: none; }

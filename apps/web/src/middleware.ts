@@ -11,4 +11,4 @@ export function middleware(request: NextRequest) {
 
 // Everything but the API, Next's own files and the category pictures, none of which is a dashboard page. Paths with a
 // dot stay in: a page id can have one, and a skipped path would let a header the browser sent through to the layout.
-export const config = { matcher: ["/((?!api/|_next/|category-icons/).*)"] };
+export const config = { matcher: ["/((?!api/|_next/|category-icons/|category-packs/).*)"] };

@@ -9,7 +9,8 @@ import {
 } from "@/components/icons/lucide";
 
 import { CATEGORY_COLORS } from "../theme/palettes";
-import { categoryIconUrl, ICON_KEYS, parseCategoryIcon } from "./categoryIcons";
+import { ICON_KEYS, parseCategoryIcon } from "./categoryIcons";
+import { CategoryPicture } from "../components/icons/CategoryPicture";
 
 export { ICON_KEYS };
 export type IconKey = (typeof ICON_KEYS)[number];
@@ -26,8 +27,7 @@ export const ICON_MAP: Record<string, LucideIcon> = {
 // A category or account icon: its category picture, its emoji, or the older glyph.
 export function ExpenseIcon({ name, size = 18 }: { name: string; size?: number }) {
   const icon = parseCategoryIcon(name);
-  // eslint-disable-next-line @next/next/no-img-element -- small static picture from public/category-icons
-  if (icon.kind === "picture") return <img src={categoryIconUrl(icon.name)} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain" />;
+  if (icon.kind === "picture") return <CategoryPicture name={icon.name} size={size} />;
   if (icon.kind === "emoji") return <span aria-hidden className="leading-none" style={{ fontSize: Math.round(size * 0.9) }}>{icon.emoji}</span>;
   const Icon = ICON_MAP[icon.key] ?? MoreHorizontal;
   return <Icon size={size} />;

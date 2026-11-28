@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/category_look.dart';
 import '../models/account.dart';
 import '../models/budget.dart';
 import '../models/file_item.dart';
@@ -270,6 +271,7 @@ class ApiClient {
     _signedIn = false;
     storage.value = null;
     account.value = null;
+    categoryShape.value = null; // the next account on this phone starts from the default
     LiveCache.clear();
   }
 
@@ -396,6 +398,39 @@ class ApiClient {
       // Offline: keep what we had.
     }
     return storage.value;
+  }
+
+  /// The account's category picture shape (data/category_look.dart), drawn by CategoryTile; null until chosen.
+  final ValueNotifier<String?> categoryShape = ValueNotifier(null);
+
+  /// GET /api/preferences/category-icons (the admin's; a member keeps the default). Offline or refused: keep what we had.
+  Future<void> refreshCategoryLook() async {
+    try {
+      final res = await _client.get(Uri.parse('$baseUrl/api/preferences/category-icons'), headers: _buildHeaders());
+      _updateCookies(res.headers['set-cookie']);
+      if (res.statusCode == 200) {
+        categoryShape.value = toCategoryShape((jsonDecode(res.body) as Map<String, dynamic>)['shape']);
+      } else if (res.statusCode == 401 || res.statusCode == 403) {
+        categoryShape.value = null; // a member keeps the default, never someone else's choice
+      }
+    } catch (_) {
+      // Offline: keep what we had.
+    }
+  }
+
+  /// PATCH /api/preferences/category-icons { shape }: shows at once, and goes back if it can't be saved.
+  Future<void> saveCategoryShape(String? shape) async {
+    final previous = categoryShape.value;
+    categoryShape.value = shape;
+    try {
+      final res = await _client.patch(Uri.parse('$baseUrl/api/preferences/category-icons'),
+          headers: _buildHeaders(), body: jsonEncode({'shape': shape}));
+      _updateCookies(res.headers['set-cookie']);
+      if (res.statusCode != 200) throw HttpException.from(res, "Couldn't save the shape");
+    } catch (_) {
+      categoryShape.value = previous; // offline or refused: the tiles go back to what's saved
+      rethrow;
+    }
   }
 
   // Settings (lib/screens/settings): the same routes and payloads as the web app's Settings, so a change on either shows

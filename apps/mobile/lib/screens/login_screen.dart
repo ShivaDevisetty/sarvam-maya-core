@@ -44,7 +44,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     final api = ApiClient.instance;
     final ok = await api.signIn(email, password);
-    if (ok) await api.refreshStorageStatus();
+    if (ok) {
+      await api.refreshStorageStatus();
+      api.refreshCategoryLook();
+    }
     if (!mounted) return;
     if (ok) {
       widget.onSignedIn();
