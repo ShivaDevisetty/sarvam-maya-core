@@ -77,7 +77,8 @@ jobs:
       - name: The Neon login is the read-only role
         run: |
           set -uo pipefail
-          q() { docker run --rm -e PGURL="$READER_URL" "$PG_IMAGE" psql "$PGURL" -X -tA -v ON_ERROR_STOP=1 -c "$1"; }
+          # $PGURL is expanded inside the container (single quotes), so the URL never appears in the runner's process list.
+          q() { docker run --rm -e PGURL="$READER_URL" "$PG_IMAGE" sh -c 'psql "$PGURL" -X -tA -v ON_ERROR_STOP=1 -c "$1"' sh "$1"; }
           who=$(q "SELECT current_user || ' ' || pg_has_role(current_user, 'neon_superuser', 'MEMBER')") || { echo "::error::Couldn't sign in to Neon with NEON_RESTORE_READER_URL."; exit 1; }
           [ "$who" = "restore_reader f" ] || { echo "::error::NEON_RESTORE_READER_URL must sign in as restore_reader, outside neon_superuser (docs/deploy.md section 5)."; exit 1; }
           if out=$(q 'SELECT email FROM users LIMIT 1' 2>&1 >/dev/null); then
