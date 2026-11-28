@@ -87,7 +87,7 @@ export function Sheet({ label, onClose, children, wide = false }: { label: strin
           onDragEnd={onDragEnd}
           className={
             phone
-              ? `liquid-glass relative flex ${wide ? "h-[calc(100dvh-8px)]" : "max-h-[90dvh]"} w-full flex-col rounded-t-card pb-[env(safe-area-inset-bottom,0px)]`
+              ? `liquid-glass relative flex ${wide ? "h-[calc(100dvh-8px-var(--sx-safe-top))]" : "max-h-[90dvh]"} w-full flex-col rounded-t-card pb-[env(safe-area-inset-bottom,0px)]`
               : `liquid-glass relative flex ${wide ? "h-[min(760px,calc(100dvh-2rem))] max-w-[1040px]" : "max-h-[calc(100dvh-2rem)] max-w-md"} w-full flex-col rounded-card`
           }
         >

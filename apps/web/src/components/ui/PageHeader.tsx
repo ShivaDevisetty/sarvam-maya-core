@@ -71,7 +71,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
   if (compactHeader) {
     return (
       <>
-        <div className="sticky top-0 z-30 grid h-[calc(4rem+env(safe-area-inset-top))] grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 pt-[env(safe-area-inset-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
+        <div className="sticky top-0 z-30 grid h-[calc(4rem+var(--sx-safe-top))] grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 pt-[var(--sx-safe-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
           <span className="flex items-center gap-1">{backLink}{refresh}</span>
           <h1 className="min-w-0 truncate text-center text-2xl font-bold max-sm:text-xl">{title}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -93,14 +93,14 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
         <div
           aria-hidden
           className={clsx(
-            "absolute inset-x-0 top-0 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-center bg-container px-16 pt-[env(safe-area-inset-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+            "absolute inset-x-0 top-0 flex h-[calc(4rem+var(--sx-safe-top))] items-center justify-center bg-container px-16 pt-[var(--sx-safe-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
             pinned ? "opacity-100" : "pointer-events-none -translate-y-2 opacity-0",
           )}
         >
           <span className="truncate text-2xl font-bold">{title}</span>
         </div>
       </div>
-      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-sm:relative px-5 pb-1 pt-[max(env(safe-area-inset-top),1.75rem)] sm:px-8 sm:pt-[max(env(safe-area-inset-top),2.25rem)] md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-end md:px-6 md:pt-5">
+      <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-sm:relative px-5 pb-1 pt-[max(var(--sx-safe-top),1.75rem)] sm:px-8 sm:pt-[max(var(--sx-safe-top),2.25rem)] md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-end md:px-6 md:pt-5">
         <span className="flex items-center gap-1">{backLink}{refresh}</span>
         <div className="min-w-0 text-center md:text-left">
           <h1 data-page-title className="text-[32px] font-bold leading-tight sm:text-[38px] md:text-[30px]">{title}</h1>

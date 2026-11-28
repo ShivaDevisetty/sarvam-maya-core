@@ -84,7 +84,7 @@ export function SupportDrawer() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "tween", duration: 0.2, ease: "easeOut" }}
-              className="liquid-glass fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col rounded-l-2xl pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
+              className="liquid-glass fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col rounded-l-2xl pb-[env(safe-area-inset-bottom)] pt-[var(--sx-safe-top)]"
             >
               <div className="flex items-center gap-2 border-b border-line p-3">
                 {view !== "list" && (

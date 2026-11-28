@@ -220,7 +220,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
       // On a short laptop screen the whole panel scrolls, so no module hides inside an inner scroll area.
       <motion.div id={rail ? "sx-rail" : undefined} initial={false} animate={rail ? { width: wide ? 240 : 60 } : undefined} transition={railMove}
         onAnimationComplete={rail ? () => { if (!wide) setRound(true); } : undefined}
-        onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? clsx("max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden px-[9px] py-2 [scrollbar-width:none]", round ? "rounded-full" : "rounded-card") : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]")}>
+        onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? clsx("max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden px-[9px] py-2 [scrollbar-width:none]", round ? "rounded-full" : "rounded-card") : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[var(--sx-safe-top)]")}>
         {/* The Sarvix brand in the phone drawer (laptops have it in the top bar) */}
         {!rail && (
           <div className="relative flex items-center px-3 pb-1 pr-14 pt-4">

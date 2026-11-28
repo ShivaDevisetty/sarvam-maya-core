@@ -71,7 +71,7 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
 
   return (
     <HomeRole.Provider value={role}><HomeData.Provider value={cache}>
-      <div className="flex flex-col gap-4 px-4 pb-10 pt-6 sm:px-6 md:pt-5">
+      <div className="flex flex-col gap-4 px-4 pb-10 pt-[max(var(--sx-safe-top),1.5rem)] sm:px-6 md:pt-5">
         {/* Phones: the greeting and the bell; laptops: the page title (the bell is in the top bar). */}
         <header className="flex flex-wrap items-center gap-3">
           <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container md:hidden">{[...name.trim()][0]?.toUpperCase() ?? "?"}</span>

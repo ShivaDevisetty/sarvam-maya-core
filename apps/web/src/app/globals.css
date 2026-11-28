@@ -199,6 +199,17 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 .cat-band { background: color-mix(in srgb, var(--cat) 28%, var(--surface)); }
 .cat-fill { background: color-mix(in srgb, var(--cat) 55%, var(--surface)); }
 
+/* The clearance above anything readable or tappable at the top of a phone page (page headers, Home's greeting, the
+   drawers): the status bar's safe area. iPhone, installed from the Home Screen, upright: the page draws under the
+   status bar (black-translucent) and iOS blurs a strip below it too, so text there looked soft; 38px more keeps it
+   clear (docs/ios-top-edge.md: the value to confirm on a phone). Safari tabs, Android and laptops keep the plain inset. */
+:root { --sx-safe-top: env(safe-area-inset-top, 0px); }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (orientation: portrait) {
+    :root { --sx-safe-top: calc(env(safe-area-inset-top, 0px) + 38px); }
+  }
+}
+
 /* Phones: toasts (fixed role="status" messages at the bottom) sit above Sarvix's navigation bar. */
 @media (max-width: 767px) {
   .fixed[role="status"] { bottom: calc(92px + env(safe-area-inset-bottom)); }
