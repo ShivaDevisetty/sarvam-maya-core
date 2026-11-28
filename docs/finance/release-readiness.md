@@ -14,17 +14,17 @@ and API), the staged build, a Neon restore point, and the release. The first of 
 
 Local commits on `feat/sarvam-maya-core` after `8f4ff9a`: #6 by date, #16 cancel-by editing, and the shared payoff rules
 and test cases for the web and Flutter (`financeVectors.json`). No new migration. Static checks, the build and the Flutter
-tests ran on the laptop; the browser tests haven't run for these changes yet (see below).
+tests ran on the laptop, and CI's browser tests passed on 28 Nov (below).
 
 ## Before releasing this pass
 
-1. A feature-branch push and a manual **Web stages** run (`.github/workflows/stage-web.yml`, `workflow_dispatch`, with
-   `screens` on for real-app screenshots). It doesn't deploy. Not done yet; it needs the owner's go-ahead.
+1. A feature-branch push and a manual **Web stages** run with `screens` on: **done 28 Nov**, run
+   [46133953430](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46133953430) on `873ab1e`: Checks and Build & test passed, 33 browser tests plus 38 in the screens
+   pass, including `e2e/finance.spec.ts` at laptop and phone width (signed-out 401, owner scoping, create/edit/delete).
 2. The iPhone blur fix (`8f4ff9a`, on the same branch) checked on a real iPhone, installed from the Home Screen
    (`docs/ios-top-edge.md`).
-3. The release P0s in `docs/pending.md`, still open: the `restore_reader` restore test (due **2 Dec 2026**, blocked on
-   `NEON_RESTORE_READER_URL`), the admin password, the Neon owner password, and the VAPID key. Releases on 27 Nov went
-   out with these open at the owner's instruction; that didn't resolve them.
+3. The release P0s in `docs/pending.md`: P0-1 (restore test), P0-2 (admin password) and P0-3 (Neon owner password) are
+   done as of 28 Nov, with run evidence there; P0-4's new VAPID keys are live and wait only on the owner's device check.
 
 Not verified anywhere: the installed web app (Home Screen) and physical phones. Releasing to production needs the
 owner's separate approval; nothing in this pass grants it.

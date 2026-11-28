@@ -16,8 +16,9 @@ Production release (as of 22 Nov): held. **Superseded: see the status below.**
   true on 22 Nov and isn't now.
 - Both PROD runs passed Build & test, including `e2e/finance.spec.ts` on CI's fresh database.
 - Current per-feature status: [feature-matrix.md](./feature-matrix.md). Release state: [release-readiness.md](./release-readiness.md).
-- Still open, unchanged: the `restore_reader` restore test (due 2 Dec 2026, blocked on `NEON_RESTORE_READER_URL`), the
-  admin password, the Neon owner password, the VAPID key.
+- 28 Nov: the finance pass (`873ab1e`) passed CI's Web stages ([46133953430](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46133953430)), and the
+  release P0s moved on: the restore test, the admin password and the Neon owner password are done; the new VAPID keys are
+  live and wait only on the owner's device check (`docs/pending.md` P0-1 to P0-4). The notes below about them are history.
 
 This is the canonical continuation note for the current Gate 2 finance release
 candidate. The existing uncommitted worktree must be preserved. The approved Gate

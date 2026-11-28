@@ -65,6 +65,8 @@ Additional evidence status:
 | `flutter analyze` | 0 | no issues |
 | `flutter test` | 0 | 197 passed, 13 new in `finance_math_test.dart` (the shared cases, snowball and avalanche: months, interest and remaining all equal to the web's) |
 
-Not run for this pass: the browser tests and the database (CI's Web stages, after a feature-branch push the owner hasn't
-authorised yet), the installed web app, and real phones. The previous finance browser tests (`e2e/finance.spec.ts`) passed
+Then, on 28 Nov after the owner's go-ahead: the feature branch was pushed and CI's Web stages ran with `screens` on,
+run [46133953430](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46133953430) on `873ab1e`: Stage 1 Checks and Stage 2 Build & test passed (a fresh database
+migrated and seeded, the build, 33 browser tests plus 38 in the screens pass, the smoke and storage checks), including
+`e2e/finance.spec.ts` at laptop and phone width. Still not run: the installed web app and real phones. The previous finance browser tests (`e2e/finance.spec.ts`) passed
 in PROD runs 46055135566 and 46075997297 on 27 Nov.
