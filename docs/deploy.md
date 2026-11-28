@@ -228,7 +228,7 @@ A migration that recreates `storage_connections` or `users` drops these grants; 
 **Restore a backup.** Try it on a new Neon branch first, never straight onto production.
 1. Download the `.dump.gpg` file from `sarvam-maya-core/Backups` in the admin's Drive.
 2. Decrypt it: `gpg --decrypt -o db.dump sarvix-db-YYYY-MM-DD.dump.gpg`, and enter `BACKUP_PASSPHRASE`.
-3. Restore it with Postgres 17's tools (the dump is made by `pg_dump` 17): `pg_restore --no-owner --no-privileges --clean --if-exists -d "<the branch's direct connection string>" db.dump`. Docker works too: `docker run --rm -v "$PWD:/w" postgres:17-alpine pg_restore --no-owner --no-privileges --clean --if-exists -d "<url>" /w/db.dump`.
+3. Restore it with Postgres 17's tools (the dump is made by `pg_dump` 17): `pg_restore --no-owner --no-privileges --clean --if-exists -d "<the branch's direct connection string>" db.dump`. Docker works too: `docker run --rm -v "$PWD:/w" postgres:17-alpine pg_restore --no-owner --no-privileges --clean --if-exists -d "<url>" /w/db.dump`. Into plain Postgres (not Neon), the dump's Neon-only `ALTER COLUMN … SET (pg_attver=N);` lines fail with "unrecognized parameter": convert it with `pg_restore … -f -`, drop those lines and load the rest with `psql`, as `restore-test.yml` does.
 4. Delete `db.dump` when you're done: it isn't encrypted.
 
 ## 6. What lives outside git
