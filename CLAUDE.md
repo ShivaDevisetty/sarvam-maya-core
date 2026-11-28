@@ -96,6 +96,16 @@ Think → Plan → Build → Review → Test → Ship. Scale the ceremony to the
 - **Ship deliberately** with `/ship`. Never commit, push or open a PR unless asked.
 - **Destructive actions:** confirm before `rm -rf`, `DROP`/`TRUNCATE`, `prisma migrate reset`, `git reset --hard`, force-push, or anything run against Neon or Drive.
 
+## Continuity: check before asking
+
+The owner shouldn't have to confirm work twice. Before asking for any manual action, or starting a workflow:
+
+- **Look first:** the conversation, `docs/pending.md`, `gh run list` for the workflow, `git log`, and configuration evidence (`gh secret list` and `gh secret list --env PROD` give each secret's last update; variable names and dates, never values). Decide whether the task is done, in progress, failed or still pending, and say which evidence decided it.
+- **Don't repeat:** no step that's already done, no second run of a workflow that's queued or running, and never cancel or restart one without the owner's say-so.
+- **Credentials:** never ask for a password, key or secret to be changed again unless a verified exposure or misconfiguration calls for it, and name that evidence when you ask.
+- **One status record:** `docs/pending.md`. Update it when a task's state changes, with its run links and commits, so the next session starts from it.
+- **Name the kind of PROD run:** a *credential redeploy* (`prod.yml` from `main` with the same app code, to pick up new secrets), a *validation workflow* (Monitor, backup, restore test, Web stages: nothing deploys), or a *feature release* (new app code reaches the live site). Say which before starting one, and in the report.
+
 ## Project rules
 
 **Security (non-negotiable)**
