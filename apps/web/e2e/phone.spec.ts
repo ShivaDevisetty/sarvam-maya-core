@@ -86,6 +86,6 @@ test("the quick-add + stays off Settings and never covers the end of a page", as
   await expect(plus).toBeVisible();
   const top = await plus.evaluate((el) => el.getBoundingClientRect().top);
   // Scrolled to the end, the page's padding below its content reaches up past the button's top edge.
-  const room = await page.locator("main").evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  const room = await page.locator("[data-app-frame] main").first().evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
   expect(page.viewportSize()!.height - room).toBeLessThanOrEqual(top);
 });
