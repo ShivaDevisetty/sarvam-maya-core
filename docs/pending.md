@@ -14,7 +14,7 @@ shown the change was made; it doesn't mean the old value is proven still in use.
 | Item | Status | Due | Last checked | Notes |
 |---|---|---|---|---|
 | Restore test with the `restore_reader` role (P0-1 below) | done | 2 Dec 2026 | 28 Nov 2026 | Run 46181845193 from `main` (`d889a19`) passed every step. The monthly run on the 2nd uses the same workflow. Evidence under P0-1. |
-| Release prerequisites (P0-1 to P0-4 below) | P0-1, P0-2 done; P0-3, P0-4 open | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. Raise P0-3 and P0-4 before any PROD run. |
+| Release prerequisites (P0-1 to P0-4 below) | P0-1 to P0-3 done; P0-4 waits on the owner's device check | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. Raise P0-4 before any PROD run until its device check is recorded. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 
@@ -35,7 +35,7 @@ read only, and nothing runs against either branch without asking first.
 
 ### P0: Critical security and recovery
 
-P0-1 and P0-2 are done (28 Nov); P0-3 and P0-4 aren't. PROD's Guard doesn't check them, so they're raised by hand before every PROD run (memory and
+P0-1 to P0-3 are done (28 Nov); P0-4 waits on the owner's device check. PROD's Guard doesn't check them, so they're raised by hand before every PROD run (memory and
 CLAUDE.md's section A rule).
 
 #### P0-1 A backup restores, read through the least-privilege role
@@ -95,8 +95,8 @@ CLAUDE.md's section A rule).
 
 #### P0-3 The Neon owner password reset, with every copy updated
 
-- **Status:** Unverified. **Owner:** User (console and secrets), Joint (the redeploy).
-- **Why open:** the `neondb_owner` password was pasted into a chat (launch checklist), and nothing shows it was reset.
+- **Status:** Done, 28 Nov 2026. **Owner:** User (console and secrets), Joint (the redeploy).
+- **Why it was open:** the `neondb_owner` password was pasted into a chat (launch checklist), and nothing shows it was reset.
 - **Where:** Neon console (Roles › `neondb_owner`), Vercel Production `DATABASE_URL` (pooled) and `DIRECT_URL`, the
   GitHub PROD environment `DATABASE_URL` and `DIRECT_URL`, the repository secret `NEON_DIRECT_URL` (backups).
 - **Next:** 1) Reset the password in the Neon console. 2) Straight away, update all five copies above. 3) Redeploy
@@ -105,12 +105,23 @@ CLAUDE.md's section A rule).
 - **Depends on:** a quiet time for the outage. `restore_reader` (P0-1) is a separate role and isn't affected.
 - **Done when:** the owner confirms the reset date, the PROD run passes, the next `backup.yml` passes (it uses
   `NEON_DIRECT_URL`), and Monitor passes after the deploy.
-- **Evidence:** launch checklist item unticked; no rotation evidence on 22 Nov. The five secret names exist; values
-  weren't read.
+- **Evidence (done):** the owner reset the password on 28 Nov and updated every copy (GitHub PROD `DATABASE_URL` and
+  `DIRECT_URL` 19:59 UTC, `NEON_DIRECT_URL` 20:05 UTC; Vercel Production by the owner). The live site lost Neon until
+  the redeploy (Monitor [46184635383](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46184635383): `database: unreachable`). Credential redeploy of
+  `main` (`9253e06`, same app code as live): PROD [46187530105](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46187530105), attempt 2, passed every
+  gate; restore point `prod-pre-migrate-46187530105`; no pending migrations. After it: Monitor
+  [46188922169](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46188922169) (database ok, the admin signed in), backup
+  [46188924539](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46188924539) (uploaded `sarvix-db-2026-11-28.dump.gpg`), restore test
+  [46188979753](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46188979753) from `main` (every step passed), and signed-out requests to Expenses,
+  Vault, Files, My IDs, Settings, remittances and cron health all answered 401. Values weren't read.
+  Two earlier attempts ([46184693802](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46184693802), [46185773920](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46185773920)) failed at the
+  staged build: the new VAPID variables were saved as Sensitive, so `vercel pull` gave the build the text
+  `[SENSITIVE]` (see P2-7).
 
 #### P0-4 New VAPID keys
 
-- **Status:** Unverified. **Owner:** User (keys on Vercel), Joint (redeploy and check).
+- **Status:** Keys set and live (28 Nov); waits on the owner's device check. **Owner:** User (keys on Vercel, device
+  check), Joint (redeploy and check).
 - **Why open:** the old private key was in the code as a fallback from `c3a6b56` (26 Oct) until `7cf343b` (30 Oct),
   so it stays in git history. Anyone with that history could send notifications to subscribers if production still uses
   that pair. The live public key can't be read without signing in, so whether it changed is unknown.
@@ -121,7 +132,12 @@ CLAUDE.md's section A rule).
 - **Depends on:** nothing; it can share the P0-3 redeploy.
 - **Done when:** the signed-in admin's browser shows a public key that doesn't start like the committed one (compare
   the first characters only), and a test notification reaches a device that subscribed again.
-- **Evidence:** git history (checked 22 Nov, values not printed); launch checklist "Web push keys" unticked.
+- **Evidence:** git history (checked 22 Nov, values not printed); the old public key starts `BDIwlW`. 28 Nov: the owner
+  made new keys and set the three variables in Vercel Production (not Sensitive); PROD
+  [46187530105](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46187530105) built with them and released. The live key loads only on signed-in
+  pages, so it isn't in the public chunks; still to do by the owner: signed in, open `/api/notifications/subscribe` and
+  check `vapidPublicKey` doesn't start `BDIwlW`, then turn alerts on again on each device and press **Test Push**
+  (Cashflow's Bill & Subscription Alerts card); record that a notification arrived.
 
 ### P1: Important security and reliability
 
@@ -309,6 +325,20 @@ CLAUDE.md's section A rule).
 - **Depends on:** a decision to bring DEV back.
 - **Done when:** `dev.yml` has no `npx` call.
 - **Evidence:** `dev.yml`, 13 Nov.
+
+#### P2-7 A push setting can stop the whole build
+
+- **Status:** Pending. **Owner:** Claude Code (after approval).
+- **Why open:** `lib/pushServer.ts` calls `webpush.setVapidDetails` when the module loads, which runs during `next build`
+  ("Collecting page data"). PROD builds in GitHub with `vercel pull`, which gives Sensitive variables the text
+  `[SENSITIVE]`, so a Sensitive or mistyped VAPID variable fails the release (PROD 46184693802, 46185773920,
+  46187530105 attempt 1, 28 Nov). For the prototype the three VAPID variables are kept not Sensitive (owner's choice).
+- **Where:** `apps/web/src/lib/pushServer.ts`, Vercel Production variables.
+- **Next:** pass `vapidDetails` to each `sendNotification` call instead of setting them at load, and log a bad setting
+  as "push off" rather than throwing; then `VAPID_PRIVATE_KEY` can be Sensitive again.
+- **Depends on:** nothing.
+- **Done when:** a build with the VAPID variables Sensitive passes, and Test Push still delivers.
+- **Evidence:** the three PROD logs above.
 
 ### Done: evidence kept from the 22 Nov audits
 
