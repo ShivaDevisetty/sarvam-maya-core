@@ -141,6 +141,27 @@
         "dart-flutter:dart-run-static-analysis",
         "dart-flutter:flutter-add-widget-test"
       ]
+    },
+    {
+      "id": "web-quality",
+      "label": "Accessibility, performance and PWA",
+      "prompt": "\\b(accessib\\w*|a11y|wcag|screen ?readers?|core web vitals|lcp|inp|cls|lighthouse|page speed|slow (page|load)|pwa|installed app)\\b",
+      "skills": [
+        "web-quality-audit",
+        "accessibility",
+        "core-web-vitals",
+        "performance",
+        "best-practices"
+      ]
+    },
+    {
+      "id": "security-audit",
+      "label": "Full security audit",
+      "prompt": "\\b(security audit|pen ?test|penetration test|threat model)\\b",
+      "skills": [
+        "security-audit",
+        "access-audit"
+      ]
     }
   ],
   "conflicts": [
