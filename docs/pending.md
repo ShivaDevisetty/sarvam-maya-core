@@ -13,8 +13,8 @@ shown the change was made; it doesn't mean the old value is proven still in use.
 
 | Item | Status | Due | Last checked | Notes |
 |---|---|---|---|---|
-| Restore test with the `restore_reader` role (P0-1 below) | passed on the branch; open until on `main` | **2 Dec 2026** | 28 Nov 2026 | Role and secret set 28 Nov; run 46180425681 on `feat/sarvam-maya-core` passed every step. The scheduled run on the 2nd uses `main`, which still lacks the three script fixes. Full task and evidence under P0-1. |
-| Release prerequisites (P0-1 to P0-4 below) | open | before the next release | 22 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. Check and raise all four before any PROD run. |
+| Restore test with the `restore_reader` role (P0-1 below) | done | 2 Dec 2026 | 28 Nov 2026 | Run 46181845193 from `main` (`d889a19`) passed every step. The monthly run on the 2nd uses the same workflow. Evidence under P0-1. |
+| Release prerequisites (P0-1 to P0-4 below) | P0-1, P0-2 done; P0-3, P0-4 open | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. Raise P0-3 and P0-4 before any PROD run. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 
@@ -35,22 +35,20 @@ read only, and nothing runs against either branch without asking first.
 
 ### P0: Critical security and recovery
 
-None of these is done. PROD's Guard doesn't check them, so they're raised by hand before every PROD run (memory and
+P0-1 and P0-2 are done (28 Nov); P0-3 and P0-4 aren't. PROD's Guard doesn't check them, so they're raised by hand before every PROD run (memory and
 CLAUDE.md's section A rule).
 
 #### P0-1 A backup restores, read through the least-privilege role
 
-- **Status:** Passed on `feat/sarvam-maya-core` (28 Nov); done once the fixes reach `main` and a run there passes.
-  **Owner:** Joint. **Due:** 2 Dec 2026.
+- **Status:** Done, 28 Nov 2026. **Owner:** Joint. **Due:** 2 Dec 2026.
 - **28 Nov:** the owner made `restore_reader` with the SQL in `docs/deploy.md` §5 (password changed once after it showed
   in a screenshot) and set `NEON_RESTORE_READER_URL`. Three bugs in the workflow, never reached before because the
-  secret was missing, were fixed on the branch: `$PGURL` expanded on the runner instead of in the container (`90889ee`),
-  the role check compared against `f` where Postgres gives `false` (`f673534`, with `3222503` printing the role found),
-  and Neon's dumps now carry `ALTER COLUMN … SET (pg_attver=N)`, which plain Postgres refuses (`f968e44` drops those
-  lines; `docs/deploy.md` §5 says so for manual restores). Run
-  [46180425681](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46180425681) passed every step: signed
-  in as `restore_reader`, outside `neon_superuser`, refused `users.email`; 63 tables, 2 accounts (1 admin), 75
-  migrations, latest `20261122120000_finance_gate2_tracking`; every sampled sealed value opened (9 columns, 0 failed).
+  secret was missing, were fixed: `$PGURL` expanded on the runner instead of in the container, the role check compared
+  against `f` where Postgres gives `false`, and Neon's dumps now carry `ALTER COLUMN … SET (pg_attver=N)`, which plain
+  Postgres refuses (those lines are dropped outside COPY data; `docs/deploy.md` §5 says so for manual restores). A code
+  review then kept the URL out of process arguments and row values out of the log. On `main`: `3558ed0`, `a623a87`,
+  `57c4fa3`, `c6e9fd9`, `ca71e55` (cherry-picked from `feat/sarvam-maya-core`, where run
+  [46181360791](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46181360791) passed first).
 - **Why open:** `restore-test.yml` signs in to Neon as `restore_reader` through `NEON_RESTORE_READER_URL`, and that
   secret isn't in the repository or any environment, so every run since the switch has stopped at "The secrets are set".
   Whether the role already exists is unknown: the Neon connector here needs signing in.
@@ -63,7 +61,12 @@ CLAUDE.md's section A rule).
 - **Depends on:** nothing. Do it before 2 Dec, when the monthly run fires.
 - **Done when:** a `restore-test.yml` run on the current workflow passes every step, including its check that
   `restore_reader` is refused `users.email`, and the run URL is recorded here.
-- **Evidence:** run [42413852187](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/42413852187)
+- **Evidence (done):** run [46181845193](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46181845193) from `main` at `d889a19`, 28 Nov,
+  passed every step: signed in as `restore_reader`, outside `neon_superuser`, refused `users.email`; downloaded the
+  newest backup from the admin's Drive, decrypted and restored it; 63 tables, 2 accounts (1 admin), 75 migrations,
+  latest `20261122120000_finance_gate2_tracking`; every sampled sealed value opened (9 columns, 0 failed). "Restore a
+  backup" in the launch checklist stays unticked until P1-6, the full drill.
+- **Earlier evidence:** run [42413852187](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/42413852187)
   (7 Nov, commit `17d5232`) passed: download, decrypt, restore into a throwaway Postgres, row checks, sealed fields
   opened. It read Neon as the owner role, before security fix 12 moved it to `restore_reader`. Runs
   [42417295209](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/42417295209) (7 Nov) and
@@ -73,8 +76,8 @@ CLAUDE.md's section A rule).
 
 #### P0-2 The admin password changed, and Monitor really signs in
 
-- **Status:** Unverified. **Owner:** User.
-- **Why open:** the admin password was exposed earlier (launch checklist) and nothing shows it was changed. Monitor's
+- **Status:** Done, 28 Nov 2026. **Owner:** User.
+- **Why it was open:** the admin password was exposed earlier (launch checklist) and nothing shows it was changed. Monitor's
   "The admin can sign in" step skips, and still passes, while `MONITOR_ADMIN_EMAIL` and `MONITOR_ADMIN_PASSWORD` are
   unset, and neither is set. An earlier report that Monitor proved the admin sign-in was wrong.
 - **Where:** Settings › Security (live site), `.github/workflows/monitor.yml`, the GitHub repository secrets.
@@ -85,8 +88,10 @@ CLAUDE.md's section A rule).
 - **Done when:** the owner confirms the change, and a Monitor run's sign-in step runs (no "skipped" line) and passes;
   then tick the launch-checklist item.
 - **Evidence:** Monitor run [44967644643](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/44967644643)
-  (22 Nov) passed with "Sign-in check skipped (no MONITOR_ADMIN_* secrets)". Secret names checked 22 Nov; neither
-  Monitor secret exists.
+  (22 Nov) passed with "Sign-in check skipped (no MONITOR_ADMIN_* secrets)". On 28 Nov the owner changed the
+  password and set both secrets (19:23 UTC). Monitor run
+  [46181010134](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46181010134) then ran the sign-in step, which
+  printed "The admin signed in." and passed (no skipped line). Launch checklist item ticked.
 
 #### P0-3 The Neon owner password reset, with every copy updated
 
