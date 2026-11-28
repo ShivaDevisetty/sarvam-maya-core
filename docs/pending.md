@@ -370,7 +370,9 @@ CLAUDE.md's section A rule).
 | Reminders: Web Push only, or a Telegram bot too | not started | 13 Nov 2026 | A decision. Not WhatsApp or OpenWA. |
 | Retire the Flutter app | dropped | 17 Nov 2026 | Not retiring: the owner's choice on 17 Nov is the Flutter app for Android and the installed web app (PWA) for iPhone. `/api/storage/drive/ticket` stays for it. |
 | Android app: next improvements | mostly done | 22 Nov 2026 | Of the four proposed on 17 Nov: staying signed in (phase B, `flutter_secure_storage`), the 401 handling (phase A) and five tabs plus More are built; the release signing key is P2-5. None is device-tested yet (P1-7). |
-| Freepik pictures | not started | 13 Nov 2026 | Sarvix's category pictures (`apps/mobile/README.md`). Replace them only if the repository ever goes public. |
+| Category icon packs | framework built, no pack installed | 28 Nov 2026 | Six shapes and the pack manifest are on `feat/sarvam-maya-core` (`8614547`, Web stages 46194377450 passed). Flaticon/Freepik packs need the owner's signed-in download, then the steps in `docs/category-icon-packs.md`; until then categories use the current Freepik pictures as the internal fallback. Open decisions: uploaded logos round under every shape (recommended), and None in dark mode to check on a phone. |
+| Mobile PWA blur | needs device evidence | 28 Nov 2026 | Nothing in the code softens text (checked list in `docs/ios-top-edge.md`). Needs a screenshot plus phone, browser and whether opened from the Home Screen. |
+| Freepik pictures | in use as the fallback | 28 Nov 2026 | Sarvix's category pictures (`apps/mobile/README.md`), replaced pack by pack as packs are installed (row above). |
 | Architecture pass (optional) | not started | 13 Nov 2026 | An improve-codebase-architecture review. |
 
 ### Running the move (2a), once it's live
