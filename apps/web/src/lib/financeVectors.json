@@ -1,0 +1,173 @@
+{
+  "about": "Loan payoff cases both apps must match: apps/web/src/lib/financeMath.ts (check:finance-math) and apps/mobile/lib/data/finance_math.dart (test/finance_math_test.dart). Amounts in cents, rates in basis points.",
+  "cases": [
+    {
+      "name": "freed minimum rolls over, no interest",
+      "debts": [
+        {
+          "name": "small",
+          "balanceCents": 1000,
+          "aprBps": 0,
+          "minimumCents": 1000
+        },
+        {
+          "name": "big",
+          "balanceCents": 10000,
+          "aprBps": 0,
+          "minimumCents": 1000
+        }
+      ],
+      "extraCents": 0,
+      "expected": {
+        "snowball": {
+          "months": 6,
+          "interestCents": 0,
+          "remainingCents": 0
+        },
+        "avalanche": {
+          "months": 6,
+          "interestCents": 0,
+          "remainingCents": 0
+        }
+      }
+    },
+    {
+      "name": "two loans with interest and an extra payment",
+      "debts": [
+        {
+          "name": "card",
+          "balanceCents": 100000,
+          "aprBps": 2400,
+          "minimumCents": 5000
+        },
+        {
+          "name": "personal",
+          "balanceCents": 20000,
+          "aprBps": 1200,
+          "minimumCents": 1000
+        }
+      ],
+      "extraCents": 3000,
+      "expected": {
+        "snowball": {
+          "months": 16,
+          "interestCents": 20167,
+          "remainingCents": 0
+        },
+        "avalanche": {
+          "months": 16,
+          "interestCents": 18397,
+          "remainingCents": 0
+        }
+      }
+    },
+    {
+      "name": "snowball and avalanche differ",
+      "debts": [
+        {
+          "name": "low rate, small",
+          "balanceCents": 50000,
+          "aprBps": 500,
+          "minimumCents": 2500
+        },
+        {
+          "name": "high rate, large",
+          "balanceCents": 300000,
+          "aprBps": 3000,
+          "minimumCents": 9000
+        }
+      ],
+      "extraCents": 10000,
+      "expected": {
+        "snowball": {
+          "months": 21,
+          "interestCents": 100701,
+          "remainingCents": 0
+        },
+        "avalanche": {
+          "months": 21,
+          "interestCents": 88710,
+          "remainingCents": 0
+        }
+      }
+    },
+    {
+      "name": "equal rates tie on the smaller balance",
+      "debts": [
+        {
+          "name": "a",
+          "balanceCents": 40000,
+          "aprBps": 1800,
+          "minimumCents": 2000
+        },
+        {
+          "name": "b",
+          "balanceCents": 25000,
+          "aprBps": 1800,
+          "minimumCents": 1500
+        }
+      ],
+      "extraCents": 5000,
+      "expected": {
+        "snowball": {
+          "months": 9,
+          "interestCents": 4565,
+          "remainingCents": 0
+        },
+        "avalanche": {
+          "months": 9,
+          "interestCents": 4565,
+          "remainingCents": 0
+        }
+      }
+    },
+    {
+      "name": "payments never cover the interest: capped at 600 months",
+      "debts": [
+        {
+          "name": "stuck",
+          "balanceCents": 500000,
+          "aprBps": 3600,
+          "minimumCents": 1000
+        }
+      ],
+      "extraCents": 0,
+      "expected": {
+        "snowball": {
+          "months": 600,
+          "interestCents": 23514877335404,
+          "remainingCents": 23514877235404
+        },
+        "avalanche": {
+          "months": 600,
+          "interestCents": 23514877335404,
+          "remainingCents": 23514877235404
+        }
+      }
+    },
+    {
+      "name": "nothing owed",
+      "debts": [
+        {
+          "name": "paid",
+          "balanceCents": 0,
+          "aprBps": 1500,
+          "minimumCents": 2000
+        }
+      ],
+      "extraCents": 0,
+      "expected": {
+        "snowball": {
+          "months": 0,
+          "interestCents": 0,
+          "remainingCents": 0
+        },
+        "avalanche": {
+          "months": 0,
+          "interestCents": 0,
+          "remainingCents": 0
+        }
+      }
+    }
+  ]
+}

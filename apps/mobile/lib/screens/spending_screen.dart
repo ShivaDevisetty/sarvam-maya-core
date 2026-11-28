@@ -10,6 +10,7 @@ import '../models/account.dart';
 import '../models/subscription.dart';
 import '../models/remittance.dart';
 import '../models/transaction.dart';
+import '../data/finance_math.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
 import '../theme/palettes.dart';
@@ -320,42 +321,20 @@ class _SpendingScreenState extends State<SpendingScreen>
     }
   }
 
-  int _payoffMonths(List<Map<String, dynamic>> rows, double extra,
-      {required bool avalanche}) {
-    final debts = rows
-        .map((row) => <String, double>{
-              'balance': _number(row['currentBalance']),
-              'apr': _number(row['interestRate']),
-              'minimum': _number(row['monthlyPayment']),
-            })
-        .where((row) => row['balance']! > 0)
-        .toList();
-    var months = 0;
-    while (debts.any((row) => row['balance']! > 0.005) && months < 600) {
-      months++;
-      for (final debt in debts) {
-        debt['balance'] =
-            debt['balance']! + debt['balance']! * debt['apr']! / 1200;
-      }
-      var available = extra;
-      for (final debt in debts) {
-        final payment = math.min(debt['balance']!, debt['minimum']!);
-        debt['balance'] = debt['balance']! - payment;
-        available += math.max(0, debt['minimum']! - payment);
-      }
-      debts.sort((a, b) => avalanche
-          ? (b['apr']! == a['apr']!
-              ? a['balance']!.compareTo(b['balance']!)
-              : b['apr']!.compareTo(a['apr']!))
-          : a['balance']!.compareTo(b['balance']!));
-      for (final debt in debts) {
-        final payment = math.min(debt['balance']!, available);
-        debt['balance'] = debt['balance']! - payment;
-        available = math.max(0, available - payment);
-      }
-    }
-    return months;
-  }
+  // The loan payoff estimate: the shared rules (data/finance_math.dart, checked against the web's cases), in whole
+  // cents; the APR is a percentage (24 = 24%).
+  PayoffResult _payoff(List<Map<String, dynamic>> rows, double extra, {required bool avalanche}) => simulatePayoff([
+        for (final row in rows)
+          Debt(
+            balanceCents: (_number(row['currentBalance']) * 100).round(),
+            aprBps: (_number(row['interestRate']) * 100).round(),
+            minimumCents: (_number(row['monthlyPayment']) * 100).round(),
+          ),
+      ], (extra * 100).round(), avalanche: avalanche);
+
+  String _payoffLine(String name, PayoffResult r, String? currency) => r.months >= 600
+      ? '$name: over 50 years'
+      : '$name: ${r.months} month${r.months == 1 ? '' : 's'} · ${_cash(r.interestCents / 100, currency)} interest';
 
   // Money in the app's format, with its currency's symbol; follows Hide amounts (money() in widgets/common.dart).
   String _cash(double value, String? currency) => money(value, symbol: currency == 'INR' ? '₹' : r'$');
@@ -404,10 +383,8 @@ class _SpendingScreenState extends State<SpendingScreen>
                                 decoration: const InputDecoration(
                                     labelText: 'Extra monthly payment')),
                             const SizedBox(height: 8),
-                            Text(
-                                'Snowball: ${_payoffMonths(loans, _number(extra.text), avalanche: false) >= 600 ? 'over 50 years' : '${_payoffMonths(loans, _number(extra.text), avalanche: false)} months'}'),
-                            Text(
-                                'Avalanche: ${_payoffMonths(loans, _number(extra.text), avalanche: true) >= 600 ? 'over 50 years' : '${_payoffMonths(loans, _number(extra.text), avalanche: true)} months'}'),
+                            Text(_payoffLine('Snowball', _payoff(loans, _number(extra.text), avalanche: false), loans.first['currency']?.toString())),
+                            Text(_payoffLine('Avalanche', _payoff(loans, _number(extra.text), avalanche: true), loans.first['currency']?.toString())),
                             const Text(
                                 'Uses recorded balances, APRs, minimums and the extra amount; planning only.',
                                 style: TextStyle(fontSize: 12)),

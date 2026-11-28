@@ -54,3 +54,17 @@ Additional evidence status:
   concurrency behavior remains unproven until CI.
 - Physical Android/iOS validation: BLOCKED by missing approved device/emulator evidence.
 - Production deployment and migration: NOT AUTHORIZED and NOT RUN.
+
+## 28 Nov 2026 pass (laptop, local commits only)
+
+| Command | Exit | Result |
+|---|---|---|
+| `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` (apps/web) | 0 | no errors |
+| `npm run check:all` | 0 | 53 checks passed, including `check:planning` (new `affordByDate` cases), `check:budget` (cancel-by fields), `check:finance-math` (the shared payoff cases) |
+| `npm run build` | 0 | built |
+| `flutter analyze` | 0 | no issues |
+| `flutter test` | 0 | 197 passed, 13 new in `finance_math_test.dart` (the shared cases, snowball and avalanche: months, interest and remaining all equal to the web's) |
+
+Not run for this pass: the browser tests and the database (CI's Web stages, after a feature-branch push the owner hasn't
+authorised yet), the installed web app, and real phones. The previous finance browser tests (`e2e/finance.spec.ts`) passed
+in PROD runs 46055135566 and 46075997297 on 27 Nov.

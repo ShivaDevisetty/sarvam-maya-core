@@ -124,7 +124,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const cancelBy = body.cancelBy ? new Date(body.cancelBy) : null;
     if (cancelBy && Number.isNaN(cancelBy.getTime())) return bad("Invalid cancel-by date");
     // Like PATCH: a cancel link is http(s) or nothing (it renders as a link).
-    if (body.cancelUrl && (typeof body.cancelUrl !== "string" || !/^https?:\/\//i.test(body.cancelUrl))) return bad("Cancellation URL must be http or https");
+    if (body.cancelUrl && (typeof body.cancelUrl !== "string" || body.cancelUrl.length > 2000 || !/^https?:\/\//i.test(body.cancelUrl))) return bad("Cancellation URL must be an http or https link under 2,000 characters");
     const cancelUrl = body.cancelUrl ? (body.cancelUrl as string).trim() : null;
     const lastUsedAt = body.lastUsedAt ? new Date(body.lastUsedAt) : null;
     if (lastUsedAt && Number.isNaN(lastUsedAt.getTime())) return bad("Invalid usage date");
@@ -194,7 +194,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     if (body.active !== undefined) data.active = body.active === true || body.active === "true";
     if (body.notes !== undefined) data.notes = typeof body.notes === "string" ? body.notes.trim() : null;
     if (body.cancelBy !== undefined) { const d = body.cancelBy ? new Date(body.cancelBy) : null; if (d && Number.isNaN(d.getTime())) return bad("Invalid cancel-by date"); data.cancelBy = d; }
-    if (body.cancelUrl !== undefined) { if (body.cancelUrl !== null && (typeof body.cancelUrl !== "string" || !/^https?:\/\//i.test(body.cancelUrl))) return bad("Cancellation URL must be http or https"); data.cancelUrl = body.cancelUrl ? body.cancelUrl.trim() : null; }
+    // An empty field (the form sends "") clears the link; anything else must be http(s), as it renders as a link.
+    if (body.cancelUrl !== undefined) { if (body.cancelUrl !== null && body.cancelUrl !== "" && (typeof body.cancelUrl !== "string" || body.cancelUrl.length > 2000 || !/^https?:\/\//i.test(body.cancelUrl))) return bad("Cancellation URL must be an http or https link under 2,000 characters"); data.cancelUrl = body.cancelUrl ? body.cancelUrl.trim() : null; }
     if (body.lastUsedAt !== undefined) { const d = body.lastUsedAt ? new Date(body.lastUsedAt) : null; if (d && Number.isNaN(d.getTime())) return bad("Invalid usage date"); data.lastUsedAt = d; }
     if (body.usageNote !== undefined) data.usageNote = typeof body.usageNote === "string" ? body.usageNote.trim().slice(0, 500) : null;
 

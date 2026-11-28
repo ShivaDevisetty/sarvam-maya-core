@@ -16,7 +16,7 @@ started and no GitHub or provider state was changed.
 
 ## Branch and remote evidence
 
-Local HEAD is `c967b0a5559b799ede8920360a428d4aa9127593`; the local upstream is
+(22 Nov; now superseded: production runs `b9f467b`, see release-readiness.md.) Local HEAD was `c967b0a5559b799ede8920360a428d4aa9127593`; the local upstream is
 `origin/feat/sarvam-maya-core` at the same commit. No pull was needed. This does
 not prove the GitHub `main` branch or workflow enabled state without a fresh
 read-only GitHub API comparison.

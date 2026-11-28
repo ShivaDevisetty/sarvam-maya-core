@@ -6,7 +6,18 @@ Branch: `Codex-incomplete`
 HEAD at handoff: `c967b0a5559b799ede8920360a428d4aa9127593`  
 Preservation branch: `Codex-incomplete`  
 Preservation commit: `c031877` (`WIP: preserve incomplete Codex finance and UI implementation`)  
-Production release: **held; no production migration or deployment**
+Production release (as of 22 Nov): held. **Superseded: see the status below.**
+
+## Status, 28 Nov 2026 (supersedes the 22 Nov notes below)
+
+- The finance work is **live**: production runs `b9f467b` (PROD run 46075997297). The migration
+  `20261122120000_finance_gate2_tracking` was **applied** to production on 27 Nov (PROD run 46055135566, after the restore
+  point `prod-pre-migrate-46055135566`). Where the notes below say "unapplied", "migration pending" or "held", that was
+  true on 22 Nov and isn't now.
+- Both PROD runs passed Build & test, including `e2e/finance.spec.ts` on CI's fresh database.
+- Current per-feature status: [feature-matrix.md](./feature-matrix.md). Release state: [release-readiness.md](./release-readiness.md).
+- Still open, unchanged: the `restore_reader` restore test (due 2 Dec 2026, blocked on `NEON_RESTORE_READER_URL`), the
+  admin password, the Neon owner password, the VAPID key.
 
 This is the canonical continuation note for the current Gate 2 finance release
 candidate. The existing uncommitted worktree must be preserved. The approved Gate

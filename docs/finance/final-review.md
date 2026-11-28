@@ -1,3 +1,16 @@
+# Finance final review
+
+**Current (28 Nov 2026):** the finance work through `b9f467b` is live; see [release-readiness.md](./release-readiness.md)
+for the evidence and [feature-matrix.md](./feature-matrix.md) for each feature by platform. This pass (local, not
+pushed) added #6 by date, #16 cancel-by editing, and the shared payoff rules for the web and Flutter with their test
+cases. Its changed files: `apps/web/src/lib/planningCore.ts` (+ check), `components/expenses/PlanningTab.tsx`,
+`lib/budgetSections.ts` (+ check), `app/api/budget/[section]/route.ts`, `lib/financeMath.check.ts`,
+`lib/financeVectors.json` (new), `apps/mobile/lib/data/finance_math.dart` (new), `screens/spending_screen.dart`,
+`test/finance_math_test.dart` (new), and these docs. Screenshots of the real app for this pass come from the Web stages
+run (with `screens`), once the owner allows the feature-branch push.
+
+The section below is the 22 Nov review, kept as it was.
+
 # Finance Gate 2 final review
 
 The approved Gate 1 baseline remains at `D:/sarvam-maya-core-gate1-previews/`. This pass continued the existing Planning and Insights work and added deterministic finance math, authenticated account-owned salary-day allocations in existing user preferences, existing Trip envelope integration, dated-goal sinking-fund calculations, authenticated web remittance tracking, on-demand Flutter FX conversion and remittance history, native subscription usage check-ins, a native Debt & IOU view, editable/copyable IOU drafts, and multi-loan payoff comparisons. Existing Cashflow, Wealth, Calendar, CSV and receipt-OCR ownership was preserved.

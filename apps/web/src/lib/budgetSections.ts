@@ -85,10 +85,17 @@ export const SUBSCRIPTION_SECTION: SectionConfig<"subscriptions"> = {
       options: opts([["true", "Active"], ["false", "Paused / Cancelled"]]),
     },
     { key: "notes", label: "Notes", kind: "longtext", placeholder: "Payment method, plan tier, cancellation rules..." },
+    // Finance #16: when to cancel by, and where. Opening the link doesn't cancel anything.
+    { key: "cancelBy", label: "Cancel by (optional)", kind: "date" },
+    { key: "cancelUrl", label: "Cancellation link (optional)", kind: "text", placeholder: "https://…" },
   ],
   derived: (r) => {
     const out: { label: string; value: string }[] = [];
     const active = r.active === true || r.active === "true";
+    if (active && r.cancelBy) {
+      const days = daysFromToday(String(r.cancelBy));
+      if (days !== null) out.push({ label: "Cancel by", value: days < 0 ? `Passed ${Math.abs(days)}d ago` : days === 0 ? "Today" : `In ${days} day${days === 1 ? "" : "s"}` });
+    }
     if (r.nextRenewal) {
       const days = daysFromToday(String(r.nextRenewal));
       if (days !== null) {

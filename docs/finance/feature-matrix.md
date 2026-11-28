@@ -1,49 +1,56 @@
-# Sarvix Finance Gate 2 capability matrix
+# Finance: the 29 features, by platform
 
-This matrix preserves the original 29 feature IDs. “Enhanced” and “partial” are
-implementation classifications, not production-release approval. Database-backed
-and runtime-unverified work is not represented as complete merely because the web
-build or a pure calculation check passes. Validation evidence is consolidated in
-[integration-test-matrix.md](./integration-test-matrix.md).
+Updated 28 Nov 2026 (`feat/sarvam-maya-core`, after `8f4ff9a`; production runs `b9f467b`). The 29 IDs and their order
+are unchanged from the original brief. Statuses: **COMPLETED**, **ENHANCED-EXISTING** (built on what the app already
+had), **PARTIAL-WITH-BLOCKER**, **DEFERRED-FOR-SAFETY**. A status is about behaviour that exists, not a card that
+renders. "Phone web" is the same Next.js app at phone width (the installed app included); it shares every route and
+calculation with the laptop, so its status is the laptop's unless the column says otherwise. Flutter is the native app
+(`apps/mobile`).
 
-Statuses use the master prompt vocabulary: **COMPLETED**, **ENHANCED-EXISTING**, **PARTIAL-WITH-BLOCKER**, and **DEFERRED-FOR-SAFETY**. No status means production persistence is active until the migration is applied through the approved pipeline.
+The finance migration `20261122120000_finance_gate2_tracking` is **applied on production** (PROD run 46055135566,
+27 Nov 2026, after a Neon restore point). Nothing in this pass needs a new migration.
 
-| ID | Feature | Existing functionality reused | Web | Flutter | Tests | Migration | Missing / blocker | Final classification |
-|---:|---|---|---|---|---|---|---|---|
-| 1 | USD and INR tracking | Cashflow account/transaction APIs | Native amounts remain grouped by currency | Existing Cashflow/Wealth native amounts | currency, budget, Flutter suite | None | No other-currency UI expansion | ENHANCED-EXISTING |
-| 2 | FX display and conversion | `useFx`, `/api/fx`, Wealth | Rate, as-of and stale provenance | On-demand converted net-worth display with stale/current provenance | currency checks; Flutter suite | None | Historical/manual provider controls remain limited | ENHANCED-EXISTING |
-| 3 | Send-money-home ledger | New `/api/finance/remittances` | Manual create plus on-demand history/status dialog | TypeScript/build; API auth pending CI; focused Flutter API test; full Flutter suite | `20261122120000_finance_gate2_tracking` | Migration unapplied; YTD/history aggregation remains limited | PARTIAL-WITH-BLOCKER |
-| 4 | Historical rate/transfer comparisons and thresholds | Existing FX response | User-defined USD/INR threshold records; current rate provenance/stale state | Not implemented | FX baseline only | `FxThreshold` prepared | Historical provider series still unavailable; migration unapplied | PARTIAL-WITH-BLOCKER |
-| 5 | Converted net worth | Wealth live Cashflow bridge | Existing converted totals | On-demand USD conversion grouped by source currency | wealth/currency checks; Flutter suite | None | No multi-currency historical chart | ENHANCED-EXISTING |
-| 6 | Can I afford it? | Planning core and Cashflow records | Amount, safe balance and result | Live amount input in Cashflow | planning/finance math | None | Date-specific projection not yet exposed | ENHANCED-EXISTING |
-| 7 | Safe-to-spend | Scheduled bills, subscriptions, account summary | Obligation-aware 7-day calculation | Live subscription-aware calculation | planning checks | None | Salary schedule and buffer controls | ENHANCED-EXISTING |
-| 8 | Savings-goal purchase scenario | Existing SavingsGoal | Purchase impact, delay and insufficient-input state | Cashflow planning dialog estimates delay from observed savings and a dated USD goal | finance math; Flutter suite | None | Native estimate uses observed savings; no date-specific amortization | PARTIAL-WITH-BLOCKER |
-| 9 | Salary-day planner | Existing income/obligation data and `User.preferences` | Authenticated account-owned payday/allocation plan with next-payday and validation | Native editor uses the same authenticated planning API | planning, planning-preferences, Flutter API/full suite, build/type | None; stored in existing per-user preferences JSON | UI exposes one active plan; irregular-pay schedules and native delete remain | PARTIAL-WITH-BLOCKER |
-| 10 | Trip-mode budget | Existing Trips, transaction tags and export API | Planning shows planned envelope, same-currency tagged actuals and remaining/over-budget amount without copying transactions | No native trip API/workflow; planning card explains existing Goals/Trips ownership | planning/build checks; Flutter suite | Existing Trip notes metadata | Category rollups, conversion provenance and native parity | PARTIAL-WITH-BLOCKER |
-| 11 | Annual/festival sinking funds | Goals and dated records | Dated goals show remaining amount and monthly contribution need | Native planning card summarizes that dated Goals are the fund source | finance math; build/type; Flutter suite | Existing Goals | Dedicated fund CRUD and native contribution workflow | PARTIAL-WITH-BLOCKER |
-| 12 | Obligation-aware forecast | Existing `CashFlowForecastCard` | Explicit planning mode beside baseline | Subscription-only planning mode | planning checks/build | None | Income recurrence and missing-input detail | ENHANCED-EXISTING |
-| 13 | Unified financial calendar | Calendar layers and source IDs | Existing web Calendar integration | No Calendar destination by design | calendar checks | None | Flutter truthful web link/summary | ENHANCED-EXISTING |
-| 14 | Subscription price-change detection | Subscription records | Manual actual-charge history and latest-vs-previous alert | Not implemented | Schema/build; route auth | `SubscriptionCharge` prepared | Migration unapplied; imported-charge automation absent | PARTIAL-WITH-BLOCKER |
-| 15 | Manual usage check-in | Subscription records | Manual check-in and last-used note | Native manual check-in with authenticated PATCH; no external usage inspection | TypeScript/build; focused Flutter API test; full Flutter suite | Subscription columns prepared | Cancel/pause editing remains incomplete | PARTIAL-WITH-BLOCKER |
-| 16 | Cancel-by workflow | Subscription records | Cancel-by, URL and link display | Not implemented | TypeScript/build | Subscription columns prepared | Edit form and workflow status | PARTIAL-WITH-BLOCKER |
-| 17 | Derived pause suggestions | Bills/subscriptions | Manual review suggestion for stale/no check-in usage | Not implemented | Build/type | No | Heuristic only until migration/history is active | PARTIAL-WITH-BLOCKER |
-| 18 | Loans, IOUs and interest | Existing LoansTab and schedules | Preserved and reused | On-demand authenticated loans and IOUs view | budget/interest checks; Flutter suite | None | Native record editing/payments | ENHANCED-EXISTING |
-| 19 | Copyable IOU drafts | Existing CashflowEntry | Editable, copyable reminder draft derived from open IOU | Native copyable reminder draft; user initiates sending | Build/type; Flutter suite | No | Native draft editing | PARTIAL-WITH-BLOCKER |
-| 20 | Loan payoff simulator | Existing interest schedule | Interactive extra-payment simulation in Loans | Native multi-loan month estimate | Finance math/interest checks; Flutter suite | No | Native detailed amortization breakdown | PARTIAL-WITH-BLOCKER |
-| 21 | Snowball vs avalanche | New deterministic debt math | Multi-loan comparison within selected currency | Native multi-loan comparison | Finance math; Flutter suite | No | Native interest-total/date detail | PARTIAL-WITH-BLOCKER |
-| 22 | Shared goal buddies | None | Not enabled | Not enabled | Security tests not applicable | Separate architecture | Participant permissions/threat model | DEFERRED-FOR-SAFETY |
-| 23 | Family budgets | Existing owner scoping only | Not enabled | Not enabled | Negative cross-user tests required first | Separate architecture | Resource-level permissions and audit | DEFERRED-FOR-SAFETY |
-| 24 | Plain-language insights | ReportsTab, summaries, categories | Live weekly summary and comparison | Weekly summary in Cashflow | build/type; Flutter suite | None | More reference-linked insights | ENHANCED-EXISTING |
-| 25 | Weekly digest card | Existing transactions and budgets | Live seven-day card | Live seven-day card | build/type; Flutter suite | None | Acknowledgement/preferences | ENHANCED-EXISTING |
-| 26 | Merchant rules | `categoryRules.ts`, CSV importer | Existing editable/import path retained | No dedicated rules UI | categoryrules/statement checks | None | Synced rule storage | ENHANCED-EXISTING |
-| 27 | CSV import | `BatchCsvImportModal`, `statementCsv`, batch API | Preserved | No mobile importer | statement checks | None | Flutter parity | ENHANCED-EXISTING |
-| 28 | Receipt OCR | `ReceiptScannerModal` and client OCR | Preserved | No proven free offline OCR added | scan/photoframe checks | None | Mobile offline OCR verification | ENHANCED-EXISTING |
-| 29 | Local-first encrypted offline | Existing server-backed auth/storage only | Not activated | Not activated | None | Separate architecture | Threat model, key lifecycle and conflict protocol required | DEFERRED-FOR-SAFETY |
+| ID | Feature | Web (laptop) | Phone web | Flutter | Source and tests | Status |
+|---:|---|---|---|---|---|---|
+| 1 | USD and INR tracking | Each account and transaction keeps its own currency; totals are per currency | Same | Same, through the existing Cashflow and Wealth APIs | `expenses/*` routes; `check:currency` | ENHANCED-EXISTING |
+| 2 | FX display and conversion | The cached rate with its date and a stale flag (`/api/fx`, Frankfurter) | Same | Converted net worth in Wealth, with the rate's date and stale flag | `lib/fx.ts`, `useFx.ts`; `check:currency`, `check:finance-math` (`convertMinor`) | ENHANCED-EXISTING |
+| 3 | Send-money-home ledger | Record (recipient, both amounts, fee, status); change status; delete; year to date counts Sent and Settled only. Tracking only, never sends money | Same | List and create, with a status picker | `api/finance/remittances` (GET, POST, PATCH, DELETE, owner-scoped); `e2e/finance.spec.ts` (CI) | COMPLETED |
+| 4 | Rate comparisons and targets | USD/INR targets marked reached or not against the cached rate; add and remove. No rate history: the app keeps only the latest rate, so no historical chart or "best day" | Same | Not shown | `api/finance/fx-thresholds`; `e2e/finance.spec.ts` (CI, duplicate is 409) | PARTIAL-WITH-BLOCKER: no rate history is stored; Flutter view not built |
+| 5 | Converted net worth | Wealth totals per currency and converted | Same | On-demand USD conversion in Wealth | Wealth bridge (ADR 0021) | ENHANCED-EXISTING |
+| 6 | Can I afford it? | Amount **and date**: what's safe by that date after the bills and renewals due before it (28 Nov) | Same | Amount only, 7-day window | `planningCore.affordByDate`; `check:planning` | ENHANCED-EXISTING (Flutter without the date) |
+| 7 | Safe to spend | 7-day amount after known obligations, with the obligations shown | Same | Same calculation | `planningCore.safeToSpend`; `check:planning` | ENHANCED-EXISTING |
+| 8 | Goal purchase scenario | Remaining after the purchase; delay only with a monthly contribution entered, otherwise "Needs input" | Same | Estimate from observed savings | `financeMath.goalPurchaseImpact`; `check:finance-math` | PARTIAL-WITH-BLOCKER: Flutter estimates from observed savings, not an entered contribution |
+| 9 | Salary-day planner | One plan: payday and allocations totalling 100%, saved to the account; says when a save fails. Allocations aren't transfers | Same | Edits the same plan | `api/finance/planning`; `check:planning-preferences` | PARTIAL-WITH-BLOCKER: one plan only; irregular pay not modelled |
+| 10 | Trip budget | Planned trips' envelope against tagged spending in the same currency | Same | Not built | `PlanningTab`, Trips envelope | PARTIAL-WITH-BLOCKER: no Flutter trip API |
+| 11 | Sinking funds | Dated goals show the monthly amount needed (month-end safe) | Same | Summary only | `financeMath.sinkingFundMonthlyNeed`; `check:finance-math` | PARTIAL-WITH-BLOCKER: no dedicated fund records |
+| 12 | Obligation-aware forecast | The forecast card plus the obligation-aware Planning figures, labelled as separate | Same | Subscription-aware figures | `CashFlowForecastCard.tsx`, `PlanningTab` | ENHANCED-EXISTING |
+| 13 | Financial calendar | Bills, renewals and loans on the Calendar (ADR 0022) | Same (Calendar from the drawer) | Calendar is a labelled web fallback (opens the web page in the browser) | Calendar layers; `WebModuleScreen` | ENHANCED-EXISTING (Flutter: web fallback, by design) |
+| 14 | Subscription price changes | Actual charges recorded per subscription; latest vs previous shown | Same | Not built | `api/budget/subscription-charges` (owner-checked, upsert on duplicates); `e2e/finance.spec.ts` (CI) | PARTIAL-WITH-BLOCKER: manual entries only; Flutter not built |
+| 15 | Usage check-in | Inline note and date of last use | Same | Check-in from the subscription list | `PATCH /api/budget/subscriptions`; Flutter `api_client_test.dart` | COMPLETED |
+| 16 | Cancel-by | Cancel-by date and cancellation link in the subscription form (28 Nov), a "Cancel by" countdown, and the link on the row. Opening the link cancels nothing | Same | Shown, not edited | `budgetSections.ts`; `check:budget` | ENHANCED-EXISTING (Flutter read-only) |
+| 17 | Pause suggestions | Subscriptions with no recent check-in are suggested for review, labelled as a suggestion | Same | Not built | `RecordsTabs.tsx` | PARTIAL-WITH-BLOCKER: Flutter not built |
+| 18 | Loans, IOUs and interest | Unchanged and preserved | Same | Loans and IOUs listed | `LoansTab.tsx`, `banking/loans`, `banking/cashflow` | ENHANCED-EXISTING |
+| 19 | Reminder drafts | Editable draft per open IOU, opened by a button, copied by the user | Same | Copyable draft | `LoansTab.tsx` (`IouDraft`) | ENHANCED-EXISTING (Flutter draft not editable) |
+| 20 | Payoff simulator | Months and interest with an extra payment | Same | Months **and interest** from the shared rules (28 Nov) | `financeMath.ts` and `data/finance_math.dart`, both checked against `financeVectors.json` | COMPLETED |
+| 21 | Snowball vs avalanche | Both, with interest; freed minimums roll over; equal rates tie on the smaller balance | Same | Same, from the shared rules | as #20; `check:finance-math`, `finance_math_test.dart` | COMPLETED |
+| 22 | Shared goal buddies | Not built | Not built | Not built | `docs/prd.md` (no records shared between accounts); `check-no-shared-data.sql` in CI and PROD | DEFERRED-FOR-SAFETY: PRD OUT OF SCOPE |
+| 23 | Family budgets | Not built | Not built | Not built | as #22 | DEFERRED-FOR-SAFETY: PRD OUT OF SCOPE |
+| 24 | Plain-language insights | The weekly summary in plain words, with the comparison it's based on | Same | Weekly summary | `ReportsTab.tsx` | ENHANCED-EXISTING |
+| 25 | Weekly digest card | Last 7 days vs the 7 before | Same | Same | `ReportsTab.tsx`, `spending_screen.dart` | PARTIAL-WITH-BLOCKER: no acknowledgement or preference stored |
+| 26 | Merchant rules | Category picked from the merchant; rules are kept in this browser only (`localStorage`), not synced | Same (that browser) | Not built | `categoryRules.ts`; `check:categoryrules` | ENHANCED-EXISTING (browser-local, said so) |
+| 27 | CSV import | Statement import with column mapping, preview, duplicates and per-row category; spending and income kept apart | Same | Not built | `BatchCsvImportModal.tsx`, `statementCsv.ts`, `/api/expenses/batch`; `check:statement` | ENHANCED-EXISTING |
+| 28 | Receipt OCR | On-device in the browser (Tesseract), fields confirmed before saving | Same | Not built | `ReceiptScannerModal.tsx`, `lib/ocr.ts`; `check:scan` | DEFERRED-FOR-SAFETY (Flutter): a native OCR library is a new dependency, which needs the owner's approval |
+| 29 | Local-first encrypted offline | Not built | Not built | Not built | `architecture-and-migrations.md` § Offline (design only) | DEFERRED-FOR-SAFETY: design only by decision |
 
-## Actual destination mapping
+## Already done, deliberately not rebuilt
 
-- Money & Currencies: web Cashflow Accounts, Transactions and Remittances; Flutter Cashflow/Wealth.
-- Planning & Forecasts: web Cashflow › Planning; Flutter Cashflow card. Calendar is not presented as a Flutter destination.
-- Bills & Subscriptions: web Cashflow › Subscriptions/Scheduled plus web Calendar; Flutter Cashflow data cards.
-- Debt & Shared Money: web Cashflow › Loans; Flutter has no fabricated debt route.
-- Insights: web Cashflow › All Spending/Reports; Flutter Cashflow weekly summary.
+Remittances (with status change and delete), rate targets, subscription check-ins and charges, the salary plan, the
+payoff estimate with the rollover fix, IOU drafts and the weekly summary were live before this pass and were kept as
+they are. This pass added: #6 by date, #16 cancel-by editing, #20/#21 shared payoff rules on Flutter with interest, and
+the shared test cases (`apps/web/src/lib/financeVectors.json`).
+
+## Cashflow's tabs
+
+Cashflow keeps its 11 tabs and their routes. The five areas map onto them: Money (Home, Transactions, Accounts,
+Remittances), Planning (Planning, Goals), Bills (Subscriptions, Scheduled), Debt (Loans), Insights (Budgets, All
+spending). No tab was added, removed or renamed.

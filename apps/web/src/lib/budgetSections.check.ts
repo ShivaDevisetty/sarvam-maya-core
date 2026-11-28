@@ -12,6 +12,11 @@ assert.equal(SUBSCRIPTION_SECTION.layout, "cards");
 assert.ok(SUBSCRIPTION_SECTION.fields.some((f) => f.key === "name" && f.required));
 assert.ok(SUBSCRIPTION_SECTION.fields.some((f) => f.key === "amount" && f.required));
 assert.ok(SUBSCRIPTION_SECTION.fields.some((f) => f.key === "nextRenewal" && f.required));
+// Finance #16: cancel-by date and link are there, optional, and show while active.
+assert.ok(SUBSCRIPTION_SECTION.fields.some((f) => f.key === "cancelBy" && f.kind === "date" && !f.required));
+assert.ok(SUBSCRIPTION_SECTION.fields.some((f) => f.key === "cancelUrl" && !f.required));
+assert.ok((SUBSCRIPTION_SECTION.derived?.({ active: "true", cancelBy: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) } as never) ?? []).some((d) => d.label === "Cancel by"));
+assert.ok(!(SUBSCRIPTION_SECTION.derived?.({ active: "false", cancelBy: "2030-01-01" } as never) ?? []).some((d) => d.label === "Cancel by"), "a paused one has nothing to cancel");
 
 // Summary test
 const subSummary = SUBSCRIPTION_SECTION.summary([

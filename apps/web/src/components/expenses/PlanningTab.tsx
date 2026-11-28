@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { expensesApi, formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import type { GoalDto } from "@/lib/expensesTypes";
-import { affordability, goalReserve, obligationTotal, safeToSpend as calculateSafeToSpend } from "@/lib/planningCore";
+import { affordByDate, goalReserve, obligationTotal, safeToSpend as calculateSafeToSpend } from "@/lib/planningCore";
 import { goalPurchaseImpact, sinkingFundMonthlyNeed } from "@/lib/financeMath";
 import { CashFlowForecastCard } from "./CashFlowForecastCard";
 import { parseTripMetadata, type TripDto } from "@/lib/trips";
@@ -36,6 +36,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [goals, setGoals] = useState<GoalDto[]>([]);
   const [affordAmount, setAffordAmount] = useState("250");
+  const [affordDate, setAffordDate] = useState(() => addDays(7));
   const [goalPurchase, setGoalPurchase] = useState("0");
   const [goalContribution, setGoalContribution] = useState("0");
   const [trips, setTrips] = useState<TripDto[]>([]);
@@ -120,7 +121,11 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   const obligations7 = obligationTotal(obligationRows, 7);
   const obligations30 = obligationTotal(obligationRows, 30);
   const safeAmount = calculateSafeToSpend(currentBalance, monthlyIncome, monthlySpend, obligations7);
-  const { affordable, remaining } = affordability(safeAmount, Number(affordAmount) || 0);
+  // Can I afford it (#6): by the chosen date, counting what falls due before then. At most 31 days ahead: the
+  // obligations list holds each bill's and renewal's next date only, so a later date would miss the repeats.
+  const affordDays = Math.min(31, Math.round((Date.parse(`${affordDate}T00:00:00`) - todayStart) / 86400000));
+  const afford = affordByDate(currentBalance, monthlyIncome, monthlySpend, obligationRows, Number(affordAmount) || 0, Number.isFinite(affordDays) ? affordDays : 7);
+  const { affordable, remaining } = afford;
   const reserve = goalReserve(goals.filter((goal) => goal.currency === currency).map((goal) => ({ targetAmount: Number(goal.targetAmount), saved: goal.saved })));
   const primaryGoal = goals.find((goal) => goal.currency === currency);
   const goalImpact = primaryGoal ? goalPurchaseImpact({
@@ -155,15 +160,21 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Can I afford it?</h2>
-            <p className="mt-1 text-sm text-muted">A planning check against the seven-day safe-to-spend amount, not a promise or an account hold.</p>
+            <p className="mt-1 text-sm text-muted">A planning check against what&apos;s safe to spend by that date, after the bills and renewals due before it, up to a month ahead. Not a promise or an account hold.</p>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm font-semibold">By
+            <input type="date" aria-label="Purchase date" value={affordDate} min={addDays(0)} max={addDays(31)} onChange={(event) => setAffordDate(event.target.value || addDays(7))} className="h-11 rounded-card bg-surface-muted px-3 text-sm outline-none focus:ring-2 focus:ring-accent" />
+          </label>
           <label className="flex items-center gap-2 text-sm font-semibold">Amount
             <input aria-label="Purchase amount" inputMode="decimal" value={affordAmount} onChange={(event) => setAffordAmount(event.target.value)} className="h-11 w-28 rounded-card bg-surface-muted px-3 text-right tabular-nums outline-none focus:ring-2 focus:ring-accent" />
           </label>
+          </div>
         </div>
         <div className={`mt-4 rounded-2xl p-4 ${affordable ? "bg-tint-mint" : "bg-tint-peach"}`}>
           <p className="text-sm font-semibold">{affordable ? "Yes, it fits the current plan" : "Not yet — it would use protected money"}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(Math.abs(remaining), currency)} {affordable ? "left" : "over plan"}</p>
+          <p className="mt-1 text-xs">Safe by then {formatMoney(afford.safe, currency)} · due before then {formatMoney(afford.obligations, currency)} · {afford.horizon} day{afford.horizon === 1 ? "" : "s"}</p>
         </div>
       </section>
 
