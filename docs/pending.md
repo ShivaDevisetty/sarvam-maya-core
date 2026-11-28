@@ -13,7 +13,7 @@ shown the change was made; it doesn't mean the old value is proven still in use.
 
 | Item | Status | Due | Last checked | Notes |
 |---|---|---|---|---|
-| Restore test with the `restore_reader` role (P0-1 below) | blocked | **2 Dec 2026** | 22 Nov 2026 | The monthly `restore-test.yml` runs on the 2nd and stops at its first step without `NEON_RESTORE_READER_URL`. Full task, steps and evidence under P0-1. |
+| Restore test with the `restore_reader` role (P0-1 below) | passed on the branch; open until on `main` | **2 Dec 2026** | 28 Nov 2026 | Role and secret set 28 Nov; run 46180425681 on `feat/sarvam-maya-core` passed every step. The scheduled run on the 2nd uses `main`, which still lacks the three script fixes. Full task and evidence under P0-1. |
 | Release prerequisites (P0-1 to P0-4 below) | open | before the next release | 22 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. Check and raise all four before any PROD run. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
@@ -40,8 +40,17 @@ CLAUDE.md's section A rule).
 
 #### P0-1 A backup restores, read through the least-privilege role
 
-- **Status:** Blocked, on the role and the secret. **Owner:** User (the role and secret), then Joint (the run).
-  **Due:** 2 Dec 2026.
+- **Status:** Passed on `feat/sarvam-maya-core` (28 Nov); done once the fixes reach `main` and a run there passes.
+  **Owner:** Joint. **Due:** 2 Dec 2026.
+- **28 Nov:** the owner made `restore_reader` with the SQL in `docs/deploy.md` §5 (password changed once after it showed
+  in a screenshot) and set `NEON_RESTORE_READER_URL`. Three bugs in the workflow, never reached before because the
+  secret was missing, were fixed on the branch: `$PGURL` expanded on the runner instead of in the container (`90889ee`),
+  the role check compared against `f` where Postgres gives `false` (`f673534`, with `3222503` printing the role found),
+  and Neon's dumps now carry `ALTER COLUMN … SET (pg_attver=N)`, which plain Postgres refuses (`f968e44` drops those
+  lines; `docs/deploy.md` §5 says so for manual restores). Run
+  [46180425681](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46180425681) passed every step: signed
+  in as `restore_reader`, outside `neon_superuser`, refused `users.email`; 63 tables, 2 accounts (1 admin), 75
+  migrations, latest `20261122120000_finance_gate2_tracking`; every sampled sealed value opened (9 columns, 0 failed).
 - **Why open:** `restore-test.yml` signs in to Neon as `restore_reader` through `NEON_RESTORE_READER_URL`, and that
   secret isn't in the repository or any environment, so every run since the switch has stopped at "The secrets are set".
   Whether the role already exists is unknown: the Neon connector here needs signing in.
