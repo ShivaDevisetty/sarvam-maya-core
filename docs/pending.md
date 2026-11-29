@@ -9,12 +9,33 @@ The release and hardening backlog (P0 to P2) holds everything still open from th
 Blocked, and an item moves to "Done" only with the evidence its "Done when" asks for. "Unverified" means nobody has
 shown the change was made; it doesn't mean the old value is proven still in use. No secret value appears here.
 
+This file is the single status record: handover, roadmap and known bugs live here, not in separate files. Git history
+and `.claude/review-log/` are the record of what changed and how it was reviewed.
+
+## Current state (handover)
+
+Last updated 28 Nov 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
+on the owner's laptop only.
+
+- **Live on production:** `cb6c8bb` (GitHub: PROD run 46203476578, Monitor 46204479119), released from `main`.
+- **Branch:** `feat/sarvam-maya-core`, level with `main` at `cb6c8bb` (GitHub). Not yet committed (local): the
+  open-licence category icon packs (Classic plus six emoji packs; preview approval pending), and this documentation pass.
+- **Release prerequisites:** P0-1 to P0-4 done (below). Nothing in section A is due.
+- **Active work:** category icon packs (rows in section B); documentation consolidation (`docs/README.md`).
+- **Next actions (roadmap):** the owner's call on the icon-pack preview, then a commit and Web stages; P1 items below in
+  order; the Flaticon packs when the owner downloads them (`docs/category-icon-packs.md`).
+- **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its
+  evidence. A new bug gets a P-item here with module, steps, expected and actual result, cause, fix and test.
+- **Blocked or waiting on the owner:** items with Owner "User" below; deferred and out-of-scope work is in
+  `docs/prd.md` and the finance feature matrix (`docs/finance/feature-matrix.md`).
+- **Where to start:** [docs/README.md](README.md) maps every document; [CLAUDE.md](../CLAUDE.md) holds the rules.
+
 ## A. Deadline or safety
 
 | Item | Status | Due | Last checked | Notes |
 |---|---|---|---|---|
 | Restore test with the `restore_reader` role (P0-1 below) | done | 2 Dec 2026 | 28 Nov 2026 | Run 46181845193 from `main` (`d889a19`) passed every step. The monthly run on the 2nd uses the same workflow. Evidence under P0-1. |
-| Release prerequisites (P0-1 to P0-4 below) | P0-1 to P0-3 done; P0-4 waits on the owner's device check | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. Raise P0-4 before any PROD run until its device check is recorded. |
+| Release prerequisites (P0-1 to P0-4 below) | done | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. All four closed 28 Nov 2026 with evidence. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 
@@ -35,7 +56,7 @@ read only, and nothing runs against either branch without asking first.
 
 ### P0: Critical security and recovery
 
-P0-1 to P0-3 are done (28 Nov); P0-4 waits on the owner's device check. PROD's Guard doesn't check them, so they're raised by hand before every PROD run (memory and
+P0-1 to P0-4 are done (28 Nov). PROD's Guard doesn't check them, so they're raised by hand before every PROD run (memory and
 CLAUDE.md's section A rule).
 
 #### P0-1 A backup restores, read through the least-privilege role
@@ -120,8 +141,7 @@ CLAUDE.md's section A rule).
 
 #### P0-4 New VAPID keys
 
-- **Status:** Keys set and live (28 Nov); waits on the owner's device check. **Owner:** User (keys on Vercel, device
-  check), Joint (redeploy and check).
+- **Status:** Done, 28 Nov 2026. **Owner:** User (keys on Vercel, device check), Joint (redeploy and check).
 - **Why open:** the old private key was in the code as a fallback from `c3a6b56` (26 Oct) until `7cf343b` (30 Oct),
   so it stays in git history. Anyone with that history could send notifications to subscribers if production still uses
   that pair. The live public key can't be read without signing in, so whether it changed is unknown.
@@ -137,7 +157,9 @@ CLAUDE.md's section A rule).
   [46187530105](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46187530105) built with them and released. The live key loads only on signed-in
   pages, so it isn't in the public chunks; still to do by the owner: signed in, open `/api/notifications/subscribe` and
   check `vapidPublicKey` doesn't start `BDIwlW`, then turn alerts on again on each device and press **Test Push**
-  (Cashflow's Bill & Subscription Alerts card); record that a notification arrived.
+  (Cashflow's Bill & Subscription Alerts card); record that a notification arrived. **Done 28 Nov:** after the release
+  (PROD 46203476578) the owner re-subscribed each device, Test Push arrived, and the signed-in `vapidPublicKey` no
+  longer starts `BDIwlW` (owner's check, reported 28 Nov).
 
 ### P1: Important security and reliability
 
@@ -370,8 +392,8 @@ CLAUDE.md's section A rule).
 | Reminders: Web Push only, or a Telegram bot too | not started | 13 Nov 2026 | A decision. Not WhatsApp or OpenWA. |
 | Retire the Flutter app | dropped | 17 Nov 2026 | Not retiring: the owner's choice on 17 Nov is the Flutter app for Android and the installed web app (PWA) for iPhone. `/api/storage/drive/ticket` stays for it. |
 | Android app: next improvements | mostly done | 22 Nov 2026 | Of the four proposed on 17 Nov: staying signed in (phase B, `flutter_secure_storage`), the 401 handling (phase A) and five tabs plus More are built; the release signing key is P2-5. None is device-tested yet (P1-7). |
-| Category icon packs | framework built, no pack installed | 28 Nov 2026 | Six shapes and the pack manifest are on `feat/sarvam-maya-core` (`8614547`, Web stages 46194377450 passed). Flaticon/Freepik packs need the owner's signed-in download, then the steps in `docs/category-icon-packs.md`; until then categories use the current Freepik pictures as the internal fallback. Open decisions: uploaded logos round under every shape (recommended), and None in dark mode to check on a phone. |
-| Mobile PWA blur | needs device evidence | 28 Nov 2026 | Nothing in the code softens text (checked list in `docs/ios-top-edge.md`). Needs a screenshot plus phone, browser and whether opened from the Home Screen. |
+| Category icon packs | framework live, no pack installed | 28 Nov 2026 | Six shapes, the pack manifest, Two-colour-only icons and the + fixes are live: `cb6c8bb`, PROD 46203476578 (restore point `prod-pre-migrate-46203476578`, no migrations), Monitor 46204479119 passed (Web stages 46194377450 before it). Flaticon/Freepik packs need the owner's signed-in download, then the steps in `docs/category-icon-packs.md`; until then categories use the current Freepik pictures as the internal fallback. Open decisions: uploaded logos round under every shape (recommended), and None in dark mode to check on a phone. |
+| Mobile PWA blur | resolved | 28 Nov 2026 | After release `cb6c8bb` (PROD 46203476578), which carried the top-edge clearance (`--sx-safe-top`, `docs/ios-top-edge.md`), the owner checked the installed app on iPhone and found the title row sharp and no blur (reported 28 Nov). |
 | Freepik pictures | in use as the fallback | 28 Nov 2026 | Sarvix's category pictures (`apps/mobile/README.md`), replaced pack by pack as packs are installed (row above). |
 | Architecture pass (optional) | not started | 13 Nov 2026 | An improve-codebase-architecture review. |
 

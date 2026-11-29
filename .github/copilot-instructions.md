@@ -21,7 +21,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - Do not modify unrelated files, APIs, schemas, permissions, or authentication behavior.
 - Preserve user changes already present in the worktree.
 - Use the existing Prisma singleton at `apps/web/src/lib/prisma.ts`.
-- Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` (`isAuthorizedUser(role)` on Budget and Fitness, which admits invited members) before database access. The only exception is `/api/cron/*`, which checks `Authorization: Bearer <CRON_SECRET>`.
+- Server API routes must authenticate with `getServerSession(authOptions)` and check `isAdmin(role)` (`isAuthorizedUser(role)` on Budget and Fitness, which admits invited members) before database access. The exceptions (`/api/cron/*` with `CRON_SECRET`, `/api/auth/register`, `/api/recover`, `POST /api/errors`, the calendar feed, and the routes members reach) are listed in CLAUDE.md › Security.
 - Scope records to the data owner, `dataOwnerOf(session user id)`; per-account settings use the signed-in account's own id.
 - Credentials in the native Vault are AES-256-GCM encrypted in `VaultItem` with strict session authentication; never expose raw master keys or unencrypted passwords.
 - Preserve the existing `apps/web/src/app/(dashboard)` routing structure.
@@ -34,7 +34,7 @@ Use these principles for every change in this repository. [`CLAUDE.md`](../CLAUD
 - After the first substantive edit, run the narrowest available validation immediately.
 - For TypeScript/React changes, use diagnostics and then `npm run build` from `apps/web` when practical.
 - For Prisma changes, run `npx prisma validate` and `npx prisma generate`; run migrations only when the task requires a schema change.
-- Nothing runs locally. Recheck the actual route on the DEV site (https://sarvam-maya-core-dev.vercel.app: Vercel preview + Neon `dev` branch) after the DEV pipeline.
+- Nothing runs locally. Recheck the actual route in CI's non-deploying **Web stages** workflow (`stage-web.yml`); the DEV pipeline is disabled since 2026-11-07 (CLAUDE.md › Pipelines).
 - Report failures honestly, including unrelated pre-existing failures and environment limitations.
 
 ## Project Conventions

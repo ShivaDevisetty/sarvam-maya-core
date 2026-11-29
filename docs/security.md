@@ -51,6 +51,24 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 | Secrets in git or the client bundle | Low | High | `check:env` (no server variable in a client component), the pre-push scans, the public sync filter, Gitleaks on every push (`secrets.yml`, pinned 8.30.1; the whole history was scanned on 2026-11-21: no secret of this app, the reviewed matches are in `.gitleaksignore`) | — |
 | Something private, or someone else's licensed art, reaches the public `sarvix-app` repository | Low | Medium | `scripts/sync-public-app.mjs` copies only `publish/sarvix-app/`, documents and images only, blocks private addresses, secrets, admin pages and third-party names in text, and publishes an image only when its path and SHA-256 are in its allowlist | — |
 
+### Input, output and patching (checked 28 Nov 2026)
+
+- **Input is checked on the server.** Every route checks the session and role first, then the body: each module's
+  `parse*` helpers, zod in Expenses and Support, enums and lengths in Settings and preferences. Pages validate too, for
+  speed only. Uploads are checked on name, size and quota before the browser sends anything to Drive, and again
+  against Drive's own metadata when recorded (`/api/files/uploads`, `/finish`).
+- **Output is escaped.** React escapes text. `dangerouslySetInnerHTML` appears only for icon markup generated into the
+  repository (`components/icons/`) and the palette and splash boot scripts, whose only account data is a theme name and
+  a hex colour that `/api/settings` validates.
+- **The browser policy only reports so far.** The Content-Security-Policy (`next.config.js`) is sent as
+  `Content-Security-Policy-Report-Only`; enforcing it is P1-1 in `docs/pending.md`. These headers are enforced:
+  `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
+- **Dependencies are patched through review.** `check:deps` fails CI on an unreviewed high or critical npm advisory
+  (`apps/web/audit-allowlist.json`); Dependabot proposes updates to the pinned GitHub Actions weekly; new packages
+  follow CLAUDE.md › Dependencies and provenance.
+- **No penetration test has been done.** The evidence is the audits recorded in `.claude/review-log/` and the open
+  findings below.
+
 ## Attack surface
 
 | Surface | Routes | Guard |

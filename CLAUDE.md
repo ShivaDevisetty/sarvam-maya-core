@@ -10,7 +10,7 @@ Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + Po
 
 | Task | Command |
 |---|---|
-| DEV site | https://sarvam-maya-core-dev.vercel.app: a push to `feat/sarvam-maya-core` migrates the Neon `dev` branch and deploys it. There is no local stack |
+| DEV site | https://sarvam-maya-core-dev.vercel.app: paused with the DEV pipeline since 2026-11-07 (see Pipelines), so pushes no longer deploy it. Validate a branch with the non-deploying **Web stages** workflow (`stage-web.yml`, `screens` on). There is no local stack |
 | Type-check | `npx tsc --noEmit`. CI adds `--noUnusedLocals --noUnusedParameters` and has pre-existing failures: save that output before editing and compare after |
 | Build | `npm run build` (runs `prisma generate` first) |
 | Schema | `npx prisma validate`, `npx prisma generate`. New migration without a database: `npx prisma migrate diff --from-schema-datamodel <copy of old schema> --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<timestamp>_<name>/migration.sql` |
@@ -119,6 +119,10 @@ The owner shouldn't have to confirm work twice. Before asking for any manual act
 - **Two environments.** DEV tests never reach the production database. `apps/web/scripts/dev-db-guard.mjs` stops the DEV pipeline if `DATABASE_URL` or `DIRECT_URL`, on GitHub or in Vercel's Preview settings, point at production's endpoint. PROD refuses a commit with no passing DEV run, except while DEV is paused (its workflow disabled in Actions, as since 2026-11-05): then PROD's own Checks and Build & test are the gate.
 - **Category separation.** In the CSV importer, money out offers only spending categories and money in only income ones (`categoriesFor`, `firstAllowed` in `lib/statementCsv.ts`). A row's pick survives preview changes and is passed over if the row flips type. Nothing is sent while a row's category is the wrong type, and `/api/expenses/batch` refuses it again.
 - **View-layer isolation.** The role comes from the server: the layout or a server page passes `role` down as a prop (`Sidebar`, `CommandPalette`, `QuickAddFab`, `ChangePasswordCard`). No `useSession()` or auth fetch to learn a role. Admin-only UI (Vault notice, user tables, capacity pill, Settings) is left out of a member's HTML, not hidden; lists of links go through `roleCanOpen` in `lib/admins.ts`. This is about what a member sees: API routes still check the role themselves.
+
+**Dependencies and provenance**
+- The manifests and lockfiles (`apps/web/package.json` and `package-lock.json`, `apps/mobile/pubspec.yaml` and `pubspec.lock`) are the dependency record; Credits (`apps/web/src/data/credits.json`, checked by `check:credits`) is the licence record. A new npm or Flutter package, service, skill or asset set needs a reason, a licence check and, when it isn't free and keyless or adds a native SDK, the owner's approval. Prefer what's installed.
+- Record which AI model or tool did a piece of work only where it's verifiable (a commit, a review record, a session); never guess who wrote existing code. The review evidence (`.claude/review-log/`, written only by `review-log.mjs` after a real skill run) is what counts, not the model's name.
 
 **Structure**
 - Pages in `apps/web/src/app/(dashboard)/<module>/`, APIs in `apps/web/src/app/api/<module>/`. Keep the routing structure.

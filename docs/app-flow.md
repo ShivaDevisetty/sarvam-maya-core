@@ -1,6 +1,6 @@
 # Application flow
 
-How a person moves through Sarvix Core on the web and the phone: which routes each account reaches, what every screen shows while loading, empty, failed or refused, and how sessions end and recover. It describes the code as of 22 Nov 2026; the code paths are the source when they disagree. Product scope is in [prd.md](prd.md), what proves each flow in [test-plan.md](test-plan.md), and who can reach which API in [security.md](security.md#attack-surface).
+How a person moves through Sarvix Core on the web and the phone: which routes each account reaches, what every screen shows while loading, empty, failed or refused, and how sessions end and recover. It describes the code as of 22 Nov 2026 (data flows: 28 Nov); the code paths are the source when they disagree. Product scope is in [prd.md](prd.md), what proves each flow in [test-plan.md](test-plan.md), and who can reach which API in [security.md](security.md#attack-surface).
 
 ## Who reaches what
 
@@ -40,6 +40,112 @@ How a person moves through Sarvix Core on the web and the phone: which routes ea
 - A member's password: the admin sets one in Settings › Users.
 - The Vault: the master password, the recovery key, a passkey or the device PIN (ADR 0014, ADR 0025).
 - Data: the daily encrypted backup and its restore ([deploy.md §5](deploy.md#5-database-backup)); a release: [deploy.md §3c](deploy.md#3c-roll-back-and-change-the-encryption-key).
+
+## Data flows
+
+The diagrams below follow the code as of 28 Nov 2026; the paths named are the source when they disagree. The overall
+picture and the release pipeline are in [ARCHITECTURE.md](ARCHITECTURE.md). (Mermaid source checked by hand; rendering
+not yet checked in GitHub's preview.)
+
+### Sign-in and every request after it
+
+```mermaid
+sequenceDiagram
+  participant B as Browser or Flutter app
+  participant NA as /api/auth (NextAuth)
+  participant L as lib/auth.ts
+  participant DB as Neon
+  B->>NA: email + password
+  NA->>L: authorize()
+  L->>DB: account, password hash, sign-in attempts
+  alt wrong password or locked (5 per email, 20 per address in 15 min)
+    NA-->>B: refused, with the reason
+  else right
+    NA-->>B: session cookie (30-day JWT, sessionVersion inside)
+  end
+  B->>NA: any later request with the cookie
+  NA->>L: jwt callback
+  L->>DB: re-read role, status, sessionVersion
+  Note over L: inactive, revoked or a new sessionVersion ends the session at once
+```
+
+### Web, installed app and Flutter to the database
+
+```mermaid
+flowchart LR
+  W[Web page] -->|fetch /api/...| R[API route]
+  I[Installed web app] -->|same pages, same routes| R
+  F[Flutter app] -->|HTTP + session cookie<br/>services/api_client.dart| R
+  R -->|getServerSession + role check| G{allowed?}
+  G -->|no| X[401 / 403, nothing read]
+  G -->|yes| V[validate the body]
+  V -->|scoped to dataOwnerOf| P[(Prisma → Neon)]
+  P --> R
+```
+
+### Files
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (lib/uploadClient.ts)
+  participant U as /api/files/uploads
+  participant D as The account's Google Drive
+  participant DB as Neon
+  B->>U: start (name, size, type)
+  U->>U: the same name, size and quota checks as /api/files
+  U-->>B: a resumable upload URL in the account's Drive
+  B->>D: file bytes, straight to Drive (never through Vercel)
+  B->>U: /finish with Drive's file id
+  U->>D: read Drive's own name, size, type and the folder set at the start
+  U->>DB: files row (owner, Drive id); another owner's or an outside file is refused
+  Note over B,DB: modules then claim the file by its id (lib/moduleDocs.ts); downloads stream back through /api/files/[id]
+```
+
+### Vault
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    MP[master password, recovery key,<br/>passkey or device PIN] --> K[vault key]
+    K --> S[seal / open entries<br/>lib/vault/crypto.ts]
+  end
+  S -->|sealed values + unlock proof| A[/api/vault/*]
+  A --> DB[(Neon: sealed entries only)]
+  OLD[(older entries sealed with<br/>FIELD_ENCRYPTION_KEY)] -.->|until the owner runs the move, ADR 0014| A
+```
+
+The master password never leaves the browser. Older entries are still sealed on the server until the move runs, so the
+Vault isn't zero-knowledge yet (release 2b).
+
+### Backup and recovery
+
+```mermaid
+flowchart LR
+  N[(Neon production)] -->|daily, backup.yml:<br/>pg_dump, GPG with BACKUP_PASSPHRASE| D[(Admin's Drive:<br/>sarvam-maya-core/Backups)]
+  D -->|monthly, restore-test.yml:<br/>restore_reader reads the Drive link| T[(throwaway Postgres in CI)]
+  T --> C[row, migration and sealed-field checks]
+  P[PROD run] -->|before migrating| RP[(Neon restore point branch)]
+```
+
+What it guarantees and what it doesn't: [deploy.md §5](deploy.md#5-database-backup); rolling a release back:
+[deploy.md §3c](deploy.md#3c-roll-back-and-change-the-encryption-key).
+
+### Settings across web and phone
+
+```mermaid
+flowchart LR
+  WS[Web Settings] -->|PATCH /api/settings| U[(User row)]
+  WS -->|PATCH /api/preferences/*| PR[(User.preferences:<br/>display, home, sidebar, categoryIcons)]
+  FS[Flutter Settings] -->|same routes| U
+  FS --> PR
+  U -->|read by the dashboard layout on the server| WP[next page load]
+  PR --> WP
+  U -->|read at sign-in and when the app comes back| FA[Flutter app]
+  PR --> FA
+```
+
+Account settings and most preferences are the admin's; a member's pages use the defaults. Theme, accent and the
+category look sync; the phone-only choices (full black, its sidebar order) stay on the phone.
 
 ## Open decisions
 
