@@ -17,12 +17,14 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 Last updated 28 Nov 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
-- **Live on production:** `cf8cefe` (GitHub: PROD run 46208740564, restore point `prod-pre-migrate-46208740564`, no
-  migrations; Monitor 46209696910), released from `main`: the category icon packs and the documentation pass.
-- **Branch:** `feat/sarvam-maya-core`, level with `main` at `cf8cefe` (GitHub).
+- **Live on production:** `fa10370` (GitHub: PROD run [46227040293](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46227040293), restore point `prod-pre-migrate-46227040293`, no
+  migrations; Monitor [46228060423](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46228060423)), released from `main`: OWASP batch 1 (CSV formula cells, the cross-site
+  refusal on `/api`, the enforced Content-Security-Policy, the manual OWASP compliance scan workflow). Before it: Web
+  stages [46212593073](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46212593073) and the Full scan [46225963743](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46225963743) on the same commit.
+- **Branch:** `feat/sarvam-maya-core`, ahead of `main` with the workflow rename and this record.
 - **Release prerequisites:** P0-1 to P0-4 done (below). Nothing in section A is due.
-- **Active work:** OWASP batch 1 (CSV formula cells, a second CSRF check, CSP enforcement, a manual security audit
-  workflow), approved 28 Nov.
+- **Active work:** B1, Safe Until Payday (Cashflow › Planning), approved 28 Nov; paid memberships deferred; B2 to B4
+  (currencies and payment method, Quick Expense, statement reconciliation) proposed as follow-up work.
 - **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
   (`docs/category-icon-packs.md`).
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its
@@ -166,11 +168,12 @@ CLAUDE.md's section A rule).
 
 #### P1-1 Content-Security-Policy enforced
 
-- **Status:** In release (28 Nov 2026): the header is renamed to `Content-Security-Policy` and `e2e/csp.spec.ts`
-  fails CI on any violation on every page, in the OWASP batch 1 release the owner approved (together with the CSV and
-  cross-site checks, not in a release of its own). The test loads each top-level page; previews, OCR, uploads and maps
-  were checked by reading their code (HEIC previews moved to `heic-to/csp`). Done once the release's checks are
-  recorded. **Owner:** Joint.
+- **Status:** Done, 28 Nov 2026, in the OWASP batch 1 release `fa10370` (together with the CSV and cross-site checks,
+  not in a release of its own). `e2e/csp.spec.ts` loads each top-level page and fails CI on any violation: 16 pages
+  clean in Web stages 46212593073 (the first run, 46211286032, caught Zod's eval probe, fixed with `lib/zod.ts`).
+  Previews, OCR, uploads and maps were checked by reading their code (HEIC previews moved to `heic-to/csp`). After
+  PROD 46227040293 the live `/login` sends `Content-Security-Policy` (not Report-Only), a cross-site POST to
+  `/api/notes` gets the middleware's 403, and Monitor 46228060423 passed. **Owner:** Joint.
 - **Why open:** the policy is sent as `Content-Security-Policy-Report-Only`, so it blocks nothing yet (control 04).
 - **Where:** `apps/web/next.config.js` (the `CSP` string and header).
 - **Next:** 1) Collect violations from every page: a Playwright pass in CI that records `securitypolicyviolation`
