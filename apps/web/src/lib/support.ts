@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 // The in-app helpdesk: rules shared by /api/support and its screens, checked by npm run check:support.
 

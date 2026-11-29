@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { isCategoryIcon } from "./categoryIcons";
 import { getCurrencySymbol } from "./currencies";
 import { isDateKey } from "./budgetPeriods";

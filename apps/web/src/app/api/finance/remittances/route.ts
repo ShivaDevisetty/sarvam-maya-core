@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { prisma } from "@/lib/prisma";
 import { bad, getExpensesUser } from "@/lib/expensesServer";
 import { isDateKey } from "@/lib/budgetPeriods";
