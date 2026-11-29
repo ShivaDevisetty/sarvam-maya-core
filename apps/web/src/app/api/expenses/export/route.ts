@@ -1,11 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { accountDto, categoryDto, getExpensesUser, transactionDto } from "@/lib/expensesServer";
-
-// CSV field quoting: quote if it contains a comma, quote or newline; double any inner quotes.
-function csvField(value: string) {
-  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
+import { csvCell } from "@/lib/csvCell";
 
 const CSV_COLUMNS = ["id", "type", "date", "description", "merchant", "category", "currency", "amount", "account", "tags", "notes", "recurring", "frequency"] as const;
 
@@ -22,6 +18,9 @@ export async function GET(req: NextRequest) {
   const to = params.get("to");
   const category = params.get("category");
   const stamp = new Date().toISOString().slice(0, 10);
+
+  const isDay = (value: string | null) => value === null || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(value).getTime()));
+  if (!isDay(from) || !isDay(to)) return Response.json({ error: "from and to must be dates (YYYY-MM-DD)" }, { status: 400 });
 
   let dateFilter: { gte?: Date; lte?: Date; lt?: Date } | undefined = undefined;
   if (from || to) {
@@ -51,8 +50,9 @@ export async function GET(req: NextRequest) {
     });
     const lines = [CSV_COLUMNS.join(",")];
     for (const row of rows) {
-      const fields = [row.id, row.type, row.date.toISOString().slice(0, 10), row.description, row.merchant ?? "", row.category?.name ?? "", row.currency, String(row.amount), row.account.name, row.tags.join("|"), row.notes ?? "", row.isRecurring ? "yes" : "no", row.frequency ?? ""];
-      lines.push(fields.map((value) => csvField(String(value))).join(","));
+      const fields = [row.id, row.type, row.date.toISOString().slice(0, 10), row.description, row.merchant ?? "", row.category?.name ?? "", row.currency, row.amount, row.account.name, row.tags.join("|"), row.notes ?? "", row.isRecurring ? "yes" : "no", row.frequency ?? ""];
+      // csvCell neutralises formula-looking text (OWASP CSV injection); the amount stays a number.
+      lines.push(fields.map(csvCell).join(","));
     }
     const tagLabel = tag ? `-${tag.replace(/[^a-zA-Z0-9_-]/g, "")}` : "";
     const filename = month ? `expenses-${month}${tagLabel}.csv` : `expenses-export-${stamp}${tagLabel}.csv`;

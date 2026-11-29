@@ -28,7 +28,7 @@ function heicAsJpeg(file: StoredFile) {
   if (!job) {
     job = (async () => {
       const blob = await (await fetch(fileUrl(file, true))).blob();
-      const { heicTo } = await import("heic-to/next");
+      const { heicTo } = await import("heic-to/csp"); // the build without eval: the enforced CSP refuses new Function
       return URL.createObjectURL(await heicTo({ blob, type: "image/jpeg", quality: 0.85 }));
     })();
     job.catch(() => heicCache.delete(file.id));

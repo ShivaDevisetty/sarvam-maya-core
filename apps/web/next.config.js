@@ -38,8 +38,10 @@ fs.mkdirSync = function (dir, options) {
 };
 
 // Content-Security-Policy (docs/security.md): where the browser may load scripts, styles, images, frames and data from.
-// Sent report-only for now: the browser logs what it would block (DevTools > Console) and blocks nothing. Once the
-// consoles stay clean on the live site, it's enforced by renaming the header to Content-Security-Policy.
+// Enforced since 2026-11-28 (P1-1): e2e/csp.spec.ts loads each top-level page in CI and fails on any violation, so a
+// source this list misses on page load shows up there before a release; code that loads only after a click (previews,
+// OCR) was checked by reading it (docs/security.md). To go back to reporting only, rename the header below to
+// Content-Security-Policy-Report-Only.
 // 'unsafe-inline' scripts: Next's own inline scripts and the palette boot script carry no nonce; the policy still stops
 // outside scripts, plugins, a changed <base>, framing by other sites, and forms or fetches to unlisted hosts.
 const CSP = [
@@ -97,7 +99,7 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Content-Security-Policy-Report-Only", value: CSP },
+          { key: "Content-Security-Policy", value: CSP },
         ],
       },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },

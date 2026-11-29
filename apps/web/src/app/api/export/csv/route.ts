@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, dataOwnerOf, isAdmin, isAuthorizedUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { parseTripMetadata } from "@/lib/trips";
+import { csvCell } from "@/lib/csvCell";
 
 // GET /api/export/csv?module=todo|fitness|travel|ids: Settings › More › Export CSV File, one module as a spreadsheet
 // (Cashflow has its own, /api/expenses/export?format=csv). Each module keeps its own access rule: Fitness is the admin's
@@ -11,15 +12,8 @@ import { parseTripMetadata } from "@/lib/trips";
 type Module = "todo" | "fitness" | "travel" | "ids";
 const MEMBERS_TOO: Module[] = ["fitness"];
 
-// A cell: quoted when it holds a comma, quote or line break; text that a spreadsheet would run as a formula
-// (= + - @ at the start) gets a leading apostrophe.
-function cell(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  let text = value instanceof Date ? value.toISOString().slice(0, 10) : String(value);
-  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-const csv = (header: string[], rows: unknown[][]) => [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+// Cells through lib/csvCell.ts: quoted where needed, formula-looking text neutralised.
+const csv = (header: string[], rows: unknown[][]) => [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 
 async function build(module: Module, userId: string): Promise<string> {
   if (module === "todo") {

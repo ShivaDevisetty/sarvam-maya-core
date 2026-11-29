@@ -94,6 +94,26 @@ check("a member adds a weekly budget over two categories", week.status === 201, 
 const aliceBudgets = await call(`/api/expenses/budgets?today=${today}`, { cookie: alice.cookie });
 const listed = Array.isArray(aliceBudgets.body) ? aliceBudgets.body.find((b) => b.id === week.body?.id) : null;
 check("its week counts both categories", listed?.current?.spent === 20 && listed?.history?.length === 6, JSON.stringify(listed));
+
+// A CSV export neutralises text a spreadsheet would run as a formula (lib/csvCell.ts), in its own category so the
+// budgets and goals checked here keep their totals.
+const csvCategory = await call("/api/expenses/categories", { json: { name: `Smoke csv ${stamp}`, group: "Other" }, cookie: alice.cookie });
+const formulaTx = await call("/api/expenses/transactions", { json: { type: "EXPENSE", description: "=1+1 smoke", currency: "USD", amount: 1, date: today, accountId: wallet.body?.id, categoryId: csvCategory.body?.id }, cookie: alice.cookie });
+const exported = await (await fetch(`${BASE}/api/expenses/export?format=csv`, { headers: { Cookie: alice.cookie } })).text();
+check("a CSV export neutralises a formula cell", formulaTx.status === 201 && exported.includes("'=1+1 smoke") && !exported.includes(",=1+1 smoke"), `${formulaTx.status}`);
+check("an export with a bad date is refused, not a server error", (await call("/api/expenses/export?format=csv&from=garbage", { cookie: alice.cookie })).status === 400);
+check("the CSV smoke transaction is removed again", (await call(`/api/expenses/transactions/${encodeURIComponent(formulaTx.body?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+
+// A browser on another site can't change anything, signed in or not (middleware.ts, lib/originGuard.ts); the same
+// request without the browser's header (the Flutter app, curl) still reaches the route and its own checks.
+// Signed out, the route itself answers 401, so a 403 can only come from the middleware.
+const crossSite = (site, cookie) => fetch(`${BASE}/api/notes`, { method: "POST", headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}), ...(site ? { "Sec-Fetch-Site": site } : {}) }, body: JSON.stringify({ title: "Smoke cross-site" }) });
+check("a cross-site POST is refused before the route", (await crossSite("cross-site")).status === 403);
+check("a same-site POST (a sibling subdomain) is refused too", (await crossSite("same-site")).status === 403);
+check("a same-origin POST still reaches the route", (await crossSite("same-origin")).status === 401);
+check("a POST without the header still reaches the route", (await crossSite(null)).status === 401);
+const signedInCrossSite = await crossSite("cross-site", alice.cookie);
+check("signed in, a cross-site POST gets the middleware's refusal", signedInCrossSite.status === 403 && (await signedInCrossSite.json()).error?.startsWith("Requests from other sites"));
 check("a budget can't use another member's category", (await call("/api/expenses/budgets", { json: { name: "Smoke stolen", categoryIds: [food.body?.id], currency: "USD", amount: 5 }, cookie: bob.cookie })).status === 400);
 check("another member doesn't see the budget", (await call(`/api/expenses/budgets?today=${today}`, { cookie: bob.cookie })).body?.every?.((b) => b.id !== week.body?.id) === true);
 check("nor can they delete it", (await call(`/api/expenses/budgets?id=${encodeURIComponent(week.body?.id ?? "")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);

@@ -23,6 +23,8 @@ export default defineConfig({
     { name: "phone", testMatch: /phone\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
     // Accessibility on every page (e2e/a11y.spec.ts, axe-core): reports only until ENFORCE lists what should fail.
     { name: "a11y", testMatch: /a11y\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" } },
+    // No Content-Security-Policy violation on any page (e2e/csp.spec.ts), so the policy can be enforced.
+    { name: "csp", testMatch: /csp\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" } },
     // Screenshots of every page for design reviews (e2e/screens.spec.ts): skipped unless SCREENS=1.
     { name: "screens-phone", testMatch: /screens\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
     { name: "screens-laptop", testMatch: /screens\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: "e2e/.auth/admin.json" } },
