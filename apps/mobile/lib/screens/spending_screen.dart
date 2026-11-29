@@ -13,6 +13,7 @@ import '../models/transaction.dart';
 import '../data/finance_math.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
+import 'quick_expense_screen.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
@@ -337,7 +338,7 @@ class _SpendingScreenState extends State<SpendingScreen>
       : '$name: ${r.months} month${r.months == 1 ? '' : 's'} · ${_cash(r.interestCents / 100, currency)} interest';
 
   // Money in the app's format, with its currency's symbol; follows Hide amounts (money() in widgets/common.dart).
-  String _cash(double value, String? currency) => money(value, symbol: currency == 'INR' ? '₹' : r'$');
+  String _cash(double value, String? currency) => money(value, symbol: currencySymbol(currency));
 
   double _number(Object? value) => value is num
       ? value.toDouble()
@@ -1081,7 +1082,10 @@ class _SpendingScreenState extends State<SpendingScreen>
 
     return PageFrame(
       title: 'Cashflow',
-      actions: const HideAmountsButton(),
+      actions: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (isLive) IconButton(tooltip: 'Quick expense', icon: const Icon(Icons.bolt_rounded), onPressed: _quickExpense),
+        const HideAmountsButton(),
+      ]),
       subtitle: !isLive
           ? 'Sample figures. Sign in to see yours.'
           : awaitingFirst
@@ -1177,6 +1181,12 @@ class _SpendingScreenState extends State<SpendingScreen>
     );
   }
 
+  // Quick Expense (B3): saved expenses show here once the figures reload.
+  Future<void> _quickExpense() async {
+    final saved = await Navigator.of(context).push<bool>(QuickExpenseScreen.route());
+    if (saved == true && mounted) await _loadData();
+  }
+
   Future<void> _addCategory() async {
     final cat = Category('', 'box', categoryColours.first.toARGB32());
     if (await editCategory(context, cat, title: 'Add category') == true) {
@@ -1212,7 +1222,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                                 fontSize: 13.5, fontWeight: FontWeight.w600)),
                       ),
                       Text(
-                        '${money(g.saved, symbol: g.currency == 'INR' ? '₹' : r'$')} of ${money(g.target, symbol: g.currency == 'INR' ? '₹' : r'$')}',
+                        '${money(g.saved, symbol: currencySymbol(g.currency))} of ${money(g.target, symbol: currencySymbol(g.currency))}',
                         style: TextStyle(fontSize: 12.5, color: c.muted),
                       ),
                     ],

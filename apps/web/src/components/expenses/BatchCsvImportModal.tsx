@@ -13,6 +13,7 @@ import {
 } from "@/lib/statementCsv";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { cleanMerchantName } from "@/lib/brandLogos";
+import { regionFor } from "@/lib/regionalPresets";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const fieldClass = "w-full rounded-xl border border-line bg-surface px-2.5 py-2 text-sm text-fg outline-none focus:border-accent";
@@ -85,7 +86,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
 
   const account = accounts.find((a) => a.id === accountId);
   // Unclear dates follow the account's country: day first for rupees, month first for dollars.
-  const order: DateOrder = dateOrder || (account?.currency === "INR" ? "DMY" : "MDY");
+  const order: DateOrder = dateOrder || regionFor(account?.currency).dateOrder || "MDY"; // the region's usual order when the dates don't say
   const spending = useMemo(() => categoriesFor(categories, "EXPENSE"), [categories]);
   const income = useMemo(() => categoriesFor(categories, "INCOME"), [categories]);
 

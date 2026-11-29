@@ -56,6 +56,31 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     }
   });
 
+  test("Quick Expense saves once, in the account's currency, with India's payment methods", async ({ page }) => {
+    const stamp = Date.now();
+    const account = await (await page.request.post("/api/expenses/accounts", { data: { name: `E2E quick ${stamp}`, currency: "INR" } })).json();
+    const category = await (await page.request.post("/api/expenses/categories", { data: { name: `E2E quick ${stamp}`, group: "Other" } })).json();
+    try {
+      await page.goto("/budget?action=quick");
+      const sheet = page.getByRole("dialog", { name: "Quick expense" });
+      await expect(sheet.getByLabel(/^Amount in /)).toBeFocused();
+      await sheet.getByLabel("Paid from").selectOption(account.id);
+      await expect(sheet.getByRole("button", { name: "UPI", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await sheet.getByLabel(/^Amount in /).fill("450");
+      await sheet.getByRole("button", { name: /Choose a category/ }).click();
+      await sheet.getByRole("listbox").getByRole("button", { name: category.name }).click();
+      await sheet.getByRole("button", { name: /^Save / }).click();
+      await expect(sheet.getByText("Saved", { exact: true })).toBeVisible();
+      const rows = await (await page.request.get(`/api/expenses/transactions?accountId=${account.id}`)).json();
+      expect(rows.length).toBe(1);
+      expect([Number(rows[0].amount), rows[0].currency, rows[0].paymentMethod]).toEqual([450, "INR", "UPI"]);
+      await page.request.delete(`/api/expenses/transactions/${rows[0].id}`);
+    } finally {
+      await page.request.delete(`/api/expenses/accounts/${account.id}`);
+      await page.request.delete(`/api/expenses/categories/${category.id}`);
+    }
+  });
+
   test("remittances and FX thresholds stay in the signed-in account", async ({ page }) => {
     const remittance = await page.request.post("/api/finance/remittances", { data: {
       recipientAlias: "CI recipient",

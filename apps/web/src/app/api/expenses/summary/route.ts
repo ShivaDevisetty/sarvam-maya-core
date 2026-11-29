@@ -37,10 +37,14 @@ export async function GET(req: NextRequest) {
     prisma.expenseBudget.findMany({ where: { userId, period: "MONTHLY" }, include: { categories: { select: { id: true } } }, orderBy: [{ pinned: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }] }),
   ]);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
+  // Every currency asked for; with none asked, USD and INR (as always) plus each other currency an account is kept in,
+  // so a CAD or GBP account shows without six empty summaries' worth of queries for everyone else.
+  const held = new Set(accounts.map((account) => account.currency));
+  const shown = currencyParam ? currencies : currencies.filter((c) => c === "USD" || c === "INR" || held.has(c));
 
   const out: Record<string, unknown> = {};
 
-  for (const currency of currencies) {
+  for (const currency of shown) {
     const [income, expense, recurringCount] = await Promise.all([
       prisma.expenseTransaction.aggregate({ where: { userId, currency, type: "INCOME", date: { gte: start, lt: end } }, _sum: { amount: true }, _count: true }),
       prisma.expenseTransaction.aggregate({ where: { userId, currency, type: "EXPENSE", date: { gte: start, lt: end } }, _sum: { amount: true }, _count: true }),

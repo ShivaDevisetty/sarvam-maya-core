@@ -1,0 +1,44 @@
+# 0026. Cashflow: more currencies, payment labels, Quick Expense and statement reconciliation
+
+- Status: accepted
+- Date: 2026-11-29
+
+## Context
+
+Cashflow could record only USD and INR, kept no note of how something was paid, had no fast way to log one expense
+from a phone, and no way to check an account against a bank statement. The owner approved B1 to B4 as one release
+(28 Nov 2026): Safe until payday, then these. Paid memberships, widgets and native iPhone shortcuts were deferred.
+
+## Decision
+
+- **Currencies:** the `ExpenseCurrency` enum gains CAD, GBP, AUD and MXN (additive migration). The summary works out
+  USD and INR as before, plus each other currency an account is kept in.
+- **Regional presets:** one versioned file, `apps/web/src/data/regionalPresets.json`, copied byte for byte to the
+  Flutter app's assets (`check:presets`), gives each region's payment-method labels, payment apps and bill names. The
+  account's currency picks the region. They're suggestions and tracking labels only: nothing is ever paid from Sarvix.
+- **Payment fields:** `paymentMethod` and `paymentApp` on a transaction, plus `paymentRefEnc`, a reference encrypted
+  with `lib/fieldCrypto.ts` and included in key rotation. Left out of an update, they stay as they are.
+- **Quick Expense:** a compact form on the web (the quick-add menu, `?action=quick`, and the installed app's
+  long-press shortcut) and in the Flutter app (Cashflow's header and an Android launcher shortcut through
+  `quick_actions`, opened only once the app is unlocked). Each entry sends a save key; `@@unique([userId, clientKey])`
+  makes a repeated tap or retry return the saved transaction rather than a second one.
+- **Reconciliation:** `account_reconciliations` keeps a statement period only when the statement's closing balance
+  matches Sarvix's balance on that date to the cent. A credit card's amount owed is compared as the negative balance
+  Sarvix keeps. A confirmed period shows "Needs review" once its date's balance moves, and can be reopened. It never
+  adds, merges or changes a transaction; same-amount transactions near the date are offered as possible reasons.
+
+## Alternatives considered
+
+- A user-chosen country preference for presets: more settings for the same result while each account has one
+  currency; the account's currency decides.
+- Plain-text payment references: they can identify a payment, so they're sealed like the other `*Enc` fields.
+- Matching statement lines inside the CSV importer: needs the statement's rows, which reconciliation doesn't ask for.
+  The balance check works for any statement, imported or not.
+
+## Consequences
+
+- Adding a currency now means the enum, `CURRENCIES` in `lib/expensesTypes.ts`, a region in the presets file and the
+  Flutter symbol in `currencySymbol()`.
+- Enum values can't be dropped easily: the migration is forward-only; a rollback is PROD's Neon restore point.
+- The Flutter app gains a feature (approved for this release; `docs/prd.md`). Widgets and iPhone shortcuts are still
+  deferred: the iPhone path stays the installed web app (ADR 0015), which has no app shortcuts.

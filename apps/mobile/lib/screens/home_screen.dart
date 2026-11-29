@@ -467,9 +467,7 @@ class _HomeScreenState extends State<HomeScreen>
                                             ),
                                             Amount(
                                               money(tx.amount,
-                                                  symbol: tx.currency == 'INR'
-                                                      ? '₹'
-                                                      : r'$'),
+                                                  symbol: currencySymbol(tx.currency)),
                                               incoming: tx.type == 'INCOME',
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.w600,
@@ -543,7 +541,7 @@ class _HomeScreenState extends State<HomeScreen>
                                 Text(
                                   money(sub.amount,
                                       symbol:
-                                          sub.currency == 'INR' ? '₹' : r'$'),
+                                          currencySymbol(sub.currency)),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,

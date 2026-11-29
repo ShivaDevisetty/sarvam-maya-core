@@ -22,5 +22,7 @@ export default function manifest(): MetadataRoute.Manifest {
       ...sizes.map((size) => ({ src: `/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" as const })),
       ...sizes.map((size) => ({ src: `/icons/maskable-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "maskable" as const })),
     ],
+    // Long-press the installed app's icon (Android): Quick Expense opens straight away. iPhones don't offer these.
+    shortcuts: [{ name: "Quick expense", short_name: "Expense", url: "/budget?action=quick", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] }],
   };
 }

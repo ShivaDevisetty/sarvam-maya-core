@@ -158,6 +158,7 @@ model User {
   expenseBudgets      ExpenseBudget[]
   savingsGoals        SavingsGoal[]
   expenseTransactions ExpenseTransaction[]
+  reconciliations     AccountReconciliation[]
   itemLooks           ItemLook[]
 
   @@map("users")
@@ -638,6 +639,10 @@ enum TxType {
 enum ExpenseCurrency {
   USD
   INR
+  CAD
+  GBP
+  AUD
+  MXN
 }
 
 enum AccountKind {
@@ -681,6 +686,7 @@ model ExpenseAccount {
   transactions ExpenseTransaction[] @relation("ExpenseTxAccount")
   transfersIn  ExpenseTransaction[] @relation("ExpenseTxToAccount")
   goals        SavingsGoal[]
+  reconciliations AccountReconciliation[]
 
   @@unique([userId, name])
   @@index([userId])
@@ -793,6 +799,13 @@ model ExpenseTransaction {
   amountTag       String?
   merchantBlind   String?
   merchantEnc     String?
+  // How it was paid, as a tracking label only ("UPI", "Interac e-Transfer"; lib/regionalPresets.ts): nothing is paid
+  // from here. The reference (a UPI or SPEI reference) is encrypted with lib/fieldCrypto.ts and shown only to its owner.
+  paymentMethod   String?
+  paymentApp      String?
+  paymentRefEnc   String?
+  // Set by Quick Expense so a repeated tap or a retry after a lost response saves once (unique per account holder).
+  clientKey       String?
   isSample        Boolean          @default(false)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
@@ -801,6 +814,7 @@ model ExpenseTransaction {
   @@index([userId, categoryId])
   @@index([userId, accountId])
   @@index([userId, merchantBlind])
+  @@unique([userId, clientKey])
   @@map("expense_transactions")
 }
 
@@ -1466,4 +1480,23 @@ model SupportMessage {
 
   @@index([ticketId, createdAt])
   @@map("support_messages")
+}
+
+// Statement reconciliation (B4): the owner's statement closing balance for an account on a date, confirmed only when it
+// matches the account's balance on that date to the cent. appBalance is the balance when it was confirmed: a later
+// change to an earlier transaction shows as a difference from it ("needs review"), and reopening removes the record.
+model AccountReconciliation {
+  id               String         @id @default(cuid())
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId        String
+  account          ExpenseAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  periodEnd        DateTime       @db.Date
+  statementBalance Decimal        @db.Decimal(14, 2) // as the statement shows it: a card's amount owed is positive
+  appBalance       Decimal        @db.Decimal(14, 2) // Sarvix's balance on periodEnd, same sign as the statement
+  confirmedAt      DateTime       @default(now())
+
+  @@unique([accountId, periodEnd])
+  @@index([userId, accountId])
+  @@map("account_reconciliations")
 }

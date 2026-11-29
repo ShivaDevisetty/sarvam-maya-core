@@ -157,6 +157,9 @@ class HideAmountsButton extends StatelessWidget {
   );
 }
 
+/// The symbol for a Cashflow currency (the ExpenseCurrency enum); the code itself for any other.
+String currencySymbol(String? code) => const {'INR': '₹', 'USD': r'$', 'CAD': r'C$', 'AUD': r'A$', 'GBP': '£', 'MXN': r'MX$'}[code] ?? '${code ?? ''} ';
+
 String money(double v, {String symbol = r'$'}) {
   if (amountsHidden.value) return hiddenAmount;
   final whole = v.abs().truncate().toString().replaceAllMapped(

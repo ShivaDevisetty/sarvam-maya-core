@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { transactionSchema } from "@/lib/expensesTypes";
-import { bad, getExpensesUser, log, ownsAccount, ownsCategory, transactionDto, zodMessage } from "@/lib/expensesServer";
+import { bad, getExpensesUser, log, ownsAccount, ownsCategory, paymentData, transactionDto, zodMessage } from "@/lib/expensesServer";
 import { checkExpenseQuota } from "@/lib/quotas";
 
 const include = { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } };
@@ -51,6 +51,11 @@ export async function POST(req: NextRequest) {
   const parsed = transactionSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad(zodMessage(parsed.error));
   const data = parsed.data;
+  // Quick Expense sends a key per save: the same key again (a double tap, a retry after a lost response) returns the
+  // transaction it already saved instead of a second one.
+  const saved = async () => data.clientKey ? prisma.expenseTransaction.findUnique({ where: { userId_clientKey: { userId, clientKey: data.clientKey } }, include }) : null;
+  const already = await saved();
+  if (already) return NextResponse.json(transactionDto(already), { status: 200 });
 
   if (!(await ownsAccount(userId, data.accountId))) return bad("That account does not belong to you");
   if (data.toAccountId && !(await ownsAccount(userId, data.toAccountId))) return bad("That destination account does not belong to you");
@@ -63,6 +68,7 @@ export async function POST(req: NextRequest) {
 
   const row = await prisma.expenseTransaction.create({
     data: {
+      ...paymentData(data), clientKey: data.clientKey ?? null,
       userId, type: data.type, description: data.description, merchant: data.merchant || null,
       categoryId: data.categoryId || null, currency: data.currency, amount: data.amount, date: new Date(`${data.date}T00:00:00.000Z`),
       accountId: data.accountId, toAccountId: data.toAccountId || null, tags: data.tags, notes: data.notes || null,
@@ -70,7 +76,15 @@ export async function POST(req: NextRequest) {
       recurringEnds: data.isRecurring && data.recurringEnds ? new Date(`${data.recurringEnds}T00:00:00.000Z`) : null,
     },
     include,
+  }).catch(async (error: { code?: string }) => {
+    if (error?.code === "P2002") return null; // the same key saved by a request running alongside this one
+    throw error;
   });
+  if (!row) {
+    const winner = await saved();
+    if (winner) return NextResponse.json(transactionDto(winner), { status: 200 });
+    return bad("Couldn't save this transaction. Try again.", 409);
+  }
   await log(userId, "created", row.id, `Added ${data.type.toLowerCase()} ${data.description}`);
   return NextResponse.json(transactionDto(row), { status: 201 });
 }

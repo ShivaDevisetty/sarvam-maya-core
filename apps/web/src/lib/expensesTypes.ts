@@ -5,7 +5,7 @@ import { isDateKey } from "./budgetPeriods";
 
 export const TX_TYPES = ["EXPENSE", "INCOME", "TRANSFER"] as const;
 export type TxType = (typeof TX_TYPES)[number];
-export const CURRENCIES = ["USD", "INR"] as const;
+export const CURRENCIES = ["USD", "INR", "CAD", "GBP", "AUD", "MXN"] as const; // the ExpenseCurrency enum
 export const ACCOUNT_KINDS = ["DEBIT", "CREDIT", "CASH", "SAVINGS", "INVESTMENT", "LOAN"] as const;
 export const FREQUENCIES = ["WEEK", "MONTH", "QUARTER", "YEAR"] as const;
 
@@ -117,6 +117,12 @@ export const transactionSchema = z.object({
   isRecurring: z.boolean().default(false),
   frequency: z.enum(FREQUENCIES).nullable().optional(),
   recurringEnds: dateOnly.nullable().optional(),
+  // Tracking labels only (lib/regionalPresets.ts); left out of a request, they stay as they are.
+  paymentMethod: z.string().trim().max(40).nullable().optional(),
+  paymentApp: z.string().trim().max(40).nullable().optional(),
+  paymentRef: z.string().trim().max(64).nullable().optional(),
+  // Quick Expense's key for this save: the same key saves once (a double tap, a retry after a lost response).
+  clientKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, "Invalid save key").optional(),
 })
   .refine((data) => data.type !== "TRANSFER" || Boolean(data.toAccountId), { message: "A transfer needs a destination account", path: ["toAccountId"] })
   .refine((data) => data.type !== "TRANSFER" || !data.categoryId, { message: "A transfer has no category", path: ["categoryId"] })
@@ -164,6 +170,7 @@ export type TransactionDto = {
   id: string; type: string; description: string; merchant: string | null; categoryId: string | null;
   currency: string; amount: string; date: string; accountId: string; toAccountId: string | null;
   tags: string[]; notes: string | null; isRecurring: boolean; frequency: string | null; recurringEnds: string | null;
+  paymentMethod: string | null; paymentApp: string | null; paymentRef: string | null;
   category?: { id: string; name: string; icon: string; color: string } | null;
   account?: { id: string; name: string; icon: string; color: string } | null;
   toAccount?: { id: string; name: string; icon: string; color: string } | null;

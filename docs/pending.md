@@ -23,8 +23,12 @@ on the owner's laptop only.
   stages [46212593073](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46212593073) and the Full scan [46225963743](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46225963743) on the same commit.
 - **Branch:** `feat/sarvam-maya-core`, ahead of `main` with the workflow rename and this record.
 - **Release prerequisites:** P0-1 to P0-4 done (below). Nothing in section A is due.
-- **Active work:** B1, Safe Until Payday (Cashflow › Planning), approved 28 Nov; paid memberships deferred; B2 to B4
-  (currencies and payment method, Quick Expense, statement reconciliation) proposed as follow-up work.
+- **Active work:** B1 to B4 as one release, approved 28 Nov (ADR 0026): Safe until payday (and the Planning tab, blank
+  since `c031877`, rendering again), CAD, GBP, AUD and MXN with regional payment labels and encrypted references,
+  Quick Expense on web and Flutter with the Android launcher shortcut, and statement reconciliation. Deferred: paid
+  memberships, home-screen widgets, native iPhone shortcuts, the Settings redesign. Known gap, not changed: in the
+  Flutter app, a screen pushed over the shell (Settings pages, file previews) stays above the lock screen when the
+  app locks; Quick Expense closes itself.
 - **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
   (`docs/category-icon-packs.md`).
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its

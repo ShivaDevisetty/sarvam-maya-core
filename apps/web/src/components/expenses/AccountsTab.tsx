@@ -11,6 +11,7 @@ import { uploadFiles } from "@/lib/uploadClient";
 import { Chip } from "./Chip";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { Amount } from "@/components/ui/Amount";
+import { ReconcilePanel } from "./ReconcilePanel";
 
 const inputClass = "w-full rounded-lg border border-surface-muted bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-accent";
 
@@ -29,6 +30,7 @@ export function AccountsTab({ accounts, live, onChanged, wealth = false }: { acc
     Promise.all([get("accounts", "accountName"), get("cards", "cardName")]).then(([accounts, cards]) => setTyped(accounts && cards ? { accounts, cards } : false));
   }, [wealth]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [reconcilingId, setReconcilingId] = useState<string | null>(null);
   const totalsByCurrency = new Map<Currency, number>();
   for (const a of accounts) if (!a.archived) totalsByCurrency.set(a.currency as Currency, (totalsByCurrency.get(a.currency as Currency) ?? 0) + (live.get(a.id)?.balance ?? Number(a.openingBalance)));
 
@@ -49,7 +51,7 @@ export function AccountsTab({ accounts, live, onChanged, wealth = false }: { acc
           return editingId === a.id ? (
             <li key={a.id} className="rounded-card bg-surface p-5 shadow-card sm:col-span-2 xl:col-span-3"><AccountForm account={a} onDone={() => { setEditingId(null); onChanged(); }} onCancel={() => setEditingId(null)} /></li>
           ) : (
-            <li key={a.id} data-search-id={a.id} className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card">
+            <li key={a.id} data-search-id={a.id} className={`flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card ${reconcilingId === a.id ? "sm:col-span-2 xl:col-span-3" : ""}`}>
               <div className="flex items-start gap-3">
                 {a.logoUrl ? <Chip icon={a.icon} color={a.color} logoUrl={a.logoUrl} size={44} round /> : <MerchantAvatar name={a.name} size={44} otherwise={<Chip icon={a.icon} color={a.color} size={44} round />} />}
                 <div className="min-w-0 flex-1">
@@ -70,6 +72,9 @@ export function AccountsTab({ accounts, live, onChanged, wealth = false }: { acc
                   <span className="flex flex-col"><span className="text-xs text-muted">Out this month</span><Amount direction="out">{formatMoney(l.outThisMonth, a.currency as Currency)}</Amount></span>
                 </div>
               )}
+              {!a.archived && (reconcilingId === a.id
+                ? <ReconcilePanel account={a} onClose={() => setReconcilingId(null)} />
+                : <button type="button" onClick={() => setReconcilingId(a.id)} className="self-start rounded-full bg-surface-muted px-3 py-1.5 text-xs font-semibold hover:text-fg">Reconcile with a statement</button>)}
             </li>
           );
         })}

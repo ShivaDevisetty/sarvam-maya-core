@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { transactionSchema } from "@/lib/expensesTypes";
-import { bad, getExpensesUser, log, ownsAccount, ownsCategory, transactionDto, zodMessage } from "@/lib/expensesServer";
+import { bad, getExpensesUser, log, ownsAccount, ownsCategory, paymentData, transactionDto, zodMessage } from "@/lib/expensesServer";
 
 const include = { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } };
 
@@ -33,6 +33,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const row = await prisma.expenseTransaction.update({
     where: { id },
     data: {
+      ...paymentData(data),
       type: data.type, description: data.description, merchant: data.merchant || null,
       categoryId: data.categoryId || null, currency: data.currency, amount: data.amount, date: new Date(`${data.date}T00:00:00.000Z`),
       accountId: data.accountId, toAccountId: data.toAccountId || null, tags: data.tags, notes: data.notes || null,

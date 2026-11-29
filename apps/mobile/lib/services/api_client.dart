@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import '../data/category_look.dart';
 import '../models/account.dart';
+import '../models/expense_category.dart';
 import '../models/budget.dart';
 import '../models/file_item.dart';
 import '../models/identity.dart';
@@ -582,6 +583,19 @@ class ApiClient {
           .toList();
     }
     throw HttpException.from(res, 'Failed to load accounts');
+  }
+
+  /// Cashflow categories (Quick Expense offers the spending ones).
+  Future<List<ExpenseCategory>> getCategories() async {
+    final uri = Uri.parse('$baseUrl/api/expenses/categories');
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) {
+      return (jsonDecode(res.body) as List<dynamic>)
+          .map((item) => ExpenseCategory.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
+    throw HttpException.from(res, 'Failed to load categories');
   }
 
   /// Create a new transaction adhering to the transactionSchema.

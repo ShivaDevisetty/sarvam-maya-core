@@ -7,7 +7,7 @@ class ExpenseTransaction {
   final String description;
   final String? merchant;
   final String? categoryId;
-  final String currency; // 'USD' | 'INR'
+  final String currency; // the ExpenseCurrency enum: USD, INR, CAD, GBP, AUD, MXN
   final double amount;
   final DateTime date;
   final String accountId;
@@ -126,6 +126,12 @@ class ExpenseTransactionInput {
   final bool isRecurring;
   final String? frequency;
   final DateTime? recurringEnds;
+  // Tracking labels only (data/regional_presets.dart); the reference is stored encrypted on the server.
+  final String? paymentMethod;
+  final String? paymentApp;
+  final String? paymentRef;
+  // Quick Expense's key for this save: sent again on a retry, the server saves it once.
+  final String? clientKey;
 
   const ExpenseTransactionInput({
     required this.type,
@@ -142,6 +148,10 @@ class ExpenseTransactionInput {
     this.isRecurring = false,
     this.frequency,
     this.recurringEnds,
+    this.paymentMethod,
+    this.paymentApp,
+    this.paymentRef,
+    this.clientKey,
   });
 
   Map<String, dynamic> toJson() => {
@@ -160,6 +170,10 @@ class ExpenseTransactionInput {
     if (notes != null && notes!.isNotEmpty) 'notes': notes,
     'isRecurring': isRecurring,
     if (frequency != null) 'frequency': frequency,
+    if (paymentMethod != null && paymentMethod!.isNotEmpty) 'paymentMethod': paymentMethod,
+    if (paymentApp != null && paymentApp!.isNotEmpty) 'paymentApp': paymentApp,
+    if (paymentRef != null && paymentRef!.isNotEmpty) 'paymentRef': paymentRef,
+    if (clientKey != null) 'clientKey': clientKey,
     if (recurringEnds != null)
       'recurringEnds':
           '${recurringEnds!.year.toString().padLeft(4, '0')}-${recurringEnds!.month.toString().padLeft(2, '0')}-${recurringEnds!.day.toString().padLeft(2, '0')}',

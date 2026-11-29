@@ -44,7 +44,7 @@ Not in this product unless this page changes first:
 - Connections to banks. Wealth and Cashflow are entered by hand or imported from a statement file.
 - Records shared between accounts. Every account works on its own data; `users.dataOwnerId` stays unused and CI fails if anything sets it.
 - More than one admin, or more than 15 accounts (ADR 0010).
-- New Flutter features. The client is a companion app with approved active development; the installed web app remains the iPhone path (ADR 0015).
+- New Flutter features, apart from Quick Expense and its Android launcher shortcut (approved 28 Nov 2026, ADR 0026). The client is a companion app with approved active development; the installed web app remains the iPhone path (ADR 0015).
 - An AI chatbot (removed, ADR 0003), Penpot (ADR 0002) and Vaultwarden (replaced by the native Vault, ADR 0012).
 
 Planned for later: Vault release 2 (moving the older server-sealed entries to browser sealing, ADR 0014) and animated space backgrounds. The rest of the deferred work is in `docs/launch-checklist.md`.

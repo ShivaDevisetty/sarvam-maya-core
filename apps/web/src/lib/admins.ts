@@ -44,6 +44,7 @@ export const recoveryKeyReady = (key: string | undefined) => (key ?? "").length 
 // The phone's quick-add sheet. The route opens each form on arrival; the event opens it if that page is already up.
 const QUICK_ADD = [
   { label: "💸 Add Expense", route: "/budget?action=new", event: "expense:new" },
+  { label: "⚡ Quick expense", route: "/budget?action=quick", event: "expense:quick" },
   { label: "⚖️ Log Weight", route: "/fitness?action=weight", event: "fitness:weight" },
   { label: "🔑 Add Vault Item", route: "/vault?action=new", event: "vault:new" },
 ];

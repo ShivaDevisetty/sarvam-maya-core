@@ -9,7 +9,7 @@ export const CHECKS = [
   "env", "credits", "deps", "depgate", "rotate", "branches", "migrations", "storage", "backup", "journey", "calendar",
   "quickadd", "scan", "photoframe", "buddy", "identity", "taskdates", "fitness", "notes", "categories",
   "categoryrules", "categorylook", "csv", "origin", "biomarkers", "more", "duo", "looks", "display", "sidebar", "mobilenav", "vault", "webauthn", "pwa", "push", "reminders", "geocache",
-  "quotas", "invites", "currency", "statement", "support", "budget", "planning", "planning-preferences", "finance-math", "errorlog", "brandlogos", "search", "homelayout", "wealth", "skills", "reference",
+  "quotas", "invites", "currency", "statement", "support", "budget", "planning", "presets", "reconcile", "planning-preferences", "finance-math", "errorlog", "brandlogos", "search", "homelayout", "wealth", "skills", "reference",
 ];
 
 for (const name of CHECKS) {

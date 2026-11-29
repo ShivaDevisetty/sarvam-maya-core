@@ -2,13 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:quick_actions/quick_actions.dart';
 
 import 'data/category_look.dart';
 import 'screens/ids_screen.dart';
 import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/quick_expense_screen.dart';
 import 'services/app_lock.dart';
 import 'services/api_client.dart';
 import 'services/session.dart';
@@ -38,6 +41,9 @@ class SarvamApp extends StatefulWidget {
 class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   final _appearance = AppearanceSettings();
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+  final _navigator = GlobalKey<NavigatorState>();
+  // The launcher shortcut was used and Quick Expense hasn't opened yet (it waits for sign-in and the unlock).
+  bool _quickExpenseAsked = false;
   StreamSubscription<Uri>? _links;
   bool _signedIn = false;
   // Until the kept session (if any) has been checked: nothing signed-in shows before that.
@@ -56,10 +62,35 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     _lock.addListener(_onLockChanged);
     // A document number shows only after the phone confirms the person (when it can).
     IdsScreen.confirmReveal = (_) => _lock.confirm('Show the document number');
+    _setUpShortcuts();
     _restore();
   }
 
-  void _onLockChanged() => setState(() {});
+  // Android's launcher shortcut (quick_actions): long-press the icon, "Quick expense". It opens only once signed in and
+  // unlocked; used before that, it waits.
+  void _setUpShortcuts() {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    const actions = QuickActions();
+    actions.initialize((type) {
+      if (type != 'quick_expense') return;
+      _quickExpenseAsked = true;
+      _openAskedShortcut();
+    });
+    actions.setShortcutItems(const [ShortcutItem(type: 'quick_expense', localizedTitle: 'Quick expense')]).catchError((_) {});
+  }
+
+  void _openAskedShortcut() {
+    if (!_quickExpenseAsked || !_signedIn || _restoring || _lock.locked) return;
+    _quickExpenseAsked = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.push(QuickExpenseScreen.route()));
+  }
+
+  void _onLockChanged() {
+    // The lock screen covers the home route only: an open Quick Expense closes rather than show above it.
+    if (_lock.locked) _navigator.currentState?.popUntil((route) => route.settings.name != QuickExpenseScreen.routeName);
+    setState(() {});
+    _openAskedShortcut();
+  }
 
   // From the lock screen: forget the kept session and sign in with the password.
   void _usePassword() {
@@ -82,6 +113,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
       _signedIn = found == Restore.restored || found == Restore.offline;
     });
     if (found == Restore.restored) ApiClient.instance.refreshCategoryLook(); // the account's shape on a cold start
+    _openAskedShortcut();
     if (found == Restore.ended) {
       _messenger.currentState?.showSnackBar(SnackBar(content: Text(SessionEnd.expired.message)));
     }
@@ -186,6 +218,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     listenable: _appearance,
     builder: (context, _) => MaterialApp(
       scaffoldMessengerKey: _messenger,
+      navigatorKey: _navigator,
       title: 'Sarvix Core',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(_appearance.accent, _appearance.style, Brightness.light),
@@ -207,6 +240,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
                   // ended session instead of their samples.
                   ApiClient.instance.ended.value = null;
                   setState(() => _signedIn = true);
+                  _openAskedShortcut();
                 },
               ),
       ),

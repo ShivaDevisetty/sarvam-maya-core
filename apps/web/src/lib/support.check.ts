@@ -48,8 +48,8 @@ assert.equal(roleCanOpen("MEMBER", "/budget?action=new"), true, "a query is not 
 assert.equal(roleCanOpen("MEMBER", "/settings?section=data#export"), false);
 
 // The quick-add sheet: a member is never offered a page they can't open.
-assert.deepEqual(quickAddFor("ADMIN").map((action) => action.event), ["expense:new", "fitness:weight", "vault:new"]);
-assert.deepEqual(quickAddFor("MEMBER").map((action) => action.event), ["expense:new", "fitness:weight"]);
+assert.deepEqual(quickAddFor("ADMIN").map((action) => action.event), ["expense:new", "expense:quick", "fitness:weight", "vault:new"]);
+assert.deepEqual(quickAddFor("MEMBER").map((action) => action.event), ["expense:new", "expense:quick", "fitness:weight"]);
 
 // A cron counts as stopped after 36 hours without a run, or with none at all.
 const hour = 3_600_000, now = Date.parse("2026-11-05T12:00:00Z");

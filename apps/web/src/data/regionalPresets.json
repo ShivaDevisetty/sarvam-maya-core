@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "Payment methods are tracking labels only: Sarvix never sends or receives money. Copied to apps/mobile/assets/regional_presets.json (check:presets keeps them identical).",
+  "regions": [
+    { "code": "IN", "name": "India", "currency": "INR", "dateOrder": "DMY", "methods": ["UPI", "Cash", "Debit card", "Credit card", "Bank transfer"], "apps": { "UPI": ["Google Pay", "PhonePe", "Paytm", "BHIM", "Amazon Pay", "Bank app"] }, "bills": ["EMI", "Rent", "Family support", "School fees", "Insurance", "Electricity", "Mobile recharge"] },
+    { "code": "US", "name": "United States", "currency": "USD", "dateOrder": "MDY", "methods": ["Card", "ACH", "Zelle", "Cash", "Bank transfer"], "apps": {}, "bills": ["Rent", "Utilities", "Credit card", "Phone", "Insurance"] },
+    { "code": "GB", "name": "United Kingdom", "currency": "GBP", "dateOrder": "DMY", "methods": ["Card", "Faster Payments", "Direct Debit", "Standing order", "Cash"], "apps": {}, "bills": ["Council Tax", "Rent", "Energy", "Water", "TV Licence"] },
+    { "code": "AU", "name": "Australia", "currency": "AUD", "dateOrder": "DMY", "methods": ["Card", "PayID / Osko", "Bank transfer", "Cash"], "apps": {}, "bills": ["Rent", "Utilities", "Rego", "Insurance", "Phone"] },
+    { "code": "CA", "name": "Canada", "currency": "CAD", "dateOrder": "MDY", "methods": ["Interac e-Transfer", "Interac Debit", "Card", "Bank transfer", "Cash"], "apps": {}, "bills": ["Rent", "Hydro", "Phone", "Internet", "Insurance"] },
+    { "code": "MX", "name": "Mexico", "currency": "MXN", "dateOrder": "DMY", "methods": ["SPEI", "Card", "Cash", "Bank transfer"], "apps": {}, "bills": ["Rent", "Electricity (CFE)", "Internet", "Phone", "Insurance"] },
+    { "code": "OTHER", "name": "Other regions", "currency": null, "dateOrder": null, "methods": ["Cash", "Card", "Bank transfer", "Digital wallet"], "apps": {}, "bills": ["Rent", "Utilities", "Phone", "Insurance"] }
+  ]
+}

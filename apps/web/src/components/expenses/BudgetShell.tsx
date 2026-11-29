@@ -26,6 +26,7 @@ import { FilterPills } from "@/components/ui/FilterPills";
 import { Fab } from "@/components/ui/Fab";
 import { HomeTab } from "@/components/budget/HomeTab";
 import { QuickAddDrawer } from "@/components/budget/QuickAddDrawer";
+import { QuickExpense } from "@/components/budget/QuickExpense";
 import { BillAlertsBanner } from "@/components/notifications/BillAlertsBanner";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -77,31 +78,39 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
     function handleNewExpense() {
       setQuickAddOpen(true);
     }
+    // Quick Expense: the quick-add menu, and the installed app's "Quick expense" shortcut (app/manifest.ts).
+    function handleQuickExpense() {
+      setQuickExpenseOpen(true);
+    }
     window.addEventListener("expense:new", handleNewExpense);
+    window.addEventListener("expense:quick", handleQuickExpense);
     const params = new URLSearchParams(window.location.search);
     if (params.get("action") === "new") {
       handleNewExpense();
     }
-    return () => window.removeEventListener("expense:new", handleNewExpense);
+    if (params.get("action") === "quick") handleQuickExpense();
+    return () => {
+      window.removeEventListener("expense:new", handleNewExpense);
+      window.removeEventListener("expense:quick", handleQuickExpense);
+    };
   }, []);
-  // Global currency context: defaults to selected currency (USD, INR, or ALL if other currency).
+  // Global currency context: defaults to selected currency (one Cashflow keeps, or ALL for any other).
   const { selectedCurrency } = useCurrency();
-  const [currency, setCurrency] = useState<CurrencyFilter>(
-    selectedCurrency === "USD" || selectedCurrency === "INR" ? selectedCurrency : "ALL"
-  );
+  const [currency, setCurrency] = useState<CurrencyFilter>(kept(selectedCurrency) ? selectedCurrency : "ALL");
 
   useEffect(() => {
     // A search result opening a transaction names its currency, so the row is on the list.
     const params = new URLSearchParams(window.location.search);
     const asked = params.get("currency");
-    if (params.get("open") && (asked === "USD" || asked === "INR")) return setCurrency(asked);
-    if (selectedCurrency === "USD" || selectedCurrency === "INR") {
+    if (params.get("open") && kept(asked)) return setCurrency(asked);
+    if (kept(selectedCurrency)) {
       setCurrency(selectedCurrency);
     } else {
       setCurrency("ALL");
     }
   }, [selectedCurrency]);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
   const [statementFile, setStatementFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
@@ -276,8 +285,16 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
             refreshAll();
           }} />
       )}
+      {!readOnly && quickExpenseOpen && !loading && (
+        <QuickExpense accounts={accounts} categories={categories} onClose={() => setQuickExpenseOpen(false)} onSaved={() => { setSampleVersion((v) => v + 1); refreshAll(); }} />
+      )}
     </motion.div>
   );
+}
+
+// A currency Cashflow can record (the ExpenseCurrency enum); the header picker offers every currency.
+function kept(code: string | null | undefined): code is Currency {
+  return (CURRENCIES as readonly string[]).includes(code ?? "");
 }
 
 // Budget/Reports repeat "per currency" when the toggle is set to Both, each under its own heading.

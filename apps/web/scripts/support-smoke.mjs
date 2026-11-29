@@ -104,6 +104,40 @@ check("a CSV export neutralises a formula cell", formulaTx.status === 201 && exp
 check("an export with a bad date is refused, not a server error", (await call("/api/expenses/export?format=csv&from=garbage", { cookie: alice.cookie })).status === 400);
 check("the CSV smoke transaction is removed again", (await call(`/api/expenses/transactions/${encodeURIComponent(formulaTx.body?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
 
+// B2 and B3: an account in one of the newer currencies, a Quick Expense with a payment method and an encrypted
+// reference, and its save key: the same key again returns the same transaction instead of a second one. Bob sees none
+// of it. B4: Alice's statement reconciliation for that account, which Bob can't read or reopen. All removed again.
+const cad = await call("/api/expenses/accounts", { json: { name: `Smoke CAD ${stamp}`, currency: "CAD" }, cookie: alice.cookie });
+check("an account can be kept in CAD", cad.status === 201 && cad.body?.currency === "CAD", `${cad.status}`);
+const quick = { type: "EXPENSE", description: "Smoke quick", currency: "CAD", amount: 25, date: today, accountId: cad.body?.id, categoryId: csvCategory.body?.id, paymentMethod: "Interac e-Transfer", paymentRef: "SMOKE-REF-1", clientKey: `smoke${stamp}`.replace(/[^A-Za-z0-9]/g, "").slice(0, 40) };
+const first = await call("/api/expenses/transactions", { json: quick, cookie: alice.cookie });
+const again = await call("/api/expenses/transactions", { json: quick, cookie: alice.cookie });
+check("a Quick Expense saves with its payment method and reference", first.status === 201 && first.body?.paymentMethod === "Interac e-Transfer" && first.body?.paymentRef === "SMOKE-REF-1", `${first.status} ${JSON.stringify(first.body)}`);
+check("the same save key saves once", again.status === 200 && again.body?.id === first.body?.id, `${again.status}`);
+const cadRows = (await call(`/api/expenses/transactions?currency=CAD&accountId=${encodeURIComponent(cad.body?.id ?? "x")}`, { cookie: alice.cookie })).body;
+check("one transaction, listed with its reference", Array.isArray(cadRows) && cadRows.length === 1 && cadRows[0].paymentRef === "SMOKE-REF-1", JSON.stringify(cadRows));
+const bobRows = (await call("/api/expenses/transactions?currency=CAD", { cookie: bob.cookie })).body;
+check("another member doesn't see it", Array.isArray(bobRows) && !bobRows.some((row) => row.id === first.body?.id));
+check("a bad save key is refused", (await call("/api/expenses/transactions", { json: { ...quick, clientKey: "bad key!" }, cookie: alice.cookie })).status === 400);
+
+const reconcile = (json, cookie = alice.cookie) => call("/api/expenses/reconciliations", { method: "POST", json, cookie });
+const statement = { accountId: cad.body?.id, periodEnd: today };
+const off = await reconcile({ ...statement, statementBalance: 0, confirm: true });
+check("a statement that differs can't be confirmed, and the expense is offered as the reason", off.status === 409 && off.body?.difference === 25 && off.body?.candidates?.[0]?.id === first.body?.id, `${off.status} ${JSON.stringify(off.body)}`);
+const match = await reconcile({ ...statement, statementBalance: -25, confirm: true });
+check("a matching statement is confirmed", match.status === 201 && match.body?.difference === 0, `${match.status} ${JSON.stringify(match.body)}`);
+check("confirming the same date again keeps one record", (await reconcile({ ...statement, statementBalance: -25, confirm: true })).status === 201);
+const history = async (cookie = alice.cookie) => call(`/api/expenses/reconciliations?accountId=${encodeURIComponent(cad.body?.id ?? "x")}`, { cookie });
+const before = (await history()).body?.history ?? [];
+check("the period is listed once, not needing review", before.length === 1 && before[0].needsReview === false, JSON.stringify(before));
+check("another member can't read it", (await history(bob.cookie)).status === 404);
+check("another member can't check against it", (await reconcile({ ...statement, statementBalance: -25 }, bob.cookie)).status === 404);
+check("another member can't reopen it", (await call(`/api/expenses/reconciliations?id=${encodeURIComponent(before[0]?.id ?? "x")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
+check("the Quick Expense is removed again", (await call(`/api/expenses/transactions/${encodeURIComponent(first.body?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+check("a changed earlier transaction marks the period for review", (await history()).body?.history?.[0]?.needsReview === true);
+check("the owner reopens it", (await call(`/api/expenses/reconciliations?id=${encodeURIComponent(before[0]?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+check("the CAD account is removed again", (await call(`/api/expenses/accounts/${encodeURIComponent(cad.body?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+
 // A browser on another site can't change anything, signed in or not (middleware.ts, lib/originGuard.ts); the same
 // request without the browser's header (the Flutter app, curl) still reaches the route and its own checks.
 // Signed out, the route itself answers 401, so a 403 can only come from the middleware.

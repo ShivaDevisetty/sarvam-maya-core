@@ -37,6 +37,7 @@ dependencies:
   flutter_svg: ^2.4.0
   flutter_secure_storage: ^11.2.0
   local_auth: ^3.0.2
+  quick_actions: ^1.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -73,6 +74,8 @@ flutter:
     - assets/category-packs/noto/
     - assets/category-packs/twemoji/
     - assets/category-packs/licences/
+    # Regional payment and bill presets: a copy of apps/web/src/data/regionalPresets.json (check:presets).
+    - assets/regional_presets.json
   fonts:
     - family: Metropolis
       fonts:

@@ -3,11 +3,12 @@ import { z } from "@/lib/zod";
 import { prisma } from "@/lib/prisma";
 import { bad, getExpensesUser } from "@/lib/expensesServer";
 import { isDateKey } from "@/lib/budgetPeriods";
+import { CURRENCIES } from "@/lib/expensesTypes";
 
 const input = z.object({
   subscriptionId: z.string().min(1),
   amount: z.number().finite().positive().max(1e9),
-  currency: z.enum(["USD", "INR"]),
+  currency: z.enum(CURRENCIES),
   chargedOn: z.string().refine(isDateKey, "Use a real date (YYYY-MM-DD)."),
   confirmed: z.boolean().default(false),
 });
