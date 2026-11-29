@@ -234,3 +234,45 @@ test.describe("calendar drag and resize", () => {
     expect(await minutes(page)).toEqual([600, 660]);
   });
 });
+
+// Settings (docs/settings-redesign): the landing shows the profile once and no form; Edit profile and each row open a
+// panel that replaces it, with a visible way back; More holds Help & Support, Automation & Shortcuts, Home & Sidebar,
+// Modules and About & Legal; an old ?section=more bookmark still opens Modules › Cashflow; browser back works.
+test("Settings: landing, panels, More and the ways back", async ({ page }) => {
+  await page.goto("/settings");
+  const landing = page.getByRole("navigation", { name: "Settings sections" });
+  await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit profile" })).toHaveCount(0); // never open by default
+  for (const row of ["Appearance", "Notifications", "Region & Formats", "Privacy & Security", "Data & Storage", "Sync & Backup", "More", "Members & Access", "System Telemetry"]) {
+    await expect(landing.getByRole("button", { name: row, exact: true })).toHaveCount(1);
+  }
+  await expect(landing.getByRole("button", { name: "Help & Support" })).toHaveCount(0); // only inside More
+
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await expect(page).toHaveURL(/section=account/);
+  await expect(page.getByRole("heading", { name: "Edit profile" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to Settings" })).toBeFocused();
+  await page.getByRole("link", { name: "Back to Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+
+  await landing.getByRole("button", { name: "More", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "More", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Help & Support/ }).click();
+  await expect(page).toHaveURL(/section=contact/);
+  await page.getByRole("link", { name: "Back to More" }).click();
+  await expect(page).toHaveURL(/section=additional/);
+  await page.goBack();
+  await expect(page).toHaveURL(/section=contact/);
+  await page.goto("/settings?section=additional");
+  await page.getByRole("link", { name: "Back to Settings" }).click();
+  await expect(landing).toBeVisible();
+
+  await page.getByRole("searchbox", { name: "Search settings" }).fill("licences");
+  await page.getByRole("navigation", { name: "Search results" }).getByRole("button", { name: /Credits and licences/ }).click();
+  await expect(page).toHaveURL(/section=credits/);
+  await expect(page.getByRole("link", { name: "Back to About & Legal" })).toBeVisible();
+
+  await page.goto("/settings?section=more");
+  await expect(page).toHaveURL(/section=modules&module=cashflow/);
+});
+

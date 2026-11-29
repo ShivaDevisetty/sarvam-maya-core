@@ -101,19 +101,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: c.expense)),
             ),
           const SizedBox(height: 18),
+          // The web app's grouping (docs/settings-redesign): one row per destination; Help & Support and About & Legal
+          // live in More. Region & Formats, Home & Sidebar, Modules and Administration are web-only pages.
+          const SettingsGroupTitle('Preferences'),
           SettingsGroup(children: [
             row('Appearance', 'appearance', pages.appearancePage()),
             if (_signedIn) row('Notifications', 'notification', pages.notifications()),
-            if (_signedIn) row('Privacy & Security', 'security', pages.security()),
           ]),
-          if (_signedIn)
+          if (_signedIn) ...[
+            const SettingsGroupTitle('Account and data'),
             SettingsGroup(children: [
+              row('Privacy & Security', 'security', pages.security()),
               row('Data & Storage', 'files', pages.dataStorage()),
               row('Sync & Backup', 'backup', pages.syncBackup()),
             ]),
+          ],
+          const SettingsGroupTitle('Additional settings'),
           SettingsGroup(children: [
-            if (_signedIn) row('Help & Support', 'help', pages.help()),
-            row('About SARVIX CORE', 'info', pages.about()),
+            row('More', 'more', MorePage(help: _signedIn ? pages.help() : null, about: pages.about())),
           ]),
           SettingsGroup(children: [
             ListTile(
@@ -193,6 +198,40 @@ class SettingsGroup extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// A group's name above its rows, in small capitals like the web app's landing.
+class SettingsGroupTitle extends StatelessWidget {
+  const SettingsGroupTitle(this.title, {super.key});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+        child: Semantics(
+          header: true,
+          child: Text(title.toUpperCase(),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: context.colors.muted)),
+        ),
+      );
+}
+
+/// More: Help & Support (signed in) and About & Legal, each its own page; the app bar's back returns to Settings.
+class MorePage extends StatelessWidget {
+  const MorePage({super.key, required this.help, required this.about});
+  final Widget? help;
+  final Widget about;
+
+  @override
+  Widget build(BuildContext context) {
+    void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    return SettingsPage(title: 'More', children: [
+      SettingsGroup(children: [
+        if (help != null) SettingsRow(label: 'Help & Support', icon: 'help', subtitle: 'Contact us, report a problem or suggest something', onTap: () => open(help!)),
+        SettingsRow(label: 'About & Legal', icon: 'info', subtitle: 'Version, credits and licences', onTap: () => open(about)),
+      ]),
+    ]);
   }
 }
 

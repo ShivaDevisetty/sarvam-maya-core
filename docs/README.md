@@ -38,6 +38,7 @@ document. Agent entry points [AGENTS.md](../AGENTS.md), [CODEX.md](../CODEX.md),
 | Free services checked and in use | [free-resources.md](free-resources.md) |
 | Finance work (29 features, invariants, QA) | [finance/](finance/) (start at [feature-matrix.md](finance/feature-matrix.md)) |
 | Phone navigation and Settings designs | [mobile-ui/](mobile-ui/README.md), [settings-redesign/](settings-redesign/README.md) |
+| App Store and Google Play readiness (review only) | [store-submission-checklist.md](store-submission-checklist.md) |
 | iPhone top-edge clearance and the PWA blur report | [ios-top-edge.md](ios-top-edge.md) |
 
 **Historical** (kept for evidence, not kept current): [audits/](audits/) (22 Nov 2026 unused-code audit and cleanup

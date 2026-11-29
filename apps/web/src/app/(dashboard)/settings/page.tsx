@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -24,6 +24,12 @@ import {
   CheckCircle2,
   Mail,
   RefreshCw,
+  ArrowLeft,
+  MoreHorizontal,
+  Repeat,
+  Smartphone,
+  Sparkles,
+  Wallet,
 } from "@/components/icons/lucide";
 import { signOutAndClear } from "@/lib/signOutClean";
 import { AppIcon } from "@/components/icons/AppIcon";
@@ -131,74 +137,73 @@ type Section =
   | "telemetry"
   | "about"
   | "contact"
-  | "credits";
+  | "credits"
+  | "additional"
+  | "automation";
 
-// Settings (since 2026-11-20; regrouped 2026-11-27, docs/settings-redesign): grouped sections, each one panel. The first
-// group is the same on laptops, phones and the Flutter app; the rest are this app's other settings. `find`: the
-// settings inside each section, so "Search settings" can point at the section that holds one.
-const sections: {
-  id: Section;
-  group: string;
-  label: string;
-  icon: typeof CircleUserRound;
-  find: string;
-}[] = [
-  { id: "account", group: "Account", label: "Profile", icon: CircleUserRound, find: "name nickname email phone photo avatar buddy account role edit profile details" },
-  { id: "appearance", group: "Account", label: "Appearance", icon: Palette, find: "theme dark light system accent colour color palette material icons contrast animations motion number animation compact headers" },
-  { id: "notifications", group: "Account", label: "Notifications", icon: Bell, find: "push alerts this device cashflow transaction reminder upcoming bills subscriptions my ids expiry to-do task reminders" },
-  { id: "security", group: "Account", label: "Privacy & Security", icon: ShieldCheck, find: "password view password sign out everywhere devices sessions vault passkeys recovery privacy" },
-  { id: "data", group: "Account", label: "Data & Storage", icon: HardDrive, find: "google drive files storage uploads trash cleanup csv audit space" },
-  { id: "sync", group: "Account", label: "Sync & Backup", icon: RefreshCw, find: "backup back up drive export import zip archive restore calendar sync feed" },
-  { id: "contact", group: "Support", label: "Help & Support", icon: Mail, find: "contact us message support help feedback question problem" },
-  { id: "about", group: "Support", label: "About", icon: Info, find: "sarvix core app details version development team graphics major tools release" },
-  { id: "credits", group: "Support", label: "Credits", icon: GitFork, find: "open source libraries repos licences licenses freepik legal" },
-  { id: "region", group: "More", label: "Region & formats", icon: Globe, find: "country region timezone currency date time format number short numbers percentage week first day" },
-  { id: "home", group: "More", label: "Home & sidebar", icon: Home, find: "home layout widgets video motion info bar mascot sidebar order names size" },
-  { id: "modules", group: "More", label: "Modules", icon: LayoutDashboard, find: "cashflow bill splitter auto pay statement import sample data accounts categories wealth calendar sync google iphone holidays to-do lists notes fitness weigh-in journey travel files ids vault" },
-  { id: "admin", group: "Admin", label: "Members & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit access" },
-  { id: "telemetry", group: "Admin", label: "System Telemetry", icon: Cpu, find: "errors logs database neon tables scheduled jobs cron auto pay reminders" },
+// Settings (redesigned 2026-11-29, docs/settings-redesign): one landing (the profile summary, then grouped rows), and
+// each destination replaces it with its own panel and a visible way back. One row per destination: Help & Support,
+// Automation & Shortcuts, Home & Sidebar, Modules and About & Legal live inside More ("additional": ?section=more is
+// an old bookmark that opens Modules › Cashflow, lib/settingsLinks.ts). `parent`: where Back goes (none: the landing).
+// `find`: the settings inside, so "Search settings" finds the panel that holds one.
+type Destination = { id: Section; group?: string; label: string; icon: typeof CircleUserRound; parent?: Section; find: string };
+const sections: Destination[] = [
+  { id: "account", label: "Edit profile", icon: CircleUserRound, find: "profile name nickname email phone photo avatar buddy account role" },
+  { id: "appearance", group: "Preferences", label: "Appearance", icon: Palette, find: "theme dark light system accent colour color palette material icons contrast animations motion number animation compact headers category icons shapes packs" },
+  { id: "notifications", group: "Preferences", label: "Notifications", icon: Bell, find: "push alerts this device cashflow transaction reminder upcoming bills subscriptions my ids expiry to-do task reminders" },
+  { id: "region", group: "Preferences", label: "Region & Formats", icon: Globe, find: "country region timezone currency date time format number short numbers percentage week first day" },
+  { id: "security", group: "Account and data", label: "Privacy & Security", icon: ShieldCheck, find: "password view password sign out everywhere devices sessions vault passkeys recovery privacy" },
+  { id: "data", group: "Account and data", label: "Data & Storage", icon: HardDrive, find: "google drive files storage uploads trash cleanup csv audit space" },
+  { id: "sync", group: "Account and data", label: "Sync & Backup", icon: RefreshCw, find: "backup back up drive export import zip archive restore calendar sync feed" },
+  { id: "additional", group: "Additional settings", label: "More", icon: MoreHorizontal, find: "more help support automation shortcuts home sidebar modules about legal" },
+  { id: "admin", group: "Administration", label: "Members & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit access" },
+  { id: "telemetry", group: "Administration", label: "System Telemetry", icon: Cpu, find: "errors logs database neon tables scheduled jobs cron auto pay reminders" },
+  { id: "contact", parent: "additional", label: "Help & Support", icon: Mail, find: "contact us message support help feedback question problem bug report suggest" },
+  { id: "automation", parent: "additional", label: "Automation & Shortcuts", icon: Repeat, find: "auto pay repeating recurring quick expense shortcut long-press launcher" },
+  { id: "home", parent: "additional", label: "Home & Sidebar", icon: Home, find: "home layout widgets video motion info bar mascot sidebar order names size" },
+  { id: "modules", parent: "additional", label: "Modules", icon: LayoutDashboard, find: "cashflow bill splitter auto pay statement import sample data accounts categories wealth calendar sync google iphone holidays to-do lists notes fitness weigh-in journey travel files ids vault" },
+  { id: "about", parent: "additional", label: "About & Legal", icon: Info, find: "about sarvix core app details version development team graphics major tools release legal" },
+  { id: "credits", parent: "about", label: "Credits and licences", icon: GitFork, find: "open source libraries repos licences licenses freepik artwork notices legal" },
 ];
-
-// Under 1024 px Settings is a list screen and a screen per section (?section=); wider, the two panes side by side.
-// Known after mount; until then the panes show, as on a laptop.
-function useWideSettings() {
-  const [wide, setWide] = useState(true);
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setWide(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return wide;
-}
+const LANDING_GROUPS = ["Preferences", "Account and data", "Additional settings", "Administration"];
+const isSection = (id: string | null): id is Section => sections.some((item) => item.id === id);
 
 export default function SettingsPage() {
   const [data, setData] = useState<SettingsData | null>(null);
-  const [section, setSection] = useState<Section>("account");
   const [find, setFind] = useState("");
   const [modulesKey, setModulesKey] = useState(0); // choosing Modules again goes back to its list
   const router = useRouter();
   const searchParams = useSearchParams();
-  const wide = useWideSettings();
-  // Phones: a section opens as its own screen when the URL names one; without one, the list shows.
-  const detail = wide || Boolean(searchParams.get("section"));
+  // The URL decides what shows: no ?section= is the landing. Profile opens only on Edit profile or its own link.
+  const requested = searchParams.get("section");
+  const section: Section | null = isSection(requested) ? requested : null;
 
-  // The sidebar deep-links to /settings?section=...; keep the visible section in sync with the URL.
+  // An old link (Preferences, More, Budget tools, Sarvix's sections) opens what replaced it (lib/settingsLinks.ts).
   useEffect(() => {
-    const requested = searchParams.get("section");
-    const moved = replacedSection(requested, searchParams.get("page"));
-    if (moved) {
-      // An old link (Preferences, More, Budget tools, Sarvix's sections) opens what replaced it (lib/settingsLinks.ts).
-      if (sections.some((item) => item.id === moved.section)) setSection(moved.section as Section);
-      router.replace(`/settings?section=${moved.section}${moved.module ? `&module=${moved.module}` : ""}`, { scroll: false });
-    } else if (requested && sections.some((item) => item.id === requested)) {
-      setSection(requested as Section);
-    }
+    const moved = replacedSection(searchParams.get("section"), searchParams.get("page"));
+    if (moved) router.replace(`/settings?section=${moved.section}${moved.module ? `&module=${moved.module}` : ""}`, { scroll: false });
   }, [searchParams, router]);
+
+  // The row that was pressed is gone once its panel shows: focus goes to the panel's back link.
+  const backRef = useRef<HTMLAnchorElement>(null);
+  const shown = useRef(section);
+  useEffect(() => {
+    if (shown.current !== section) backRef.current?.focus({ preventScroll: true });
+    shown.current = section;
+  }, [section]);
+
+  // Back on the landing: the scroll position and the row it left from, when it can.
+  const [leftFrom, setLeftFrom] = useState<{ y: number; id: Section } | null>(null);
+  useEffect(() => {
+    if (section !== null || !leftFrom) return;
+    window.scrollTo(0, leftFrom.y);
+    document.querySelector<HTMLElement>(`[data-settings-row="${leftFrom.id}"]`)?.focus({ preventScroll: true });
+    setLeftFrom(null);
+  }, [section, leftFrom]);
 
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  useEffect(() => setMessage(null), [section]); // a saved message belongs to the panel it was saved on
 
   // A failed first load says so and offers a retry, instead of loading for ever.
   const [loadError, setLoadError] = useState(false);
@@ -253,30 +258,37 @@ export default function SettingsPage() {
     );
   }
 
-  const visibleSections =
-    data.profile.role === "ADMIN"
-      ? sections
-      : sections.filter((item) => item.id !== "admin" && item.id !== "telemetry");
-  const matching = (text: string) => {
-    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    return visibleSections.filter((item) => words.every((w) => `${item.label} ${item.find}`.toLowerCase().includes(w)));
-  };
-  const listed = matching(find);
-  // A member's link to an admin section (?section=admin) opens Profile: admin-only parts stay out of their HTML.
-  const current = visibleSections.find((item) => item.id === section) ?? visibleSections[0];
+  // Administration stays out of a member's HTML; a member's link to it shows the landing.
+  const visibleSections = data.profile.role === "ADMIN" ? sections : sections.filter((item) => item.group !== "Administration");
+  const current = section ? visibleSections.find((item) => item.id === section) ?? null : null;
+  const byId = (id: Section) => sections.find((item) => item.id === id)!;
+  const pathOf = (item: Destination): string => (item.parent ? `${pathOf(byId(item.parent))} › ${item.label}` : item.label);
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const results = words.length ? visibleSections.filter((item) => words.every((w) => `${item.label} ${item.find}`.toLowerCase().includes(w))) : [];
   const open = (id: Section) => {
-    setSection(id);
+    if (!current) setLeftFrom({ y: window.scrollY, id });
     if (id === "modules") setModulesKey((k) => k + 1);
-    // Laptops swap the right pane in place; phones go forward a screen, so Back returns to the list.
-    if (wide) router.replace(`/settings?section=${id}`, { scroll: false });
-    else router.push(`/settings?section=${id}`, { scroll: false });
+    router.push(`/settings?section=${id}`);
   };
+  const parent = current?.parent ? byId(current.parent) : null;
+  const back = parent ? { href: `/settings?section=${parent.id}`, label: `Back to ${parent.label}` } : { href: "/settings", label: "Back to Settings" };
   const roleLabel = data.profile.role === "ADMIN" ? "Administrator" : "Member";
   const displayName = data.profile.name || "Administrator";
   const avatar = (size: string, text: string) => data.profile.profilePhotoUrl ? (
     <FramedPhoto url={data.profile.profilePhotoUrl} className={`${size} shrink-0 rounded-full`} />
   ) : (
     <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-accent ${text} font-semibold text-on-accent`}>{displayName.charAt(0).toUpperCase()}</span>
+  );
+  const row = (item: Destination, sub?: string) => (
+    <button key={item.id} type="button" data-settings-row={item.id} onClick={() => open(item.id)}
+      className="flex min-h-[52px] w-full items-center gap-4 px-4 py-3 text-left text-[15px] text-fg hover:bg-sb-hover focus-visible:bg-sb-hover [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line">
+      <item.icon size={22} className="shrink-0 text-secondary" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{item.label}</span>
+        {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
+      </span>
+      <ChevronRight size={18} aria-hidden="true" className="shrink-0 opacity-60" />
+    </button>
   );
 
   return (
@@ -286,165 +298,157 @@ export default function SettingsPage() {
       transition={{ duration: 0.2 }}
       className="relative min-h-screen"
     >
-      {/* The settings page: the page header, then the sections as rounded rows. On phones a section is its own screen,
-          with a back arrow to the list. */}
-      <PageHeader title="Settings" back={!wide && detail ? { href: "/settings", label: "All settings" } : undefined} />
-      <div className="relative mx-auto max-w-6xl p-5 sm:p-8">
+      <PageHeader title="Settings" />
+      {!current ? (
+        // The landing: the profile once, search, then one row per destination in its group, and sign out.
+        <div className="relative mx-auto flex max-w-2xl flex-col gap-5 p-5 sm:p-8">
+          <section aria-label="Profile" className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card">
+            {avatar("h-14 w-14", "text-xl")}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-lg font-semibold" title={displayName}>{displayName}</span>
+              <span className="block truncate text-sm text-muted" title={data.profile.email}>{data.profile.email}</span>
+              <span className="block text-xs text-muted">{roleLabel}</span>
+            </span>
+            <button type="button" data-settings-row="account" onClick={() => open("account")} className="shrink-0 rounded-full bg-container px-4 py-2 text-sm font-semibold text-on-container">Edit profile</button>
+          </section>
 
-        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className={!wide && detail ? "hidden" : undefined}>
-            {/* Phones: the account at the top, Telegram style. */}
-            {!wide && (
-              <div className="mb-5 flex flex-col items-center gap-2 text-center">
-                {avatar("h-24 w-24", "text-4xl")}
-                <div className="min-w-0 max-w-full">
-                  <p className="break-words text-xl font-semibold">{displayName}</p>
-                  <p className="break-all text-sm text-muted">{data.profile.email}</p>
-                  <p className="text-xs text-muted">{roleLabel}</p>
-                </div>
-                <button type="button" onClick={() => open("account")} className="rounded-full bg-container px-4 py-2 text-sm font-semibold text-on-container">Edit profile</button>
-              </div>
-            )}
-            {wide && (
-              <button
-                type="button"
-                onClick={() => open("account")}
-                aria-current={current.id === "account" ? "page" : undefined}
-                className={`mb-3 flex w-full items-center gap-3 rounded-card p-3 text-left ${current.id === "account" ? "bg-container text-on-container" : "bg-surface-muted hover:bg-surface-strong"}`}
-              >
-                {avatar("h-12 w-12", "text-lg")}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-semibold">{displayName}</span>
-                  <span className="block truncate text-sm opacity-75">{data.profile.email}</span>
-                  <span className="block truncate text-xs opacity-75">{roleLabel}</span>
-                </span>
-                <ChevronRight size={20} className="shrink-0 opacity-70" />
-              </button>
-            )}
+          <label className="relative flex items-center">
+            <span className="pointer-events-none absolute left-4 text-muted"><AppIcon name="search" size={16} /></span>
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search settings" aria-label="Search settings"
+              className="h-11 w-full rounded-full bg-surface-muted pl-11 pr-4 text-sm text-fg outline-none focus:ring-2 focus:ring-accent" />
+          </label>
 
-            <label className="relative mb-3 flex items-center">
-              <span className="pointer-events-none absolute left-4 text-muted">
-                <AppIcon name="search" size={16} />
-              </span>
-              <input
-                type="search"
-                value={find}
-                onChange={(e) => {
-                  setFind(e.target.value);
-                  // Typing jumps to the first section that holds the setting, so the right pane matches the list.
-                  const hits = matching(e.target.value);
-                  if (wide && hits.length && !hits.some((item) => item.id === current.id)) open(hits[0].id);
-                }}
-                placeholder="Search settings"
-                aria-label="Search settings"
-                className="h-11 w-full rounded-full bg-surface-muted pl-11 pr-4 text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
-              />
-            </label>
-
-            {/* Laptops: Sarvix's pill list. Phones: one grouped card of rows, each with a chevron, sign out last in red. */}
-            <nav className="flex flex-col gap-0.5 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-card max-lg:bg-surface max-lg:shadow-card" aria-label="Settings sections">
-              {!listed.length && <p className="px-4 py-3 text-sm text-muted">No setting matches &ldquo;{find.trim()}&rdquo;.</p>}
-              {listed.map((item, i) => {
-                const Icon = item.icon;
-                const isActive = wide && current.id === item.id; // the phone list has no selected row
-                const heading = i === 0 || listed[i - 1].group !== item.group;
+          {words.length ? (
+            <nav aria-label="Search results" className="overflow-hidden rounded-card bg-surface shadow-card">
+              {results.length ? results.map((item) => row(item, item.parent ? pathOf(byId(item.parent)) : undefined))
+                : <p className="px-4 py-3 text-sm text-muted">No setting matches &ldquo;{find.trim()}&rdquo;.</p>}
+            </nav>
+          ) : (
+            <nav aria-label="Settings sections" className="flex flex-col gap-5">
+              {LANDING_GROUPS.map((group) => {
+                const rows = visibleSections.filter((item) => item.group === group);
+                if (!rows.length) return null;
                 return (
-                  <div key={item.id} className="contents">
-                  {heading && <p className="px-4 pb-1 pt-4 text-[11px] font-extrabold uppercase tracking-wider text-muted max-lg:bg-surface-muted/40 max-lg:pt-3">{item.group}</p>}
-                  <button
-                    type="button"
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => open(item.id)}
-                    className={`flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] max-lg:min-h-[52px] max-lg:rounded-none max-lg:border-line max-lg:[&:not(:first-child)]:border-t ${
-                      isActive ? "bg-container font-semibold text-on-container" : "text-fg hover:bg-sb-hover"
-                    }`}
-                  >
-                    <Icon size={22} className={isActive ? "" : "text-secondary"} />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    <ChevronRight size={18} aria-hidden="true" className="shrink-0 opacity-60 lg:hidden" />
-                  </button>
+                  <div key={group}>
+                    <h2 className="px-4 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-muted">{group}</h2>
+                    <div className="overflow-hidden rounded-card bg-surface shadow-card">{rows.map((item) => row(item))}</div>
                   </div>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => signOutAndClear()}
-                className="mt-3 flex w-full items-center gap-4 rounded-full px-4 py-3 text-left text-[15px] text-danger hover:bg-danger/10 max-lg:mt-0 max-lg:min-h-[52px] max-lg:rounded-none max-lg:border-t max-lg:border-line"
-              >
-                <LogOut size={22} />
-                <span>Sign out</span>
-              </button>
             </nav>
-          </aside>
+          )}
 
-            {/* Content Pane: a short ease-out slide as a section opens (reduced motion: Settings › Appearance and the device) */}
-            <motion.main key={current.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              className={`min-w-0 ${detail ? "" : "hidden"}`}>
-              {/* Alert / Save Message */}
-              {message && (
-                <div
-                  role="status"
-                  className={`mb-6 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium shadow-sm ${
-                    message.ok
-                      ? "border-success/30 bg-success/10 text-success"
-                      : "border-danger/30 bg-danger/10 text-danger"
-                  }`}
-                >
-                  <CheckCircle2 size={16} />
-                  <span>{message.text}</span>
-                </div>
-              )}
-
-              {current.id === "account" && (
-                <>
-                  <ProfileOverview name={displayName} email={data.profile.email} role={roleLabel} avatar={avatar("h-20 w-20", "text-3xl")}
-                    rows={visibleSections.filter((item) => ["admin", "sync", "appearance", "notifications", "security", "data"].includes(item.id))} onOpen={open} />
-                  <div id="edit-profile" className="mt-6 scroll-mt-24">
-                    <SettingsPanel title="Edit profile"><AccountPanel profile={data.profile} onSave={save} saving={saving} /></SettingsPanel>
-                  </div>
-                </>
-              )}
-              {current.id === "security" && <SettingsPanel title="Privacy & Security"><SecurityPanel profile={data.profile} /></SettingsPanel>}
-              {current.id === "notifications" && (
-                <SettingsPanel title="Notifications"><NotificationsPanel data={data} onSave={save} saving={saving} /></SettingsPanel>
-              )}
-              {current.id === "appearance" && (
-                <SettingsPanel title="Appearance">
-                  <AppearancePanel profile={data.profile} />
-                  <CategoryIconsPanel />
-                  <AccessibilityPanel />
-                </SettingsPanel>
-              )}
-              {current.id === "region" && (
-                <SettingsPanel title="Region & formats">
-                  <RegionPanel profile={data.profile} onSave={save} saving={saving} />
-                  <FormattingPanel />
-                </SettingsPanel>
-              )}
-              {current.id === "home" && (
-                <SettingsPanel title="Home & sidebar">
-                  <MacCard title="Layout">
-                    <ActionRow icon={LayoutDashboard} title="Home layout" sub="Move, resize and hide widgets with Customize on Home" href="/dashboard" right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
-                  </MacCard>
-                  <DashboardPrefsPanel />
-                  <SidebarEditor />
-                </SettingsPanel>
-              )}
-              {current.id === "modules" && (
-                <ModulesPanel key={modulesKey} autoPay={data.profile} currency={data.profile.currency} onSaved={() => void load()}
-                  initial={modulesKey === 0 && isModuleId(searchParams.get("module")) ? (searchParams.get("module") as Parameters<typeof ModulesPanel>[0]["initial"]) : null} />
-              )}
-              {current.id === "data" && <SettingsPanel title="Data & Storage"><DataStorage /></SettingsPanel>}
-              {current.id === "sync" && <SettingsPanel title="Sync & Backup"><SyncBackupPanel /></SettingsPanel>}
-              {current.id === "admin" && <SettingsPanel title="Members & Access"><AdminPanel data={data} /></SettingsPanel>}
-              {current.id === "telemetry" && <SettingsPanel title="System Telemetry"><div className="px-5 pt-4 sm:px-10"><SystemTelemetry /></div></SettingsPanel>}
-              {current.id === "about" && <SettingsPanel title="About"><div className="px-5 pt-4 sm:px-10"><AboutPanel /></div></SettingsPanel>}
-              {current.id === "contact" && <SettingsPanel title="Help & Support"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={data.profile.name} email={data.profile.email} /></div></SettingsPanel>}
-              {current.id === "credits" && <SettingsPanel title="Credits"><div className="px-5 pt-4 sm:px-10"><UsedReposView /></div></SettingsPanel>}
-            </motion.main>
+          <button type="button" onClick={() => signOutAndClear()}
+            className="flex min-h-[52px] w-full items-center gap-4 rounded-card bg-surface px-4 py-3 text-left text-[15px] text-danger shadow-card hover:bg-danger/10">
+            <LogOut size={22} />
+            <span>Sign out</span>
+          </button>
         </div>
-      </div>
+      ) : (
+        // A destination replaces the landing, with a visible way back (the browser's and the phone's back work too).
+        <motion.div key={current.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+          className="relative mx-auto min-w-0 max-w-4xl p-5 sm:p-8">
+          <Link ref={backRef} href={back.href} scroll={false} className="mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-fg hover:bg-surface-muted">
+            <ArrowLeft size={18} aria-hidden="true" /> {back.label}
+          </Link>
+          {message && (
+            <div
+              role="status"
+              className={`mb-6 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium shadow-sm ${
+                message.ok
+                  ? "border-success/30 bg-success/10 text-success"
+                  : "border-danger/30 bg-danger/10 text-danger"
+              }`}
+            >
+              <CheckCircle2 size={16} />
+              <span>{message.text}</span>
+            </div>
+          )}
+
+          {current.id === "account" && <SettingsPanel title="Edit profile"><AccountPanel profile={data.profile} onSave={save} saving={saving} /></SettingsPanel>}
+          {current.id === "security" && <SettingsPanel title="Privacy & Security"><SecurityPanel profile={data.profile} /></SettingsPanel>}
+          {current.id === "notifications" && (
+            <SettingsPanel title="Notifications"><NotificationsPanel data={data} onSave={save} saving={saving} /></SettingsPanel>
+          )}
+          {current.id === "appearance" && (
+            <SettingsPanel title="Appearance">
+              <AppearancePanel profile={data.profile} />
+              <CategoryIconsPanel />
+              <AccessibilityPanel />
+            </SettingsPanel>
+          )}
+          {current.id === "region" && (
+            <SettingsPanel title="Region & Formats">
+              <RegionPanel profile={data.profile} onSave={save} saving={saving} />
+              <FormattingPanel />
+            </SettingsPanel>
+          )}
+          {current.id === "additional" && (
+            <SettingsPanel title="More">
+              <MacCard>
+                {visibleSections.filter((item) => item.parent === "additional").map((item) => (
+                  <ActionRow key={item.id} icon={item.icon} title={item.label} sub={MORE_SUBTITLES[item.id]} onClick={() => open(item.id)} right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
+                ))}
+              </MacCard>
+            </SettingsPanel>
+          )}
+          {current.id === "automation" && <SettingsPanel title="Automation & Shortcuts"><AutomationPanel /></SettingsPanel>}
+          {current.id === "home" && (
+            <SettingsPanel title="Home & Sidebar">
+              <MacCard title="Layout">
+                <ActionRow icon={LayoutDashboard} title="Home layout" sub="Move, resize and hide widgets with Customize on Home" href="/dashboard" right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
+              </MacCard>
+              <DashboardPrefsPanel />
+              <SidebarEditor />
+            </SettingsPanel>
+          )}
+          {current.id === "modules" && (
+            <ModulesPanel key={modulesKey} autoPay={data.profile} currency={data.profile.currency} onSaved={() => void load()}
+              initial={modulesKey === 0 && isModuleId(searchParams.get("module")) ? (searchParams.get("module") as Parameters<typeof ModulesPanel>[0]["initial"]) : null} />
+          )}
+          {current.id === "data" && <SettingsPanel title="Data & Storage"><DataStorage /></SettingsPanel>}
+          {current.id === "sync" && <SettingsPanel title="Sync & Backup"><SyncBackupPanel /></SettingsPanel>}
+          {current.id === "admin" && <SettingsPanel title="Members & Access"><AdminPanel data={data} /></SettingsPanel>}
+          {current.id === "telemetry" && <SettingsPanel title="System Telemetry"><div className="px-5 pt-4 sm:px-10"><SystemTelemetry /></div></SettingsPanel>}
+          {current.id === "about" && (
+            <SettingsPanel title="About & Legal">
+              <div className="px-5 pt-4 sm:px-10"><AboutPanel /></div>
+              <MacCard title="Legal">
+                <ActionRow icon={GitFork} title="Credits and licences" sub="Open-source libraries, artwork and their licences" onClick={() => open("credits")} right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
+              </MacCard>
+            </SettingsPanel>
+          )}
+          {current.id === "contact" && <SettingsPanel title="Help & Support"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={data.profile.name} email={data.profile.email} /></div></SettingsPanel>}
+          {current.id === "credits" && <SettingsPanel title="Credits and licences"><div className="px-5 pt-4 sm:px-10"><UsedReposView /></div></SettingsPanel>}
+        </motion.div>
+      )}
     </motion.div>
+  );
+}
+
+// More's rows, one line each under the name.
+const MORE_SUBTITLES: Partial<Record<Section, string>> = {
+  contact: "Contact us, report a problem or suggest something",
+  automation: "Auto Pay, repeating entries and Quick Expense",
+  home: "Home widgets and the sidebar",
+  modules: "Settings for each module, Cashflow included",
+  about: "Version, credits and licences",
+};
+
+// Automation & Shortcuts: links to the controls that already own each automation; nothing is set here.
+function AutomationPanel() {
+  const go = <ChevronRight size={22} className="shrink-0 text-fg/60" />;
+  return (
+    <>
+      <MacCard title="Automation">
+        <ActionRow icon={Wallet} title="Auto Pay" sub="Records due bills and subscriptions each morning: Modules › Cashflow" href="/settings?section=modules&module=cashflow" right={go} />
+        <ActionRow icon={Repeat} title="Repeating transactions" sub="A label on a transaction in Cashflow; it isn't added again for you" href="/budget?tab=transactions" right={go} />
+      </MacCard>
+      <MacCard title="Shortcuts">
+        <ActionRow icon={Sparkles} title="Quick Expense" sub="Log money spent in a few taps" href="/budget?action=quick" right={go} />
+        <ActionRow icon={Smartphone} title="On your phone" sub="Android: long-press the installed app's icon, then Quick expense. iPhone's installed app has no shortcuts." />
+      </MacCard>
+    </>
   );
 }
 
@@ -721,41 +725,6 @@ function CategoryIconsPanel() {
 }
 
 // Account Panel
-// Profile, Telegram style: the account (real photo, name, email and role), Edit profile, and rows to the sections that
-// belong to the account. Members & Access shows only for the admin (the caller passes the sections this account sees).
-function ProfileOverview({ name, email, role, avatar, rows, onOpen }: {
-  name: string; email: string; role: string; avatar: React.ReactNode;
-  rows: { id: Section; label: string; icon: typeof CircleUserRound }[]; onOpen: (id: Section) => void;
-}) {
-  return (
-    <section aria-label="Profile" className="overflow-hidden rounded-card bg-surface shadow-card">
-      <div className="flex flex-col items-center gap-3 px-5 pb-5 pt-6 text-center sm:flex-row sm:text-left">
-        {avatar}
-        <div className="min-w-0 flex-1">
-          <p className="break-words text-2xl font-semibold">{name}</p>
-          <p className="break-all text-sm text-muted">{email}</p>
-          <p className="mt-1 inline-flex rounded-full bg-container px-2.5 py-0.5 text-xs font-semibold text-on-container">{role}</p>
-        </div>
-        <a href="#edit-profile" className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent">Edit profile</a>
-      </div>
-      <ul className="border-t border-line">
-        {rows.map((row) => {
-          const Icon = row.icon;
-          return (
-            <li key={row.id} className="border-b border-line last:border-b-0">
-              <button type="button" onClick={() => onOpen(row.id)} className="flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-muted">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-container text-on-container"><Icon size={20} /></span>
-                <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                <ChevronRight size={18} className="shrink-0 text-muted" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 function AccountPanel({
   profile,
   onSave,

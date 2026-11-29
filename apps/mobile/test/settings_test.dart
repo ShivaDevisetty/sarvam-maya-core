@@ -132,9 +132,18 @@ void main() {
     expect(find.text('Asha Rao'), findsOneWidget);
     expect(find.text('asha@example.test'), findsOneWidget);
     expect(find.text('Administrator'), findsOneWidget);
-    for (final label in ['Edit profile', 'Appearance', 'Notifications', 'Privacy & Security', 'Data & Storage', 'Sync & Backup', 'Help & Support', 'About SARVIX CORE', 'Sign out']) {
+    for (final label in ['Edit profile', 'Appearance', 'Notifications', 'Privacy & Security', 'Data & Storage', 'Sync & Backup', 'More', 'Sign out']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+    // One row per destination: Help & Support and About & Legal live in More (docs/settings-redesign).
+    expect(find.text('Help & Support'), findsNothing);
+    await tester.tap(find.text('More'));
+    await _settle(tester);
+    expect(find.text('Help & Support'), findsOneWidget);
+    expect(find.text('About & Legal'), findsOneWidget);
+    await tester.pageBack();
+    await _settle(tester);
+    expect(find.text('Sync & Backup'), findsOneWidget);
     // Account-wide: the theme and accent saved on the web apply on the phone.
     expect(appearance.mode, ThemeMode.dark);
     expect(appearance.accent, const Color(0xFF3566E8));
@@ -215,6 +224,8 @@ void main() {
   testWidgets('Help & Support checks the form and sends a ticket', (tester) async {
     final site = _Site();
     await _open(tester, admin: true, site: site);
+    await tester.tap(find.text('More'));
+    await _settle(tester);
     await tester.tap(find.text('Help & Support'));
     await _settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Send'));

@@ -60,16 +60,16 @@ for (const width of [390, 320]) {
   }
 }
 
-// Settings on a phone (docs/settings-redesign): a list screen with the account at the top, then a screen per section with
-// a back arrow to the list. The navigation capsule isn't on Settings.
-test("Settings opens a section as its own screen, and back returns to the list", async ({ page }) => {
+// Settings on a phone (docs/settings-redesign): the landing (profile summary, grouped rows), then a screen per
+// destination with "Back to Settings". The navigation capsule isn't on Settings.
+test("Settings opens a section as its own screen, and back returns to the landing", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
   await expect(page.locator("[data-phone-bar]")).toHaveCount(0);
   await page.getByRole("button", { name: "Sync & Backup" }).click();
   await expect(page).toHaveURL(/section=sync/);
   await expect(page.getByRole("heading", { name: "Back up to Google Drive" })).toBeVisible();
-  await page.getByRole("link", { name: "All settings" }).click();
+  await page.getByRole("link", { name: "Back to Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("button", { name: "Sync & Backup" })).toBeVisible();
 });

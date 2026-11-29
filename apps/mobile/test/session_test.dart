@@ -325,7 +325,7 @@ void main() {
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       expect(find.byType(SettingsScreen), findsOneWidget);
       expect(find.text('Asha Rao'), findsOneWidget); // from GET /api/settings
-      for (final label in ['Edit profile', 'Appearance', 'Notifications', 'Privacy & Security', 'Data & Storage', 'Sync & Backup', 'Help & Support', 'About SARVIX CORE']) {
+      for (final label in ['Edit profile', 'Appearance', 'Notifications', 'Privacy & Security', 'Data & Storage', 'Sync & Backup', 'More']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(find.byType(PhoneCapsule), findsNothing, reason: 'Settings is full screen');

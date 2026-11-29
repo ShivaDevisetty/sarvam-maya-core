@@ -35,8 +35,22 @@ on the owner's laptop only.
   alongside it: "The job was not started because recent account payments have failed or your spending limit needs to
   be increased." PROD runs on the same Actions, so `main` and PROD are untouched (live stays `fa10370`). Owner: check
   GitHub › Settings › Billing and plans (Actions minutes, payment method, spending limit). Then rerun Web stages
-  (screens on) on `a2f3518`; if it passes, fast-forward `main` and run PROD (a feature release, with an additive
+  (screens on) on the branch's newest commit (not `a2f3518`: see the corrections below); if it passes, fast-forward `main` and run PROD (a feature release, with an additive
   migration).
+- **Settings landing and More (29 Nov 2026, local commits, not pushed):** the owner asked to build it while Actions
+  is blocked and push it with B1 to B4. Settings opens on a landing with one row per destination; More holds Help &
+  Support, Automation & Shortcuts, Home & Sidebar, Modules and About & Legal (`docs/settings-redesign`). Flutter has
+  the same groups. The approved mockup PNG wasn't in the repository or the message: built from the brief's text;
+  compare when the owner shares it. Not built (new content or capabilities, for the owner): Membership, FAQ and guides,
+  Terms and a public Privacy Policy, in-app account deletion, Rate SARVIX. Store readiness:
+  `docs/store-submission-checklist.md` (no listing today; submission blockers listed there).
+- **Corrections to the B1 to B4 candidate (29 Nov 2026):** `a2f3518` is not the release candidate any more. Found
+  after it: three files (`admins.ts`, `home_screen.dart`, `common.dart`) had review records logged without the skill
+  being run on them; the new smoke cases (other accounts get 404, save key, reconciliation) had not run anywhere, so
+  earlier notes calling them proof were wrong; amounts lost their minus sign in Safe until payday, the reconcile panel
+  and the forecast; a repeating bill was counted once instead of monthly; the approved refund and transfer suggestions
+  and bill names were missing; Quick Expense lost its "Saved" message to a reload, which invited a second entry; and
+  the web showed the same `$` for USD, CAD, AUD and MXN. The fixes are in the commit after this note; the smoke cases still wait for CI.
 - **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
   (`docs/category-icon-packs.md`).
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its

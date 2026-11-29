@@ -1,26 +1,54 @@
 # Settings, one design on three platforms
 
-Implemented 27 Nov 2026 from the approved previews: a two-pane Settings on laptops, and a full-screen list with a
-screen per section on phones (web app and Flutter). The sections and what they do are the same on all three. Every
-value comes from the existing routes; nothing in Settings is sample data. The previews' sample names and photos aren't
-used.
+Implemented 27 Nov 2026 from the approved previews; reworked 29 Nov 2026 from the owner's written brief
+("Settings › choose one destination › Back to Settings"). The mockup it names wasn't available, and the More hub was
+built without the preview the brief asked for; the owner kept it and compares it with the mockup before release. Every value comes from the existing routes; nothing in
+Settings is sample data.
 
-## Sections
+## Landing and destinations (since 29 Nov 2026)
 
-| Section | Web app (laptop and phone) | Flutter app |
+Opening Settings shows only the landing, on laptops and phones alike: the profile once (photo, name, email, role,
+**Edit profile**), Search settings, then one row per destination, and Sign out. The laptop's second list of sections
+and the profile overview's repeated rows are gone. Each row replaces the landing with its panel and a visible back
+link; the browser's back and a phone's back work too, and coming back restores the landing's scroll position and
+focuses the row it left from. The Profile form opens only from Edit profile or a profile link (`?section=account`, as
+the account menu and the buddy prompt use).
+
+| Group | Landing rows (web) | `?section=` |
 |---|---|---|
-| Profile | Account header (photo, name, email, role) with rows to the sections below; Members & Access for the admin. Edit profile is the existing form (name, nickname, phone, photo from Files, buddy). | Header from `GET /api/settings` (admin) or the email and role (member). Edit profile saves name, nickname and phone with `PATCH /api/settings`; Change photo opens the web form, because photos are chosen from Files there. A member has no editable profile, here or on the web. |
-| Appearance | Theme and accent saved to the account; icons, motion and display settings. | The app's Appearance page. For the admin, theme and accent also save to the account, and opening Settings applies the account's. The colourful style, full black and sidebar order are this phone only. |
-| Notifications | The existing form. | Transaction reminder, Upcoming bills, My IDs expiring and To-Do reminders, each saved at once with the web's payload. The reminder type and time stay on the web. Push arrives in browsers; the phone app has no push. |
-| Privacy & Security | Password, view password, sessions, Vault. | Change password (`POST /api/user/password`) and Sign out everywhere (`POST /api/user/sign-out-everywhere`). Both end every session, so the app signs out. App lock (this phone only). |
-| Data & Storage | Overview, Google Drive, uploads, cleanup, CSV export, audit log. | Google Drive connection (`/api/storage/status`, connect and disconnect). Space used and the rest are on the web. |
-| Sync & Backup (new) | Back up to Google Drive with its real status (`/api/storage/backup`), Export & import (moved here from Data & Storage), and a link to the Calendar feed. | The admin's backup status and Back up now. Export & import and the Calendar feed open on the web. A member's page says backups are the admin's. |
-| Help & Support | The existing contact form (`/api/support`). | The same ticket form (`POST /api/support`). |
-| About | App details and credits. | The version (`lib/app_info.dart`, checked against pubspec.yaml), the open-source licences page, and Credits on the web. |
-| Sign out | The existing sign-out. | The existing sign-out. |
+| Preferences | Appearance, Notifications, Region & Formats | `appearance`, `notifications`, `region` |
+| Account and data | Privacy & Security, Data & Storage, Sync & Backup | `security`, `data`, `sync` |
+| Additional settings | More | `additional` |
+| Administration (admin only) | Members & Access, System Telemetry | `admin`, `telemetry` |
+| | Sign out | |
 
-The web's other settings (Region & formats, Home & sidebar, Modules, Members & Access, System Telemetry, Credits) are
-unchanged, under More and Admin.
+More (`?section=additional`; `?section=more` is an old bookmark that still opens Modules › Cashflow,
+`lib/settingsLinks.ts`) lists, in order: Help & Support (`contact`, the existing support-ticket form), Automation &
+Shortcuts (`automation`: links to Auto Pay, repeating transactions and Quick Expense, and how the Android shortcut
+works; nothing is set there), Home & Sidebar (`home`), Modules (`modules`) and About & Legal (`about`: app details,
+with Credits and licences inside, `credits`). Back from a More destination goes to More; from Credits, to About &
+Legal. Search finds every destination, nested ones with their path ("More › About & Legal"), and opens the same panel.
+
+Flutter (`settings_screen.dart`): the same groups where the app has the page (Appearance, Notifications; Privacy &
+Security, Data & Storage, Sync & Backup; More with Help & Support and About & Legal; Sign out). Region & Formats, Home
+& Sidebar, Modules and Administration stay on the web. Each row pushes its page; the app bar's back returns.
+
+Not built, for the owner to decide (each is new content or a new capability): Membership (paid plans are deferred);
+FAQ, guides and tips; Terms and a public Privacy Policy; in-app account deletion; Rate SARVIX (no store listing);
+merchant rules (they have no settings screen). See `docs/store-submission-checklist.md`.
+
+## What each destination holds
+
+| Destination | Web app | Flutter app |
+|---|---|---|
+| Edit profile | The existing form (name, nickname, phone, photo from Files, buddy), as its own panel. | The existing Edit profile page. |
+| Appearance | Theme and accent saved to the account; icons, motion and display settings. | The app's Appearance page. For the admin, theme and accent also save to the account. |
+| Notifications | The existing form. | Transaction reminder, Upcoming bills, My IDs expiring and To-Do reminders, each saved at once with the web's payload. |
+| Privacy & Security | Password, view password, sessions, Vault. | Change password and Sign out everywhere. |
+| Data & Storage | Overview, Google Drive, uploads, cleanup, CSV export, audit log. | Google Drive connection. |
+| Sync & Backup | Back up to Google Drive with its real status, Export & import, the Calendar feed link. | The admin's backup status. |
+| Help & Support (More) | The existing contact form (`/api/support`). | The same ticket form. |
+| About & Legal (More) | App details, then Credits and licences. | The version and the open-source licences page. |
 
 ## Where an account-wide change shows
 
@@ -38,7 +66,11 @@ No schema change or migration was needed.
 
 ## Files
 
-Web: `src/app/(dashboard)/settings/page.tsx` (sections, profile overview, phone list and section screens),
+29 Nov 2026: `src/app/(dashboard)/settings/page.tsx` (landing, destinations, More, Automation & Shortcuts),
+`e2e/desktop.spec.ts`, `e2e/phone.spec.ts`; Flutter `lib/screens/settings/settings_screen.dart` (groups, More),
+`test/settings_test.dart`.
+
+27 Nov 2026, web: `src/app/(dashboard)/settings/page.tsx` (sections, profile overview, phone list and section screens),
 `src/components/settings/SyncBackupPanel.tsx` (new), `src/components/storage/DataStorage.tsx` (Export & import moved),
 `src/components/ui/PageHeader.tsx`, `src/components/mobile/AccountMenu.tsx`, `e2e/phone.spec.ts`.
 
