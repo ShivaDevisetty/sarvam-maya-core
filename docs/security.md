@@ -82,7 +82,7 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 
 Mapped against OWASP **ASVS 5.0.0** (web and API, Level 2 as the target) and **MASVS 2.1.0** (the Flutter app). This
 is an engineering baseline, not a certification, and it is mapped chapter by chapter: a requirement-by-requirement
-review hasn't been done. The manual **SARVIX Security Audit** workflow (`.github/workflows/security-audit.yml`)
+review hasn't been done. The manual **OWASP compliance scan** workflow (`.github/workflows/security-audit.yml`)
 re-runs the automated part.
 
 | Area | Where it stands | Evidence |

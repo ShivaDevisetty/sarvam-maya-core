@@ -108,8 +108,8 @@ scoped to Preview, not All Environments, and don't mark them Sensitive, or the g
 `dev-db-guard.mjs` stops the run if either place points at production. A pull request runs every check but isn't deployed: there
 is one DEV site and one `dev` branch, and each deployment uses up Vercel's free function storage.
 
-**Security audit, by hand (`.github/workflows/security-audit.yml`, "SARVIX Security Audit").** GitHub > Actions >
-SARVIX Security Audit > Run workflow > choose the branch and the depth. *Quick* (about 5 minutes): npm advisories, every
+**Security audit, by hand (`.github/workflows/security-audit.yml`, "OWASP compliance scan").** GitHub > Actions >
+OWASP compliance scan > Run workflow > choose the branch and the depth. *Quick* (about 5 minutes): npm advisories, every
 logic check and a Flutter dependency report. *Full* (about 25 minutes): Quick plus Web stages on a throwaway Postgres,
 with the cross-account, cross-site and Content-Security-Policy checks. It deploys nothing and uses no production
 secret, and PROD never calls it. Before a release that changes the Vault, My IDs, sign-in or access control, run

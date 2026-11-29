@@ -1,4 +1,4 @@
-# SARVIX Security Audit: a manual check against the OWASP areas mapped in docs/security.md (ASVS 5.0.0 for the web
+# OWASP compliance scan: a manual check against the OWASP areas mapped in docs/security.md (ASVS 5.0.0 for the web
 # and API, MASVS 2.1.0 for the Flutter app). It never deploys, never touches Neon, Google Drive or production
 # secrets, and the PROD pipeline never calls or waits for it.
 #
@@ -9,11 +9,11 @@
 #         build, the smoke test with its cross-account and cross-site checks, and every browser test, including the
 #         Content-Security-Policy check on each page.
 #
-# Run it: GitHub > Actions > SARVIX Security Audit > Run workflow > choose the branch and the depth. The summary names
+# Run it: GitHub > Actions > OWASP compliance scan > Run workflow > choose the branch and the depth. The summary names
 # the commit audited. Before a release that changes the Vault, My IDs, sign-in or access control, run "full" on the
 # exact commit being released (docs/deploy.md).
 
-name: SARVIX Security Audit
+name: OWASP compliance scan
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
       - name: What is audited
         run: |
           {
-            echo "### SARVIX Security Audit (${{ inputs.audit_depth }})"
+            echo "### OWASP compliance scan (${{ inputs.audit_depth }})"
             echo ""
             echo "Branch \`${GITHUB_REF_NAME}\`, commit \`${GITHUB_SHA}\`. OWASP map: docs/security.md."
           } >> "$GITHUB_STEP_SUMMARY"
