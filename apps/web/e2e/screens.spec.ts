@@ -22,6 +22,19 @@ for (const path of PAGES) {
   });
 }
 
+// Cashflow › Planning with a payday saved, so Safe until payday shows its sum (the plan is removed again afterwards).
+test("screen budget-planning", async ({ page }, info) => {
+  const plan = { id: `screens-${info.project.name}`, name: "Screens salary plan", payday: 15, allocations: { bills: 50, savings: 20, discretionary: 30 }, active: true };
+  await page.request.put("/api/finance/planning", { data: plan });
+  try {
+    await page.goto("/budget?tab=planning");
+    await page.getByRole("region", { name: "Safe until payday" }).getByText(/^Payday /).waitFor({ timeout: 10_000 }).catch(() => {});
+    await shoot(page, info.project.name, "budget-planning");
+  } finally {
+    await page.request.delete("/api/finance/planning", { data: { id: plan.id } });
+  }
+});
+
 for (const [name, path, button] of VIEWS) {
   test(`screen ${name}`, async ({ page }, info) => {
     await page.goto(path);

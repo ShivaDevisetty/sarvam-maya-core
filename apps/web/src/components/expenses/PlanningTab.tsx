@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { expensesApi, formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import type { GoalDto } from "@/lib/expensesTypes";
-import { affordByDate, goalReserve, obligationTotal, safeToSpend as calculateSafeToSpend } from "@/lib/planningCore";
+import { affordByDate, goalReserve, obligationTotal, safeToSpend as calculateSafeToSpend, safeUntilPayday } from "@/lib/planningCore";
 import { goalPurchaseImpact, sinkingFundMonthlyNeed } from "@/lib/financeMath";
 import { CashFlowForecastCard } from "./CashFlowForecastCard";
 import { parseTripMetadata, type TripDto } from "@/lib/trips";
@@ -31,6 +31,20 @@ function Stat({ title, value, note, tone = "", tint }: { title: string; value: s
   );
 }
 
+// One line of the Safe until payday sum: a label (with its detail, cut short with the full text on hover) and the
+// amount. The total line is a flat tinted block, like Stat.
+function SumLine({ label, detail, value, tone = "", total = false }: { label: string; detail?: string; value: string; tone?: string; total?: boolean }) {
+  return (
+    <div className={`flex items-baseline gap-3 rounded-2xl px-3 py-2 ${total ? "bg-surface-muted font-semibold" : ""}`}>
+      <dt className="min-w-0 flex-1">
+        <span className="block">{label}</span>
+        {detail && <span className="block truncate text-xs text-muted" title={detail}>{detail}</span>}
+      </dt>
+      <dd className={`shrink-0 tabular-nums ${tone}`}>{value}</dd>
+    </div>
+  );
+}
+
 export function PlanningTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
   const [bills, setBills] = useState<Bill[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -44,6 +58,10 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   const [salaryDay, setSalaryDay] = useState("1");
   const [allocation, setAllocation] = useState({ bills: "50", savings: "20", discretionary: "30" });
   const [salaryPlanId, setSalaryPlanId] = useState("main-salary");
+  // Safe until payday reads the saved payday, not the field being typed, and waits for both loads (no flash of "set
+  // your payday", and nothing date-dependent before mount).
+  const [savedPayday, setSavedPayday] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState({ records: false, plan: false });
 
   useEffect(() => {
     Promise.all([
@@ -71,7 +89,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
       setBills([]);
       setSubscriptions([]);
       setGoals([]);
-    });
+    }).finally(() => setLoaded((state) => ({ ...state, records: true })));
   }, []);
 
   const obligations = useMemo(() => {
@@ -87,9 +105,10 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
       .then((response) => response.ok ? response.json() : null)
       .then((saved) => {
         const plan = saved?.salaryPlans?.find((item: { active?: boolean }) => item.active) ?? saved?.salaryPlans?.[0];
-        if (plan) { setSalaryPlanId(plan.id); setSalaryDay(String(plan.payday)); setAllocation({ bills: String(plan.allocations.bills), savings: String(plan.allocations.savings), discretionary: String(plan.allocations.discretionary) }); }
+        if (plan) { setSalaryPlanId(plan.id); setSalaryDay(String(plan.payday)); setSavedPayday(plan.payday); setAllocation({ bills: String(plan.allocations.bills), savings: String(plan.allocations.savings), discretionary: String(plan.allocations.discretionary) }); }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLoaded((state) => ({ ...state, plan: true })));
   }, []);
 
   const [planNote, setPlanNote] = useState("");
@@ -99,6 +118,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
     const payday = Number(salaryDay);
     if (!Number.isInteger(payday) || payday < 1 || payday > 28 || allocationTotal !== 100) return setPlanNote("");
     const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }) }).catch(() => null);
+    if (response?.ok) setSavedPayday(payday);
     setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? "Couldn't save the plan. Check your connection and try again.");
   };
   const nextPayday = useMemo(() => {
@@ -108,6 +128,15 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
     if (candidate < now) candidate.setMonth(candidate.getMonth() + 1);
     return candidate.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" });
   }, [salaryDay]);
+  const untilPayday = loaded.records && loaded.plan ? safeUntilPayday({
+    today: dayKey(new Date()),
+    payday: savedPayday,
+    accounts: summary.accounts,
+    bills: bills.filter((bill) => bill.currency === currency).map((bill) => ({ name: bill.name, amount: bill.amount, dueDate: bill.dueDate, paid: bill.paid === "true" })),
+    subscriptions: subscriptions.filter((sub) => sub.currency === currency).map((sub) => ({ name: sub.name, amount: sub.amount, nextRenewal: sub.nextRenewal, billingCycle: sub.billingCycle, active: sub.active === "true" })),
+    goals: goals.filter((goal) => goal.currency === currency).map((goal) => ({ name: goal.name, accountId: goal.accountId, saved: goal.saved })),
+  }) : null;
+  const shortDate = (key: string) => new Date(`${key}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric" });
   const tripBudgets = trips.filter((trip) => trip.status === "planned").map((trip) => ({ trip, envelope: parseTripMetadata(trip.notes).envelope })).filter(({ envelope }) => envelope.targetBudget != null && (envelope.currency ?? "USD") === currency);
 
   const monthlyIncome = useMemo(() => {
@@ -154,6 +183,49 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           <Stat title="Due · 30 days" value={formatMoney(obligations30, currency)} note={`${obligations.filter((row) => row.date <= addDays(30)).length} bills and renewals`} tone="text-expense" tint="bg-tint-peach" />
           <Stat title="Goal reserve" value={formatMoney(reserve, currency)} note="Remaining across goals" />
         </div>
+      </section>
+
+      <section aria-label="Safe until payday" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Safe until payday</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted">Today&apos;s balance in your everyday {currency} accounts, less what&apos;s due up to and including payday and the goal money those accounts hold. Your pay isn&apos;t counted.</p>
+          </div>
+          {untilPayday && <span className="rounded-full bg-container px-3 py-1 text-xs font-semibold text-on-container">Payday {shortDate(untilPayday.payday)} · {untilPayday.days} day{untilPayday.days === 1 ? "" : "s"}</span>}
+        </div>
+        {!(loaded.records && loaded.plan) ? <p className="mt-4 text-sm text-muted">Working it out…</p>
+          : !untilPayday ? <p className="mt-4 rounded-2xl bg-surface-muted p-4 text-sm">Set your payday under Salary allocation below to see what&apos;s safe to spend until then.</p>
+          : (
+            <>
+              <div className={`mt-4 rounded-2xl p-4 ${untilPayday.shortfall ? "bg-tint-peach" : "bg-tint-mint"}`}>
+                <p className="text-sm font-semibold">{untilPayday.shortfall ? "Short before payday" : "Safe to spend until payday"}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(Math.abs(untilPayday.safe), currency)}{untilPayday.shortfall ? " short" : ""}</p>
+                <p className="mt-1 text-xs">{untilPayday.shortfall ? "What's due by payday is more than these accounts hold after goal money." : "A planning figure, not a hold on your money: it changes as you add transactions."}</p>
+              </div>
+              <dl className="mt-3 flex flex-col gap-1 text-sm">
+                <SumLine label={`Balance · ${untilPayday.accounts.length} account${untilPayday.accounts.length === 1 ? "" : "s"}`} detail={untilPayday.accounts.map((account) => account.name).join(", ") || "No debit, savings or cash account in this currency"} value={formatMoney(untilPayday.balance, currency)} />
+                <SumLine label="Less due by payday" detail={untilPayday.due.length === 1 ? "1 bill or renewal" : `${untilPayday.due.length} bills and renewals`} value={`− ${formatMoney(untilPayday.dueTotal, currency)}`} tone="text-expense" />
+                <SumLine label="Less goal money in these accounts" detail={untilPayday.reserves.map((goal) => goal.name).join(", ") || "None"} value={`− ${formatMoney(untilPayday.reserveTotal, currency)}`} />
+                <SumLine label="Safe to spend" value={formatMoney(untilPayday.safe, currency)} tone={untilPayday.shortfall ? "text-expense" : "text-income"} total />
+              </dl>
+              {untilPayday.due.length > 0 && (
+                <ul aria-label="Due by payday" className="mt-3 flex flex-col gap-2">
+                  {untilPayday.due.slice(0, 6).map((row, i) => (
+                    <li key={`${i}-${row.name}-${row.date}`} className="flex items-center gap-3 rounded-2xl bg-surface-muted px-3 py-2 text-sm">
+                      <span className="min-w-0 flex-1 truncate" title={row.name}>{row.name}</span>
+                      <span className={`shrink-0 text-xs ${row.overdue ? "font-semibold text-expense" : "text-muted"}`}>{row.overdue ? "Overdue" : row.kind === "renewal" ? "Renewal" : "Bill"} · {shortDate(row.date)}</span>
+                      <strong className="shrink-0 tabular-nums">{formatMoney(row.amount, currency)}</strong>
+                    </li>
+                  ))}
+                  {untilPayday.due.length > 6 && <li className="px-3 text-xs text-muted">and {untilPayday.due.length - 6} more</li>}
+                </ul>
+              )}
+              <p className="mt-3 text-xs text-muted">
+                Subscriptions repeat by their cycle. Bills have no repeat schedule yet, so each counts once, on its next due date, and a paid bill is already in the balance. Loan EMIs count when they&apos;re entered as scheduled bills. Credit cards, loans and investments aren&apos;t in the balance.
+                {untilPayday.goalsWithoutAccount > 0 && ` ${untilPayday.goalsWithoutAccount} goal${untilPayday.goalsWithoutAccount === 1 ? " isn't" : "s aren't"} tied to an account, so ${untilPayday.goalsWithoutAccount === 1 ? "it takes" : "they take"} nothing off.`}
+              </p>
+            </>
+          )}
       </section>
 
       <section aria-label="Can I afford it" className="rounded-card bg-surface p-5 shadow-card sm:p-6">

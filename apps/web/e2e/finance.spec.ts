@@ -39,6 +39,23 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     expect(removed.status()).toBe(200);
   });
 
+  test("Safe until payday shows its sum once a payday is saved", async ({ page }) => {
+    const payday = { ...plan, id: `${plan.id}-payday` };
+    expect((await page.request.put("/api/finance/planning", { data: payday })).status()).toBe(200);
+    try {
+      await page.goto("/budget?tab=planning");
+      const card = page.getByRole("region", { name: "Safe until payday" });
+      await expect(card.getByText(/^Payday /)).toBeVisible();
+      for (const line of ["Less due by payday", "Less goal money in these accounts"]) await expect(card.getByText(line, { exact: true })).toBeVisible();
+      await expect(card.getByText(/^(Safe to spend until payday|Short before payday)$/)).toBeVisible();
+      // The existing 7-day figure and Can I afford it? are still there.
+      await expect(page.getByText("Safe to spend · 7 days", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Can I afford it?" })).toBeVisible();
+    } finally {
+      await page.request.delete("/api/finance/planning", { data: { id: payday.id } });
+    }
+  });
+
   test("remittances and FX thresholds stay in the signed-in account", async ({ page }) => {
     const remittance = await page.request.post("/api/finance/remittances", { data: {
       recipientAlias: "CI recipient",
