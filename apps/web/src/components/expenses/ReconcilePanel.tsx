@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { formatMoney } from "@/lib/expensesClient";
+import { exactMoney } from "@/lib/expensesClient";
 import { dateLocale } from "@/lib/displayState";
 import type { AccountDto } from "@/lib/expensesTypes";
 
@@ -24,7 +24,7 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
   const [history, setHistory] = useState<Period[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const money = (value: number) => formatMoney(value, account.currency);
+  const money = (value: number) => exactMoney(value, account.currency);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/expenses/reconciliations?accountId=${encodeURIComponent(account.id)}`, { cache: "no-store" }).catch(() => null);

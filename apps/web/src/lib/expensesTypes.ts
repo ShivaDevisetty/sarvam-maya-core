@@ -10,7 +10,7 @@ export const ACCOUNT_KINDS = ["DEBIT", "CREDIT", "CASH", "SAVINGS", "INVESTMENT"
 export const FREQUENCIES = ["WEEK", "MONTH", "QUARTER", "YEAR"] as const;
 
 export const CURRENCY_SYMBOL: Record<string, string> = new Proxy(
-  { USD: "$", INR: "₹" } as Record<string, string>,
+  { USD: "$", INR: "₹", CAD: "C$", AUD: "A$", MXN: "MX$" } as Record<string, string>, // the dollars told apart, as in the Flutter app,
   {
     get(target, prop: string) {
       if (typeof prop === "string" && prop in target) return target[prop];

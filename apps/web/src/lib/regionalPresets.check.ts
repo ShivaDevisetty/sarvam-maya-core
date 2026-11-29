@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CURRENCIES } from "./expensesTypes";
+import { CURRENCIES, CURRENCY_SYMBOL } from "./expensesTypes";
 import { appsFor, REGIONS, regionFor } from "./regionalPresets";
 
 assert.deepEqual(["INR", "USD", "GBP", "AUD", "CAD", "MXN", "EUR", null].map((c) => regionFor(c).code), ["IN", "US", "GB", "AU", "CA", "MX", "OTHER", "OTHER"]);
@@ -20,6 +20,9 @@ for (const region of REGIONS) {
 }
 // Every currency a transaction can use has its own region (no presets left to the generic set by accident).
 for (const currency of CURRENCIES) assert.notEqual(regionFor(currency).code, "OTHER", currency);
+
+// Every currency shows its own symbol: four of them are called dollars or pesos and share "$".
+assert.equal(new Set(CURRENCIES.map((c) => CURRENCY_SYMBOL[c])).size, CURRENCIES.length);
 
 // The Flutter app reads its own copy: byte for byte the same file.
 const web = readFileSync(join(__dirname, "../data/regionalPresets.json"), "utf8");

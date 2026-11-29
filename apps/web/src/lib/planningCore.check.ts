@@ -70,6 +70,18 @@ const renewals = safeUntilPayday({ ...base, subscriptions: [
 ] })!;
 assert.deepEqual(renewals.due.map((row) => row.date), ["2026-11-24", "2026-12-01"]);
 assert.equal(renewals.dueTotal, 420);
+// A repeating bill repeats monthly (lib/autoPay.ts, nextDate): due today and again on payday, it counts twice. A one-off
+// bill counts once; a paid repeating one isn't projected (Auto Pay adds the next one as its own bill).
+const twice = safeUntilPayday({ ...base, today: "2026-11-01", bills: [
+  { name: "Rent", amount: 500, dueDate: "2026-11-01", paid: false, recurring: true },
+  { name: "One-off", amount: 70, dueDate: "2026-11-01", paid: false, recurring: false },
+  { name: "Paid", amount: 900, dueDate: "2026-11-01", paid: true, recurring: true },
+] })!;
+assert.deepEqual(twice.due.map((row) => [row.name, row.date]), [["One-off", "2026-11-01"], ["Rent", "2026-11-01"], ["Rent", "2026-12-01"]]);
+assert.equal(twice.dueTotal, 1070);
+// An overdue repeating bill: what's overdue, plus the one that falls in the window.
+const late = safeUntilPayday({ ...base, bills: [{ name: "EMI", amount: 100, dueDate: "2026-10-28", paid: false, recurring: true }] })!;
+assert.deepEqual(late.due.map((row) => [row.date, row.overdue]), [["2026-10-28", true], ["2026-11-28", false]]);
 // A shortfall: more due than the accounts hold, shown as a negative amount, not floored at zero.
 const short = safeUntilPayday({ ...base, accounts: [{ ...debit, balance: 1000.1 }], bills: [{ name: "School fees", amount: 1500.2, dueDate: "2026-11-30", paid: false }] })!;
 assert.deepEqual([short.safe, short.shortfall], [-500.1, true]);

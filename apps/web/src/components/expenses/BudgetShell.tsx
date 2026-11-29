@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarClock, ChevronLeft, ChevronRight, Download, FileText, HandCoins, Home, Landmark, PiggyBank, Receipt, Repeat, ShoppingBag, Wallet } from "@/components/icons/lucide";
 import { pageEnter } from "@/lib/motion";
@@ -111,6 +111,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
   }, [selectedCurrency]);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
+  const quickSaved = useRef(false); // something was saved in the open Quick Expense sheet
   const [statementFile, setStatementFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
@@ -286,7 +287,14 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
           }} />
       )}
       {!readOnly && quickExpenseOpen && !loading && (
-        <QuickExpense accounts={accounts} categories={categories} onClose={() => setQuickExpenseOpen(false)} onSaved={() => { setSampleVersion((v) => v + 1); refreshAll(); }} />
+        // Reloading sets `loading`, which would unmount the sheet before it can say "Saved": reload as it closes.
+        <QuickExpense accounts={accounts} categories={categories} onSaved={() => { quickSaved.current = true; }} onClose={() => {
+          setQuickExpenseOpen(false);
+          if (!quickSaved.current) return;
+          quickSaved.current = false;
+          setSampleVersion((v) => v + 1);
+          refreshAll();
+        }} />
       )}
     </motion.div>
   );

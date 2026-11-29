@@ -8,8 +8,8 @@ import { currentDisplay } from "@/lib/displayState";
 import { expensesApi } from "@/lib/expensesClient";
 import { CURRENCY_SYMBOL, MAX_IMPORT_ROWS, type AccountDto, type CategoryDto } from "@/lib/expensesTypes";
 import {
-  buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseCsv,
-  type ColumnMap, type DateOrder, type MoneyOut,
+  buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseCsv, suggestMatches,
+  type AroundTx, type ColumnMap, type DateOrder, type MoneyOut,
 } from "@/lib/statementCsv";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { cleanMerchantName } from "@/lib/brandLogos";
@@ -54,6 +54,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const [fallbackOut, setFallbackOut] = useState("");
   const [fallbackIn, setFallbackIn] = useState("");
   const [existing, setExisting] = useState<Existing[]>([]);
+  const [around, setAround] = useState<AroundTx[]>([]); // for refund and transfer suggestions
   const [usedBefore, setUsedBefore] = useState<Map<string, string>>(new Map());
   const [changed, setChanged] = useState<Set<number>>(new Set()); // rows ticked or unticked by hand
   const [picked, setPicked] = useState<Map<number, string>>(new Map()); // categories chosen by hand, by row
@@ -114,8 +115,14 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
       .then((res) => (res.ok ? res.json() : []))
       .catch(() => [])
       .then((list: Existing[]) => { if (!cancelled) setExisting(list); });
+    fetch(`/api/expenses/batch?accountId=${encodeURIComponent(accountId)}&from=${first}&to=${last}&around=1`)
+      .then((res) => (res.ok ? res.json() : []))
+      .catch(() => [])
+      .then((list: AroundTx[]) => { if (!cancelled) setAround(list); });
     return () => { cancelled = true; };
   }, [accountId, first, last]);
+
+  const suggestions = useMemo(() => suggestMatches(rows.filter((row) => !row.duplicate), around, accountId), [rows, around, accountId]);
 
   const tickedByDefault = (row: (typeof rows)[number]) => !row.problem && !row.duplicate;
   const isTicked = (row: (typeof rows)[number]) => !row.problem && tickedByDefault(row) !== changed.has(row.index);
@@ -148,6 +155,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setChanged(new Set());
     setPicked(new Map());
     setExisting([]);
+    setAround([]);
     setDateOrder(detected.date ? detectDateOrder(at(detected.date)) ?? "" : "");
     setMoneyOut(detected.amount ? guessMoneyOut(at(detected.amount)) : "negative");
   }
@@ -269,7 +277,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                       <input type="checkbox" checked={canSelect.length > 0 && ticked.length === canSelect.length} onChange={toggleAll} className="h-4 w-4 accent-accent" />
                       {ticked.length} of {rows.length} selected
                     </label>
-                    <span>{rows.filter((r) => r.duplicate).length} possible duplicates · {rows.filter((r) => r.problem).length} can&apos;t be read</span>
+                    <span>{rows.filter((r) => r.duplicate).length} possible duplicates · {suggestions.size} possible refunds or transfers · {rows.filter((r) => r.problem).length} can&apos;t be read</span>
                   </div>
                   <div className="max-h-72 overflow-auto">
                     <table className="w-full min-w-[620px] text-left text-xs">
@@ -300,6 +308,12 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                               </span>
                               {row.problem &&<span className="font-semibold text-expense">{row.problem}</span>}
                               {row.duplicate && <span className="font-semibold text-muted">Already added? Tick it to add it anyway.</span>}
+                              {suggestions.has(row.index) && (() => {
+                                const s = suggestions.get(row.index)!;
+                                return <span className="block font-semibold text-muted">{s.kind === "refund"
+                                  ? `May refund ${s.description} (${amountText(s.amount)}, ${s.date})`
+                                  : `May be your own transfer: ${s.description}, ${s.accountName}, ${s.date}. Untick it if it's already recorded.`}</span>;
+                              })()}
                             </td>
                             <td className={`whitespace-nowrap p-2 text-right font-semibold tabular-nums ${row.type === "INCOME" ? "text-income" : ""}`}>
                               {row.type === "INCOME" ? "+" : ""}{amountText(row.amount)}

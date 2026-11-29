@@ -14,7 +14,8 @@ from a phone, and no way to check an account against a bank statement. The owner
 - **Currencies:** the `ExpenseCurrency` enum gains CAD, GBP, AUD and MXN (additive migration). The summary works out
   USD and INR as before, plus each other currency an account is kept in.
 - **Regional presets:** one versioned file, `apps/web/src/data/regionalPresets.json`, copied byte for byte to the
-  Flutter app's assets (`check:presets`), gives each region's payment-method labels, payment apps and bill names. The
+  Flutter app's assets (`check:presets`), gives each region's payment-method labels, payment apps and bill names
+  (offered as you type an upcoming bill on the web). The
   account's currency picks the region. They're suggestions and tracking labels only: nothing is ever paid from Sarvix.
 - **Payment fields:** `paymentMethod` and `paymentApp` on a transaction, plus `paymentRefEnc`, a reference encrypted
   with `lib/fieldCrypto.ts` and included in key rotation. Left out of an update, they stay as they are.
@@ -26,14 +27,16 @@ from a phone, and no way to check an account against a bank statement. The owner
   matches Sarvix's balance on that date to the cent. A credit card's amount owed is compared as the negative balance
   Sarvix keeps. A confirmed period shows "Needs review" once its date's balance moves, and can be reopened. It never
   adds, merges or changes a transaction; same-amount transactions near the date are offered as possible reasons.
+- **Import review:** beside duplicates, the CSV preview suggests refunds (money in from a merchant paid in the 90 days
+  before, at most what was paid) and own-account transfers (the same amount within three days). Suggestions only:
+  nothing is ticked, merged or changed (`suggestMatches`, `lib/statementCsv.ts`).
 
 ## Alternatives considered
 
 - A user-chosen country preference for presets: more settings for the same result while each account has one
   currency; the account's currency decides.
 - Plain-text payment references: they can identify a payment, so they're sealed like the other `*Enc` fields.
-- Matching statement lines inside the CSV importer: needs the statement's rows, which reconciliation doesn't ask for.
-  The balance check works for any statement, imported or not.
+- Reconciling from the CSV importer's rows only: the balance check works for any statement, imported or not.
 
 ## Consequences
 

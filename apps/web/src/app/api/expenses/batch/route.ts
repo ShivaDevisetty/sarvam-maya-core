@@ -26,8 +26,23 @@ export async function GET(req: NextRequest) {
   const accountId = params.get("accountId") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
-  if (!DAY.test(from) || !DAY.test(to)) return bad("from and to must be dates");
+  const realDay = (day: string) => DAY.test(day) && !Number.isNaN(new Date(`${day}T00:00:00.000Z`).getTime());
+  if (!realDay(from) || !realDay(to)) return bad("from and to must be dates");
   if (!(await ownsAccount(userId, accountId))) return bad("That account does not belong to you");
+
+  // &around=1 - the caller's own transactions in the account's currency from 90 days before to 3 days after, so the
+  // preview can suggest refunds and own-account transfers (lib/statementCsv.ts, suggestMatches).
+  if (params.has("around")) {
+    const account = await prisma.expenseAccount.findFirst({ where: { id: accountId, userId }, select: { currency: true } });
+    const start = new Date(`${from}T00:00:00.000Z`), end = new Date(`${to}T00:00:00.000Z`);
+    if (!account) return bad("That account does not belong to you");
+    const near = await prisma.expenseTransaction.findMany({
+      where: { userId, currency: account.currency, date: { gte: new Date(start.getTime() - 90 * 86_400_000), lte: new Date(end.getTime() + 3 * 86_400_000) } },
+      select: { date: true, type: true, amount: true, description: true, accountId: true, toAccountId: true, account: { select: { name: true } } },
+      orderBy: { date: "desc" }, take: USER_QUOTAS.MAX_EXPENSES,
+    });
+    return NextResponse.json(near.map(({ account: own, ...row }) => ({ ...row, date: row.date.toISOString().slice(0, 10), amount: Number(row.amount), accountName: own.name })));
+  }
 
   const rows = await prisma.expenseTransaction.findMany({
     where: { userId, accountId, date: { gte: new Date(`${from}T00:00:00.000Z`), lte: new Date(`${to}T00:00:00.000Z`) } },

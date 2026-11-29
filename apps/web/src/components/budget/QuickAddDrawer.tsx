@@ -8,6 +8,7 @@ import { Chip } from "@/components/expenses/Chip";
 import { ReceiptScannerModal } from "@/components/expenses/ReceiptScannerModal";
 import { parseExpenseInput } from "@/lib/inAppParser";
 import { matchCategoryRule } from "@/lib/categoryRules";
+import { regionFor } from "@/lib/regionalPresets";
 import { BrandAutocompleteInput } from "@/components/ui/BrandAutocompleteInput";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { ADD_TYPES, OPS, amountOf, countsToward, evalExpr, exprFrom, kindFor, missing, pressKey, typesFor, type AddType, type MoneyKind } from "@/lib/quickAddCore";
@@ -284,7 +285,8 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
               <div className="flex flex-col gap-3 pt-2">
                 <label className={label}>{transfer ? "What's it for? (optional)" : "What was it? (optional)"}
                   <input autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(1); } }}
-                    placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" className={`${field} h-14 text-lg`} />
+                    placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" list={type === "upcoming" ? "qa-bill-names" : undefined} className={`${field} h-14 text-lg`} />
+                  {type === "upcoming" && <datalist id="qa-bill-names">{regionFor(account?.currency ?? currency).bills.map((name) => <option key={name} value={name} />)}</datalist>}
                 </label>
                 <p className="text-[13px] text-muted">Left empty, it takes the category's name. Press Enter for the next step.</p>
                 {!transfer && (

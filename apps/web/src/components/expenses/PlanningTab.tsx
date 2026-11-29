@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { expensesApi, formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
+import { expensesApi, formatMoney, signedMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import type { GoalDto } from "@/lib/expensesTypes";
 import { affordByDate, goalReserve, obligationTotal, safeToSpend as calculateSafeToSpend, safeUntilPayday } from "@/lib/planningCore";
 import { goalPurchaseImpact, sinkingFundMonthlyNeed } from "@/lib/financeMath";
@@ -9,8 +9,8 @@ import { CashFlowForecastCard } from "./CashFlowForecastCard";
 import { parseTripMetadata, type TripDto } from "@/lib/trips";
 import { dateLocale } from "@/lib/displayState";
 
-type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; paid: string };
-type Subscription = { id: string; name: string; amount: number; currency: string; nextRenewal: string; active: string; billingCycle: string };
+type Bill = { id: string; name: string; amount: number; currency: string; dueDate: string; paid: string; recurring: string };
+type Subscription = { id: string; name: string; amount: number; currency: string; nextRenewal: string; nextBillingDate: string; active: string; billingCycle: string };
 
 const dayKey = (date: Date) => date.toLocaleDateString("en-CA");
 const addDays = (days: number) => {
@@ -132,8 +132,8 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
     today: dayKey(new Date()),
     payday: savedPayday,
     accounts: summary.accounts,
-    bills: bills.filter((bill) => bill.currency === currency).map((bill) => ({ name: bill.name, amount: bill.amount, dueDate: bill.dueDate, paid: bill.paid === "true" })),
-    subscriptions: subscriptions.filter((sub) => sub.currency === currency).map((sub) => ({ name: sub.name, amount: sub.amount, nextRenewal: sub.nextRenewal, billingCycle: sub.billingCycle, active: sub.active === "true" })),
+    bills: bills.filter((bill) => bill.currency === currency).map((bill) => ({ name: bill.name, amount: bill.amount, dueDate: bill.dueDate, paid: bill.paid === "true", recurring: bill.recurring === "true" })),
+    subscriptions: subscriptions.filter((sub) => sub.currency === currency).map((sub) => ({ name: sub.name, amount: sub.amount, nextRenewal: sub.nextRenewal || sub.nextBillingDate, billingCycle: sub.billingCycle, active: sub.active === "true" })),
     goals: goals.filter((goal) => goal.currency === currency).map((goal) => ({ name: goal.name, accountId: goal.accountId, saved: goal.saved })),
   }) : null;
   const shortDate = (key: string) => new Date(`${key}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric" });
@@ -203,10 +203,10 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
                 <p className="mt-1 text-xs">{untilPayday.shortfall ? "What's due by payday is more than these accounts hold after goal money." : "A planning figure, not a hold on your money: it changes as you add transactions."}</p>
               </div>
               <dl className="mt-3 flex flex-col gap-1 text-sm">
-                <SumLine label={`Balance · ${untilPayday.accounts.length} account${untilPayday.accounts.length === 1 ? "" : "s"}`} detail={untilPayday.accounts.map((account) => account.name).join(", ") || "No debit, savings or cash account in this currency"} value={formatMoney(untilPayday.balance, currency)} />
+                <SumLine label={`Balance · ${untilPayday.accounts.length} account${untilPayday.accounts.length === 1 ? "" : "s"}`} detail={untilPayday.accounts.map((account) => account.name).join(", ") || "No debit, savings or cash account in this currency"} value={signedMoney(untilPayday.balance, currency)} />
                 <SumLine label="Less due by payday" detail={untilPayday.due.length === 1 ? "1 bill or renewal" : `${untilPayday.due.length} bills and renewals`} value={`− ${formatMoney(untilPayday.dueTotal, currency)}`} tone="text-expense" />
                 <SumLine label="Less goal money in these accounts" detail={untilPayday.reserves.map((goal) => goal.name).join(", ") || "None"} value={`− ${formatMoney(untilPayday.reserveTotal, currency)}`} />
-                <SumLine label="Safe to spend" value={formatMoney(untilPayday.safe, currency)} tone={untilPayday.shortfall ? "text-expense" : "text-income"} total />
+                <SumLine label="Safe to spend" value={signedMoney(untilPayday.safe, currency)} tone={untilPayday.shortfall ? "text-expense" : "text-income"} total />
               </dl>
               {untilPayday.due.length > 0 && (
                 <ul aria-label="Due by payday" className="mt-3 flex flex-col gap-2">
@@ -221,7 +221,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
                 </ul>
               )}
               <p className="mt-3 text-xs text-muted">
-                Subscriptions repeat by their cycle. Bills have no repeat schedule yet, so each counts once, on its next due date, and a paid bill is already in the balance. Loan EMIs count when they&apos;re entered as scheduled bills. Credit cards, loans and investments aren&apos;t in the balance.
+                Subscriptions repeat by their cycle and repeating bills monthly; any other bill counts once. A paid bill is already in the balance. Loan EMIs count when they&apos;re entered as scheduled bills. Credit cards, loans and investments aren&apos;t in the balance.
                 {untilPayday.goalsWithoutAccount > 0 && ` ${untilPayday.goalsWithoutAccount} goal${untilPayday.goalsWithoutAccount === 1 ? " isn't" : "s aren't"} tied to an account, so ${untilPayday.goalsWithoutAccount === 1 ? "it takes" : "they take"} nothing off.`}
               </p>
             </>

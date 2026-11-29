@@ -11,10 +11,22 @@ export type CurrencyFilter = Currency | "ALL";
 // An amount without its sign, in the account's number format (Settings > Preferences > Formatting). `short` lets a
 // headline total show as 12.3K when Short numbers is on.
 export function formatMoney(value: number, from: string = "USD", opts: { short?: boolean } = {}) {
+  return signedMoney(Math.abs(value), from, opts);
+}
+
+// The same amount with its minus sign, for a figure that can go below zero (a balance, a shortfall, a change).
+export function signedMoney(value: number, from: string = "USD", opts: { short?: boolean } = {}) {
   const { amount, currency } = inViewCurrency(value, from);
   const symbol = CURRENCY_SYMBOL[currency] ?? "$";
   const decimals = CURRENCY_DECIMALS[currency] ?? (currency === "JPY" || currency === "KRW" ? 0 : 2);
-  return formatAmount(Math.abs(amount), symbol, currentDisplay(), { currency, decimals, ...opts });
+  const shown = Math.abs(amount) < 0.5 / 10 ** decimals ? 0 : amount; // never "-₹0"
+  return formatAmount(shown, symbol, currentDisplay(), { currency, decimals, ...opts });
+}
+
+// In the account's own currency (never the header picker's), signed and to the cent: what's compared with a bank
+// statement, or about to be saved.
+export function exactMoney(value: number, currency: string) {
+  return formatAmount(value, CURRENCY_SYMBOL[currency] ?? "", currentDisplay(), { currency, decimals: 2 });
 }
 
 export function monthLabel(month: string) {

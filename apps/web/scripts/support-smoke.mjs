@@ -131,6 +131,10 @@ const history = async (cookie = alice.cookie) => call(`/api/expenses/reconciliat
 const before = (await history()).body?.history ?? [];
 check("the period is listed once, not needing review", before.length === 1 && before[0].needsReview === false, JSON.stringify(before));
 check("another member can't read it", (await history(bob.cookie)).status === 404);
+const around = (cookie) => call(`/api/expenses/batch?accountId=${encodeURIComponent(cad.body?.id ?? "x")}&from=${today}&to=${today}&around=1`, { cookie });
+const near = (await around(alice.cookie)).body;
+check("the import preview gets the account's own nearby transactions", Array.isArray(near) && near.some((row) => row.description === "Smoke quick") && near.every((row) => !("paymentRefEnc" in row)), JSON.stringify(near));
+check("another member can't read them", (await around(bob.cookie)).status === 400);
 check("another member can't check against it", (await reconcile({ ...statement, statementBalance: -25 }, bob.cookie)).status === 404);
 check("another member can't reopen it", (await call(`/api/expenses/reconciliations?id=${encodeURIComponent(before[0]?.id ?? "x")}`, { method: "DELETE", cookie: bob.cookie })).status === 404);
 check("the Quick Expense is removed again", (await call(`/api/expenses/transactions/${encodeURIComponent(first.body?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);

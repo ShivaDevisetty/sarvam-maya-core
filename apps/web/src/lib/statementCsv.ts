@@ -168,3 +168,39 @@ export function isDuplicate(
   const start = (text: string) => text.toLowerCase().trim().slice(0, 8);
   return existing.some((tx) => tx.date === row.date && Math.abs(tx.amount - (row.amount ?? 0)) < 0.005 && start(tx.description) === start(row.description));
 }
+
+// What an imported row may be, for the person to decide (nothing is ticked, merged or changed by it):
+// - transfer: one already recorded for this account in the same direction, or the other side on another own account;
+//   the same amount, within three days.
+// - refund: money in from a merchant paid in the 90 days before, at most what was paid (all or part of it).
+// Each transaction is suggested once, nearest date first. `around` holds the account currency's own transactions.
+export type AroundTx = { date: string; type: string; amount: number; description: string; accountId: string; toAccountId: string | null; accountName: string };
+export type Suggestion = { kind: "refund" | "transfer"; date: string; amount: number; description: string; accountName: string };
+const dayNumber = (key: string) => Date.parse(`${key}T00:00:00Z`) / 86_400_000;
+
+export function suggestMatches(rows: Pick<StatementRow, "index" | "date" | "type" | "amount" | "description" | "problem">[], around: AroundTx[], accountId: string) {
+  const start = (text: string) => text.toLowerCase().trim().slice(0, 8);
+  const used = new Set<object>();
+  const found = new Map<number, Suggestion>();
+  const readable = rows.filter((row) => !row.problem && row.date && row.amount && row.type);
+  const inFile = readable.filter((row) => row.type === "EXPENSE")
+    .map((row) => ({ date: row.date!, type: "EXPENSE", amount: row.amount!, description: row.description, accountId, toAccountId: null, accountName: "this file" }));
+  for (const row of readable) {
+    const apart = (other: { date: string }) => dayNumber(row.date!) - dayNumber(other.date);
+    const pick = (kind: Suggestion["kind"], fits: AroundTx[]) => {
+      const best = fits.filter((other) => !used.has(other)).sort((a, b) => Math.abs(apart(a)) - Math.abs(apart(b)))[0];
+      if (!best) return false;
+      used.add(best);
+      found.set(row.index, { kind, date: best.date, amount: best.amount, description: best.description, accountName: best.accountName });
+      return true;
+    };
+    const sameAmount = (other: AroundTx) => Math.abs(other.amount - row.amount!) < 0.005 && Math.abs(apart(other)) <= 3;
+    const moved = around.filter((other) => sameAmount(other) && (other.type === "TRANSFER"
+      ? (row.type === "EXPENSE" ? other.accountId : other.toAccountId) === accountId
+      : other.accountId !== accountId && other.type !== row.type));
+    if (pick("transfer", moved) || row.type !== "INCOME") continue;
+    pick("refund", [...around, ...inFile].filter((other) => other.type === "EXPENSE" && other.accountId === accountId && apart(other) >= 0 && apart(other) <= 90
+      && row.amount! <= other.amount + 0.005 && start(other.description) === start(row.description)));
+  }
+  return found;
+}

@@ -1,6 +1,6 @@
 // Statement CSV parsing: run with npm run check:statement
 import assert from "node:assert/strict";
-import { buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseAmount, parseCsv, parseStatementDate } from "./statementCsv";
+import { buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseAmount, suggestMatches, parseCsv, parseStatementDate } from "./statementCsv";
 
 // Quotes, commas, line breaks, delimiters, byte order mark.
 assert.deepEqual(parseCsv('﻿Date,Desc,Amount\r\n01/02/2026,"Rent, Jan",-900\r\n\r\n'), [["Date", "Desc", "Amount"], ["01/02/2026", "Rent, Jan", "-900"]]);
@@ -88,4 +88,23 @@ const pick = ["food"];
 assert.equal(firstAllowed(["salary"], pick), undefined, "a row that flips to income drops its spending pick");
 assert.equal(firstAllowed(["food", "rent"], pick), "food", "and gets it back if it flips again");
 
+// Suggestions for the review (never applied on their own): a refund of an earlier purchase, or an own-account transfer.
+const line = (index: number, date: string, type: "EXPENSE" | "INCOME", amount: number, description: string) => ({ index, date, type, amount, description, problem: null });
+const tx = (over: object) => ({ date: "2026-11-10", type: "EXPENSE", amount: 500, description: "AMAZON PAY", accountId: "a", toAccountId: null, accountName: "HDFC", ...over });
+const suggested = (rows: ReturnType<typeof line>[], around: ReturnType<typeof tx>[]) => [...suggestMatches(rows, around, "a")].map(([i, s]) => [i, s.kind, s.date]);
+assert.deepEqual(suggested([line(0, "2026-11-20", "INCOME", 500, "AMAZON PAY REFUND")], [tx({})]), [[0, "refund", "2026-11-10"]]);
+assert.deepEqual(suggested([line(0, "2026-11-20", "INCOME", 120, "Amazon Pay")], [tx({})]), [[0, "refund", "2026-11-10"]], "part of it");
+assert.deepEqual(suggested([line(0, "2026-11-20", "INCOME", 501, "AMAZON PAY")], [tx({})]), [], "more than was paid");
+assert.deepEqual(suggested([line(0, "2026-11-09", "INCOME", 500, "AMAZON PAY")], [tx({})]), [], "before the purchase");
+assert.deepEqual(suggested([line(0, "2026-11-20", "INCOME", 500, "SALARY")], [tx({})]), [], "someone else");
+assert.deepEqual(suggested([line(0, "2026-11-01", "EXPENSE", 90, "MYNTRA"), line(1, "2026-11-05", "INCOME", 90, "MYNTRA")], []), [[1, "refund", "2026-11-01"]], "both in this file");
+// Two refunds, one purchase: only one is offered.
+assert.equal(suggested([line(0, "2026-11-20", "INCOME", 500, "AMAZON PAY"), line(1, "2026-11-21", "INCOME", 500, "AMAZON PAY")], [tx({})]).length, 1);
+// Transfers: already recorded as one, or the other side on another own account, within three days.
+const toB = tx({ type: "TRANSFER", amount: 3000, description: "Savings", toAccountId: "b" });
+assert.deepEqual(suggested([line(0, "2026-11-11", "EXPENSE", 3000, "IMPS TO SELF")], [toB]), [[0, "transfer", "2026-11-10"]]);
+assert.deepEqual(suggested([line(0, "2026-11-11", "INCOME", 3000, "IMPS")], [toB]), [], "the wrong direction");
+assert.deepEqual(suggested([line(0, "2026-11-14", "EXPENSE", 3000, "IMPS")], [toB]), [], "four days apart");
+assert.deepEqual(suggested([line(0, "2026-11-11", "EXPENSE", 3000, "IMPS")], [tx({ type: "INCOME", amount: 3000, accountId: "b" })]), [[0, "transfer", "2026-11-10"]]);
+assert.deepEqual(suggested([{ ...line(0, "2026-11-20", "INCOME", 500, "AMAZON PAY"), problem: "x" as never }], [tx({})]), [], "an unreadable row");
 console.log("statement csv: all checks pass");

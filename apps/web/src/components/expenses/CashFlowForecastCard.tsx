@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
+import { signedMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import { Segmented } from "@/components/ui/Segmented";
 import { Activity, TrendingDown, TrendingUp, Wallet } from "@/components/icons/lucide";
 
@@ -115,7 +115,7 @@ export function CashFlowForecastCard({
             <span>Current Balance</span>
           </div>
           <p className="mt-1 text-lg font-extrabold text-fg sm:text-xl">
-            {formatMoney(startingBalance, currency)}
+            {signedMoney(startingBalance, currency)}
           </p>
         </div>
 
@@ -131,7 +131,7 @@ export function CashFlowForecastCard({
           </div>
           <p className="mt-1 text-lg font-extrabold text-fg sm:text-xl">
             {isPositive ? "+" : ""}
-            {formatMoney(netMonthly, currency)}
+            {signedMoney(netMonthly, currency)}
           </p>
         </div>
 
@@ -142,7 +142,7 @@ export function CashFlowForecastCard({
             <span>{horizon} Projected</span>
           </div>
           <p className="mt-1 text-lg font-extrabold text-fg sm:text-xl">
-            {formatMoney(endBalance, currency)}
+            {signedMoney(endBalance, currency)}
           </p>
         </div>
 
@@ -154,7 +154,7 @@ export function CashFlowForecastCard({
           <div className="mt-1 flex items-baseline gap-1.5">
             <p className="text-lg font-extrabold text-fg sm:text-xl">
               {endBalance - startingBalance >= 0 ? "+" : ""}
-              {formatMoney(endBalance - startingBalance, currency)}
+              {signedMoney(endBalance - startingBalance, currency)}
             </p>
           </div>
         </div>
@@ -167,7 +167,7 @@ export function CashFlowForecastCard({
           {hoveredDay ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-container px-3 py-0.5 text-xs font-bold text-on-container animate-in fade-in">
               <span>Day +{hoveredDay.day}:</span>
-              <span>Projected {formatMoney(hoveredDay.balance, currency)}</span>
+              <span>Projected {signedMoney(hoveredDay.balance, currency)}</span>
             </span>
           ) : (
             <span className="text-[11px] text-muted">
@@ -224,7 +224,7 @@ export function CashFlowForecastCard({
                 onClick={() => setHoveredDay(pt)}
                 className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 focus:outline-none"
                 style={{ left: `${getX(pt.day)}%`, top: `${getY(pt.balance)}%` }}
-                aria-label={`Day ${pt.day}: ${formatMoney(pt.balance, currency)}`}
+                aria-label={`Day ${pt.day}: ${signedMoney(pt.balance, currency)}`}
               >
                 <span
                   className={`block rounded-full transition-transform ${
@@ -240,12 +240,12 @@ export function CashFlowForecastCard({
 
         {/* Axis Labels */}
         <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[11px] font-semibold text-muted">
-          <span>Today ({formatMoney(startingBalance, currency)})</span>
+          <span>Today ({signedMoney(startingBalance, currency)})</span>
           <span className="text-center font-mono text-[10px]">
             {netDailyBurnOrGain >= 0 ? "+" : ""}
-            {formatMoney(netDailyBurnOrGain, currency)} / day avg
+            {signedMoney(netDailyBurnOrGain, currency)} / day avg
           </span>
-          <span>+{horizonDays} Days ({formatMoney(endBalance, currency)})</span>
+          <span>+{horizonDays} Days ({signedMoney(endBalance, currency)})</span>
         </div>
       </div>
     </div>

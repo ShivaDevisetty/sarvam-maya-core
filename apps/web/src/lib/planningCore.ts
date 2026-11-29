@@ -34,9 +34,10 @@ export function affordByDate(currentBalance: number, monthlyIncome: number, mont
 // - Balance: today's balance of the everyday accounts (debit, savings, cash), not archived. Credit cards, loans and
 //   investments are left out: a card's repayment counts when it's entered as a bill.
 // - Due: unpaid bills due up to and including payday (an overdue one too: it still has to be paid), and each renewal
-//   of an active subscription from today to payday, repeated by its cycle. A bill has no repeat schedule in the data
-//   (only "recurring", yes or no), so it counts once, on its next known due date. A paid bill is already in the
-//   balance and isn't counted again.
+//   of an active subscription from today to payday, repeated by its cycle. A repeating bill has no cycle of its own
+//   and repeats monthly, the rule Auto Pay uses (lib/autoPay.ts, nextDate), so it can fall twice in the window; any
+//   other bill counts once. A paid bill is already in the balance: it isn't counted again, nor projected (Auto Pay adds
+//   the next one as its own bill).
 // - Goal money: what a goal holds in one of those accounts, at most what the account holds (two goals on one account
 //   don't take it twice). A goal in an account left out, or with no account, takes nothing: it isn't in the balance.
 //   A transfer into a goal's account moves money between counted accounts, so it changes the result once.
@@ -79,7 +80,7 @@ export type PaydayInput = {
   today: string;
   payday: number | null; // the salary plan's day of the month; null when no plan is saved
   accounts: { id: string; name: string; kind: string; balance: number; archived: boolean }[];
-  bills: { name: string; amount: number; dueDate: string; paid: boolean }[];
+  bills: { name: string; amount: number; dueDate: string; paid: boolean; recurring?: boolean }[];
   subscriptions: { name: string; amount: number; nextRenewal: string; billingCycle: string; active: boolean }[];
   goals: { name: string; accountId: string | null; saved: number }[];
 };
@@ -96,7 +97,8 @@ export function safeUntilPayday(input: PaydayInput) {
   for (const bill of input.bills) {
     const date = bill.dueDate.slice(0, 10);
     if (bill.paid || !date || date > payday) continue;
-    due.push({ name: bill.name, date, amount: 0, cents: Math.max(0, cents(bill.amount)), kind: "bill", overdue: date < today });
+    const repeats = bill.recurring ? renewalsBetween(date, "monthly", today, payday).filter((next) => next !== date) : [];
+    for (const on of [date, ...repeats]) due.push({ name: bill.name, date: on, amount: 0, cents: Math.max(0, cents(bill.amount)), kind: "bill", overdue: on < today });
   }
   for (const sub of input.subscriptions) {
     if (!sub.active || !sub.nextRenewal) continue;

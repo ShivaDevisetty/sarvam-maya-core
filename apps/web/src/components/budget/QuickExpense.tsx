@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Sheet, SheetCloseButton } from "@/components/ui/Sheet";
 import { CategoryPicker } from "@/components/ui/CategoryPicker";
-import { expensesApi, formatMoney } from "@/lib/expensesClient";
+import { exactMoney, expensesApi } from "@/lib/expensesClient";
 import type { AccountDto, CategoryDto, TransactionDto } from "@/lib/expensesTypes";
 import { appsFor, regionFor } from "@/lib/regionalPresets";
 
@@ -95,7 +95,7 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
         <div className="mt-4 flex flex-col gap-3" role="status">
           <div className="rounded-2xl bg-tint-mint p-4">
             <p className="text-sm font-semibold">Saved</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(Number(saved.amount), saved.currency)}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{exactMoney(Number(saved.amount), saved.currency)}</p>
             <p className="mt-1 text-xs">{saved.description} · {account?.name}{saved.paymentMethod ? ` · ${saved.paymentMethod}` : ""}</p>
           </div>
           <div className="flex gap-2">
@@ -149,7 +149,7 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
           </details>
           {error && <p role="alert" className="text-sm text-expense">{error}</p>}
           <button type="submit" disabled={saving} className="h-12 rounded-full bg-accent text-sm font-semibold text-on-accent disabled:opacity-60">
-            {saving ? "Saving…" : ready ? `Save ${formatMoney(value, account?.currency)}` : "Save"}
+            {saving ? "Saving…" : ready ? `Save ${exactMoney(value, account!.currency)}` : "Save"}
           </button>
         </form>
       )}
