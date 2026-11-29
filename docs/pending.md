@@ -29,6 +29,14 @@ on the owner's laptop only.
   memberships, home-screen widgets, native iPhone shortcuts, the Settings redesign. Known gap, not changed: in the
   Flutter app, a screen pushed over the shell (Settings pages, file previews) stays above the lock screen when the
   app locks; Quick Expense closes itself.
+- **Blocked (29 Nov 2026, 06:13 UTC):** the release candidate `a2f3518` is committed and pushed to the feature
+  branch, and its local checks pass (type-check, 58 logic checks, build, migration check, `flutter analyze`, 207
+  Flutter tests). GitHub refused to start its Web stages run ([46232527219](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46232527219)) and the Secret scan
+  alongside it: "The job was not started because recent account payments have failed or your spending limit needs to
+  be increased." PROD runs on the same Actions, so `main` and PROD are untouched (live stays `fa10370`). Owner: check
+  GitHub › Settings › Billing and plans (Actions minutes, payment method, spending limit). Then rerun Web stages
+  (screens on) on `a2f3518`; if it passes, fast-forward `main` and run PROD (a feature release, with an additive
+  migration).
 - **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
   (`docs/category-icon-packs.md`).
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its
