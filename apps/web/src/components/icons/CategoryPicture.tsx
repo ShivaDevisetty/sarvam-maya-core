@@ -8,5 +8,9 @@ import { useCategoryLook } from "./CategoryLookProvider";
 export function CategoryPicture({ name, size }: { name: string; size: number }) {
   const { pack } = useCategoryLook();
   // eslint-disable-next-line @next/next/no-img-element -- small pre-sized static picture; next/image would add server work
-  return <img src={categoryPictureUrl(name, pack)} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain" />;
+  const src = categoryPictureUrl(name, pack);
+  const classic = categoryPictureUrl(name);
+  // data-pack lets theme/sarvix.css recolour a pack for dark mode; a pack file that fails to load shows Classic.
+  return <img src={src} data-pack={src === classic ? undefined : pack ?? undefined} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain"
+    onError={(e) => { if (e.currentTarget.src !== new URL(classic, location.href).href) { e.currentTarget.removeAttribute("data-pack"); e.currentTarget.src = classic; } }} />;
 }

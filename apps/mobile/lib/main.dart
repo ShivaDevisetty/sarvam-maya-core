@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'data/category_look.dart';
 import 'screens/ids_screen.dart';
 import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
@@ -16,6 +19,10 @@ import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The category icon packs' map (data/category_look.dart); without it every tile keeps its Classic picture.
+  try {
+    CategoryPacks.read(jsonDecode(await rootBundle.loadString('assets/category-packs/manifest.json')) as Map<String, dynamic>);
+  } catch (_) {}
   await amountsHidden.load();
   runApp(const SarvamApp());
 }

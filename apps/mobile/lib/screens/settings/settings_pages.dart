@@ -242,7 +242,7 @@ class _AppearancePageState extends State<AppearancePage> {
 }
 
 /// Settings › Appearance › Category icons on the phone: the six background shapes, saved to the account like the web
-/// app's, so both draw category pictures the same way. Artwork packs are chosen on the web (none is installed yet).
+/// app's, so both draw category pictures the same way, and the artwork pack (Classic or an open-licence emoji pack).
 class _CategoryShapePicker extends StatelessWidget {
   const _CategoryShapePicker();
 
@@ -252,6 +252,29 @@ class _CategoryShapePicker extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text('Category icon pack', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted)),
+        ),
+        ValueListenableBuilder<String?>(
+          valueListenable: ApiClient.instance.categoryPack,
+          builder: (context, chosen, _) => Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final entry in categoryPackNames.entries)
+              ChoiceChip(
+                avatar: CategoryTile(icon: 'shopping', colour: categoryColours[3], size: 24, pack: entry.key), // a picture every pack draws
+                label: Text(entry.value),
+                selected: (chosen ?? 'classic') == entry.key,
+                onSelected: (_) async {
+                  try {
+                    await ApiClient.instance.saveCategoryPack(entry.key == 'classic' ? null : entry.key);
+                  } catch (e) {
+                    if (context.mounted) _say(context, _reason(e));
+                  }
+                },
+              ),
+          ]),
+        ),
+        const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text('Category icon shape', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted)),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../data/category_icons.dart';
+import '../data/category_look.dart';
 import '../services/api_client.dart';
 import '../data/sample.dart';
 import '../theme/palettes.dart';
@@ -10,34 +12,54 @@ import '../theme/tokens.dart';
 /// dark mode), like the web app's `Chip`. The tile's shape is the account's choice (Settings › Appearance › Category
 /// icons, data/category_look.dart), or a rounded square until one is chosen; [shape] draws one shape regardless.
 class CategoryTile extends StatelessWidget {
-  const CategoryTile({super.key, required this.icon, required this.colour, this.size = 44, this.shape});
+  const CategoryTile({super.key, required this.icon, required this.colour, this.size = 44, this.shape, this.pack});
   final String icon;
   final Color colour;
   final double size;
   final String? shape;
 
+  /// Draw this tile from one pack whatever the setting is ('classic' for the app's own; Settings' pack previews).
+  final String? pack;
+
   @override
   Widget build(BuildContext context) {
-    if (shape != null) return _tile(context, shape);
-    return ValueListenableBuilder<String?>(
-      valueListenable: ApiClient.instance.categoryShape,
-      builder: (context, chosen, _) => _tile(context, chosen),
+    final api = ApiClient.instance;
+    return ListenableBuilder(
+      listenable: Listenable.merge([api.categoryShape, api.categoryPack]),
+      builder: (context, _) => _tile(context, shape ?? api.categoryShape.value, pack ?? api.categoryPack.value),
     );
   }
 
-  Widget _tile(BuildContext context, String? chosen) {
+  Widget _tile(BuildContext context, String? chosen, String? chosenPack) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final inner = size * .6;
     final fill = atTone(colour, dark ? 30 : 90);
-    final picture = icon.startsWith('emoji:')
+    final classic = Image.asset(
+      'assets/categories/$icon.png',
+      width: inner,
+      height: inner,
+      excludeFromSemantics: true,
+      errorBuilder: (_, __, ___) => Icon(Icons.category_rounded, size: inner, color: colour),
+    );
+    final asset = icon.startsWith('emoji:') ? null : CategoryPacks.assetFor(chosenPack, icon);
+    final Widget picture = icon.startsWith('emoji:')
         ? Text(icon.substring(6), style: TextStyle(fontSize: inner * .9, height: 1))
-        : Image.asset(
-            'assets/categories/$icon.png',
-            width: inner,
-            height: inner,
-            excludeFromSemantics: true,
-            errorBuilder: (_, __, ___) => Icon(Icons.category_rounded, size: inner, color: colour),
-          );
+        : asset == null
+            ? classic
+            : asset.endsWith('.svg')
+                ? SvgPicture.asset(
+                    asset,
+                    width: inner,
+                    height: inner,
+                    excludeFromSemantics: true,
+                    placeholderBuilder: (_) => classic,
+                    errorBuilder: (_, __, ___) => classic,
+                    // Fluent High Contrast is near-black only: drawn in the text colour so it shows in dark mode.
+                    colorFilter: chosenPack == 'fluent-high-contrast'
+                        ? ColorFilter.mode(Theme.of(context).colorScheme.onSurface, BlendMode.srcIn)
+                        : null,
+                  )
+                : Image.asset(asset, width: inner, height: inner, excludeFromSemantics: true, errorBuilder: (_, __, ___) => classic);
     final ShapeBorder? border = switch (chosen) {
       'none' => null,
       'circle' => const CircleBorder(),

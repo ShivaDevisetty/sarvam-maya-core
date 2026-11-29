@@ -63,7 +63,7 @@ import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { replacedSection } from "@/lib/settingsLinks";
 import { showLocalNotification, subscribeToPush } from "@/lib/pushClient";
 import { REMINDER_HOURS } from "@/lib/txReminder";
-import { dateLocale, hour12 } from "@/lib/displayState";
+import { dateLocale, hour12, percent } from "@/lib/displayState";
 
 type SettingsData = {
   profile: Profile;
@@ -668,21 +668,19 @@ function CategoryIconsPanel() {
   }
 
   const families = [...new Set(installed.map((p) => p.family))];
+  const current = installed.find((p) => p.id === (look.pack ?? "classic")) ?? installed[0];
   return (
     <MacCard title="Category icons" description="The pictures beside categories and accounts in Cashflow, budgets and charts. Buttons and menus keep the Two-colour icons.">
-      <MacRow label="Artwork pack" sub={installed.length ? "Missing pictures use the app's own." : "No artwork pack is installed yet, so categories use the app's own pictures."}>
-        {installed.length > 0 && (
-          <select value={look.pack ?? ""} onChange={(event) => save({ pack: event.target.value || null })} aria-label="Artwork pack" className={SELECT}>
-            <option value="">The app's own pictures</option>
-            {families.map((family) => (
-              <optgroup key={family} label={family}>
-                {installed.filter((p) => p.family === family).map((p) => (
-                  <option key={p.id} value={p.id}>{p.name} ({p.provider}, {coverage(p, CATEGORY_ICON_LIST)}%)</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        )}
+      <MacRow label="Artwork pack" sub={`${current.name}: ${current.attribution}. ${current.id === "classic" ? "Every category has a picture." : `Draws ${percent(coverage(current, CATEGORY_ICON_LIST) / 100)} of categories; the rest keep their Classic picture.`}`}>
+        <select value={current.id} onChange={(event) => save({ pack: event.target.value === "classic" ? null : event.target.value })} aria-label="Artwork pack" className={SELECT}>
+          {families.map((family) => (
+            <optgroup key={family} label={family}>
+              {installed.filter((p) => p.family === family).map((p) => (
+                <option key={p.id} value={p.id}>{p.name} ({p.provider}, {percent(coverage(p, CATEGORY_ICON_LIST) / 100)})</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
       </MacRow>
       <details className="border-t border-line px-4 py-3 text-sm">
         <summary className="cursor-pointer font-semibold">Packs waiting to be downloaded ({CATEGORY_PACKS.filter((p) => p.status === "manual").length})</summary>

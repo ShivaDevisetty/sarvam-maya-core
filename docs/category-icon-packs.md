@@ -14,15 +14,25 @@ Interface icons (buttons, navigation, Settings) are a separate system and always
 - Shapes: CSS in `apps/web/src/theme/sarvix.css` (`data-cat-shape` on the app frame); Flutter draws the same six with
   built-in shapes. Nothing chosen keeps today's tiles: rounded squares, and circles in lists and badges.
 
-## Status on 28 Nov 2026: no pack installed
+## Packs installed (28 Nov 2026)
 
-Every category still uses the app's own pictures (`public/category-icons/`, 277 PNGs by Freepik from Flaticon,
-credited in Settings › Credits). They're the internal fallback, never a pack you choose, and they stay until
-replacement packs cover the categories you use.
+| Pack | Style | Source and licence | Covers |
+|---|---|---|---|
+| Classic (the default) | Flat illustration | The app's own pictures: Freepik, from Flaticon (attribution) | every category |
+| Fluent Flat, Fluent Color, Fluent High Contrast, Fluent 3D | Flat, Gradient, Black filled, Dimensional | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), Microsoft, MIT | 146 of 277 |
+| Noto | Cartoon | [Noto Emoji](https://github.com/googlefonts/noto-emoji) 2D SVGs, Google, Apache-2.0 (`2D/svg/LICENSE`) | 146 of 277 |
+| Twemoji | Flat | [Twemoji](https://github.com/jdecked/twemoji), Twitter and contributors, CC-BY 4.0 (credited in Settings › Credits) | 146 of 277 |
 
-Packs can't be added automatically: Flaticon and Freepik downloads need your own signed-in account, their terms don't
-allow automated downloading, and their watermarked previews aren't usable. So the packs from your links are listed in
-the manifest as **waiting for download** (Settings › Appearance › Category icons shows them, not as choices):
+`apps/web/scripts/make-category-packs.mjs` builds them: it matches each category picture to an emoji by exact name or
+keyword (plus a list checked by eye, and a deny list of wrong matches), downloads the files, refuses any SVG with script
+or outside links, and writes `public/category-packs/`, the Flutter app's `assets/category-packs/` and
+`src/lib/categoryPacks.json`. A category with no match keeps its Classic picture in every pack. Licence texts ship in
+`public/category-packs/licences/`. Noto's 3D images are left out: they carry no licence of their own. On the phone,
+Fluent Color is raster (its SVGs shade with filters flutter_svg doesn't draw), and High Contrast is recoloured for dark
+mode on both web and phone.
+
+The five Flaticon packs from the owner's links stay listed as waiting for download: Flaticon and Freepik need the
+owner's own signed-in account, and their terms don't allow automated downloading.
 
 | Pack id | Link | Style family |
 |---|---|---|
@@ -31,9 +41,6 @@ the manifest as **waiting for download** (Settings › Appearance › Category i
 | `flaticon-travel-app-icons-2` | https://www.flaticon.com/packs/travel-app-icons-2 | Lineal Color |
 | `flaticon-transportation-icon-set` | https://www.flaticon.com/packs/transportation-icon-set | Flat |
 | `flaticon-finance-266` | https://www.flaticon.com/packs/finance-266 | Flat |
-
-Each of these covers one subject (groceries, travel, transport, finance), so on its own none covers the 277 categories.
-A pack whose pictures cover part of the list is installed as `partial`; the rest keep the app's own pictures.
 
 ## Installing a pack
 

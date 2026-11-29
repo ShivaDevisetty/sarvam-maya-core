@@ -60,10 +60,19 @@ flutter:
   uses-material-design: true
 
   # The category pictures (by Freepik, from Flaticon; credited in README), the stag logo, and Metropolis, the app's font
-  # (public domain, assets/fonts/Metropolis-LICENSE.txt). ADR 0008.
+  # (public domain, assets/fonts/Metropolis-LICENSE.txt). ADR 0008. The open-licence category icon packs and their
+  # licences come from apps/web/scripts/make-category-packs.mjs (docs/category-icon-packs.md).
   assets:
     - assets/categories/
     - assets/images/
+    - assets/category-packs/
+    - assets/category-packs/fluent-flat/
+    - assets/category-packs/fluent-color/
+    - assets/category-packs/fluent-high-contrast/
+    - assets/category-packs/fluent-3d/
+    - assets/category-packs/noto/
+    - assets/category-packs/twemoji/
+    - assets/category-packs/licences/
   fonts:
     - family: Metropolis
       fonts:

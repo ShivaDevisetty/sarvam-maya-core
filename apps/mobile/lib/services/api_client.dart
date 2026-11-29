@@ -272,6 +272,7 @@ class ApiClient {
     storage.value = null;
     account.value = null;
     categoryShape.value = null; // the next account on this phone starts from the default
+    categoryPack.value = null;
     LiveCache.clear();
   }
 
@@ -403,18 +404,39 @@ class ApiClient {
   /// The account's category picture shape (data/category_look.dart), drawn by CategoryTile; null until chosen.
   final ValueNotifier<String?> categoryShape = ValueNotifier(null);
 
+  /// The account's category icon pack (data/category_look.dart); null is Classic.
+  final ValueNotifier<String?> categoryPack = ValueNotifier(null);
+
   /// GET /api/preferences/category-icons (the admin's; a member keeps the default). Offline or refused: keep what we had.
   Future<void> refreshCategoryLook() async {
     try {
       final res = await _client.get(Uri.parse('$baseUrl/api/preferences/category-icons'), headers: _buildHeaders());
       _updateCookies(res.headers['set-cookie']);
       if (res.statusCode == 200) {
-        categoryShape.value = toCategoryShape((jsonDecode(res.body) as Map<String, dynamic>)['shape']);
+        final look = jsonDecode(res.body) as Map<String, dynamic>;
+        categoryShape.value = toCategoryShape(look['shape']);
+        categoryPack.value = toCategoryPack(look['pack']);
       } else if (res.statusCode == 401 || res.statusCode == 403) {
         categoryShape.value = null; // a member keeps the default, never someone else's choice
+        categoryPack.value = null;
       }
     } catch (_) {
       // Offline: keep what we had.
+    }
+  }
+
+  /// PATCH /api/preferences/category-icons { pack }: shows at once, and goes back if it can't be saved.
+  Future<void> saveCategoryPack(String? pack) async {
+    final previous = categoryPack.value;
+    categoryPack.value = pack;
+    try {
+      final res = await _client.patch(Uri.parse('$baseUrl/api/preferences/category-icons'),
+          headers: _buildHeaders(), body: jsonEncode({'pack': pack}));
+      _updateCookies(res.headers['set-cookie']);
+      if (res.statusCode != 200) throw HttpException.from(res, "Couldn't save the pack");
+    } catch (_) {
+      categoryPack.value = previous;
+      rethrow;
     }
   }
 
