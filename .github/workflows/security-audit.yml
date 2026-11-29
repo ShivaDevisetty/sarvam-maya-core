@@ -1,0 +1,98 @@
+# SARVIX Security Audit: a manual check against the OWASP areas mapped in docs/security.md (ASVS 5.0.0 for the web
+# and API, MASVS 2.1.0 for the Flutter app). It never deploys, never touches Neon, Google Drive or production
+# secrets, and the PROD pipeline never calls or waits for it.
+#
+#   quick (default, about 5 minutes): npm advisories (check:deps, inside check:all), every logic check including the
+#         CSV-formula and cross-site checks, and a Flutter dependency report (manual review: no Dart scanner is
+#         approved yet).
+#   full  (about 25 minutes): quick, then Web stages (stage-web.yml) on a throwaway Postgres: migrations, seed, the
+#         build, the smoke test with its cross-account and cross-site checks, and every browser test, including the
+#         Content-Security-Policy check on each page.
+#
+# Run it: GitHub > Actions > SARVIX Security Audit > Run workflow > choose the branch and the depth. The summary names
+# the commit audited. Before a release that changes the Vault, My IDs, sign-in or access control, run "full" on the
+# exact commit being released (docs/deploy.md).
+
+name: SARVIX Security Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      audit_depth:
+        description: "quick: dependencies and logic checks (about 5 min). full: quick plus Web stages on a throwaway database (about 25 min)."
+        type: choice
+        options: [quick, full]
+        default: quick
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  quick:
+    name: "Quick · dependencies and logic checks"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: What is audited
+        run: |
+          {
+            echo "### SARVIX Security Audit (${{ inputs.audit_depth }})"
+            echo ""
+            echo "Branch \`${GITHUB_REF_NAME}\`, commit \`${GITHUB_SHA}\`. OWASP map: docs/security.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies (from the lockfile)
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Logic checks, npm advisories included (check:all)
+        working-directory: apps/web
+        run: npm run check:all
+
+      - name: npm advisories by severity (report)
+        working-directory: apps/web
+        if: always()
+        run: |
+          npm audit --omit=dev --json > audit.json || true
+          node -e "const a=require('./audit.json').metadata?.vulnerabilities??{};const l=Object.entries(a).map(([k,v])=>k+': '+v).join(', ');require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\nnpm advisories (production dependencies): '+(l||'none')+'. check:all fails on an unreviewed high or critical one (audit-allowlist.json).\n')"
+          rm -f audit.json
+
+      - name: Install Flutter 3.47.8
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --depth 1 --branch 3.47.8 https://github.com/flutter/flutter.git
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Flutter dependencies (report for manual review)
+        working-directory: apps/mobile
+        run: |
+          flutter config --no-analytics > /dev/null
+          flutter pub get > /dev/null
+          {
+            echo ""
+            echo "Flutter packages with newer versions (review by hand; no Dart vulnerability scanner is approved yet):"
+            echo '```'
+            flutter pub outdated --no-dev-dependencies || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  full:
+    name: Full
+    needs: quick
+    if: inputs.audit_depth == 'full'
+    uses: ./.github/workflows/stage-web.yml
