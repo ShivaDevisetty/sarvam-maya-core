@@ -282,7 +282,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
 
 // Budget/Reports repeat "per currency" when the toggle is set to Both, each under its own heading.
 function PerCurrency({ currencies, tab, children }: { currencies: Currency[]; tab: Tab; children: (currency: Currency) => React.ReactNode }) {
-  if (!["budgets", "all-spending"].includes(tab)) return null;
+  if (!["budgets", "all-spending", "planning"].includes(tab)) return null;
   return (
     <div className="flex flex-col gap-8">
       {currencies.map((cur) => (
