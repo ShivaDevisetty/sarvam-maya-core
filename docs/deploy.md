@@ -108,6 +108,20 @@ scoped to Preview, not All Environments, and don't mark them Sensitive, or the g
 `dev-db-guard.mjs` stops the run if either place points at production. A pull request runs every check but isn't deployed: there
 is one DEV site and one `dev` branch, and each deployment uses up Vercel's free function storage.
 
+**Security audit, by hand (`.github/workflows/security-audit.yml`, "SARVIX Security Audit").** GitHub > Actions >
+SARVIX Security Audit > Run workflow > choose the branch and the depth. *Quick* (about 5 minutes): npm advisories, every
+logic check and a Flutter dependency report. *Full* (about 25 minutes): Quick plus Web stages on a throwaway Postgres,
+with the cross-account, cross-site and Content-Security-Policy checks. It deploys nothing and uses no production
+secret, and PROD never calls it. Before a release that changes the Vault, My IDs, sign-in or access control, run
+*Full* on the exact commit to be released: fast-forward `main` to it first (pushing `main` changes nothing live), run
+the audit on `main`, then PROD. GitHub only offers the workflow once it is on `main`. What it maps to:
+[security.md › OWASP coverage](security.md#owasp-coverage-chapter-level-28-nov-2026).
+
+**Middleware on the API (since 28 Nov 2026).** `middleware.ts` now runs on `/api` requests too, to refuse cross-site
+changes (`lib/originGuard.ts`): one small Edge Middleware invocation per API call, the app's polling included. That
+counts against Vercel Hobby's monthly Edge Middleware allowance; at this app's size (one admin, at most 14 members)
+it stays far inside it. If the allowance ever matters, narrow the matcher in `middleware.ts`.
+
 ## 3a-1. Home-screen app
 
 `app/manifest.ts` and `public/sw.js` make the site installable (ADR 0015): from Chrome on Android (an install banner, and a card on Account) and from Safari on iPhone (Share, then Add to Home Screen; a one-time hint explains it). The service worker stores only `offline.html`, the manifest and icons, the list in `SHELL_ASSETS` (`src/lib/pwa.ts`; `check:pwa` keeps `sw.js` to it). It never stores pages or API data, and signing out empties its cache.

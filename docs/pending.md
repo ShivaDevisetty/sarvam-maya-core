@@ -17,13 +17,14 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 Last updated 28 Nov 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
-- **Live on production:** `cb6c8bb` (GitHub: PROD run 46203476578, Monitor 46204479119), released from `main`.
-- **Branch:** `feat/sarvam-maya-core`, level with `main` at `cb6c8bb` (GitHub). Not yet committed (local): the
-  open-licence category icon packs (Classic plus six emoji packs; preview approval pending), and this documentation pass.
+- **Live on production:** `cf8cefe` (GitHub: PROD run 46208740564, restore point `prod-pre-migrate-46208740564`, no
+  migrations; Monitor 46209696910), released from `main`: the category icon packs and the documentation pass.
+- **Branch:** `feat/sarvam-maya-core`, level with `main` at `cf8cefe` (GitHub).
 - **Release prerequisites:** P0-1 to P0-4 done (below). Nothing in section A is due.
-- **Active work:** category icon packs (rows in section B); documentation consolidation (`docs/README.md`).
-- **Next actions (roadmap):** the owner's call on the icon-pack preview, then a commit and Web stages; P1 items below in
-  order; the Flaticon packs when the owner downloads them (`docs/category-icon-packs.md`).
+- **Active work:** OWASP batch 1 (CSV formula cells, a second CSRF check, CSP enforcement, a manual security audit
+  workflow), approved 28 Nov.
+- **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
+  (`docs/category-icon-packs.md`).
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its
   evidence. A new bug gets a P-item here with module, steps, expected and actual result, cause, fix and test.
 - **Blocked or waiting on the owner:** items with Owner "User" below; deferred and out-of-scope work is in
@@ -165,7 +166,11 @@ CLAUDE.md's section A rule).
 
 #### P1-1 Content-Security-Policy enforced
 
-- **Status:** Partially Implemented. **Owner:** Joint.
+- **Status:** In release (28 Nov 2026): the header is renamed to `Content-Security-Policy` and `e2e/csp.spec.ts`
+  fails CI on any violation on every page, in the OWASP batch 1 release the owner approved (together with the CSV and
+  cross-site checks, not in a release of its own). The test loads each top-level page; previews, OCR, uploads and maps
+  were checked by reading their code (HEIC previews moved to `heic-to/csp`). Done once the release's checks are
+  recorded. **Owner:** Joint.
 - **Why open:** the policy is sent as `Content-Security-Policy-Report-Only`, so it blocks nothing yet (control 04).
 - **Where:** `apps/web/next.config.js` (the `CSP` string and header).
 - **Next:** 1) Collect violations from every page: a Playwright pass in CI that records `securitypolicyviolation`
@@ -392,7 +397,7 @@ CLAUDE.md's section A rule).
 | Reminders: Web Push only, or a Telegram bot too | not started | 13 Nov 2026 | A decision. Not WhatsApp or OpenWA. |
 | Retire the Flutter app | dropped | 17 Nov 2026 | Not retiring: the owner's choice on 17 Nov is the Flutter app for Android and the installed web app (PWA) for iPhone. `/api/storage/drive/ticket` stays for it. |
 | Android app: next improvements | mostly done | 22 Nov 2026 | Of the four proposed on 17 Nov: staying signed in (phase B, `flutter_secure_storage`), the 401 handling (phase A) and five tabs plus More are built; the release signing key is P2-5. None is device-tested yet (P1-7). |
-| Category icon packs | framework live, no pack installed | 28 Nov 2026 | Six shapes, the pack manifest, Two-colour-only icons and the + fixes are live: `cb6c8bb`, PROD 46203476578 (restore point `prod-pre-migrate-46203476578`, no migrations), Monitor 46204479119 passed (Web stages 46194377450 before it). Flaticon/Freepik packs need the owner's signed-in download, then the steps in `docs/category-icon-packs.md`; until then categories use the current Freepik pictures as the internal fallback. Open decisions: uploaded logos round under every shape (recommended), and None in dark mode to check on a phone. |
+| Category icon packs | live: Classic plus six open-licence packs | 28 Nov 2026 | Released in `cf8cefe` (PROD 46208740564). 146 of 277 categories have emoji in each open pack; the rest keep Classic. The five Flaticon packs wait for the owner's download (`docs/category-icon-packs.md`). |
 | Mobile PWA blur | resolved | 28 Nov 2026 | After release `cb6c8bb` (PROD 46203476578), which carried the top-edge clearance (`--sx-safe-top`, `docs/ios-top-edge.md`), the owner checked the installed app on iPhone and found the title row sharp and no blur (reported 28 Nov). |
 | Freepik pictures | in use as the fallback | 28 Nov 2026 | Sarvix's category pictures (`apps/mobile/README.md`), replaced pack by pack as packs are installed (row above). |
 | Architecture pass (optional) | not started | 13 Nov 2026 | An improve-codebase-architecture review. |

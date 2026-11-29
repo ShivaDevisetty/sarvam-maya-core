@@ -60,14 +60,45 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 - **Output is escaped.** React escapes text. `dangerouslySetInnerHTML` appears only for icon markup generated into the
   repository (`components/icons/`) and the palette and splash boot scripts, whose only account data is a theme name and
   a hex colour that `/api/settings` validates.
-- **The browser policy only reports so far.** The Content-Security-Policy (`next.config.js`) is sent as
-  `Content-Security-Policy-Report-Only`; enforcing it is P1-1 in `docs/pending.md`. These headers are enforced:
+- **The browser policy is enforced** (`Content-Security-Policy` in `next.config.js`, 28 Nov 2026, P1-1), alongside
   `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
+  In CI, `e2e/csp.spec.ts` loads each top-level page and fails on any violation; it doesn't open previews, receipt OCR,
+  uploads or maps, so code paths that load only after a click were checked by reading them (HEIC previews use
+  `heic-to/csp`, which needs no eval; Tesseract's one `new Function` is an unreachable fallback). Inline scripts are
+  still allowed (`'unsafe-inline'`, P1-2).
+- **Cross-site requests can't change anything.** The session cookie is `SameSite=Lax` (NextAuth's default), so a
+  browser doesn't send it with another site's POST; and `middleware.ts` refuses any state-changing `/api` request the
+  browser marks as `cross-site` or `same-site` (`Sec-Fetch-Site`) before a route runs (`lib/originGuard.ts`, `check:origin`, smoke-tested).
+  The Flutter app, the cron and curl send no such header and are unaffected.
+- **CSV exports can't carry formulas.** Every export cell goes through `lib/csvCell.ts`: text starting with `= + - @`,
+  a tab or a carriage return gets a leading apostrophe, numbers stay numbers (`check:csv`, smoke-tested).
 - **Dependencies are patched through review.** `check:deps` fails CI on an unreviewed high or critical npm advisory
   (`apps/web/audit-allowlist.json`); Dependabot proposes updates to the pinned GitHub Actions weekly; new packages
   follow CLAUDE.md › Dependencies and provenance.
 - **No penetration test has been done.** The evidence is the audits recorded in `.claude/review-log/` and the open
   findings below.
+
+### OWASP coverage (chapter level, 28 Nov 2026)
+
+Mapped against OWASP **ASVS 5.0.0** (web and API, Level 2 as the target) and **MASVS 2.1.0** (the Flutter app). This
+is an engineering baseline, not a certification, and it is mapped chapter by chapter: a requirement-by-requirement
+review hasn't been done. The manual **SARVIX Security Audit** workflow (`.github/workflows/security-audit.yml`)
+re-runs the automated part.
+
+| Area | Where it stands | Evidence |
+|---|---|---|
+| ASVS V1 Encoding and sanitization; V3 Web frontend | React escaping, enforced CSP and security headers, CSV formula cells neutralised | above; `csp.spec.ts`, `check:csv` |
+| ASVS V2 Validation and business logic | Server-side validation on every route; invariants with checks (CLAUDE.md › Invariants) | module `parse*`, zod, `check:*` |
+| ASVS V4 API and web service | Session and role on every route; cross-site state changes refused | `middleware.ts`, [Attack surface](#attack-surface), `check:origin` |
+| ASVS V5 File handling | Name, size and quota checked before upload, Drive metadata after; content sniffing not yet (P1-4) | `/api/files/uploads`, `docs/pending.md` P1-4 |
+| ASVS V6 Authentication; V7 Session management | Rate-limited sign-in, passkeys, recovery key; 30-day JWT re-checked every request, `sessionVersion` ends every session; no per-device session list (a separate design) | `lib/auth.ts`, ADR 0010, ADR 0013 |
+| ASVS V8 Authorization | One admin, members on their own rows only; cross-account cases in CI | `lib/admins.ts`, `dataOwnerOf`, `support-smoke.mjs` |
+| ASVS V11 Cryptography; V14 Data protection | Vault sealed in the browser (older entries on the server until the move); Drive tokens and Banking fields under `FIELD_ENCRYPTION_KEY`; backups encrypted | ADR 0004, ADR 0014, `docs/data-storage.md` |
+| ASVS V13 Configuration; V16 Logging and errors | Env vars checked (`check:env`), npm advisories gated (`check:deps`); error log scrubbed, no secrets logged | `lib/errorLog.ts`, `docs/deploy.md` |
+| MASVS-STORAGE, CRYPTO, AUTH | Session cookie in the phone's secure store; Android backups off; biometric unlock is local only, the site still checks the session | `services/session.dart`, `AndroidManifest.xml`, `app_lock.dart` |
+| MASVS-NETWORK, PLATFORM, CODE | HTTPS to the live site only; deep links limited to the OAuth return; dependency review manual (no Dart scanner approved) | `main.dart`, the audit's Flutter report |
+| Not applicable | Records shared between accounts (excluded by `docs/prd.md`), OTP (not part of the design), WebRTC | |
+| Device checks still pending | A real Android device (P1-7), the installed app on iPhone beyond the top edge | `docs/pending.md` |
 
 ## Attack surface
 
