@@ -13,4 +13,8 @@ assert.deepEqual(readSalaryPlans(withoutSalaryPlan(legacy, "salary")).salaryPlan
 // A plan's schedule (paySchedule.ts) is optional, and a wrong one refuses the plan.
 assert.ok(isSalaryPlan({ ...plan, schedule: { cadence: "weekly", anchor: "2026-12-04", days: [] } }));
 assert.equal(isSalaryPlan({ ...plan, schedule: { cadence: "weekly", anchor: null, days: [] } }), false);
+const weekly = { ...plan, schedule: { cadence: "weekly" as const, anchor: "2026-12-04", days: [] } };
+const older = (saved: typeof plan) => readSalaryPlans(withSalaryPlan(withSalaryPlan({}, weekly), saved)).salaryPlans[0];
+assert.deepEqual(older({ ...plan, name: "Renamed" }).schedule, weekly.schedule, "an older app's save keeps the schedule");
+assert.equal(older({ ...plan, payday: 20 }).schedule, undefined, "a day changed there is a monthly payday");
 console.log("planning preferences: all checks pass");

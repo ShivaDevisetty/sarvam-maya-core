@@ -479,15 +479,15 @@ class _TaskRow extends StatelessWidget {
                           child: Text(row.title),
                         ),
                         const SizedBox(height: 2),
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (due.isNotEmpty) ...[
                               Text(due, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: dueColor)),
                               Text('  ·  ', style: TextStyle(fontSize: 12.5, color: c.muted)),
                             ],
                             // The list with its picture; tap to change the picture and colour.
-                            Flexible(
-                              child: Semantics(
+                            Semantics(
                                 button: true,
                                 label: 'Change the picture for ${row.list}',
                                 child: GestureDetector(
@@ -510,7 +510,6 @@ class _TaskRow extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ],

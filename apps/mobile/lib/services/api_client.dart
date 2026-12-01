@@ -11,6 +11,7 @@ import '../data/category_look.dart';
 import '../models/account.dart';
 import '../models/expense_category.dart';
 import '../models/budget.dart';
+import '../models/payday.dart';
 import '../models/file_item.dart';
 import '../models/identity.dart';
 import '../models/life_milestone.dart';
@@ -672,14 +673,15 @@ class ApiClient {
 
   Future<Map<String, dynamic>> saveSalaryPlan(
       {String? id,
-      required int payday,
+      required PaySchedule schedule,
       required Map<String, double> allocations}) async {
     final res = await _client.put(Uri.parse('$baseUrl/api/finance/planning'),
         headers: _buildHeaders(),
         body: jsonEncode({
           if (id != null) 'id': id,
           'name': 'Main salary',
-          'payday': payday,
+          'payday': schedule.payday,
+          'schedule': schedule.toJson(),
           'allocations': allocations,
           'active': true,
         }));
@@ -687,6 +689,65 @@ class ApiClient {
     if (res.statusCode == 200)
       return jsonDecode(res.body) as Map<String, dynamic>;
     throw HttpException.from(res, 'Failed to save salary plan');
+  }
+
+  /// Safe until payday in one currency, worked out by the site from this account's own records on this device's day.
+  Future<SafeUntilPayday> getPayday(String currency, {DateTime? today}) async {
+    final uri = Uri.parse('$baseUrl/api/finance/planning').replace(
+        queryParameters: {'currency': currency, 'today': dayKey(today ?? DateTime.now())});
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) {
+      return SafeUntilPayday.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    }
+    throw HttpException.from(res, 'Failed to load Safe until payday');
+  }
+
+  /// A statement's closing balance against Sarvix's on that day; [confirm] records the period when they agree (the site
+  /// refuses it when they don't).
+  Future<StatementCheck> checkStatement(
+      String accountId, String periodEnd, double balance,
+      {bool confirm = false}) async {
+    final res = await _client.post(
+        Uri.parse('$baseUrl/api/expenses/reconciliations'),
+        headers: _buildHeaders(),
+        body: jsonEncode({
+          'accountId': accountId,
+          'periodEnd': periodEnd,
+          'statementBalance': balance,
+          'confirm': confirm,
+        }));
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200 || res.statusCode == 201) {
+      return StatementCheck.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+    }
+    throw HttpException.from(res, 'Couldn\'t check this statement');
+  }
+
+  /// An account's confirmed statement periods, newest first.
+  Future<List<ReconciledPeriod>> getReconciliations(String accountId) async {
+    final uri = Uri.parse('$baseUrl/api/expenses/reconciliations')
+        .replace(queryParameters: {'accountId': accountId});
+    final res = await _client.get(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      return [
+        for (final row in body['history'] as List<dynamic>)
+          reconciledPeriod(row as Map<String, dynamic>)
+      ];
+    }
+    throw HttpException.from(res, 'Failed to load reconciled periods');
+  }
+
+  Future<void> reopenReconciliation(String id) async {
+    final uri = Uri.parse('$baseUrl/api/expenses/reconciliations')
+        .replace(queryParameters: {'id': id});
+    final res = await _client.delete(uri, headers: _buildHeaders());
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode != 200) {
+      throw HttpException.from(res, 'Couldn\'t reopen that period');
+    }
   }
 
   /// Fetch the cached exchange rates from /api/fx.

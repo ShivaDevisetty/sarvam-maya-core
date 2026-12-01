@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+
+import '../models/account.dart';
+import '../models/payday.dart';
+import '../services/api_client.dart';
+import '../theme/tokens.dart';
+import '../widgets/common.dart';
+
+/// Statement reconciliation on the phone, the same as the web's: the statement's closing balance and date against
+/// Sarvix's balance on that day. A period is confirmed only when they agree to the cent, and nothing here adds, changes or
+/// removes a transaction. Reopening asks first: it removes the period's record.
+class ReconcileScreen extends StatefulWidget {
+  const ReconcileScreen({super.key, required this.accounts, this.today, this.check, this.history, this.reopen});
+
+  final List<ExpenseAccount> accounts;
+  final DateTime? today;
+  final Future<StatementCheck> Function(String accountId, String periodEnd, double balance, {bool confirm})? check;
+  final Future<List<ReconciledPeriod>> Function(String accountId)? history;
+  final Future<void> Function(String id)? reopen;
+
+  static Route<void> route(List<ExpenseAccount> accounts) => MaterialPageRoute(builder: (_) => ReconcileScreen(accounts: accounts));
+
+  @override
+  State<ReconcileScreen> createState() => _ReconcileScreenState();
+}
+
+class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmountsHidden {
+  late String _accountId = widget.accounts.first.id;
+  late DateTime _date = widget.today ?? DateTime.now();
+  final _balance = TextEditingController();
+  StatementCheck? _result;
+  List<ReconciledPeriod>? _periods;
+  bool _busy = false;
+  String? _error;
+
+  ExpenseAccount get _account => widget.accounts.firstWhere((a) => a.id == _accountId);
+  bool get _card => _account.kind == 'CREDIT';
+  String _money(double v) => money(v, symbol: currencySymbol(_account.currency));
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  @override
+  void dispose() {
+    _balance.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadHistory() async {
+    final asked = _accountId;
+    try {
+      final rows = await (widget.history ?? ApiClient.instance.getReconciliations)(asked);
+      if (mounted && asked == _accountId) setState(() => _periods = rows);
+    } catch (_) {
+      if (mounted && asked == _accountId) setState(() => _error = 'The earlier periods didn\'t load.');
+    }
+  }
+
+  Future<void> _send({bool confirm = false}) async {
+    final text = _balance.text.replaceAll(',', '').trim();
+    if (!RegExp(r'^-?\d+(\.\d{1,2})?$').hasMatch(text)) {
+      setState(() => _error = 'Enter the statement\'s closing balance, like 42310 or 42310.50.');
+      return;
+    }
+    if (_busy) return; // a second tap while the first is on its way
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await (widget.check ?? ApiClient.instance.checkStatement)(_accountId, dayKey(_date), double.parse(text), confirm: confirm);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _result = result;
+      });
+      if (confirm) await _loadHistory();
+    } on HttpException catch (e) {
+      if (mounted) setState(() { _busy = false; _error = e.message; });
+    } catch (_) {
+      if (mounted) setState(() { _busy = false; _error = 'No connection. Nothing was saved: try again.'; });
+    }
+  }
+
+  Future<void> _reopen(ReconciledPeriod period) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Reopen this period?'),
+        content: Text('The record that ${period.periodEnd} matched your statement is removed. No transaction changes. To close it again, check the same statement.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep it')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Reopen')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    try {
+      await (widget.reopen ?? ApiClient.instance.reopenReconciliation)(period.id);
+      await _loadHistory();
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Couldn\'t reopen that period. Try again.');
+    }
+  }
+
+  void _stale() {
+    if (_result != null) setState(() => _result = null);
+  }
+
+  Future<void> _pickDate() async {
+    final today = widget.today ?? DateTime.now();
+    final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(today.year - 10), lastDate: today);
+    if (picked != null && mounted) setState(() { _date = picked; _result = null; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final result = _result;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Reconcile a statement')),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(20), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
+          DropdownButtonFormField<String>(
+            initialValue: _accountId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Account'),
+            items: [for (final a in widget.accounts) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${a.currency}', overflow: TextOverflow.ellipsis))],
+            onChanged: (id) {
+              setState(() {
+                _accountId = id!;
+                _result = null;
+                _periods = null;
+                _error = null;
+              });
+              _loadHistory();
+            },
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _pickDate,
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            icon: const Icon(Icons.event_rounded),
+            label: Text('Statement date: ${dayKey(_date)}'),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _balance,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+            decoration: InputDecoration(labelText: _card ? 'Amount owed (${_account.currency})' : 'Closing balance (${_account.currency})'),
+            onChanged: (_) => _stale(),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _busy ? null : _send,
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            child: Text(_busy ? 'Working…' : 'Check'),
+          ),
+          if (result != null) ...[
+            const SizedBox(height: 16),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: result.difference == 0 ? c.tintMint : c.tintPeach, borderRadius: BorderRadius.circular(16)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Statement ${_money(result.statement)}'),
+                  Text('Sarvix on ${dayKey(_date)}: ${_money(result.sarvix)}'),
+                  Text('Difference ${_money(result.difference)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  Text(result.confirmed
+                      ? 'Reconciled.'
+                      : result.difference == 0
+                          ? 'They match. Confirm to record this period as reconciled.'
+                          : 'Nothing changes on its own: fix the transaction that\'s different, then check again.', style: const TextStyle(fontSize: 13)),
+                  for (final t in result.candidates)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('${t.description} · ${t.date}${t.afterStatement ? ' · after the statement date' : ''} · ${_money(t.amount)}', style: const TextStyle(fontSize: 13)),
+                    ),
+                ]),
+              ),
+            ),
+            if (result.difference == 0 && !result.confirmed) ...[
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _busy ? null : () => _send(confirm: true),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                child: const Text('Confirm reconciled'),
+              ),
+            ],
+          ],
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: c.expense)))),
+          if (_periods != null && _periods!.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Semantics(header: true, child: const Text('Reconciled periods', style: TextStyle(fontWeight: FontWeight.w600))),
+            for (final p in _periods!)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${p.periodEnd} · ${_money(p.statement)}'),
+                  Text(p.needsReview ? 'Needs review: Sarvix now shows ${_money(p.sarvixNow)}' : 'Reconciled', style: TextStyle(fontSize: 13, color: p.needsReview ? c.expense : c.muted)),
+                  TextButton(onPressed: () => _reopen(p), child: const Text('Reopen')),
+                ]),
+              ),
+          ],
+        ]),
+      ),
+    );
+  }
+}

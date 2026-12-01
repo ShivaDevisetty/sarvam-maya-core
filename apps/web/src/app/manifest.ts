@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
+    orientation: "any", // it turns with the phone, as a browser tab does (WCAG 1.3.4)
     // The default scheme's page colour (palettes.ts, light): the launch screen and title bar until the app paints the
     // account's own colours (applyPalette sets theme-color live).
     background_color: "#F9F9F9",

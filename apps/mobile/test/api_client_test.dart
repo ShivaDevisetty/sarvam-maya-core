@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sarvam_maya_core/models/subscription.dart';
 import 'package:sarvam_maya_core/models/transaction.dart';
+import 'package:sarvam_maya_core/models/payday.dart';
 import 'package:sarvam_maya_core/services/api_client.dart';
 
 void main() {
@@ -348,7 +349,7 @@ void main() {
       expect(plans.single['id'], 'salary-1');
       await api.saveSalaryPlan(
           id: 'salary-1',
-          payday: 15,
+          schedule: const PaySchedule('monthly', days: [15]),
           allocations: {'bills': 45, 'savings': 25, 'discretionary': 30});
       expect(saved, isTrue);
     });

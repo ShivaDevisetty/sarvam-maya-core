@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../data/sample.dart';
 import '../models/budget.dart';
+import '../models/payday.dart';
 import '../models/account.dart';
 import '../models/subscription.dart';
 import '../models/remittance.dart';
@@ -13,7 +14,9 @@ import '../models/transaction.dart';
 import '../data/finance_math.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
+import 'payday_card.dart';
 import 'quick_expense_screen.dart';
+import 'reconcile_screen.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
@@ -61,6 +64,7 @@ class _SpendingScreenState extends State<SpendingScreen>
   List<Remittance> _remittances = const [];
   List<ExpenseTransaction> _transactions = const [];
   List<Map<String, dynamic>> _salaryPlans = const [];
+  int _paydayVersion = 0; // a saved plan or reloaded figures make the payday card ask again
   final _affordController = TextEditingController(text: '250');
 
   @override
@@ -189,7 +193,13 @@ class _SpendingScreenState extends State<SpendingScreen>
     final current = _salaryPlans.isNotEmpty
         ? _salaryPlans.first
         : const <String, dynamic>{};
-    final payday = TextEditingController(text: '${current['payday'] ?? 1}');
+    final saved = PaySchedule.ofPlan(current);
+    var cadence = saved.cadence;
+    var payDate = saved.anchor;
+    String? problem;
+    var saving = false;
+    final firstDay = TextEditingController(text: '${saved.days.firstOrNull ?? 1}');
+    final secondDay = TextEditingController(text: '${saved.days.length > 1 ? saved.days[1] : 15}');
     final bills = TextEditingController(
         text: '${(current['allocations'] as Map?)?['bills'] ?? 50}');
     final savings = TextEditingController(
@@ -214,19 +224,65 @@ class _SpendingScreenState extends State<SpendingScreen>
             final cost = double.tryParse(purchase.text) ?? 0;
             final delay =
                 monthly > 0 && cost > 0 ? (cost / monthly).ceil() : null;
+            PaySchedule typed() => PaySchedule(
+                  cadence,
+                  anchor: cadence == 'monthly' || cadence == 'twice-monthly' ? null : payDate,
+                  days: switch (cadence) {
+                    'monthly' => [int.tryParse(firstDay.text) ?? 0],
+                    'twice-monthly' => [int.tryParse(firstDay.text) ?? 0, int.tryParse(secondDay.text) ?? 0]..sort(),
+                    _ => const [],
+                  },
+                );
             return AlertDialog(
+              scrollable: true,
               title: const Text('Planning & forecasts'),
-              content: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+              content: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                         'Salary allocation is a planning rule only; it does not move money.')),
-                TextField(
-                    controller: payday,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Payday (1–28)')),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: cadence,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'You\'re paid'),
+                  items: [
+                    for (final MapEntry(:key, :value) in PaySchedule.labels.entries)
+                      DropdownMenuItem(value: key, child: Text(value))
+                  ],
+                  onChanged: (v) => setDialogState(() => cadence = v!),
+                ),
+                if (cadence == 'monthly' || cadence == 'twice-monthly')
+                  TextField(
+                      controller: firstDay,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: InputDecoration(
+                          labelText: cadence == 'monthly' ? 'Day of the month (1–31)' : 'First day (1–31)')),
+                if (cadence == 'twice-monthly')
+                  TextField(
+                      controller: secondDay,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: const InputDecoration(labelText: 'Second day (1–31)')),
+                if (cadence != 'monthly' && cadence != 'twice-monthly')
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final picked = await showDatePicker(
+                            context: dialogContext,
+                            initialDate: now,
+                            firstDate: DateTime(now.year - 1),
+                            lastDate: DateTime(now.year + 1, 12, 31));
+                        if (picked != null) setDialogState(() => payDate = dayKey(picked));
+                      },
+                      child: Text(payDate == null
+                          ? (cadence == 'irregular' ? 'Choose your next payday' : 'Choose any one of your paydays')
+                          : (cadence == 'irregular' ? 'Next payday: $payDate' : 'A payday: $payDate')),
+                    ),
+                  ),
                 Row(children: [
                   Expanded(
                       child: TextField(
@@ -274,34 +330,49 @@ class _SpendingScreenState extends State<SpendingScreen>
                         : delay == null
                             ? 'Add observed monthly savings to estimate delay.'
                             : 'Estimated delay: $delay month${delay == 1 ? '' : 's'} for ${goal.name}.')),
-              ])),
+                if (problem != null)
+                  Align(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(liveRegion: true, child: Text(problem!))),
+              ]),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(dialogContext),
                     child: const Text('Close')),
                 FilledButton(
-                    onPressed: total != 100
+                    onPressed: total != 100 || !typed().valid || saving
                         ? null
                         : () async {
-                            final day = int.tryParse(payday.text);
-                            if (day == null || day < 1 || day > 28) return;
+                            final schedule = typed();
                             final allocations = {
                               'bills': double.parse(bills.text),
                               'savings': double.parse(savings.text),
                               'discretionary': double.parse(discretionary.text)
                             };
-                            await ApiClient.instance.saveSalaryPlan(
-                                id: current['id']?.toString(),
-                                payday: day,
-                                allocations: allocations);
+                            setDialogState(() {
+                              saving = true;
+                              problem = null;
+                            });
+                            final Map<String, dynamic> plan;
+                            try {
+                              plan = await ApiClient.instance.saveSalaryPlan(
+                                  id: current['id']?.toString(),
+                                  schedule: schedule,
+                                  allocations: allocations);
+                            } catch (e) {
+                              if (dialogContext.mounted) {
+                                setDialogState(() {
+                                  saving = false;
+                                  problem = e is HttpException ? e.message : 'Couldn\'t save the plan. Check your connection and try again.';
+                                });
+                              }
+                              return;
+                            }
                             if (mounted) {
-                              setState(() => _salaryPlans = [
-                                    {
-                                      ...current,
-                                      'payday': day,
-                                      'allocations': allocations
-                                    }
-                                  ]);
+                              setState(() {
+                                _salaryPlans = [plan];
+                                _paydayVersion++;
+                              });
                             }
                             if (dialogContext.mounted) {
                               Navigator.pop(dialogContext);
@@ -314,7 +385,8 @@ class _SpendingScreenState extends State<SpendingScreen>
         ),
       );
     } finally {
-      payday.dispose();
+      firstDay.dispose();
+      secondDay.dispose();
       bills.dispose();
       savings.dispose();
       discretionary.dispose();
@@ -626,6 +698,7 @@ class _SpendingScreenState extends State<SpendingScreen>
     _accounts = d.accounts;
     _subscriptions = d.subscriptions;
     _transactions = d.txs;
+    _paydayVersion++;
   }
 
   Category _categoryFor(String name) => _categories.firstWhere(
@@ -846,7 +919,7 @@ class _SpendingScreenState extends State<SpendingScreen>
               Text(
                   _salaryPlans.isEmpty
                       ? 'Set a payday and allocation rule, then model a purchase against your dated goal.'
-                      : 'Payday ${_salaryPlans.first['payday'] ?? '—'} · ${(_salaryPlans.first['allocations'] as Map?)?['savings'] ?? 0}% savings',
+                      : '${PaySchedule.labels[PaySchedule.ofPlan(_salaryPlans.first).cadence]} · ${(_salaryPlans.first['allocations'] as Map?)?['savings'] ?? 0}% savings',
                   style: TextStyle(fontSize: 13, color: c.muted)),
               const SizedBox(height: 4),
               Text(
@@ -863,6 +936,7 @@ class _SpendingScreenState extends State<SpendingScreen>
     final maxVal = [..._incomeByMonth, ..._spendingByMonth].fold(0.0, math.max);
     final maxY = maxVal > 0 ? (maxVal * 1.25).clamp(1000.0, 100000.0) : 5000.0;
 
+    final payable = _accounts.where((a) => !a.archived).toList();
     final lines = SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,9 +1022,10 @@ class _SpendingScreenState extends State<SpendingScreen>
         children: [
           _CardTitle('Spending by category', trailing: money(total)),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              SizedBox(
+          ChartAndLegend(
+            chartWidth: 150,
+            gap: 18,
+            chart: SizedBox(
                 width: 150,
                 height: 150,
                 child: PieChart(
@@ -976,9 +1051,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
+            legend: Column(
                   children: [
                     if (_spendByCategory.isEmpty)
                       Text('No spending yet.',
@@ -1016,8 +1089,6 @@ class _SpendingScreenState extends State<SpendingScreen>
                       ),
                   ],
                 ),
-              ),
-            ],
           ),
         ],
       ),
@@ -1121,6 +1192,15 @@ class _SpendingScreenState extends State<SpendingScreen>
         ] else ...[
           budgetCard.enter(_e(7)),
           const SizedBox(height: 14),
+          if (isLive && payable.isNotEmpty) ...[
+            SafeUntilPaydayCard(
+              key: ValueKey(_paydayVersion),
+              currencies: {for (final a in payable) a.currency}.toList(),
+              onSchedule: _showSalaryPlanning,
+              onReconcile: () => Navigator.of(context).push(ReconcileScreen.route(payable)),
+            ).enter(_e(1)),
+            const SizedBox(height: 14),
+          ],
           if (isLive && _txCount == 0) ...[
             const EmptyNote(
               icon: Icons.receipt_long_rounded,

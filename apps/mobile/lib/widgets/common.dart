@@ -330,8 +330,8 @@ class Segmented<T> extends StatelessWidget {
       decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(Radii.field)),
       child: Material(
         type: MaterialType.transparency,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        // A row while the options fit; with large text or a narrow phone the rest go underneath, none out of reach.
+        child: Wrap(
           children: [
             for (final (option, label) in options)
               _SegmentOption(label: label, selected: option == value, onTap: () => onChanged(option)),
@@ -462,4 +462,20 @@ class Fab extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A chart with its legend beside it, or underneath when the legend's text wouldn't have room there (large text, a
+/// narrow phone).
+class ChartAndLegend extends StatelessWidget {
+  const ChartAndLegend({super.key, required this.chartWidth, required this.gap, required this.chart, required this.legend});
+  final double chartWidth, gap;
+  final Widget chart, legend;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) =>
+        box.maxWidth - chartWidth - gap < MediaQuery.textScalerOf(context).scale(14) * 9
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Center(child: chart), SizedBox(height: gap), legend])
+            : Row(children: [chart, SizedBox(width: gap), Expanded(child: legend)]),
+  );
 }

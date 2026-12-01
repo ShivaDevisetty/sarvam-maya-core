@@ -258,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen>
                   children: [
                     const HideAmountsButton(),
                     const SizedBox(width: 8),
-                    Glass(
+                    Flexible(child: Glass(
                       radius: Radii.pill,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -273,19 +273,21 @@ class _HomeScreenState extends State<HomeScreen>
                             color: c.accent,
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          Flexible(child: Text(
                             'Quick Command',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: c.text,
                               fontWeight: FontWeight.w600,
                             ),
-                          ),
+                          )),
                         ],
                       ),
                     )
                         .animate()
                         .fadeIn(duration: Motion.slow)
-                        .slideX(begin: .1, end: 0, curve: Motion.ease),
+                        .slideX(begin: .1, end: 0, curve: Motion.ease)),
                   ],
                 ),
                 const SizedBox(height: 28),
@@ -308,12 +310,16 @@ class _HomeScreenState extends State<HomeScreen>
                       onRetry: _loadData),
                 Glass(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: GridView.count(
-                    crossAxisCount: narrow ? 2 : 4,
+                  child: GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    // Under 360 px a cell needs more height for its three lines.
-                    childAspectRatio: narrow ? (width < 360 ? 1.5 : 1.9) : 2.6,
+                    // Each cell is as tall as its three lines at this text size (four with large text, when the label wraps).
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: narrow ? 2 : 4,
+                      mainAxisExtent: 30 +
+                          MediaQuery.textScalerOf(context).scale(12) * (MediaQuery.textScalerOf(context).scale(1) > 1.15 ? 4.6 : 2.9) +
+                          MediaQuery.textScalerOf(context).scale(26) * 1.4,
+                    ),
                     children: [
                       _InfoCell(
                         label: 'Date and time',
@@ -393,12 +399,12 @@ class _HomeScreenState extends State<HomeScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
+                                        Expanded(child: Text(
                                           'Recent transactions',
                                           style: Theme.of(context)
                                               .textTheme
                                               .titleMedium,
-                                        ),
+                                        )),
                                         Text(
                                           loading
                                               ? 'Refreshing…'
@@ -493,10 +499,10 @@ class _HomeScreenState extends State<HomeScreen>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
+                            Expanded(child: Text(
                               'Active subscriptions',
                               style: Theme.of(context).textTheme.titleMedium,
-                            ),
+                            )),
                             Text(
                               '${subs.length} active',
                               style: TextStyle(fontSize: 12, color: c.muted),

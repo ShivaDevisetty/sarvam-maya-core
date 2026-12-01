@@ -361,9 +361,10 @@ class _NetWorthScreenState extends State<NetWorthScreen>
             ).enter(_e(9)),
           const SizedBox(height: 14),
           SurfaceCard(
-            child: Row(
-              children: [
-                SizedBox(
+            child: ChartAndLegend(
+              chartWidth: 160,
+              gap: 22,
+              chart: SizedBox(
                   width: 160,
                   height: 160,
                   child: PieChart(
@@ -387,9 +388,7 @@ class _NetWorthScreenState extends State<NetWorthScreen>
                     ),
                   ),
                 ),
-                const SizedBox(width: 22),
-                Expanded(
-                  child: Column(
+              legend: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -421,8 +420,6 @@ class _NetWorthScreenState extends State<NetWorthScreen>
                         ),
                     ],
                   ),
-                ),
-              ],
             ),
           ).enter(_e(9)),
           const SizedBox(height: 22),

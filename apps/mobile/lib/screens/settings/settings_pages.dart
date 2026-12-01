@@ -224,9 +224,9 @@ class _AppearancePageState extends State<AppearancePage> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(title: const Text('Appearance'), backgroundColor: c.bg, surfaceTintColor: Colors.transparent),
-      body: Column(children: [
+      body: AppearanceScreen(settings: widget.appearance, lead: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           child: Text(
             widget.syncs
                 ? 'Theme and accent are saved to your account, so the web app uses them too. The rest is this phone only.'
@@ -235,7 +235,6 @@ class _AppearancePageState extends State<AppearancePage> {
           ),
         ),
         if (widget.syncs) const _CategoryShapePicker(),
-        Expanded(child: AppearanceScreen(settings: widget.appearance)),
       ]),
     );
   }

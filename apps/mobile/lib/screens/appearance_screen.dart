@@ -9,10 +9,12 @@ import '../widgets/storage_card.dart';
 /// Appearance, as Sarvix's settings (like the web app's Settings › Appearance): accent colour, the colourful style, full black
 /// dark mode and theme, plus the sidebar's order. The whole app cross-fades between themes.
 class AppearanceScreen extends StatelessWidget {
-  const AppearanceScreen({super.key, required this.settings, this.onSignOut});
+  const AppearanceScreen({super.key, required this.settings, this.onSignOut, this.lead = const []});
   final AppearanceSettings settings;
   // Phones have no sidebar, so Sign out sits at the end of this screen.
   final VoidCallback? onSignOut;
+  // What Settings › Appearance adds above the rest, scrolling with it.
+  final List<Widget> lead;
 
   static const _modules = ['Home', 'To-Do', 'My Journey', 'Cashflow', 'Wealth', 'My IDs', 'Files', 'Appearance'];
 
@@ -28,6 +30,7 @@ class AppearanceScreen extends StatelessWidget {
           title: 'Appearance',
           subtitle: 'Colours, theme and the sidebar.',
           children: [
+            ...lead,
             SurfaceCard(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(

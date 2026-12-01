@@ -19,7 +19,10 @@ export function readSalaryPlans(preferences: unknown): { preferences: Preference
 
 export function withSalaryPlan(preferences: unknown, plan: SalaryPlan): PreferenceObject {
   const { preferences: prefs, salaryPlans } = readSalaryPlans(preferences);
-  return { ...prefs, financePlanning: { ...object(prefs.financePlanning), salaryPlans: [...salaryPlans.filter((item) => item.id !== plan.id), plan] } };
+  // An app from before schedules sends only the day: the schedule it can't see stays, unless that day was changed there.
+  const before = salaryPlans.find((item) => item.id === plan.id);
+  const kept = plan.schedule === undefined && before?.schedule && before.payday === plan.payday ? { ...plan, schedule: before.schedule } : plan;
+  return { ...prefs, financePlanning: { ...object(prefs.financePlanning), salaryPlans: [...salaryPlans.filter((item) => item.id !== plan.id), kept] } };
 }
 
 export function withoutSalaryPlan(preferences: unknown, id: string): PreferenceObject {
