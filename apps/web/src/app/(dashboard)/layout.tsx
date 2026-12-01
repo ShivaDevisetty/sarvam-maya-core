@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authOptions, isAuthorizedUser, isMember } from "@/lib/auth";
 import { MEMBER_HOME, memberCanOpen, PATH_HEADER } from "@/lib/admins";
+import { NONCE_HEADER } from "@/lib/csp";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/Sidebar";
 import { AccountProvider } from "@/components/mobile/AccountChip";
@@ -32,6 +33,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/login");
 
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   const userId = (session.user as any).id;
   const role = (session.user as any).role;
   // Admins and invited members (the sidebar keeps a member on their pages); anything else, like an old token, signs in again.
@@ -59,7 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <DisplayProvider value={display}>
           <CurrencyProvider defaultCurrency={currency || "INR"}>
           {/* Paint this account's saved colours before the sidebar renders (another laptop's cache may differ). */}
-          <script dangerouslySetInnerHTML={{ __html: paletteBootScript({ theme, accent: accentColor }) }} />
+          <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: paletteBootScript({ theme, accent: accentColor }) }} />
           <PaletteSync theme={theme} accent={accentColor} />
           {/* The startup screen: inside the app only, on a cold start and right after signing in (components/brand/AppSplash.tsx). */}
           <AppSplash />

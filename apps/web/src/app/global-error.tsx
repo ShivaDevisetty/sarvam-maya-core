@@ -3,18 +3,20 @@
 import { useEffect } from "react";
 import "./globals.css";
 import { reportError } from "@/lib/reportError";
-import { paletteBootScript } from "@/theme/applyPalette";
+import { applyPalette, STORAGE_THEME } from "@/theme/applyPalette";
+import type { ThemePref } from "@/theme/palettes";
 
 // The whole app crashed, the layout included, so this page brings its own <html>. The error goes to the error log.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => reportError("boundary", error), [error]);
+  // The layout is gone, so this page applies the saved colours itself (light, dark or the system's). After it's drawn:
+  // this page can't read the request's nonce (lib/csp.ts), so an inline script in it wouldn't run.
+  useEffect(() => { try { applyPalette((localStorage.getItem(STORAGE_THEME) as ThemePref | null) ?? "system"); } catch { /* the default colours */ } }, []);
   return (
-    // The layout is gone, so this page applies the saved colours itself (light, dark or the system's), as the layout does.
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* The layout's viewport export is gone too; without this a phone draws the page at desktop width, zoomed out. */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
       </head>
       <body className="grid min-h-dvh place-items-center bg-surface-muted px-4 text-fg sm:px-5">
         <main className="flex w-full max-w-sm flex-col items-center gap-4 rounded-card bg-surface p-6 text-center shadow-card sm:p-8">

@@ -8,6 +8,7 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const SHELL = `sarvix-shell-${VERSION}`;
 const SHELL_ASSETS = [
   "/offline.html",
+  "/offline.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-384.png",

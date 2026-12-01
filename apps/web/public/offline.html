@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#F9F9F9">
   <title>You're offline</title>
   <style>
-    /* The default scheme; the script below swaps in this device's own saved colours (applyPalette.ts, "ui.scheme"). */
+    /* The default scheme; offline.js swaps in this device's own saved colours (applyPalette.ts, "ui.scheme.v2"). */
     :root { color-scheme: light dark; --bg: #F9F9F9; --text: #1B1B1B; --text-muted: #474747; }
     @media (prefers-color-scheme: dark) { :root { --bg: #131313; --text: #E2E2E2; --text-muted: #C6C6C6; } }
     body {
@@ -19,22 +19,14 @@
     p { color: var(--text-muted); margin: 0 0 1.25rem; }
     button { font: inherit; font-weight: 600; padding: .6rem 1.4rem; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; }
   </style>
-  <script>
-    try {
-      var t = localStorage.getItem("ui.themePref") || "system", s = JSON.parse(localStorage.getItem("ui.scheme") || "null");
-      var m = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-      var v = s && s[m];
-      if (v) for (var k of ["--bg", "--text", "--text-muted"]) if (v[k]) document.documentElement.style.setProperty(k, v[k]);
-      if (v && v["--bg"]) document.querySelector('meta[name="theme-color"]').setAttribute("content", v["--bg"]);
-    } catch (e) {}
-  </script>
+  <script src="/offline.js"></script>
 </head>
 <body>
   <main>
     <img src="/icons/icon-192.png" alt="">
     <h1>You're offline</h1>
     <p>Sarvix Core needs a connection to open your records.</p>
-    <button type="button" onclick="location.reload()">Try again</button>
+    <button type="button">Try again</button>
   </main>
 </body>
 </html>

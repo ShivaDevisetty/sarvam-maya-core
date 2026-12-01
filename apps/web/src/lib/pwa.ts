@@ -46,6 +46,7 @@ export function isStaleChunkError(error: unknown) {
 // API data and anything signed-in always go to the network (check:pwa holds public/sw.js to this list).
 export const SHELL_ASSETS = [
   "/offline.html",
+  "/offline.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-384.png",

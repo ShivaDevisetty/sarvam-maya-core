@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Bruno_Ace_SC, Rajdhani } from "next/font/google";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import "./globals.css";
 import "@/theme/sarvix.css";
 import { paletteBootScript } from "@/theme/applyPalette";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { SPLASH_SEEN_SCRIPT } from "@/components/brand/AppSplash";
+import { NONCE_HEADER } from "@/lib/csp";
 import splashDevices from "@/data/splash-devices.json";
 
 // iPhone launch screens for the installed app (scripts/make-splash.mjs, ADR 0015): the stag on the default page colour,
@@ -47,15 +49,18 @@ const appFont = localFont({
 const brandFont = Bruno_Ace_SC({ weight: "400", subsets: ["latin"], variable: "--font-brand", display: "swap" });
 const taglineFont = Rajdhani({ weight: "600", subsets: ["latin"], variable: "--font-tagline", display: "swap" });
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Reading the nonce makes every page render per request: a prerendered one would carry no nonce, and its scripts
+// wouldn't run. Browsers hide a script's nonce from the page, hence suppressHydrationWarning on them.
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     // The inline script sets the colour variables from the last cached choice before first paint (no flash);
     // it changes attributes on <html>, hence suppressHydrationWarning.
     <html lang="en" data-palette="sarvix" className={`${appFont.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#F9F9F9" />
-        <script dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
-        <script dangerouslySetInnerHTML={{ __html: SPLASH_SEEN_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SPLASH_SEEN_SCRIPT }} />
       </head>
       <body>
         <ServiceWorkerRegister />

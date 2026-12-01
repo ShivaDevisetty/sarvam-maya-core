@@ -37,29 +37,9 @@ fs.mkdirSync = function (dir, options) {
   }
 };
 
-// Content-Security-Policy (docs/security.md): where the browser may load scripts, styles, images, frames and data from.
-// Enforced since 2026-11-28 (P1-1): e2e/csp.spec.ts loads each top-level page in CI and fails on any violation, so a
-// source this list misses on page load shows up there before a release; code that loads only after a click (previews,
-// OCR) was checked by reading it (docs/security.md). To go back to reporting only, rename the header below to
-// Content-Security-Policy-Report-Only.
-// 'unsafe-inline' scripts: Next's own inline scripts and the palette boot script carry no nonce; the policy still stops
-// outside scripts, plugins, a changed <base>, framing by other sites, and forms or fetches to unlisted hosts.
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'", // wasm: receipt OCR (Tesseract, served from this site)
-  "style-src 'self' 'unsafe-inline'", // Framer Motion and Next set inline styles
-  "img-src 'self' data: blob: https://tile.openstreetmap.org", // Trips maps (Leaflet + OpenStreetMap tiles)
-  "font-src 'self' data:", // next/font serves the brand fonts from this site
-  "media-src 'self' blob: data:",
-  // Uploads go from the browser straight to the account's Drive; the password meter checks Have I Been Pwned (k-anonymity).
-  "connect-src 'self' https://www.googleapis.com https://api.pwnedpasswords.com",
-  "worker-src 'self' blob:",
-  "frame-src 'self' blob: data:", // PDF previews, the Vault's backup-codes viewer
-  "frame-ancestors 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join("; ");
+// The Content-Security-Policy for what src/middleware.ts doesn't answer itself: the API and Next's own files, with no
+// inline scripts at all. Pages get theirs there, with a nonce (lib/csp.ts).
+const CSP = Object.entries(require("./src/data/csp.json")).map(([name, value]) => `${name} ${value}`).join("; ");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -99,9 +79,9 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Content-Security-Policy", value: CSP },
         ],
       },
+      { source: "/:dir(api|_next|category-icons|category-packs)/:path*", headers: [{ key: "Content-Security-Policy", value: CSP }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
       { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
       { source: "/splash/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
