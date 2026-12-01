@@ -49,13 +49,15 @@ const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g
 export function detectColumns(headers: string[]): ColumnMap {
   // Headers in English or Spanish, accents and case aside ("Descripción", "FECHA DE OPERACIÓN").
   const find = (...words: string[]) => headers.find((h) => words.some((w) => plain(h).includes(w))) ?? "";
-  const credit = find("credit", "deposit", "paid in", "money in", "abono");
-  const debit = find("debit", "withdrawal", "paid out", "money out", "cargo", "retiro");
+  // A money column is never a date one ("Fecha de cargo", "Value Dt", "Charge date"): its dates would read as amounts.
+  const money = (...words: string[]) => headers.find((h) => !/\b(date|dt|fecha)\b/.test(plain(h)) && words.some((w) => plain(h).includes(w))) ?? "";
+  const credit = money("credit", "deposit", "paid in", "money in", "abono");
+  const debit = money("debit", "withdrawal", "paid out", "money out", "cargo", "retiro");
   return {
     date: find("date", "fecha", "posted", "time"),
     description: find("desc", "narration", "particular", "merchant", "payee", "memo", "details", "concepto", "detalle"),
     // Two columns only when both exist: a lone "Credit" column isn't the whole statement.
-    amount: credit && debit ? debit : find("amount", "importe", "monto", "total", "charge", "debit", "value"),
+    amount: credit && debit ? debit : money("amount", "importe", "monto", "total", "charge", "debit", "value"),
     credit: credit && debit ? credit : "",
     category: find("category", "categoria"),
     // The running balance, when the statement prints one: it shows rows that are missing (statementGaps).
@@ -214,11 +216,12 @@ export function suggestMatches(rows: Pick<StatementRow, "index" | "date" | "type
 }
 
 // A card's statement lists your payment to it as money in. Imported like that it would count as income, and the bank's
-// side as spending: it's a transfer between your own accounts. Words a card's own line uses, in English and Spanish; a
-// refund from a shop has none of them.
-const REPAYMENT = /\b(payment (received|thank you|from|- ?thank you)|(autopay|auto pay|online|mobile|e-?|bill|upi|neft|imps|bbps|ach|web) ?pa?y?me?nts?|payment ?- ?|bbps|autopay|direct debit payment|pago (recibido|realizado|tarjeta|tdc|de tarjeta)|su pago|gracias por su pago|abono (a su )?tarjeta)/i;
+// side as spending: it's a transfer between your own accounts. Words a card's own line uses for one, in English and
+// Spanish; a refund, return or reward is money back, whatever else its line says.
+const REPAYMENT = /\b(payments?|pymts?|pmts?|auto ?pay|bbps|direct debit|pagos?|abonos?)\b/;
+const MONEY_BACK = /\b(refund|refunded|reversal|reversed|returns?|chargeback|cash ?back|reward|reembolso|devolucion)/;
 export const isCardRepayment = (accountKind: string | undefined, row: { type: StatementRow["type"]; description: string }) =>
-  accountKind === "CREDIT" && row.type === "INCOME" && REPAYMENT.test(plain(row.description));
+  accountKind === "CREDIT" && row.type === "INCOME" && REPAYMENT.test(plain(row.description)) && !MONEY_BACK.test(plain(row.description));
 
 // Where the statement's own running balance doesn't follow from the row before it: rows are missing there, or one was
 // read wrongly. Works oldest first or newest first (whichever explains more rows), and only between rows that both

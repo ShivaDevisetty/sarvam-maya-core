@@ -107,13 +107,14 @@ assert.equal(nextPayday(byHand, "2026-12-20"), null, "past: typed again, never g
 assert.equal(nextPayday({ ...byHand, anchor: "2027-06-01" }, "2026-12-01"), "2027-06-01", "however far ahead");
 assert.equal(nextPayday(scheduleOf({ payday: 1 }), "2026-11-28"), "2026-12-01", "a plan saved before schedules");
 for (const good of [weekly, fortnight, semi, monthly, byHand]) assert.ok(isPaySchedule(good), good.cadence);
-for (const bad of [null, [], "weekly", { ...weekly, anchor: null }, { ...weekly, anchor: "2026-02-30" }, { ...weekly, days: [1] }, { ...semi, days: [15] }, { ...semi, days: [31, 15] }, { ...semi, days: [15, 15] }, { ...monthly, days: [0] }, { ...monthly, days: [32] }, { ...monthly, days: [1.5] }, { ...byHand, anchor: "soon" }, { ...weekly, cadence: "daily" }]) assert.equal(isPaySchedule(bad), false, JSON.stringify(bad));
+for (const bad of [null, [], "weekly", { ...weekly, anchor: null }, { ...weekly, anchor: "2026-02-30" }, { ...weekly, days: [1] }, { ...semi, days: [15] }, { ...semi, days: [31, 15] }, { ...semi, days: [15, 15] }, { ...monthly, days: [0] }, { ...monthly, days: [32] }, { ...monthly, days: [1.5] }, { ...byHand, anchor: "soon" }, { ...byHand, anchor: "0202-12-20" }, { ...weekly, anchor: "9999-12-31" }, { ...weekly, cadence: "daily" }]) assert.equal(isPaySchedule(bad), false, JSON.stringify(bad));
 // Each payday's set-aside, rounded up to the cent; none when no payday comes before the date.
 assert.deepEqual(setAside(100_000, 40_000, "2026-12-25", "2026-12-01", weekly), { leftMinor: 60_000, paydays: 4, perPaydayMinor: 15_000 });
 assert.equal(setAside(100_00, 0, "2027-02-28", "2026-12-01", semi).perPaydayMinor, Math.ceil(10000 / 6));
 assert.deepEqual(setAside(5_000, 9_000, "2026-12-25", "2026-12-01", weekly), { leftMinor: 0, paydays: 4, perPaydayMinor: 0 });
 assert.deepEqual(setAside(5_000, 0, "2026-12-03", "2026-12-01", weekly), { leftMinor: 5_000, paydays: 0, perPaydayMinor: null });
 assert.equal(setAside(5_000, 0, "2026-11-01", "2026-12-01", weekly).perPaydayMinor, null, "a date that has passed");
+for (const schedule of [weekly, fortnight, semi, monthly, byHand]) assert.ok(setAside(5_000, 0, "9999-12-31", "2026-12-01", schedule).paydays >= 1, `${schedule.cadence}: a goal in the year 9999`);
 // Safe until payday takes the schedule's next payday; a hand-typed one that has passed gives no figure.
 assert.equal(safeUntilPayday({ ...base, payday: "2026-11-27" })?.days, 3);
 assert.equal(safeUntilPayday({ ...base, payday: "2026-11-24" }), null);

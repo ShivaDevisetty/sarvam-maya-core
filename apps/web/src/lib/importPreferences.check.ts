@@ -5,6 +5,8 @@ import { isRule, isTemplate, MAX_RULES, MAX_TEMPLATES, readImport, ruleKey, sign
 
 assert.equal(ruleKey("UPI/ZOMATO/88213"), ruleKey("Zomato"));
 assert.equal(ruleKey("12345 / 678"), "", "no words, no rule");
+for (const line of ["UPI-SWIGGY-SWIGGY@SAMPLE-0000000001-FOOD", "UPI/SWIGGY/88213", "UPI/DR/SWIGGY/1", "swiggy", "SWIGGY *4471"]) assert.equal(ruleKey(line), "swiggy", line);
+assert.equal(ruleKey("IMPS-0000000004-SAMPLE LANDLORD-RENT"), "sample landlord");
 const template: ImportTemplate = { headers: ["Date", "Narration", "Withdrawal Amt.", "Deposit Amt."], map: { date: "Date", description: "Narration", amount: "Withdrawal Amt.", credit: "Deposit Amt.", category: "" }, dateOrder: "DMY", moneyOut: "negative", accountId: "a1" };
 assert.ok(isTemplate(template));
 for (const bad of [null, [], {}, { ...template, headers: [] }, { ...template, map: { ...template.map, date: "Fecha" } }, { ...template, map: { ...template.map, description: "" } }, { ...template, dateOrder: "YMD" }, { ...template, accountId: "" }, { ...template, headers: ["x".repeat(121)] }]) assert.equal(isTemplate(bad), false, JSON.stringify(bad));

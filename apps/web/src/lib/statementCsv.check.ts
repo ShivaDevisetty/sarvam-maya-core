@@ -129,13 +129,19 @@ assert.deepEqual([es.map.date, es.map.description, es.map.amount, es.map.balance
 assert.deepEqual(es.rows.map((r) => [r.date, r.type]), [["2026-01-02", "EXPENSE"], ["2026-08-05", "INCOME"], ["2026-12-12", "EXPENSE"]]);
 for (const [raw, day] of [["15 ene 2026", "2026-01-15"], ["15 abr 2026", "2026-04-15"], ["15-dic-26", "2026-12-15"], ["3 de septiembre de 2026", "2026-09-03"], ["3 set 2026", "2026-09-03"], ["3 mayo 2026", "2026-05-03"], ["15 Dec 2026", "2026-12-15"], ["31 feb 2026", null]] as const) assert.equal(parseStatementDate(raw, "DMY"), day, raw);
 
+// A column of dates is never the money column, whatever else its name says.
+const dated = detectColumns(["Fecha operación", "Fecha cargo", "Concepto", "Cargo", "Abono", "Saldo"]);
+assert.deepEqual([dated.date, dated.amount, dated.credit], ["Fecha operación", "Cargo", "Abono"]);
+assert.equal(detectColumns(["Charge date", "Description", "Charge"]).amount, "Charge");
+assert.equal(detectColumns(["Date", "Narration", "Value Dt", "Value"]).amount, "Value");
+
 // A payment to the card is told from a refund, and only on a card.
 const cardStatement = read("credit-card.csv", "MDY");
 assert.deepEqual(cardStatement.rows.map((r) => isCardRepayment("CREDIT", r)), [false, true, false, true]);
 assert.ok(cardStatement.rows.every((r) => !isCardRepayment("DEBIT", r)));
 const moneyIn = (description: string) => isCardRepayment("CREDIT", { type: "INCOME", description });
-for (const text of ["PAYMENT RECEIVED - THANK YOU", "BBPS PAYMENT", "UPI PAYMENT", "NEFT PAYMENT 000", "Autopay", "PAGO RECIBIDO GRACIAS", "SU PAGO - GRACIAS", "ABONO A SU TARJETA"]) assert.ok(moneyIn(text), text);
-for (const text of ["SAMPLE STORE REFUND", "CASHBACK", "SWIGGY", "PAYTM MALL RETURN", "REEMBOLSO TIENDA", "REWARD CREDIT"]) assert.equal(moneyIn(text), false, text);
+for (const text of ["PAYMENT RECEIVED - THANK YOU", "BBPS PAYMENT", "UPI PAYMENT", "NEFT PAYMENT 000", "Autopay", "PAGO RECIBIDO GRACIAS", "SU PAGO - GRACIAS", "ABONO A SU TARJETA", "CAPITAL ONE MOBILE PYMT", "ONLINE PMT", "PAYMENT"]) assert.ok(moneyIn(text), text);
+for (const text of ["SAMPLE STORE REFUND", "CASHBACK", "SWIGGY", "PAYTM MALL RETURN", "REEMBOLSO TIENDA", "REWARD CREDIT", "REFUND ONLINE PAYMENT AMAZON", "UPI PAYMENT REFUND", "PAYMENT REVERSAL", "DEVOLUCIÓN PAGO TIENDA", "CASH BACK PAYMENT"]) assert.equal(moneyIn(text), false, text);
 assert.equal(isCardRepayment("CREDIT", { type: "EXPENSE", description: "PAYMENT THANK YOU" }), false);
 
 // Rows missing from a statement show in its running balance, oldest or newest first; a whole statement shows none.
@@ -143,12 +149,12 @@ for (const s of [upi, spei, es]) assert.deepEqual(statementGaps(s.rows, s.balanc
 const without = (s: typeof upi, drop: number) => { const rows = s.rows.filter((r) => r.index !== drop); return statementGaps(rows, s.balances); };
 assert.deepEqual(without(upi, 3), [{ index: 4, date: "2026-11-05", missing: 22000 }]);
 assert.deepEqual(without(spei, 2), [{ index: 3, date: "2026-12-01", missing: 4200 }]);
-const flipped = upi.rows.map((r, n) => ({ ...upi.rows[upi.rows.length - 1 - n], index: n })), flippedBalances = [...upi.balances].reverse();
+const flipped = upi.rows.map((_, n) => ({ ...upi.rows[upi.rows.length - 1 - n], index: n })), flippedBalances = [...upi.balances].reverse();
 assert.deepEqual(statementGaps(flipped, flippedBalances), [], "newest first");
 assert.deepEqual(statementGaps(flipped.filter((r) => r.index !== 2), flippedBalances).map((g) => g.missing), [22000]);
 const owed = [{ a: 10, b: "110.00" }, { a: 20, b: "130.00" }, { a: 30, b: "160.00" }].map((x, index) => ({ index, date: "2026-11-0" + (index + 1), amount: x.a, type: "EXPENSE" as const, problem: null, b: x.b }));
-assert.deepEqual(statementGaps(owed, owed.map((r) => r.b)), [], "a card's balance rises with spending");
-assert.deepEqual(statementGaps(upi.rows, upi.rows.map(() => "")), [], "no balances printed");
+assert.deepEqual(statementGaps(owed, owed.map((row) => row.b)), [], "a card's balance rises with spending");
+assert.deepEqual(statementGaps(upi.rows, upi.balances.map(() => "")), [], "no balances printed");
 assert.deepEqual(statementGaps(upi.rows, ["9.00", "3.00", "7.00", "1.00", "8.00", "2.00"]), [], "a column that isn't a running balance claims nothing");
 
 console.log("statement csv: all checks pass");

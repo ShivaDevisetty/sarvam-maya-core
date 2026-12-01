@@ -15,15 +15,18 @@ const DAY_MS = 86_400_000;
 const ms = (key: string) => Date.parse(`${key}T00:00:00Z`);
 const keyOf = (value: number) => new Date(value).toISOString().slice(0, 10);
 const isKey = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(ms(value)) && keyOf(ms(value)) === value;
+// Typing a year passes through 0002 and 0202: such a date is never a payday.
+const FAR = "2100-01-01";
+const isPayDate = (value: unknown): value is string => isKey(value) && value >= "2000-01-01" && value < FAR;
 const isDay = (value: unknown) => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 31;
 
 export function isPaySchedule(value: unknown): value is PaySchedule {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const { cadence, anchor, days } = value as Partial<PaySchedule>;
-  if (!CADENCES.includes(cadence as Cadence) || !Array.isArray(days) || !days.every(isDay) || (anchor !== null && !isKey(anchor))) return false;
+  if (!CADENCES.includes(cadence as Cadence) || !Array.isArray(days) || !days.every(isDay) || (anchor !== null && !isPayDate(anchor))) return false;
   if (cadence === "twice-monthly") return days.length === 2 && days[0] < days[1];
   if (cadence === "monthly") return days.length === 1;
-  return isKey(anchor) && days.length === 0;
+  return isPayDate(anchor) && days.length === 0;
 }
 
 // A plan saved before schedules had only a day of the month (1 to 28).
@@ -38,6 +41,7 @@ const onDay = (month: string, day: number) => {
 // Every payday after `after`, up to and including `to`, in order.
 export function paydaysBetween(schedule: PaySchedule, after: string, to: string): string[] {
   const { cadence, anchor, days } = schedule;
+  if (to > FAR) to = FAR; // a goal dated in the year 9999 asks about no payday that matters
   if (cadence === "irregular") return anchor && anchor > after && anchor <= to ? [anchor] : [];
   if (cadence === "weekly" || cadence === "biweekly") {
     const step = (cadence === "weekly" ? 7 : 14) * DAY_MS;

@@ -8,7 +8,10 @@ import '../widgets/common.dart';
 /// Safe until payday (Cashflow): the everyday accounts' balance, less what's due up to and including payday and the goal
 /// money those accounts hold. The site works it out; a load that fails shows no figure rather than an old or partial one.
 class SafeUntilPaydayCard extends StatefulWidget {
-  const SafeUntilPaydayCard({super.key, required this.currencies, this.load, this.onSchedule, this.onReconcile});
+  const SafeUntilPaydayCard({super.key, required this.currencies, this.load, this.onSchedule, this.onReconcile, this.version = 0});
+
+  /// Changes when the figures were reloaded or the plan saved: the card asks again, in the currency it's showing.
+  final int version;
 
   /// The account's currencies, the first one shown to start with.
   final List<String> currencies;
@@ -29,6 +32,13 @@ class _SafeUntilPaydayCardState extends State<SafeUntilPaydayCard> with Rebuilds
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(SafeUntilPaydayCard old) {
+    super.didUpdateWidget(old);
+    if (!widget.currencies.contains(_currency)) _currency = widget.currencies.first;
+    if (widget.version != old.version) _load();
   }
 
   Future<void> _load() async {

@@ -180,6 +180,46 @@ void main() {
     expect(reopened, ['p1']);
   });
 
+  testWidgets('an answer for another account is never shown under this one', (tester) async {
+    final slow = Completer<StatementCheck>();
+    await tester.pumpWidget(reconcile(check: (a, d, b, {confirm = false}) => slow.future));
+    await tester.enterText(find.byType(TextField), '10');
+    await tester.tap(find.text('Check'));
+    await tester.pump();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Visa · USD').last);
+    await tester.pumpAndSettle();
+    slow.complete(const StatementCheck(statement: 10, sarvix: 10, difference: 0, confirmed: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Reconciled.'), findsNothing);
+    expect(find.text('Check'), findsOneWidget);
+  });
+
+  testWidgets('reopening takes the Reconciled message away', (tester) async {
+    await tester.pumpWidget(reconcile(history: (_) async => [(id: 'p1', periodEnd: '2026-12-01', statement: 10, sarvixNow: 10, needsReview: false)], check: (a, d, b, {confirm = false}) async => StatementCheck(statement: b, sarvix: b, difference: 0, confirmed: true)));
+    await tester.enterText(find.byType(TextField), '10');
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reconciled.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Reopen'));
+    await tester.tap(find.text('Reopen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Reopen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reconciled.'), findsNothing);
+  });
+
+  testWidgets('a refresh keeps the currency that was chosen', (tester) async {
+    Widget at(int version) => app(Scaffold(body: SingleChildScrollView(child: SafeUntilPaydayCard(version: version, currencies: const ['USD', 'INR'], load: (code) async => SafeUntilPayday.fromJson({...answer(safe: version.toDouble()), 'currency': code})))));
+    await tester.pumpWidget(at(1));
+    await tester.tap(find.text('INR'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(at(2));
+    await tester.pumpAndSettle();
+    expect(find.text('₹2.00'), findsOneWidget);
+  });
+
   testWidgets('a card asks for the amount owed', (tester) async {
     await tester.pumpWidget(reconcile());
     await tester.tap(find.byType(DropdownButtonFormField<String>));

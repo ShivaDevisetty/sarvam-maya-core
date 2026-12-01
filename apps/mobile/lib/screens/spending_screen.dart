@@ -1194,7 +1194,7 @@ class _SpendingScreenState extends State<SpendingScreen>
           const SizedBox(height: 14),
           if (isLive && payable.isNotEmpty) ...[
             SafeUntilPaydayCard(
-              key: ValueKey(_paydayVersion),
+              version: _paydayVersion,
               currencies: {for (final a in payable) a.currency}.toList(),
               onSchedule: _showSalaryPlanning,
               onReconcile: () => Navigator.of(context).push(ReconcileScreen.route(payable)),

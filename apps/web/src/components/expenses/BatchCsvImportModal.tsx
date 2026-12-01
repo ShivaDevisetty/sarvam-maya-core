@@ -62,6 +62,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const [picked, setPicked] = useState<Map<number, string>>(new Map()); // categories chosen by hand, by row
   const [templates, setTemplates] = useState<ImportTemplate[]>([]);
   const [remembered, setRemembered] = useState(false); // this file was read with a saved template
+  const [byHand, setByHand] = useState<Set<number>>(new Set()); // rows whose category was picked one by one
   const [keepPicks, setKeepPicks] = useState(true);
   const [onlyCheck, setOnlyCheck] = useState(false);
   const [bulk, setBulk] = useState("");
@@ -161,11 +162,12 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const toCheck = (row: (typeof rows)[number]) => !!row.problem || row.duplicate || row.repayment || suggestions.has(row.index) || gapAt.has(row.index);
   const shown = onlyCheck ? rows.filter(toCheck) : rows;
   // One category for every ticked row of its own kind (spending or income); the others keep theirs.
-  const setForTicked = (categoryId: string) => setPicked((prev) => {
-    const next = new Map(prev);
-    for (const row of ticked) if (row.categoryOptions.some((c) => c.id === categoryId)) next.set(row.index, categoryId);
-    return next;
-  });
+  // Filing many at once is a default, not a choice about each merchant: it's never remembered as a rule.
+  const setForTicked = (categoryId: string) => {
+    const rowsToSet = ticked.filter((row) => row.categoryOptions.some((c) => c.id === categoryId)).map((row) => row.index);
+    setPicked((prev) => new Map([...prev, ...rowsToSet.map((index) => [index, categoryId] as const)]));
+    setByHand((prev) => new Set([...prev].filter((index) => !rowsToSet.includes(index))));
+  };
   const toggle = (index: number) => setChanged((prev) => {
     const next = new Set(prev);
     if (!next.delete(index)) next.add(index);
@@ -192,6 +194,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setMap(detected);
     setChanged(new Set());
     setPicked(new Map());
+    setByHand(new Set());
     setExisting([]);
     setAround([]);
     setDateOrder(detected.date ? detectDateOrder(at(detected.date)) ?? "" : "");
@@ -211,10 +214,11 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
         rows: ticked.map(({ type, description, amount, date, categoryId }) => ({ type, description, amount, date, categoryId })),
       }),
     }).catch(() => null);
-    setImporting(false);
     const data = await res?.json().catch(() => null);
-    if (!res?.ok) return setError(data?.error ?? "The import failed, and nothing was added.");
+    if (!res?.ok) { setImporting(false); return setError(data?.error ?? "The import failed, and nothing was added."); }
+    // The button stays off until the rows are gone: a second press would add them all again.
     const kept = await remember();
+    setImporting(false);
     setDone(`Added ${data.inserted} transaction${data.inserted === 1 ? "" : "s"}.${kept ? "" : " How this file is read couldn't be saved for next time."}`);
     setHeaders([]);
     setCells([]);
@@ -224,7 +228,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   // After an import: how this bank's file is read and, when asked, the categories picked by hand. The import itself is
   // done, so a failure here only says so.
   async function remember() {
-    const rules = keepPicks ? [...new Map(ticked.filter((row) => picked.has(row.index) && ruleKey(row.description)).map((row) => [ruleKey(row.description), { merchant: ruleKey(row.description), categoryId: row.categoryId }])).values()].slice(0, 200) : [];
+    const rules = keepPicks ? [...new Map(ticked.filter((row) => byHand.has(row.index) && picked.get(row.index) === row.categoryId && ruleKey(row.description)).map((row) => [ruleKey(row.description), { merchant: ruleKey(row.description), categoryId: row.categoryId }])).values()].slice(0, 200) : [];
     const { date, description, amount, credit, category } = map;
     const res = await fetch("/api/finance/import-settings", {
       method: "PUT", headers: { "Content-Type": "application/json" },
@@ -241,7 +245,10 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setMap((prev) => ({ ...prev, [key]: value }));
     setChanged(new Set());
   };
-  const pickCategory = (index: number, categoryId: string) => setPicked((prev) => new Map(prev).set(index, categoryId));
+  const pickCategory = (index: number, categoryId: string) => {
+    setPicked((prev) => new Map(prev).set(index, categoryId));
+    setByHand((prev) => new Set(prev).add(index));
+  };
   const amountText = (amount: number | null) =>
     amount === null || !account ? "—" : formatAmount(amount, CURRENCY_SYMBOL[account.currency], currentDisplay(), { currency: account.currency });
   // Nothing is sent unless every row's category is one of its own type. The server checks this again.

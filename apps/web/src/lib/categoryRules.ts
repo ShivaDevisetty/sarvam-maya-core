@@ -57,7 +57,15 @@ export const DEFAULT_CATEGORY_RULES: CategoryRule[] = [
 // (loadAccountRules in expensesClient), and used before the built-in ones.
 let accountRules = new Map<string, string>();
 export const setAccountRules = (rules: { merchant: string; categoryId: string }[]) => { accountRules = new Map(rules.map((rule) => [rule.merchant, rule.categoryId])); };
-export const accountRuleFor = (text: string) => accountRules.get(merchantKey(cleanMerchantName(text) || text));
+export const accountRuleFor = (text: string) => accountRules.get(ruleKey(text));
+
+// One merchant however the bank writes it, and however it's typed: "UPI/ZOMATO/88213", "UPI-ZOMATO-ZOMATO@BANK-1-FOOD" and
+// "Zomato" are all "zomato". A line that starts with its payment rail names the merchant in the next part.
+const RAIL = /^\s*(?:UPI|IMPS|NEFT|RTGS|ACH|POS|BIL|INB)(?:[-/:](?:CR|DR|P2[AM]))?(?:[-/:][0-9]+)*[-/:]+([^-/:@]*[A-Za-z][^-/:@]*)/i;
+export function ruleKey(text: string) {
+  const named = RAIL.exec(text)?.[1] ?? text;
+  return merchantKey(cleanMerchantName(named) || named);
+}
 
 // Other names a rule's category goes by in people's lists.
 const CATEGORY_ALIASES: Record<string, string[]> = { dining: ["food"], transport: ["transit"] };

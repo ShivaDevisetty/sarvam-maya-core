@@ -6,7 +6,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 // Settings > More's reading pages, also on a member's Account: guides, answers and What's New (Help & Support),
 // Membership and Planned Features. The words are data/appContent.json, which the phone app carries a copy of
 // (check:content). Nothing here sends, buys or turns anything on.
-const Heading = ({ children }: { children: React.ReactNode }) => <h3 className="pb-1 pt-5 text-sm font-bold text-accent">{children}</h3>;
+const Heading = ({ children }: { children: React.ReactNode }) => <h3 className="pb-1 pt-5 text-sm font-semibold text-accent">{children}</h3>;
 
 function Answers({ items }: { items: { title: string; text: string }[] }) {
   return (

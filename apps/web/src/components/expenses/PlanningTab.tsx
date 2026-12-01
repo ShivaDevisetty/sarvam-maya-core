@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { expensesApi, formatMoney, signedMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import type { GoalDto } from "@/lib/expensesTypes";
 import { affordByDate, goalReserve, obligationTotal, balanceWarnings, safeToSpend as calculateSafeToSpend, safeUntilPayday } from "@/lib/planningCore";
@@ -131,15 +131,20 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
 
   const [planNote, setPlanNote] = useState("");
   const allocationTotal = Object.values(allocation).reduce((sum, value) => sum + (Number(value) || 0), 0);
-  const typed = (kind: Cadence, date = payDate): PaySchedule => ({
+  const typed = (kind: Cadence): PaySchedule => ({
     cadence: kind,
-    anchor: kind === "monthly" || kind === "twice-monthly" ? null : date,
+    anchor: kind === "monthly" || kind === "twice-monthly" ? null : payDate,
     days: kind === "monthly" ? [Number(firstDay)] : kind === "twice-monthly" ? [Number(firstDay), Number(secondDay)].sort((a, b) => a - b) : [],
   });
   // Saved on leaving a field, only once it's valid (a real schedule, shares totalling 100%); a failed save says so. Old
   // apps read `payday`, a day from 1 to 28.
-  const saveSalaryPlan = async (schedule: PaySchedule = typed(cadence)) => {
+  // One save at a time, in the order they were made: the last one typed is the one that's kept.
+  const saves = useRef<Promise<void>>(Promise.resolve());
+  const saveSalaryPlan = (schedule: PaySchedule = typed(cadence)) => {
     if (!isPaySchedule(schedule) || allocationTotal !== 100) return setPlanNote("");
+    saves.current = saves.current.then(() => putSalaryPlan(schedule));
+  };
+  const putSalaryPlan = async (schedule: PaySchedule) => {
     const payday = Math.min(28, schedule.days[0] ?? Number(schedule.anchor!.slice(8)));
     const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }) }).catch(() => null);
     if (response?.ok) setSavedSchedule(schedule);
@@ -287,7 +292,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           <p className="mt-1 text-sm text-muted">A planning rule only; it does not execute transfers or alter Cashflow.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold">You&apos;re paid
-              <select aria-label="How often you're paid" value={cadence} onChange={(event) => { const next = event.target.value as Cadence; setCadence(next); void saveSalaryPlan(typed(next)); }} className={field}>
+              <select aria-label="How often you're paid" value={cadence} onChange={(event) => { const next = event.target.value as Cadence; setCadence(next); saveSalaryPlan(typed(next)); }} className={field}>
                 {CADENCES.map((kind) => <option key={kind} value={kind}>{CADENCE_LABEL[kind]}</option>)}
               </select>
             </label>
@@ -298,7 +303,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
               </div>
             ) : (
               <label className="text-sm font-semibold">{cadence === "irregular" ? "Your next payday" : "Any one of your paydays"}
-                <input type="date" aria-label={cadence === "irregular" ? "Next payday" : "A payday"} value={payDate} onChange={(event) => { setPayDate(event.target.value); void saveSalaryPlan(typed(cadence, event.target.value)); }} className={field} />
+                <input type="date" aria-label={cadence === "irregular" ? "Next payday" : "A payday"} value={payDate} onChange={(event) => setPayDate(event.target.value)} onBlur={() => saveSalaryPlan()} className={field} />
               </label>
             )}
             <div className="rounded-2xl bg-surface-muted p-3 sm:col-span-2"><p className="text-xs text-muted">Next payday</p><p className="text-lg font-semibold">{typedPayday ? shortDate(typedPayday) : "Not known yet"}</p>{cadence === "irregular" ? <p className="text-xs text-muted">Type it again after each one: it&apos;s never guessed.</p> : (cadence === "monthly" || cadence === "twice-monthly") && <p className="text-xs text-muted">A day a month doesn&apos;t have falls on its last day.</p>}</div>

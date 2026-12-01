@@ -1,5 +1,6 @@
-import { cleanMerchantName } from "./brandLogos";
-import { merchantKey } from "./categoryRules";
+import { merchantKey, ruleKey } from "./categoryRules";
+
+export { ruleKey };
 
 // What the statement import remembers for an account, on every device (users.preferences.cashflowImport, so no table):
 //   rules      a merchant's category, chosen by hand in an import. The newest wins; 200 at most, the oldest go first.
@@ -14,9 +15,6 @@ export type ImportTemplate = {
 };
 export type ImportPreferences = { rules: MerchantRule[]; templates: ImportTemplate[] };
 export const MAX_RULES = 200, MAX_TEMPLATES = 20;
-
-// One merchant however the bank writes it, and however it's typed: "UPI/ZOMATO/88213" and "Zomato" are both "zomato".
-export const ruleKey = (text: string) => merchantKey(cleanMerchantName(text) || text);
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 const text = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;

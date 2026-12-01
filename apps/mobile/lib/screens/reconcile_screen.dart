@@ -66,22 +66,27 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
       return;
     }
     if (_busy) return; // a second tap while the first is on its way
+    // What was asked: an answer for another account, date or figure is dropped, never shown under this one.
+    final accountId = _accountId, date = _date;
+    bool same() => accountId == _accountId && date == _date && text == _balance.text.replaceAll(',', '').trim();
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final result = await (widget.check ?? ApiClient.instance.checkStatement)(_accountId, dayKey(_date), double.parse(text), confirm: confirm);
+      final result = await (widget.check ?? ApiClient.instance.checkStatement)(accountId, dayKey(date), double.parse(text), confirm: confirm);
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _result = result;
+        if (same()) _result = result;
       });
       if (confirm) await _loadHistory();
-    } on HttpException catch (e) {
-      if (mounted) setState(() { _busy = false; _error = e.message; });
-    } catch (_) {
-      if (mounted) setState(() { _busy = false; _error = 'No connection. Nothing was saved: try again.'; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        if (same()) _error = e is HttpException ? e.message : 'No connection. Check the list below before trying again.';
+      });
     }
   }
 
@@ -100,6 +105,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
     if (yes != true || !mounted) return;
     try {
       await (widget.reopen ?? ApiClient.instance.reopenReconciliation)(period.id);
+      if (mounted) setState(() => _result = null); // it no longer says "Reconciled."
       await _loadHistory();
     } catch (_) {
       if (mounted) setState(() => _error = 'Couldn\'t reopen that period. Try again.');

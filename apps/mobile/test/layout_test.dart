@@ -30,6 +30,7 @@ import 'package:sarvam_maya_core/services/live_load.dart';
 import 'package:sarvam_maya_core/shell/app_shell.dart';
 import 'package:sarvam_maya_core/theme/app_theme.dart';
 import 'package:sarvam_maya_core/theme/palettes.dart';
+import 'package:sarvam_maya_core/theme/tokens.dart';
 
 // Every screen, at the sizes and text scales people really use, with the app's own font (the test font is far wider).
 // A layout overflow, or text that can't be laid out, is a Flutter error and fails the test with the place it happened.
@@ -190,10 +191,36 @@ void main() {
         }
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
         handle.dispose();
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 2));
+      });
+    }
+  }
+
+  // Text contrast (WCAG AA, 4.5 to 1) from the colours themselves. Flutter's own guideline samples a screenshot, whose thin
+  // letters come out differently on each machine: it passed on Windows and failed on Linux for the same colours.
+  for (final brightness in Brightness.values) {
+    for (final accent in [defaultAccent, const Color(0xFF3566E8)]) {
+      testWidgets('text has enough contrast · ${brightness.name} · ${accent.toARGB32().toRadixString(16)}', (tester) async {
+        late AppColors c;
+        await tester.pumpWidget(MaterialApp(theme: buildTheme(accent, ColourStyle.standard, brightness), home: Builder(builder: (context) {
+          c = context.colors;
+          return const SizedBox();
+        })));
+        double ratio(Color text, Color ground) {
+          final a = text.computeLuminance() + .05, b = ground.computeLuminance() + .05;
+          return a > b ? a / b : b / a;
+        }
+
+        for (final (name, text, ground) in [
+          ('text on page', c.text, c.bg), ('text on card', c.text, c.surface), ('text on field', c.text, c.surface2),
+          ('muted on page', c.muted, c.bg), ('muted on card', c.muted, c.surface),
+          ('red on page', c.expense, c.bg), ('red on card', c.expense, c.surface),
+          ('text on mint', c.text, c.tintMint), ('text on peach', c.text, c.tintPeach), ('text on container', c.onContainer, c.container),
+        ]) {
+          expect(ratio(text, ground), greaterThanOrEqualTo(4.5), reason: name);
+        }
       });
     }
   }
