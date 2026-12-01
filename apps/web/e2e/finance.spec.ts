@@ -59,15 +59,20 @@ test.describe("finance Gate 2 on disposable CI data", () => {
   test("a plan save made from an older version is refused, with the plan as it is", async ({ page }) => {
     const own = { ...plan, id: `${plan.id}-version` };
     try {
-      const first = await (await page.request.put("/api/finance/planning", { data: { ...own, base: 0 } })).json();
-      expect(first.version).toBe(1);
-      const late = await page.request.put("/api/finance/planning", { data: { ...own, name: "Late", base: 0 } });
+      const put = (data: object) => page.request.put("/api/finance/planning", { data });
+      const one = (await (await put({ ...own, base: 0 })).json()).version;
+      const late = await put({ ...own, name: "Late", base: 0 });
       expect(late.status()).toBe(409);
       expect((await late.json()).plan.name).toBe(own.name);
-      expect((await (await page.request.put("/api/finance/planning", { data: { ...own, base: 1 } })).json()).version).toBe(2);
+      const two = (await (await put({ ...own, base: one })).json()).version;
+      expect(two).toBeGreaterThan(one);
       // An app from before versions sends none, and moves the version on too.
-      expect((await (await page.request.put("/api/finance/planning", { data: own })).json()).version).toBe(3);
-      expect((await page.request.put("/api/finance/planning", { data: { ...own, base: 2 } })).status()).toBe(409);
+      expect((await (await put(own)).json()).version).toBeGreaterThan(two);
+      expect((await put({ ...own, base: two })).status()).toBe(409);
+      // Made again after a delete: the old page's version matches nothing.
+      await page.request.delete("/api/finance/planning", { data: { id: own.id } });
+      expect((await put(own)).status()).toBe(200);
+      expect((await put({ ...own, base: one })).status()).toBe(409);
     } finally {
       await page.request.delete("/api/finance/planning", { data: { id: own.id } });
     }
@@ -99,6 +104,27 @@ test.describe("finance Gate 2 on disposable CI data", () => {
       await page.goto("/budget?tab=planning");
       await expect(page.getByText(/last typed payday has passed/)).toBeVisible();
       expect((await page.request.get("/api/finance/planning?currency=XXX&today=2026-12-01")).status()).toBe(400);
+    } finally {
+      await page.request.delete("/api/finance/planning", { data: { id: own.id } });
+    }
+  });
+
+  test("the plan is saved with its button, and stays after a reload", async ({ page }) => {
+    const own = { ...plan, id: `${plan.id}-button` };
+    expect((await page.request.put("/api/finance/planning", { data: own })).status()).toBe(200);
+    try {
+      await page.goto("/budget?tab=planning");
+      const payday = page.getByLabel("Payday", { exact: true });
+      await expect(payday).toHaveValue("15");
+      await page.getByLabel("bills allocation").fill("41");
+      await expect(page.getByRole("button", { name: "Save plan" })).toBeDisabled(); // 101%
+      await page.getByLabel("savings allocation").fill("29");
+      await payday.fill("20");
+      await page.getByRole("button", { name: "Save plan" }).click();
+      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await page.reload();
+      await expect(payday).toHaveValue("20");
+      await expect(page.getByLabel("bills allocation")).toHaveValue("41");
     } finally {
       await page.request.delete("/api/finance/planning", { data: { id: own.id } });
     }

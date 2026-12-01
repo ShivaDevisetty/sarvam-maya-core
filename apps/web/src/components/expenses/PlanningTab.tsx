@@ -143,29 +143,26 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
     anchor: kind === "monthly" || kind === "twice-monthly" ? null : payDate,
     days: kind === "monthly" ? [Number(firstDay)] : kind === "twice-monthly" ? [Number(firstDay), Number(secondDay)].sort((a, b) => a - b) : [],
   });
-  // Saved on leaving a field, only once it's valid (a real schedule, shares totalling 100%); a failed save says so. Old
-  // apps read `payday`, a day from 1 to 28.
-  // One save at a time, each made from the version before it: the server refuses one the plan has moved past (another tab
-  // or device, or a save whose answer was lost and that arrived after all), and the plan as saved is shown instead.
-  const queue = useRef<Promise<void>>(Promise.resolve());
-  const saveNumber = useRef(0); // only the newest save's result is shown: an older "Saved" would be about something else
-  const saveSalaryPlan = (schedule: PaySchedule = typed(cadence)) => {
-    const mine = ++saveNumber.current;
-    if (!isPaySchedule(schedule) || allocationTotal !== 100) return setPlanNote("");
+  // Saved with its button, one save at a time, the fields off meanwhile. It's made from the version that was loaded: the
+  // server refuses it when the plan has moved on (another tab or device, or a save whose answer was lost), and the plan as
+  // saved is shown instead. Old apps read `payday`, a day from 1 to 28.
+  const [savingPlan, setSavingPlan] = useState(false);
+  const typedSchedule = typed(cadence);
+  const planReady = loaded.plan && isPaySchedule(typedSchedule) && allocationTotal === 100;
+  const saveSalaryPlan = async () => {
+    const schedule = typedSchedule;
+    if (savingPlan || !planReady || !isPaySchedule(schedule)) return;
+    setSavingPlan(true);
     setPlanNote("Saving…");
-    queue.current = queue.current.then(() => putSalaryPlan(schedule, mine));
-  };
-  const putSalaryPlan = async (schedule: PaySchedule, mine: number) => {
     const payday = Math.min(28, schedule.days[0] ?? Number(schedule.anchor!.slice(8)));
     const plan = { id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true };
     const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...plan, base: version.current }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
     const answer = await response?.json().catch(() => null);
-    if (response?.ok && answer) { version.current = answer.version ?? version.current; setSavedSchedule(schedule); }
-    if (response?.status === 409 && answer?.plan) showPlan(answer.plan);
-    // An older "Saved" would be about something else; a failure is always said.
-    if (mine === saveNumber.current || !response?.ok) setPlanNote(response?.ok ? "Saved" : answer?.error ?? (response ? "Couldn't save the plan. Try again." : "The connection was lost, so this may not be saved. Change the field again to save it."));
+    setSavingPlan(false);
+    if (response?.ok && answer) { showPlan(answer); return setPlanNote("Saved"); }
+    if (response?.status === 409) { if (answer?.plan) showPlan(answer.plan); else version.current = 0; }
+    setPlanNote(response && answer?.error ? answer.error : response && !response.ok ? "Couldn't save the plan. Try again." : "The connection was lost, so this may or may not be saved. Press Save plan again: if it was, you'll see the plan as saved.");
   };
-  const typedSchedule = typed(cadence);
   const typedPayday = isPaySchedule(typedSchedule) ? paydayAfter(typedSchedule, dayKey(new Date())) : null;
   const untilPayday = loaded.records && loaded.plan && !missing ? safeUntilPayday({
     today: dayKey(new Date()),
@@ -305,26 +302,32 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
         <div className="rounded-card bg-surface p-5 shadow-card">
           <h2 className="text-lg font-semibold">Salary allocation</h2>
           <p className="mt-1 text-sm text-muted">A planning rule only; it does not execute transfers or alter Cashflow.</p>
+          <fieldset disabled={savingPlan || !loaded.plan} className="min-w-0">
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold">You&apos;re paid
-              <select aria-label="How often you're paid" value={cadence} onChange={(event) => { const next = event.target.value as Cadence; setCadence(next); saveSalaryPlan(typed(next)); }} className={field}>
+              <select aria-label="How often you're paid" value={cadence} onChange={(event) => { const next = event.target.value as Cadence; setCadence(next); setPlanNote(""); }} className={field}>
                 {CADENCES.map((kind) => <option key={kind} value={kind}>{CADENCE_LABEL[kind]}</option>)}
               </select>
             </label>
             {cadence === "monthly" || cadence === "twice-monthly" ? (
               <div className="flex gap-3">
-                <label className="flex-1 text-sm font-semibold">{cadence === "monthly" ? "Day of the month (1–31)" : "First day (1–31)"}<input aria-label={cadence === "monthly" ? "Payday" : "First payday"} inputMode="numeric" value={firstDay} onChange={(event) => setFirstDay(event.target.value)} onBlur={() => saveSalaryPlan()} className={field} /></label>
-                {cadence === "twice-monthly" && <label className="flex-1 text-sm font-semibold">Second day (1–31)<input aria-label="Second payday" inputMode="numeric" value={secondDay} onChange={(event) => setSecondDay(event.target.value)} onBlur={() => saveSalaryPlan()} className={field} /></label>}
+                <label className="flex-1 text-sm font-semibold">{cadence === "monthly" ? "Day of the month (1–31)" : "First day (1–31)"}<input aria-label={cadence === "monthly" ? "Payday" : "First payday"} inputMode="numeric" value={firstDay} onChange={(event) => setFirstDay(event.target.value)} className={field} /></label>
+                {cadence === "twice-monthly" && <label className="flex-1 text-sm font-semibold">Second day (1–31)<input aria-label="Second payday" inputMode="numeric" value={secondDay} onChange={(event) => setSecondDay(event.target.value)} className={field} /></label>}
               </div>
             ) : (
               <label className="text-sm font-semibold">{cadence === "irregular" ? "Your next payday" : "Any one of your paydays"}
-                <input type="date" aria-label={cadence === "irregular" ? "Next payday" : "A payday"} value={payDate} onChange={(event) => setPayDate(event.target.value)} onBlur={() => saveSalaryPlan()} className={field} />
+                <input type="date" aria-label={cadence === "irregular" ? "Next payday" : "A payday"} value={payDate} onChange={(event) => setPayDate(event.target.value)} className={field} />
               </label>
             )}
             <div className="rounded-2xl bg-surface-muted p-3 sm:col-span-2"><p className="text-xs text-muted">Next payday</p><p className="text-lg font-semibold">{typedPayday ? shortDate(typedPayday) : "Not known yet"}</p>{cadence === "irregular" ? <p className="text-xs text-muted">Type it again after each one: it&apos;s never guessed.</p> : (cadence === "monthly" || cadence === "twice-monthly") && <p className="text-xs text-muted">A day a month doesn&apos;t have falls on its last day.</p>}</div>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {(["bills", "savings", "discretionary"] as const).map((key) => <label key={key} className="text-sm font-semibold capitalize">{key}<input aria-label={`${key} allocation`} inputMode="numeric" value={allocation[key]} onChange={(event) => setAllocation((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => saveSalaryPlan()} className="mt-1 h-10 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /><span className="text-xs font-normal text-muted">%</span></label>)}
+            {(["bills", "savings", "discretionary"] as const).map((key) => <label key={key} className="text-sm font-semibold capitalize">{key}<input aria-label={`${key} allocation`} inputMode="numeric" value={allocation[key]} onChange={(event) => setAllocation((current) => ({ ...current, [key]: event.target.value }))} className="mt-1 h-10 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /><span className="text-xs font-normal text-muted">%</span></label>)}
+          </div>
+          </fieldset>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => void saveSalaryPlan()} disabled={savingPlan || !planReady} className="min-h-11 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent disabled:opacity-50">{savingPlan ? "Saving…" : "Save plan"}</button>
+            <p role="status" className="min-w-0 flex-1 text-sm">{savingPlan ? "" : planNote}</p>
           </div>
           {setAsides.length > 0 && (
             <div className="mt-4">
@@ -341,7 +344,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
               <p className="mt-2 text-xs text-muted">What&apos;s left of each dated goal, shared over the paydays before its date. Nothing is moved or held.</p>
             </div>
           )}
-          <p className={`mt-2 text-xs ${allocationTotal === 100 ? "text-income" : "text-expense"}`}>{allocationTotal}% allocated{allocationTotal === 100 ? " · ready for the next payday" : " · adjust to total 100%"}{planNote && ` · ${planNote}`}</p>
+          <p className={`mt-2 text-xs ${allocationTotal === 100 ? "text-income" : "text-expense"}`}>{allocationTotal}% allocated{allocationTotal === 100 ? "" : " · adjust to total 100%"}</p>
           <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
             <Stat title="Income" value={formatMoney(monthlyIncome, currency)} note="Observed average" />
             <Stat title="Spending" value={formatMoney(monthlySpend, currency)} note="Observed average" />

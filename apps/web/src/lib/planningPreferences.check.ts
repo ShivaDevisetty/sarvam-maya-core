@@ -22,4 +22,6 @@ const first = withSalaryPlan({}, plan), second = withSalaryPlan(first, { ...plan
 assert.deepEqual([versionOf({}, plan.id), versionOf(first, plan.id), versionOf(second, plan.id), versionOf(second, "other")], [0, 1, 2, 0]);
 assert.equal(versionOf(withSalaryPlan(second, { ...plan, version: 99 }), plan.id), 3, "the client's own number is never taken");
 assert.equal(isSalaryPlan({ ...plan, version: 0 }), false);
+const again = withSalaryPlan(withoutSalaryPlan(second, plan.id), plan);
+assert.equal(versionOf(again, plan.id), 3, "made again after a delete: no version is used twice");
 console.log("planning preferences: all checks pass");

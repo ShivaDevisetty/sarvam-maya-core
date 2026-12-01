@@ -25,8 +25,11 @@ export function withSalaryPlan(preferences: unknown, plan: SalaryPlan): Preferen
   // An app from before schedules sends only the day: the schedule it can't see stays, unless that day was changed there.
   const before = salaryPlans.find((item) => item.id === plan.id);
   const kept = plan.schedule === undefined && before?.schedule && before.payday === plan.payday ? { ...plan, schedule: before.schedule } : plan;
-  const next = { ...kept, version: (before?.version ?? 0) + 1 };
-  return { ...prefs, financePlanning: { ...object(prefs.financePlanning), salaryPlans: [...salaryPlans.filter((item) => item.id !== plan.id), next] } };
+  // A plan made again after a delete doesn't restart the count: an old page's save can't match the new one.
+  const finance = object(prefs.financePlanning), used = Number.isSafeInteger(finance.versions) ? (finance.versions as number) : 0;
+  const version = Math.max(before?.version ?? 0, used) + 1;
+  const next = { ...kept, version };
+  return { ...prefs, financePlanning: { ...finance, versions: version, salaryPlans: [...salaryPlans.filter((item) => item.id !== plan.id), next] } };
 }
 
 export function withoutSalaryPlan(preferences: unknown, id: string): PreferenceObject {
