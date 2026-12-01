@@ -4,6 +4,7 @@ import { isPaySchedule, type PaySchedule } from "./paySchedule";
 // `version` counts the plan's saves, set by the server: a save made from an older version is refused (PUT, `base`).
 export type SalaryPlan = { id: string; name: string; payday: number; schedule?: PaySchedule; version?: number; allocations: { bills: number; savings: number; discretionary: number }; active: boolean };
 export type PreferenceObject = Record<string, unknown>;
+export const MAX_PLANS = 10;
 
 const object = (value: unknown): PreferenceObject => value && typeof value === "object" && !Array.isArray(value) ? value as PreferenceObject : {};
 
@@ -15,7 +16,7 @@ export function isSalaryPlan(value: unknown): value is SalaryPlan {
 
 export function readSalaryPlans(preferences: unknown): { preferences: PreferenceObject; salaryPlans: SalaryPlan[] } {
   const prefs = object(preferences), finance = object(prefs.financePlanning);
-  return { preferences: prefs, salaryPlans: Array.isArray(finance.salaryPlans) ? finance.salaryPlans.filter(isSalaryPlan).slice(0, 10) : [] };
+  return { preferences: prefs, salaryPlans: Array.isArray(finance.salaryPlans) ? finance.salaryPlans.filter(isSalaryPlan).slice(0, MAX_PLANS) : [] };
 }
 
 export const versionOf = (preferences: unknown, id: string) => readSalaryPlans(preferences).salaryPlans.find((item) => item.id === id)?.version ?? 0;
@@ -34,5 +35,7 @@ export function withSalaryPlan(preferences: unknown, plan: SalaryPlan): Preferen
 
 export function withoutSalaryPlan(preferences: unknown, id: string): PreferenceObject {
   const { preferences: prefs, salaryPlans } = readSalaryPlans(preferences);
-  return { ...prefs, financePlanning: { ...object(prefs.financePlanning), salaryPlans: salaryPlans.filter((item) => item.id !== id) } };
+  const finance = object(prefs.financePlanning), used = Number.isSafeInteger(finance.versions) ? (finance.versions as number) : 0;
+  const versions = Math.max(used, ...salaryPlans.map((item) => item.version ?? 0));
+  return { ...prefs, financePlanning: { ...finance, versions, salaryPlans: salaryPlans.filter((item) => item.id !== id) } };
 }

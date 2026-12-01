@@ -47,6 +47,7 @@ function SumLine({ label, detail, value, tone = "", total = false }: { label: st
   );
 }
 
+const planText = (schedule: PaySchedule, shares: Record<string, number | string>) => JSON.stringify([schedule.cadence, schedule.anchor, schedule.days, ["bills", "savings", "discretionary"].map((key) => Number(shares[key]))]);
 const field = "mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent";
 
 export function PlanningTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
@@ -114,6 +115,8 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
 
   // The plan as saved, in every field.
   const version = useRef(0);
+  const [planFailed, setPlanFailed] = useState(false); // not loaded: a save now could make a second plan beside it
+  const [savedPlan, setSavedPlan] = useState(""); // what's saved, as the fields hold it
   const showPlan = (plan: SalaryPlan) => {
     const schedule = scheduleOf(plan);
     version.current = plan.version ?? 0;
@@ -122,17 +125,18 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
     if (schedule.days[0]) setFirstDay(String(schedule.days[0]));
     if (schedule.days[1]) setSecondDay(String(schedule.days[1]));
     if (schedule.anchor) setPayDate(schedule.anchor);
+    setSavedPlan(planText(schedule, plan.allocations));
     setSalaryPlanId(plan.id);
     setAllocation({ bills: String(plan.allocations.bills), savings: String(plan.allocations.savings), discretionary: String(plan.allocations.discretionary) });
   };
   useEffect(() => {
     void fetch("/api/finance/planning", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
+      .then((response) => { if (!response.ok) throw new Error("plan"); return response.json(); })
       .then((saved) => {
         const plan = saved?.salaryPlans?.find((item: { active?: boolean }) => item.active) ?? saved?.salaryPlans?.[0];
         if (plan) showPlan(plan);
       })
-      .catch(() => undefined)
+      .catch(() => setPlanFailed(true))
       .finally(() => setLoaded((state) => ({ ...state, plan: true })));
   }, []);
 
@@ -148,19 +152,33 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   // saved is shown instead. Old apps read `payday`, a day from 1 to 28.
   const [savingPlan, setSavingPlan] = useState(false);
   const typedSchedule = typed(cadence);
-  const planReady = loaded.plan && isPaySchedule(typedSchedule) && allocationTotal === 100;
+  const planReady = loaded.plan && !planFailed && isPaySchedule(typedSchedule) && allocationTotal === 100;
+  const unsaved = loaded.plan && !planFailed && planText(typedSchedule, allocation) !== savedPlan;
+  // Beside the button: what's stopping it, else what happened, else whether the fields have changed since.
+  const planStatus = planFailed ? "Your plan didn't load. Reload the page to see and change it."
+    : savingPlan ? "Saving…"
+    : !isPaySchedule(typedSchedule) ? (cadence === "twice-monthly" ? "Enter two different days from 1 to 31." : cadence === "monthly" ? "Enter a day from 1 to 31." : "Choose a date.")
+    : allocationTotal !== 100 ? "The shares must add up to 100%."
+    : planNote && planNote !== "Saved" ? planNote
+    : unsaved ? (savedPlan || planNote ? "Not saved yet." : "") : planNote;
   const saveSalaryPlan = async () => {
     const schedule = typedSchedule;
     if (savingPlan || !planReady || !isPaySchedule(schedule)) return;
     setSavingPlan(true);
-    setPlanNote("Saving…");
+    setPlanNote("");
     const payday = Math.min(28, schedule.days[0] ?? Number(schedule.anchor!.slice(8)));
     const plan = { id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true };
     const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...plan, base: version.current }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
     const answer = await response?.json().catch(() => null);
     setSavingPlan(false);
     if (response?.ok && answer) { showPlan(answer); return setPlanNote("Saved"); }
-    if (response?.status === 409) { if (answer?.plan) showPlan(answer.plan); else version.current = 0; }
+    if (response?.status === 409 && answer?.plan) showPlan(answer.plan);
+    if (response?.status === 409 && answer && !answer.plan) {
+      version.current = 0;
+      setSavedSchedule(null);
+      setSavedPlan("");
+      return setPlanNote("Your plan was deleted meanwhile. Press Save plan to make it again.");
+    }
     setPlanNote(response && answer?.error ? answer.error : response && !response.ok ? "Couldn't save the plan. Try again." : "The connection was lost, so this may or may not be saved. Press Save plan again: if it was, you'll see the plan as saved.");
   };
   const typedPayday = isPaySchedule(typedSchedule) ? paydayAfter(typedSchedule, dayKey(new Date())) : null;
@@ -302,7 +320,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
         <div className="rounded-card bg-surface p-5 shadow-card">
           <h2 className="text-lg font-semibold">Salary allocation</h2>
           <p className="mt-1 text-sm text-muted">A planning rule only; it does not execute transfers or alter Cashflow.</p>
-          <fieldset disabled={savingPlan || !loaded.plan} className="min-w-0">
+          <fieldset disabled={savingPlan || !loaded.plan || planFailed} className="min-w-0">
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold">You&apos;re paid
               <select aria-label="How often you're paid" value={cadence} onChange={(event) => { const next = event.target.value as Cadence; setCadence(next); setPlanNote(""); }} className={field}>
@@ -326,8 +344,8 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           </div>
           </fieldset>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => void saveSalaryPlan()} disabled={savingPlan || !planReady} className="min-h-11 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent disabled:opacity-50">{savingPlan ? "Saving…" : "Save plan"}</button>
-            <p role="status" className="min-w-0 flex-1 text-sm">{savingPlan ? "" : planNote}</p>
+            <button type="button" onClick={() => void saveSalaryPlan()} aria-disabled={savingPlan || !planReady} className="min-h-11 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent aria-disabled:opacity-50">{savingPlan ? "Saving…" : "Save plan"}</button>
+            <p role="status" className="min-w-0 flex-1 text-sm">{planStatus}</p>
           </div>
           {setAsides.length > 0 && (
             <div className="mt-4">

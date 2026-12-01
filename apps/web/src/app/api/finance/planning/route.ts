@@ -6,7 +6,7 @@ import { isDateKey } from "@/lib/budgetPeriods";
 import { CURRENCIES } from "@/lib/expensesTypes";
 import { paydayFor } from "@/lib/paydayServer";
 import { prisma } from "@/lib/prisma";
-import { isSalaryPlan, readSalaryPlans, versionOf, withSalaryPlan, withoutSalaryPlan, type SalaryPlan } from "@/lib/planningPreferences";
+import { isSalaryPlan, MAX_PLANS, readSalaryPlans, versionOf, withSalaryPlan, withoutSalaryPlan, type SalaryPlan } from "@/lib/planningPreferences";
 
 async function owner() { const user = (await getServerSession(authOptions))?.user as { id?: string; role?: string } | undefined; return user?.id && isAuthorizedUser(user.role) ? user.id : null; }
 async function readState(id: string) {
@@ -39,15 +39,17 @@ export async function PUT(req: NextRequest) {
   const plan: SalaryPlan = { id: typeof p.id === "string" && p.id ? p.id.slice(0, 64) : crypto.randomUUID(), name: typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 80) : "Main salary", payday: Number(p.payday), ...(p.schedule === undefined ? {} : { schedule: p.schedule }), allocations: { bills: Number(a?.bills), savings: Number(a?.savings), discretionary: Number(a?.discretionary) }, active: p.active !== false };
   if (!isSalaryPlan(plan)) return NextResponse.json({ error: "Check the payday, and that the allocations total 100%." }, { status: 400 });
   try {
-    const { saved, conflict } = await prisma.$transaction(async (tx) => {
+    const { saved, conflict, full } = await prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<{ preferences: unknown }[]>`SELECT "preferences" FROM "users" WHERE "id" = ${id} FOR UPDATE`;
       const find = (preferences: unknown) => readSalaryPlans(preferences).salaryPlans.find((item) => item.id === plan.id);
       const base = (body as { base?: unknown }).base;
-      if (base !== undefined && base !== versionOf(rows[0]?.preferences, plan.id)) return { saved: find(rows[0]?.preferences), conflict: true };
+      if (base !== undefined && base !== versionOf(rows[0]?.preferences, plan.id)) return { saved: find(rows[0]?.preferences), conflict: true, full: false };
+      if (!find(rows[0]?.preferences) && readSalaryPlans(rows[0]?.preferences).salaryPlans.length >= MAX_PLANS) return { saved: undefined, conflict: false, full: true };
       const next = withSalaryPlan(rows[0]?.preferences, plan);
       await tx.user.update({ where: { id }, data: { preferences: next as Prisma.InputJsonValue } });
-      return { saved: find(next), conflict: false };
+      return { saved: find(next), conflict: false, full: false };
     }, transactionOptions);
+    if (full) return NextResponse.json({ error: `You have ${MAX_PLANS} plans. Delete one first.` }, { status: 400 });
     if (conflict) return NextResponse.json({ error: "Your plan was changed meanwhile. Here it is as saved: change it again if you still want to.", plan: saved ?? null }, { status: 409 });
     return NextResponse.json(saved ?? plan);
   } catch (error) { return transactionFailure(error); }

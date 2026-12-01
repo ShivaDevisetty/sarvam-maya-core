@@ -117,17 +117,27 @@ test.describe("finance Gate 2 on disposable CI data", () => {
       const payday = page.getByLabel("Payday", { exact: true });
       await expect(payday).toHaveValue("15");
       await page.getByLabel("bills allocation").fill("41");
-      await expect(page.getByRole("button", { name: "Save plan" })).toBeDisabled(); // 101%
+      await expect(page.getByText("The shares must add up to 100%.")).toBeVisible();
       await page.getByLabel("savings allocation").fill("29");
       await payday.fill("20");
+      await expect(page.getByText("Not saved yet.")).toBeVisible();
       await page.getByRole("button", { name: "Save plan" }).click();
       await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await payday.fill("21");
+      await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
       await page.reload();
       await expect(payday).toHaveValue("20");
       await expect(page.getByLabel("bills allocation")).toHaveValue("41");
     } finally {
       await page.request.delete("/api/finance/planning", { data: { id: own.id } });
     }
+  });
+
+  test("a plan that doesn't load can't be saved over", async ({ page }) => {
+    await page.route("**/api/finance/planning", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/budget?tab=planning");
+    await expect(page.getByText("Your plan didn't load. Reload the page to see and change it.")).toBeVisible();
+    await expect(page.getByLabel("How often you're paid")).toBeDisabled();
   });
 
   test("Safe until payday gives no figure when the bills don't load", async ({ page }) => {

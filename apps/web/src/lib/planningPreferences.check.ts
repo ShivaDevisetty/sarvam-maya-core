@@ -24,4 +24,6 @@ assert.equal(versionOf(withSalaryPlan(second, { ...plan, version: 99 }), plan.id
 assert.equal(isSalaryPlan({ ...plan, version: 0 }), false);
 const again = withSalaryPlan(withoutSalaryPlan(second, plan.id), plan);
 assert.equal(versionOf(again, plan.id), 3, "made again after a delete: no version is used twice");
+const older8 = { financePlanning: { salaryPlans: [{ ...plan, version: 4 }] } }; // saved before the count was kept apart
+assert.equal(versionOf(withSalaryPlan(withoutSalaryPlan(older8, plan.id), plan), plan.id), 5);
 console.log("planning preferences: all checks pass");
