@@ -40,7 +40,7 @@ jobs:
       DATABASE_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
       DIRECT_URL: postgresql://dashboard:dashboard@localhost:5432/dashboard
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -104,7 +104,7 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
