@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const bytes = Buffer.from(await file.arrayBuffer());
   try {
     if (new URL(request.url).searchParams.get("apply") !== "1") {
-      const preview = await previewImport(bytes);
+      const preview = await previewImport(bytes, await dataOwnerOf(auth.userId));
       await audit(auth.userId, "data-storage", "import.preview", file.name, { models: preview.models.length });
       return json(preview);
     }

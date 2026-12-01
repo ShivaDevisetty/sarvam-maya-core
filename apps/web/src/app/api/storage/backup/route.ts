@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
+import { dataOwnerOf } from "@/lib/auth";
 import { exportStream } from "@/lib/storage/exportImport";
 import { storageUser } from "@/lib/storage/guard";
 import { DriveError, latestDriveBackup, putDriveBackup, readDriveConfig } from "@/lib/storage/googleDrive";
@@ -13,8 +14,8 @@ export const maxDuration = 300;
 const MAX_BYTES = 200 * 1024 * 1024; // far above a real export without files; stops a runaway zip filling the function's memory
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-async function exportBytes(): Promise<Buffer | null> {
-  const reader = exportStream(false).getReader();
+async function exportBytes(userId: string): Promise<Buffer | null> {
+  const reader = exportStream(false, userId).getReader();
   const parts: Uint8Array[] = [];
   let size = 0;
   for (;;) {
@@ -50,7 +51,7 @@ export async function POST() {
   try {
     const last = await latestDriveBackup(drive);
     if (last && Date.now() - Date.parse(last.at) < 60_000) return json({ error: "A backup was made less than a minute ago." }, 429);
-    const data = await exportBytes();
+    const data = await exportBytes(await dataOwnerOf(auth.userId));
     if (!data) return json({ error: "The backup is too large to make in one go. Use Export everything in Settings › Sync & Backup." }, 413);
     const at = new Date();
     await putDriveBackup(drive, `sarvix-backup-${at.toISOString().slice(0, 16).replace(/[:T]/g, "-")}.zip`, data);

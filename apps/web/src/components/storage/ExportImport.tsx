@@ -41,7 +41,7 @@ export function ExportImport() {
             <h3 className="mb-2 text-sm font-semibold">Export everything</h3>
             <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={includeFiles} onChange={(e) => setIncludeFiles(e.target.checked)} />Include the files themselves (photos, videos, documents: can be large)</label>
             <a className={primary} href={`/api/storage/export${includeFiles ? "?files=1" : ""}`}>Download export</a>
-            <p className="mt-3 text-xs text-muted">The zip is built while it downloads. Passwords and credentials aren&apos;t in it: they are secured in the native Vault module (/vault), which has its own 1-click encrypted backup export.</p>
+            <p className="mt-3 text-xs text-muted">The zip is built while it downloads and holds your own records only, never another account&apos;s. Passwords and credentials aren&apos;t in it: they are secured in the native Vault module (/vault), which has its own 1-click encrypted backup export.</p>
           </section>
 
           <section>
@@ -53,6 +53,7 @@ export function ExportImport() {
             {preview && (
               <div className="mt-3">
                 <p className="text-sm">Export from {new Date(preview.exportedAt).toLocaleString(dateLocale(), { hour12: hour12() })}{preview.includeFiles ? " (with files)" : " (no files: file records without their file are skipped)"}. Nothing has changed yet.</p>
+                {!preview.models.length && <p className="mt-2 text-sm">There is nothing in this zip to add. An export from before December 2026 can only be imported by the same account that made it.</p>}
                 <div className="mt-2 max-h-64 overflow-y-auto rounded-card border border-line">
                   <table className="w-full text-sm">
                     <thead className="bg-surface-muted text-left text-xs text-muted"><tr><th className="px-3 py-1.5 font-medium">Records</th><th className="px-3 py-1.5 text-right font-medium">In file</th><th className="px-3 py-1.5 text-right font-medium">Already here</th><th className="px-3 py-1.5 text-right font-medium">Will be added</th></tr></thead>

@@ -1,5 +1,7 @@
 // End-to-end check of the helpdesk and member access against the running app, in the pipeline's test stage. Signs in
 // as AUDIT_EMAIL / AUDIT_PASSWORD (an admin), invites two members, and checks who can read and change what.
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+
 const BASE = process.env.AUDIT_URL || "http://localhost:3000";
 const adminEmail = process.env.AUDIT_EMAIL, adminPassword = process.env.AUDIT_PASSWORD;
 if (!adminEmail || !adminPassword) { console.log("skip: set AUDIT_EMAIL / AUDIT_PASSWORD"); process.exit(0); }
@@ -538,6 +540,62 @@ check("a member can't read system health", (await pageFor(bob.cookie, "/api/sett
 const storage = await call("/api/storage/status", { cookie: bob.cookie });
 check("a member reads their own storage status", storage.status === 200 && storage.body.connected === false && storage.body.provider === null, JSON.stringify(storage.body));
 check("a member can't read the admin's Drive details", (await call("/api/storage/drive", { cookie: bob.cookie })).status === 401);
+// P1-4: a file that isn't what its name says is refused before anything is kept (lib/fileContent.ts).
+for (const [name, type] of [["invoice.pdf", "application/pdf"], ["photo.jpg", "image/jpeg"], ["blob", "image/png"]]) {
+  const form = new FormData();
+  form.append("files", new Blob(["<!doctype html><script>alert(1)</script>"], { type }), name);
+  const res = await fetch(`${BASE}/api/files`, { method: "POST", headers: { Cookie: admin }, body: form });
+  check(`a web page named ${name} (${type}) is refused`, res.status === 415, `status ${res.status}`);
+}
+// P0-5: the admin's zip export holds the admin's own records only, and Import takes back nothing else. Alice and Bob
+// have Cashflow, Fitness and support records by now.
+const zipBytes = async () => new Uint8Array(await (await fetch(`${BASE}/api/storage/export`, { headers: { Cookie: admin } })).arrayBuffer());
+const adminFood = await call("/api/expenses/categories", { json: { name: `P05 food ${stamp}`, group: "Food & dining" }, cookie: admin });
+const adminBudget = await call("/api/expenses/budgets", { json: { name: "P05 week", categoryIds: [adminFood.body?.id], currency: "USD", amount: 100, period: "WEEKLY" }, cookie: admin });
+const exportedZip = unzipSync(await zipBytes());
+const zipText = Object.entries(exportedZip).map(([name, bytes]) => `${name}\n${strFromU8(bytes)}`).join("\n");
+for (const who of [alice, bob]) check(`the admin's export holds nothing of ${who.name}'s`, !zipText.includes(who.id) && !zipText.includes(who.email) && !zipText.includes("Smoke wallet"));
+for (const model of ["InviteToken", "PushSubscription", "VaultViewSecret", "VaultItem", "VaultKey", "VaultPinDevice", "StorageConnection", "CalendarFeed", "ErrorLog", "ActivityLog", "SupportTicket", "SupportMessage", "User"]) {
+  check(`no ${model} in the export`, !exportedZip[`json/${model}.json`]);
+}
+const exportedOf = (model) => JSON.parse(strFromU8(exportedZip[`json/${model}.json`] ?? strToU8("[]")));
+check("it does hold the admin's own transactions", exportedOf("ExpenseTransaction").length > 0 && exportedOf("ExpenseTransaction").every((row) => row.userId === adminId && !("clientKey" in row)));
+const importZip = async (files, cookie = admin) => {
+  const form = new FormData();
+  form.append("file", new Blob([zipSync(files)], { type: "application/zip" }), "test.zip");
+  const res = await fetch(`${BASE}/api/storage/import?apply=1`, { method: "POST", headers: { Cookie: cookie }, body: form });
+  return { status: res.status, body: await res.json().catch(() => null) };
+};
+const noteRow = (id, userId) => ({ id, userId, title: `P05 ${id}`, content: "x", tags: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+const planted = (manifest) => ({
+  "manifest.json": strToU8(JSON.stringify({ app: "sarvam-maya-core", ...manifest })),
+  "json/Note.json": strToU8(JSON.stringify([noteRow(`mine-${stamp}-${manifest.version}`, adminId), noteRow(`alices-${stamp}-${manifest.version}`, alice.id)])),
+  "json/InviteToken.json": strToU8(JSON.stringify([{ id: `inv-${stamp}`, token: `planted-${stamp}`, role: "MEMBER", createdById: adminId, expiresAt: new Date(Date.now() + 86_400_000).toISOString() }])),
+  // Alice's own account as the parent of a row that says it's the admin's.
+  "json/SavingsGoal.json": strToU8(JSON.stringify([{ id: `goal-${stamp}-${manifest.version}`, userId: adminId, name: "P05 goal", targetAmount: "10", startAmount: "0", currency: "USD", accountId: wallet.body?.id, icon: "x", color: "#000000", sortOrder: 0, isSample: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }])),
+});
+// A budget keeps its categories through a zip, and only the admin's own; one category of Alice's is planted beside it.
+const budgetZip = (id) => ({
+  "manifest.json": strToU8(JSON.stringify({ app: "sarvam-maya-core", version: 2, owner: adminId })),
+  "json/ExpenseBudget.json": strToU8(JSON.stringify([{ ...exportedOf("ExpenseBudget").find((b) => b.id === adminBudget.body?.id), id, name: "P05 budget", categories: [{ id: adminFood.body?.id }, { id: food.body?.id }] }])),
+});
+check("the export names each budget's categories", exportedOf("ExpenseBudget").find((b) => b.id === adminBudget.body?.id)?.categories.map((c) => c.id).join() === adminFood.body?.id, JSON.stringify(adminBudget.body));
+{
+  const result = await importZip(budgetZip(`budget-${stamp}`));
+  const restored = JSON.parse(strFromU8(unzipSync(await zipBytes())["json/ExpenseBudget.json"])).find((b) => b.id === `budget-${stamp}`);
+  check("a restored budget has the admin's category and not Alice's", restored?.categories.length === 1 && restored.categories[0].id === adminFood.body?.id, JSON.stringify(result.body));
+}
+for (const manifest of [{ version: 1 }, { version: 2, owner: adminId }]) {
+  const result = await importZip(planted(manifest));
+  const titles = (await call("/api/notes", { cookie: admin })).body.map((n) => n.title);
+  check(`a version ${manifest.version} zip: the admin's note comes back, a member's doesn't become the admin's`, result.status === 200 && titles.includes(`P05 mine-${stamp}-${manifest.version}`) && !titles.includes(`P05 alices-${stamp}-${manifest.version}`), JSON.stringify(result.body));
+  check(`a version ${manifest.version} zip can't plant an invite`, !result.body?.result?.InviteToken && (await call("/api/auth/register", { json: { inviteToken: `planted-${stamp}`, name: "x", email: `planted${stamp}@test.local`, password: "member-pass-123456" } })).status >= 400);
+  const goal = (await call("/api/expenses/goals", { cookie: admin })).body.find((g) => g.id === `goal-${stamp}-${manifest.version}`);
+  check(`a version ${manifest.version} zip can't attach a record to a member's account`, goal && goal.accountId === null, JSON.stringify(goal));
+}
+check("a member can't export", (await call("/api/storage/export", { cookie: bob.cookie })).status === 401);
+check("a member can't import", (await importZip(planted({ version: 2, owner: bob.id }), bob.cookie)).status === 401);
+
 check("a member can't see the Drive backups", (await call("/api/storage/backup", { cookie: bob.cookie })).status === 401);
 check("a member can't start a Drive backup", (await call("/api/storage/backup", { method: "POST", cookie: bob.cookie })).status === 401);
 check("a backup without Drive asks to connect it", (await call("/api/storage/backup", { method: "POST", cookie: admin })).status === 409);
@@ -600,6 +658,20 @@ check("guessing the current password is limited", (await changePassword({ curren
 // runs on the pipeline's throwaway database only.
 const ciDb = process.env.CI ? new (await import("@prisma/client")).PrismaClient() : null;
 if (ciDb) await ciDb.note.create({ data: { userId: carol.id, title: "Carol's note", content: "deleted with her" } });
+// P1-3: search and logo lookups past an account's limit answer 429 (lib/rateLimitCore.ts). The lookups up to the limit
+// are written straight to the counter, so nothing outside is asked.
+if (ciDb) {
+  for (const [kind, burst, path] of [["search", 200, "/api/search?q=rent"], ["logo", 300, "/api/logos?domain=netflix.com"], ["logoSearch", 200, "/api/logos/search?q=ne"]]) {
+    await ciDb.loginAttempt.deleteMany({ where: { email: `LIMIT:${kind}:${bob.id}` } });
+    await ciDb.loginAttempt.createMany({ data: Array.from({ length: burst - 1 }, () => ({ email: `LIMIT:${kind}:${bob.id}` })) });
+    if (kind !== "logo") check(`${path}: the last one inside the limit is answered`, (await call(path, { cookie: bob.cookie })).status === 200);
+    else await ciDb.loginAttempt.create({ data: { email: `LIMIT:logo:${bob.id}` } });
+    const refused = await fetch(BASE + path, { headers: { Cookie: bob.cookie } });
+    check(`${path}: past the limit, 429`, refused.status === 429 && refused.headers.get("cache-control") === "no-store" && Number(refused.headers.get("retry-after")) > 0, `status ${refused.status}`);
+  }
+  check("another account's search isn't held by it", (await call("/api/search?q=rent", { cookie: admin })).status === 200);
+  check("and it isn't held from signing in", await signIn(bob.email, bob.password).then(() => true, () => false));
+}
 // An invite that has had its tries is refused, and stays unused (MAX_INVITE_ATTEMPTS, lib/invitesCore.ts).
 if (ciDb) {
   const { id, token } = (await call("/api/settings/users/invites", { json: { role: "MEMBER" }, cookie: admin })).body.invite;
@@ -658,20 +730,6 @@ if (process.env.CI) {
   const invite = () => call("/api/settings/users/invites", { json: {}, cookie: admin });
   // An invite the checks can't get from the app, because the app stops handing them out: the kind left over from before the cap.
   const extraInvite = async (token, role) => (await db.inviteToken.create({ data: { token: `${token}-${stamp}`, role, expiresAt: new Date(Date.now() + 3_600_000), createdById: adminId } })).token;
-// P1-3: search and logo lookups past an account's limit answer 429 (lib/rateLimitCore.ts). The lookups up to the limit
-// are written straight to the counter, so nothing outside is asked.
-if (ciDb) {
-  for (const [kind, burst, path] of [["search", 200, "/api/search?q=rent"], ["logo", 300, "/api/logos?domain=netflix.com"], ["logoSearch", 200, "/api/logos/search?q=ne"]]) {
-    await ciDb.loginAttempt.deleteMany({ where: { email: `LIMIT:${kind}:${bob.id}` } });
-    await ciDb.loginAttempt.createMany({ data: Array.from({ length: burst - 1 }, () => ({ email: `LIMIT:${kind}:${bob.id}` })) });
-    if (kind !== "logo") check(`${path}: the last one inside the limit is answered`, (await call(path, { cookie: bob.cookie })).status === 200);
-    else await ciDb.loginAttempt.create({ data: { email: `LIMIT:logo:${bob.id}` } });
-    const refused = await fetch(BASE + path, { headers: { Cookie: bob.cookie } });
-    check(`${path}: past the limit, 429`, refused.status === 429 && refused.headers.get("cache-control") === "no-store" && Number(refused.headers.get("retry-after")) > 0, `status ${refused.status}`);
-  }
-  check("another account's search isn't held by it", (await call("/api/search?q=rent", { cookie: admin })).status === 200);
-  check("and it isn't held from signing in", await signIn(bob.email, bob.password).then(() => true, () => false));
-}
 
   const links = [];
   for (let taken = (await accounts()).length; taken + links.length < 14; ) links.push((await invite()).body.invite.token);
