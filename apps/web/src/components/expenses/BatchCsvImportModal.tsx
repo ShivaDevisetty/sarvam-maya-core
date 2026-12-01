@@ -135,6 +135,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const days = useMemo(() => rows.flatMap((row) => (row.date ? [row.date] : [])).sort(), [rows]);
   const first = days[0];
   const last = days[days.length - 1];
+  const [recheck, setRecheck] = useState(0); // asks again what the account holds, after an import whose answer was lost
   useEffect(() => {
     if (!accountId || !first || !last) return;
     let cancelled = false;
@@ -147,7 +148,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
       .catch(() => [])
       .then((list: AroundTx[]) => { if (!cancelled) setAround(list); });
     return () => { cancelled = true; };
-  }, [accountId, first, last]);
+  }, [accountId, first, last, recheck]);
 
   const suggestions = useMemo(() => suggestMatches(rows.filter((row) => !row.duplicate), around, accountId), [rows, around, accountId]);
 
@@ -215,7 +216,15 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
       }),
     }).catch(() => null);
     const data = await res?.json().catch(() => null);
-    if (!res?.ok) { setImporting(false); return setError(data?.error ?? "The import failed, and nothing was added."); }
+    if (res && !res.ok) { setImporting(false); return setError(data?.error ?? "The import failed, and nothing was added."); }
+    if (!data) {
+      // No answer: the rows may be in. What the account holds is read again, so rows that did arrive show as already
+      // added and are unticked, whatever was ticked by hand.
+      setChanged(new Set());
+      setRecheck((n) => n + 1);
+      setImporting(false);
+      return setError("The connection was lost, so it isn't known whether the rows were added. Rows already in the account are being marked below: check them before importing again.");
+    }
     // The button stays off until the rows are gone: a second press would add them all again.
     const kept = await remember();
     setImporting(false);

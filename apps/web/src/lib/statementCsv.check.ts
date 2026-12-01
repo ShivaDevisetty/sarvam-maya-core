@@ -132,7 +132,7 @@ for (const [raw, day] of [["15 ene 2026", "2026-01-15"], ["15 abr 2026", "2026-0
 // A column of dates is never the money column, whatever else its name says.
 const dated = detectColumns(["Fecha operación", "Fecha cargo", "Concepto", "Cargo", "Abono", "Saldo"]);
 assert.deepEqual([dated.date, dated.amount, dated.credit], ["Fecha operación", "Cargo", "Abono"]);
-assert.equal(detectColumns(["Charge date", "Description", "Charge"]).amount, "Charge");
+for (const head of ["Charge date", "charge_date", "ChargeDate", "chargeDate", "value_dt", "fecha_cargo"]) assert.equal(detectColumns(["posted_date", "description", head, "charge"]).amount, "charge", head);
 assert.equal(detectColumns(["Date", "Narration", "Value Dt", "Value"]).amount, "Value");
 
 // A payment to the card is told from a refund, and only on a card.
@@ -140,8 +140,8 @@ const cardStatement = read("credit-card.csv", "MDY");
 assert.deepEqual(cardStatement.rows.map((r) => isCardRepayment("CREDIT", r)), [false, true, false, true]);
 assert.ok(cardStatement.rows.every((r) => !isCardRepayment("DEBIT", r)));
 const moneyIn = (description: string) => isCardRepayment("CREDIT", { type: "INCOME", description });
-for (const text of ["PAYMENT RECEIVED - THANK YOU", "BBPS PAYMENT", "UPI PAYMENT", "NEFT PAYMENT 000", "Autopay", "PAGO RECIBIDO GRACIAS", "SU PAGO - GRACIAS", "ABONO A SU TARJETA", "CAPITAL ONE MOBILE PYMT", "ONLINE PMT", "PAYMENT"]) assert.ok(moneyIn(text), text);
-for (const text of ["SAMPLE STORE REFUND", "CASHBACK", "SWIGGY", "PAYTM MALL RETURN", "REEMBOLSO TIENDA", "REWARD CREDIT", "REFUND ONLINE PAYMENT AMAZON", "UPI PAYMENT REFUND", "PAYMENT REVERSAL", "DEVOLUCIÓN PAGO TIENDA", "CASH BACK PAYMENT"]) assert.equal(moneyIn(text), false, text);
+for (const text of ["PAYMENT RECEIVED - THANK YOU", "BBPS PAYMENT", "UPI PAYMENT", "NEFT PAYMENT 000", "Autopay", "PAGO RECIBIDO GRACIAS", "SU PAGO - GRACIAS", "ABONO A SU TARJETA", "CAPITAL ONE MOBILE PYMT", "ONLINE PMT", "PAYMENT", "AUTOPAYMENT", "EPAYMENT", "E-PAYMENT", "BILLPAYMENT", "ONLINEPAYMENT THANK YOU", "PAGO EN LÍNEA"]) assert.ok(moneyIn(text), text);
+for (const text of ["SAMPLE STORE REFUND", "CASHBACK", "SWIGGY", "PAYTM MALL RETURN", "REEMBOLSO TIENDA", "REWARD CREDIT", "REFUND ONLINE PAYMENT AMAZON", "UPI PAYMENT REFUND", "PAYMENT REVERSAL", "DEVOLUCIÓN PAGO TIENDA", "CASH BACK PAYMENT", "MERCADO PAGO TIENDA", "ABONO POR BONIFICACION", "REVERSO PAGO", "REVERSIÓN PAGO RECIBIDO", "ANULACIÓN DE PAGO", "PAYMENT ADJUSTMENT"]) assert.equal(moneyIn(text), false, text);
 assert.equal(isCardRepayment("CREDIT", { type: "EXPENSE", description: "PAYMENT THANK YOU" }), false);
 
 // Rows missing from a statement show in its running balance, oldest or newest first; a whole statement shows none.

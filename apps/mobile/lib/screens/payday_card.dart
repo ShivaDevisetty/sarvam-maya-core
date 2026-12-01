@@ -27,6 +27,7 @@ class _SafeUntilPaydayCardState extends State<SafeUntilPaydayCard> with Rebuilds
   late String _currency = widget.currencies.first;
   SafeUntilPayday? _safe;
   bool _failed = false;
+  int _question = 0;
 
   @override
   void initState() {
@@ -42,16 +43,18 @@ class _SafeUntilPaydayCardState extends State<SafeUntilPaydayCard> with Rebuilds
   }
 
   Future<void> _load() async {
-    final asked = _currency;
+    // Only the latest question is answered: an older one, even for the same currency, may predate a saved plan.
+    final asked = ++_question;
+    final currency = _currency;
     setState(() {
       _safe = null;
       _failed = false;
     });
     try {
-      final safe = await (widget.load ?? ApiClient.instance.getPayday)(asked);
-      if (mounted && asked == _currency) setState(() => _safe = safe);
+      final safe = await (widget.load ?? ApiClient.instance.getPayday)(currency);
+      if (mounted && asked == _question) setState(() => _safe = safe);
     } catch (_) {
-      if (mounted && asked == _currency) setState(() => _failed = true);
+      if (mounted && asked == _question) setState(() => _failed = true);
     }
   }
 

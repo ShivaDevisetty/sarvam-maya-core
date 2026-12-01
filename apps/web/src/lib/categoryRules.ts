@@ -60,10 +60,13 @@ export const setAccountRules = (rules: { merchant: string; categoryId: string }[
 export const accountRuleFor = (text: string) => accountRules.get(ruleKey(text));
 
 // One merchant however the bank writes it, and however it's typed: "UPI/ZOMATO/88213", "UPI-ZOMATO-ZOMATO@BANK-1-FOOD" and
-// "Zomato" are all "zomato". A line that starts with its payment rail names the merchant in the next part.
-const RAIL = /^\s*(?:UPI|IMPS|NEFT|RTGS|ACH|POS|BIL|INB)(?:[-/:](?:CR|DR|P2[AM]))?(?:[-/:][0-9]+)*[-/:]+([^-/:@]*[A-Za-z][^-/:@]*)/i;
+// "Zomato" are all "zomato". In a line that starts with its payment rail the merchant is the first part that's a name: not
+// a reference, branch code or card number (3 or more digits), nor the bank's own word for the channel.
+const RAIL = /^\s*(UPI|IMPS|NEFT|RTGS|ACH|POS|BIL|INB)\s*[-/:]/i;
+const CHANNEL = /^(cr|dr|d|c|p2a|p2m|onl|inb|mb|nb|tpt|mmt|bpay|bbps|upi|imps|neft|rtgs|ach|pos|bil|ref|refund|payment|txn|self)$/i;
 export function ruleKey(text: string) {
-  const named = RAIL.exec(text)?.[1] ?? text;
+  const parts = RAIL.test(text) ? text.split(/[-/:]/).slice(1).map((part) => part.split("@")[0].trim()) : [];
+  const named = parts.find((part) => /[a-z]{3}/i.test(part) && (part.match(/\d/g)?.length ?? 0) < 3 && !/x{4}/i.test(part) && !CHANNEL.test(part)) ?? text;
   return merchantKey(cleanMerchantName(named) || named);
 }
 

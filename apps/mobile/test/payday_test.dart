@@ -180,6 +180,37 @@ void main() {
     expect(reopened, ['p1']);
   });
 
+  testWidgets('a slow answer from before a saved plan is dropped', (tester) async {
+    final slow = Completer<SafeUntilPayday>();
+    Widget at(int version) => app(Scaffold(body: SingleChildScrollView(child: SafeUntilPaydayCard(version: version, currencies: const ['USD'], load: (_) => version == 1 ? slow.future : Future.value(SafeUntilPayday.fromJson(answer(safe: 2)))))));
+    await tester.pumpWidget(at(1));
+    await tester.pumpWidget(at(2));
+    await tester.pumpAndSettle();
+    slow.complete(SafeUntilPayday.fromJson(answer(safe: 999)));
+    await tester.pumpAndSettle();
+    expect(find.text(r'$2.00'), findsOneWidget);
+    expect(find.textContaining('999'), findsNothing);
+  });
+
+  testWidgets('a confirm whose answer was lost reads the list again', (tester) async {
+    var loads = 0;
+    await tester.pumpWidget(reconcile(
+      history: (_) async {
+        loads++;
+        return [if (loads > 1) (id: 'p1', periodEnd: '2026-12-01', statement: 10.0, sarvixNow: 10.0, needsReview: false)];
+      },
+      check: (a, d, b, {confirm = false}) async => confirm ? throw const FormatException('lost') : StatementCheck(statement: b, sarvix: b, difference: 0),
+    ));
+    await tester.enterText(find.byType(TextField), '10');
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm reconciled'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('may have been recorded'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('2026-12-01 · '), 120, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('2026-12-01 · '), findsOneWidget);
+  });
+
   testWidgets('an answer for another account is never shown under this one', (tester) async {
     final slow = Completer<StatementCheck>();
     await tester.pumpWidget(reconcile(check: (a, d, b, {confirm = false}) => slow.future));

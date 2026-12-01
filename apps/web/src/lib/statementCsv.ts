@@ -50,7 +50,8 @@ export function detectColumns(headers: string[]): ColumnMap {
   // Headers in English or Spanish, accents and case aside ("Descripción", "FECHA DE OPERACIÓN").
   const find = (...words: string[]) => headers.find((h) => words.some((w) => plain(h).includes(w))) ?? "";
   // A money column is never a date one ("Fecha de cargo", "Value Dt", "Charge date"): its dates would read as amounts.
-  const money = (...words: string[]) => headers.find((h) => !/\b(date|dt|fecha)\b/.test(plain(h)) && words.some((w) => plain(h).includes(w))) ?? "";
+  const words = (h: string) => plain(h.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " "));
+  const money = (...names: string[]) => headers.find((h) => !/\b(date|dt|fecha)\b/.test(words(h)) && names.some((w) => plain(h).includes(w))) ?? "";
   const credit = money("credit", "deposit", "paid in", "money in", "abono");
   const debit = money("debit", "withdrawal", "paid out", "money out", "cargo", "retiro");
   return {
@@ -218,8 +219,8 @@ export function suggestMatches(rows: Pick<StatementRow, "index" | "date" | "type
 // A card's statement lists your payment to it as money in. Imported like that it would count as income, and the bank's
 // side as spending: it's a transfer between your own accounts. Words a card's own line uses for one, in English and
 // Spanish; a refund, return or reward is money back, whatever else its line says.
-const REPAYMENT = /\b(payments?|pymts?|pmts?|auto ?pay|bbps|direct debit|pagos?|abonos?)\b/;
-const MONEY_BACK = /\b(refund|refunded|reversal|reversed|returns?|chargeback|cash ?back|reward|reembolso|devolucion)/;
+const REPAYMENT = /\b(e-?|bill|web|online|auto)?(payments?|pymts?|pmts?)\b|\bauto ?pay\b|\bbbps\b|\bdirect debit\b|\bsu pago\b|\bpago (recibido|realizado|en linea|de tarjeta|tarjeta|tdc|a tarjeta)\b|\babono (a )?(su )?(tarjeta|tdc)\b/;
+const MONEY_BACK = /\b(refund|revers|returns?\b|chargeback|cash ?back|reward|adjust|reembolso|devolucion|anulacion|bonificacion|ajuste)/;
 export const isCardRepayment = (accountKind: string | undefined, row: { type: StatementRow["type"]; description: string }) =>
   accountKind === "CREDIT" && row.type === "INCOME" && REPAYMENT.test(plain(row.description)) && !MONEY_BACK.test(plain(row.description));
 

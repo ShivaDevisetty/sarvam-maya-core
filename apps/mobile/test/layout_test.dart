@@ -217,6 +217,7 @@ void main() {
           ('text on page', c.text, c.bg), ('text on card', c.text, c.surface), ('text on field', c.text, c.surface2),
           ('muted on page', c.muted, c.bg), ('muted on card', c.muted, c.surface),
           ('red on page', c.expense, c.bg), ('red on card', c.expense, c.surface),
+          ('muted on field', c.muted, c.surface2), ('red on field', c.expense, c.surface2), ('button', Theme.of(tester.element(find.byType(SizedBox).first)).colorScheme.onPrimary, Theme.of(tester.element(find.byType(SizedBox).first)).colorScheme.primary),
           ('text on mint', c.text, c.tintMint), ('text on peach', c.text, c.tintPeach), ('text on container', c.onContainer, c.container),
         ]) {
           expect(ratio(text, ground), greaterThanOrEqualTo(4.5), reason: name);

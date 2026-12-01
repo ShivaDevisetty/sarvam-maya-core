@@ -85,8 +85,15 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
       if (!mounted) return;
       setState(() {
         _busy = false;
-        if (same()) _error = e is HttpException ? e.message : 'No connection. Check the list below before trying again.';
+        if (same()) {
+          _error = e is HttpException
+              ? e.message
+              : confirm
+                  ? 'The connection was lost, so it may have been recorded. Check the list below before trying again.'
+                  : 'No connection. Nothing was saved: try again.';
+        }
       });
+      if (confirm) await _loadHistory(); // it may have been recorded although the answer was lost
     }
   }
 
@@ -102,13 +109,15 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
         ],
       ),
     );
-    if (yes != true || !mounted) return;
+    if (yes != true || !mounted || _busy) return;
+    final account = _accountId;
     try {
       await (widget.reopen ?? ApiClient.instance.reopenReconciliation)(period.id);
-      if (mounted) setState(() => _result = null); // it no longer says "Reconciled."
+      if (!mounted) return;
+      if (account == _accountId && period.periodEnd == dayKey(_date)) setState(() => _result = null); // it no longer says "Reconciled."
       await _loadHistory();
     } catch (_) {
-      if (mounted) setState(() => _error = 'Couldn\'t reopen that period. Try again.');
+      if (mounted && account == _accountId) setState(() => _error = 'Couldn\'t reopen that period. Try again.');
     }
   }
 
@@ -209,7 +218,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${p.periodEnd} · ${_money(p.statement)}'),
                   Text(p.needsReview ? 'Needs review: Sarvix now shows ${_money(p.sarvixNow)}' : 'Reconciled', style: TextStyle(fontSize: 13, color: p.needsReview ? c.expense : c.muted)),
-                  TextButton(onPressed: () => _reopen(p), child: const Text('Reopen')),
+                  TextButton(onPressed: _busy ? null : () => _reopen(p), child: const Text('Reopen')),
                 ]),
               ),
           ],
