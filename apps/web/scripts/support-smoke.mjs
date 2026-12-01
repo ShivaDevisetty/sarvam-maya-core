@@ -601,6 +601,8 @@ await call(`/api/expenses/categories/${adminRuleCategory}`, { method: "DELETE", 
 for (const rule of manyRules) await call(`/api/finance/import-settings?merchant=${encodeURIComponent(rule.merchant)}`, { method: "DELETE", cookie: admin });
 check("another member doesn't see it", !JSON.stringify((await call("/api/finance/import-settings", { cookie: bob.cookie })).body).includes("smoke shop"));
 check("a rule can't file under another member's category", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: bob.cookie })).status === 400);
+for (const today of ["0001-01-01", "2100-01-01"]) check(`Safe until payday refuses ${today}`, (await call(`/api/finance/planning?currency=USD&today=${today}`, { cookie: bob.cookie })).status === 400);
+check("a month that does not exist reads as this month", (await call("/api/expenses/summary?month=2026-13", { cookie: bob.cookie })).status === 200);
 const bobSafe = await call("/api/finance/planning?currency=USD&today=2026-12-01", { cookie: bob.cookie });
 check("Safe until payday reads only the caller's own records", bobSafe.status === 200 && !JSON.stringify(bobSafe.body).includes("Smoke wallet"), JSON.stringify(bobSafe.body));
 // A statement import sent twice (a lost answer, a second press) adds its rows once.

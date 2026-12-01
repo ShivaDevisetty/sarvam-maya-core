@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   const { salaryPlans, preferences } = await readState(id);
   const currency = req.nextUrl.searchParams.get("currency"), today = req.nextUrl.searchParams.get("today") ?? "";
   if (currency === null) return NextResponse.json({ salaryPlans });
-  if (!(CURRENCIES as readonly string[]).includes(currency) || !isDateKey(today)) return NextResponse.json({ error: "Pick a currency and a date" }, { status: 400 });
+  if (!(CURRENCIES as readonly string[]).includes(currency) || !isDateKey(today) || today < "2000-01-01" || today >= "2100-01-01") return NextResponse.json({ error: "Pick a currency and a date" }, { status: 400 });
   return NextResponse.json(await paydayFor(id, preferences, currency, today));
 }
 // PUT { ...plan, base? }  saves it. `base` is the version the change was made from: if the plan has moved on since (another

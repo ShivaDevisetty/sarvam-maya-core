@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   if (auth.error) return auth.error;
   const userId = auth.userId!;
   const params = req.nextUrl.searchParams;
-  const month = /^\d{4}-\d{2}$/.test(params.get("month") ?? "") ? params.get("month")! : monthKey(new Date());
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.get("month") ?? "") ? params.get("month")! : monthKey(new Date());
   const currencyParam = params.get("currency");
   const currencies = currencyParam && CURRENCIES.includes(currencyParam as any) ? [currencyParam as (typeof CURRENCIES)[number]] : CURRENCIES;
 
