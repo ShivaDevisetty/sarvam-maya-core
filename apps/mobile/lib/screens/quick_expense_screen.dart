@@ -72,15 +72,15 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
         (widget.loadAccounts ?? api.getAccounts)(),
         (widget.loadCategories ?? api.getCategories)(),
         (widget.loadPresets ?? RegionalPresets.load)(),
+        (widget.loadCountry ?? api.ownCountry)(),
       ]);
-      final country = await (widget.loadCountry ?? api.ownCountry)();
       if (!mounted) return;
       final accounts = (results[0] as List<ExpenseAccount>).where((a) => !a.archived).toList();
       setState(() {
         _accounts = accounts;
         _categories = (results[1] as List<ExpenseCategory>).where((c) => !c.isIncome).toList();
         _presets = results[2] as RegionalPresets;
-        _country = country;
+        _country = results[3] as String?;
         _accountId = accounts.isEmpty ? null : accounts.first.id;
         _method = _region?.methods.first;
       });

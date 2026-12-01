@@ -84,6 +84,9 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'UPI'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Interac e-Transfer'), findsNothing);
     expect(presets.forAccount('USD', 'Germany').code, 'OTHER');
+    for (final (typed, code) in [('Canadá', 'CA'), ('CANADÁ', 'CA'), ('Me\u0301xico', 'MX'), ('MÉXICO', 'MX'), (' U.K. ', 'GB')]) {
+      expect(presets.forAccount('USD', typed).code, code, reason: typed);
+    }
     expect(presets.forAccount('CAD', null).code, 'CA');
   });
 

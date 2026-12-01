@@ -46,9 +46,17 @@ class RegionalPresets {
   /// The account holder's country (typed freely in Settings) picks the region, a country that isn't listed the generic
   /// set; with none, the account's currency does. The same rule as the web app's regionFor.
   Region forAccount(String? currency, String? country) {
-    final typed = (country ?? '').replaceAll('é', 'e').replaceAll('É', 'e').replaceAll('.', '').trim().toLowerCase();
+    final typed = _plain(country ?? '');
     if (typed.isEmpty) return forCurrency(currency);
     return regions.firstWhere((r) => r.aliases.contains(typed), orElse: () => regions.firstWhere((r) => r.code == 'OTHER'));
+  }
+
+  /// The web's plain(): no accents (typed as one character or as a letter and a combining mark), no dots, lower case.
+  static String _plain(String text) {
+    const accents = {'a': 'áàâäãåā', 'e': 'éèêëē', 'i': 'íìîïī', 'o': 'óòôöõō', 'u': 'úùûüū', 'n': 'ñ', 'c': 'ç'};
+    var out = text.toLowerCase().replaceAll(RegExp('[\u0300-\u036f.]'), '');
+    accents.forEach((plain, marked) => out = out.replaceAll(RegExp('[$marked]'), plain));
+    return out.trim();
   }
 
   /// The region whose currency the account uses; the generic set for any other.
