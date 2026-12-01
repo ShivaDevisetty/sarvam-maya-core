@@ -542,14 +542,16 @@ check("a member reads their own storage status", storage.status === 200 && stora
 check("a member can't read the admin's Drive details", (await call("/api/storage/drive", { cookie: bob.cookie })).status === 401);
 // What statement imports remember, and Safe until payday: each account's own (batch 4).
 check("import settings need a sign-in", (await call("/api/finance/import-settings")).status === 401);
-const aliceRule = { merchant: "smoke shop", categoryId: food.body?.id };
+const aliceFood = await call("/api/expenses/categories", { json: { name: `Smoke batch 4 ${stamp}`, group: "Other" }, cookie: alice.cookie });
+const aliceRule = { merchant: "smoke shop", categoryId: aliceFood.body?.id };
 check("a member saves a merchant rule", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: alice.cookie })).status === 200);
 check("another member doesn't see it", !JSON.stringify((await call("/api/finance/import-settings", { cookie: bob.cookie })).body).includes("smoke shop"));
 check("a rule can't file under another member's category", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: bob.cookie })).status === 400);
 const bobSafe = await call("/api/finance/planning?currency=USD&today=2026-12-01", { cookie: bob.cookie });
 check("Safe until payday reads only the caller's own records", bobSafe.status === 200 && !JSON.stringify(bobSafe.body).includes("Smoke wallet"), JSON.stringify(bobSafe.body));
 // A statement import sent twice (a lost answer, a second press) adds its rows once.
-const importBody = { accountId: wallet.body?.id, importKey: `smoke-${stamp}`, rows: [0, 1].map((line) => ({ line, type: "EXPENSE", description: `P4 row ${line}`, amount: 5 + line, date: "2026-11-01", categoryId: food.body?.id })) };
+const aliceWallet = await call("/api/expenses/accounts", { json: { name: `Smoke import ${stamp}`, currency: "USD" }, cookie: alice.cookie });
+const importBody = { accountId: aliceWallet.body?.id, importKey: `smoke-${stamp}`, rows: [0, 1].map((line) => ({ line, type: "EXPENSE", description: `P4 row ${line}`, amount: 5 + line, date: "2026-11-01", categoryId: aliceFood.body?.id })) };
 const importOnce = () => call("/api/expenses/batch", { json: importBody, cookie: alice.cookie });
 const [firstImport, secondImport] = await Promise.all([importOnce(), importOnce()]);
 check("an import sent twice at once adds its rows once", firstImport.body?.inserted + secondImport.body?.inserted === 2, JSON.stringify([firstImport.body, secondImport.body]));
@@ -594,7 +596,7 @@ const planted = (manifest) => ({
 // A budget keeps its categories through a zip, and only the admin's own; one category of Alice's is planted beside it.
 const budgetZip = (id) => ({
   "manifest.json": strToU8(JSON.stringify({ app: "sarvam-maya-core", version: 2, owner: adminId })),
-  "json/ExpenseBudget.json": strToU8(JSON.stringify([{ ...exportedOf("ExpenseBudget").find((b) => b.id === adminBudget.body?.id), id, name: "P05 budget", categories: [{ id: adminFood.body?.id }, { id: food.body?.id }] }])),
+  "json/ExpenseBudget.json": strToU8(JSON.stringify([{ ...exportedOf("ExpenseBudget").find((b) => b.id === adminBudget.body?.id), id, name: "P05 budget", categories: [{ id: adminFood.body?.id }, { id: aliceFood.body?.id }] }])),
 });
 check("the export names each budget's categories", exportedOf("ExpenseBudget").find((b) => b.id === adminBudget.body?.id)?.categories.map((c) => c.id).join() === adminFood.body?.id, JSON.stringify(adminBudget.body));
 {
