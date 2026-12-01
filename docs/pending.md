@@ -39,15 +39,16 @@ on the owner's laptop only.
   statements, card payments, gaps); 4b (Safe until payday, reconciliation and schedules on the phone); 4c (merchant rules
   and statement templates on every device, bulk filing); 5 and 6 (guides, What's New, bug and feature reports, Membership,
   Planned Features, on web, Account and phone); 7 (`prd.md`, `PUBLIC-LAUNCH-ROADMAP.md`, assessments, ADRs 0027 and 0028).
-  No migration, no new dependency, no workflow change. Full Web stages passed on `8adeca0` (46763685401) and the full OWASP
-  scan on `bff466c` (46758802194); both run again on the release commit. Reviewing the candidate found and fixed, among
+  Then ADR 0027 (reconciliation history; migration `20261201220000_reconciliation_history`), ADR 0028 (members' own profile
+  and preferences, `/api/account`) and the postcss override, all approved 1 Dec 2026. No other migration or dependency and
+  no workflow change. Full Web stages (46767309790) and the full OWASP scan (46767314551) passed on `5042f17`, before those
+  three; both run again on the release commit. Reviewing the candidate found and fixed, among
   others: an import that could add its rows twice, preference saves that undid each other, and plan saves that raced.
 - **Accepted as low in this candidate:** in the import, which rows may be card payments and which merchant a bank line
   names are read from words, so either can be missed; a missed one changes nothing (suggestions only, no rule). Leaving
   Planning with "Not saved yet" showing loses the edit. Accessibility (axe, reported, not blocking): `color-contrast` and
   `label-content-name-mismatch` on most pages, all there before.
-- **Designs waiting for a yes:** ADR 0027 (reconciliation history, one new table, its own release) and ADR 0028 (members
-  edit their own profile and preferences, a new member-writable route).
+- **Designs waiting for a yes:** none. One consolidated release; its migration and PROD run wait for the owner.
 - **After the release, by hand:** upload one real photo and one renamed file (P1-4), look at one live export (P0-5), open
   Planning and Reconcile with real figures, and a new APK on the phone (P1-7).
 - **Waiting on the owner:** the Settings mockup (none was attached on 1 Dec); the old DEV site (section A); what to do
@@ -67,7 +68,7 @@ on the owner's laptop only.
 | Restore test with the `restore_reader` role (P0-1 below) | done | 2 Dec 2026 | 28 Nov 2026 | Run 46181845193 from `main` (`d889a19`) passed every step. The monthly run on the 2nd uses the same workflow. Evidence under P0-1. |
 | Release prerequisites (P0-1 to P0-4 below) | done | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. All four closed 28 Nov 2026 with evidence. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
-| Reviewed postcss advisories run out (`audit-allowlist.json`) | open | 7 Dec 2026 | 1 Dec 2026 | From 8 Dec `check:deps` fails, so Checks, Web stages and PROD refuse every commit. Before then: look at the four advisories again and extend the date, or override postcss to 8.5.x (a dependency change, needs approval). |
+| Reviewed postcss advisories run out (`audit-allowlist.json`) | fixed on the branch | 7 Dec 2026 | 1 Dec 2026 | `5e34acb` overrides Next's postcss with 8.5.28 (approved) and empties the allowlist: no advisory left. Live code and `main` still have the old one until the release, so from 8 Dec a PROD run from today's `main` would be refused. |
 | The old DEV site answers publicly | open | before Release 1 | 1 Dec 2026 | `sarvam-maya-core-dev.vercel.app/login` answers 200 to anyone, with old code and the seeded login, on Neon's `dev` branch, which should still hold real transactions. The owner turns on Vercel Deployment Protection for previews, or deletes those deployments. The `dev` branch itself stays (above). |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 

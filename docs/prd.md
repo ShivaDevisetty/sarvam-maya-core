@@ -11,7 +11,7 @@ One private dashboard for the owner's life admin: calendar, to-dos, notes, fitne
 
 Each account keeps its files in its own Google Drive (ADR 0011). On phones the app is installed from the browser (ADR 0015); the Flutter client remains a companion app with approved active development alongside the installed web app.
 
-The app is a free prototype: every account is on Free, with everything it does, and nothing is limited or charged for. A paid plan (Plus) is an idea with no contents, price or date; Membership says so and takes no payment. Web Settings stays the admin's. A member's own controls are on Account: password, storage, Help & Support, Membership, Planned Features and About & Legal.
+The app is a free prototype: every account is on Free, with everything it does, and nothing is limited or charged for. A paid plan (Plus) is an idea with no contents, price or date; Membership says so and takes no payment. Web Settings stays the admin's. A member's own controls are on Account: profile, region and formats, appearance (ADR 0028), password, storage, Help & Support, Membership, Planned Features and About & Legal.
 
 ## Modules
 

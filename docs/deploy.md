@@ -157,6 +157,10 @@ Keep `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_
 
 ## 3c. Roll back, and change the encryption key
 
+**Rolling back past ADR 0027** (`account_reconciliation_events`): nothing to undo first. Older code ignores the table;
+a period reopened while it runs is deleted as before and isn't in the history. Only undoing the migration itself loses
+anything (`DROP TABLE account_reconciliation_events`: the events, nothing else), and it needs the owner's approval.
+
 **Before rolling back past ADR 0026** (releases before December 2026): code from before it can't read an account or
 transaction kept in CAD, GBP, AUD or MXN, so Cashflow fails for whoever has one. Check first, read-only, on Neon:
 `SELECT currency, count(*) FROM expense_accounts GROUP BY 1;`. If any row uses one of the four, fix forward instead.
