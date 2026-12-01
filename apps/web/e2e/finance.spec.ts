@@ -81,6 +81,63 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     }
   });
 
+  test("Quick Expense keeps what was typed when the session has ended or the save fails", async ({ page }) => {
+    const stamp = Date.now();
+    const account = await (await page.request.post("/api/expenses/accounts", { data: { name: `E2E expired ${stamp}`, currency: "INR" } })).json();
+    const category = await (await page.request.post("/api/expenses/categories", { data: { name: `E2E expired ${stamp}`, group: "Other" } })).json();
+    try {
+      await page.goto("/budget?action=quick");
+      const sheet = page.getByRole("dialog", { name: "Quick expense" });
+      await sheet.getByLabel("Paid from").selectOption(account.id);
+      await sheet.getByLabel(/^Amount in /).fill("450");
+      await sheet.getByRole("button", { name: /Choose a category/ }).click();
+      await sheet.getByRole("listbox").getByRole("button", { name: category.name }).click();
+      let keys: string[] = [];
+      let status = 401;
+      await page.route("**/api/expenses/transactions", (route) => {
+        if (route.request().method() !== "POST") return route.continue();
+        keys = [...keys, route.request().postDataJSON().clientKey];
+        return route.fulfill({ status, json: { error: status === 401 ? "Unauthorized" : "Try later" } });
+      });
+      await sheet.getByRole("button", { name: /^Save / }).click();
+      await expect(sheet.getByRole("link", { name: "Sign in again" })).toHaveAttribute("target", "_blank");
+      await expect(sheet.getByLabel(/^Amount in /)).toHaveValue("450");
+      status = 500;
+      await sheet.getByRole("button", { name: /^Save / }).click();
+      await expect(sheet.getByRole("alert")).toContainText("Try later");
+      await expect(sheet.getByLabel(/^Amount in /)).toHaveValue("450");
+      expect(new Set(keys).size).toBe(1); // the same entry, the same save key
+    } finally {
+      await page.request.delete(`/api/expenses/accounts/${account.id}`);
+      await page.request.delete(`/api/expenses/categories/${category.id}`);
+    }
+  });
+
+  test("a statement reconciles only when it matches, and can be reopened", async ({ page }) => {
+    const name = `E2E statement ${Date.now()}`;
+    const account = await (await page.request.post("/api/expenses/accounts", { data: { name, currency: "INR", openingBalance: 1000.4 } })).json();
+    try {
+      await page.goto("/budget?tab=accounts");
+      const card = page.getByRole("listitem").filter({ hasText: name });
+      await card.getByRole("button", { name: "Reconcile with a statement" }).click();
+      const panel = card.getByRole("region", { name: `Reconcile ${name}` });
+      const balance = panel.getByLabel(/^Closing balance/);
+      await balance.fill("900");
+      await panel.getByRole("button", { name: "Check" }).click();
+      await expect(panel.getByText("-₹100.40")).toBeVisible(); // signed, to the paisa
+      await expect(panel.getByRole("button", { name: "Confirm reconciled" })).toHaveCount(0);
+      await balance.fill("1000.40");
+      await panel.getByRole("button", { name: "Check" }).click();
+      await panel.getByRole("button", { name: "Confirm reconciled" }).click();
+      const period = panel.getByRole("list", { name: "Reconciled periods" });
+      await expect(period).toContainText("Reconciled");
+      await period.getByRole("button", { name: "Reopen" }).click();
+      await expect(period).toHaveCount(0);
+    } finally {
+      await page.request.delete(`/api/expenses/accounts/${account.id}`);
+    }
+  });
+
   test("remittances and FX thresholds stay in the signed-in account", async ({ page }) => {
     const remittance = await page.request.post("/api/finance/remittances", { data: {
       recipientAlias: "CI recipient",

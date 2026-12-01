@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { autoColor, autoIcon } from "@/lib/expenseIcons";
 import { suggestCategoryIcon } from "@/lib/categoryIcons";
 import { decryptField, encryptField } from "@/lib/fieldCrypto";
+import { maskReference } from "@/lib/regionalPresets";
 import { money, type AccountDto, type CategoryDto, type TransactionDto } from "@/lib/expensesTypes";
 
 // Expenses & Spending: the admin and invited members. Activity is logged under the FINANCE module name.
@@ -53,7 +54,7 @@ export function categoryDto(row: Record<string, any>): CategoryDto {
 const chip = (row: { id: string; name: string; icon: string; color: string } | null | undefined) => (row ? { id: row.id, name: row.name, icon: row.icon, color: row.color } : null);
 
 // A payment reference is stored encrypted (lib/fieldCrypto.ts); one that can't be opened shows as none.
-function openRef(stored: string | null | undefined) {
+export function openRef(stored: string | null | undefined) {
   if (!stored) return null;
   try { return decryptField(stored); } catch { return null; }
 }
@@ -73,7 +74,7 @@ export function transactionDto(row: any): TransactionDto {
     currency: row.currency, amount: money(row.amount)!, date: row.date.toISOString().slice(0, 10),
     accountId: row.accountId, toAccountId: row.toAccountId, tags: row.tags, notes: row.notes,
     isRecurring: row.isRecurring, frequency: row.frequency, recurringEnds: row.recurringEnds?.toISOString().slice(0, 10) ?? null,
-    paymentMethod: row.paymentMethod ?? null, paymentApp: row.paymentApp ?? null, paymentRef: openRef(row.paymentRefEnc),
+    paymentMethod: row.paymentMethod ?? null, paymentApp: row.paymentApp ?? null, paymentRefHint: maskReference(openRef(row.paymentRefEnc)),
     category: chip(row.category), account: chip(row.account), toAccount: chip(row.toAccount),
   };
 }

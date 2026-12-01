@@ -35,7 +35,10 @@ const MEMBER_GROUPS: Row[][] = [
     { label: "Security & Privacy", icon: "security", href: "#account-password" },
     { label: "Sync & Backup", icon: "upload", href: "#account-storage" },
   ],
-  [{ label: "Help & Support", icon: "help", href: "#account-contact" }],
+  [
+    { label: "Help & Support", icon: "help", href: "#account-contact" },
+    { label: "About & Legal", icon: "info", href: "#account-about" },
+  ],
 ];
 
 export function AccountMenu({ role, name, email, avatarUrl }: { role: "ADMIN" | "MEMBER"; name: string | null; email: string | null; avatarUrl: string | null }) {

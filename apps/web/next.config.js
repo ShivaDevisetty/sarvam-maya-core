@@ -65,7 +65,7 @@ const CSP = [
 const nextConfig = {
   reactStrictMode: true,
   // This build's commit, so each release registers a new service worker and open apps offer a refresh (lib/pwa.ts).
-  env: { NEXT_PUBLIC_BUILD_ID: (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || "dev").slice(0, 7) },
+  env: { NEXT_PUBLIC_BUILD_ID: (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || "dev").slice(0, 7), NEXT_PUBLIC_APP_VERSION: require("./package.json").version },
   experimental: {
     optimizePackageImports: [
       "lucide-react",

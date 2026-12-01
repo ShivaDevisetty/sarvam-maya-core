@@ -117,7 +117,7 @@ function Row({
       <MerchantAvatar name={tx.merchant || tx.description} size={40} otherwise={<Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "var(--muted)"} size={40} round />} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold" title={tx.description}>{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-expense/15 px-2 py-0.5 text-[10px] font-semibold text-expense">over budget</span>}</p>
-        <p className="truncate text-xs text-muted">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
+        <p className="truncate text-xs text-muted">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant, tx.paymentMethod, tx.paymentApp].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
       </div>
       <Amount direction={tx.type === "INCOME" ? "in" : tx.type === "EXPENSE" ? "out" : null} className={`shrink-0 text-sm ${tx.type === "TRANSFER" ? "text-muted" : ""}`}>{formatMoney(Number(tx.amount), tx.currency as Currency)}</Amount>
       <button data-search-open onClick={onReceipt} aria-label={`View digital receipt for ${tx.description}`} title="View digital receipt" className="hit rounded-full p-2 text-muted transition-colors hover:bg-surface-muted hover:text-fg"><Receipt size={15} /></button>
@@ -132,6 +132,7 @@ function EditRow({ tx, accounts, categories, onCancel, onSaved }: { tx: Transact
     type: tx.type, description: tx.description, merchant: tx.merchant ?? "", categoryId: tx.categoryId ?? "", currency: tx.currency,
     amount: tx.amount, date: tx.date, accountId: tx.accountId, toAccountId: tx.toAccountId ?? "", tags: tx.tags.join(", "), notes: tx.notes ?? "",
     isRecurring: tx.isRecurring, frequency: tx.frequency ?? "MONTH", recurringEnds: tx.recurringEnds ?? "",
+    paymentMethod: tx.paymentMethod ?? "", paymentApp: tx.paymentApp ?? "", paymentRef: "", removeRef: false,
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -145,6 +146,9 @@ function EditRow({ tx, accounts, categories, onCancel, onSaved }: { tx: Transact
       currency: form.currency, amount: Number(form.amount), date: form.date, accountId: form.accountId, toAccountId: isTransfer ? form.toAccountId || null : null,
       tags: form.tags.split(",").map((t) => t.trim()).filter(Boolean), notes: form.notes || null,
       isRecurring: form.isRecurring, frequency: form.isRecurring ? form.frequency : null, recurringEnds: form.isRecurring ? form.recurringEnds || null : null,
+      paymentMethod: form.paymentMethod.trim() || null, paymentApp: form.paymentApp.trim() || null,
+      // Left blank the saved reference stays; it's never loaded into the form.
+      ...(form.removeRef ? { paymentRef: null } : form.paymentRef.trim() ? { paymentRef: form.paymentRef.trim() } : {}),
     });
     setSaving(false);
     if (err) { setError(err); return; }
@@ -166,6 +170,10 @@ function EditRow({ tx, accounts, categories, onCancel, onSaved }: { tx: Transact
         <select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} className={inputClass}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
         <input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} placeholder="Tags, comma separated" className={inputClass} />
         <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notes" className={inputClass} />
+        <input aria-label="Payment method" value={form.paymentMethod} maxLength={40} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })} placeholder="Payment method" className={inputClass} />
+        <input aria-label="Payment app" value={form.paymentApp} maxLength={40} onChange={(e) => setForm({ ...form, paymentApp: e.target.value })} placeholder="Payment app" className={inputClass} />
+        <input aria-label="Payment reference" value={form.paymentRef} maxLength={64} disabled={form.removeRef} onChange={(e) => setForm({ ...form, paymentRef: e.target.value })} placeholder={tx.paymentRefHint ? `Reference ${tx.paymentRefHint} (blank keeps it)` : "Payment reference"} className={inputClass} />
+        {tx.paymentRefHint && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={form.removeRef} onChange={(e) => setForm({ ...form, removeRef: e.target.checked })} /> Remove the reference</label>}
       </div>
       <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={form.isRecurring} onChange={(e) => setForm({ ...form, isRecurring: e.target.checked })} /> Recurring
         {form.isRecurring && <select value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value as any })} className="rounded-lg border border-surface-muted bg-transparent px-2 py-1 text-xs">{FREQUENCIES.map((f) => <option key={f} value={f}>{FREQUENCY_LABEL[f]}</option>)}</select>}

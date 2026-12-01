@@ -8,6 +8,7 @@ class AccountSettings {
     this.nickname,
     this.phoneNumber,
     this.profilePhotoUrl,
+    this.country,
     this.theme,
     this.accentColor,
     this.txReminder = false,
@@ -22,6 +23,7 @@ class AccountSettings {
   final String? nickname;
   final String? phoneNumber;
   final String? profilePhotoUrl;
+  final String? country;
 
   /// 'light' | 'dark' | 'system' (the web's THEME_PREFS), account-wide.
   final String? theme;
@@ -56,6 +58,7 @@ class AccountSettings {
       nickname: text('nickname'),
       phoneNumber: text('phoneNumber'),
       profilePhotoUrl: text('profilePhotoUrl'),
+      country: text('country'),
       theme: text('theme'),
       accentColor: text('accentColor'),
       txReminder: p['txReminder'] == true,

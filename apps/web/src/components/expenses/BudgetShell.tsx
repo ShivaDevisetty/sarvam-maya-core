@@ -49,7 +49,7 @@ const TABS: { value: Tab; label: string; icon: React.ReactNode }[] = [
   { value: "remittances", label: "Remittances", icon: <HandCoins size={14} /> },
 ];
 
-export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
+export function BudgetShell({ wealth = false, country = null }: { wealth?: boolean; country?: string | null }) {
   const [tab, setTab] = useState<Tab>("home");
   const [view, setView] = useState<"categories" | "export" | null>(null); // on Transactions, instead of its list
   // The month comes from the browser's clock after mount: the server runs in UTC, so in the evening (US time) at a
@@ -278,7 +278,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
       {!readOnly && <Fab label="Add transaction" tone="inverse" phoneOnly onClick={() => setQuickAddOpen(true)} />}
       {/* After loading: the drawer picks its starting account and categories when it opens (?action=new opens it at once) */}
       {!readOnly && quickAddOpen && !loading && (
-        <QuickAddDrawer accounts={accounts} categories={categories} currency={shownCurrencies[0] ?? "USD"} onClose={() => setQuickAddOpen(false)}
+        <QuickAddDrawer accounts={accounts} categories={categories} country={country} currency={shownCurrencies[0] ?? "USD"} onClose={() => setQuickAddOpen(false)}
           onSaved={(savedMonth, savedCurrency) => {
             if (savedMonth) setMonth(savedMonth);
             if (savedCurrency) setCurrency(savedCurrency);
@@ -288,7 +288,7 @@ export function BudgetShell({ wealth = false }: { wealth?: boolean }) {
       )}
       {!readOnly && quickExpenseOpen && !loading && (
         // Reloading sets `loading`, which would unmount the sheet before it can say "Saved": reload as it closes.
-        <QuickExpense accounts={accounts} categories={categories} onSaved={() => { quickSaved.current = true; }} onClose={() => {
+        <QuickExpense accounts={accounts} categories={categories} country={country} onSaved={() => { quickSaved.current = true; }} onClose={() => {
           setQuickExpenseOpen(false);
           if (!quickSaved.current) return;
           quickSaved.current = false;

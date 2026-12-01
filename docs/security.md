@@ -14,7 +14,7 @@ live in [deploy.md](deploy.md) (sections 3, 3c, 6 and 8) and aren't repeated her
 | Vault passwords | `vault_items.ciphertext`: new entries sealed in the browser with a vault key the server never sees (ADR 0014, `lib/vault/crypto.ts`); older ones still AES-256-GCM on the server (`lib/fieldCrypto.ts`) until the owner runs release 2a's move (`/api/vault/move`) | Admin only. The master password never reaches the server (it gets an unlock proof; five wrong ones lock the vault); a recovery key shown once; PRF passkeys on supporting devices; a 4-digit PIN per device (ADR 0025: the key split between the device and `vault_pin_devices`, five tries, every device PIN deleted when the master password changes). A server-sealed password reaches the browser only through routes that check the view password (`/api/vault/accounts/[id]/reveal`) or, for the move to the browser's key, the master password's proof (`POST /api/vault/move`, 50 at a time, logged); list and detail responses never carry one |
 | Net Worth numbers (account, routing, card, loan numbers) | `*Enc` columns, same encryption | The owner of the record (loans: members too, ADR 0019; the rest admin only); revealed through `/api/banking/[section]/[id]/reveal` after the signed-in account's password |
 | Each account's Google Drive | The account's own Drive; the refresh token in `storage_connections.configEnc` (encrypted) | Never sent to the page (`GET /api/storage/drive` returns only the email) |
-| Payment references (a UPI or SPEI reference on a transaction) | `expense_transactions.paymentRefEnc`, AES-256-GCM (`lib/fieldCrypto.ts`), rotated with the field key (`reencrypt-fields.mjs`) | The transaction's owner only, in that owner's own transaction responses |
+| Payment references (a UPI or SPEI reference on a transaction) | `expense_transactions.paymentRefEnc`, AES-256-GCM (`lib/fieldCrypto.ts`), rotated with the field key (`reencrypt-fields.mjs`) | The transaction's owner only, masked in lists (its last four characters at most); whole from `GET /api/expenses/transactions/<id>` only, and in an export only when asked |
 | The admin account | `users` (bcrypt hash) | Sign-in limits, trusted browsers, `sessionVersion` revocation, the recovery key (ADR 0013) |
 | Every account's records | Neon, scoped by `userId` | Server-side role check and owner scope on every route (below) |
 | Backups | The admin's Drive, encrypted with `BACKUP_PASSPHRASE` (`backup.yml`) | Passphrase only in GitHub secrets |
@@ -117,7 +117,12 @@ re-runs the automated part.
 
 ## Open findings (2026-11-21)
 
-All low or informational; none lets one account reach another's data. Fixes wait for approval.
+Fixes wait for approval.
+
+26. **High** (1 Dec 2026, `docs/pending.md` P0-5): the admin's zip export and Drive backup hold every account's
+    records, plus invite tokens, password hashes and push keys, and import gives what it adds to the admin. Admin only.
+
+The rest are low or informational; none lets a member reach another account's data.
 
 5. Low: `/account?drive=error&reason=…` shows any text as an error (escaped, so no script).
 6. Info: deleting an account answers a server error with the raw error text (admin only, `api/settings/users`).

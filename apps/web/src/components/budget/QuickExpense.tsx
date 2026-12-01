@@ -9,15 +9,15 @@ import { appsFor, regionFor } from "@/lib/regionalPresets";
 
 // Quick Expense (B3): money spent, in as few taps as possible. The amount has focus; the account (with its currency)
 // and how it was paid show before Save and can be changed; merchant, note and reference are optional. Payment methods
-// are the region's labels for the account's currency (lib/regionalPresets.ts), tracking only. One save key per entry,
+// are the region's labels (the account holder's country, else the account's currency: lib/regionalPresets.ts). One save key per entry,
 // so a double tap or a retry after a lost response saves once (/api/expenses/transactions). "Saved" shows only after
 // the server has the transaction; a failed save keeps everything typed.
 const LAST_ACCOUNT = "sarvix.quickExpense.account"; // this browser's last account, a convenience only
 const newKey = () => (crypto.randomUUID?.() ?? `${Date.now()}${Math.random()}`).replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
 const field = "h-11 w-full rounded-card bg-surface-muted px-3 text-sm outline-none focus:ring-2 focus:ring-accent";
 
-export function QuickExpense({ accounts, categories, onClose, onSaved }: {
-  accounts: AccountDto[]; categories: CategoryDto[]; onClose: () => void; onSaved: (saved: TransactionDto) => void;
+export function QuickExpense({ accounts, categories, country = null, onClose, onSaved }: {
+  accounts: AccountDto[]; categories: CategoryDto[]; country?: string | null; onClose: () => void; onSaved: (saved: TransactionDto) => void;
 }) {
   const open = useMemo(() => accounts.filter((account) => !account.archived), [accounts]);
   const [accountId, setAccountId] = useState(() => {
@@ -28,7 +28,7 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
     return open[0]?.id ?? "";
   });
   const account = open.find((a) => a.id === accountId);
-  const region = regionFor(account?.currency);
+  const region = regionFor(account?.currency, country);
   const spending = useMemo(() => categories.filter((c) => !c.isIncome), [categories]);
 
   const [amount, setAmount] = useState("");
@@ -42,6 +42,7 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
   const [key, setKey] = useState(newKey);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [signedOut, setSignedOut] = useState(false); // the session ended: the entry stays here until they sign in again
   const [saved, setSaved] = useState<TransactionDto | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
 
@@ -49,7 +50,7 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
   useEffect(() => {
     if (!otherMethod && !region.methods.includes(method)) setMethod(region.methods[0]);
   }, [region, method, otherMethod]);
-  const apps = appsFor(account?.currency, method);
+  const apps = appsFor(account?.currency, method, country);
   useEffect(() => { if (app && !apps.includes(app)) setApp(""); }, [apps, app]);
 
   const value = Number(amount.replace(/,/g, ""));
@@ -61,6 +62,7 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
     if (!ready) return setError(!categoryId ? "Choose a category." : "Enter an amount, like 450 or 25.50.");
     setSaving(true);
     setError("");
+    setSignedOut(false);
     const category = spending.find((c) => c.id === categoryId);
     const result = await expensesApi.createTransaction({
       type: "EXPENSE", description: merchant.trim() || category?.name || "Expense", merchant: merchant.trim() || null,
@@ -69,6 +71,7 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
       clientKey: key,
     }).catch(() => ({ data: undefined, error: "No connection. Your entry is still here: try again.", status: 0 }));
     setSaving(false);
+    if (result.status === 401) return setSignedOut(true);
     if (!result.data) return setError(result.error ?? "Couldn't save. Your entry is still here: try again.");
     try { localStorage.setItem(LAST_ACCOUNT, account.id); } catch { /* fine */ }
     setSaved(result.data);
@@ -147,6 +150,11 @@ export function QuickExpense({ accounts, categories, onClose, onSaved }: {
               <input aria-label="Payment reference" maxLength={64} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Reference, like a UPI or SPEI reference (optional)" className={`${field} bg-surface`} />
             </div>
           </details>
+          {signedOut && (
+            <p role="alert" className="text-sm text-expense">
+              Your session ended. Nothing was saved, and your entry is still here. <a href="/login" target="_blank" rel="noreferrer" className="font-semibold underline">Sign in again</a> in the new tab, then come back and press Save.
+            </p>
+          )}
           {error && <p role="alert" className="text-sm text-expense">{error}</p>}
           <button type="submit" disabled={saving} className="h-12 rounded-full bg-accent text-sm font-semibold text-on-accent disabled:opacity-60">
             {saving ? "Saving…" : ready ? `Save ${exactMoney(value, account!.currency)}` : "Save"}

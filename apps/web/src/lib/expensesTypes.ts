@@ -170,7 +170,7 @@ export type TransactionDto = {
   id: string; type: string; description: string; merchant: string | null; categoryId: string | null;
   currency: string; amount: string; date: string; accountId: string; toAccountId: string | null;
   tags: string[]; notes: string | null; isRecurring: boolean; frequency: string | null; recurringEnds: string | null;
-  paymentMethod: string | null; paymentApp: string | null; paymentRef: string | null;
+  paymentMethod: string | null; paymentApp: string | null; paymentRefHint: string | null; // the reference, masked (GET /api/expenses/transactions/<id> returns it whole)
   category?: { id: string; name: string; icon: string; color: string } | null;
   account?: { id: string; name: string; icon: string; color: string } | null;
   toAccount?: { id: string; name: string; icon: string; color: string } | null;

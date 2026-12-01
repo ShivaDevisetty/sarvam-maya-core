@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { prisma } from "@/lib/prisma";
 import { driveStream, localPathOf, putBytes } from "./backends";
+import { csvCell as cell } from "@/lib/csvCell";
 
 // Export everything / Import (Settings > Data & Storage). The zip holds:
 //   csv/       Finance, Expenses, Cashflow, Bills, Subscriptions, Deadlines; money columns stay in their own currency
@@ -31,7 +32,6 @@ export function models(): Model[] {
 }
 
 // ---- CSV ----
-const cell = (v: unknown) => { const s = v instanceof Date ? v.toISOString().slice(0, 10) : v === null || v === undefined ? "" : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 function csv(header: string[], rows: unknown[][], money?: { amount: number; currency: number; group?: number }) {
   const lines = [header, ...rows].map((r) => r.map(cell).join(","));
   if (money) {
@@ -41,7 +41,7 @@ function csv(header: string[], rows: unknown[][], money?: { amount: number; curr
       totals.set(key, (totals.get(key) ?? new Prisma.Decimal(0)).add(new Prisma.Decimal(String(r[money.amount] ?? 0))));
     }
     lines.push("");
-    for (const [key, total] of [...totals].sort()) lines.push([`Subtotal ${key}`, ...header.slice(1).map((_, i) => (i + 1 === money.amount ? total.toFixed(2) : ""))].map(cell).join(","));
+    for (const [key, total] of [...totals].sort()) lines.push([`Subtotal ${key}`, ...header.slice(1).map((_, i) => (i + 1 === money.amount ? { toString: () => total.toFixed(2) } : ""))].map(cell).join(","));
   }
   return lines.join("\r\n") + "\r\n";
 }

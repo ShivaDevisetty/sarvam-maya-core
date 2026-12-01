@@ -16,7 +16,7 @@ from a phone, and no way to check an account against a bank statement. The owner
 - **Regional presets:** one versioned file, `apps/web/src/data/regionalPresets.json`, copied byte for byte to the
   Flutter app's assets (`check:presets`), gives each region's payment-method labels, payment apps and bill names
   (offered as you type an upcoming bill on the web). The
-  account's currency picks the region. They're suggestions and tracking labels only: nothing is ever paid from Sarvix.
+  account holder's country picks the region, else the account's currency. They're suggestions and tracking labels only: nothing is ever paid from Sarvix.
 - **Payment fields:** `paymentMethod` and `paymentApp` on a transaction, plus `paymentRefEnc`, a reference encrypted
   with `lib/fieldCrypto.ts` and included in key rotation. Left out of an update, they stay as they are.
 - **Quick Expense:** a compact form on the web (the quick-add menu, `?action=quick`, and the installed app's
@@ -33,8 +33,11 @@ from a phone, and no way to check an account against a bank statement. The owner
 
 ## Alternatives considered
 
-- A user-chosen country preference for presets: more settings for the same result while each account has one
-  currency; the account's currency decides.
+- The account's currency alone choosing the presets (how this first shipped, on the wrong belief that there was no
+  country setting): `users.country` already exists, and someone in India with a dollar account pays by UPI. Since
+  December 2026 the country chooses; the currency only fills in when it's blank, and always sets the transaction's.
+- References in every list: a list carries a masked ending. The whole reference comes from one owner-only request, and
+  goes into an export only when asked for.
 - Plain-text payment references: they can identify a payment, so they're sealed like the other `*Enc` fields.
 - Reconciling from the CSV importer's rows only: the balance check works for any statement, imported or not.
 

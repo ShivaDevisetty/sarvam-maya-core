@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { accountDto, categoryDto, getExpensesUser, transactionDto } from "@/lib/expensesServer";
+import { accountDto, categoryDto, getExpensesUser, openRef, transactionDto } from "@/lib/expensesServer";
 import { csvCell } from "@/lib/csvCell";
 
-const CSV_COLUMNS = ["id", "type", "date", "description", "merchant", "category", "currency", "amount", "account", "tags", "notes", "recurring", "frequency"] as const;
+const CSV_COLUMNS = ["id", "type", "date", "description", "merchant", "category", "currency", "amount", "account", "tags", "notes", "recurring", "frequency", "paymentMethod", "paymentApp"] as const;
 
-// GET /api/expenses/export?format=json|csv&month=YYYY-MM
+// GET /api/expenses/export?format=json|csv&month=YYYY-MM&references=1 (payment references only when asked for)
 export async function GET(req: NextRequest) {
   const auth = await getExpensesUser();
   if (auth.error) return auth.error;
@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
   const from = params.get("from");
   const to = params.get("to");
   const category = params.get("category");
+  const references = params.get("references") === "1";
   const stamp = new Date().toISOString().slice(0, 10);
 
   const isDay = (value: string | null) => value === null || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(value).getTime()));
@@ -48,9 +49,9 @@ export async function GET(req: NextRequest) {
       include: { category: { select: { name: true } }, account: { select: { name: true } } },
       orderBy: { date: "desc" },
     });
-    const lines = [CSV_COLUMNS.join(",")];
+    const lines = [[...CSV_COLUMNS, ...(references ? ["paymentReference"] : [])].join(",")];
     for (const row of rows) {
-      const fields = [row.id, row.type, row.date.toISOString().slice(0, 10), row.description, row.merchant ?? "", row.category?.name ?? "", row.currency, row.amount, row.account.name, row.tags.join("|"), row.notes ?? "", row.isRecurring ? "yes" : "no", row.frequency ?? ""];
+      const fields = [row.id, row.type, row.date.toISOString().slice(0, 10), row.description, row.merchant ?? "", row.category?.name ?? "", row.currency, row.amount, row.account.name, row.tags.join("|"), row.notes ?? "", row.isRecurring ? "yes" : "no", row.frequency ?? "", row.paymentMethod ?? "", row.paymentApp ?? "", ...(references ? [openRef(row.paymentRefEnc) ?? ""] : [])];
       // csvCell neutralises formula-looking text (OWASP CSV injection); the amount stays a number.
       lines.push(fields.map(csvCell).join(","));
     }
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest) {
     categories: categories.map(categoryDto),
     budgets: budgets.map((row) => ({ id: row.id, name: row.name, categoryIds: row.categories.map((c) => c.id), currency: row.currency, amount: String(row.amount), period: row.period, startDate: row.startDate, endDate: row.endDate, pinned: row.pinned })),
     goals: goals.map((row) => ({ id: row.id, name: row.name, targetAmount: String(row.targetAmount), startAmount: String(row.startAmount), currency: row.currency, targetDate: row.targetDate, accountId: row.accountId, categoryId: row.categoryId })),
-    transactions: transactions.map(transactionDto),
+    transactions: transactions.map((row) => ({ ...transactionDto(row), ...(references ? { paymentRef: openRef(row.paymentRefEnc) } : {}) })),
   }, null, 2);
   const filename = `expenses-backup-${stamp}.json`;
   return new Response(body, { headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${filename}"` } });

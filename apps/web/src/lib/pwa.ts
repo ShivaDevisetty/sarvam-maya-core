@@ -12,6 +12,7 @@ export function canOfferPush(win: object, nav: { serviceWorker?: unknown }, swEn
 }
 
 // This build's id, so each release registers a new service worker (/sw.js?v=...) and open apps can offer a refresh.
+export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "dev"; // package.json, through next.config.js
 export const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID || "dev";
 export const swUrl = (build = BUILD_ID) => `/sw.js?v=${encodeURIComponent(build)}`;
 

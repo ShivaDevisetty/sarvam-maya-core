@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CURRENCIES, CURRENCY_SYMBOL } from "./expensesTypes";
-import { appsFor, REGIONS, regionFor } from "./regionalPresets";
+import { appsFor, maskReference, REGIONS, regionFor } from "./regionalPresets";
 
 assert.deepEqual(["INR", "USD", "GBP", "AUD", "CAD", "MXN", "EUR", null].map((c) => regionFor(c).code), ["IN", "US", "GB", "AU", "CA", "MX", "OTHER", "OTHER"]);
 assert.ok(appsFor("INR", "UPI").includes("Google Pay"));
@@ -23,6 +23,19 @@ for (const currency of CURRENCIES) assert.notEqual(regionFor(currency).code, "OT
 
 // Every currency shows its own symbol: four of them are called dollars or pesos and share "$".
 assert.equal(new Set(CURRENCIES.map((c) => CURRENCY_SYMBOL[c])).size, CURRENCIES.length);
+
+// The account holder's country (free text in Settings) decides the suggestions; the account still decides the currency.
+for (const [typed, code] of [["India", "IN"], [" india ", "IN"], ["IN", "IN"], ["Bharat", "IN"], ["USA", "US"], ["United States of America", "US"], ["U.S.", "US"], ["UK", "GB"], ["England", "GB"], ["Australia", "AU"], ["Canada", "CA"], ["México", "MX"], ["Mexico", "MX"], ["Germany", "OTHER"]]) {
+  assert.equal(regionFor("USD", typed).code, code, typed);
+}
+assert.equal(regionFor("CAD", "").code, "CA", "no country: the account's currency");
+assert.equal(regionFor("CAD", null).code, "CA");
+assert.ok(appsFor("USD", "UPI", "India").includes("PhonePe"), "a dollar account of someone in India still offers UPI's apps");
+assert.deepEqual(appsFor("INR", "UPI", "Canada"), []);
+const aliases = REGIONS.flatMap((r) => r.aliases);
+assert.equal(new Set(aliases).size, aliases.length, "no country means two regions");
+// A reference in a list: its last four characters at most, and nothing of a short one.
+assert.deepEqual(["UPI123456789", "ABCDE", "ABCD", "1", "", null].map(maskReference), ["••••6789", "••••", "••••", "••••", null, null]);
 
 // The Flutter app reads its own copy: byte for byte the same file.
 const web = readFileSync(join(__dirname, "../data/regionalPresets.json"), "utf8");

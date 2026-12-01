@@ -2,21 +2,23 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
-/// Regional presets (B2): payment-method labels, payment apps and bill names to suggest, chosen by the account's
-/// currency. The same file as the web app's apps/web/src/data/regionalPresets.json (check:presets keeps the copies
+/// Regional presets (B2): payment-method labels, payment apps and bill names to suggest, chosen by the
+/// account holder's country, else the account's currency. The same file as the web app's apps/web/src/data/regionalPresets.json (check:presets keeps the copies
 /// identical). Tracking labels only: nothing is ever paid from the app.
 class Region {
   final String code;
+  final List<String> aliases;
   final String name;
   final String? currency;
   final List<String> methods;
   final Map<String, List<String>> apps;
   final List<String> bills;
 
-  const Region({required this.code, required this.name, this.currency, required this.methods, this.apps = const {}, this.bills = const []});
+  const Region({required this.code, this.aliases = const [], required this.name, this.currency, required this.methods, this.apps = const {}, this.bills = const []});
 
   factory Region.fromJson(Map<String, dynamic> json) => Region(
         code: json['code'] as String,
+        aliases: [for (final a in (json['aliases'] as List? ?? const [])) a as String],
         name: json['name'] as String,
         currency: json['currency'] as String?,
         methods: [for (final m in json['methods'] as List) m as String],
@@ -40,6 +42,14 @@ class RegionalPresets {
   }
 
   static Future<RegionalPresets> load() async => RegionalPresets.parse(await rootBundle.loadString('assets/regional_presets.json'));
+
+  /// The account holder's country (typed freely in Settings) picks the region, a country that isn't listed the generic
+  /// set; with none, the account's currency does. The same rule as the web app's regionFor.
+  Region forAccount(String? currency, String? country) {
+    final typed = (country ?? '').replaceAll('é', 'e').replaceAll('É', 'e').replaceAll('.', '').trim().toLowerCase();
+    if (typed.isEmpty) return forCurrency(currency);
+    return regions.firstWhere((r) => r.aliases.contains(typed), orElse: () => regions.firstWhere((r) => r.code == 'OTHER'));
+  }
 
   /// The region whose currency the account uses; the generic set for any other.
   Region forCurrency(String? currency) =>

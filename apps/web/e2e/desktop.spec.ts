@@ -117,6 +117,11 @@ test("a member opening an admin page lands on their own", async ({ page, browser
     await memberPage.goto(adminPage);
     await expect(memberPage).toHaveURL(/\/budget/);
   }
+  // A member has no Settings; Help and About & Legal are on their Account page.
+  await memberPage.goto("/account");
+  await expect(memberPage.getByRole("heading", { name: "About & Legal" })).toBeVisible();
+  await expect(memberPage.getByRole("heading", { name: "Contact us" })).toBeVisible();
+  await expect(memberPage.getByText("System Telemetry")).toHaveCount(0);
   await member.close();
 });
 
@@ -233,6 +238,19 @@ test.describe("calendar drag and resize", () => {
     await expect(page.getByRole("alert").filter({ hasText: `Couldn't save “${title}”: Simulated failure.` })).toBeVisible();
     expect(await minutes(page)).toEqual([600, 660]);
   });
+});
+
+// Saving the profile says what happened: saved, or the server's reason with the form still filled in.
+test("Settings: a save that fails says why, and one that works says so", async ({ page }) => {
+  await page.goto("/settings?section=account");
+  const save = page.getByRole("button", { name: /^Save/ }).first();
+  await page.route("**/api/settings", (route) => route.request().method() === "PATCH" ? route.fulfill({ status: 400, json: { error: "That name is too long" } }) : route.continue());
+  await save.click();
+  await expect(page.getByRole("status").filter({ hasText: "That name is too long" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit profile" })).toBeVisible();
+  await page.unroute("**/api/settings");
+  await save.click();
+  await expect(page.getByRole("status").filter({ hasText: "Settings saved" })).toBeVisible();
 });
 
 // Settings (docs/settings-redesign): the landing shows the profile once and no form; Edit profile and each row open a

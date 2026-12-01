@@ -14,42 +14,31 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 
 ## Current state (handover)
 
-Last updated 28 Nov 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
+Last updated 1 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
-- **Live on production:** `fa10370` (GitHub: PROD run [46227040293](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46227040293), restore point `prod-pre-migrate-46227040293`, no
-  migrations; Monitor [46228060423](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46228060423)), released from `main`: OWASP batch 1 (CSV formula cells, the cross-site
-  refusal on `/api`, the enforced Content-Security-Policy, the manual OWASP compliance scan workflow). Before it: Web
-  stages [46212593073](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46212593073) and the Full scan [46225963743](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46225963743) on the same commit.
-- **Branch:** `feat/sarvam-maya-core`, ahead of `main` with the workflow rename and this record.
-- **Release prerequisites:** P0-1 to P0-4 done (below). Nothing in section A is due.
-- **Active work:** B1 to B4 as one release, approved 28 Nov (ADR 0026): Safe until payday (and the Planning tab, blank
-  since `c031877`, rendering again), CAD, GBP, AUD and MXN with regional payment labels and encrypted references,
-  Quick Expense on web and Flutter with the Android launcher shortcut, and statement reconciliation. Deferred: paid
-  memberships, home-screen widgets, native iPhone shortcuts, the Settings redesign. The Flutter lock
-  screen now covers every open page and dialog, and an ended session drops them (1 Dec 2026, `test/lock_test.dart`).
-- **Blocked (29 Nov 2026, 06:13 UTC):** the release candidate `a2f3518` is committed and pushed to the feature
-  branch, and its local checks pass (type-check, 58 logic checks, build, migration check, `flutter analyze`, 207
-  Flutter tests). GitHub refused to start its Web stages run ([46232527219](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46232527219)) and the Secret scan
-  alongside it: "The job was not started because recent account payments have failed or your spending limit needs to
-  be increased." PROD runs on the same Actions, so `main` and PROD are untouched (live stays `fa10370`). Owner: check
-  GitHub › Settings › Billing and plans (Actions minutes, payment method, spending limit). Then rerun Web stages
-  (screens on) on the branch's newest commit (not `a2f3518`: see the corrections below); if it passes, fast-forward `main` and run PROD (a feature release, with an additive
-  migration).
-- **Settings landing and More (29 Nov 2026, local commits, not pushed):** the owner asked to build it while Actions
-  is blocked and push it with B1 to B4. Settings opens on a landing with one row per destination; More holds Help &
-  Support, Automation & Shortcuts, Home & Sidebar, Modules and About & Legal (`docs/settings-redesign`). Flutter has
-  the same groups. The approved mockup PNG wasn't in the repository or the message: built from the brief's text;
-  compare when the owner shares it. Not built (new content or capabilities, for the owner): Membership, FAQ and guides,
-  Terms and a public Privacy Policy, in-app account deletion, Rate SARVIX. Store readiness:
-  `docs/store-submission-checklist.md` (no listing today; submission blockers listed there).
-- **Corrections to the B1 to B4 candidate (29 Nov 2026):** `a2f3518` is not the release candidate any more. Found
-  after it: three files (`admins.ts`, `home_screen.dart`, `common.dart`) had review records logged without the skill
-  being run on them; the new smoke cases (other accounts get 404, save key, reconciliation) had not run anywhere, so
-  earlier notes calling them proof were wrong; amounts lost their minus sign in Safe until payday, the reconcile panel
-  and the forecast; a repeating bill was counted once instead of monthly; the approved refund and transfer suggestions
-  and bill names were missing; Quick Expense lost its "Saved" message to a reload, which invited a second entry; and
-  the web showed the same `$` for USD, CAD, AUD and MXN. The fixes are in the commit after this note; the smoke cases still wait for CI.
+- **Live on production:** `56ffcce`, 1 Dec 2026 (PROD [46715299906](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46715299906), restore point
+  `prod-pre-migrate-46715299906`, migration `20261128120000_currencies_payment_reconciliation` applied; Monitor
+  [46718355860](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46718355860) passed). It carries B1 to B4 (ADR 0026), the Settings landing and More
+  (`docs/settings-redesign`) and the Flutter lock fix. Before it: Web stages [46711913298](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46711913298) on the same
+  commit (62 browser tests, 35 screenshots, 502 smoke checks, no failures), the first run anywhere of the new smoke
+  cases. Checked live from outside: the page bundle names `56ffcce`, the manifest has the Quick expense shortcut,
+  signed-out APIs answer 401, a cross-site POST gets 403. Not checked: the signed-in Planning screen with the owner's
+  own figures, the reconcile panel in a browser, the Android shortcut on a phone.
+- **Before any rollback past it:** `docs/deploy.md` §3c (accounts kept in CAD, GBP, AUD or MXN).
+- **Backups:** none between 28 Nov 20:55 and 1 Dec (GitHub refused to start jobs, billing). Run by hand 1 Dec:
+  [46707858415](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46707858415) passed.
+- **Branch:** `feat/sarvam-maya-core`, ahead of `main` with batch 1.
+- **Approved plan (1 Dec 2026):** Release 1, corrections (batch 1) and security (P1-3, P1-4, P1-2); Release 2, mobile
+  and Cashflow; Release 3, Settings content, Membership and Planned Features pages, documents. A migration
+  (reconciliation history) goes on its own, after its design is approved. Web Settings stays the admin's; members use
+  Account. Permanently excluded: bank sync and in-app generative AI (on-device receipt reading stays).
+- **Active work:** batch 1, built and reviewed, not released: payment details shown, edited and exported (references
+  masked in lists), country presets, Quick Expense after a session ends, the version's label, member About & Legal,
+  save and reconcile browser tests, and the zip export's CSV formula protection. Its browser and smoke cases haven't
+  run in CI yet. P0-5 below blocks Release 1.
+- **Waiting on the owner:** the P0-5 decision; the Settings mockup; the Vercel Preview check (variables separate,
+  Deployment Protection, whether the old DEV site still answers).
 - **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
   (`docs/category-icon-packs.md`).
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its
@@ -188,6 +177,25 @@ CLAUDE.md's section A rule).
   (Cashflow's Bill & Subscription Alerts card); record that a notification arrived. **Done 28 Nov:** after the release
   (PROD 46203476578) the owner re-subscribed each device, Test Push arrived, and the signed-in `vapidPublicKey` no
   longer starts `BDIwlW` (owner's check, reported 28 Nov).
+
+#### P0-5 The admin's zip export and Drive backup hold every account's records
+
+- **Status:** Open, found 1 Dec 2026 in batch 1's audit. **Owner:** User decides, Claude Code fixes.
+- **Why open:** `lib/storage/exportImport.ts` reads every table with no owner filter (`findMany()` in `writeExport`),
+  in the code since October 2026. Export everything and Back up to Drive (admin only) therefore hold the members'
+  Cashflow, Fitness, Journey and support records, against "every account works on its own data" (`docs/prd.md`). The
+  zip also carries what its own README says it leaves out: activity and error logs, invite tokens, push subscription
+  keys, the view and master password hashes, and the sealed Drive, calendar and PIN values (these open only with the
+  app's field key). Import gives every record it adds to the admin, so restoring a zip could hand members' records to
+  the admin's account. A member can't reach any of it.
+- **Where:** `lib/storage/exportImport.ts`; `api/storage/export`, `backup` and `import`.
+- **Next (needs approval, it changes what the backups contain):** export only the signed-in admin's own rows; skip
+  tokens, hashes, keys and logs by name, with a check that fails when a new model or sealed column isn't classified;
+  import only rows the zip's owner had; a smoke case with two members' records. The daily encrypted database backup
+  (`backup.yml`) still covers every account. Then the owner decides about the zips already in Drive.
+- **Depends on:** the owner's decision.
+- **Done when:** a zip made with member records present holds none of them, in CI, and the live export is checked.
+- **Evidence:** `exportImport.ts` (`writeExport`, `applyImport`), read 1 Dec 2026; 53 models exported.
 
 ### P1: Important security and reliability
 

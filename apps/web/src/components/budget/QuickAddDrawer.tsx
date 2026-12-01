@@ -28,8 +28,8 @@ const KEYS: Record<string, string> = { "/": "÷", "*": "×", x: "×", X: "×", "
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 
 // startKind / startGoalId: open on a kind (a goal's "+ Add funds" opens on its amount with that goal chosen).
-export function QuickAddDrawer({ accounts, categories, currency, onClose, onSaved, startKind = "EXPENSE", startGoalId = "" }: {
-  accounts: AccountDto[]; categories: CategoryDto[]; currency: Currency; onClose: () => void; onSaved: (month?: string, currency?: Currency) => void; startKind?: Kind; startGoalId?: string;
+export function QuickAddDrawer({ accounts, categories, country = null, currency, onClose, onSaved, startKind = "EXPENSE", startGoalId = "" }: {
+  accounts: AccountDto[]; categories: CategoryDto[]; country?: string | null; currency: Currency; onClose: () => void; onSaved: (month?: string, currency?: Currency) => void; startKind?: Kind; startGoalId?: string;
 }) {
   const open = accounts.filter((a) => !a.archived);
   const [kind, setKind] = useState<MoneyKind>(startKind === "INCOME" || startKind === "TRANSFER" ? startKind : "EXPENSE");
@@ -286,7 +286,7 @@ export function QuickAddDrawer({ accounts, categories, currency, onClose, onSave
                 <label className={label}>{transfer ? "What's it for? (optional)" : "What was it? (optional)"}
                   <input autoFocus value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(1); } }}
                     placeholder={transfer ? "Savings top-up" : "Lunch at Saravana Bhavan"} autoComplete="off" list={type === "upcoming" ? "qa-bill-names" : undefined} className={`${field} h-14 text-lg`} />
-                  {type === "upcoming" && <datalist id="qa-bill-names">{regionFor(account?.currency ?? currency).bills.map((name) => <option key={name} value={name} />)}</datalist>}
+                  {type === "upcoming" && <datalist id="qa-bill-names">{regionFor(account?.currency ?? currency, country).bills.map((name) => <option key={name} value={name} />)}</datalist>}
                 </label>
                 <p className="text-[13px] text-muted">Left empty, it takes the category's name. Press Enter for the next step.</p>
                 {!transfer && (

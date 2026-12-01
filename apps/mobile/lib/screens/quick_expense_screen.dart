@@ -16,7 +16,7 @@ import '../widgets/common.dart';
 /// after the server has the transaction; a failed save keeps everything typed. Opened from Cashflow and from the
 /// Android launcher shortcut (main.dart), always behind the app's own unlock.
 class QuickExpenseScreen extends StatefulWidget {
-  const QuickExpenseScreen({super.key, this.loadAccounts, this.loadCategories, this.loadPresets, this.save});
+  const QuickExpenseScreen({super.key, this.loadAccounts, this.loadCategories, this.loadPresets, this.loadCountry, this.save});
 
   static MaterialPageRoute<bool> route() => MaterialPageRoute<bool>(builder: (_) => const QuickExpenseScreen());
 
@@ -24,6 +24,7 @@ class QuickExpenseScreen extends StatefulWidget {
   final Future<List<ExpenseAccount>> Function()? loadAccounts;
   final Future<List<ExpenseCategory>> Function()? loadCategories;
   final Future<RegionalPresets> Function()? loadPresets;
+  final Future<String?> Function()? loadCountry;
   final Future<ExpenseTransaction> Function(ExpenseTransactionInput input)? save;
 
   @override
@@ -46,6 +47,7 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
   List<ExpenseAccount>? _accounts;
   List<ExpenseCategory> _categories = const [];
   RegionalPresets? _presets;
+  String? _country;
   String? _loadError;
   String? _accountId;
   String? _categoryId;
@@ -71,12 +73,14 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
         (widget.loadCategories ?? api.getCategories)(),
         (widget.loadPresets ?? RegionalPresets.load)(),
       ]);
+      final country = await (widget.loadCountry ?? api.ownCountry)();
       if (!mounted) return;
       final accounts = (results[0] as List<ExpenseAccount>).where((a) => !a.archived).toList();
       setState(() {
         _accounts = accounts;
         _categories = (results[1] as List<ExpenseCategory>).where((c) => !c.isIncome).toList();
         _presets = results[2] as RegionalPresets;
+        _country = country;
         _accountId = accounts.isEmpty ? null : accounts.first.id;
         _method = _region?.methods.first;
       });
@@ -86,7 +90,7 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
   }
 
   ExpenseAccount? get _account => _accounts?.where((a) => a.id == _accountId).firstOrNull;
-  Region? get _region => _presets?.forCurrency(_account?.currency);
+  Region? get _region => _presets?.forAccount(_account?.currency, _country);
   double? get _value {
     final text = _amount.text.replaceAll(',', '').trim();
     if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(text)) return null;

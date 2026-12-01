@@ -79,6 +79,7 @@ export const expensesApi = {
     const search = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])));
     return api<TransactionDto[]>(`/api/expenses/transactions?${search}`);
   },
+  paymentReference: (id: string) => api<{ paymentRef: string | null }>(`/api/expenses/transactions/${encodeURIComponent(id)}`, { cache: "no-store" }),
   createTransaction: (body: unknown) => api<TransactionDto>("/api/expenses/transactions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   updateTransaction: (id: string, body: unknown) => api<TransactionDto>(`/api/expenses/transactions/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   deleteTransaction: (id: string) => api<{ ok: true }>(`/api/expenses/transactions/${id}`, { method: "DELETE" }),

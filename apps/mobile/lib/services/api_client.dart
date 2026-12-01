@@ -585,6 +585,17 @@ class ApiClient {
     throw HttpException.from(res, 'Failed to load accounts');
   }
 
+  /// The signed-in account's country, for the payment methods to suggest. Only the admin has Settings; a member's, or
+  /// one that doesn't load, is unknown and the account's currency decides.
+  Future<String?> ownCountry() async {
+    if (account.value?.role != 'ADMIN') return null;
+    try {
+      return (await getSettings()).country;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Cashflow categories (Quick Expense offers the spending ones).
   Future<List<ExpenseCategory>> getCategories() async {
     final uri = Uri.parse('$baseUrl/api/expenses/categories');

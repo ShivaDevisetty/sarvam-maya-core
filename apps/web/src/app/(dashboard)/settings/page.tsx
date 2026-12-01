@@ -302,11 +302,11 @@ export default function SettingsPage() {
       {!current ? (
         // The landing: the profile once, search, then one row per destination in its group, and sign out.
         <div className="relative mx-auto flex max-w-2xl flex-col gap-5 p-5 sm:p-8">
-          <section aria-label="Profile" className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card">
+          <section aria-label="Profile" className="flex flex-wrap items-center gap-4 rounded-card bg-surface p-4 shadow-card">
             {avatar("h-14 w-14", "text-xl")}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-lg font-semibold" title={displayName}>{displayName}</span>
-              <span className="block truncate text-sm text-muted" title={data.profile.email}>{data.profile.email}</span>
+            <span className="min-w-0 flex-[1_1_12rem]">
+              <span className="line-clamp-2 break-words text-lg font-semibold" title={displayName}>{displayName}</span>
+              <span className="line-clamp-2 break-all text-sm text-muted" title={data.profile.email}>{data.profile.email}</span>
               <span className="block text-xs text-muted">{roleLabel}</span>
             </span>
             <button type="button" data-settings-row="account" onClick={() => open("account")} className="shrink-0 rounded-full bg-container px-4 py-2 text-sm font-semibold text-on-container">Edit profile</button>
@@ -315,7 +315,7 @@ export default function SettingsPage() {
           <label className="relative flex items-center">
             <span className="pointer-events-none absolute left-4 text-muted"><AppIcon name="search" size={16} /></span>
             <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search settings" aria-label="Search settings"
-              className="h-11 w-full rounded-full bg-surface-muted pl-11 pr-4 text-sm text-fg outline-none focus:ring-2 focus:ring-accent" />
+              className="h-11 w-full rounded-full bg-surface pl-11 pr-4 text-sm text-fg shadow-card outline-none focus:ring-2 focus:ring-accent" />
           </label>
 
           {words.length ? (

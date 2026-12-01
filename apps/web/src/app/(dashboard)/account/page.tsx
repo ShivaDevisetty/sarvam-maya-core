@@ -5,6 +5,7 @@ import { InstallAppCard } from "@/components/InstallPrompt";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SettingsPanel } from "@/components/settings/MacControls";
 import { ContactPanel } from "@/components/settings/ContactPanel";
+import { AboutPanel } from "@/components/settings/AboutPanel";
 import { authOptions, type UserRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AccountMenu } from "@/components/mobile/AccountMenu";
@@ -32,6 +33,12 @@ export default async function AccountPage() {
         {role === "MEMBER" && (
           <div id="account-contact" className="mt-6 scroll-mt-20">
             <SettingsPanel title="Contact us"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={user?.name ?? ""} email={user?.email ?? ""} /></div></SettingsPanel>
+          </div>
+        )}
+        {/* Members have no Settings: the admin's About & Legal is in Settings › More. */}
+        {role === "MEMBER" && (
+          <div id="account-about" className="mt-6 scroll-mt-20">
+            <SettingsPanel title="About & Legal"><div className="px-5 pt-4 sm:px-10"><AboutPanel /></div></SettingsPanel>
           </div>
         )}
       </div>

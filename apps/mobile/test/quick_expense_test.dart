@@ -27,6 +27,7 @@ void main() {
           loadAccounts: () async => accounts,
           loadCategories: () async => categories,
           loadPresets: () async => presets,
+          loadCountry: () async => null,
           save: save,
         ),
       );
@@ -65,6 +66,25 @@ void main() {
     await tester.tap(find.text('Category'));
     await tester.pumpAndSettle();
     expect(find.text('Salary'), findsNothing);
+  });
+
+  testWidgets('the account holder\'s country decides the methods, whatever the account\'s currency', (tester) async {
+    await pumpHost(tester, MaterialApp(
+      theme: buildTheme(const Color(0xFF3F5F90), ColourStyle.standard, Brightness.light),
+      home: QuickExpenseScreen(
+        loadAccounts: () async => accounts.reversed.toList(),
+        loadCategories: () async => categories,
+        loadPresets: () async => presets,
+        loadCountry: () async => ' india ',
+        save: (input) async => savedFrom(input),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('TD Chequing · CAD'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'UPI'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Interac e-Transfer'), findsNothing);
+    expect(presets.forAccount('USD', 'Germany').code, 'OTHER');
+    expect(presets.forAccount('CAD', null).code, 'CA');
   });
 
   testWidgets('a CAD account switches to Canada\'s methods', (tester) async {

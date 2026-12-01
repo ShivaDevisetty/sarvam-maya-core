@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Copy, Download, Receipt, X } from "@/components/icons/lucide";
 import { useState } from "react";
-import { formatMoney, type Currency } from "@/lib/expensesClient";
+import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import type { AccountDto, CategoryDto, TransactionDto } from "@/lib/expensesTypes";
 import { dateLocale } from "@/lib/displayState";
 
@@ -12,6 +12,27 @@ interface ReceiptDrawerProps {
   account?: AccountDto;
   category?: CategoryDto;
   onClose: () => void;
+}
+
+// The reference is masked until it's asked for, and forgotten when the receipt closes.
+function ReferenceRow({ id, hint }: { id: string; hint: string }) {
+  const [shown, setShown] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  async function toggle() {
+    if (shown) return setShown(null);
+    const { data } = await expensesApi.paymentReference(id).catch(() => ({ data: undefined }));
+    setFailed(!data?.paymentRef);
+    setShown(data?.paymentRef ?? null);
+  }
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-muted">Reference</span>
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span className="min-w-0 break-all font-medium">{failed ? "Couldn't load it" : shown ?? hint}</span>
+        <button type="button" onClick={() => void toggle()} aria-label={shown ? "Hide the payment reference" : "Show the payment reference"} className="shrink-0 font-semibold underline">{shown ? "Hide" : "Show"}</button>
+      </span>
+    </div>
+  );
 }
 
 export function DigitalReceiptDrawer({ transaction, account, category, onClose }: ReceiptDrawerProps) {
@@ -134,6 +155,14 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
                   })}
                 </span>
               </div>
+
+              {(transaction.paymentMethod || transaction.paymentApp) && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted">Paid with</span>
+                  <span className="min-w-0 break-words text-right font-medium">{[transaction.paymentMethod, transaction.paymentApp].filter(Boolean).join(" · ")}</span>
+                </div>
+              )}
+              {transaction.paymentRefHint && <ReferenceRow key={transaction.id} id={transaction.id} hint={transaction.paymentRefHint} />}
 
               {transaction.tags.length > 0 && (
                 <div className="flex items-center justify-between border-t border-black/5 pt-2 dark:border-white/10">

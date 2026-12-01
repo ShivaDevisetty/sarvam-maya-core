@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Download, FileJson, FileSpreadsheet, Receipt, Briefcase, Calendar } from "@/components/icons/lucide";
 import { cardHover } from "@/lib/motion";
@@ -15,6 +16,8 @@ export function ExportTab({
   transactionCountMonth: number;
 }) {
   const currentYear = new Date().getFullYear();
+  const [references, setReferences] = useState(false);
+  const withReferences = (href: string) => (references ? `${href}&references=1` : href);
 
   const standardCards = [
     {
@@ -80,7 +83,7 @@ export function ExportTab({
           {standardCards.map((card) => (
             <motion.a
               key={card.key}
-              href={card.href}
+              href={withReferences(card.href)}
               {...cardHover}
               className="relative flex flex-col gap-2 overflow-hidden rounded-2xl p-5 text-white shadow-[0_18px_40px_color-mix(in_oklab,var(--text)_18%,transparent)]"
               style={{ background: card.gradient }}
@@ -107,7 +110,7 @@ export function ExportTab({
           {taxCards.map((card) => (
             <motion.a
               key={card.key}
-              href={card.href}
+              href={withReferences(card.href)}
               {...cardHover}
               className="relative flex flex-col gap-2 overflow-hidden rounded-2xl p-5 text-white shadow-[0_18px_40px_color-mix(in_oklab,var(--text)_18%,transparent)]"
               style={{ background: card.gradient }}
@@ -125,6 +128,11 @@ export function ExportTab({
           ))}
         </div>
       </div>
+
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={references} onChange={(e) => setReferences(e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent" />
+        <span>Include payment references<span className="block text-xs text-muted">Payment methods and apps are always included. References can identify a payment, so they&apos;re left out unless you tick this.</span></span>
+      </label>
 
       <p className="text-xs text-muted">
         Exports stream directly from PostgreSQL with zero client leakage. Tag transactions with{" "}

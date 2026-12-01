@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { transactionSchema } from "@/lib/expensesTypes";
-import { bad, getExpensesUser, log, ownsAccount, ownsCategory, paymentData, transactionDto, zodMessage } from "@/lib/expensesServer";
+import { bad, getExpensesUser, log, openRef, ownsAccount, ownsCategory, paymentData, transactionDto, zodMessage } from "@/lib/expensesServer";
 
 const include = { category: { select: { id: true, name: true, icon: true, color: true } }, account: { select: { id: true, name: true, icon: true, color: true } }, toAccount: { select: { id: true, name: true, icon: true, color: true } } };
 
 type Ctx = { params: Promise<{ id: string }> };
+
+// GET /api/expenses/transactions/<id> - the whole payment reference, for its owner; lists carry it masked
+export async function GET(_req: NextRequest, { params }: Ctx) {
+  const auth = await getExpensesUser();
+  if (auth.error) return auth.error;
+  const { id } = await params;
+  const row = await prisma.expenseTransaction.findFirst({ where: { id, userId: auth.userId! }, select: { paymentRefEnc: true } });
+  if (!row) return bad("Not found", 404);
+  return NextResponse.json({ paymentRef: openRef(row.paymentRefEnc) }, { headers: { "Cache-Control": "no-store" } });
+}
 
 // PATCH /api/expenses/transactions/<id> - full replace, validated the same way as create
 export async function PATCH(req: NextRequest, { params }: Ctx) {

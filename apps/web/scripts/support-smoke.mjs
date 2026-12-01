@@ -112,10 +112,22 @@ check("an account can be kept in CAD", cad.status === 201 && cad.body?.currency 
 const quick = { type: "EXPENSE", description: "Smoke quick", currency: "CAD", amount: 25, date: today, accountId: cad.body?.id, categoryId: csvCategory.body?.id, paymentMethod: "Interac e-Transfer", paymentRef: "SMOKE-REF-1", clientKey: `smoke${stamp}`.replace(/[^A-Za-z0-9]/g, "").slice(0, 40) };
 const first = await call("/api/expenses/transactions", { json: quick, cookie: alice.cookie });
 const again = await call("/api/expenses/transactions", { json: quick, cookie: alice.cookie });
-check("a Quick Expense saves with its payment method and reference", first.status === 201 && first.body?.paymentMethod === "Interac e-Transfer" && first.body?.paymentRef === "SMOKE-REF-1", `${first.status} ${JSON.stringify(first.body)}`);
+check("a Quick Expense saves with its payment method and reference", first.status === 201 && first.body?.paymentMethod === "Interac e-Transfer" && first.body?.paymentRefHint === "••••EF-1" && !JSON.stringify(first.body).includes("SMOKE-REF"), `${first.status} ${JSON.stringify(first.body)}`);
 check("the same save key saves once", again.status === 200 && again.body?.id === first.body?.id, `${again.status}`);
 const cadRows = (await call(`/api/expenses/transactions?currency=CAD&accountId=${encodeURIComponent(cad.body?.id ?? "x")}`, { cookie: alice.cookie })).body;
-check("one transaction, listed with its reference", Array.isArray(cadRows) && cadRows.length === 1 && cadRows[0].paymentRef === "SMOKE-REF-1", JSON.stringify(cadRows));
+check("one transaction, its reference masked", Array.isArray(cadRows) && cadRows.length === 1 && cadRows[0].paymentRefHint === "••••EF-1" && !JSON.stringify(cadRows).includes("SMOKE-REF"), JSON.stringify(cadRows));
+const refPath = `/api/expenses/transactions/${encodeURIComponent(first.body?.id ?? "x")}`;
+check("its owner can ask for the whole reference", (await call(refPath, { cookie: alice.cookie })).body?.paymentRef === "SMOKE-REF-1");
+check("another member can't", (await call(refPath, { cookie: bob.cookie })).status === 404);
+check("nor someone signed out", (await call(refPath)).status === 401);
+const exportText = async (query) => (await fetch(`${BASE}/api/expenses/export?${query}`, { headers: { Cookie: alice.cookie } })).text();
+for (const format of ["csv", "json"]) {
+  const plain = await exportText(`format=${format}`), asked = await exportText(`format=${format}&references=1`);
+  check(`a ${format} export has the payment method, and the reference only when asked`, plain.includes("Interac e-Transfer") && !plain.includes("SMOKE-REF") && asked.includes("SMOKE-REF-1"));
+}
+const patchQuick = (over) => call(refPath, { method: "PATCH", json: { ...quick, clientKey: undefined, paymentRef: undefined, ...over }, cookie: alice.cookie });
+check("an edit that leaves the reference out keeps it", (await patchQuick({ paymentMethod: "Interac Debit" })).body?.paymentRefHint === "••••EF-1");
+check("an edit can remove it", (await patchQuick({ paymentRef: null })).body?.paymentRefHint === null);
 const bobRows = (await call("/api/expenses/transactions?currency=CAD", { cookie: bob.cookie })).body;
 check("another member doesn't see it", Array.isArray(bobRows) && !bobRows.some((row) => row.id === first.body?.id));
 check("a bad save key is refused", (await call("/api/expenses/transactions", { json: { ...quick, clientKey: "bad key!" }, cookie: alice.cookie })).status === 400);
