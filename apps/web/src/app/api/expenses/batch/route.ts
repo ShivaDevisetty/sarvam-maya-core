@@ -77,14 +77,18 @@ export async function POST(req: NextRequest) {
     if (isIncome.get(row.categoryId) !== (row.type === "INCOME")) return bad(`"${row.description}" has the wrong kind of category`);
   }
 
-  const quota = await checkExpenseBatchQuota(userId, rows.length);
+  // What this import has added already: it doesn't count against the limit again, and it can't be sent to another account.
+  const keyOf = (row: (typeof rows)[number]) => `import_${importKey}_${row.line}`;
+  const there = importKey ? await prisma.expenseTransaction.findMany({ where: { userId, clientKey: { in: rows.map(keyOf) } }, select: { clientKey: true, accountId: true } }) : [];
+  if (there.some((row) => row.accountId !== accountId)) return bad("These rows were already added to another account. Close this window and open the file again.", 409);
+  const quota = await checkExpenseBatchQuota(userId, rows.length - there.length);
   if (!quota.allowed) return bad(quota.error, 403);
 
   const { count } = await prisma.expenseTransaction.createMany({
     data: rows.map((row) => ({
       userId, accountId, currency: account.currency, type: row.type, description: row.description, categoryId: row.categoryId,
       amount: row.amount, date: new Date(`${row.date}T00:00:00.000Z`), tags: ["imported-statement"],
-      ...(importKey ? { clientKey: `import_${importKey}_${row.line}` } : {}),
+      ...(importKey ? { clientKey: keyOf(row) } : {}),
     })),
     skipDuplicates: !!importKey,
   });

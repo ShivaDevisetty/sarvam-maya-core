@@ -554,6 +554,8 @@ const importOnce = () => call("/api/expenses/batch", { json: importBody, cookie:
 const [firstImport, secondImport] = await Promise.all([importOnce(), importOnce()]);
 check("an import sent twice at once adds its rows once", firstImport.body?.inserted + secondImport.body?.inserted === 2, JSON.stringify([firstImport.body, secondImport.body]));
 check("and again later adds none", (await importOnce()).body?.inserted === 0);
+const otherWallet = await call("/api/expenses/accounts", { json: { name: `Smoke other ${stamp}`, currency: "USD" }, cookie: alice.cookie });
+check("nor be sent to another account", (await call("/api/expenses/batch", { json: { ...importBody, accountId: otherWallet.body?.id }, cookie: alice.cookie })).status === 409);
 check("two rows can't share a line", (await call("/api/expenses/batch", { json: { ...importBody, rows: [importBody.rows[0], importBody.rows[0]] }, cookie: alice.cookie })).status === 400);
 // P1-4: a file that isn't what its name says is refused before anything is kept (lib/fileContent.ts).
 for (const [name, type] of [["invoice.pdf", "application/pdf"], ["photo.jpg", "image/jpeg"], ["blob", "image/png"]]) {

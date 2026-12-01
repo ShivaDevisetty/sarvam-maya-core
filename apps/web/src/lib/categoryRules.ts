@@ -61,10 +61,11 @@ export const accountRuleFor = (text: string) => accountRules.get(ruleKey(text));
 
 // One merchant however the bank writes it, and however it's typed: "UPI/ZOMATO/88213", "UPI-ZOMATO-ZOMATO@BANK-1-FOOD" and
 // "Zomato" are all "zomato". In a line that starts with its payment rail the merchant is the first part that isn't a
-// reference number, branch code (IFSC), masked card or the bank's own word for the channel; a later part (the payer's
+// reference (one word holding three or more digits: a UTR, IFSC or card), a masked number or the bank's own word for the
+// channel; a later part (the payer's
 // bank, a remark) never stands in for it. No words, no rule.
 const RAIL = /^\s*(UPI|IMPS|NEFT|RTGS|ACH|POS|BIL|INB)\s*[-/:]/i;
-const REFERENCE = /^([\d\s]*|[A-Z]{4}0[A-Z0-9]{6}|.*x{4}.*|cr|dr|d|c|p2a|p2m|onl|inb|mb|nb|tpt|mmt|bpay|bbps|upi|imps|neft|rtgs|ach|pos|bil|ref|refund|payment|txn|self)$/i;
+const REFERENCE = /^([\d\s]*|\S*\d\S*\d\S*\d\S*|\S*[x*]{2,}\d+|cr|dr|d|c|p2a|p2m|onl|inb|mb|nb|tpt|mmt|bpay|bbps|upi|imps|neft|rtgs|ach|pos|bil|ref|refund|payment|txn|self)$/i;
 export function ruleKey(text: string) {
   const parts = RAIL.test(text) ? text.split(/[-/:]/).slice(1).map((part) => part.split("@")[0].trim()) : [];
   const named = parts.find((part) => !REFERENCE.test(part)) ?? text;

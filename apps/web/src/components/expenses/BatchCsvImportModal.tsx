@@ -63,6 +63,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const [templates, setTemplates] = useState<ImportTemplate[]>([]);
   const [remembered, setRemembered] = useState(false); // this file was read with a saved template
   const [byHand, setByHand] = useState<Set<number>>(new Set()); // rows whose category was picked one by one
+  const [unsure, setUnsure] = useState(false); // an answer was lost: the same rows can be sent again, and nothing else
   const [importKey, setImportKey] = useState(""); // this reading of the file (POST /api/expenses/batch)
   const [keepPicks, setKeepPicks] = useState(true);
   const [onlyCheck, setOnlyCheck] = useState(false);
@@ -197,6 +198,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setPicked(new Map());
     setByHand(new Set());
     setImportKey(crypto.randomUUID());
+    setUnsure(false);
     setExisting([]);
     setAround([]);
     setDateOrder(detected.date ? detectDateOrder(at(detected.date)) ?? "" : "");
@@ -220,7 +222,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     const data = await res?.json().catch(() => null);
     // A refusal says why. No answer (or a gateway's page) leaves it unknown: sending the same rows again is safe.
     if (!res?.ok && data?.error) { setImporting(false); return setError(data.error); }
-    if (!res?.ok || !data) { setImporting(false); return setError("The answer was lost, so it isn't known whether the rows were added. Press Import again: rows already added aren't added twice."); }
+    if (!res?.ok || !data) { setImporting(false); setUnsure(true); onImported(); return setError("The answer was lost, so it isn't known whether the rows were added. Press Import again: rows already added aren't added twice. To change anything, close this window and look at your transactions first."); }
     // The button stays off until the rows are gone.
     const kept = await remember();
     setImporting(false);
@@ -311,7 +313,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
           )}
 
           {headers.length > 0 && (
-            <>
+            <fieldset disabled={importing || unsure} className="min-w-0 space-y-4">
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <Select label="Date column *" value={map.date} onChange={setColumn("date")} options={headers}><option value="">Choose…</option></Select>
                 <Select label="Merchant / description *" value={map.description} onChange={setColumn("description")} options={headers}><option value="">Choose…</option></Select>
@@ -425,7 +427,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                   </div>
                 </div>
               )}
-            </>
+            </fieldset>
           )}
 
           {error && <p role="alert" className="flex items-center gap-2 rounded-2xl bg-expense/10 p-3 text-sm font-semibold text-expense"><AppIcon name="warning" size={16} />{error}</p>}

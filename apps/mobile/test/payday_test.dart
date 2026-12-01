@@ -249,6 +249,19 @@ void main() {
     expect(find.textContaining('didn\'t load'), findsOneWidget);
   });
 
+  testWidgets('a slow first list never replaces a newer one, or another account\'s', (tester) async {
+    final slow = Completer<List<ReconciledPeriod>>();
+    await tester.pumpWidget(reconcile(history: (id) => id == 'a' ? slow.future : Future.value([(id: 'v', periodEnd: '2026-09-30', statement: 2.0, sarvixNow: 2.0, needsReview: false)])));
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Visa · USD').last);
+    await tester.pumpAndSettle();
+    slow.complete([(id: 'p', periodEnd: '2026-08-31', statement: 1.0, sarvixNow: 1.0, needsReview: false)]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026-09-30'), findsOneWidget);
+    expect(find.textContaining('2026-08-31'), findsNothing);
+  });
+
   testWidgets('reopening takes the Reconciled message away', (tester) async {
     await tester.pumpWidget(reconcile(history: (_) async => [(id: 'p1', periodEnd: '2026-12-01', statement: 10, sarvixNow: 10, needsReview: false)], check: (a, d, b, {confirm = false}) async => StatementCheck(statement: b, sarvix: b, difference: 0, confirmed: true)));
     await tester.enterText(find.byType(TextField), '10');

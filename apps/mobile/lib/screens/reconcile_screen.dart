@@ -61,14 +61,18 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
     if (mounted) setState(() => _busy = false);
   }
 
+  int _question = 0;
+
+  // Only the newest reading shows: an older one may be another account's, or from before a confirm or a reopen.
   Future<void> _loadHistory() async {
+    final asked = ++_question;
     try {
       final rows = await (widget.history ?? ApiClient.instance.getReconciliations)(_accountId);
-      if (mounted) setState(() => _periods = rows);
+      if (mounted && asked == _question) setState(() => _periods = rows);
     } catch (_) {
       // Beside, never instead of, what went wrong before it.
       const failed = 'The earlier periods didn\'t load.';
-      if (mounted) setState(() => _error = _error == null ? failed : '$_error $failed');
+      if (mounted && asked == _question) setState(() => _error = _error == null ? failed : '$_error $failed');
     }
   }
 
