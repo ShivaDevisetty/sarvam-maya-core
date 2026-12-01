@@ -548,7 +548,7 @@ const aliceFood = await call("/api/expenses/categories", { json: { name: `Smoke 
 const aliceRule = { merchant: "smoke shop", categoryId: aliceFood.body?.id };
 check("a member saves a merchant rule", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: aliceNow })).status === 200);
 // Saves to different parts of the same account's preferences, at the same moment: none undoes another. The admin's, since
-// display and sidebar settings are the admin's to save; put back afterwards.
+// display settings are the admin's to save; put back afterwards.
 const adminRuleCategory = (await call("/api/expenses/categories", { json: { name: `P4 rules ${stamp}`, group: "Other" }, cookie: admin })).body?.id;
 const manyRules = Array.from({ length: 6 }, (_, i) => ({ merchant: `smoke ${"abcdef"[i].repeat(4)}`, categoryId: adminRuleCategory }));
 const displayBefore = (await call("/api/preferences/display", { cookie: admin })).body;
@@ -556,13 +556,13 @@ await Promise.all([
   ...manyRules.map((rule) => call("/api/finance/import-settings", { method: "PUT", json: { rules: [rule] }, cookie: admin })),
   call("/api/preferences/display", { method: "PATCH", json: { compactHeader: !displayBefore.compactHeader }, cookie: admin }),
   call("/api/preferences/display", { method: "PATCH", json: { contrast: !displayBefore.contrast }, cookie: admin }),
-  call("/api/preferences/sidebar", { method: "DELETE", cookie: admin }),
 ]);
 const keptRules = (await call("/api/finance/import-settings", { cookie: admin })).body?.rules ?? [];
 const displayAfter = (await call("/api/preferences/display", { cookie: admin })).body;
 check("preference saves made at once all stay", manyRules.every((rule) => keptRules.some((kept) => kept.merchant === rule.merchant)), `${keptRules.length} rules`);
 check("and two changes to the same part both stay", displayAfter.contrast === !displayBefore.contrast && displayAfter.compactHeader === !displayBefore.compactHeader, JSON.stringify(displayAfter));
 await call("/api/preferences/display", { method: "PATCH", json: { contrast: displayBefore.contrast, compactHeader: displayBefore.compactHeader }, cookie: admin });
+await call(`/api/expenses/categories/${adminRuleCategory}`, { method: "DELETE", cookie: admin });
 for (const rule of manyRules) await call(`/api/finance/import-settings?merchant=${encodeURIComponent(rule.merchant)}`, { method: "DELETE", cookie: admin });
 check("another member doesn't see it", !JSON.stringify((await call("/api/finance/import-settings", { cookie: bob.cookie })).body).includes("smoke shop"));
 check("a rule can't file under another member's category", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: bob.cookie })).status === 400);

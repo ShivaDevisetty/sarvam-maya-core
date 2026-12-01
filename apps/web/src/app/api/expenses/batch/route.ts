@@ -81,13 +81,15 @@ export async function POST(req: NextRequest) {
   const keyOf = (row: (typeof rows)[number]) => `import_${importKey}_${row.line}`;
   const there = importKey ? await prisma.expenseTransaction.findMany({ where: { userId, clientKey: { in: rows.map(keyOf) } }, select: { clientKey: true, accountId: true } }) : [];
   if (there.some((row) => row.accountId !== accountId)) return bad("These rows were already added to another account. Close this window and open the file again.", 409);
-  const quota = await checkExpenseBatchQuota(userId, rows.length - there.length);
-  if (!quota.allowed) {
-    // The same import sent twice at once: the other one may have filled the limit with these very rows.
-    const arrived = importKey ? await prisma.expenseTransaction.count({ where: { userId, accountId, clientKey: { in: rows.map(keyOf) } } }) : 0;
-    if (arrived === rows.length) return NextResponse.json({ inserted: 0, already: arrived }, { status: 201 });
-    return bad(quota.error, 403);
+  // The same import sent twice at once: rows the other one added meanwhile are counted as there, once more, before refusing.
+  const arrived = () => (importKey ? prisma.expenseTransaction.count({ where: { userId, accountId, clientKey: { in: rows.map(keyOf) } } }) : Promise.resolve(0));
+  let quota = await checkExpenseBatchQuota(userId, rows.length - there.length);
+  if (!quota.allowed && importKey) {
+    const missing = rows.length - (await arrived());
+    if (!missing) return NextResponse.json({ inserted: 0, already: rows.length }, { status: 201 });
+    quota = await checkExpenseBatchQuota(userId, missing);
   }
+  if (!quota.allowed) return bad(quota.error, 403);
 
   const { count } = await prisma.expenseTransaction.createMany({
     data: rows.map((row) => ({
@@ -97,6 +99,7 @@ export async function POST(req: NextRequest) {
     })),
     skipDuplicates: !!importKey,
   });
+  if (importKey && count < rows.length && (await arrived()) < rows.length) return bad("Some of these rows were added to another account just now. Look at your transactions before importing again.", 409);
   await log(userId, "imported", accountId, `Imported ${count} statement transaction${count === 1 ? "" : "s"}`);
   return NextResponse.json({ inserted: count, already: rows.length - count }, { status: 201 });
 }

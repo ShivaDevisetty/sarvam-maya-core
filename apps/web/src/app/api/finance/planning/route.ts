@@ -34,7 +34,7 @@ export async function PUT(req: NextRequest) {
   const id = await owner(); if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => null); if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Expected a JSON object" }, { status: 400 });
   const p = body as Partial<SalaryPlan>, a = p.allocations as Partial<SalaryPlan["allocations"]> | undefined;
-  const plan: SalaryPlan = { id: typeof p.id === "string" && p.id ? p.id.slice(0, 64) : crypto.randomUUID(), name: typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 80) : "Main salary", payday: Number(p.payday), ...(p.schedule === undefined ? {} : { schedule: p.schedule }), ...(p.rev === undefined ? {} : { rev: p.rev }), allocations: { bills: Number(a?.bills), savings: Number(a?.savings), discretionary: Number(a?.discretionary) }, active: p.active !== false };
+  const plan: SalaryPlan = { id: typeof p.id === "string" && p.id ? p.id.slice(0, 64) : crypto.randomUUID(), name: typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 80) : "Main salary", payday: Number(p.payday), ...(p.schedule === undefined ? {} : { schedule: p.schedule }), allocations: { bills: Number(a?.bills), savings: Number(a?.savings), discretionary: Number(a?.discretionary) }, active: p.active !== false };
   if (!isSalaryPlan(plan)) return NextResponse.json({ error: "Check the payday, and that the allocations total 100%." }, { status: 400 });
   try {
     await prisma.$transaction(async (tx) => {

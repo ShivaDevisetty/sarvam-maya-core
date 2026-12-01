@@ -219,11 +219,11 @@ export function suggestMatches(rows: Pick<StatementRow, "index" | "date" | "type
 // A card's statement lists your payment to it as money in. Imported like that it would count as income, and the bank's
 // side as spending: it's a transfer between your own accounts. Words a card's own line uses for one, in English and
 // Spanish; a refund, return or reward is money back, whatever else its line says.
-const REPAYMENT = /\b(e-?|bill|web|online|auto)?(payments?|pymts?|pmts?)\b|\bauto ?pay\b|\bbbps\b|\bdirect debit\b|\bpagos?\b|\babonos?\b/;
-const MONEY_BACK = /\b(refund|revers|returns?\b|chargeback|cash ?back|reward|adjust|reembolso|devolucion|anulacion|cancelacion|contracargo|bonificacion|promocion|ajuste)/;
+const REPAYMENT = /\b(e-?|bill|web|online|auto)?(payments?|pymts?|pmts?)\b|\bauto ?pay\b|\bbbps\b|\bdirect debit\b|\bpagos?\b|^abonos?$|\b(su|tu) abono\b|\babonos? (recibido|interbancario|spei|gracias|en (linea|efectivo)|por transferencia|(a |de )?(la |su |tu )?(tarjeta|tdc|cuenta))\b/;
+const MONEY_BACK = /\b(refund|revers|returns?\b|chargeback|cash ?back|reward|adjust|reembolso|devolucion|anulacion|cancelacion|contracargo|bonificacion|promocion|ajuste|puntos|recompensa|intereses|aclaracion|descuento)/;
 export function isCardRepayment(accountKind: string | undefined, row: { type: StatementRow["type"]; description: string }) {
   if (accountKind !== "CREDIT" || row.type !== "INCOME") return false;
-  const line = plain(row.description);
+  const line = plain(row.description).trim();
   return REPAYMENT.test(line.replace(/mercado ?pago/g, " ")) && !MONEY_BACK.test(line); // a provider's name isn't the word "pago"
 }
 

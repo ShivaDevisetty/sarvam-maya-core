@@ -31,7 +31,7 @@ async function changeKey<T>(userId: string, key: keyof Stored, change: (stored: 
     const next = change(asObject(rows[0]?.preferences) as Stored);
     await tx.$executeRaw`UPDATE "users" SET "preferences" = jsonb_set(COALESCE("preferences", '{}'::jsonb), ARRAY[${key}]::text[], ${JSON.stringify(next)}::jsonb, true) WHERE "id" = ${userId}`;
     return next;
-  }, { maxWait: 5_000, timeout: 5_000 });
+  }, { maxWait: 10_000, timeout: 15_000 });
 }
 
 export async function getDashboardPrefs(userId: string): Promise<DashboardPrefs> {

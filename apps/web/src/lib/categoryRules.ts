@@ -60,21 +60,22 @@ export const setAccountRules = (rules: { merchant: string; categoryId: string }[
 export const accountRuleFor = (text: string) => accountRules.get(ruleKey(text));
 
 // One merchant however the bank writes it, and however it's typed: "UPI/ZOMATO/88213", "UPI-ZOMATO-ZOMATO@BANK-1-FOOD" and
-// "Zomato" are all "zomato". In a line that starts with its payment rail the merchant is the first part that isn't a
-// reference or the bank's own word for the channel; a later part (the payer's
-// bank, a remark) never stands in for it. No words, no rule.
+// "Zomato" are all "zomato". In a line that starts with its payment rail the merchant is the first part that isn't the
+// bank's own word for the channel or a reference. A part that might be either ("CULT360", "TXN123") gives no key at all:
+// no rule is better than one that files other merchants, and a later part (the payer's bank, a remark) never stands in.
 const RAIL = /^\s*(UPI|IMPS|NEFT|RTGS|ACH|POS|BIL|INB)\s*[-/:]/i;
 const CHANNEL = /^(cr|dr|d|c|p2a|p2m|onl|inb|mb|nb|tpt|mmt|bpay|bbps|upi|imps|neft|rtgs|ach|pos|bil|ref|refund|payment|txn|self)$/i;
-// A reference number (UTR, IFSC, a card, masked or not): mostly digits, a long run of them, or mask letters. "CULT360" and
-// "STUDIO 360 FITNESS" are names.
-function isReference(part: string) {
-  const digits = (part.match(/\d/g) ?? []).length, letters = (part.match(/[a-z]/gi) ?? []).length;
-  return !part || digits > letters || /\d{6}/.test(part) || /^[A-Z]{4}0[A-Z0-9]{6}$/i.test(part) || /[x*]{4}/i.test(part) || /^[x*]{2,}\s*\d/i.test(part);
-}
-export function ruleKey(text: string) {
-  const parts = RAIL.test(text) ? text.split(/[-/:]/).slice(1).map((part) => part.split("@")[0].trim()) : [];
-  const named = parts.find((part) => !CHANNEL.test(part) && !isReference(part)) ?? text;
-  return merchantKey(cleanMerchantName(named) || named);
+const isName = (word: string) => /^[^\d*]*\p{L}{3}[^\d*]*$/u.test(word) && !/^x+$/i.test(word);
+export function ruleKey(text: string): string {
+  if (!RAIL.test(text)) return merchantKey(cleanMerchantName(text) || text);
+  for (const part of text.split(/[-/:]/).slice(1).map((piece) => piece.split("@")[0].trim())) {
+    if (!part || CHANNEL.test(part)) continue;
+    if (part.split(/\s+/).some(isName)) return merchantKey(cleanMerchantName(part) || part);
+    const digits = (part.match(/\d/g) ?? []).length, letters = (part.match(/\p{L}/gu) ?? []).length;
+    const reference = letters < 3 ? digits > 0 || letters === 0 : digits >= 6 || /[x*]{2,}/i.test(part);
+    if (!reference) return "";
+  }
+  return "";
 }
 
 // Other names a rule's category goes by in people's lists.
