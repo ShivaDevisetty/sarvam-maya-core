@@ -56,6 +56,43 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     }
   });
 
+  test("the payday can follow any of the five schedules, and stays after a reload", async ({ page }) => {
+    const own = { ...plan, id: `${plan.id}-cadence` };
+    expect((await page.request.put("/api/finance/planning", { data: own })).status()).toBe(200);
+    try {
+      const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
+      for (const [cadence, schedule] of [
+        ["weekly", { cadence: "weekly", anchor: day(2), days: [] }], ["biweekly", { cadence: "biweekly", anchor: day(-5), days: [] }],
+        ["twice-monthly", { cadence: "twice-monthly", anchor: null, days: [15, 31] }], ["monthly", { cadence: "monthly", anchor: null, days: [31] }],
+        ["irregular", { cadence: "irregular", anchor: day(9), days: [] }],
+      ] as const) {
+        expect((await page.request.put("/api/finance/planning", { data: { ...own, schedule } })).status(), cadence).toBe(200);
+        const safe = await (await page.request.get(`/api/finance/planning?currency=USD&today=${day(0)}`)).json();
+        expect(safe.payday > day(0), `${cadence}: ${safe.payday}`).toBe(true);
+        expect(safe.safe?.payday).toBe(safe.payday);
+        await page.goto("/budget?tab=planning");
+        await expect(page.getByLabel("How often you're paid")).toHaveValue(cadence);
+        await expect(page.getByRole("region", { name: "Safe until payday" }).getByText(/^Payday /)).toBeVisible();
+      }
+      for (const schedule of [{ cadence: "weekly", anchor: null, days: [] }, { cadence: "daily", anchor: day(1), days: [] }, { cadence: "monthly", anchor: null, days: [32] }]) {
+        expect((await page.request.put("/api/finance/planning", { data: { ...own, schedule } })).status()).toBe(400);
+      }
+      // A hand-typed payday that has passed gives no figure, and says what to do.
+      await page.request.put("/api/finance/planning", { data: { ...own, schedule: { cadence: "irregular", anchor: day(-1), days: [] } } });
+      await page.goto("/budget?tab=planning");
+      await expect(page.getByText(/last typed payday has passed/)).toBeVisible();
+      expect((await page.request.get("/api/finance/planning?currency=XXX&today=2026-12-01")).status()).toBe(400);
+    } finally {
+      await page.request.delete("/api/finance/planning", { data: { id: own.id } });
+    }
+  });
+
+  test("Safe until payday gives no figure when the bills don't load", async ({ page }) => {
+    await page.route("**/api/budget/scheduled", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/budget?tab=planning");
+    await expect(page.getByRole("region", { name: "Safe until payday" }).getByText(/didn't load/)).toBeVisible();
+  });
+
   test("Quick Expense saves once, in the account's currency, with India's payment methods", async ({ page }) => {
     const stamp = Date.now();
     const account = await (await page.request.post("/api/expenses/accounts", { data: { name: `E2E quick ${stamp}`, currency: "INR" } })).json();

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { expensesApi, formatMoney, signedMoney, type Currency, type CurrencySummary } from "@/lib/expensesClient";
 import type { GoalDto } from "@/lib/expensesTypes";
-import { affordByDate, goalReserve, obligationTotal, safeToSpend as calculateSafeToSpend, safeUntilPayday } from "@/lib/planningCore";
+import { affordByDate, goalReserve, obligationTotal, balanceWarnings, safeToSpend as calculateSafeToSpend, safeUntilPayday } from "@/lib/planningCore";
+import { CADENCES, CADENCE_LABEL, isPaySchedule, nextPayday as paydayAfter, scheduleOf, setAside, type Cadence, type PaySchedule } from "@/lib/paySchedule";
 import { goalPurchaseImpact, sinkingFundMonthlyNeed } from "@/lib/financeMath";
 import { CashFlowForecastCard } from "./CashFlowForecastCard";
 import { parseTripMetadata, type TripDto } from "@/lib/trips";
@@ -45,6 +46,8 @@ function SumLine({ label, detail, value, tone = "", total = false }: { label: st
   );
 }
 
+const field = "mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent";
+
 export function PlanningTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
   const [bills, setBills] = useState<Bill[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -55,25 +58,32 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   const [goalContribution, setGoalContribution] = useState("0");
   const [trips, setTrips] = useState<TripDto[]>([]);
   const [tripSpent, setTripSpent] = useState<Record<string, number>>({});
-  const [salaryDay, setSalaryDay] = useState("1");
+  // The schedule being typed: two days of the month, or a date (any payday, or the next one for no fixed day).
+  const [cadence, setCadence] = useState<Cadence>("monthly");
+  const [firstDay, setFirstDay] = useState("1");
+  const [secondDay, setSecondDay] = useState("15");
+  const [payDate, setPayDate] = useState("");
   const [allocation, setAllocation] = useState({ bills: "50", savings: "20", discretionary: "30" });
   const [salaryPlanId, setSalaryPlanId] = useState("main-salary");
   // Safe until payday reads the saved payday, not the field being typed, and waits for both loads (no flash of "set
   // your payday", and nothing date-dependent before mount).
-  const [savedPayday, setSavedPayday] = useState<number | null>(null);
+  const [savedSchedule, setSavedSchedule] = useState<PaySchedule | null>(null);
   const [loaded, setLoaded] = useState({ records: false, plan: false });
+  // What didn't load: a figure worked out without its bills or goals would say too much is safe to spend.
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/budget/scheduled", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-      fetch("/api/budget/subscriptions", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-      expensesApi.goals().then(({ data }) => data ?? []),
+      fetch("/api/budget/scheduled", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/budget/subscriptions", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+      expensesApi.goals().then(({ data }) => data ?? null),
       fetch("/api/trips", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
       fetch("/api/expenses/export?format=json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { transactions: [] })),
     ]).then(([scheduled, subs, savedGoals, savedTrips, exported]) => {
-      setBills(scheduled as Bill[]);
-      setSubscriptions(subs as Subscription[]);
-      setGoals(savedGoals as GoalDto[]);
+      setMissing(!scheduled || !subs || !savedGoals);
+      setBills((scheduled ?? []) as Bill[]);
+      setSubscriptions((subs ?? []) as Subscription[]);
+      setGoals((savedGoals ?? []) as GoalDto[]);
       setTrips(savedTrips as TripDto[]);
       const spent: Record<string, number> = {};
       for (const transaction of (exported as { transactions?: Array<{ tags?: string[]; amount?: string | number; type?: string; currency?: string }> }).transactions ?? []) {
@@ -86,6 +96,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
       }
       setTripSpent(Object.fromEntries(Object.entries(spent).map(([id, amount]) => [id, Number(amount.toFixed(2))])));
     }).catch(() => {
+      setMissing(true);
       setBills([]);
       setSubscriptions([]);
       setGoals([]);
@@ -105,7 +116,14 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
       .then((response) => response.ok ? response.json() : null)
       .then((saved) => {
         const plan = saved?.salaryPlans?.find((item: { active?: boolean }) => item.active) ?? saved?.salaryPlans?.[0];
-        if (plan) { setSalaryPlanId(plan.id); setSalaryDay(String(plan.payday)); setSavedPayday(plan.payday); setAllocation({ bills: String(plan.allocations.bills), savings: String(plan.allocations.savings), discretionary: String(plan.allocations.discretionary) }); }
+        if (plan) {
+          const schedule = scheduleOf(plan);
+          setSavedSchedule(schedule);
+          setCadence(schedule.cadence);
+          if (schedule.days[0]) setFirstDay(String(schedule.days[0]));
+          if (schedule.days[1]) setSecondDay(String(schedule.days[1]));
+          if (schedule.anchor) setPayDate(schedule.anchor);
+          setSalaryPlanId(plan.id); setAllocation({ bills: String(plan.allocations.bills), savings: String(plan.allocations.savings), discretionary: String(plan.allocations.discretionary) }); }
       })
       .catch(() => undefined)
       .finally(() => setLoaded((state) => ({ ...state, plan: true })));
@@ -113,30 +131,33 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
 
   const [planNote, setPlanNote] = useState("");
   const allocationTotal = Object.values(allocation).reduce((sum, value) => sum + (Number(value) || 0), 0);
-  // Saved on leaving a field, only once it's valid (payday 1–28, shares totalling 100%); a failed save says so.
-  const saveSalaryPlan = async () => {
-    const payday = Number(salaryDay);
-    if (!Number.isInteger(payday) || payday < 1 || payday > 28 || allocationTotal !== 100) return setPlanNote("");
-    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }) }).catch(() => null);
-    if (response?.ok) setSavedPayday(payday);
+  const typed = (kind: Cadence, date = payDate): PaySchedule => ({
+    cadence: kind,
+    anchor: kind === "monthly" || kind === "twice-monthly" ? null : date,
+    days: kind === "monthly" ? [Number(firstDay)] : kind === "twice-monthly" ? [Number(firstDay), Number(secondDay)].sort((a, b) => a - b) : [],
+  });
+  // Saved on leaving a field, only once it's valid (a real schedule, shares totalling 100%); a failed save says so. Old
+  // apps read `payday`, a day from 1 to 28.
+  const saveSalaryPlan = async (schedule: PaySchedule = typed(cadence)) => {
+    if (!isPaySchedule(schedule) || allocationTotal !== 100) return setPlanNote("");
+    const payday = Math.min(28, schedule.days[0] ?? Number(schedule.anchor!.slice(8)));
+    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }) }).catch(() => null);
+    if (response?.ok) setSavedSchedule(schedule);
     setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? "Couldn't save the plan. Check your connection and try again.");
   };
-  const nextPayday = useMemo(() => {
-    const now = new Date();
-    const day = Math.min(28, Math.max(1, Number(salaryDay) || 1));
-    const candidate = new Date(now.getFullYear(), now.getMonth(), day);
-    if (candidate < now) candidate.setMonth(candidate.getMonth() + 1);
-    return candidate.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" });
-  }, [salaryDay]);
-  const untilPayday = loaded.records && loaded.plan ? safeUntilPayday({
+  const typedSchedule = typed(cadence);
+  const typedPayday = isPaySchedule(typedSchedule) ? paydayAfter(typedSchedule, dayKey(new Date())) : null;
+  const untilPayday = loaded.records && loaded.plan && !missing ? safeUntilPayday({
     today: dayKey(new Date()),
-    payday: savedPayday,
+    payday: savedSchedule ? paydayAfter(savedSchedule, dayKey(new Date())) : null,
     accounts: summary.accounts,
     bills: bills.filter((bill) => bill.currency === currency).map((bill) => ({ name: bill.name, amount: bill.amount, dueDate: bill.dueDate, paid: bill.paid === "true", recurring: bill.recurring === "true" })),
     subscriptions: subscriptions.filter((sub) => sub.currency === currency).map((sub) => ({ name: sub.name, amount: sub.amount, nextRenewal: sub.nextRenewal || sub.nextBillingDate, billingCycle: sub.billingCycle, active: sub.active === "true" })),
     goals: goals.filter((goal) => goal.currency === currency).map((goal) => ({ name: goal.name, accountId: goal.accountId, saved: goal.saved })),
   }) : null;
   const shortDate = (key: string) => new Date(`${key}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric" });
+  const warnings = loaded.records && loaded.plan ? balanceWarnings(dayKey(new Date()), summary.accounts) : [];
+  const setAsides = savedSchedule ? goals.filter((goal) => goal.currency === currency && goal.targetDate).map((goal) => ({ goal, ...setAside(Math.round(Number(goal.targetAmount) * 100), Math.round(goal.saved * 100), goal.targetDate!.slice(0, 10), dayKey(new Date()), savedSchedule) })).filter((row) => row.leftMinor > 0) : [];
   const tripBudgets = trips.filter((trip) => trip.status === "planned").map((trip) => ({ trip, envelope: parseTripMetadata(trip.notes).envelope })).filter(({ envelope }) => envelope.targetBudget != null && (envelope.currency ?? "USD") === currency);
 
   const monthlyIncome = useMemo(() => {
@@ -194,7 +215,8 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           {untilPayday && <span className="rounded-full bg-container px-3 py-1 text-xs font-semibold text-on-container">Payday {shortDate(untilPayday.payday)} · {untilPayday.days} day{untilPayday.days === 1 ? "" : "s"}</span>}
         </div>
         {!(loaded.records && loaded.plan) ? <p className="mt-4 text-sm text-muted">Working it out…</p>
-          : !untilPayday ? <p className="mt-4 rounded-2xl bg-surface-muted p-4 text-sm">Set your payday under Salary allocation below to see what&apos;s safe to spend until then.</p>
+          : missing ? <p role="alert" className="mt-4 rounded-2xl bg-tint-peach p-4 text-sm">Your bills, subscriptions or goals didn&apos;t load, so there&apos;s no figure: without them it would say too much. Reload to try again.</p>
+          : !untilPayday ? <p className="mt-4 rounded-2xl bg-surface-muted p-4 text-sm">{savedSchedule?.cadence === "irregular" ? "Your last typed payday has passed. Enter the next one under Salary allocation below." : "Set your payday under Salary allocation below to see what's safe to spend until then."}</p>
           : (
             <>
               <div className={`mt-4 rounded-2xl p-4 ${untilPayday.shortfall ? "bg-tint-peach" : "bg-tint-mint"}`}>
@@ -202,6 +224,15 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
                 <p className="mt-1 text-2xl font-semibold tabular-nums">{formatMoney(Math.abs(untilPayday.safe), currency)}{untilPayday.shortfall ? " short" : ""}</p>
                 <p className="mt-1 text-xs">{untilPayday.shortfall ? "What's due by payday is more than these accounts hold after goal money." : "A planning figure, not a hold on your money: it changes as you add transactions."}</p>
               </div>
+              {warnings.length > 0 && (
+                <ul aria-label="Check these balances" className="mt-3 flex flex-col gap-1 rounded-2xl bg-tint-yellow p-3 text-sm">
+                  {warnings.map((warning) => (
+                    <li key={warning.kind}>{warning.kind === "none" ? `You have no debit, savings or cash account in ${currency}, so the balance is zero.`
+                      : warning.kind === "empty" ? `${warning.names.join(", ")}: no balance and no transactions yet. Add an opening balance if there's money there.`
+                      : `${warning.names.join(", ")}: nothing recorded for ${warning.days} days, so the balance may be out of date. Import a statement or reconcile it.`}</li>
+                  ))}
+                </ul>
+              )}
               <dl className="mt-3 flex flex-col gap-1 text-sm">
                 <SumLine label={`Balance · ${untilPayday.accounts.length} account${untilPayday.accounts.length === 1 ? "" : "s"}`} detail={untilPayday.accounts.map((account) => account.name).join(", ") || "No debit, savings or cash account in this currency"} value={signedMoney(untilPayday.balance, currency)} />
                 <SumLine label="Less due by payday" detail={untilPayday.due.length === 1 ? "1 bill or renewal" : `${untilPayday.due.length} bills and renewals`} value={`− ${formatMoney(untilPayday.dueTotal, currency)}`} tone="text-expense" />
@@ -255,12 +286,41 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
           <h2 className="text-lg font-semibold">Salary allocation</h2>
           <p className="mt-1 text-sm text-muted">A planning rule only; it does not execute transfers or alter Cashflow.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-semibold">Payday (1–28)<input aria-label="Payday" inputMode="numeric" value={salaryDay} onChange={(event) => setSalaryDay(event.target.value)} onBlur={() => saveSalaryPlan()} className="mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /></label>
-            <div className="rounded-2xl bg-surface-muted p-3"><p className="text-xs text-muted">Next payday</p><p className="text-lg font-bold">{nextPayday}</p></div>
+            <label className="text-sm font-semibold">You&apos;re paid
+              <select aria-label="How often you're paid" value={cadence} onChange={(event) => { const next = event.target.value as Cadence; setCadence(next); void saveSalaryPlan(typed(next)); }} className={field}>
+                {CADENCES.map((kind) => <option key={kind} value={kind}>{CADENCE_LABEL[kind]}</option>)}
+              </select>
+            </label>
+            {cadence === "monthly" || cadence === "twice-monthly" ? (
+              <div className="flex gap-3">
+                <label className="flex-1 text-sm font-semibold">{cadence === "monthly" ? "Day of the month (1–31)" : "First day (1–31)"}<input aria-label={cadence === "monthly" ? "Payday" : "First payday"} inputMode="numeric" value={firstDay} onChange={(event) => setFirstDay(event.target.value)} onBlur={() => saveSalaryPlan()} className={field} /></label>
+                {cadence === "twice-monthly" && <label className="flex-1 text-sm font-semibold">Second day (1–31)<input aria-label="Second payday" inputMode="numeric" value={secondDay} onChange={(event) => setSecondDay(event.target.value)} onBlur={() => saveSalaryPlan()} className={field} /></label>}
+              </div>
+            ) : (
+              <label className="text-sm font-semibold">{cadence === "irregular" ? "Your next payday" : "Any one of your paydays"}
+                <input type="date" aria-label={cadence === "irregular" ? "Next payday" : "A payday"} value={payDate} onChange={(event) => { setPayDate(event.target.value); void saveSalaryPlan(typed(cadence, event.target.value)); }} className={field} />
+              </label>
+            )}
+            <div className="rounded-2xl bg-surface-muted p-3 sm:col-span-2"><p className="text-xs text-muted">Next payday</p><p className="text-lg font-semibold">{typedPayday ? shortDate(typedPayday) : "Not known yet"}</p>{cadence === "irregular" ? <p className="text-xs text-muted">Type it again after each one: it&apos;s never guessed.</p> : (cadence === "monthly" || cadence === "twice-monthly") && <p className="text-xs text-muted">A day a month doesn&apos;t have falls on its last day.</p>}</div>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {(["bills", "savings", "discretionary"] as const).map((key) => <label key={key} className="text-sm font-semibold capitalize">{key}<input aria-label={`${key} allocation`} inputMode="numeric" value={allocation[key]} onChange={(event) => setAllocation((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => saveSalaryPlan()} className="mt-1 h-10 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent" /><span className="text-xs font-normal text-muted">%</span></label>)}
           </div>
+          {setAsides.length > 0 && (
+            <div className="mt-4">
+              <h3 className="text-sm font-semibold">Set aside from each payday</h3>
+              <ul aria-label="Set aside from each payday" className="mt-2 flex flex-col gap-2">
+                {setAsides.map(({ goal, perPaydayMinor, paydays, leftMinor }) => (
+                  <li key={goal.id} className="flex flex-wrap items-baseline gap-x-3 rounded-2xl bg-surface-muted px-3 py-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate" title={goal.name}>{goal.name}</span>
+                    <strong className="tabular-nums">{perPaydayMinor === null ? formatMoney(leftMinor / 100, currency) : formatMoney(perPaydayMinor / 100, currency)}</strong>
+                    <span className="w-full text-xs text-muted">{perPaydayMinor === null ? `still to find: no payday is known before ${shortDate(goal.targetDate!.slice(0, 10))}` : `${paydays} payday${paydays === 1 ? "" : "s"} before ${shortDate(goal.targetDate!.slice(0, 10))}`}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted">What&apos;s left of each dated goal, shared over the paydays before its date. Nothing is moved or held.</p>
+            </div>
+          )}
           <p className={`mt-2 text-xs ${allocationTotal === 100 ? "text-income" : "text-expense"}`}>{allocationTotal}% allocated{allocationTotal === 100 ? " · ready for the next payday" : " · adjust to total 100%"}{planNote && ` · ${planNote}`}</p>
           <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
             <Stat title="Income" value={formatMoney(monthlyIncome, currency)} note="Observed average" />

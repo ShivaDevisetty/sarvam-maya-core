@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { affordByDate, affordability, goalReserve, nextPaydayAfter, obligationTotal, renewalsBetween, safeToSpend, safeUntilPayday } from "./planningCore";
+import { affordByDate, affordability, balanceWarnings, goalReserve, nextPaydayAfter, obligationTotal, renewalsBetween, safeToSpend, safeUntilPayday } from "./planningCore";
+import { isPaySchedule, nextPayday, paydaysBetween, scheduleOf, setAside, type PaySchedule } from "./paySchedule";
 
 assert.equal(obligationTotal([{ amount: 100, daysFromToday: 3 }, { amount: 40, daysFromToday: 31 }, { amount: -5, daysFromToday: 2 }], 30), 100);
 assert.equal(safeToSpend(1000, 2000, 1200, 150), Math.max(0, 1000 + (800 / 4.345) - 150));
@@ -88,4 +89,45 @@ assert.deepEqual([short.safe, short.shortfall], [-500.1, true]);
 // Archived and credit accounts aren't counted; no payday saved means nothing to work out.
 assert.equal(safeUntilPayday({ ...base, accounts: [debit, { ...debit, id: "old", archived: true }, { ...debit, id: "card", kind: "CREDIT", balance: -2000 }] })!.balance, 18500);
 assert.equal(safeUntilPayday({ ...base, payday: null }), null);
+// Pay schedules: all five ways, across months, years, leap days and both sides of the anchor.
+const weekly: PaySchedule = { cadence: "weekly", anchor: "2026-12-04", days: [] }, fortnight: PaySchedule = { cadence: "biweekly", anchor: "2026-12-04", days: [] };
+const semi: PaySchedule = { cadence: "twice-monthly", anchor: null, days: [15, 31] }, monthly: PaySchedule = { cadence: "monthly", anchor: null, days: [31] };
+const byHand: PaySchedule = { cadence: "irregular", anchor: "2026-12-20", days: [] };
+assert.deepEqual(paydaysBetween(weekly, "2026-12-01", "2026-12-25"), ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25"]);
+assert.deepEqual(paydaysBetween(weekly, "2026-12-04", "2026-12-11"), ["2026-12-11"], "a payday today has been paid");
+assert.deepEqual(paydaysBetween(fortnight, "2026-10-01", "2026-11-10"), ["2026-10-09", "2026-10-23", "2026-11-06"], "before the anchor too");
+assert.deepEqual(paydaysBetween(fortnight, "2026-12-30", "2027-01-20"), ["2027-01-01", "2027-01-15"], "across the year");
+assert.deepEqual(paydaysBetween(semi, "2027-01-31", "2027-03-01"), ["2027-02-15", "2027-02-28"], "31 falls on February's last day");
+assert.deepEqual(paydaysBetween({ ...semi, days: [30, 31] }, "2028-02-01", "2028-02-29"), ["2028-02-29"], "two days on one date pay once");
+assert.deepEqual(paydaysBetween(monthly, "2026-04-01", "2026-05-31"), ["2026-04-30", "2026-05-31"]);
+assert.equal(nextPayday(weekly, "2026-12-04"), "2026-12-11");
+assert.equal(nextPayday(monthly, "2026-12-31"), "2027-01-31");
+assert.equal(nextPayday(byHand, "2026-12-19"), "2026-12-20");
+assert.equal(nextPayday(byHand, "2026-12-20"), null, "past: typed again, never guessed");
+assert.equal(nextPayday({ ...byHand, anchor: "2027-06-01" }, "2026-12-01"), "2027-06-01", "however far ahead");
+assert.equal(nextPayday(scheduleOf({ payday: 1 }), "2026-11-28"), "2026-12-01", "a plan saved before schedules");
+for (const good of [weekly, fortnight, semi, monthly, byHand]) assert.ok(isPaySchedule(good), good.cadence);
+for (const bad of [null, [], "weekly", { ...weekly, anchor: null }, { ...weekly, anchor: "2026-02-30" }, { ...weekly, days: [1] }, { ...semi, days: [15] }, { ...semi, days: [31, 15] }, { ...semi, days: [15, 15] }, { ...monthly, days: [0] }, { ...monthly, days: [32] }, { ...monthly, days: [1.5] }, { ...byHand, anchor: "soon" }, { ...weekly, cadence: "daily" }]) assert.equal(isPaySchedule(bad), false, JSON.stringify(bad));
+// Each payday's set-aside, rounded up to the cent; none when no payday comes before the date.
+assert.deepEqual(setAside(100_000, 40_000, "2026-12-25", "2026-12-01", weekly), { leftMinor: 60_000, paydays: 4, perPaydayMinor: 15_000 });
+assert.equal(setAside(100_00, 0, "2027-02-28", "2026-12-01", semi).perPaydayMinor, Math.ceil(10000 / 6));
+assert.deepEqual(setAside(5_000, 9_000, "2026-12-25", "2026-12-01", weekly), { leftMinor: 0, paydays: 4, perPaydayMinor: 0 });
+assert.deepEqual(setAside(5_000, 0, "2026-12-03", "2026-12-01", weekly), { leftMinor: 5_000, paydays: 0, perPaydayMinor: null });
+assert.equal(setAside(5_000, 0, "2026-11-01", "2026-12-01", weekly).perPaydayMinor, null, "a date that has passed");
+// Safe until payday takes the schedule's next payday; a hand-typed one that has passed gives no figure.
+assert.equal(safeUntilPayday({ ...base, payday: "2026-11-27" })?.days, 3);
+assert.equal(safeUntilPayday({ ...base, payday: "2026-11-24" }), null);
+assert.equal(safeUntilPayday({ ...base, payday: 1 })?.payday, safeUntilPayday({ ...base, payday: "2026-12-01" })?.payday);
+assert.equal(safeUntilPayday({ ...base, payday: "2026-11-27", bills: [{ name: "Rent", amount: 3500, dueDate: "2026-12-01", paid: false }] })?.dueTotal, 0, "due after the weekly payday");
+
+// Warnings about the balance the figure starts from.
+const seen = { name: "HDFC", kind: "DEBIT", archived: false, balance: 100, txCount: 4, lastActivity: "2026-11-20" };
+assert.deepEqual(balanceWarnings(day, [seen]), []);
+assert.deepEqual(balanceWarnings(day, []), [{ kind: "none", names: [] }]);
+assert.deepEqual(balanceWarnings(day, [{ ...seen, kind: "CREDIT" }, { ...seen, archived: true }]), [{ kind: "none", names: [] }]);
+assert.deepEqual(balanceWarnings(day, [{ ...seen, lastActivity: "2026-10-25" }]), [], "30 days is still fresh");
+assert.deepEqual(balanceWarnings(day, [{ ...seen, lastActivity: "2026-10-24" }]), [{ kind: "stale", names: ["HDFC"], days: 31 }]);
+assert.deepEqual(balanceWarnings(day, [{ ...seen, balance: 0, txCount: 0, lastActivity: null }]), [{ kind: "empty", names: ["HDFC"] }]);
+assert.deepEqual(balanceWarnings(day, [{ ...seen, balance: 0, lastActivity: "2026-01-01" }]), []);
+
 console.log("planning calculations: all checks pass");

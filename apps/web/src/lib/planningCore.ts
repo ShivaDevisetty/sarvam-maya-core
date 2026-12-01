@@ -78,7 +78,7 @@ export function renewalsBetween(first: string, cycle: string, from: string, to: 
 
 export type PaydayInput = {
   today: string;
-  payday: number | null; // the salary plan's day of the month; null when no plan is saved
+  payday: number | string | null; // the next payday (paySchedule.ts) or a day of the month; null when none is known
   accounts: { id: string; name: string; kind: string; balance: number; archived: boolean }[];
   bills: { name: string; amount: number; dueDate: string; paid: boolean; recurring?: boolean }[];
   subscriptions: { name: string; amount: number; nextRenewal: string; billingCycle: string; active: boolean }[];
@@ -89,7 +89,8 @@ export type PaydayDue = { name: string; date: string; amount: number; kind: "bil
 export function safeUntilPayday(input: PaydayInput) {
   if (input.payday === null) return null;
   const { today } = input;
-  const payday = nextPaydayAfter(today, input.payday);
+  const payday = typeof input.payday === "string" ? input.payday : nextPaydayAfter(today, input.payday);
+  if (payday <= today) return null; // a hand-typed payday that has passed
   const included = input.accounts.filter((account) => !account.archived && SPENDABLE_KINDS.includes(account.kind));
   const balance = included.reduce((total, account) => total + cents(account.balance), 0);
 
@@ -135,4 +136,21 @@ export function safeUntilPayday(input: PaydayInput) {
     shortfall: safe < 0,
     goalsWithoutAccount: input.goals.filter((goal) => !goal.accountId).length,
   };
+}
+
+// What to know before trusting Safe until payday: an everyday account with nothing recorded for over STALE_DAYS, one
+// with no balance and no transactions, or none in this currency at all. A zero-balance account that was used once isn't
+// stale: there's nothing in it to be wrong about.
+export const STALE_DAYS = 30;
+export type BalanceWarning = { kind: "none" | "empty" | "stale"; names: string[]; days?: number };
+export function balanceWarnings(today: string, accounts: { name: string; kind: string; archived: boolean; balance: number; txCount: number; lastActivity?: string | null }[]): BalanceWarning[] {
+  const everyday = accounts.filter((account) => !account.archived && SPENDABLE_KINDS.includes(account.kind));
+  if (!everyday.length) return [{ kind: "none", names: [] }];
+  const empty = everyday.filter((account) => !account.txCount && !cents(account.balance));
+  const age = (key: string) => Math.round((msOf(today) - msOf(key)) / DAY_MS);
+  const stale = everyday.filter((account) => cents(account.balance) && account.lastActivity && age(account.lastActivity) > STALE_DAYS);
+  return [
+    ...(empty.length ? [{ kind: "empty" as const, names: empty.map((account) => account.name) }] : []),
+    ...(stale.length ? [{ kind: "stale" as const, names: stale.map((account) => account.name), days: Math.max(...stale.map((account) => age(account.lastActivity!))) }] : []),
+  ];
 }

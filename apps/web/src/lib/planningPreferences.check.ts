@@ -10,4 +10,7 @@ assert.equal(isSalaryPlan({ ...plan, allocations: { bills: 50, savings: 20, disc
 assert.deepEqual(withSalaryPlan(legacy, { ...plan, name: "Updated" }).display, legacy.display);
 assert.equal(readSalaryPlans(withSalaryPlan(legacy, { ...plan, name: "Updated" })).salaryPlans[0].name, "Updated");
 assert.deepEqual(readSalaryPlans(withoutSalaryPlan(legacy, "salary")).salaryPlans, []);
+// A plan's schedule (paySchedule.ts) is optional, and a wrong one refuses the plan.
+assert.ok(isSalaryPlan({ ...plan, schedule: { cadence: "weekly", anchor: "2026-12-04", days: [] } }));
+assert.equal(isSalaryPlan({ ...plan, schedule: { cadence: "weekly", anchor: null, days: [] } }), false);
 console.log("planning preferences: all checks pass");

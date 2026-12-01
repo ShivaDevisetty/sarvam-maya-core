@@ -1,4 +1,7 @@
-export type SalaryPlan = { id: string; name: string; payday: number; allocations: { bills: number; savings: number; discretionary: number }; active: boolean };
+import { isPaySchedule, type PaySchedule } from "./paySchedule";
+
+// `payday` is the day of the month (1 to 28) every plan has had since the start; `schedule` (paySchedule.ts) says more.
+export type SalaryPlan = { id: string; name: string; payday: number; schedule?: PaySchedule; allocations: { bills: number; savings: number; discretionary: number }; active: boolean };
 export type PreferenceObject = Record<string, unknown>;
 
 const object = (value: unknown): PreferenceObject => value && typeof value === "object" && !Array.isArray(value) ? value as PreferenceObject : {};
@@ -6,7 +9,7 @@ const object = (value: unknown): PreferenceObject => value && typeof value === "
 export function isSalaryPlan(value: unknown): value is SalaryPlan {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const plan = value as Partial<SalaryPlan>, allocations = plan.allocations, payday = plan.payday;
-  return typeof plan.id === "string" && typeof plan.name === "string" && typeof payday === "number" && Number.isInteger(payday) && payday >= 1 && payday <= 28 && !!allocations && typeof allocations === "object" && [allocations.bills, allocations.savings, allocations.discretionary].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0) && allocations.bills + allocations.savings + allocations.discretionary === 100 && typeof plan.active === "boolean";
+  return typeof plan.id === "string" && typeof plan.name === "string" && typeof payday === "number" && Number.isInteger(payday) && payday >= 1 && payday <= 28 && !!allocations && typeof allocations === "object" && [allocations.bills, allocations.savings, allocations.discretionary].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0) && allocations.bills + allocations.savings + allocations.discretionary === 100 && typeof plan.active === "boolean" && (plan.schedule === undefined || isPaySchedule(plan.schedule));
 }
 
 export function readSalaryPlans(preferences: unknown): { preferences: PreferenceObject; salaryPlans: SalaryPlan[] } {
