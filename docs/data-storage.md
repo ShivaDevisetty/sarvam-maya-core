@@ -8,11 +8,11 @@ change is written to the audit log. Hosting and setup: `docs/deploy.md`.
 | Data | Where |
 |---|---|
 | Every module's records | Neon Postgres: branch `production` for the live site, `dev` for the DEV site |
-| Drive backups | The admin's **Back up to Drive** (laptop rail, `POST /api/storage/backup`): Export everything's zip without files, built in the function's memory (up to 200 MB) and saved as `sarvix-backup-<date>.zip` in the `sarvam-maya-core` folder, tagged `sarvixBackup`; the newest is found by that tag, so there's no table for it. The files clean-up never looks there (it lists `Files` and `Banking` only). |
+| Drive backups | The admin's **Back up to Drive** (laptop rail, `POST /api/storage/backup`): Export everything's zip without files (the admin's own records only), built in the function's memory (up to 200 MB) and saved as `sarvix-backup-<date>.zip` in the `sarvam-maya-core` folder, tagged `sarvixBackup`; the newest is found by that tag, so there's no table for it. The files clean-up never looks there (it lists `Files` and `Banking` only). |
 | Uploaded files | Google Drive, in the app's `sarvam-maya-core` folder (`Files`, and `Banking` for Net Worth documents). The pipeline's test stage uses a temporary folder instead (`STORAGE_LOCAL_PATH`) |
 | Fitness files from before 2026-11-06 | Cloudflare R2, read-only (`lib/storage.ts`, `docs/deploy.md` §3b), under `uploads/<userId>/`. Nothing new goes there; receipt scans are never stored |
 | Photo thumbnails | `file_thumbs` (small JPEGs, made the first time a photo is shown) |
-| Help tickets and messages | Neon (`support_tickets`, `support_messages`). They aren't in the Export zip |
+| Help tickets and messages | Neon (`support_tickets`, `support_messages`). They aren't in the Export zip (`exportModels.ts`) |
 | Calendar's feed link | Neon (`calendar_feeds`): the link's token as its SHA-256 and sealed with `FIELD_ENCRYPTION_KEY` (key rotation re-seals it), the calendars it includes and its time zone (ADR 0022). Deleted with its account |
 | The old embedded budget app's data in a browser (Settings ran it until 2026-11-19, ADR 0019) | Whatever it kept in a browser (IndexedDB, localStorage `flutter.*`) stays there until that browser signs out, which clears it. Nothing reads it any more. |
 | Auto Pay's settings | `users.autoPay*` (Settings › Modules › Cashflow): on or off, which bills, Paid Date and the Pay from account. The daily job's expenses are ordinary Cashflow transactions, noted "Paid by Auto Pay". |
@@ -89,10 +89,15 @@ Possible duplicates start unticked, and unreadable rows can't be ticked. `/api/e
 - **Export** (a download link; the zip is built while it downloads): Finance, Expenses, Cashflow, Bills,
   Subscriptions and dated To-Do tasks as **CSV** (each amount in its own currency, a subtotal per currency at the
   end, never converted), Notes as **Markdown**, every module as **JSON**, and optionally the files themselves.
+  It holds the signed-in admin's own records and no other account's. `lib/storage/exportModels.ts` names every model it
+  carries and every one it leaves out, with the reason; `check:exports` fails when the schema gains one in neither.
 - **Import**: choose an export zip, see a **preview** (per module: in the file, already here, will be added), then
   **Import** adds only what's missing. Nothing already here is changed. On Vercel the zip can be at most 4.5 MB
-  (an export without files).
-- Accounts, sessions, logs, storage credentials and thumbnails are never in the zip. Locked banking fields stay
+  (an export without files). Only records of the account that made the zip are taken. A zip made before December 2026
+  doesn't say whose it is and held every account's records, so only the rows already marked with this account's id are
+  taken from it; on a rebuilt database where the admin's id has changed, restore the daily database backup instead.
+- Accounts, invites, sessions, push keys, logs, help tickets, storage credentials, the Vault, the calendar feed's link
+  and thumbnails are never in the zip. Locked banking fields stay
   encrypted and only open with the same `FIELD_ENCRYPTION_KEY`.
 
 ## Error log

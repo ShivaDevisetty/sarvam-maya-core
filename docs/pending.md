@@ -35,10 +35,11 @@ on the owner's laptop only.
   Account. Permanently excluded: bank sync and in-app generative AI (on-device receipt reading stays).
 - **Active work:** batch 1, built and reviewed, not released: payment details shown, edited and exported (references
   masked in lists), country presets, Quick Expense after a session ends, the version's label, member About & Legal,
-  save and reconcile browser tests, and the zip export's CSV formula protection. Its browser and smoke cases haven't
-  run in CI yet. P0-5 below blocks Release 1.
-- **Waiting on the owner:** the P0-5 decision; the Settings mockup; the Vercel Preview check (variables separate,
-  Deployment Protection, whether the old DEV site still answers).
+  save and reconcile browser tests, and the zip export's CSV formula protection (`be7fce6`). Then P0-5 and batch 2
+  (P1-3, P1-4, P1-2), built and reviewed. None of their browser and smoke cases has run in CI yet: Web stages on the
+  final commit comes before Release 1.
+- **Waiting on the owner:** the Settings mockup (none was attached on 1 Dec); the old DEV site (section A); what to do
+  with the zips already in Drive (P0-5). Preview variables are separate from production's (owner, 1 Dec).
 - **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
   (`docs/category-icon-packs.md`).
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its
@@ -54,6 +55,8 @@ on the owner's laptop only.
 | Restore test with the `restore_reader` role (P0-1 below) | done | 2 Dec 2026 | 28 Nov 2026 | Run 46181845193 from `main` (`d889a19`) passed every step. The monthly run on the 2nd uses the same workflow. Evidence under P0-1. |
 | Release prerequisites (P0-1 to P0-4 below) | done | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. All four closed 28 Nov 2026 with evidence. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
+| Reviewed postcss advisories run out (`audit-allowlist.json`) | open | 7 Dec 2026 | 1 Dec 2026 | From 8 Dec `check:deps` fails, so Checks, Web stages and PROD refuse every commit. Before then: look at the four advisories again and extend the date, or override postcss to 8.5.x (a dependency change, needs approval). |
+| The old DEV site answers publicly | open | before Release 1 | 1 Dec 2026 | `sarvam-maya-core-dev.vercel.app/login` answers 200 to anyone, with old code and the seeded login, on Neon's `dev` branch, which should still hold real transactions. The owner turns on Vercel Deployment Protection for previews, or deletes those deployments. The `dev` branch itself stays (above). |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 
 ### Comparing `dev` with production
@@ -180,22 +183,23 @@ CLAUDE.md's section A rule).
 
 #### P0-5 The admin's zip export and Drive backup hold every account's records
 
-- **Status:** Open, found 1 Dec 2026 in batch 1's audit. **Owner:** User decides, Claude Code fixes.
-- **Why open:** `lib/storage/exportImport.ts` reads every table with no owner filter (`findMany()` in `writeExport`),
-  in the code since October 2026. Export everything and Back up to Drive (admin only) therefore hold the members'
-  Cashflow, Fitness, Journey and support records, against "every account works on its own data" (`docs/prd.md`). The
-  zip also carries what its own README says it leaves out: activity and error logs, invite tokens, push subscription
-  keys, the view and master password hashes, and the sealed Drive, calendar and PIN values (these open only with the
-  app's field key). Import gives every record it adds to the admin, so restoring a zip could hand members' records to
-  the admin's account. A member can't reach any of it.
-- **Where:** `lib/storage/exportImport.ts`; `api/storage/export`, `backup` and `import`.
-- **Next (needs approval, it changes what the backups contain):** export only the signed-in admin's own rows; skip
-  tokens, hashes, keys and logs by name, with a check that fails when a new model or sealed column isn't classified;
-  import only rows the zip's owner had; a smoke case with two members' records. The daily encrypted database backup
-  (`backup.yml`) still covers every account. Then the owner decides about the zips already in Drive.
-- **Depends on:** the owner's decision.
+- **Status:** Fixed on the branch (approved 1 Dec 2026); still open on the live site. **Owner:** Claude Code, then User.
+- **Why open:** on the live site (`56ffcce`) `lib/storage/exportImport.ts` reads every table with no owner filter, so
+  Export everything and Back up to Drive (admin only) hold the members' records, activity and error logs, invite
+  tokens, push keys and password hashes, and Import gives every record it adds to the admin.
+- **Fix:** `lib/storage/exportModels.ts` names the 38 models a zip carries, each filtered to the admin's own rows, and the
+  22 left out with the reason. Import takes only rows of the account that made the zip, links them only to that
+  account's records, and takes nothing from a left-out model. `check:exports` fails on a new model or a secret-looking
+  column in neither list. Two older faults in the same file went with it: an export with files hung when one couldn't be
+  read, and budgets came back without their categories. Import still isn't one transaction: if it stops halfway, running
+  it again adds the rest. The zip and the Drive backup therefore no longer carry the Vault's tables, help tickets, logs,
+  push keys, the calendar feed or anyone else's records; the daily encrypted database backup still covers every table.
+- **Next:** Web stages, then the release; then one export on the live site looked at. The owner decides about the zips
+  already in Drive (`sarvix-backup-*.zip`): they still hold everything. Nothing deletes them.
+- **Depends on:** Release 1.
 - **Done when:** a zip made with member records present holds none of them, in CI, and the live export is checked.
-- **Evidence:** `exportImport.ts` (`writeExport`, `applyImport`), read 1 Dec 2026; 53 models exported.
+- **Evidence:** `check:exports` failed on the old code and passes now; four deliberate breakages each caught. The smoke
+  cases (two members' records, planted zips of both versions) haven't run in CI yet.
 
 ### P1: Important security and reliability
 
@@ -219,25 +223,30 @@ CLAUDE.md's section A rule).
 
 #### P1-2 Inline scripts under the policy (security finding 10)
 
-- **Status:** Pending. **Owner:** Claude Code (after approval).
-- **Why open:** `script-src` allows `'unsafe-inline'` because Next's inline scripts and the palette boot script carry no
+- **Status:** Built on the branch, 1 Dec 2026; not released. A nonce per page load (`lib/csp.ts`, `src/middleware.ts`);
+  every page now renders per request (before, `/login`, `/register`, `/recover` and the not-found page were
+  prerendered), the offline page's script has its own file, and the crash page sets its colours after it's drawn.
+  `check:csp` passes and catches five deliberate breakages. The browser tests haven't run in CI yet, so whether a page
+  breaks isn't known. **Owner:** Claude Code.
+- **Why open:** on the live site `script-src` allows `'unsafe-inline'` because Next's inline scripts and the palette boot script carry no
   nonce, so an injected inline script would still run once P1-1 is enforced.
 - **Where:** `apps/web/next.config.js`, `apps/web/src/middleware.ts`, the palette boot script in `apps/web/src/app/layout.tsx`.
-- **Next:** a per-request nonce from the middleware on every inline script, then drop `'unsafe-inline'` from
-  `script-src`. Styles keep `'unsafe-inline'` (Framer Motion).
+- **Next:** Web stages with `e2e/csp.spec.ts`, then Release 1. Styles keep `'unsafe-inline'` (Framer Motion).
 - **Depends on:** P1-1.
 - **Done when:** the enforced policy has no `'unsafe-inline'` in `script-src`, and CI's pages show no violations.
 - **Evidence:** `docs/security.md` finding 10.
 
 #### P1-3 Rate limits on search and logo lookups (security finding 17)
 
-- **Status:** Pending. **Owner:** Claude Code (after approval).
-- **Why open:** a signed-in account can call `/api/search`, `/api/logos` and `/api/logos/search` without limit, using
+- **Status:** Built on the branch, 1 Dec 2026; not released. Per account, in five minutes / a day: search 200 / 3,000,
+  logos 300 / 2,000, brand suggestions 200 / 1,000 (`lib/rateLimitCore.ts`), counted in `login_attempts`. The command
+  palette says so on a 429; the merchant field keeps the app's own brand list. Finding 8 is accepted instead (the
+  reason is in `docs/security.md`). The smoke cases haven't run in CI yet. **Owner:** Claude Code.
+- **Why open:** on the live site a signed-in account can call `/api/search`, `/api/logos` and `/api/logos/search` without limit, using
   up Logo.dev's free 500,000 a month and the keyless sources' fair use. No private data is exposed.
 - **Where:** `apps/web/src/app/api/search/route.ts`, `apps/web/src/app/api/logos/route.ts`,
   `apps/web/src/app/api/logos/search/route.ts`; the `loginAttempt` counter that `ownPasswordCheck` in `lib/storage/guard.ts` already uses.
-- **Next:** a per-account limit on each route, reusing that counter under a key of its own, a 429 that the web and
-  Flutter clients handle without breaking the merchant field or Search, and an assert in a `*.check.ts`. Finding 8 (register and invite creation) gets the same decision.
+- **Next:** Web stages, then Release 1.
 - **Depends on:** nothing.
 - **Done when:** repeated calls past the limit answer 429 in a CI check, and ordinary typing in the merchant field and
   Search never hits it.
@@ -245,15 +254,15 @@ CLAUDE.md's section A rule).
 
 #### P1-4 Uploaded files checked by content, not only name
 
-- **Status:** Partially Implemented. **Owner:** Claude Code (after approval).
-- **Why open:** a file's type comes from its name and the browser's claimed type (control 09). Files are served with
+- **Status:** Built on the branch, 1 Dec 2026; not released. A PDF or picture whose first bytes say otherwise is refused
+  (415) and deleted from Drive (`lib/fileContent.ts`, both upload routes). The multipart route's smoke cases haven't run
+  in CI yet; the read-back from Drive can only be seen on the live site. **Owner:** Claude Code.
+- **Why open:** on the live site a file's type comes from its name and the browser's claimed type (control 09). Files are served with
   `nosniff` and previews other than PDF are sandboxed, which limits the harm, but a renamed file is stored as what it
   claims.
 - **Where:** `apps/web/src/app/api/files/uploads/` and its `finish` route, `apps/web/src/lib/storage/googleDrive.ts`,
   `apps/web/src/app/api/files/[id]/route.ts`.
-- **Next:** at `/finish`, read the first bytes of the Drive object (a small range request, inside the 4.5 MB and 300 s
-  limits) and compare them with the claimed type for the types previewed inline (images, PDF); refuse or mark a
-  mismatch.
+- **Next:** Web stages, Release 1, then one real photo and one renamed file uploaded on the live site.
 - **Depends on:** nothing.
 - **Done when:** a check shows a renamed file is refused or served as a download only, and ordinary uploads still pass
   the storage API checks.
@@ -347,8 +356,7 @@ CLAUDE.md's section A rule).
 - **Status:** Pending (fix or accept each). **Owner:** User decides, Claude Code fixes.
 - **Why open:** findings 5 (`/account?drive=error&reason=` shows any text, escaped), 6 (deleting an account shows the
   raw server error, admin only), 7 (`users.dataOwnerId` still in the schema), 15 (anyone may write into the error log)
-  and 16 (the error log's 204 and 429 answers tell a prober whether an error was logged) are open. Findings 8, 10, 14
-  and 17 are P1-3, P1-2 and P1-5. Findings 19, 20 and 22 are informational, with nothing proposed.
+  and 16 (the error log's 204 and 429 answers tell a prober whether an error was logged) are open. Finding 14 is P1-5. Findings 19, 20 and 22 are informational, with nothing proposed.
 - **Where:** `docs/security.md` (Open findings), and each finding's route.
 - **Next:** the owner marks each fix or accept; accepted ones are written as accepted in `security.md`.
 - **Depends on:** nothing.

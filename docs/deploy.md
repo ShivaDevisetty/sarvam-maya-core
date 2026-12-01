@@ -35,7 +35,7 @@ This one OAuth client serves every account, so keep the consent screen **In prod
 - **A member:** Account → Your Google Drive.
 - **The phone app:** Appearance → Personal Cloud Storage. It opens the browser and comes back through `sarvixcore://oauth/callback`; that link isn't a redirect URI, so it isn't listed in Google's settings.
 
-The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth documents) inside that account's Drive, and only ever sees what it created there. The admin's **Back up to Drive** (the last card on the laptop rail, `/api/storage/backup`) saves Export everything's zip, without files, as `sarvix-backup-<date>.zip` straight in that folder; nothing deletes old ones, so remove them in Drive when they pile up. Until an account connects its Drive, its uploads on Vercel are refused with `STORAGE_NOT_CONFIGURED` (there is no disk, and the host stores no one's files).
+The app makes a `sarvam-maya-core` folder with `Files` and `Banking` (Net Worth documents) inside that account's Drive, and only ever sees what it created there. The admin's **Back up to Drive** (the last card on the laptop rail, `/api/storage/backup`) saves Export everything's zip, without files and with the admin's own records only, as `sarvix-backup-<date>.zip` straight in that folder; nothing deletes old ones, so remove them in Drive when they pile up. Until an account connects its Drive, its uploads on Vercel are refused with `STORAGE_NOT_CONFIGURED` (there is no disk, and the host stores no one's files).
 
 ## 3. Vercel (the app)
 

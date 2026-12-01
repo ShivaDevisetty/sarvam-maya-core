@@ -110,6 +110,6 @@ Scheduled jobs: daily database backup (`backup.yml`), monthly restore test (`res
 - **Free tiers.** 4.5 MB per request or response and 300 s per function on Vercel Hobby; Neon pauses when idle, so the first request after a pause is slower ([deploy.md §7](deploy.md)).
 - **Nothing runs locally**, by design: tests needing a database or browser run in CI.
 - **The Vault is not yet zero-knowledge** until release 2b of ADR 0014 (see `docs/pending.md`, section B).
-- **The CSP still allows inline scripts** (`'unsafe-inline'`, P1-2 in `docs/pending.md`); it is otherwise enforced.
+- **The CSP allows inline styles** (Framer Motion and Next set them); inline scripts need the page load's nonce (`lib/csp.ts`).
 - **Members' Wealth** differs between web and phone (open decision in [app-flow.md](app-flow.md#open-decisions)).
 - **Category packs cover about half the categories**; the rest keep their Classic picture ([category-icon-packs.md](category-icon-packs.md)).
