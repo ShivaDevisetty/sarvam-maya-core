@@ -16,13 +16,9 @@ async function read(userId: string): Promise<Stored> {
   return asObject(user?.preferences) as Stored;
 }
 
-async function write(userId: string, next: Stored) {
-  await prisma.user.update({ where: { id: userId }, data: { preferences: next as object } });
-}
-
 // Set (or with null, remove) one key inside User.preferences in a single statement, so a save of one feature's key
 // can't overwrite another saved at the same moment.
-async function writeKey(userId: string, key: "home" | "categoryIcons", value: unknown | null) {
+async function writeKey(userId: string, key: keyof Stored, value: unknown | null) {
   if (value === null) await prisma.$executeRaw`UPDATE "users" SET "preferences" = COALESCE("preferences", '{}'::jsonb) - ${key} WHERE "id" = ${userId}`;
   else await prisma.$executeRaw`UPDATE "users" SET "preferences" = jsonb_set(COALESCE("preferences", '{}'::jsonb), ARRAY[${key}]::text[], ${JSON.stringify(value)}::jsonb, true) WHERE "id" = ${userId}`;
 }
@@ -33,10 +29,9 @@ export async function getDashboardPrefs(userId: string): Promise<DashboardPrefs>
 
 // Merge a partial update; invalid fields in the patch are ignored rather than stored.
 export async function updateDashboardPrefs(userId: string, patch: unknown): Promise<DashboardPrefs> {
-  const prefs = await read(userId);
-  const current = toDashboardPrefs(prefs.dashboard);
+  const current = await getDashboardPrefs(userId);
   const next = toDashboardPrefs({ ...current, ...asObject(patch) }, current);
-  await write(userId, { ...prefs, dashboard: next });
+  await writeKey(userId, "dashboard", next);
   return next;
 }
 
@@ -47,9 +42,7 @@ export async function getSidebarLayout(userId: string): Promise<NavLayout | null
 
 // Save a layout (cleaned by toNavLayout), or null to go back to the app's own arrangement.
 export async function setSidebarLayout(userId: string, layout: NavLayout | null) {
-  const prefs = await read(userId);
-  if (layout) prefs.sidebar = layout; else delete prefs.sidebar;
-  await write(userId, prefs);
+  await writeKey(userId, "sidebar", layout);
 }
 
 // How the app shows numbers, dates and motion (lib/display.ts), for this account.
@@ -59,9 +52,8 @@ export async function getDisplayPrefs(userId: string): Promise<DisplayPrefs> {
 
 // Merge a partial update; invalid fields in the patch are ignored rather than stored.
 export async function updateDisplayPrefs(userId: string, patch: unknown): Promise<DisplayPrefs> {
-  const prefs = await read(userId);
-  const next = toDisplayPrefs(asObject(patch), toDisplayPrefs(prefs.display));
-  await write(userId, { ...prefs, display: next });
+  const next = toDisplayPrefs(asObject(patch), await getDisplayPrefs(userId));
+  await writeKey(userId, "display", next);
   return next;
 }
 

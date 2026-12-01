@@ -1,5 +1,7 @@
 // npm run check:importprefs: merchant rules and statement templates (importPreferences.ts).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { matchCategoryRule, setAccountRules } from "./categoryRules";
 import { isRule, isTemplate, MAX_RULES, MAX_TEMPLATES, readImport, ruleKey, signature, templateFor, withImport, withoutImport, type ImportTemplate } from "./importPreferences";
 
@@ -43,4 +45,10 @@ setAccountRules([{ merchant: ruleKey("Zomato Order"), categoryId: "gifts" }]);
 assert.equal(matchCategoryRule("UPI/ZOMATO ORDER/1", categories)?.categoryId, "gifts");
 assert.equal(matchCategoryRule("ZOMATO ORDER", [categories[0]])?.categoryId, "food", "a rule whose category isn't offered is passed over");
 setAccountRules([]);
+// No save rewrites the whole preferences column from a copy read before: it would undo another save made meanwhile.
+// Each key is set in one statement, or the row is locked first.
+const stores = ["lib/preferences.ts", "app/api/finance/planning/route.ts", "app/api/finance/import-settings/route.ts"].map((path) => readFileSync(join(__dirname, "..", path), "utf8"));
+assert.doesNotMatch(stores[0], /user\.update\(/, "lib/preferences.ts sets one key at a time");
+for (const code of stores.slice(1)) assert.equal((code.match(/"id" = \$\{id\} FOR UPDATE/g) ?? []).length, (code.match(/user\.update\(/g) ?? []).length, "each save locks the row first");
+
 console.log("import preferences: all checks pass");

@@ -545,6 +545,11 @@ check("import settings need a sign-in", (await call("/api/finance/import-setting
 const aliceFood = await call("/api/expenses/categories", { json: { name: `Smoke batch 4 ${stamp}`, group: "Other" }, cookie: alice.cookie });
 const aliceRule = { merchant: "smoke shop", categoryId: aliceFood.body?.id };
 check("a member saves a merchant rule", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: alice.cookie })).status === 200);
+// Saves to different parts of the same account's preferences, at the same moment: none undoes another.
+const manyRules = Array.from({ length: 6 }, (_, i) => ({ merchant: `smoke ${"abcdef"[i].repeat(4)}`, categoryId: aliceFood.body?.id }));
+await Promise.all([...manyRules.map((rule) => call("/api/finance/import-settings", { method: "PUT", json: { rules: [rule] }, cookie: alice.cookie })), ...[0, 1, 2, 3].map(() => call("/api/preferences/home", { method: "DELETE", cookie: alice.cookie }))]);
+const keptRules = (await call("/api/finance/import-settings", { cookie: alice.cookie })).body?.rules ?? [];
+check("preference saves made at once all stay", manyRules.every((rule) => keptRules.some((kept) => kept.merchant === rule.merchant)), `${keptRules.length} rules`);
 check("another member doesn't see it", !JSON.stringify((await call("/api/finance/import-settings", { cookie: bob.cookie })).body).includes("smoke shop"));
 check("a rule can't file under another member's category", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: bob.cookie })).status === 400);
 const bobSafe = await call("/api/finance/planning?currency=USD&today=2026-12-01", { cookie: bob.cookie });
