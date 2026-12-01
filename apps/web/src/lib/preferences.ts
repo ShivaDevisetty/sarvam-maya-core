@@ -23,16 +23,27 @@ async function writeKey(userId: string, key: keyof Stored, value: unknown | null
   else await prisma.$executeRaw`UPDATE "users" SET "preferences" = jsonb_set(COALESCE("preferences", '{}'::jsonb), ARRAY[${key}]::text[], ${JSON.stringify(value)}::jsonb, true) WHERE "id" = ${userId}`;
 }
 
+// Change one key from what it holds now, with the account's row locked meanwhile: two changes to the same key made at the
+// same moment both stay.
+async function changeKey<T>(userId: string, key: keyof Stored, change: (stored: Stored) => T): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{ preferences: unknown }[]>`SELECT "preferences" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+    const next = change(asObject(rows[0]?.preferences) as Stored);
+    await tx.$executeRaw`UPDATE "users" SET "preferences" = jsonb_set(COALESCE("preferences", '{}'::jsonb), ARRAY[${key}]::text[], ${JSON.stringify(next)}::jsonb, true) WHERE "id" = ${userId}`;
+    return next;
+  }, { maxWait: 5_000, timeout: 5_000 });
+}
+
 export async function getDashboardPrefs(userId: string): Promise<DashboardPrefs> {
   return toDashboardPrefs((await read(userId)).dashboard);
 }
 
 // Merge a partial update; invalid fields in the patch are ignored rather than stored.
 export async function updateDashboardPrefs(userId: string, patch: unknown): Promise<DashboardPrefs> {
-  const current = await getDashboardPrefs(userId);
-  const next = toDashboardPrefs({ ...current, ...asObject(patch) }, current);
-  await writeKey(userId, "dashboard", next);
-  return next;
+  return changeKey(userId, "dashboard", (stored) => {
+    const current = toDashboardPrefs(stored.dashboard);
+    return toDashboardPrefs({ ...current, ...asObject(patch) }, current);
+  });
 }
 
 // The sidebar's groups (Settings > Preferences > Sidebar); null = the app's own arrangement.
@@ -52,9 +63,7 @@ export async function getDisplayPrefs(userId: string): Promise<DisplayPrefs> {
 
 // Merge a partial update; invalid fields in the patch are ignored rather than stored.
 export async function updateDisplayPrefs(userId: string, patch: unknown): Promise<DisplayPrefs> {
-  const next = toDisplayPrefs(asObject(patch), await getDisplayPrefs(userId));
-  await writeKey(userId, "display", next);
-  return next;
+  return changeKey(userId, "display", (stored) => toDisplayPrefs(asObject(patch), toDisplayPrefs(stored.display)));
 }
 
 // Home's cards (lib/homeLayout.ts): this account's layout, or its role's default; a member's never holds admin widgets.
@@ -80,7 +89,5 @@ export async function getCategoryLook(userId: string): Promise<CategoryLook> {
 
 // Merge a partial update ({ pack?, shape? }); unknown values become the default rather than being stored.
 export async function updateCategoryLook(userId: string, patch: unknown): Promise<CategoryLook> {
-  const next = toCategoryLook({ ...(await getCategoryLook(userId)), ...asObject(patch) });
-  await writeKey(userId, "categoryIcons", next);
-  return next;
+  return changeKey(userId, "categoryIcons", (stored) => toCategoryLook({ ...toCategoryLook(stored.categoryIcons), ...asObject(patch) }));
 }

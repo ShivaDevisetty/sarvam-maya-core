@@ -82,7 +82,12 @@ export async function POST(req: NextRequest) {
   const there = importKey ? await prisma.expenseTransaction.findMany({ where: { userId, clientKey: { in: rows.map(keyOf) } }, select: { clientKey: true, accountId: true } }) : [];
   if (there.some((row) => row.accountId !== accountId)) return bad("These rows were already added to another account. Close this window and open the file again.", 409);
   const quota = await checkExpenseBatchQuota(userId, rows.length - there.length);
-  if (!quota.allowed) return bad(quota.error, 403);
+  if (!quota.allowed) {
+    // The same import sent twice at once: the other one may have filled the limit with these very rows.
+    const arrived = importKey ? await prisma.expenseTransaction.count({ where: { userId, accountId, clientKey: { in: rows.map(keyOf) } } }) : 0;
+    if (arrived === rows.length) return NextResponse.json({ inserted: 0, already: arrived }, { status: 201 });
+    return bad(quota.error, 403);
+  }
 
   const { count } = await prisma.expenseTransaction.createMany({
     data: rows.map((row) => ({

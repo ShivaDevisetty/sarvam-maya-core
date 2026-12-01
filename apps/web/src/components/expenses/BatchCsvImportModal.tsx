@@ -42,7 +42,8 @@ function Select({ label, value, onChange, options, children }: { label: string; 
 // A category comes from your pick on the row, the rule you saved for that merchant, the file's own column, what you've
 // used for that merchant before, then the built-in rules. A file with the same header row as one imported before is
 // read the same way (lib/importPreferences.ts).
-export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onClose: () => void; onImported: () => void; initialFile?: File }) {
+// `onUnsure`: the answer to an import was lost, so the page behind may be out of date (nothing is said to have worked).
+export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile }: { onClose: () => void; onImported: () => void; onUnsure?: () => void; initialFile?: File }) {
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [accountId, setAccountId] = useState("");
@@ -86,6 +87,8 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
       .then((res) => (res.ok ? res.json() : []))
       .catch(() => [])
       .then((history) => setUsedBefore(learnMerchantCategories(history)));
+  }, []); // once: the page behind re-renders while this is open, and must not put the first account back
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -222,7 +225,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     const data = await res?.json().catch(() => null);
     // A refusal says why. No answer (or a gateway's page) leaves it unknown: sending the same rows again is safe.
     if (!res?.ok && data?.error) { setImporting(false); return setError(data.error); }
-    if (!res?.ok || !data) { setImporting(false); setUnsure(true); onImported(); return setError("The answer was lost, so it isn't known whether the rows were added. Press Import again: rows already added aren't added twice. To change anything, close this window and look at your transactions first."); }
+    if (!res?.ok || !data) { setImporting(false); setUnsure(true); onUnsure?.(); return setError("The answer was lost, so it isn't known whether the rows were added. Press Import again: rows already added aren't added twice. To change anything, close this window and look at your transactions first."); }
     // The button stays off until the rows are gone.
     const kept = await remember();
     setImporting(false);

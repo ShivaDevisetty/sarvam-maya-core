@@ -213,7 +213,7 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
       {/* Statement import where transactions are added, not on every tab */}
       {!readOnly && tab === "transactions" && <StatementDropZone onFile={setStatementFile} />}
       {!readOnly && (statementFile || importing) && (
-        <BatchCsvImportModal initialFile={statementFile ?? undefined} onClose={() => { setStatementFile(null); setImporting(false); }} onImported={refreshAll} />
+        <BatchCsvImportModal initialFile={statementFile ?? undefined} onClose={() => { setStatementFile(null); setImporting(false); }} onImported={refreshAll} onUnsure={refreshAll} />
       )}
 
       <FilterPills<Tab> value={tab} onChange={openTab} options={TABS} wrap />
