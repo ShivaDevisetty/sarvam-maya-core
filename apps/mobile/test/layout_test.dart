@@ -94,7 +94,7 @@ void main() {
     'membership': pages.membership,
     'planned features': pages.planned,
     'safe until payday': () => page(SingleChildScrollView(child: SafeUntilPaydayCard(currencies: const ['MXN', 'CAD', 'INR', 'USD', 'GBP', 'AUD'], load: (_) async => safe, onSchedule: () {}, onReconcile: () {}))),
-    'reconcile': () => ReconcileScreen(accounts: const [account], history: (_) async => [(id: 'p', periodEnd: '2026-11-30', statement: 123456.78, sarvixNow: 123456.79, needsReview: true)]),
+    'reconcile': () => ReconcileScreen(accounts: const [account], history: (_) async => ReconciliationHistory(periods: const [(id: 'p', periodEnd: '2026-11-30', statement: 123456.78, sarvixNow: 123456.79, needsReview: true)], events: [(periodEnd: '2026-11-30', confirmed: false, statement: 123456.78, sarvix: 123456.79, changes: 12, at: DateTime(2026, 12, 1))])),
     'quick expense': () => QuickExpenseScreen(
           loadAccounts: () async => const [account],
           loadCategories: () async => const [ExpenseCategory(id: 'c', name: 'Groceries and household supplies')],

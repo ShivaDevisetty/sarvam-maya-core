@@ -12,7 +12,7 @@ export const EXPORTED: Record<string, Owned> = {
   CalendarEvent: {}, Task: {}, TaskList: {}, Note: {}, FileRecord: {}, IdentityRecord: {}, Transaction: {},
   ExpenseAccount: {}, ExpenseCategory: {}, ExpenseBudget: { links: { field: "categories", model: "ExpenseCategory" } }, SavingsGoal: {},
   ExpenseTransaction: { sealed: ["amountEncrypted", "amountIv", "amountTag", "merchantBlind", "merchantEnc", "paymentRefEnc"], omit: ["clientKey"] },
-  AccountReconciliation: {}, Subscription: {}, SubscriptionCharge: { parent: "subscription" }, Bill: {}, Remittance: {}, FxThreshold: {},
+  AccountReconciliation: {}, ReconciliationEvent: {}, Subscription: {}, SubscriptionCharge: { parent: "subscription" }, Bill: {}, Remittance: {}, FxThreshold: {},
   BankAccount: { sealed: ["accountNumberEnc", "routingNumberEnc"] }, CreditCard: { sealed: ["accountNumberEnc"] },
   Loan: { sealed: ["loanNumberEnc"] }, LoanPayment: { parent: "loan" }, LoanAttachment: {},
   InvestmentAccount: {}, CashHolding: {}, FinancialDocument: {}, BalanceSnapshot: {},

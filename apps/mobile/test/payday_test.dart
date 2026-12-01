@@ -102,13 +102,14 @@ void main() {
   Widget reconcile({
     Future<StatementCheck> Function(String, String, double, {bool confirm})? check,
     Future<List<ReconciledPeriod>> Function(String)? history,
+    List<ReconciliationEvent> events = const [],
     Future<void> Function(String)? reopen,
   }) =>
       app(ReconcileScreen(
         accounts: accounts,
         today: DateTime(2026, 12, 1),
         check: check ?? (a, d, b, {confirm = false}) async => StatementCheck(statement: b, sarvix: b, difference: 0, confirmed: confirm),
-        history: history ?? (_) async => const [],
+        history: (id) async => ReconciliationHistory(periods: await (history ?? (_) async => const <ReconciledPeriod>[])(id), events: events),
         reopen: reopen ?? (_) async {},
       ));
 
@@ -157,6 +158,26 @@ void main() {
     await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();
     expect(find.text('A statement date can\'t be in the future'), findsOneWidget);
+  });
+
+  testWidgets('the history shows each confirming and reopening', (tester) async {
+    final json = ReconciliationHistory.fromJson({
+      'history': [],
+      'events': [
+        {'periodEnd': '2026-10-31', 'event': 'REOPENED', 'statementBalance': 10, 'appBalance': 5, 'changes': 1, 'at': '2026-12-01T10:00:00.000Z'},
+        {'periodEnd': '2026-10-31', 'event': 'CONFIRMED', 'statementBalance': 10, 'appBalance': 10, 'changes': 0, 'at': '2026-11-02T10:00:00.000Z'},
+      ],
+    });
+    await tester.pumpWidget(reconcile(events: json.events));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('History'), 120, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reopened · period to 2026-10-31'), findsOneWidget);
+    expect(find.text('Confirmed · period to 2026-10-31'), findsOneWidget);
+    expect(find.text('1 transaction added or edited since it was confirmed'), findsOneWidget);
+    // An older site sends no events: nothing shows, and nothing breaks.
+    expect(ReconciliationHistory.fromJson({'history': []}).events, isEmpty);
   });
 
   testWidgets('reopening asks first', (tester) async {

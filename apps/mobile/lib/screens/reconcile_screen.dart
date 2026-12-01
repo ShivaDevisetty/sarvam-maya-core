@@ -8,14 +8,14 @@ import '../widgets/common.dart';
 
 /// Statement reconciliation on the phone, the same as the web's: the statement's closing balance and date against
 /// Sarvix's balance on that day. A period is confirmed only when they agree to the cent, and nothing here adds, changes or
-/// removes a transaction. Reopening asks first: it removes the period's record.
+/// removes a transaction. Reopening asks first; the history of each period stays (ADR 0027).
 class ReconcileScreen extends StatefulWidget {
   const ReconcileScreen({super.key, required this.accounts, this.today, this.check, this.history, this.reopen});
 
   final List<ExpenseAccount> accounts;
   final DateTime? today;
   final Future<StatementCheck> Function(String accountId, String periodEnd, double balance, {bool confirm})? check;
-  final Future<List<ReconciledPeriod>> Function(String accountId)? history;
+  final Future<ReconciliationHistory> Function(String accountId)? history;
   final Future<void> Function(String id)? reopen;
 
   static Route<void> route(List<ExpenseAccount> accounts) => MaterialPageRoute(builder: (_) => ReconcileScreen(accounts: accounts));
@@ -30,6 +30,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
   final _balance = TextEditingController();
   StatementCheck? _result;
   List<ReconciledPeriod>? _periods;
+  List<ReconciliationEvent> _events = const [];
   bool _busy = false;
   String? _error;
 
@@ -68,7 +69,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
     final asked = ++_question;
     try {
       final rows = await (widget.history ?? ApiClient.instance.getReconciliations)(_accountId);
-      if (mounted && asked == _question) setState(() => _periods = rows);
+      if (mounted && asked == _question) setState(() { _periods = rows.periods; _events = rows.events; });
     } catch (_) {
       // Beside, never instead of, what went wrong before it.
       const failed = 'The earlier periods didn\'t load.';
@@ -103,7 +104,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Reopen this period?'),
-        content: Text('The record that ${period.periodEnd} matched your statement is removed. No transaction changes. To close it again, check the same statement.'),
+        content: Text('The period to ${period.periodEnd} stops counting as reconciled. Its history stays, and no transaction changes. To close it again, check the same statement.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep it')),
           FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Reopen')),
@@ -150,6 +151,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
                 _accountId = id!;
                 _result = null;
                 _periods = null;
+                _events = const [];
                 _error = null;
               });
               _whileBusy(_loadHistory);
@@ -223,6 +225,28 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
                   TextButton(onPressed: _busy ? null : () => _reopen(p), child: const Text('Reopen')),
                 ]),
               ),
+          ],
+          if (_events.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              shape: const Border(),
+              title: const Text('History', style: TextStyle(fontWeight: FontWeight.w600)),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final e in _events)
+                  MergeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${e.confirmed ? 'Confirmed' : 'Reopened'} · period to ${e.periodEnd}'),
+                        Text('${dayKey(e.at)} · statement ${_money(e.statement)} · Sarvix ${_money(e.sarvix)}', style: TextStyle(fontSize: 13, color: c.muted)),
+                        if (!e.confirmed && e.changes > 0) Text('${e.changes} transaction${e.changes == 1 ? '' : 's'} added or edited since it was confirmed', style: TextStyle(fontSize: 13, color: c.muted)),
+                      ]),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ]),
       ),

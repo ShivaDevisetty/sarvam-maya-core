@@ -221,8 +221,14 @@ test.describe("finance Gate 2 on disposable CI data", () => {
       await panel.getByRole("button", { name: "Confirm reconciled" }).click();
       const period = panel.getByRole("list", { name: "Reconciled periods" });
       await expect(period).toContainText("Reconciled");
+      page.once("dialog", (dialog) => dialog.accept());
       await period.getByRole("button", { name: "Reopen" }).click();
       await expect(period).toHaveCount(0);
+      await panel.getByText("History", { exact: true }).click();
+      const history = panel.getByRole("list", { name: "Reconciliation history" });
+      await expect(history.getByRole("listitem")).toHaveCount(2);
+      await expect(history).toContainText("Reopened");
+      await expect(history).toContainText("Confirmed");
     } finally {
       await page.request.delete(`/api/expenses/accounts/${account.id}`);
     }

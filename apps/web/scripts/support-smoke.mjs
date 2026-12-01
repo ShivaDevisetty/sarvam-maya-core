@@ -156,6 +156,22 @@ check("another member can't reopen it", (await call(`/api/expenses/reconciliatio
 check("the Quick Expense is removed again", (await call(`/api/expenses/transactions/${encodeURIComponent(first.body?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
 check("a changed earlier transaction marks the period for review", (await history()).body?.history?.[0]?.needsReview === true);
 check("the owner reopens it", (await call(`/api/expenses/reconciliations?id=${encodeURIComponent(before[0]?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
+// ADR 0027: reopening keeps the history. Three confirmings sent at once and a retry are one event; a reopening says what changed.
+const trail = (await history()).body?.events ?? [];
+check("the history has the confirming and the reopening", trail.map((e) => e.event).join() === "REOPENED,CONFIRMED", JSON.stringify(trail));
+check("the history keeps the balances", trail[1]?.statementBalance === -25 && trail[1]?.appBalance === -25 && trail[0]?.appBalance === 0, JSON.stringify(trail));
+check("the period itself is open again", (await history()).body?.history.length === 0);
+check("another member can't read the history", (await history(bob.cookie)).status === 404);
+check("reopening it twice is refused", (await call(`/api/expenses/reconciliations?id=${encodeURIComponent(before[0]?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 404);
+check("and adds nothing", ((await history()).body?.events ?? []).length === trail.length);
+await reconcile({ ...statement, statementBalance: 0, confirm: true }); // the Quick Expense is gone, so the account is at zero
+const late = await call("/api/expenses/transactions", { json: { type: "EXPENSE", description: "Smoke late", amount: 5, date: statement.periodEnd, accountId: statement.accountId, categoryId: food.body?.id }, cookie: alice.cookie });
+const again2 = (await history()).body?.history[0];
+check("the late transaction puts the period up for review", late.status === 201 && again2?.needsReview === true, JSON.stringify([late.body, again2]));
+await call(`/api/expenses/reconciliations?id=${encodeURIComponent(again2?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie });
+const trail2 = (await history()).body?.events ?? [];
+check("the reopening counts what was added since", trail2[0]?.event === "REOPENED" && trail2[0]?.changes === 1 && trail2[0]?.appBalance === -5, JSON.stringify(trail2[0]));
+await call(`/api/expenses/transactions/${late.body?.id}`, { method: "DELETE", cookie: alice.cookie });
 check("the CAD account is removed again", (await call(`/api/expenses/accounts/${encodeURIComponent(cad.body?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 200);
 
 // A browser on another site can't change anything, signed in or not (middleware.ts, lib/originGuard.ts); the same

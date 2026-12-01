@@ -149,3 +149,27 @@ ReconciledPeriod reconciledPeriod(Map<String, dynamic> json) => (
       sarvixNow: _num(json['appBalanceNow']),
       needsReview: json['needsReview'] == true,
     );
+
+/// Each time a period was confirmed or reopened (ADR 0027), newest first. Never changed or deleted by the app.
+typedef ReconciliationEvent = ({String periodEnd, bool confirmed, double statement, double sarvix, int changes, DateTime at});
+
+class ReconciliationHistory {
+  const ReconciliationHistory({this.periods = const [], this.events = const []});
+  final List<ReconciledPeriod> periods;
+  final List<ReconciliationEvent> events;
+
+  factory ReconciliationHistory.fromJson(Map<String, dynamic> json) => ReconciliationHistory(
+        periods: [for (final row in _rows(json['history'])) reconciledPeriod(row)],
+        events: [
+          for (final e in _rows(json['events']))
+            (
+              periodEnd: '${e['periodEnd']}',
+              confirmed: e['event'] == 'CONFIRMED',
+              statement: _num(e['statementBalance']),
+              sarvix: _num(e['appBalance']),
+              changes: _num(e['changes']).toInt(),
+              at: DateTime.tryParse('${e['at']}')?.toLocal() ?? DateTime(2000),
+            )
+        ],
+      );
+}

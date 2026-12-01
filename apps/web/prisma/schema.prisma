@@ -159,6 +159,7 @@ model User {
   savingsGoals        SavingsGoal[]
   expenseTransactions ExpenseTransaction[]
   reconciliations     AccountReconciliation[]
+  reconciliationEvents ReconciliationEvent[]
   itemLooks           ItemLook[]
 
   @@map("users")
@@ -687,6 +688,7 @@ model ExpenseAccount {
   transfersIn  ExpenseTransaction[] @relation("ExpenseTxToAccount")
   goals        SavingsGoal[]
   reconciliations AccountReconciliation[]
+  reconciliationEvents ReconciliationEvent[]
 
   @@unique([userId, name])
   @@index([userId])
@@ -1499,4 +1501,23 @@ model AccountReconciliation {
   @@unique([accountId, periodEnd])
   @@index([userId, accountId])
   @@map("account_reconciliations")
+}
+
+// What happened to each statement period (ADR 0027): one row per confirming and reopening, never changed or deleted by the
+// app, so reopening a period doesn't lose that it was confirmed, with which balances, and what had changed since.
+model ReconciliationEvent {
+  id               String         @id @default(cuid())
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId        String
+  account          ExpenseAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  periodEnd        DateTime       @db.Date
+  event            String // CONFIRMED or REOPENED
+  statementBalance Decimal        @db.Decimal(14, 2) // as the statement shows it, like the period's own
+  appBalance       Decimal        @db.Decimal(14, 2) // Sarvix's balance on periodEnd at that moment
+  changes          Json           @default("[]") // REOPENED: the transactions added or edited since it was confirmed, [{ id, action, at }]
+  at               DateTime       @default(now())
+
+  @@index([userId, accountId, periodEnd, at])
+  @@map("account_reconciliation_events")
 }

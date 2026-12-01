@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { exactMoney } from "@/lib/expensesClient";
-import { dateLocale } from "@/lib/displayState";
+import { dateLocale, hour12 } from "@/lib/displayState";
 import type { AccountDto } from "@/lib/expensesTypes";
 
 // Statement reconciliation (B4) inside an account's card: type the statement's closing balance and date, see Sarvix's
 // balance on that date and the difference, with same-amount transactions near the date that could explain it. A
 // period is confirmed only at zero difference; a confirmed one shows "Needs review" once an earlier transaction moves
-// its balance, and can be reopened. Nothing here changes a transaction (/api/expenses/reconciliations).
+// its balance, and can be reopened. Nothing here changes a transaction (/api/expenses/reconciliations). Each confirming and reopening
+// stays in the history underneath (ADR 0027).
 type Candidate = { id: string; type: string; description: string; amount: number; date: string; afterStatement: boolean };
 type Check = { periodEnd: string; statementBalance: number; appBalance: number; difference: number; candidates: Candidate[] };
+type Event = { id: string; periodEnd: string; event: "CONFIRMED" | "REOPENED"; statementBalance: number; appBalance: number; changes: number; at: string };
 type Period = { id: string; periodEnd: string; statementBalance: number; appBalance: number; appBalanceNow: number; needsReview: boolean };
 
 const field = "h-10 w-full rounded-card bg-surface-muted px-3 text-sm outline-none focus:ring-2 focus:ring-accent";
@@ -22,6 +24,7 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
   const [balance, setBalance] = useState("");
   const [check, setCheck] = useState<Check | null>(null);
   const [history, setHistory] = useState<Period[] | null>(null);
+  const [events, setEvents] = useState<Event[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const money = (value: number) => exactMoney(value, account.currency);
@@ -29,7 +32,9 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
   const load = useCallback(async () => {
     const response = await fetch(`/api/expenses/reconciliations?accountId=${encodeURIComponent(account.id)}`, { cache: "no-store" }).catch(() => null);
     const body = await response?.json().catch(() => null);
-    setHistory(response?.ok ? body.history : []);
+    if (!response?.ok || !body) return setError("The earlier periods didn't load. Close this and open it again.");
+    setHistory(body.history);
+    setEvents(body.events ?? []);
   }, [account.id]);
   useEffect(() => { void load(); }, [load]);
 
@@ -51,6 +56,7 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
   }
 
   async function reopen(id: string) {
+    if (!window.confirm("Reopen this period? It stops counting as reconciled. Its history stays, and no transaction changes.")) return;
     const response = await fetch(`/api/expenses/reconciliations?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => null);
     if (!response?.ok) return setError("Couldn't reopen that period. Try again.");
     await load();
@@ -100,6 +106,20 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
             </li>
           ))}
         </ul>
+      )}
+      {events.length > 0 && (
+        <details className="text-xs">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">History</summary>
+          <ul aria-label="Reconciliation history" className="flex flex-col gap-1.5">
+            {events.map((event) => (
+              <li key={event.id} className="rounded-2xl bg-surface-muted px-3 py-2">
+                <span className="block font-semibold">{event.event === "CONFIRMED" ? "Confirmed" : "Reopened"} · period to {asDay(event.periodEnd)}</span>
+                <span className="block">{new Date(event.at).toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: "short", hour12: hour12() })} · statement {money(event.statementBalance)} · Sarvix {money(event.appBalance)}</span>
+                {event.event === "REOPENED" && event.changes > 0 && <span className="block">{event.changes} transaction{event.changes === 1 ? "" : "s"} added or edited since it was confirmed</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   );

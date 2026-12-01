@@ -32,3 +32,20 @@ export function candidates<T extends { amount: number; date: string }>(rows: T[]
     .slice(0, 10)
     .map((row) => ({ ...row, afterStatement: row.date > periodEnd }));
 }
+
+// What to write down when a period is confirmed (ADR 0027). Confirming what is confirmed already (a second tap, a retry)
+// is nothing new; anything else is, a changed balance included.
+export function confirmIsNew(record: { statementBalance: number; appBalance: number } | null, statementBalance: number, appBalance: number) {
+  return !record || cents(record.statementBalance) !== cents(statementBalance) || cents(record.appBalance) !== cents(appBalance);
+}
+
+// The transactions up to the period's end that were added or edited after it was confirmed, newest first, 200 at most:
+// which ones and when, never what they say. One that was deleted leaves no row to list; the balances show its effect.
+export const MAX_CHANGES = 200;
+export function changesSince(rows: { id: string; createdAt: Date; updatedAt: Date }[], confirmedAt: Date) {
+  return rows
+    .filter((row) => row.updatedAt > confirmedAt)
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+    .slice(0, MAX_CHANGES)
+    .map((row) => ({ id: row.id, action: row.createdAt > confirmedAt ? "added" : "edited", at: row.updatedAt.toISOString() }));
+}

@@ -1,6 +1,6 @@
 // npm run check:reconcile: statement reconciliation's sums (lib/reconcile.ts).
 import assert from "node:assert/strict";
-import { candidates, difference, needsReview, statementSide } from "./reconcile";
+import { changesSince, confirmIsNew, MAX_CHANGES, candidates, difference, needsReview, statementSide } from "./reconcile";
 
 // A bank account: the statement and Sarvix write the balance the same way.
 assert.equal(difference(42310, "DEBIT", 41860), 450);
@@ -27,4 +27,16 @@ const rows = [
 ];
 assert.deepEqual(candidates(rows, -450, "2026-11-30").map((r) => [r.id, r.afterStatement]), [["e", false], ["a", false], ["b", true]]);
 assert.deepEqual(candidates(rows, 0, "2026-11-30"), [], "nothing to explain");
+// A period's history: a retry adds nothing, a different balance does; changes are the ones made after it was confirmed.
+assert.equal(confirmIsNew(null, 10, 10), true);
+assert.equal(confirmIsNew({ statementBalance: 10, appBalance: 10 }, 10, 10.001), false, "the same to the cent");
+assert.equal(confirmIsNew({ statementBalance: 10, appBalance: 10 }, 10.01, 10.01), true);
+assert.equal(confirmIsNew({ statementBalance: 10, appBalance: 10 }, 10, 11), true);
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 10, minute));
+assert.deepEqual(changesSince([
+  { id: "before", createdAt: at(1), updatedAt: at(1) }, { id: "edited", createdAt: at(1), updatedAt: at(7) },
+  { id: "added", createdAt: at(8), updatedAt: at(8) }, { id: "same moment", createdAt: at(1), updatedAt: at(5) },
+], at(5)), [{ id: "added", action: "added", at: at(8).toISOString() }, { id: "edited", action: "edited", at: at(7).toISOString() }]);
+assert.equal(changesSince(Array.from({ length: 300 }, (_, i) => ({ id: String(i), createdAt: at(9), updatedAt: at(9) })), at(5)).length, MAX_CHANGES);
+
 console.log("reconcile: all checks pass");

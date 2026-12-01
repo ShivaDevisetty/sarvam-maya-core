@@ -724,18 +724,14 @@ class ApiClient {
     throw HttpException.from(res, 'Couldn\'t check this statement');
   }
 
-  /// An account's confirmed statement periods, newest first.
-  Future<List<ReconciledPeriod>> getReconciliations(String accountId) async {
+  /// An account's confirmed statement periods and what happened to each, newest first.
+  Future<ReconciliationHistory> getReconciliations(String accountId) async {
     final uri = Uri.parse('$baseUrl/api/expenses/reconciliations')
         .replace(queryParameters: {'accountId': accountId});
     final res = await _client.get(uri, headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode == 200) {
-      final body = jsonDecode(res.body) as Map<String, dynamic>;
-      return [
-        for (final row in body['history'] as List<dynamic>)
-          reconciledPeriod(row as Map<String, dynamic>)
-      ];
+      return ReconciliationHistory.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
     throw HttpException.from(res, 'Failed to load reconciled periods');
   }
