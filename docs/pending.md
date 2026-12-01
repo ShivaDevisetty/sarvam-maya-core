@@ -39,7 +39,13 @@ on the owner's laptop only.
   statements, card payments, gaps); 4b (Safe until payday, reconciliation and schedules on the phone); 4c (merchant rules
   and statement templates on every device, bulk filing); 5 and 6 (guides, What's New, bug and feature reports, Membership,
   Planned Features, on web, Account and phone); 7 (`prd.md`, `PUBLIC-LAUNCH-ROADMAP.md`, assessments, ADRs 0027 and 0028).
-  No migration. Next: Web stages on the final commit, the reviews on it, then the release.
+  No migration, no new dependency, no workflow change. Full Web stages passed on `8adeca0` (46763685401) and the full OWASP
+  scan on `bff466c` (46758802194); both run again on the release commit. Reviewing the candidate found and fixed, among
+  others: an import that could add its rows twice, preference saves that undid each other, and plan saves that raced.
+- **Accepted as low in this candidate:** in the import, which rows may be card payments and which merchant a bank line
+  names are read from words, so either can be missed; a missed one changes nothing (suggestions only, no rule). Leaving
+  Planning with "Not saved yet" showing loses the edit. Accessibility (axe, reported, not blocking): `color-contrast` and
+  `label-content-name-mismatch` on most pages, all there before.
 - **Designs waiting for a yes:** ADR 0027 (reconciliation history, one new table, its own release) and ADR 0028 (members
   edit their own profile and preferences, a new member-writable route).
 - **After the release, by hand:** upload one real photo and one renamed file (P1-4), look at one live export (P0-5), open
