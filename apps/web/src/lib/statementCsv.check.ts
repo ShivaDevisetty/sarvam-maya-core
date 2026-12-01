@@ -1,6 +1,8 @@
 // Statement CSV parsing: run with npm run check:statement
 import assert from "node:assert/strict";
-import { buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseAmount, suggestMatches, parseCsv, parseStatementDate } from "./statementCsv";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { isCardRepayment, statementGaps, buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseAmount, suggestMatches, parseCsv, parseStatementDate } from "./statementCsv";
 
 // Quotes, commas, line breaks, delimiters, byte order mark.
 assert.deepEqual(parseCsv('﻿Date,Desc,Amount\r\n01/02/2026,"Rent, Jan",-900\r\n\r\n'), [["Date", "Desc", "Amount"], ["01/02/2026", "Rent, Jan", "-900"]]);
@@ -107,4 +109,46 @@ assert.deepEqual(suggested([line(0, "2026-11-11", "INCOME", 3000, "IMPS")], [toB
 assert.deepEqual(suggested([line(0, "2026-11-14", "EXPENSE", 3000, "IMPS")], [toB]), [], "four days apart");
 assert.deepEqual(suggested([line(0, "2026-11-11", "EXPENSE", 3000, "IMPS")], [tx({ type: "INCOME", amount: 3000, accountId: "b" })]), [[0, "transfer", "2026-11-10"]]);
 assert.deepEqual(suggested([{ ...line(0, "2026-11-20", "INCOME", 500, "AMAZON PAY"), problem: "x" as never }], [tx({})]), [], "an unreadable row");
+// Whole statements in each region's layout (made up: lib/fixtures/statements), read the way the import window does.
+const read = (file: string, order: "DMY" | "MDY") => {
+  const [head, ...body] = parseCsv(readFileSync(join(__dirname, "fixtures/statements", file), "utf8"));
+  const map = detectColumns(head);
+  const column = (name: string) => body.map((r) => r[head.indexOf(name)] ?? "");
+  const parsed = buildRows(head, body, map, { dateOrder: detectDateOrder(column(map.date)) ?? order, moneyOut: guessMoneyOut(column(map.amount)), latestDate: "2027-12-31" });
+  return { map, head, body, rows: parsed, balances: map.balance ? column(map.balance) : [] };
+};
+const upi = read("india-upi.csv", "DMY");
+assert.deepEqual([upi.map.description, upi.map.amount, upi.map.credit, upi.map.balance], ["Narration", "Withdrawal Amt.", "Deposit Amt.", "Closing Balance"]);
+assert.deepEqual(upi.rows.map((r) => r.problem), [null, null, null, null, null, null]);
+assert.deepEqual(upi.rows.map((r) => [r.date, r.type, r.amount]), [["2026-11-01", "EXPENSE", 450], ["2026-11-02", "EXPENSE", 320.5], ["2026-11-03", "INCOME", 85000], ["2026-11-04", "EXPENSE", 22000], ["2026-11-05", "INCOME", 450], ["2026-11-06", "EXPENSE", 12400]]);
+const spei = read("mexico-spei.csv", "DMY");
+assert.deepEqual(spei.map, { date: "Fecha", description: "Concepto", amount: "Cargo", credit: "Abono", category: "", balance: "Saldo" });
+assert.deepEqual(spei.rows.map((r) => [r.date, r.type, r.amount]), [["2026-11-28", "EXPENSE", 1500], ["2026-11-29", "INCOME", 12000], ["2026-11-30", "EXPENSE", 4200], ["2026-12-01", "EXPENSE", 89.5]]);
+const es = read("spanish.csv", "DMY");
+assert.deepEqual([es.map.date, es.map.description, es.map.amount, es.map.balance], ["Fecha de operación", "Descripción", "Importe", "Saldo"]);
+assert.deepEqual(es.rows.map((r) => [r.date, r.type]), [["2026-01-02", "EXPENSE"], ["2026-08-05", "INCOME"], ["2026-12-12", "EXPENSE"]]);
+for (const [raw, day] of [["15 ene 2026", "2026-01-15"], ["15 abr 2026", "2026-04-15"], ["15-dic-26", "2026-12-15"], ["3 de septiembre de 2026", "2026-09-03"], ["3 set 2026", "2026-09-03"], ["3 mayo 2026", "2026-05-03"], ["15 Dec 2026", "2026-12-15"], ["31 feb 2026", null]] as const) assert.equal(parseStatementDate(raw, "DMY"), day, raw);
+
+// A payment to the card is told from a refund, and only on a card.
+const cardStatement = read("credit-card.csv", "MDY");
+assert.deepEqual(cardStatement.rows.map((r) => isCardRepayment("CREDIT", r)), [false, true, false, true]);
+assert.ok(cardStatement.rows.every((r) => !isCardRepayment("DEBIT", r)));
+const moneyIn = (description: string) => isCardRepayment("CREDIT", { type: "INCOME", description });
+for (const text of ["PAYMENT RECEIVED - THANK YOU", "BBPS PAYMENT", "UPI PAYMENT", "NEFT PAYMENT 000", "Autopay", "PAGO RECIBIDO GRACIAS", "SU PAGO - GRACIAS", "ABONO A SU TARJETA"]) assert.ok(moneyIn(text), text);
+for (const text of ["SAMPLE STORE REFUND", "CASHBACK", "SWIGGY", "PAYTM MALL RETURN", "REEMBOLSO TIENDA", "REWARD CREDIT"]) assert.equal(moneyIn(text), false, text);
+assert.equal(isCardRepayment("CREDIT", { type: "EXPENSE", description: "PAYMENT THANK YOU" }), false);
+
+// Rows missing from a statement show in its running balance, oldest or newest first; a whole statement shows none.
+for (const s of [upi, spei, es]) assert.deepEqual(statementGaps(s.rows, s.balances), [], "complete");
+const without = (s: typeof upi, drop: number) => { const rows = s.rows.filter((r) => r.index !== drop); return statementGaps(rows, s.balances); };
+assert.deepEqual(without(upi, 3), [{ index: 4, date: "2026-11-05", missing: 22000 }]);
+assert.deepEqual(without(spei, 2), [{ index: 3, date: "2026-12-01", missing: 4200 }]);
+const flipped = upi.rows.map((r, n) => ({ ...upi.rows[upi.rows.length - 1 - n], index: n })), flippedBalances = [...upi.balances].reverse();
+assert.deepEqual(statementGaps(flipped, flippedBalances), [], "newest first");
+assert.deepEqual(statementGaps(flipped.filter((r) => r.index !== 2), flippedBalances).map((g) => g.missing), [22000]);
+const owed = [{ a: 10, b: "110.00" }, { a: 20, b: "130.00" }, { a: 30, b: "160.00" }].map((x, index) => ({ index, date: "2026-11-0" + (index + 1), amount: x.a, type: "EXPENSE" as const, problem: null, b: x.b }));
+assert.deepEqual(statementGaps(owed, owed.map((r) => r.b)), [], "a card's balance rises with spending");
+assert.deepEqual(statementGaps(upi.rows, upi.rows.map(() => "")), [], "no balances printed");
+assert.deepEqual(statementGaps(upi.rows, ["9.00", "3.00", "7.00", "1.00", "8.00", "2.00"]), [], "a column that isn't a running balance claims nothing");
+
 console.log("statement csv: all checks pass");

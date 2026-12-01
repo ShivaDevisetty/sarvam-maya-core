@@ -4,6 +4,8 @@ import { CURRENCY_DECIMALS, CURRENCY_SYMBOL, type AccountDto, type BudgetDto, ty
 import { formatAmount } from "@/lib/display";
 import { currentDisplay, inViewCurrency } from "@/lib/displayState";
 import { dateLocale } from "./displayState";
+import { setAccountRules } from "./categoryRules";
+import type { ImportPreferences } from "./importPreferences";
 
 export type Currency = string;
 export type CurrencyFilter = Currency | "ALL";
@@ -100,6 +102,14 @@ export type CurrencySummary = {
   trend: { month: string; income: number; expense: number }[];
   average: { average: number; thisMonth: number; variancePct: number };
   budgets: { id: string; name: string; categoryIds: string[]; pinned: boolean; icon: string; color: string; limit: number; spent: number; status: "ok" | "close" | "over" }[];
-  accounts: { id: string; name: string; kind: string; icon: string; color: string; logoUrl: string | null; balance: number; inThisMonth: number; outThisMonth: number; archived: boolean; txCount: number }[];
+  accounts: { id: string; name: string; kind: string; icon: string; color: string; logoUrl: string | null; balance: number; inThisMonth: number; outThisMonth: number; archived: boolean; txCount: number; lastActivity: string | null }[];
 };
 export type SummaryResponse = { month: string; currencies: Record<string, CurrencySummary> };
+
+// What the statement import remembers (/api/finance/import-settings). Its merchant rules also go to the category rules,
+// so Quick add and the receipt scanner pick the same category; a failed load leaves the built-in rules.
+export async function loadImportSettings(): Promise<ImportPreferences> {
+  const saved: ImportPreferences = await fetch("/api/finance/import-settings", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) ?? { rules: [], templates: [] };
+  setAccountRules(saved.rules);
+  return saved;
+}

@@ -6,6 +6,7 @@ import { expensesApi, type CurrencySummary } from "@/lib/expensesClient";
 import type { CategoryDto } from "@/lib/expensesTypes";
 import { Chip } from "./Chip";
 import { CategoryEditor } from "./CategoryEditor";
+import { ImportMemory } from "./ImportMemory";
 
 const inputClass = "w-full rounded-[15px] bg-surface-muted px-4 py-3 text-sm text-fg outline-none focus:ring-2 focus:ring-accent";
 
@@ -52,6 +53,8 @@ export function CategoriesTab({ categories, summary, onChanged }: { categories: 
       </div>
 
       {card("Income", income, true)}
+
+      <ImportMemory categories={categories} />
 
       {editing && (
         <CategoryEditor

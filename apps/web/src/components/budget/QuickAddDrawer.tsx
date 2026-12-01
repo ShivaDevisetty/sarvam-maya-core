@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
+import { expensesApi, loadImportSettings, formatMoney, type Currency } from "@/lib/expensesClient";
 import type { AccountDto, BudgetDto, CategoryDto, GoalDto } from "@/lib/expensesTypes";
 import { Sheet, SheetCloseButton } from "@/components/ui/Sheet";
 import { Chip } from "@/components/expenses/Chip";
@@ -62,6 +62,7 @@ export function QuickAddDrawer({ accounts, categories, country = null, currency,
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    void loadImportSettings(); // this account's merchant rules, for the category picked from the merchant
     expensesApi.goals().then(({ data }) => setGoals(data ?? []));
     expensesApi.budgets(todayKey()).then(({ data }) => setBudgets(data ?? []));
   }, []);

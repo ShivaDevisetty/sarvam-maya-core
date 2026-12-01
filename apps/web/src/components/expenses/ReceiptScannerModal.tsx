@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { dayFirstLocale, parseReceipt } from "@/lib/scan";
 import { matchCategoryRule } from "@/lib/categoryRules";
+import { loadImportSettings } from "@/lib/expensesClient";
 import type { CategoryDto } from "@/lib/expensesTypes";
 
 interface ReceiptScannerModalProps {
@@ -19,6 +20,7 @@ interface ReceiptScannerModalProps {
 }
 
 export function ReceiptScannerModal({ categories, onClose, onApply }: ReceiptScannerModalProps) {
+  useEffect(() => { void loadImportSettings(); }, []); // this account's merchant rules
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);

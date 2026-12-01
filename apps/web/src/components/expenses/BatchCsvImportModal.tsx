@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
-import { learnMerchantCategories, matchCategoryRule, merchantKey } from "@/lib/categoryRules";
+import { accountRuleFor, learnMerchantCategories, matchCategoryRule, merchantKey, setAccountRules } from "@/lib/categoryRules";
+import { readImport, ruleKey, templateFor, type ImportTemplate } from "@/lib/importPreferences";
 import { formatAmount } from "@/lib/display";
 import { currentDisplay } from "@/lib/displayState";
-import { expensesApi } from "@/lib/expensesClient";
+import { expensesApi, loadImportSettings } from "@/lib/expensesClient";
 import { CURRENCY_SYMBOL, MAX_IMPORT_ROWS, type AccountDto, type CategoryDto } from "@/lib/expensesTypes";
 import {
-  buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isDuplicate, parseCsv, suggestMatches,
+  buildRows, categoriesFor, detectColumns, detectDateOrder, firstAllowed, guessMoneyOut, isCardRepayment, isDuplicate, parseCsv, statementGaps, suggestMatches,
   type AroundTx, type ColumnMap, type DateOrder, type MoneyOut,
 } from "@/lib/statementCsv";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
@@ -38,8 +39,9 @@ function Select({ label, value, onChange, options, children }: { label: string; 
 }
 
 // Everything is read in the browser. Only the rows you tick are sent, together, to /api/expenses/batch.
-// A category comes from your pick on the row, the file's own column, what you've used for that merchant before, then
-// the built-in rules.
+// A category comes from your pick on the row, the rule you saved for that merchant, the file's own column, what you've
+// used for that merchant before, then the built-in rules. A file with the same header row as one imported before is
+// read the same way (lib/importPreferences.ts).
 export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onClose: () => void; onImported: () => void; initialFile?: File }) {
   const [accounts, setAccounts] = useState<AccountDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -58,12 +60,18 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const [usedBefore, setUsedBefore] = useState<Map<string, string>>(new Map());
   const [changed, setChanged] = useState<Set<number>>(new Set()); // rows ticked or unticked by hand
   const [picked, setPicked] = useState<Map<number, string>>(new Map()); // categories chosen by hand, by row
+  const [templates, setTemplates] = useState<ImportTemplate[]>([]);
+  const [remembered, setRemembered] = useState(false); // this file was read with a saved template
+  const [keepPicks, setKeepPicks] = useState(true);
+  const [onlyCheck, setOnlyCheck] = useState(false);
+  const [bulk, setBulk] = useState("");
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
 
   useEffect(() => {
-    Promise.all([expensesApi.accounts(), expensesApi.categories()]).then(([acc, cat]) => {
+    Promise.all([expensesApi.accounts(), expensesApi.categories(), loadImportSettings()]).then(([acc, cat, saved]) => {
+      setTemplates(saved.templates);
       if (acc.data) { setAccounts(acc.data); setAccountId(acc.data[0]?.id ?? ""); }
       if (cat.data) {
         setCategories(cat.data);
@@ -79,6 +87,24 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // The template may arrive after the file was read (a file dropped before the settings loaded).
+  useEffect(() => {
+    if (headers.length) applyTemplate(headers, templates);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templates]);
+
+  function applyTemplate(head: string[], saved: ImportTemplate[]) {
+    const template = templateFor(saved, head);
+    setRemembered(!!template);
+    if (!template) return;
+    // The saved names may differ in case from this file's: matched by place.
+    const here = (name: string) => (name ? head[template.headers.indexOf(name)] ?? "" : "");
+    setMap((prev) => ({ ...prev, date: here(template.map.date), description: here(template.map.description), amount: here(template.map.amount), credit: here(template.map.credit), category: here(template.map.category) }));
+    setDateOrder(template.dateOrder);
+    setMoneyOut(template.moneyOut);
+    setAccountId(template.accountId);
+  }
 
   useEffect(() => {
     if (initialFile) readFile(initialFile);
@@ -98,11 +124,11 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
       const named = allowed.find((c) => c.name.toLowerCase() === row.category.toLowerCase());
       const rule = matchCategoryRule(row.description, allowed);
       const fallback = row.type === "INCOME" ? fallbackIn : fallbackOut;
-      const categoryId = firstAllowed(allowed.map((c) => c.id), [picked.get(row.index), named?.id, usedBefore.get(merchantKey(row.description)), rule?.categoryId]) ?? fallback;
+      const categoryId = firstAllowed(allowed.map((c) => c.id), [picked.get(row.index), accountRuleFor(row.description), named?.id, usedBefore.get(merchantKey(row.description)), rule?.categoryId]) ?? fallback;
       const duplicate = !row.problem && isDuplicate(row, existing);
-      return { ...row, categoryId, categoryOptions: allowed, duplicate };
+      return { ...row, categoryId, categoryOptions: allowed, duplicate, repayment: isCardRepayment(account?.kind, row) };
     });
-  }, [headers, cells, map, order, moneyOut, spending, income, fallbackIn, fallbackOut, existing, usedBefore, picked]);
+  }, [headers, cells, map, order, moneyOut, spending, income, fallbackIn, fallbackOut, existing, usedBefore, picked, account?.kind, templates]);
 
   // Which days to compare with what the account already holds.
   const days = useMemo(() => rows.flatMap((row) => (row.date ? [row.date] : [])).sort(), [rows]);
@@ -124,10 +150,22 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
 
   const suggestions = useMemo(() => suggestMatches(rows.filter((row) => !row.duplicate), around, accountId), [rows, around, accountId]);
 
-  const tickedByDefault = (row: (typeof rows)[number]) => !row.problem && !row.duplicate;
+  // A payment to the card starts unticked: imported, it would count as income.
+  const tickedByDefault = (row: (typeof rows)[number]) => !row.problem && !row.duplicate && !row.repayment;
   const isTicked = (row: (typeof rows)[number]) => !row.problem && tickedByDefault(row) !== changed.has(row.index);
   const ticked = rows.filter(isTicked);
   const canSelect = rows.filter((row) => !row.problem);
+  const gaps = useMemo(() => (map.balance ? statementGaps(rows, cells.map((row) => row[headers.indexOf(map.balance!)] ?? "")) : []), [rows, cells, headers, map.balance]);
+  const unreadable = rows.filter((row) => row.problem).length;
+  const gapAt = new Set(gaps.map((gap) => gap.index));
+  const toCheck = (row: (typeof rows)[number]) => !!row.problem || row.duplicate || row.repayment || suggestions.has(row.index) || gapAt.has(row.index);
+  const shown = onlyCheck ? rows.filter(toCheck) : rows;
+  // One category for every ticked row of its own kind (spending or income); the others keep theirs.
+  const setForTicked = (categoryId: string) => setPicked((prev) => {
+    const next = new Map(prev);
+    for (const row of ticked) if (row.categoryOptions.some((c) => c.id === categoryId)) next.set(row.index, categoryId);
+    return next;
+  });
   const toggle = (index: number) => setChanged((prev) => {
     const next = new Set(prev);
     if (!next.delete(index)) next.add(index);
@@ -158,6 +196,8 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setAround([]);
     setDateOrder(detected.date ? detectDateOrder(at(detected.date)) ?? "" : "");
     setMoneyOut(detected.amount ? guessMoneyOut(at(detected.amount)) : "negative");
+    setOnlyCheck(false);
+    applyTemplate(head, templates);
   }
 
   async function importRows() {
@@ -174,10 +214,27 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setImporting(false);
     const data = await res?.json().catch(() => null);
     if (!res?.ok) return setError(data?.error ?? "The import failed, and nothing was added.");
-    setDone(`Added ${data.inserted} transaction${data.inserted === 1 ? "" : "s"}.`);
+    const kept = await remember();
+    setDone(`Added ${data.inserted} transaction${data.inserted === 1 ? "" : "s"}.${kept ? "" : " How this file is read couldn't be saved for next time."}`);
     setHeaders([]);
     setCells([]);
     onImported();
+  }
+
+  // After an import: how this bank's file is read and, when asked, the categories picked by hand. The import itself is
+  // done, so a failure here only says so.
+  async function remember() {
+    const rules = keepPicks ? [...new Map(ticked.filter((row) => picked.has(row.index) && ruleKey(row.description)).map((row) => [ruleKey(row.description), { merchant: ruleKey(row.description), categoryId: row.categoryId }])).values()].slice(0, 200) : [];
+    const { date, description, amount, credit, category } = map;
+    const res = await fetch("/api/finance/import-settings", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rules, template: { headers, map: { date, description, amount, credit, category }, dateOrder: order, moneyOut, accountId } }),
+    }).catch(() => null);
+    const saved = res?.ok ? readImport({ cashflowImport: await res.json().catch(() => null) }) : null;
+    if (!saved) return false;
+    setAccountRules(saved.rules);
+    setTemplates(saved.templates);
+    return true;
   }
 
   const setColumn = (key: keyof ColumnMap) => (value: string) => {
@@ -279,6 +336,23 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                     </label>
                     <span>{rows.filter((r) => r.duplicate).length} possible duplicates · {suggestions.size} possible refunds or transfers · {rows.filter((r) => r.problem).length} can&apos;t be read</span>
                   </div>
+                  {(gaps.length > 0 || unreadable > 0 || rows.some((row) => row.repayment)) && (
+                    <ul aria-label="Check this statement" className="flex flex-col gap-1 border-b border-line bg-tint-yellow px-3 py-2 text-xs text-fg">
+                      {gaps.length > 0 && <li>The statement looks incomplete: its running balance doesn&apos;t follow on {gaps.slice(0, 3).map((gap) => gap.date).join(", ")}{gaps.length > 3 ? ` and ${gaps.length - 3} more` : ""}{gaps.length === 1 ? ` (${amountText(gaps[0].missing)} unaccounted for)` : ""}. Export it again, or add what&apos;s missing by hand.</li>}
+                      {unreadable > 0 && <li>{unreadable} row{unreadable === 1 ? "" : "s"} can&apos;t be read and won&apos;t be added, so the balance will differ from the statement by them.</li>}
+                      {rows.some((row) => row.repayment) && <li>Payments to this card are unticked: record them as a transfer from the account that paid, so they don&apos;t count as income.</li>}
+                    </ul>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs">
+                    <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={onlyCheck} onChange={(e) => setOnlyCheck(e.target.checked)} className="h-4 w-4 accent-accent" />Only rows to check ({rows.filter(toCheck).length})</label>
+                    <label className="ml-auto flex items-center gap-1.5 font-semibold">File the ticked rows under
+                      <select value={bulk} onChange={(e) => { setBulk(""); if (e.target.value) setForTicked(e.target.value); }} className="max-w-[170px] rounded-full border border-line bg-surface px-2 py-1 outline-none focus:border-accent">
+                        <option value="">Choose…</option>
+                        <optgroup label="Spending">{spending.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
+                        <optgroup label="Income">{income.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
+                      </select>
+                    </label>
+                  </div>
                   <div className="max-h-72 overflow-auto">
                     <table className="w-full min-w-[620px] text-left text-xs">
                       <thead className="sticky top-0 bg-surface text-muted">
@@ -291,7 +365,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-line">
-                        {rows.map((row) => (
+                        {shown.map((row) => (
                           <tr key={row.index} className={row.problem ? "text-muted" : "text-fg"}>
                             <td className="p-2">
                               <input type="checkbox" aria-label={`Include ${row.description || `row ${row.index + 1}`}`} disabled={!!row.problem} checked={isTicked(row)} onChange={() => toggle(row.index)} className="h-4 w-4 accent-accent" />
@@ -308,6 +382,8 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
                               </span>
                               {row.problem &&<span className="font-semibold text-expense">{row.problem}</span>}
                               {row.duplicate && <span className="font-semibold text-muted">Already added? Tick it to add it anyway.</span>}
+                              {row.repayment && <span className="block font-semibold text-muted">Looks like your payment to this card. Record it as a transfer instead.</span>}
+                              {gapAt.has(row.index) && <span className="block font-semibold text-muted">Rows seem to be missing before or after this one.</span>}
                               {suggestions.has(row.index) && (() => {
                                 const s = suggestions.get(row.index)!;
                                 return <span className="block font-semibold text-muted">{s.kind === "refund"
@@ -343,7 +419,11 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
           {error && <p role="alert" className="flex items-center gap-2 rounded-2xl bg-expense/10 p-3 text-sm font-semibold text-expense"><AppIcon name="warning" size={16} />{error}</p>}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">
+          {headers.length > 0 && (
+            <label className="mr-auto flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={keepPicks} onChange={(e) => setKeepPicks(e.target.checked)} className="h-4 w-4 accent-accent" />Remember the categories I pick</label>
+          )}
+          {headers.length > 0 && remembered && <span className="text-xs text-muted">Read as last time</span>}
           <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-muted">{done ? "Close" : "Cancel"}</button>
           {headers.length > 0 && (
             <button type="button" onClick={importRows} disabled={importing || !ticked.length || !accountId || missingCategory} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent disabled:opacity-50">

@@ -3,7 +3,7 @@
 
 export type DateOrder = "DMY" | "MDY";
 export type MoneyOut = "negative" | "positive"; // how this statement writes money leaving the account
-export type ColumnMap = { date: string; description: string; amount: string; credit: string; category: string };
+export type ColumnMap = { date: string; description: string; amount: string; credit: string; category: string; balance?: string };
 export type StatementRow = {
   index: number;
   date: string | null;
@@ -44,17 +44,22 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 export function detectColumns(headers: string[]): ColumnMap {
-  const find = (...words: string[]) => headers.find((h) => words.some((w) => h.toLowerCase().includes(w))) ?? "";
-  const credit = find("credit", "deposit", "paid in", "money in");
-  const debit = find("debit", "withdrawal", "paid out", "money out");
+  // Headers in English or Spanish, accents and case aside ("Descripción", "FECHA DE OPERACIÓN").
+  const find = (...words: string[]) => headers.find((h) => words.some((w) => plain(h).includes(w))) ?? "";
+  const credit = find("credit", "deposit", "paid in", "money in", "abono");
+  const debit = find("debit", "withdrawal", "paid out", "money out", "cargo", "retiro");
   return {
-    date: find("date", "posted", "time"),
-    description: find("desc", "narration", "particular", "merchant", "payee", "memo", "details"),
+    date: find("date", "fecha", "posted", "time"),
+    description: find("desc", "narration", "particular", "merchant", "payee", "memo", "details", "concepto", "detalle"),
     // Two columns only when both exist: a lone "Credit" column isn't the whole statement.
-    amount: credit && debit ? debit : find("amount", "total", "charge", "debit", "value"),
+    amount: credit && debit ? debit : find("amount", "importe", "monto", "total", "charge", "debit", "value"),
     credit: credit && debit ? credit : "",
-    category: find("category"),
+    category: find("category", "categoria"),
+    // The running balance, when the statement prints one: it shows rows that are missing (statementGaps).
+    balance: find("balance", "saldo"),
   };
 }
 
@@ -91,6 +96,7 @@ export function detectDateOrder(dates: string[]): DateOrder | null {
   return null;
 }
 
+const SPANISH_MONTHS: Record<string, string> = { ene: "jan", abr: "apr", ago: "aug", dic: "dec", set: "sep" };
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 function isoDate(year: number, month: number, day: number): string | null {
@@ -101,7 +107,9 @@ function isoDate(year: number, month: number, day: number): string | null {
 }
 
 export function parseStatementDate(raw: string, order: DateOrder): string | null {
-  const text = raw.trim();
+  // Spanish months read as English ones: "12 ene 2026", "12/ENE/2026", "12 de enero de 2026".
+  const text = plain(raw.trim()).replace(/\bde\b/g, " ").replace(/\s+/g, " ").replace(/^(\d{1,2})[/.]([a-z]{3,})[/.]/, "$1 $2 ")
+    .replace(/[a-z]{3,}/, (word) => SPANISH_MONTHS[word.slice(0, 3)] ?? word);
   let m = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})/.exec(text);
   if (m) return isoDate(Number(m[1]), Number(m[2]), Number(m[3]));
   m = NUMERIC_DATE.exec(text);
@@ -203,4 +211,34 @@ export function suggestMatches(rows: Pick<StatementRow, "index" | "date" | "type
       && row.amount! <= other.amount + 0.005 && start(other.description) === start(row.description)));
   }
   return found;
+}
+
+// A card's statement lists your payment to it as money in. Imported like that it would count as income, and the bank's
+// side as spending: it's a transfer between your own accounts. Words a card's own line uses, in English and Spanish; a
+// refund from a shop has none of them.
+const REPAYMENT = /\b(payment (received|thank you|from|- ?thank you)|(autopay|auto pay|online|mobile|e-?|bill|upi|neft|imps|bbps|ach|web) ?pa?y?me?nts?|payment ?- ?|bbps|autopay|direct debit payment|pago (recibido|realizado|tarjeta|tdc|de tarjeta)|su pago|gracias por su pago|abono (a su )?tarjeta)/i;
+export const isCardRepayment = (accountKind: string | undefined, row: { type: StatementRow["type"]; description: string }) =>
+  accountKind === "CREDIT" && row.type === "INCOME" && REPAYMENT.test(plain(row.description));
+
+// Where the statement's own running balance doesn't follow from the row before it: rows are missing there, or one was
+// read wrongly. Works oldest first or newest first (whichever explains more rows), and only between rows that both
+// print a balance and could be read. A card's balance is what's owed, so it rises with spending; that's tried too.
+export type Gap = { index: number; date: string; missing: number };
+export function statementGaps(rows: Pick<StatementRow, "index" | "date" | "amount" | "type" | "problem">[], balances: string[]): Gap[] {
+  const cents = (value: number) => Math.round(value * 100);
+  const read = rows.flatMap((row) => {
+    const balance = parseAmount(balances[row.index] ?? "");
+    return !row.problem && row.date && row.amount !== null && row.type && balance ? [{ index: row.index, date: row.date, move: cents(row.type === "INCOME" ? row.amount : -row.amount), balance: cents(balance.value) }] : [];
+  });
+  if (read.length < 3) return [];
+  const gapsWhen = (newestFirst: boolean, sign: 1 | -1) => read.slice(1).flatMap((row, i): Gap[] => {
+    const before = read[i];
+    // Oldest first: this balance is the last one plus this move. Newest first: the last balance is this one plus its move.
+    const [from, to, move] = newestFirst ? [row.balance, before.balance, before.move] : [before.balance, row.balance, row.move];
+    const off = to - from - sign * move;
+    return off ? [{ index: newestFirst ? before.index : row.index, date: newestFirst ? before.date : row.date, missing: Math.abs(off) / 100 }] : [];
+  });
+  const best = ([[false, 1], [true, 1], [false, -1], [true, -1]] as const).map(([newest, sign]) => gapsWhen(newest, sign)).sort((a, b) => a.length - b.length)[0];
+  // When nearly nothing follows, the column isn't a running balance (or the amounts are the wrong way round): no claim.
+  return best.length > (read.length - 1) / 2 ? [] : best;
 }

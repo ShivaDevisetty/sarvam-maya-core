@@ -1,0 +1,5 @@
+Transaction Date,Post Date,Description,Category,Type,Amount
+11/02/2026,11/03/2026,SAMPLE GROCERY #001,Groceries,Sale,-64.20
+11/05/2026,11/05/2026,Payment Thank You - Web,,Payment,500.00
+11/08/2026,11/09/2026,SAMPLE AIRLINE REFUND,Travel,Return,120.00
+11/10/2026,11/10/2026,AUTOPAY PAYMENT RECEIVED,,Payment,310.15

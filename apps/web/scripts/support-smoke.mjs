@@ -540,6 +540,14 @@ check("a member can't read system health", (await pageFor(bob.cookie, "/api/sett
 const storage = await call("/api/storage/status", { cookie: bob.cookie });
 check("a member reads their own storage status", storage.status === 200 && storage.body.connected === false && storage.body.provider === null, JSON.stringify(storage.body));
 check("a member can't read the admin's Drive details", (await call("/api/storage/drive", { cookie: bob.cookie })).status === 401);
+// What statement imports remember, and Safe until payday: each account's own (batch 4).
+check("import settings need a sign-in", (await call("/api/finance/import-settings")).status === 401);
+const aliceRule = { merchant: "smoke shop", categoryId: food.body?.id };
+check("a member saves a merchant rule", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: alice.cookie })).status === 200);
+check("another member doesn't see it", !JSON.stringify((await call("/api/finance/import-settings", { cookie: bob.cookie })).body).includes("smoke shop"));
+check("a rule can't file under another member's category", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: bob.cookie })).status === 400);
+const bobSafe = await call("/api/finance/planning?currency=USD&today=2026-12-01", { cookie: bob.cookie });
+check("Safe until payday reads only the caller's own records", bobSafe.status === 200 && !JSON.stringify(bobSafe.body).includes("Smoke wallet"), JSON.stringify(bobSafe.body));
 // P1-4: a file that isn't what its name says is refused before anything is kept (lib/fileContent.ts).
 for (const [name, type] of [["invoice.pdf", "application/pdf"], ["photo.jpg", "image/jpeg"], ["blob", "image/png"]]) {
   const form = new FormData();

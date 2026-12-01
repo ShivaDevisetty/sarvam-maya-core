@@ -1,6 +1,8 @@
 // Smart Merchant Auto-Categorization Rule Engine
 // Evaluates descriptions/merchants against predefined and custom user rules to auto-assign categories.
 
+import { cleanMerchantName } from "./brandLogos";
+
 export interface CategoryRule {
   id: string;
   pattern: string; // case-insensitive regex or pipe-separated keywords
@@ -51,57 +53,11 @@ export const DEFAULT_CATEGORY_RULES: CategoryRule[] = [
   },
 ];
 
-const STORAGE_KEY = "maya_custom_category_rules";
-
-/**
- * Loads rules from localStorage combined with default rules.
- */
-export function getCategoryRules(): CategoryRule[] {
-  if (typeof window === "undefined") return DEFAULT_CATEGORY_RULES;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_CATEGORY_RULES;
-    const custom: CategoryRule[] = JSON.parse(raw);
-    return [...custom, ...DEFAULT_CATEGORY_RULES];
-  } catch {
-    return DEFAULT_CATEGORY_RULES;
-  }
-}
-
-/**
- * Saves custom user rules to localStorage.
- */
-export function saveCustomCategoryRules(rules: CategoryRule[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rules));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-/**
- * Adds a new custom rule to localStorage.
- */
-export function addCustomCategoryRule(pattern: string, targetCategory: string): CategoryRule {
-  const newRule: CategoryRule = {
-    id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    pattern: pattern.trim(),
-    targetCategory: targetCategory.trim(),
-  };
-
-  if (typeof window !== "undefined") {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const existing: CategoryRule[] = raw ? JSON.parse(raw) : [];
-      saveCustomCategoryRules([newRule, ...existing]);
-    } catch {
-      // fallback
-    }
-  }
-
-  return newRule;
-}
+// The signed-in account's own rules, by merchant (lib/importPreferences.ts): loaded once a page needs them
+// (loadAccountRules in expensesClient), and used before the built-in ones.
+let accountRules = new Map<string, string>();
+export const setAccountRules = (rules: { merchant: string; categoryId: string }[]) => { accountRules = new Map(rules.map((rule) => [rule.merchant, rule.categoryId])); };
+export const accountRuleFor = (text: string) => accountRules.get(merchantKey(cleanMerchantName(text) || text));
 
 // Other names a rule's category goes by in people's lists.
 const CATEGORY_ALIASES: Record<string, string[]> = { dining: ["food"], transport: ["transit"] };
@@ -136,7 +92,9 @@ export function matchCategoryRule(
   const input = text.trim();
   if (!input) return null;
 
-  const activeRules = rules ?? getCategoryRules();
+  const own = rules ? undefined : categories.find((c) => c.id === accountRuleFor(input));
+  if (own) return { categoryId: own.id, categoryName: own.name, rule: { id: "own", pattern: "", targetCategory: own.name } };
+  const activeRules = rules ?? DEFAULT_CATEGORY_RULES;
 
   for (const rule of activeRules) {
     let matches = false;
