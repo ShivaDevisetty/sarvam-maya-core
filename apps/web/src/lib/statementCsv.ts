@@ -218,7 +218,7 @@ export function suggestMatches(rows: Pick<StatementRow, "index" | "date" | "type
 
 // A card's statement lists your payment to it as money in. Imported like that it would count as income, and the bank's
 // side as spending: it's a transfer between your own accounts. Words a card's own line uses for one, in English and
-// Spanish; a refund, return or reward is money back, whatever else its line says.
+// Spanish; a refund, return or reward is money back, whatever else its line says. Only ever a suggestion on the row.
 const REPAYMENT = /\b(e-?|bill|web|online|auto)?(payments?|pymts?|pmts?)\b|\bauto ?pay\b|\bbbps\b|\bdirect debit\b|\bpagos?\b/;
 const MONEY_BACK = /\b(refund|revers|returns?\b|chargeback|cash ?back|reward|adjust|reembolso|devolucion|anulacion|cancelacion|contracargo|bonificacion|promocion|ajuste)/;
 // "Abono" is how a Spanish statement writes a payment to the card, and also any other credit that says what it's for.

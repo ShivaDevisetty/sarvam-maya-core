@@ -77,11 +77,11 @@ export async function POST(req: NextRequest) {
     if (isIncome.get(row.categoryId) !== (row.type === "INCOME")) return bad(`"${row.description}" has the wrong kind of category`);
   }
 
-  // One import at a time for an account holder (their row is locked meanwhile): what's there already, the limit and the
+  // One import at a time for an account holder (a lock only imports take): what's there already, the limit and the
   // new rows are read and written together, so the same import sent twice adds its rows once and counts them once.
   const keyOf = (row: (typeof rows)[number]) => `import_${importKey}_${row.line}`;
   const result = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(16, hashtext(${userId}))`;
     const there = importKey ? await tx.expenseTransaction.findMany({ where: { userId, clientKey: { in: rows.map(keyOf) } }, select: { clientKey: true, accountId: true } }) : [];
     if (there.some((row) => row.accountId !== accountId)) return bad("These rows were already added to another account. Close this window and open the file again.", 409);
     const already = new Set(there.map((row) => row.clientKey));
@@ -96,7 +96,12 @@ export async function POST(req: NextRequest) {
         ...(importKey ? { clientKey: keyOf(row) } : {}),
       })),
     })).count;
-  }, { maxWait: 10_000, timeout: 30_000 });
+  }, { maxWait: 10_000, timeout: 30_000 }).catch((error: { code?: string }) => {
+    // Nothing was added (all or none): said plainly, so it isn't taken for a lost answer.
+    if (error?.code === "P2028" || error?.code === "P2034") return bad("The import is taking too long. Nothing was added: try again in a minute.", 503);
+    if (error?.code === "P2002") return bad("These rows were being added by another request. Look at your transactions, then try again.", 409);
+    throw error;
+  });
   if (typeof result !== "number") return result;
   const count = result;
   await log(userId, "imported", accountId, `Imported ${count} statement transaction${count === 1 ? "" : "s"}`);

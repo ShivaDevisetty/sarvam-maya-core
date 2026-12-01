@@ -156,8 +156,8 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
 
   const suggestions = useMemo(() => suggestMatches(rows.filter((row) => !row.duplicate), around, accountId), [rows, around, accountId]);
 
-  // A payment to the card starts unticked: imported, it would count as income.
-  const tickedByDefault = (row: (typeof rows)[number]) => !row.problem && !row.duplicate && !row.repayment;
+  // A possible payment to the card is only pointed out, like a refund or a transfer (ADR 0026): nothing is unticked by a guess.
+  const tickedByDefault = (row: (typeof rows)[number]) => !row.problem && !row.duplicate;
   const isTicked = (row: (typeof rows)[number]) => !row.problem && tickedByDefault(row) !== changed.has(row.index);
   const ticked = rows.filter(isTicked);
   const canSelect = rows.filter((row) => !row.problem);
@@ -357,7 +357,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
                     <ul aria-label="Check this statement" className="flex flex-col gap-1 border-b border-line bg-tint-yellow px-3 py-2 text-xs text-fg">
                       {gaps.length > 0 && <li>The statement looks incomplete: its running balance doesn&apos;t follow on {gaps.slice(0, 3).map((gap) => gap.date).join(", ")}{gaps.length > 3 ? ` and ${gaps.length - 3} more` : ""}{gaps.length === 1 ? ` (${amountText(gaps[0].missing)} unaccounted for)` : ""}. Export it again, or add what&apos;s missing by hand.</li>}
                       {unreadable > 0 && <li>{unreadable} row{unreadable === 1 ? "" : "s"} can&apos;t be read and won&apos;t be added, so the balance will differ from the statement by them.</li>}
-                      {rows.some((row) => row.repayment) && <li>Payments to this card are unticked: record them as a transfer from the account that paid, so they don&apos;t count as income.</li>}
+                      {rows.some((row) => row.repayment) && <li>{rows.filter((row) => row.repayment).length === 1 ? "One row looks like a payment" : `${rows.filter((row) => row.repayment).length} rows look like payments`} to this card. Imported, they count as income: untick them and record a transfer from the account that paid.</li>}
                     </ul>
                   )}
                   <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs">
@@ -399,7 +399,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
                               </span>
                               {row.problem &&<span className="font-semibold text-expense">{row.problem}</span>}
                               {row.duplicate && <span className="font-semibold text-muted">Already added? Tick it to add it anyway.</span>}
-                              {row.repayment && <span className="block font-semibold text-muted">Looks like your payment to this card. Record it as a transfer instead.</span>}
+                              {row.repayment && <span className="block font-semibold text-muted">May be your payment to this card. If it is, untick it and record a transfer.</span>}
                               {gapAt.has(row.index) && <span className="block font-semibold text-muted">Rows seem to be missing before or after this one.</span>}
                               {suggestions.has(row.index) && (() => {
                                 const s = suggestions.get(row.index)!;

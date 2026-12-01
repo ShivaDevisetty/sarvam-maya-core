@@ -64,11 +64,11 @@ export const accountRuleFor = (text: string) => accountRules.get(ruleKey(text));
 // words, plain numbers and IFSC codes. If that part holds a digit or a mask it may be a reference or a name, and there's
 // no key: no rule is better than one that files other merchants. A later part (the payer's bank) never stands in.
 const RAIL = /^\s*(UPI|IMPS|NEFT|RTGS|ACH|POS|BIL|INB)\s*[-/:]/i;
-const SKIP = /^(|[\d\s]+|[A-Z]{4}0[A-Z0-9]{6}|cr|dr|d|c|p2a|p2m|onl|inb|mb|nb|tpt|mmt|bpay|bbps|upi|imps|neft|rtgs|ach|pos|bil|refund|payment|self)$/i;
-const LABEL = /^((ref|txn|utr|rrn|card|id|no|num|number|a\/c|acc|account)\b[\s.]*)+$/i;
+const SKIP = /^(|\d{4,}|[A-Z]{4}0[A-Z0-9]{6}|cr|dr|d|c|p2a|p2m|onl|inb|mb|nb|tpt|mmt|bpay|bbps|upi|imps|neft|rtgs|ach|pos|bil|refund|payment|self)$/i;
+const LABEL = /^((upi|imps|neft|rtgs|ach|pos|bank|ref|reference|txn|transaction|utr|rrn|card|id|no|num|number|acc|account|order|invoice|bill)\b[\s.]*)+$/i;
 export function ruleKey(text: string): string {
   if (!RAIL.test(text)) return merchantKey(cleanMerchantName(text) || text);
-  const part = text.split(/[-/:]/).slice(1).map((piece) => piece.split("@")[0].trim()).find((piece) => !SKIP.test(piece)) ?? "";
+  const part = (text.split(/[-/:]/).slice(1).map((piece) => piece.trim()).find((piece) => !SKIP.test(piece)) ?? "").split("@")[0];
   return !part || /[\d*]/.test(part) || /^x+$/i.test(part) || LABEL.test(part) ? "" : merchantKey(cleanMerchantName(part) || part);
 }
 

@@ -35,8 +35,9 @@ from a phone, and no way to check an account against a bank statement. The owner
   (`lib/paySchedule.ts`: weekly, every two weeks, twice a month, monthly, or typed by hand), and imports remember
   merchant rules and how each bank's file is read (`lib/importPreferences.ts`, `/api/finance/import-settings`). The phone
   shows Safe until payday as the site works it out (`lib/paydayServer.ts`), so the two can't disagree.
-- **Import, since December 2026:** a payment to a card starts unticked, since imported it would count as income, and a
-  statement whose running balance doesn't follow is called incomplete.
+- **Import, since December 2026:** a row that looks like a payment to the card is pointed out (nothing is unticked by a guess), a
+  statement whose running balance doesn't follow is called incomplete, and each import carries a key, so sending it twice
+  adds its rows once (`clientKey`, one import at a time per account holder).
 
 ## Alternatives considered
 
