@@ -64,6 +64,7 @@ import { SidebarEditor } from "@/components/settings/SidebarEditor";
 import { ModulesPanel, isModuleId } from "@/components/settings/ModulesPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
 import { ContactPanel } from "@/components/settings/ContactPanel";
+import { HelpGuides, MembershipPanel, PlannedPanel } from "@/components/settings/InfoPanels";
 import { SyncBackupPanel } from "@/components/settings/SyncBackupPanel";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { replacedSection } from "@/lib/settingsLinks";
@@ -138,6 +139,8 @@ type Section =
   | "about"
   | "contact"
   | "credits"
+  | "membership"
+  | "planned"
   | "additional"
   | "automation";
 
@@ -155,13 +158,15 @@ const sections: Destination[] = [
   { id: "security", group: "Account and data", label: "Privacy & Security", icon: ShieldCheck, find: "password view password sign out everywhere devices sessions vault passkeys recovery privacy" },
   { id: "data", group: "Account and data", label: "Data & Storage", icon: HardDrive, find: "google drive files storage uploads trash cleanup csv audit space" },
   { id: "sync", group: "Account and data", label: "Sync & Backup", icon: RefreshCw, find: "backup back up drive export import zip archive restore calendar sync feed" },
-  { id: "additional", group: "Additional settings", label: "More", icon: MoreHorizontal, find: "more help support automation shortcuts home sidebar modules about legal" },
+  { id: "additional", group: "Additional settings", label: "More", icon: MoreHorizontal, find: "more help support automation shortcuts home sidebar modules membership planned features about legal" },
   { id: "admin", group: "Administration", label: "Members & Access", icon: UsersRound, find: "users members invites accounts administrator activity audit access" },
   { id: "telemetry", group: "Administration", label: "System Telemetry", icon: Cpu, find: "errors logs database neon tables scheduled jobs cron auto pay reminders" },
-  { id: "contact", parent: "additional", label: "Help & Support", icon: Mail, find: "contact us message support help feedback question problem bug report suggest" },
+  { id: "contact", parent: "additional", label: "Help & Support", icon: Mail, find: "contact us message support help feedback question problem bug report suggest feature guides getting started faq answers what's new" },
   { id: "automation", parent: "additional", label: "Automation & Shortcuts", icon: Repeat, find: "auto pay repeating recurring quick expense shortcut long-press launcher" },
   { id: "home", parent: "additional", label: "Home & Sidebar", icon: Home, find: "home layout widgets video motion info bar mascot sidebar order names size" },
   { id: "modules", parent: "additional", label: "Modules", icon: LayoutDashboard, find: "cashflow bill splitter auto pay statement import sample data accounts categories wealth calendar sync google iphone holidays to-do lists notes fitness weigh-in journey travel files ids vault" },
+  { id: "membership", parent: "additional", label: "Membership", icon: CheckCircle2, find: "membership plan free plus billing price upgrade subscription invoices payment" },
+  { id: "planned", parent: "additional", label: "Planned Features", icon: Sparkles, find: "planned features future ideas roadmap widgets languages two-step sign-in" },
   { id: "about", parent: "additional", label: "About & Legal", icon: Info, find: "about sarvix core app details version development team graphics major tools release legal" },
   { id: "credits", parent: "about", label: "Credits and licences", icon: GitFork, find: "open source libraries repos licences licenses freepik artwork notices legal" },
 ];
@@ -227,11 +232,11 @@ export default function SettingsPage() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
-    const result = await response.json();
+    }).catch(() => null);
+    const result = await response?.json().catch(() => null);
     setSaving(false);
-    if (!response.ok) {
-      setMessage({ text: result.error || "Could not save settings", ok: false });
+    if (!response?.ok) {
+      setMessage({ text: result?.error || (response ? "Could not save settings" : "No connection. Nothing was saved: try again."), ok: false });
       return;
     }
     setMessage({ text: "Settings saved", ok: true });
@@ -418,7 +423,9 @@ export default function SettingsPage() {
               </MacCard>
             </SettingsPanel>
           )}
-          {current.id === "contact" && <SettingsPanel title="Help & Support"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={data.profile.name} email={data.profile.email} /></div></SettingsPanel>}
+          {current.id === "contact" && <SettingsPanel title="Help & Support"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={data.profile.name} email={data.profile.email} /></div><HelpGuides admin={data.profile.role === "ADMIN"} /></SettingsPanel>}
+          {current.id === "membership" && <SettingsPanel title="Membership"><MembershipPanel /></SettingsPanel>}
+          {current.id === "planned" && <SettingsPanel title="Planned Features"><PlannedPanel /></SettingsPanel>}
           {current.id === "credits" && <SettingsPanel title="Credits and licences"><div className="px-5 pt-4 sm:px-10"><UsedReposView /></div></SettingsPanel>}
         </motion.div>
       )}
@@ -428,10 +435,12 @@ export default function SettingsPage() {
 
 // More's rows, one line each under the name.
 const MORE_SUBTITLES: Partial<Record<Section, string>> = {
-  contact: "Contact us, report a problem or suggest something",
+  contact: "Guides, answers, what's new, and a way to reach us",
   automation: "Auto Pay, repeating entries and Quick Expense",
   home: "Home widgets and the sidebar",
   modules: "Settings for each module, Cashflow included",
+  membership: "Your plan",
+  planned: "Ideas that may come later",
   about: "Version, credits and licences",
 };
 

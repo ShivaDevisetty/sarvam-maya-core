@@ -1,0 +1,94 @@
+{
+  "gettingStarted": [
+    { "title": "Add your accounts", "text": "In Cashflow › Accounts, add each bank account, card and wallet with the balance it has today. Each one keeps its own currency." },
+    { "title": "Bring in your transactions", "text": "On a laptop, Cashflow's Import statement reads your bank's CSV file. It shows every row before anything is saved. You can also type them, or scan a receipt." },
+    { "title": "Say when you're paid", "text": "In Cashflow › Planning & Forecasts, set your payday. Safe until payday then shows what you can spend after the bills due before it." },
+    { "title": "Set a budget and a goal", "text": "Budgets cap what you spend on some categories. A goal with a date shows what to set aside from each payday." },
+    { "title": "Put it on your phone", "text": "iPhone: open the site in Safari, then Share and Add to Home Screen. Android: open it in Chrome, then Install app. Long-press the Android icon for Quick expense." }
+  ],
+  "guides": [
+    { "title": "Safe until payday", "text": "It starts from today's balance in your debit, savings and cash accounts, takes off what's due up to and including payday, and takes off goal money those accounts hold. Your next pay isn't counted. If a balance looks old or a load fails, it says so." },
+    { "title": "Reconciling a statement", "text": "In Cashflow › Accounts, open an account and choose Reconcile with a statement. Type the closing balance and its date. When Sarvix agrees to the cent you can confirm the period. Nothing is added or changed for you." },
+    { "title": "Importing a statement", "text": "The import reads English and Spanish column names, and points out duplicates, refunds, transfers, card payments and gaps in the running balance. It remembers how each bank's file is read and, if you want, the categories you pick. Forget any of them in Transactions › Categories." },
+    { "title": "Quick Expense", "text": "Amount, category, account and how you paid. The payment methods follow the country in your settings, or else the account's currency. If the connection or your session ends, what you typed stays." },
+    { "title": "Bills and subscriptions", "text": "Scheduled holds one-off and repeating bills; a repeating bill repeats monthly. Subscriptions repeat by their own cycle. Both count in Safe until payday." },
+    { "title": "Fitness and My Journey", "text": "Fitness keeps measurements, goals, diet phases and documents. My Journey keeps the milestones of your life, with a photo for each if you like." },
+    { "title": "Vault", "admin": true, "text": "Entries are sealed in your browser with a key that only your master password, recovery key or passkey opens. Keep the recovery key somewhere else: nobody can reset the master password for you." },
+    { "title": "Backups", "admin": true, "text": "Settings › Sync & Backup saves a zip of your own records to your Google Drive. The Vault has its own encrypted export." }
+  ],
+  "faq": [
+    { "q": "Who can see my records?", "a": "Only you. Each account has its own records, and the administrator can't open a member's through the app. What you write in a support message is read by the administrator." },
+    { "q": "Does Sarvix connect to my bank or pay bills?", "a": "No. You type or import your own transactions. Payment methods are labels for your records: Sarvix never moves money." },
+    { "q": "Where are my files?", "a": "In your own Google Drive, in a folder the app makes. It can see only the files it put there." },
+    { "q": "Why doesn't a balance match my bank?", "a": "Something is missing, entered twice, or dated differently. Reconcile the account with a statement: it lists transactions of the same amount that could explain the difference." },
+    { "q": "Are different currencies added together?", "a": "Not in your records: each account and total keeps its own currency. Where a total is converted it says so, with the rate's date." },
+    { "q": "Does it work offline?", "a": "The installed app opens without a connection but shows no records until it's back. Pages with your data are never stored on the device." },
+    { "q": "I forgot my password. What now?", "a": "A member asks the administrator to set a new one. The administrator uses the recovery key, from the sign-in page. Your records stay as they are." }
+  ],
+  "whatsNew": [
+    { "date": "December 2026", "items": [
+      "Payday can be weekly, every two weeks, twice a month, monthly, or a date you type.",
+      "What to set aside from each payday for a goal with a date.",
+      "Statement imports read Spanish files and UPI and SPEI layouts, and point out card payments and missing rows.",
+      "Merchant rules and how each bank's file is read are remembered on every device.",
+      "Safe until payday and statement reconciliation on the phone app.",
+      "Screens fit larger text, landscape and small phones; the installed app turns with the phone.",
+      "Payment method, app and reference on each transaction, in its details and in exports.",
+      "Guides, answers, Membership and Planned Features in one place."
+    ] },
+    { "date": "November 2026", "items": [
+      "Safe until payday in Cashflow › Planning & Forecasts.",
+      "Accounts in CAD, GBP, AUD and MXN as well as USD and INR.",
+      "Quick Expense, with payment methods for your region.",
+      "Statement reconciliation.",
+      "Settings on one page, with More.",
+      "Six emoji packs and six shapes for category pictures."
+    ] }
+  ],
+  "membership": {
+    "current": "Free",
+    "note": "Everyone using Sarvix today is on Free, with everything the app does. There is nothing to buy.",
+    "compare": [
+      { "label": "Everything in the app today", "free": "Included", "plus": "Included" },
+      { "label": "Price", "free": "No charge", "plus": "Not set" },
+      { "label": "Monthly or yearly billing", "free": "Not needed", "plus": "Either, if it's offered" },
+      { "label": "What Plus would add", "free": "", "plus": "Not decided" }
+    ],
+    "unavailableTitle": "Not available yet",
+    "unavailableNote": "Sarvix takes no payments, so there is nothing to manage. If Plus is offered, these will be here.",
+    "unavailable": ["Upgrade or downgrade", "Manage subscription", "Payment methods", "Billing history", "Invoices and receipts", "Renewal and expiry", "Cancel or come back", "Refund status", "Restore purchases"],
+    "faq": [
+      { "q": "Will something I use now become paid?", "a": "Nothing in the app is limited or charged for, and no such change is planned for the people using it now." },
+      { "q": "When will Plus be available?", "a": "There is no date, and it may not happen." },
+      { "q": "Are my subscriptions in Cashflow part of this?", "a": "No. Those are the services you pay for elsewhere, kept for your own records. They have nothing to do with a Sarvix membership." }
+    ]
+  },
+  "planned": {
+    "note": "Ideas that may follow once the app has been proven. None has a date, and some may not happen. Everything already in the app stays where it is.",
+    "groups": [
+      { "title": "Financial management", "items": [
+        { "title": "Longer forecasts", "text": "Beyond the 30, 60 and 90 days in Planning & Forecasts." },
+        { "title": "What-if scenarios", "text": "Try a raise, a move or a new loan before deciding. Can I afford it? already checks one purchase." },
+        { "title": "Custom reports", "text": "Choose your own rows, columns and dates. The current reports and exports stay." },
+        { "title": "Month-end close", "text": "Check and close a month across every account." }
+      ] },
+      { "title": "Mobile experience", "items": [
+        { "title": "Android Home Screen widgets", "text": "Figures and Quick Expense without opening the app." },
+        { "title": "iPhone widgets and App Shortcuts", "text": "The same on iPhone, which needs a native app." },
+        { "title": "Back Tap Quick Expense", "text": "Two taps on the back of an iPhone." },
+        { "title": "Siri actions", "text": "Fixed phrases that open or log one thing." }
+      ] },
+      { "title": "Account and security", "items": [
+        { "title": "Two-step sign-in", "text": "A second step when you sign in to your account." },
+        { "title": "Passkeys for your account", "text": "The Vault can already be opened with a passkey; this is for signing in." }
+      ] },
+      { "title": "Regional preferences", "items": [
+        { "title": "More languages", "text": "The app in languages other than English." },
+        { "title": "Right-to-left layouts", "text": "For Arabic, Hebrew, Urdu and others." }
+      ] },
+      { "title": "Public launch", "items": [
+        { "title": "Managing your own account", "text": "Download everything, or close your account, without asking the administrator." }
+      ] }
+    ]
+  }
+}

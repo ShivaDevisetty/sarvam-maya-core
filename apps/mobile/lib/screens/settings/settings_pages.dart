@@ -12,6 +12,7 @@ import '../../theme/tokens.dart';
 import '../../widgets/category.dart';
 import '../../widgets/storage_card.dart';
 import '../appearance_screen.dart';
+import 'info_pages.dart';
 import 'settings_screen.dart';
 
 /// '#RRGGBB' for an accent, as the web app stores it.
@@ -48,7 +49,9 @@ class SettingsPages {
   Widget security() => SecurityPage(onSignOut: onSignOut);
   Widget dataStorage() => const DataStoragePage();
   Widget syncBackup() => SyncBackupPage(admin: admin);
-  Widget help() => const HelpPage();
+  Widget help() => HelpPage(admin: admin, signedIn: signedIn);
+  Widget membership() => const MembershipPage();
+  Widget planned() => const PlannedPage();
   Widget about() => AboutPage(admin: admin);
 }
 
@@ -613,7 +616,8 @@ class _SyncBackupPageState extends State<SyncBackupPage> {
 // ── Help & Support ───────────────────────────────────────────────────────────────────────────────────────────────
 
 class HelpPage extends StatefulWidget {
-  const HelpPage({super.key});
+  const HelpPage({super.key, this.admin = false, this.signedIn = true});
+  final bool admin, signedIn;
   @override
   State<HelpPage> createState() => _HelpPageState();
 }
@@ -623,6 +627,9 @@ class _HelpPageState extends State<HelpPage> {
   final _subject = TextEditingController();
   final _message = TextEditingController();
   bool _sending = false;
+  // The kind goes in front of the subject, as the web's form does, so the Support inbox shows it.
+  String _kind = '';
+  static const _kinds = {'': 'Message', 'Bug: ': 'Report a bug', 'Idea: ': 'Suggest a feature'};
 
   @override
   void dispose() {
@@ -635,7 +642,8 @@ class _HelpPageState extends State<HelpPage> {
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() => _sending = true);
     try {
-      await ApiClient.instance.sendSupport(_subject.text.trim(), _message.text.trim());
+      final text = _message.text.trim();
+      await ApiClient.instance.sendSupport('$_kind${_subject.text.trim()}', _kind == 'Bug: ' ? '$text\n\nPhone app $kAppVersion' : text);
       if (!mounted) return;
       _subject.clear();
       _message.clear();
@@ -650,15 +658,19 @@ class _HelpPageState extends State<HelpPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsPage(title: 'Help & Support', children: [
-      Form(
+      if (widget.signedIn) ...[const SettingsGroupTitle('Contact us'), Form(
         key: _form,
         child: SettingsGroup(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              TextFormField(controller: _subject, maxLength: 120, decoration: const InputDecoration(labelText: 'Subject'),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final MapEntry(:key, :value) in _kinds.entries)
+                  ChoiceChip(label: Text(value), selected: _kind == key, onSelected: (_) => setState(() => _kind = key)),
+              ]),
+              TextFormField(controller: _subject, maxLength: 110, decoration: const InputDecoration(labelText: 'Subject'),
                   validator: (v) => (v ?? '').trim().isEmpty ? 'Add a subject' : null),
-              TextFormField(controller: _message, maxLength: 2000, minLines: 4, maxLines: 8, decoration: const InputDecoration(labelText: 'Message'),
+              TextFormField(controller: _message, maxLength: 1900, minLines: 4, maxLines: 8, decoration: const InputDecoration(labelText: 'Message'),
                   validator: (v) => (v ?? '').trim().isEmpty ? 'Write a message' : null),
               const SizedBox(height: 8),
               FilledButton(onPressed: _sending ? null : _send, child: Text(_sending ? 'Sending…' : 'Send')),
@@ -667,6 +679,8 @@ class _HelpPageState extends State<HelpPage> {
         ]),
       ),
       const Note('Messages go to the app’s Support inbox; replies show in Support on the web.'),
+      ],
+      HelpGuides(admin: widget.admin),
     ]);
   }
 }

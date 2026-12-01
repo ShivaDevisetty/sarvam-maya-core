@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SettingsPanel } from "@/components/settings/MacControls";
 import { ContactPanel } from "@/components/settings/ContactPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
+import { HelpGuides, MembershipPanel, PlannedPanel } from "@/components/settings/InfoPanels";
 import { authOptions, type UserRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AccountMenu } from "@/components/mobile/AccountMenu";
@@ -29,17 +30,22 @@ export default async function AccountPage() {
           <div id="account-storage" className="scroll-mt-20"><PersonalStorageCard /></div>
           <InstallAppCard />
         </SettingsPanel>
-        {/* A member's way to reach the admin: a support ticket, answered in Support. The admin has it in Settings › About. */}
+        {/* A member has no Settings: what the admin has in Settings › More and may be a member's is here. Contact opens a
+            support ticket, answered in Support. */}
         {role === "MEMBER" && (
-          <div id="account-contact" className="mt-6 scroll-mt-20">
-            <SettingsPanel title="Contact us"><div className="px-5 pt-4 sm:px-10"><ContactPanel name={user?.name ?? ""} email={user?.email ?? ""} /></div></SettingsPanel>
-          </div>
-        )}
-        {/* Members have no Settings: the admin's About & Legal is in Settings › More. */}
-        {role === "MEMBER" && (
-          <div id="account-about" className="mt-6 scroll-mt-20">
-            <SettingsPanel title="About & Legal"><div className="px-5 pt-4 sm:px-10"><AboutPanel /></div></SettingsPanel>
-          </div>
+          <>
+            <div id="account-help" className="mt-6 scroll-mt-20">
+              <SettingsPanel title="Help & Support">
+                <div className="px-5 pt-4 sm:px-10"><ContactPanel name={user?.name ?? ""} email={user?.email ?? ""} /></div>
+                <HelpGuides admin={false} />
+              </SettingsPanel>
+            </div>
+            <div id="account-membership" className="mt-6 scroll-mt-20"><SettingsPanel title="Membership"><MembershipPanel /></SettingsPanel></div>
+            <div id="account-planned" className="mt-6 scroll-mt-20"><SettingsPanel title="Planned Features"><PlannedPanel /></SettingsPanel></div>
+            <div id="account-about" className="mt-6 scroll-mt-20">
+              <SettingsPanel title="About & Legal"><div className="px-5 pt-4 sm:px-10"><AboutPanel /></div></SettingsPanel>
+            </div>
+          </>
         )}
       </div>
     </div>

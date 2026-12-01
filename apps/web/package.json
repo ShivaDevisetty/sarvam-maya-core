@@ -50,6 +50,7 @@
     "check:filecontent": "ts-node -P scripts/tsconfig.node.json src/lib/fileContent.check.ts",
     "check:csp": "ts-node -P scripts/tsconfig.node.json src/lib/csp.check.ts",
     "check:importprefs": "ts-node -P scripts/tsconfig.node.json src/lib/importPreferences.check.ts",
+    "check:content": "ts-node -P scripts/tsconfig.node.json src/lib/appContent.check.ts",
     "check:csv": "ts-node -P scripts/tsconfig.node.json src/lib/csvCell.check.ts",
     "check:origin": "ts-node -P scripts/tsconfig.node.json src/lib/originGuard.check.ts",
     "check:biomarkers": "ts-node -P scripts/tsconfig.node.json src/components/fitness/BiomarkerRanges.check.ts",

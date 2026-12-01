@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sarvam_maya_core/models/account_settings.dart';
+import 'package:sarvam_maya_core/screens/settings/info_pages.dart';
 import 'package:sarvam_maya_core/screens/settings/settings_pages.dart';
 import 'package:sarvam_maya_core/screens/settings/settings_screen.dart';
 import 'package:sarvam_maya_core/services/api_client.dart';
@@ -96,6 +98,7 @@ Future<AppearanceSettings> _open(WidgetTester tester, {required bool admin, requ
 
 void main() {
   setUp(() => LocalUnlock.instance = const NoUnlock());
+  setUp(() => AppContent.forTest = AppContent(jsonDecode(File('assets/app_content.json').readAsStringSync()) as Map<String, dynamic>));
   setUpAll(() async {
     await (FontLoader('Metropolis')
           ..addFont(rootBundle.load('assets/fonts/Metropolis-Regular.otf'))
@@ -141,6 +144,18 @@ void main() {
     await _settle(tester);
     expect(find.text('Help & Support'), findsOneWidget);
     expect(find.text('About & Legal'), findsOneWidget);
+    for (final title in ['Membership', 'Planned Features']) {
+      await tester.tap(find.text(title));
+      await _settle(tester);
+      expect(find.widgetWithText(AppBar, title), findsOneWidget);
+      // Reading pages: nothing to buy, fill in or switch on.
+      for (final control in [FilledButton, OutlinedButton, TextButton, TextField, Switch]) {
+        expect(find.byType(control), findsNothing, reason: '$title: $control');
+      }
+      await tester.pageBack();
+      await _settle(tester);
+      expect(find.text('Help & Support'), findsOneWidget, reason: 'back on More');
+    }
     await tester.pageBack();
     await _settle(tester);
     expect(find.text('Sync & Backup'), findsOneWidget);
@@ -237,6 +252,18 @@ void main() {
     await _settle(tester);
     final sent = site.sent.where((r) => r.url.path == '/api/support').single;
     expect(jsonDecode(sent.body), {'subject': 'Backup question', 'content': 'When does it run?'});
+    // A bug carries its kind and the app's version.
+    await tester.tap(find.text('Report a bug'));
+    await _settle(tester);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Subject'), 'Wrong total');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Message'), 'It counts twice.');
+    await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+    await _settle(tester);
+    final bug = jsonDecode(site.sent.where((r) => r.url.path == '/api/support').last.body) as Map;
+    expect(bug['subject'], 'Bug: Wrong total');
+    expect(bug['content'], startsWith('It counts twice.\n\nPhone app '));
+    expect(find.text('Getting started'.toUpperCase()), findsOneWidget);
+    expect(find.text('Vault'), findsOneWidget, reason: "the admin's guide");
   });
 
   testWidgets('Sync & Backup shows the real last backup', (tester) async {

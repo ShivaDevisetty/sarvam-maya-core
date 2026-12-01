@@ -118,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
           const SettingsGroupTitle('Additional settings'),
           SettingsGroup(children: [
-            row('More', 'more', MorePage(help: _signedIn ? pages.help() : null, about: pages.about())),
+            row('More', 'more', MorePage(help: pages.help(), membership: pages.membership(), planned: pages.planned(), about: pages.about())),
           ]),
           SettingsGroup(children: [
             ListTile(
@@ -217,18 +217,20 @@ class SettingsGroupTitle extends StatelessWidget {
       );
 }
 
-/// More: Help & Support (signed in) and About & Legal, each its own page; the app bar's back returns to Settings.
+/// More: Help & Support, Membership, Planned Features and About & Legal, each its own page; the app bar's back returns
+/// to Settings. Writing to Support needs an account, so Look around gets the guides only.
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.help, required this.about});
-  final Widget? help;
-  final Widget about;
+  const MorePage({super.key, required this.help, required this.membership, required this.planned, required this.about});
+  final Widget help, membership, planned, about;
 
   @override
   Widget build(BuildContext context) {
     void open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return SettingsPage(title: 'More', children: [
       SettingsGroup(children: [
-        if (help != null) SettingsRow(label: 'Help & Support', icon: 'help', subtitle: 'Contact us, report a problem or suggest something', onTap: () => open(help!)),
+        SettingsRow(label: 'Help & Support', icon: 'help', subtitle: "Guides, answers, what's new, and a way to reach us", onTap: () => open(help)),
+        SettingsRow(label: 'Membership', icon: 'profile', subtitle: 'Your plan', onTap: () => open(membership)),
+        SettingsRow(label: 'Planned Features', icon: 'star', subtitle: 'Ideas that may come later', onTap: () => open(planned)),
         SettingsRow(label: 'About & Legal', icon: 'info', subtitle: 'Version, credits and licences', onTap: () => open(about)),
       ]),
     ]);

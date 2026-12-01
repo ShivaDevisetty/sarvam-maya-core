@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 // and nothing fails. Once the first runs are reviewed, list the impacts that should fail a run in ENFORCE.
 const ENFORCE: readonly string[] = []; // e.g. ["critical"] or ["critical", "serious"]
 
-const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/budget", "/vault", "/settings", "/account"];
+const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/budget", "/vault", "/settings", "/settings?section=contact", "/settings?section=membership", "/settings?section=planned", "/account"];
 
 for (const path of PAGES) {
   test(`a11y ${path}`, async ({ page }, info) => {

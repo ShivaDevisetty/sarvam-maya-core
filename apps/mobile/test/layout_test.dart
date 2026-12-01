@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import 'package:sarvam_maya_core/screens/net_worth_screen.dart';
 import 'package:sarvam_maya_core/screens/payday_card.dart';
 import 'package:sarvam_maya_core/screens/quick_expense_screen.dart';
 import 'package:sarvam_maya_core/screens/reconcile_screen.dart';
+import 'package:sarvam_maya_core/screens/settings/info_pages.dart';
 import 'package:sarvam_maya_core/screens/settings/settings_pages.dart';
 import 'package:sarvam_maya_core/screens/settings/settings_screen.dart';
 import 'package:sarvam_maya_core/screens/spending_screen.dart';
@@ -47,6 +49,7 @@ void main() {
   });
   setUp(() {
     LocalUnlock.instance = const NoUnlock();
+    AppContent.forTest = AppContent(jsonDecode(File('assets/app_content.json').readAsStringSync()) as Map<String, dynamic>);
     ApiClient.instance = ApiClient(client: MockClient((_) async => http.Response('[]', 200)));
   });
   tearDown(() {
@@ -87,6 +90,8 @@ void main() {
     'sync and backup': pages.syncBackup,
     'help': pages.help,
     'about': pages.about,
+    'membership': pages.membership,
+    'planned features': pages.planned,
     'safe until payday': () => page(SingleChildScrollView(child: SafeUntilPaydayCard(currencies: const ['MXN', 'CAD', 'INR', 'USD', 'GBP', 'AUD'], load: (_) async => safe, onSchedule: () {}, onReconcile: () {}))),
     'reconcile': () => ReconcileScreen(accounts: const [account], history: (_) async => [(id: 'p', periodEnd: '2026-11-30', statement: 123456.78, sarvixNow: 123456.79, needsReview: true)]),
     'quick expense': () => QuickExpenseScreen(
@@ -172,7 +177,7 @@ void main() {
   }
 
   // Screen readers and fingers: every control has a name and a 48 px target, and text has enough contrast, in both themes.
-  for (final name in ['safe until payday', 'reconcile', 'quick expense', 'settings', 'help', 'about', 'security']) {
+  for (final name in ['safe until payday', 'reconcile', 'quick expense', 'settings', 'help', 'about', 'security', 'membership', 'planned features']) {
     for (final brightness in Brightness.values) {
       testWidgets('$name meets the accessibility guidelines · ${brightness.name}', (tester) async {
         final handle = tester.ensureSemantics();

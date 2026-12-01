@@ -121,6 +121,8 @@ test("a member opening an admin page lands on their own", async ({ page, browser
   await memberPage.goto("/account");
   await expect(memberPage.getByRole("heading", { name: "About & Legal" })).toBeVisible();
   await expect(memberPage.getByRole("heading", { name: "Contact us" })).toBeVisible();
+  for (const panel of ["Help & Support", "Membership", "Planned Features"]) await expect(memberPage.getByRole("heading", { name: panel, exact: true })).toBeVisible();
+  await expect(memberPage.getByText("Vault", { exact: true })).toHaveCount(0); // the admin's guides stay out of a member's page
   await expect(memberPage.getByText("System Telemetry")).toHaveCount(0);
   await member.close();
 });
@@ -294,3 +296,37 @@ test("Settings: landing, panels, More and the ways back", async ({ page }) => {
   await expect(page).toHaveURL(/section=modules&module=cashflow/);
 });
 
+// Batches 5 and 6: reading pages in More, nothing to buy, and a bug report that goes through Support.
+test("Membership and Planned Features only inform, and Back returns to More", async ({ page }) => {
+  for (const [id, title] of [["membership", "Membership"], ["planned", "Planned Features"]]) {
+    await page.goto("/settings?section=additional");
+    await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`section=${id}`));
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    const panel = page.getByRole("main");
+    await expect(panel.getByRole("button", { name: /buy|upgrade|subscribe|pay|checkout|notify me/i })).toHaveCount(0);
+    await expect(panel.getByRole("link", { name: /buy|upgrade|subscribe|pay|checkout/i })).toHaveCount(0);
+    await expect(panel.getByRole("textbox")).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to More" }).click();
+    await expect(page).toHaveURL(/section=additional/);
+  }
+  await page.goto("/settings?section=membership");
+  await expect(page.getByText("Free", { exact: true }).first()).toBeVisible();
+  await page.goto("/settings");
+  await page.getByRole("searchbox", { name: "Search settings" }).fill("what's new");
+  await page.getByRole("button", { name: /Help & Support/ }).click();
+  await expect(page.getByRole("heading", { name: "What's new" })).toBeVisible();
+});
+
+test("a bug report reaches Support with its kind and the version", async ({ page }) => {
+  await page.goto("/settings?section=contact");
+  await page.getByRole("button", { name: "Report a bug" }).click();
+  await page.getByLabel("Subject").fill("E2E bug");
+  await page.getByLabel("Message").fill("It did the wrong thing.");
+  const sent = page.waitForRequest((r) => r.url().endsWith("/api/support") && r.method() === "POST");
+  await page.getByRole("button", { name: /^Send/ }).click();
+  const body = (await sent).postDataJSON() as { subject: string; content: string };
+  expect(body.subject).toBe("Bug: E2E bug");
+  expect(body.content).toMatch(/^It did the wrong thing\.\n\nVersion \d/);
+  await expect(page.getByText(/^Sent\./)).toBeVisible();
+});

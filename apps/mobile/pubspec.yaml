@@ -76,6 +76,7 @@ flutter:
     - assets/category-packs/licences/
     # Regional payment and bill presets: a copy of apps/web/src/data/regionalPresets.json (check:presets).
     - assets/regional_presets.json
+    - assets/app_content.json
   fonts:
     - family: Metropolis
       fonts:

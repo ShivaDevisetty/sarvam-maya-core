@@ -5,7 +5,7 @@ import { test } from "@playwright/test";
 // Skipped in every other run.
 test.skip(!process.env.SCREENS, "Only when SCREENS=1");
 
-const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/budget", "/vault", "/settings", "/account"];
+const PAGES = ["/dashboard", "/tasks", "/notes", "/calendar", "/fitness", "/profile/journey", "/files", "/identity", "/banking", "/trips", "/budget", "/vault", "/settings", "/settings?section=account", "/settings?section=security", "/settings?section=additional", "/settings?section=region", "/settings?section=contact", "/settings?section=membership", "/settings?section=planned", "/account"];
 // A view inside a page that the address alone doesn't open: [file name, path, the button to press].
 const VIEWS: [string, string, string][] = [["calendar-month", "/calendar", "Month"], ["budget-all-spending", "/budget", "All Spending"]];
 
@@ -18,7 +18,7 @@ async function shoot(page: import("@playwright/test").Page, project: string, nam
 for (const path of PAGES) {
   test(`screen ${path}`, async ({ page }, info) => {
     await page.goto(path);
-    await shoot(page, info.project.name, path.slice(1).replace(/\//g, "-"));
+    await shoot(page, info.project.name, path.slice(1).replace(/\?section=/, "-").replace(/\//g, "-"));
   });
 }
 

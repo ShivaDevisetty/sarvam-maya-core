@@ -20,7 +20,7 @@ test.describe("statement import on disposable CI data", () => {
       for (const bad of [{ rules: [{ merchant: "sample shop", categoryId: "someone-elses" }] }, { template: { ...template, accountId: "someone-elses" } }, { rules: "all" }, { rules: [{ merchant: "NOT CLEAN 1", categoryId: category.id }] }, { template: { ...template, map: { ...template.map, date: "Nowhere" } } }]) {
         expect((await put(bad)).status(), JSON.stringify(bad)).toBe(400);
       }
-      await page.goto("/budget?tab=categories");
+      await page.goto("/budget?tab=transactions&view=categories");
       await page.getByRole("button", { name: "Forget sample shop" }).click();
       await expect(page.getByRole("button", { name: "Forget sample shop" })).toHaveCount(0);
       const left = await (await page.request.get("/api/finance/import-settings")).json();

@@ -2,13 +2,22 @@
 
 import { useState } from "react";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { APP_VERSION, BUILD_ID } from "@/lib/pwa";
 
+// What the message is. The kind goes in front of the subject, so the Support inbox shows it; a bug also carries the
+// version, which the person would otherwise be asked for.
+const KINDS = [
+  { id: "message", label: "Message", prefix: "", placeholder: "Message…" },
+  { id: "bug", label: "Report a bug", prefix: "Bug: ", placeholder: "What you did, what you expected, and what happened instead…" },
+  { id: "idea", label: "Suggest a feature", prefix: "Idea: ", placeholder: "What you'd like to do, and why it would help…" },
+] as const;
 const PRIORITY = [["LOW", "Low"], ["NORMAL", "Normal"], ["HIGH", "Urgent"]] as const;
 
 // Settings › About › Contact us: a message that becomes a support ticket (POST /api/support, the app's existing
 // Support), so the admin sees it in the Support inbox and answers in its thread. The paper plane floats and takes off
 // when the message goes (theme/sarvix.css .sx-plane); reduced motion keeps it still.
 export function ContactPanel({ name, email }: { name: string; email: string }) {
+  const [kind, setKind] = useState<(typeof KINDS)[number]>(KINDS[0]);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [priority, setPriority] = useState<(typeof PRIORITY)[number][0]>("NORMAL");
@@ -21,7 +30,7 @@ export function ContactPanel({ name, email }: { name: string; email: string }) {
     if (!subject.trim() || !message.trim()) { setStatus({ ok: false, text: !subject.trim() ? "Add a subject." : "Write a message." }); return; }
     setSending(true);
     setStatus(null);
-    const res = await fetch("/api/support", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject: subject.trim(), priority, content: message.trim() }) }).catch(() => null);
+    const res = await fetch("/api/support", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject: `${kind.prefix}${subject.trim()}`, priority, content: kind.id === "bug" ? `${message.trim()}\n\nVersion ${APP_VERSION}, release ${BUILD_ID}` : message.trim() }) }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as { error?: string } | null;
     setSending(false);
     if (!res?.ok) { setStatus({ ok: false, text: body?.error ?? "The message didn't send. Try again." }); return; }
@@ -54,12 +63,18 @@ export function ContactPanel({ name, email }: { name: string; email: string }) {
       <form onSubmit={send} className="grid w-full max-w-sm gap-3.5 justify-self-center lg:justify-self-end" noValidate>
         <h3 className="mb-1 text-center text-2xl font-semibold">Contact us</h3>
         <p className="text-center text-xs text-muted">Sending as <span className="font-semibold text-fg">{name || "you"}</span>{email && <> · <span className="[overflow-wrap:anywhere]">{email}</span></>}</p>
+        <div role="group" aria-label="What it's about" className="flex flex-wrap justify-center gap-1.5">
+          {KINDS.map((option) => (
+            <button key={option.id} type="button" aria-pressed={kind.id === option.id} onClick={() => setKind(option)}
+              className={`min-h-9 rounded-full border px-3 py-1.5 text-xs font-medium ${kind.id === option.id ? "border-transparent bg-[var(--btn-bg)] text-[var(--btn-fg)]" : "border-line text-fg"}`}>{option.label}</button>
+          ))}
+        </div>
         <label className={field}>
           <AppIcon name="edit" size={18} className="shrink-0" />
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} placeholder="Subject" aria-label="Subject" className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted" />
+          <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={110} placeholder="Subject" aria-label="Subject" className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted" />
         </label>
         <label className="block rounded-2xl border-2 border-transparent bg-surface-muted px-4 py-3 focus-within:border-accent">
-          <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000} rows={5} placeholder="Message…" aria-label="Message" className="w-full resize-none bg-transparent text-sm text-fg outline-none placeholder:text-muted" />
+          <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1900} rows={5} placeholder={kind.placeholder} aria-label="Message" className="w-full resize-none bg-transparent text-sm text-fg outline-none placeholder:text-muted" />
         </label>
         <div role="group" aria-label="How urgent" className="flex flex-wrap gap-1.5">
           {PRIORITY.map(([value, label]) => (

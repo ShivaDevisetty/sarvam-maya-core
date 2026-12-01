@@ -29,14 +29,16 @@ const ADMIN_GROUPS: Row[][] = [
   ],
 ];
 
-// A member has no Settings: their password, storage and contact form are the cards below.
+// A member has no Settings: their password, storage, help, membership and the rest are the cards below.
 const MEMBER_GROUPS: Row[][] = [
   [
     { label: "Security & Privacy", icon: "security", href: "#account-password" },
     { label: "Sync & Backup", icon: "upload", href: "#account-storage" },
   ],
   [
-    { label: "Help & Support", icon: "help", href: "#account-contact" },
+    { label: "Help & Support", icon: "help", href: "#account-help" },
+    { label: "Membership", icon: "profile", href: "#account-membership" },
+    { label: "Planned Features", icon: "star", href: "#account-planned" },
     { label: "About & Legal", icon: "info", href: "#account-about" },
   ],
 ];
