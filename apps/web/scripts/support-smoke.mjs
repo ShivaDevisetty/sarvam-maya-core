@@ -658,6 +658,20 @@ if (process.env.CI) {
   const invite = () => call("/api/settings/users/invites", { json: {}, cookie: admin });
   // An invite the checks can't get from the app, because the app stops handing them out: the kind left over from before the cap.
   const extraInvite = async (token, role) => (await db.inviteToken.create({ data: { token: `${token}-${stamp}`, role, expiresAt: new Date(Date.now() + 3_600_000), createdById: adminId } })).token;
+// P1-3: search and logo lookups past an account's limit answer 429 (lib/rateLimitCore.ts). The lookups up to the limit
+// are written straight to the counter, so nothing outside is asked.
+if (ciDb) {
+  for (const [kind, burst, path] of [["search", 200, "/api/search?q=rent"], ["logo", 300, "/api/logos?domain=netflix.com"], ["logoSearch", 200, "/api/logos/search?q=ne"]]) {
+    await ciDb.loginAttempt.deleteMany({ where: { email: `LIMIT:${kind}:${bob.id}` } });
+    await ciDb.loginAttempt.createMany({ data: Array.from({ length: burst - 1 }, () => ({ email: `LIMIT:${kind}:${bob.id}` })) });
+    if (kind !== "logo") check(`${path}: the last one inside the limit is answered`, (await call(path, { cookie: bob.cookie })).status === 200);
+    else await ciDb.loginAttempt.create({ data: { email: `LIMIT:logo:${bob.id}` } });
+    const refused = await fetch(BASE + path, { headers: { Cookie: bob.cookie } });
+    check(`${path}: past the limit, 429`, refused.status === 429 && refused.headers.get("cache-control") === "no-store" && Number(refused.headers.get("retry-after")) > 0, `status ${refused.status}`);
+  }
+  check("another account's search isn't held by it", (await call("/api/search?q=rent", { cookie: admin })).status === 200);
+  check("and it isn't held from signing in", await signIn(bob.email, bob.password).then(() => true, () => false));
+}
 
   const links = [];
   for (let taken = (await accounts()).length; taken + links.length < 14; ) links.push((await invite()).body.invite.token);

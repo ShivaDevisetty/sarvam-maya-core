@@ -59,6 +59,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
   const [records, setRecords] = useState<{ q: string; groups: SearchGroup[] }>({ q: "", groups: [] });
   const [searching, setSearching] = useState(false);
+  const [tooMany, setTooMany] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -292,14 +293,14 @@ export function CommandPalette({ role }: { role: UserRole }) {
   // The account's own records (GET /api/search), 200 ms after typing stops; an answer to older text is dropped.
   const typed = query.trim();
   useEffect(() => {
-    if (Array.from(typed).length < 2) { setSearching(false); return; }
+    if (Array.from(typed).length < 2) { setSearching(false); setTooMany(""); return; }
     const request = new AbortController();
     setSearching(true);
     const timer = window.setTimeout(() => {
       fetch(`/api/search?q=${encodeURIComponent(Array.from(typed).slice(0, 60).join(""))}`, { signal: request.signal })
-        .then((res) => (res.ok ? res.json() : { groups: [] }))
+        .then(async (res) => { const data = res.ok ? await res.json() : await res.json().catch(() => ({})); setTooMany(res.status === 429 ? String(data.error ?? "") : ""); return res.ok ? data : { groups: [] }; })
         .then((data: { groups?: SearchGroup[] }) => { setRecords({ q: typed, groups: Array.isArray(data.groups) ? data.groups : [] }); setSearching(false); })
-        .catch(() => { if (!request.signal.aborted) setSearching(false); }); // offline: the modules and actions stay
+        .catch(() => { if (!request.signal.aborted) { setSearching(false); setTooMany(""); } }); // offline: the modules and actions stay
     }, 200);
     return () => { window.clearTimeout(timer); request.abort(); };
   }, [typed]);
@@ -428,7 +429,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
               <button type="button" onClick={() => { setQuery(""); setActiveIndex(0); inputRef.current?.focus(); }} aria-label="Clear search" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-fg"><X size={18} /></button>
             )}
           </div>
-          <p role="status" aria-live="polite" className="sr-only">{searching ? "Searching your records" : ""}</p>
+          <p role="status" aria-live="polite" className="sr-only">{searching ? "Searching your records" : tooMany}</p>
 
           {notice && <p role="status" className={`border-b border-white/15 px-4 py-2 text-xs font-medium ${notice.ok ? "text-income" : "text-danger"}`}>{notice.text}</p>}
 
@@ -486,8 +487,9 @@ export function CommandPalette({ role }: { role: UserRole }) {
             </div>
           ) : (
             <div className="max-h-[55vh] overflow-y-auto p-2 scrollbar-thin">
+              {tooMany && filtered.length > 0 && <p className="px-3 py-2 text-xs text-muted">Your records weren&apos;t searched. {tooMany}</p>}
               {filtered.length === 0 ? (
-                <p className="p-8 text-center text-xs text-muted">{searching ? "Searching…" : <>No results found for &ldquo;{query}&rdquo;</>}</p>
+                <p className="p-8 text-center text-xs text-muted">{searching ? "Searching…" : tooMany || <>No results found for &ldquo;{query}&rdquo;</>}</p>
               ) : (
                 grouped.map((group) => (
                   <div key={group.category} className="mb-2">

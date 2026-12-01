@@ -17,13 +17,13 @@ export async function storageUser(): Promise<{ userId: string; error?: undefined
 }
 
 // The signed-in admin's own password where a wrong one could be guessed again and again (setting or deleting a member).
-// Wrong tries are counted in loginAttempt under a key of their own ("confirm:<account id>"), apart from the sign-in
+// Wrong tries are counted in loginAttempt under a key of their own ("CONFIRM:<account id>"), apart from the sign-in
 // lock: someone who knows the email can't block these dialogs, and mistakes here don't lock signing in. Five in 15
 // minutes lock the dialogs.
 export async function ownPasswordCheck(userId: string, password: unknown): Promise<"ok" | "wrong" | "locked"> {
   const account = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
   if (!account) return "wrong";
-  const key = `confirm:${userId}`;
+  const key = `CONFIRM:${userId}`; // capitals: sign-in counts typed emails lower-cased in the same table
   const failures = await prisma.loginAttempt.count({ where: { email: key, createdAt: { gte: new Date(Date.now() - LOGIN_WINDOW_MS) } } });
   if (tooManyAttempts(failures, 0)) return "locked";
   if (typeof password === "string" && password && (await bcrypt.compare(password, account.passwordHash))) {

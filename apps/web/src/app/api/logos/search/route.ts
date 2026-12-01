@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authOptions, isAdmin, isAuthorizedUser } from "@/lib/auth";
 import { searchBrands } from "@/lib/brandLogos";
 import { mergeSuggestions, parseSuggestions, searchQuery, type BrandSuggestion } from "@/lib/brandSearch";
+import { limited } from "@/lib/rateLimit";
 
 // GET /api/logos/search?q=swi&limit=6 → { results: [{ name, domain }] }: brand suggestions while typing a merchant
 // (ADR 0016). The app's own brand list answers first, with no outside call; when it has fewer than `limit`, the typed
@@ -33,6 +34,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ results }, { headers });
   };
   if (!q) return reply([]);
+  const refused = await limited("logoSearch", user.id);
+  if (refused) return refused;
 
   const lists: BrandSuggestion[][] = [searchBrands(q, limit)];
   named.push(["list", lists[0]]);

@@ -46,7 +46,7 @@ the Vault page shows entry titles only once it's unlocked.
   queries over the account's own rows (no index helps a middle-of-text match; the tables hold a few thousand rows per
   account), a few KB back. That's milliseconds of Neon compute per search, well inside the free plan's monthly
   allowance for up to 15 accounts, and inside Vercel Hobby. A search wakes Neon when it has paused, so that first
-  search takes a second or two. No rate limit of its own (security finding 17).
+  search takes a second or two. Limited per account since Dec 2026 (`lib/rateLimitCore.ts`).
 - A row a page doesn't show (filtered out, a paid bill, an event outside the first range shown) can't be highlighted;
   the page still opens and `?open=` is dropped. A repeating event opens at its series' first date.
 - `check:search` covers the query rules and result addresses; the smoke tests cover signed-out, member and admin

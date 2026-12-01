@@ -4,6 +4,7 @@ import { roleCanOpen } from "@/lib/admins";
 import { authOptions, dataOwnerOf, isAdmin, isAuthorizedUser } from "@/lib/auth";
 import { brandDomain } from "@/lib/brandLogos";
 import { prisma } from "@/lib/prisma";
+import { limited } from "@/lib/rateLimit";
 import { amountOf, grouped, interleave, PER_GROUP, SEARCH_GROUPS, searchHref, searchText, snippet, type SearchItem, type SearchModule } from "@/lib/searchCore";
 import { isOpenFor } from "@/lib/vault/session";
 
@@ -21,6 +22,8 @@ export async function GET(req: NextRequest) {
 
   const q = searchText(req.nextUrl.searchParams.get("q"));
   if (!q) return NextResponse.json({ groups: [] });
+  const refused = await limited("search", user.id);
+  if (refused) return refused;
 
   const role = user.role as string;
   const can = (module: SearchModule) => roleCanOpen(role, SEARCH_GROUPS.find((g) => g.module === module)!.gate);

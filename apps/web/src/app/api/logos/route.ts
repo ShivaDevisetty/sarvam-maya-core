@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
 import { brandDomain, brandSlug, isKnownBrandDomain, normalizeDomain } from "@/lib/brandLogos";
 import { acceptLogo, isAllowedLogoHost, logoCandidates, logoSource } from "@/lib/logoProviders";
+import { limited } from "@/lib/rateLimit";
 
 // GET /api/logos?domain=netflix.com (the web app) or ?name=UPI/NETFLIX/123 (the phone app): a brand's logo for the
 // signed-in account's own lists (ADR 0016). A brand on the list (data/brands.json), or a domain picked from the brand
@@ -26,6 +27,8 @@ export async function GET(req: NextRequest) {
   const domain = asked ? normalizeDomain(asked) : brandDomain((params.get("name") ?? "").slice(0, 200));
   const none = () => new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, max-age=86400" } });
   if (!domain) return none();
+  const refused = await limited("logo", user.id);
+  if (refused) return refused;
 
   let transient = false;
   // Icon libraries only for brands on the list (their short names are reliable there).
