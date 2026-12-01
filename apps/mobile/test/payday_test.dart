@@ -211,20 +211,42 @@ void main() {
     expect(find.textContaining('2026-12-01 · '), findsOneWidget);
   });
 
-  testWidgets('an answer for another account is never shown under this one', (tester) async {
+  testWidgets('nothing can be changed or sent while an answer is on its way', (tester) async {
     final slow = Completer<StatementCheck>();
-    await tester.pumpWidget(reconcile(check: (a, d, b, {confirm = false}) => slow.future));
+    var sent = 0;
+    await tester.pumpWidget(reconcile(
+      history: (_) async => [(id: 'p1', periodEnd: '2026-10-31', statement: 1.0, sarvixNow: 1.0, needsReview: false)],
+      check: (a, d, b, {confirm = false}) {
+        sent++;
+        return slow.future;
+      },
+    ));
     await tester.enterText(find.byType(TextField), '10');
     await tester.tap(find.text('Check'));
     await tester.pump();
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    expect(tester.widget<DropdownButton<String>>(find.byType(DropdownButton<String>)).onChanged, isNull);
+    for (final button in tester.widgetList<ButtonStyleButton>(find.byWidgetPredicate((w) => w is ButtonStyleButton))) {
+      expect(button.onPressed, isNull);
+    }
+    slow.complete(const StatementCheck(statement: 10, sarvix: 10, difference: 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Visa · USD').last);
+    expect(sent, 1);
+    expect(find.text('Confirm reconciled'), findsOneWidget);
+  });
+
+  testWidgets('offline, the lost confirm stays on screen beside the list that didn\'t load', (tester) async {
+    await tester.pumpWidget(reconcile(
+      history: (_) async => throw const FormatException('offline'),
+      check: (a, d, b, {confirm = false}) async => confirm ? throw const FormatException('lost') : StatementCheck(statement: b, sarvix: b, difference: 0),
+    ));
+    await tester.enterText(find.byType(TextField), '10');
+    await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();
-    slow.complete(const StatementCheck(statement: 10, sarvix: 10, difference: 0, confirmed: true));
+    await tester.tap(find.text('Confirm reconciled'));
     await tester.pumpAndSettle();
-    expect(find.text('Reconciled.'), findsNothing);
-    expect(find.text('Check'), findsOneWidget);
+    expect(find.textContaining('may have been recorded'), findsOneWidget);
+    expect(find.textContaining('didn\'t load'), findsOneWidget);
   });
 
   testWidgets('reopening takes the Reconciled message away', (tester) async {

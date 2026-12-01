@@ -548,6 +548,13 @@ check("another member doesn't see it", !JSON.stringify((await call("/api/finance
 check("a rule can't file under another member's category", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: bob.cookie })).status === 400);
 const bobSafe = await call("/api/finance/planning?currency=USD&today=2026-12-01", { cookie: bob.cookie });
 check("Safe until payday reads only the caller's own records", bobSafe.status === 200 && !JSON.stringify(bobSafe.body).includes("Smoke wallet"), JSON.stringify(bobSafe.body));
+// A statement import sent twice (a lost answer, a second press) adds its rows once.
+const importBody = { accountId: wallet.body?.id, importKey: `smoke-${stamp}`, rows: [0, 1].map((line) => ({ line, type: "EXPENSE", description: `P4 row ${line}`, amount: 5 + line, date: "2026-11-01", categoryId: food.body?.id })) };
+const importOnce = () => call("/api/expenses/batch", { json: importBody, cookie: alice.cookie });
+const [firstImport, secondImport] = await Promise.all([importOnce(), importOnce()]);
+check("an import sent twice at once adds its rows once", firstImport.body?.inserted + secondImport.body?.inserted === 2, JSON.stringify([firstImport.body, secondImport.body]));
+check("and again later adds none", (await importOnce()).body?.inserted === 0);
+check("two rows can't share a line", (await call("/api/expenses/batch", { json: { ...importBody, rows: [importBody.rows[0], importBody.rows[0]] }, cookie: alice.cookie })).status === 400);
 // P1-4: a file that isn't what its name says is refused before anything is kept (lib/fileContent.ts).
 for (const [name, type] of [["invoice.pdf", "application/pdf"], ["photo.jpg", "image/jpeg"], ["blob", "image/png"]]) {
   const form = new FormData();

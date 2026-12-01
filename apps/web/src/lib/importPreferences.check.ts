@@ -6,7 +6,7 @@ import { isRule, isTemplate, MAX_RULES, MAX_TEMPLATES, readImport, ruleKey, sign
 assert.equal(ruleKey("UPI/ZOMATO/88213"), ruleKey("Zomato"));
 assert.equal(ruleKey("12345 / 678"), "", "no words, no rule");
 for (const line of ["UPI-SWIGGY-SWIGGY@SAMPLE-0000000001-FOOD", "UPI/SWIGGY/88213", "UPI/DR/SWIGGY/1", "swiggy", "SWIGGY *4471"]) assert.equal(ruleKey(line), "swiggy", line);
-for (const [line, key] of [["IMPS-0000000004-SAMPLE LANDLORD-RENT", "sample landlord"], ["NEFT-SBIN0001234-ACME PAYROLL", "acme payroll"], ["BIL/ONL/00012/NETFLIX", "netflix"], ["POS/416021XXXXXX1234/SWIGGY", "swiggy"], ["ACH/D/123/LIFE COVER", "life cover"], ["UPI-REFUND-SWIGGY", "swiggy"], ["IMPS/P2A/000123/SAMPLE STORE", "sample store"]]) assert.equal(ruleKey(line), key, line);
+for (const [line, key] of [["IMPS-0000000004-SAMPLE LANDLORD-RENT", "sample landlord"], ["NEFT-SBIN0001234-ACME PAYROLL", "acme payroll"], ["BIL/ONL/00012/NETFLIX", "netflix"], ["POS/416021XXXXXX1234/SWIGGY", "swiggy"], ["ACH/D/123/LIFE COVER", "life cover"], ["UPI-REFUND-SWIGGY", "swiggy"], ["UPI/STUDIO 360 FITNESS/123456/HDFC BANK", "studio fitness"], ["UPI/H&M/123456/HDFC BANK", ""], ["IMPS/P2A/000123/SAMPLE STORE", "sample store"]]) assert.equal(ruleKey(line), key, line);
 assert.notEqual(ruleKey("NEFT-SBIN0001234-ACME PAYROLL"), ruleKey("NEFT-SBIN0001234-OTHER SHOP"));
 const template: ImportTemplate = { headers: ["Date", "Narration", "Withdrawal Amt.", "Deposit Amt."], map: { date: "Date", description: "Narration", amount: "Withdrawal Amt.", credit: "Deposit Amt.", category: "" }, dateOrder: "DMY", moneyOut: "negative", accountId: "a1" };
 assert.ok(isTemplate(template));

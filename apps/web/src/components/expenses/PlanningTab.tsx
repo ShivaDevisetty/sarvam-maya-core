@@ -140,16 +140,18 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   // apps read `payday`, a day from 1 to 28.
   // One save at a time, in the order they were made: the last one typed is the one that's kept.
   const saves = useRef<Promise<void>>(Promise.resolve());
+  const saveNumber = useRef(0); // only the newest save's result is shown: an older "Saved" would be about something else
   const saveSalaryPlan = (schedule: PaySchedule = typed(cadence)) => {
     if (!isPaySchedule(schedule) || allocationTotal !== 100) return setPlanNote("");
     setPlanNote("Saving…");
-    saves.current = saves.current.then(() => putSalaryPlan(schedule));
+    const mine = ++saveNumber.current;
+    saves.current = saves.current.then(() => putSalaryPlan(schedule, mine));
   };
-  const putSalaryPlan = async (schedule: PaySchedule) => {
+  const putSalaryPlan = async (schedule: PaySchedule, mine: number) => {
     const payday = Math.min(28, schedule.days[0] ?? Number(schedule.anchor!.slice(8)));
-    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }), signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }) }).catch(() => null);
     if (response?.ok) setSavedSchedule(schedule);
-    setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? "Couldn't save the plan. Check your connection and try again.");
+    if (mine === saveNumber.current) setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? "Couldn't save the plan. Check your connection and try again.");
   };
   const typedSchedule = typed(cadence);
   const typedPayday = isPaySchedule(typedSchedule) ? paydayAfter(typedSchedule, dayKey(new Date())) : null;

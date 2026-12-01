@@ -51,7 +51,9 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(rows.map((row) => ({ date: row.date.toISOString().slice(0, 10), amount: Number(row.amount), description: row.description })));
 }
 
-// POST /api/expenses/batch { accountId, rows } - adds every row or none (one createMany).
+// POST /api/expenses/batch { accountId, rows, importKey? } - adds every row or none (one createMany). With an importKey each
+// row gets a save key from it and its line, so sending the same import again (a lost answer, a second press) adds only
+// what isn't there: `inserted` counts the new rows and `already` the ones that were.
 export async function POST(req: NextRequest) {
   const auth = await getExpensesUser();
   if (auth.error) return auth.error;
@@ -59,7 +61,7 @@ export async function POST(req: NextRequest) {
 
   const parsed = batchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad(zodMessage(parsed.error));
-  const { accountId, rows } = parsed.data;
+  const { accountId, rows, importKey } = parsed.data;
 
   // Transactions take the account's currency: its balance only counts rows in that currency.
   const account = await prisma.expenseAccount.findFirst({ where: { id: accountId, userId }, select: { currency: true } });
@@ -82,8 +84,10 @@ export async function POST(req: NextRequest) {
     data: rows.map((row) => ({
       userId, accountId, currency: account.currency, type: row.type, description: row.description, categoryId: row.categoryId,
       amount: row.amount, date: new Date(`${row.date}T00:00:00.000Z`), tags: ["imported-statement"],
+      ...(importKey ? { clientKey: `import_${importKey}_${row.line}` } : {}),
     })),
+    skipDuplicates: !!importKey,
   });
   await log(userId, "imported", accountId, `Imported ${count} statement transaction${count === 1 ? "" : "s"}`);
-  return NextResponse.json({ inserted: count }, { status: 201 });
+  return NextResponse.json({ inserted: count, already: rows.length - count }, { status: 201 });
 }

@@ -40,7 +40,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
   @override
   void initState() {
     super.initState();
-    _loadHistory();
+    _loadHistory(); // reading the list holds nothing up
   }
 
   @override
@@ -49,13 +49,26 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
     super.dispose();
   }
 
+  // One thing at a time: while a check, a confirm or a reopen is on its way (and the list is read again) every control is
+  // off, so an answer can only be about what's on screen.
+  Future<void> _whileBusy(Future<void> Function() work) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    await work();
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _loadHistory() async {
-    final asked = _accountId;
     try {
-      final rows = await (widget.history ?? ApiClient.instance.getReconciliations)(asked);
-      if (mounted && asked == _accountId) setState(() => _periods = rows);
+      final rows = await (widget.history ?? ApiClient.instance.getReconciliations)(_accountId);
+      if (mounted) setState(() => _periods = rows);
     } catch (_) {
-      if (mounted && asked == _accountId) setState(() => _error = 'The earlier periods didn\'t load.');
+      // Beside, never instead of, what went wrong before it.
+      const failed = 'The earlier periods didn\'t load.';
+      if (mounted) setState(() => _error = _error == null ? failed : '$_error $failed');
     }
   }
 
@@ -65,36 +78,20 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
       setState(() => _error = 'Enter the statement\'s closing balance, like 42310 or 42310.50.');
       return;
     }
-    if (_busy) return; // a second tap while the first is on its way
-    // What was asked: an answer for another account, date or figure is dropped, never shown under this one.
-    final accountId = _accountId, date = _date;
-    bool same() => accountId == _accountId && date == _date && text == _balance.text.replaceAll(',', '').trim();
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final result = await (widget.check ?? ApiClient.instance.checkStatement)(accountId, dayKey(date), double.parse(text), confirm: confirm);
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        if (same()) _result = result;
-      });
-      if (confirm) await _loadHistory();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        if (same()) {
-          _error = e is HttpException
-              ? e.message
-              : confirm
-                  ? 'The connection was lost, so it may have been recorded. Check the list below before trying again.'
-                  : 'No connection. Nothing was saved: try again.';
-        }
-      });
+    await _whileBusy(() async {
+      try {
+        final result = await (widget.check ?? ApiClient.instance.checkStatement)(_accountId, dayKey(_date), double.parse(text), confirm: confirm);
+        if (mounted) setState(() => _result = result);
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _error = e is HttpException
+            ? e.message
+            : confirm
+                ? 'The connection was lost, so it may have been recorded. Check the list below before trying again.'
+                : 'No connection. Nothing was saved: try again.');
+      }
       if (confirm) await _loadHistory(); // it may have been recorded although the answer was lost
-    }
+    });
   }
 
   Future<void> _reopen(ReconciledPeriod period) async {
@@ -109,16 +106,16 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
         ],
       ),
     );
-    if (yes != true || !mounted || _busy) return;
-    final account = _accountId;
-    try {
-      await (widget.reopen ?? ApiClient.instance.reopenReconciliation)(period.id);
-      if (!mounted) return;
-      if (account == _accountId && period.periodEnd == dayKey(_date)) setState(() => _result = null); // it no longer says "Reconciled."
+    if (yes != true || !mounted) return;
+    await _whileBusy(() async {
+      try {
+        await (widget.reopen ?? ApiClient.instance.reopenReconciliation)(period.id);
+        if (mounted && period.periodEnd == dayKey(_date)) setState(() => _result = null); // it no longer says "Reconciled."
+      } catch (_) {
+        if (mounted) setState(() => _error = 'Couldn\'t reopen that period. Try again.');
+      }
       await _loadHistory();
-    } catch (_) {
-      if (mounted && account == _accountId) setState(() => _error = 'Couldn\'t reopen that period. Try again.');
-    }
+    });
   }
 
   void _stale() {
@@ -144,19 +141,19 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Account'),
             items: [for (final a in widget.accounts) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${a.currency}', overflow: TextOverflow.ellipsis))],
-            onChanged: (id) {
+            onChanged: _busy ? null : (id) {
               setState(() {
                 _accountId = id!;
                 _result = null;
                 _periods = null;
                 _error = null;
               });
-              _loadHistory();
+              _whileBusy(_loadHistory);
             },
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: _pickDate,
+            onPressed: _busy ? null : _pickDate,
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             icon: const Icon(Icons.event_rounded),
             label: Text('Statement date: ${dayKey(_date)}'),
@@ -164,6 +161,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
           const SizedBox(height: 16),
           TextField(
             controller: _balance,
+            enabled: !_busy,
             keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
             decoration: InputDecoration(labelText: _card ? 'Amount owed (${_account.currency})' : 'Closing balance (${_account.currency})'),
             onChanged: (_) => _stale(),

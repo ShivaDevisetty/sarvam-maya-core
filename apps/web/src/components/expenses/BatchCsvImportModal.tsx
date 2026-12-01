@@ -63,6 +63,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const [templates, setTemplates] = useState<ImportTemplate[]>([]);
   const [remembered, setRemembered] = useState(false); // this file was read with a saved template
   const [byHand, setByHand] = useState<Set<number>>(new Set()); // rows whose category was picked one by one
+  const [importKey, setImportKey] = useState(""); // this reading of the file (POST /api/expenses/batch)
   const [keepPicks, setKeepPicks] = useState(true);
   const [onlyCheck, setOnlyCheck] = useState(false);
   const [bulk, setBulk] = useState("");
@@ -135,7 +136,6 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
   const days = useMemo(() => rows.flatMap((row) => (row.date ? [row.date] : [])).sort(), [rows]);
   const first = days[0];
   const last = days[days.length - 1];
-  const [recheck, setRecheck] = useState(0); // asks again what the account holds, after an import whose answer was lost
   useEffect(() => {
     if (!accountId || !first || !last) return;
     let cancelled = false;
@@ -148,7 +148,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
       .catch(() => [])
       .then((list: AroundTx[]) => { if (!cancelled) setAround(list); });
     return () => { cancelled = true; };
-  }, [accountId, first, last, recheck]);
+  }, [accountId, first, last]);
 
   const suggestions = useMemo(() => suggestMatches(rows.filter((row) => !row.duplicate), around, accountId), [rows, around, accountId]);
 
@@ -196,6 +196,7 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
     setChanged(new Set());
     setPicked(new Map());
     setByHand(new Set());
+    setImportKey(crypto.randomUUID());
     setExisting([]);
     setAround([]);
     setDateOrder(detected.date ? detectDateOrder(at(detected.date)) ?? "" : "");
@@ -212,23 +213,18 @@ export function BatchCsvImportModal({ onClose, onImported, initialFile }: { onCl
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         accountId,
-        rows: ticked.map(({ type, description, amount, date, categoryId }) => ({ type, description, amount, date, categoryId })),
+        importKey,
+        rows: ticked.map(({ index, type, description, amount, date, categoryId }) => ({ line: index, type, description, amount, date, categoryId })),
       }),
     }).catch(() => null);
     const data = await res?.json().catch(() => null);
-    if (res && !res.ok) { setImporting(false); return setError(data?.error ?? "The import failed, and nothing was added."); }
-    if (!data) {
-      // No answer: the rows may be in. What the account holds is read again, so rows that did arrive show as already
-      // added and are unticked, whatever was ticked by hand.
-      setChanged(new Set());
-      setRecheck((n) => n + 1);
-      setImporting(false);
-      return setError("The connection was lost, so it isn't known whether the rows were added. Rows already in the account are being marked below: check them before importing again.");
-    }
-    // The button stays off until the rows are gone: a second press would add them all again.
+    // A refusal says why. No answer (or a gateway's page) leaves it unknown: sending the same rows again is safe.
+    if (!res?.ok && data?.error) { setImporting(false); return setError(data.error); }
+    if (!res?.ok || !data) { setImporting(false); return setError("The answer was lost, so it isn't known whether the rows were added. Press Import again: rows already added aren't added twice."); }
+    // The button stays off until the rows are gone.
     const kept = await remember();
     setImporting(false);
-    setDone(`Added ${data.inserted} transaction${data.inserted === 1 ? "" : "s"}.${kept ? "" : " How this file is read couldn't be saved for next time."}`);
+    setDone(`Added ${data.inserted} transaction${data.inserted === 1 ? "" : "s"}.${data.already ? ` ${data.already} had been added already.` : ""}${kept ? "" : " How this file is read couldn't be saved for next time."}`);
     setHeaders([]);
     setCells([]);
     onImported();

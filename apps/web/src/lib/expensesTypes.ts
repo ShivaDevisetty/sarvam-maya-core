@@ -144,8 +144,11 @@ export const batchSchema = z.object({
     amount: amountSchema,
     date: notFarAhead,
     categoryId: z.string().trim().min(1, "Category is required"),
+    line: z.number().int().min(0).max(1_000_000).optional(), // the row's place in the file, for the save key
   })).min(1, "Choose at least one row").max(MAX_IMPORT_ROWS),
-});
+  // One reading of one file: the same row of it is never added twice, however often the request is sent.
+  importKey: z.string().regex(/^[A-Za-z0-9-]{8,40}$/, "Invalid import key").optional(),
+}).refine((data) => !data.importKey || (data.rows.every((row) => row.line !== undefined) && new Set(data.rows.map((row) => row.line)).size === data.rows.length), "Every row needs its own line");
 
 // Money always leaves the server as a string (Prisma Decimal never reaches JSON.stringify as an object).
 export const money = (value: unknown) => (value === null || value === undefined ? null : String(value));
