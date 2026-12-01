@@ -5,6 +5,7 @@ import { expensesApi, formatMoney, signedMoney, type Currency, type CurrencySumm
 import type { GoalDto } from "@/lib/expensesTypes";
 import { affordByDate, goalReserve, obligationTotal, balanceWarnings, safeToSpend as calculateSafeToSpend, safeUntilPayday } from "@/lib/planningCore";
 import { CADENCES, CADENCE_LABEL, isPaySchedule, nextPayday as paydayAfter, scheduleOf, setAside, type Cadence, type PaySchedule } from "@/lib/paySchedule";
+import type { SalaryPlan } from "@/lib/planningPreferences";
 import { goalPurchaseImpact, sinkingFundMonthlyNeed } from "@/lib/financeMath";
 import { CashFlowForecastCard } from "./CashFlowForecastCard";
 import { parseTripMetadata, type TripDto } from "@/lib/trips";
@@ -47,9 +48,6 @@ function SumLine({ label, detail, value, tone = "", total = false }: { label: st
 }
 
 const field = "mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent";
-
-const LOST_PLAN = "The connection was lost, so this may not be saved. Once it's back, change the field again to save.";
-const planSaves = { queue: Promise.resolve() as Promise<void>, lost: false };
 
 export function PlanningTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
   const [bills, setBills] = useState<Bill[]>([]);
@@ -114,19 +112,25 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
     ].filter((row) => row.currency === currency && row.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   }, [bills, currency, subscriptions]);
 
+  // The plan as saved, in every field.
+  const version = useRef(0);
+  const showPlan = (plan: SalaryPlan) => {
+    const schedule = scheduleOf(plan);
+    version.current = plan.version ?? 0;
+    setSavedSchedule(schedule);
+    setCadence(schedule.cadence);
+    if (schedule.days[0]) setFirstDay(String(schedule.days[0]));
+    if (schedule.days[1]) setSecondDay(String(schedule.days[1]));
+    if (schedule.anchor) setPayDate(schedule.anchor);
+    setSalaryPlanId(plan.id);
+    setAllocation({ bills: String(plan.allocations.bills), savings: String(plan.allocations.savings), discretionary: String(plan.allocations.discretionary) });
+  };
   useEffect(() => {
     void fetch("/api/finance/planning", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
       .then((saved) => {
         const plan = saved?.salaryPlans?.find((item: { active?: boolean }) => item.active) ?? saved?.salaryPlans?.[0];
-        if (plan) {
-          const schedule = scheduleOf(plan);
-          setSavedSchedule(schedule);
-          setCadence(schedule.cadence);
-          if (schedule.days[0]) setFirstDay(String(schedule.days[0]));
-          if (schedule.days[1]) setSecondDay(String(schedule.days[1]));
-          if (schedule.anchor) setPayDate(schedule.anchor);
-          setSalaryPlanId(plan.id); setAllocation({ bills: String(plan.allocations.bills), savings: String(plan.allocations.savings), discretionary: String(plan.allocations.discretionary) }); }
+        if (plan) showPlan(plan);
       })
       .catch(() => undefined)
       .finally(() => setLoaded((state) => ({ ...state, plan: true })));
@@ -141,28 +145,25 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   });
   // Saved on leaving a field, only once it's valid (a real schedule, shares totalling 100%); a failed save says so. Old
   // apps read `payday`, a day from 1 to 28.
-  // One save at a time, in the order they were made: the last one typed is the one that's kept. When an answer is lost the
-  // next save first reads the plan back: a request still on its way has ended by then, or the connection isn't back yet
-  // and nothing is sent. Kept outside the component, so switching tabs doesn't start a second queue.
+  // One save at a time, each made from the version before it: the server refuses one the plan has moved past (another tab
+  // or device, or a save whose answer was lost and that arrived after all), and the plan as saved is shown instead.
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const saveNumber = useRef(0); // only the newest save's result is shown: an older "Saved" would be about something else
   const saveSalaryPlan = (schedule: PaySchedule = typed(cadence)) => {
     const mine = ++saveNumber.current;
     if (!isPaySchedule(schedule) || allocationTotal !== 100) return setPlanNote("");
     setPlanNote("Saving…");
-    planSaves.queue = planSaves.queue.then(() => putSalaryPlan(schedule, mine));
+    queue.current = queue.current.then(() => putSalaryPlan(schedule, mine));
   };
   const putSalaryPlan = async (schedule: PaySchedule, mine: number) => {
-    if (planSaves.lost) {
-      const back = await fetch("/api/finance/planning", { cache: "no-store", signal: AbortSignal.timeout(20_000) }).catch(() => null);
-      if (!back?.ok) return setPlanNote(LOST_PLAN);
-      planSaves.lost = false;
-    }
     const payday = Math.min(28, schedule.days[0] ?? Number(schedule.anchor!.slice(8)));
-    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
-    if (!response) planSaves.lost = true;
-    if (response?.ok) setSavedSchedule(schedule);
+    const plan = { id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true };
+    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...plan, base: version.current }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
+    const answer = await response?.json().catch(() => null);
+    if (response?.ok && answer) { version.current = answer.version ?? version.current; setSavedSchedule(schedule); }
+    if (response?.status === 409 && answer?.plan) showPlan(answer.plan);
     // An older "Saved" would be about something else; a failure is always said.
-    if (mine === saveNumber.current || !response?.ok) setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? (response ? "Couldn't save the plan. Try again." : LOST_PLAN));
+    if (mine === saveNumber.current || !response?.ok) setPlanNote(response?.ok ? "Saved" : answer?.error ?? (response ? "Couldn't save the plan. Try again." : "The connection was lost, so this may not be saved. Change the field again to save it."));
   };
   const typedSchedule = typed(cadence);
   const typedPayday = isPaySchedule(typedSchedule) ? paydayAfter(typedSchedule, dayKey(new Date())) : null;

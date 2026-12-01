@@ -6,7 +6,7 @@ import { isDateKey } from "@/lib/budgetPeriods";
 import { CURRENCIES } from "@/lib/expensesTypes";
 import { paydayFor } from "@/lib/paydayServer";
 import { prisma } from "@/lib/prisma";
-import { isSalaryPlan, readSalaryPlans, withSalaryPlan, withoutSalaryPlan, type SalaryPlan } from "@/lib/planningPreferences";
+import { isSalaryPlan, readSalaryPlans, versionOf, withSalaryPlan, withoutSalaryPlan, type SalaryPlan } from "@/lib/planningPreferences";
 
 async function owner() { const user = (await getServerSession(authOptions))?.user as { id?: string; role?: string } | undefined; return user?.id && isAuthorizedUser(user.role) ? user.id : null; }
 async function readState(id: string) {
@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
   if (!(CURRENCIES as readonly string[]).includes(currency) || !isDateKey(today)) return NextResponse.json({ error: "Pick a currency and a date" }, { status: 400 });
   return NextResponse.json(await paydayFor(id, preferences, currency, today));
 }
+// PUT { ...plan, base? }  saves it. `base` is the version the change was made from: if the plan has moved on since (another
+// tab or device, or a save that was slow to arrive) it's refused with 409 and the plan as it is now.
 export async function PUT(req: NextRequest) {
   const id = await owner(); if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => null); if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Expected a JSON object" }, { status: 400 });
@@ -37,12 +39,18 @@ export async function PUT(req: NextRequest) {
   const plan: SalaryPlan = { id: typeof p.id === "string" && p.id ? p.id.slice(0, 64) : crypto.randomUUID(), name: typeof p.name === "string" && p.name.trim() ? p.name.trim().slice(0, 80) : "Main salary", payday: Number(p.payday), ...(p.schedule === undefined ? {} : { schedule: p.schedule }), allocations: { bills: Number(a?.bills), savings: Number(a?.savings), discretionary: Number(a?.discretionary) }, active: p.active !== false };
   if (!isSalaryPlan(plan)) return NextResponse.json({ error: "Check the payday, and that the allocations total 100%." }, { status: 400 });
   try {
-    await prisma.$transaction(async (tx) => {
+    const { saved, conflict } = await prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<{ preferences: unknown }[]>`SELECT "preferences" FROM "users" WHERE "id" = ${id} FOR UPDATE`;
-      await tx.user.update({ where: { id }, data: { preferences: withSalaryPlan(rows[0]?.preferences, plan) as Prisma.InputJsonValue } });
+      const find = (preferences: unknown) => readSalaryPlans(preferences).salaryPlans.find((item) => item.id === plan.id);
+      const base = (body as { base?: unknown }).base;
+      if (base !== undefined && base !== versionOf(rows[0]?.preferences, plan.id)) return { saved: find(rows[0]?.preferences), conflict: true };
+      const next = withSalaryPlan(rows[0]?.preferences, plan);
+      await tx.user.update({ where: { id }, data: { preferences: next as Prisma.InputJsonValue } });
+      return { saved: find(next), conflict: false };
     }, transactionOptions);
+    if (conflict) return NextResponse.json({ error: "Your plan was changed meanwhile. Here it is as saved: change it again if you still want to.", plan: saved ?? null }, { status: 409 });
+    return NextResponse.json(saved ?? plan);
   } catch (error) { return transactionFailure(error); }
-  return NextResponse.json(plan);
 }
 export async function DELETE(req: NextRequest) {
   const id = await owner(); if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

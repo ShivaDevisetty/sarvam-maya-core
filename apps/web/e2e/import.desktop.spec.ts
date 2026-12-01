@@ -45,7 +45,7 @@ test.describe("statement import on disposable CI data", () => {
       const dialog = page.getByRole("dialog", { name: "Import a CSV statement" });
       await drop("card.csv", fixture("credit-card.csv"));
       await dialog.getByLabel("Add to account").selectOption(card.id);
-      await expect(dialog.getByText(/2 rows look like payments to this card/)).toBeVisible();
+      await expect(dialog.getByText(/2 ticked rows look like payments to this card/)).toBeVisible();
       await expect(dialog.getByText("4 of 4 selected")).toBeVisible();
       await dialog.getByRole("button", { name: "Cancel" }).click();
       const rows = fixture("india-upi.csv").split("\n");

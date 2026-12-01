@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     })).count;
   }, { maxWait: 10_000, timeout: 30_000 }).catch((error: { code?: string }) => {
     // Nothing was added (all or none): said plainly, so it isn't taken for a lost answer.
-    if (error?.code === "P2028" || error?.code === "P2034") return bad("The import is taking too long. Nothing was added: try again in a minute.", 503);
+    if (error?.code === "P2028" || error?.code === "P2034") return bad("This attempt added nothing, but an earlier one may still be finishing. Wait a minute, then press Import again: rows already added aren't added twice.", 503);
     if (error?.code === "P2002") return bad("These rows were being added by another request. Look at your transactions, then try again.", 409);
     throw error;
   });

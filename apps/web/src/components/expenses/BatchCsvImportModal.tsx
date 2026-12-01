@@ -161,6 +161,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
   const isTicked = (row: (typeof rows)[number]) => !row.problem && tickedByDefault(row) !== changed.has(row.index);
   const ticked = rows.filter(isTicked);
   const canSelect = rows.filter((row) => !row.problem);
+  const repayments = ticked.filter((row) => row.repayment).length;
   const gaps = useMemo(() => (map.balance ? statementGaps(rows, cells.map((row) => row[headers.indexOf(map.balance!)] ?? "")) : []), [rows, cells, headers, map.balance]);
   const unreadable = rows.filter((row) => row.problem).length;
   const gapAt = new Set(gaps.map((gap) => gap.index));
@@ -224,7 +225,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
     }).catch(() => null);
     const data = await res?.json().catch(() => null);
     // A refusal says why. No answer (or a gateway's page) leaves it unknown: sending the same rows again is safe.
-    if (!res?.ok && data?.error) { setImporting(false); return setError(data.error); }
+    if (!res?.ok && data?.error) { setImporting(false); if (res?.status === 503) { setUnsure(true); onUnsure?.(); } return setError(data.error); }
     if (!res?.ok || !data) { setImporting(false); setUnsure(true); onUnsure?.(); return setError("The answer was lost, so it isn't known whether the rows were added. Press Import again: rows already added aren't added twice. To change anything, close this window and look at your transactions first."); }
     // The button stays off until the rows are gone.
     const kept = await remember();
@@ -353,11 +354,11 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
                     </label>
                     <span>{rows.filter((r) => r.duplicate).length} possible duplicates · {suggestions.size} possible refunds or transfers · {rows.filter((r) => r.problem).length} can&apos;t be read</span>
                   </div>
-                  {(gaps.length > 0 || unreadable > 0 || rows.some((row) => row.repayment)) && (
+                  {(gaps.length > 0 || unreadable > 0 || repayments > 0) && (
                     <ul aria-label="Check this statement" className="flex flex-col gap-1 border-b border-line bg-tint-yellow px-3 py-2 text-xs text-fg">
                       {gaps.length > 0 && <li>The statement looks incomplete: its running balance doesn&apos;t follow on {gaps.slice(0, 3).map((gap) => gap.date).join(", ")}{gaps.length > 3 ? ` and ${gaps.length - 3} more` : ""}{gaps.length === 1 ? ` (${amountText(gaps[0].missing)} unaccounted for)` : ""}. Export it again, or add what&apos;s missing by hand.</li>}
                       {unreadable > 0 && <li>{unreadable} row{unreadable === 1 ? "" : "s"} can&apos;t be read and won&apos;t be added, so the balance will differ from the statement by them.</li>}
-                      {rows.some((row) => row.repayment) && <li>{rows.filter((row) => row.repayment).length === 1 ? "One row looks like a payment" : `${rows.filter((row) => row.repayment).length} rows look like payments`} to this card. Imported, they count as income: untick them and record a transfer from the account that paid.</li>}
+                      {repayments > 0 && <li>{repayments === 1 ? "One ticked row looks like a payment" : `${repayments} ticked rows look like payments`} to this card. Imported, they count as income: untick them and record a transfer from the account that paid.</li>}
                     </ul>
                   )}
                   <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs">
@@ -399,7 +400,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
                               </span>
                               {row.problem &&<span className="font-semibold text-expense">{row.problem}</span>}
                               {row.duplicate && <span className="font-semibold text-muted">Already added? Tick it to add it anyway.</span>}
-                              {row.repayment && <span className="block font-semibold text-muted">May be your payment to this card. If it is, untick it and record a transfer.</span>}
+                              {row.repayment && isTicked(row) && <span className="block font-semibold text-muted">May be your payment to this card. If it is, untick it and record a transfer.</span>}
                               {gapAt.has(row.index) && <span className="block font-semibold text-muted">Rows seem to be missing before or after this one.</span>}
                               {suggestions.has(row.index) && (() => {
                                 const s = suggestions.get(row.index)!;

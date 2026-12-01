@@ -56,6 +56,23 @@ test.describe("finance Gate 2 on disposable CI data", () => {
     }
   });
 
+  test("a plan save made from an older version is refused, with the plan as it is", async ({ page }) => {
+    const own = { ...plan, id: `${plan.id}-version` };
+    try {
+      const first = await (await page.request.put("/api/finance/planning", { data: { ...own, base: 0 } })).json();
+      expect(first.version).toBe(1);
+      const late = await page.request.put("/api/finance/planning", { data: { ...own, name: "Late", base: 0 } });
+      expect(late.status()).toBe(409);
+      expect((await late.json()).plan.name).toBe(own.name);
+      expect((await (await page.request.put("/api/finance/planning", { data: { ...own, base: 1 } })).json()).version).toBe(2);
+      // An app from before versions sends none, and moves the version on too.
+      expect((await (await page.request.put("/api/finance/planning", { data: own })).json()).version).toBe(3);
+      expect((await page.request.put("/api/finance/planning", { data: { ...own, base: 2 } })).status()).toBe(409);
+    } finally {
+      await page.request.delete("/api/finance/planning", { data: { id: own.id } });
+    }
+  });
+
   test("the payday can follow any of the five schedules, and stays after a reload", async ({ page }) => {
     const own = { ...plan, id: `${plan.id}-cadence` };
     expect((await page.request.put("/api/finance/planning", { data: own })).status()).toBe(200);

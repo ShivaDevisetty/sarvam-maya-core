@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { isSalaryPlan, readSalaryPlans, withSalaryPlan, withoutSalaryPlan } from "./planningPreferences";
+import { isSalaryPlan, readSalaryPlans, versionOf, withSalaryPlan, withoutSalaryPlan } from "./planningPreferences";
 
 const plan = { id: "salary", name: "Main salary", payday: 15, allocations: { bills: 50, savings: 20, discretionary: 30 }, active: true };
 const legacy = { display: { numberFormat: "INR" }, financePlanning: { salaryPlans: [plan, { id: "bad", payday: 0 }] } };
@@ -17,4 +17,9 @@ const weekly = { ...plan, schedule: { cadence: "weekly" as const, anchor: "2026-
 const older = (saved: typeof plan) => readSalaryPlans(withSalaryPlan(withSalaryPlan({}, weekly), saved)).salaryPlans[0];
 assert.deepEqual(older({ ...plan, name: "Renamed" }).schedule, weekly.schedule, "an older app's save keeps the schedule");
 assert.equal(older({ ...plan, payday: 20 }).schedule, undefined, "a day changed there is a monthly payday");
+// Each save moves the plan's version on, whoever made it; the phone's and an older app's too.
+const first = withSalaryPlan({}, plan), second = withSalaryPlan(first, { ...plan, name: "Again" });
+assert.deepEqual([versionOf({}, plan.id), versionOf(first, plan.id), versionOf(second, plan.id), versionOf(second, "other")], [0, 1, 2, 0]);
+assert.equal(versionOf(withSalaryPlan(second, { ...plan, version: 99 }), plan.id), 3, "the client's own number is never taken");
+assert.equal(isSalaryPlan({ ...plan, version: 0 }), false);
 console.log("planning preferences: all checks pass");
