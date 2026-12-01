@@ -124,6 +124,8 @@ const reconcile = (json, cookie = alice.cookie) => call("/api/expenses/reconcili
 const statement = { accountId: cad.body?.id, periodEnd: today };
 const off = await reconcile({ ...statement, statementBalance: 0, confirm: true });
 check("a statement that differs can't be confirmed, and the expense is offered as the reason", off.status === 409 && off.body?.difference === 25 && off.body?.candidates?.[0]?.id === first.body?.id, `${off.status} ${JSON.stringify(off.body)}`);
+const bothAtOnce = await Promise.all([1, 2, 3].map(() => reconcile({ ...statement, statementBalance: -25, confirm: true })));
+check("confirming at the same moment never fails", bothAtOnce.every((r) => r.status === 201), bothAtOnce.map((r) => r.status).join(" "));
 const match = await reconcile({ ...statement, statementBalance: -25, confirm: true });
 check("a matching statement is confirmed", match.status === 201 && match.body?.difference === 0, `${match.status} ${JSON.stringify(match.body)}`);
 check("confirming the same date again keeps one record", (await reconcile({ ...statement, statementBalance: -25, confirm: true })).status === 201);

@@ -42,6 +42,7 @@ from a phone, and no way to check an account against a bank statement. The owner
 
 - Adding a currency now means the enum, `CURRENCIES` in `lib/expensesTypes.ts`, a region in the presets file and the
   Flutter symbol in `currencySymbol()`.
-- Enum values can't be dropped easily: the migration is forward-only; a rollback is PROD's Neon restore point.
+- Enum values can't be dropped easily: the migration is forward-only. Code from before it can't read rows in
+  the new currencies, so check for them before any rollback (`docs/deploy.md` §3c).
 - The Flutter app gains a feature (approved for this release; `docs/prd.md`). Widgets and iPhone shortcuts are still
   deferred: the iPhone path stays the installed web app (ADR 0015), which has no app shortcuts.

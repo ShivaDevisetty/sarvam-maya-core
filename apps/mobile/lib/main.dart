@@ -41,7 +41,7 @@ class SarvamApp extends StatefulWidget {
 class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   final _appearance = AppearanceSettings();
   final _messenger = GlobalKey<ScaffoldMessengerState>();
-  final _navigator = GlobalKey<NavigatorState>();
+  var _navigator = GlobalKey<NavigatorState>();
   // The launcher shortcut was used and Quick Expense hasn't opened yet (it waits for sign-in and the unlock).
   bool _quickExpenseAsked = false;
   StreamSubscription<Uri>? _links;
@@ -85,9 +85,21 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.push(QuickExpenseScreen.route()));
   }
 
+  // Locked: the lock screen covers the whole app, its pages and dialogs included.
+  bool get _covered => _signedIn && !_restoring && _lock.locked;
+
+  // A new navigator drops every open page and dialog at once, with no closing animation over the sign-in screen.
+  void _dropPages() => _navigator = GlobalKey<NavigatorState>();
+
+  // Android's back while locked leaves the app; it never reaches the pages behind the lock.
+  @override
+  Future<bool> didPopRoute() async {
+    if (!_covered) return false;
+    unawaited(SystemNavigator.pop());
+    return true;
+  }
+
   void _onLockChanged() {
-    // The lock screen covers the home route only: an open Quick Expense closes rather than show above it.
-    if (_lock.locked) _navigator.currentState?.popUntil((route) => route.settings.name != QuickExpenseScreen.routeName);
     setState(() {});
     _openAskedShortcut();
   }
@@ -99,6 +111,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     setState(() {
       _signedIn = false;
       _shellOpened = false;
+      _dropPages();
     });
   }
 
@@ -127,6 +140,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     setState(() {
       _signedIn = false;
       _shellOpened = false;
+      _dropPages();
     });
     _messenger.currentState?.showSnackBar(SnackBar(content: Text(why.message)));
   }
@@ -179,46 +193,49 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     return _app();
   }
 
-  /// The shell, with the lock screen over it while locked. Locked, the shell isn't painted, read out or animated,
-  /// and before the first unlock it isn't built at all.
+  /// The shell. Before the first unlock it isn't built at all.
   Widget _signedInView() {
-    final locked = _lock.locked;
-    if (!locked) _shellOpened = true;
-    return Stack(
+    if (!_lock.locked) _shellOpened = true;
+    if (!_shellOpened) return const SizedBox.expand(key: ValueKey('shell'));
+    return AppShell(
       key: const ValueKey('shell'),
-      fit: StackFit.expand,
-      children: [
-        if (_shellOpened)
-          Offstage(
-            offstage: locked,
-            child: TickerMode(
-              enabled: !locked,
-              child: ExcludeSemantics(
-                excluding: locked,
-                child: AppShell(
-                  appearance: _appearance,
-                  onSignOut: () {
-                    _lock.release();
-                    ApiClient.instance.signOut();
-                    setState(() {
-                      _signedIn = false;
-                      _shellOpened = false;
-                    });
-                  },
-                ),
-              ),
-            ),
-          ),
-        if (locked) LockScreen(lock: _lock, onUsePassword: _usePassword),
-      ],
+      appearance: _appearance,
+      onSignOut: () {
+        _lock.release();
+        ApiClient.instance.signOut();
+        setState(() {
+          _signedIn = false;
+          _shellOpened = false;
+        });
+      },
     );
   }
+
+  /// The app's navigator with the lock screen over it while locked. Locked, nothing behind it is painted, read out,
+  /// focused or animated, and what was open or typed there is still there after the unlock.
+  Widget _underLock(BuildContext context, Widget? child) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Offstage(
+        offstage: _covered,
+        child: TickerMode(
+          enabled: !_covered,
+          child: ExcludeFocus(
+            excluding: _covered,
+            child: ExcludeSemantics(excluding: _covered, child: child),
+          ),
+        ),
+      ),
+      if (_covered) LockScreen(lock: _lock, onUsePassword: _usePassword),
+    ],
+  );
 
   Widget _app() => ListenableBuilder(
     listenable: _appearance,
     builder: (context, _) => MaterialApp(
       scaffoldMessengerKey: _messenger,
       navigatorKey: _navigator,
+      builder: _underLock,
       title: 'Sarvix Core',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(_appearance.accent, _appearance.style, Brightness.light),

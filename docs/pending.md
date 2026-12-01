@@ -26,9 +26,8 @@ on the owner's laptop only.
 - **Active work:** B1 to B4 as one release, approved 28 Nov (ADR 0026): Safe until payday (and the Planning tab, blank
   since `c031877`, rendering again), CAD, GBP, AUD and MXN with regional payment labels and encrypted references,
   Quick Expense on web and Flutter with the Android launcher shortcut, and statement reconciliation. Deferred: paid
-  memberships, home-screen widgets, native iPhone shortcuts, the Settings redesign. Known gap, not changed: in the
-  Flutter app, a screen pushed over the shell (Settings pages, file previews) stays above the lock screen when the
-  app locks; Quick Expense closes itself.
+  memberships, home-screen widgets, native iPhone shortcuts, the Settings redesign. The Flutter lock
+  screen now covers every open page and dialog, and an ended session drops them (1 Dec 2026, `test/lock_test.dart`).
 - **Blocked (29 Nov 2026, 06:13 UTC):** the release candidate `a2f3518` is committed and pushed to the feature
   branch, and its local checks pass (type-check, 58 logic checks, build, migration check, `flutter analyze`, 207
   Flutter tests). GitHub refused to start its Web stages run ([46232527219](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46232527219)) and the Secret scan

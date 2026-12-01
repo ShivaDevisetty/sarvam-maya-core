@@ -18,11 +18,7 @@ import '../widgets/common.dart';
 class QuickExpenseScreen extends StatefulWidget {
   const QuickExpenseScreen({super.key, this.loadAccounts, this.loadCategories, this.loadPresets, this.save});
 
-  /// Its route name: main.dart closes it when the app locks.
-  static const routeName = 'quick-expense';
-
-  static MaterialPageRoute<bool> route() =>
-      MaterialPageRoute<bool>(settings: const RouteSettings(name: routeName), builder: (_) => const QuickExpenseScreen());
+  static MaterialPageRoute<bool> route() => MaterialPageRoute<bool>(builder: (_) => const QuickExpenseScreen());
 
   // Tests pass their own; the app uses the live site.
   final Future<List<ExpenseAccount>> Function()? loadAccounts;

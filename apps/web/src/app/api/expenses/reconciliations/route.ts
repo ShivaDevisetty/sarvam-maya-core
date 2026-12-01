@@ -71,10 +71,15 @@ export async function POST(req: NextRequest) {
   if (diff !== 0) return NextResponse.json({ ...result, error: "The statement and Sarvix differ, so this period can't be confirmed yet." }, { status: 409 });
 
   // Confirming the same date again (a retry, a second tap) updates the one record.
-  const row = await prisma.accountReconciliation.upsert({
+  const save = () => prisma.accountReconciliation.upsert({
     where: { accountId_periodEnd: { accountId, periodEnd: dayOf(periodEnd) } },
     create: { userId, accountId, periodEnd: dayOf(periodEnd), statementBalance, appBalance },
     update: { statementBalance, appBalance, confirmedAt: new Date() },
+  });
+  // Two first confirmations at the same moment: the one that lost the insert finds the record and updates it.
+  const row = await save().catch((error: { code?: string }) => {
+    if (error?.code === "P2002") return save();
+    throw error;
   });
   await log(userId, "reconciled", row.id, `Reconciled ${account.name} to ${periodEnd}`);
   return NextResponse.json({ ...result, reconciled: { id: row.id, periodEnd } }, { status: 201 });

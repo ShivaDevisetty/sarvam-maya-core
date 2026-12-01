@@ -109,6 +109,77 @@ void main() {
     expect(_unlock.reasons.last, 'Unlock Sarvix Core');
   });
 
+  // Screens and dialogs open above the shell, on the app's navigator.
+  NavigatorState nav(WidgetTester tester) => tester.state<NavigatorState>(find.byType(Navigator, skipOffstage: false).first);
+  Future<void> openAbove(WidgetTester tester, {bool dialog = false}) async {
+    Widget page(BuildContext _) => const Material(child: TextField(decoration: InputDecoration(labelText: 'Private page')));
+    if (dialog) {
+      showDialog<void>(context: nav(tester).context, builder: (c) => Dialog(child: page(c)));
+    } else {
+      nav(tester).push(MaterialPageRoute<void>(builder: page));
+    }
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Private page'), findsOneWidget);
+  }
+
+  Future<void> comeBackLater(WidgetTester tester) async {
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    _now = _now.add(const Duration(minutes: 6));
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pump();
+  }
+
+  for (final dialog in [false, true]) {
+    testWidgets('the lock covers an open ${dialog ? 'dialog' : 'page'}, at once, and it is still there after the unlock', (tester) async {
+      await _launch(tester);
+      expect(_locked, findsNothing);
+      await openAbove(tester, dialog: dialog);
+      await tester.enterText(find.byType(TextField), 'draft');
+      _unlock.answers.add(UnlockResult.cancelled);
+      await comeBackLater(tester);
+      expect(_locked, findsOneWidget);
+      expect(find.text('Private page'), findsNothing, reason: 'no frame shows it above the lock');
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Private page'), findsNothing);
+      // Android's back neither opens the app nor closes what's behind the lock.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(_locked, findsOneWidget);
+      await tester.tap(find.text('Unlock'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_locked, findsNothing);
+      expect(find.text('draft'), findsOneWidget, reason: 'what was typed is kept');
+    });
+  }
+
+  testWidgets('signing in with the password instead drops every open page', (tester) async {
+    await _launch(tester);
+    await openAbove(tester);
+    _unlock.answers.add(UnlockResult.cancelled);
+    await comeBackLater(tester);
+    await tester.tap(find.text('Sign in with your password instead'));
+    await tester.pump();
+    expect(find.text('Private page', skipOffstage: false), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Sign in'), findsWidgets);
+  });
+
+  testWidgets('an ended session drops every open page', (tester) async {
+    await _launch(tester);
+    await openAbove(tester);
+    ApiClient.instance.ended.value = SessionEnd.expired;
+    await tester.pump();
+    expect(find.text('Private page', skipOffstage: false), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Sign in'), findsWidgets);
+  });
+
   testWidgets('a failed try and a lockout stay locked and say why',
       (tester) async {
     _unlock.answers.addAll([UnlockResult.failed, UnlockResult.lockedOut]);

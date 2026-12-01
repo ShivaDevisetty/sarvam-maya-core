@@ -155,6 +155,11 @@ Keep `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_
 
 ## 3c. Roll back, and change the encryption key
 
+**Before rolling back past ADR 0026** (releases before December 2026): code from before it can't read an account or
+transaction kept in CAD, GBP, AUD or MXN, so Cashflow fails for whoever has one. Check first, read-only, on Neon:
+`SELECT currency, count(*) FROM expense_accounts GROUP BY 1;`. If any row uses one of the four, fix forward instead.
+Restoring the database to the release's restore point also works, but loses everything saved since.
+
 **Roll back the app** (a bad release, no database change): Vercel → the project → Production Deployment → **Instant
 Rollback** → pick the previous deployment → Confirm. It takes seconds and keeps the environment variables of that
 deployment. On Hobby only the deployment just before the current one can be chosen. Afterwards Vercel stops pointing
