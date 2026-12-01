@@ -126,5 +126,10 @@
   },
   "prisma": {
     "seed": "ts-node -P scripts/tsconfig.node.json prisma/seed.ts"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.28"
+    }
   }
 }
