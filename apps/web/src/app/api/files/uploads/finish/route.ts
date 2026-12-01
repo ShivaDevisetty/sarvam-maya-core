@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
+import { checkedType, contentProblem, HEAD_BYTES } from "@/lib/fileContent";
 import { prisma } from "@/lib/prisma";
 import { recordUpload, uploadProblem } from "@/lib/fileStore";
 import { MEMBER_FILE_QUOTA_EXCEEDED, MEMBER_FILE_QUOTA_MESSAGE, memberFilesFull } from "@/lib/quotasCore";
 import { NOT_CONFIGURED_MESSAGE, STORAGE_NOT_CONFIGURED } from "@/lib/storage/backends";
-import { driveDelete, driveMeta, readDriveConfig } from "@/lib/storage/googleDrive";
+import { driveDelete, driveDownload, driveMeta, readDriveConfig } from "@/lib/storage/googleDrive";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,7 @@ async function getOwner() {
 // POST /api/files/uploads/finish { id } -> records a file the browser has just uploaded to Google Drive (see
 // /api/files/uploads). Drive's own name, size and type are used, and the folder and shelf this server set when the
 // upload started (appProperties); a file from another owner, or outside the account's own Drive folders, is refused.
+// A PDF or picture is also checked by its first bytes, read from Drive (4 KB), and deleted from there when it isn't one.
 export async function POST(request: Request) {
   const owner = await getOwner();
   if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -39,6 +41,18 @@ export async function POST(request: Request) {
   if (problem) {
     await driveDelete(drive, id);
     return NextResponse.json({ error: problem }, { status: 413 });
+  }
+  if (checkedType(file.name, file.type)) {
+    // An empty file has no bytes to ask for (Drive answers 416).
+    const read = () => driveDownload(drive, id, `bytes=0-${HEAD_BYTES - 1}`).then((res) => res.arrayBuffer()).then((b) => new Uint8Array(b)).catch(() => null);
+    const head = file.size === 0 ? new Uint8Array() : (await read()) ?? (await read());
+    // The upload itself is fine: it stays in Drive, and this can be asked again with the same id.
+    if (!head) return NextResponse.json({ error: `${file.name} is in Google Drive, but couldn't be read back to check it. Try again in a minute.` }, { status: 502 });
+    const wrong = contentProblem(file.name, file.type, head);
+    if (wrong) {
+      await driveDelete(drive, id);
+      return NextResponse.json({ error: wrong }, { status: 415 });
+    }
   }
   // Checked again here: uploads started side by side all passed the check at the start.
   if (owner.role === "MEMBER" && memberFilesFull(owner.role, await prisma.fileRecord.count({ where: { userId, deletedAt: null } }), 1)) {

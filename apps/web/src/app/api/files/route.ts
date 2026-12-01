@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { FILE_KINDS, mismatch, shelfOf, type FileKind } from "@/lib/fileKinds";
+import { contentProblem, HEAD_BYTES } from "@/lib/fileContent";
 import { cleanFolder, saveUpload, uploadProblem } from "@/lib/fileStore";
 
 export const runtime = "nodejs";
@@ -46,6 +47,11 @@ export async function POST(request: Request) {
   if (problems.length) return NextResponse.json({ error: problems.join(" ") }, { status: 400 });
   const problem = await uploadProblem(incoming);
   if (problem) return NextResponse.json({ error: problem }, { status: 413 });
+
+  for (const file of incoming) {
+    const wrong = contentProblem(file.name, file.type, new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer()));
+    if (wrong) return NextResponse.json({ error: wrong }, { status: 415 });
+  }
 
   const created = [];
   // shelf=DOCUMENT keeps a module's image upload (e.g. a bank logo from Spending) off the Photos shelf.

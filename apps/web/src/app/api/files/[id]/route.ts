@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAdmin, isAuthorizedUser, dataOwnerOf } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { TEXT_EXT, extensionOf } from "@/lib/fileKinds";
+import { inlineType } from "@/lib/fileContent";
 import { driveStream, localPathOf } from "@/lib/storage/backends";
 import { moveToTrash } from "@/lib/storage/trash";
 import { getSettings } from "@/lib/storage/settings";
@@ -23,24 +23,6 @@ async function getUser(open = false) {
   return allowed ? { ...user, id: await dataOwnerOf(user.id) } : null;
 }
 
-
-// What may be shown inside the browser (?inline=1). Everything else is always a download. Text documents are sent as
-// text/plain, never as HTML, and every inline response except PDF is sandboxed, so an uploaded file can't run script.
-// Browsers (and phones) sometimes upload with a generic type, so the extension decides when it's known. QuickTime
-// (.mov, iPhone video) is sent as video/mp4 so Chrome and Edge try to play it; Safari plays either.
-const INLINE_BY_EXT: Record<string, string> = {
-  jpg: "image/jpeg", jpeg: "image/jpeg", jfif: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif",
-  svg: "image/svg+xml", bmp: "image/bmp", ico: "image/x-icon", heic: "image/heic", heics: "image/heic", heif: "image/heif", hif: "image/heif",
-  mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", qt: "video/mp4", hevc: "video/mp4", webm: "video/webm", mkv: "video/webm", ogv: "video/ogg", "3gp": "video/3gpp",
-  mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", flac: "audio/flac", pdf: "application/pdf",
-};
-function inlineType(fileName: string, mimeType: string) {
-  if (TEXT_EXT.test(fileName)) return "text/plain; charset=utf-8";
-  const byExt = INLINE_BY_EXT[extensionOf(fileName)];
-  if (byExt) return byExt;
-  if (/^(image|video|audio)\//.test(mimeType) || mimeType === "application/pdf") return mimeType;
-  return null;
-}
 
 // ZIP contents from the central directory (names and sizes only; nothing is extracted). No ZIP64 support.
 async function zipEntries(absolute: string, size: number) {
