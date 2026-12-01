@@ -32,7 +32,8 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
   const load = useCallback(async () => {
     const response = await fetch(`/api/expenses/reconciliations?accountId=${encodeURIComponent(account.id)}`, { cache: "no-store" }).catch(() => null);
     const body = await response?.json().catch(() => null);
-    if (!response?.ok || !body) return setError("The earlier periods didn't load. Close this and open it again.");
+    const failed = "The earlier periods didn't load. Close this and open it again.";
+    if (!response?.ok || !body) return setError((before) => (before ? `${before} ${failed}` : failed)); // beside, never instead of, what went wrong before it
     setHistory(body.history);
     setEvents(body.events ?? []);
   }, [account.id]);
@@ -49,16 +50,16 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
     }).catch(() => null);
     const body = await response?.json().catch(() => null);
     setBusy(false);
-    if (!response) return setError("No connection. Nothing was saved: try again.");
     if (body?.difference !== undefined) setCheck(body);
-    if (!response.ok) return setError(body?.error ?? "Couldn't check this statement.");
-    if (confirm) await load();
+    if (!response) setError(confirm ? "No connection. It may already be recorded: look at the periods below before trying again." : "No connection. Nothing was saved: try again.");
+    else if (!response.ok) setError(body?.error ?? "Couldn't check this statement.");
+    if (confirm) await load(); // it may have been recorded although the answer was lost
   }
 
   async function reopen(id: string) {
     if (!window.confirm("Reopen this period? It stops counting as reconciled. Its history stays, and no transaction changes.")) return;
     const response = await fetch(`/api/expenses/reconciliations?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => null);
-    if (!response?.ok) return setError("Couldn't reopen that period. Try again.");
+    setError(response?.ok ? "" : "Couldn't confirm that the period was reopened. The list below shows it as saved.");
     await load();
   }
 

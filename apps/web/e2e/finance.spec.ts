@@ -218,7 +218,11 @@ test.describe("finance Gate 2 on disposable CI data", () => {
       await expect(panel.getByRole("button", { name: "Confirm reconciled" })).toHaveCount(0);
       await balance.fill("1000.40");
       await panel.getByRole("button", { name: "Check" }).click();
+      // Recorded, but the answer is lost: it isn't called unsaved, and the list shows it.
+      await page.route("**/api/expenses/reconciliations", async (route) => { if (route.request().postDataJSON()?.confirm) { await route.fetch(); await route.abort(); } else await route.continue(); });
       await panel.getByRole("button", { name: "Confirm reconciled" }).click();
+      await expect(panel.getByText(/It may already be recorded/)).toBeVisible();
+      await page.unroute("**/api/expenses/reconciliations");
       const period = panel.getByRole("list", { name: "Reconciled periods" });
       await expect(period).toContainText("Reconciled");
       page.once("dialog", (dialog) => dialog.accept());
