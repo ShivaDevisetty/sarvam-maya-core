@@ -540,30 +540,32 @@ check("a member can't read system health", (await pageFor(bob.cookie, "/api/sett
 const storage = await call("/api/storage/status", { cookie: bob.cookie });
 check("a member reads their own storage status", storage.status === 200 && storage.body.connected === false && storage.body.provider === null, JSON.stringify(storage.body));
 check("a member can't read the admin's Drive details", (await call("/api/storage/drive", { cookie: bob.cookie })).status === 401);
+// Alice's session was revoked above: she signs in again for these.
+const aliceNow = await signIn(alice.email, alice.password);
 // What statement imports remember, and Safe until payday: each account's own (batch 4).
 check("import settings need a sign-in", (await call("/api/finance/import-settings")).status === 401);
-const aliceFood = await call("/api/expenses/categories", { json: { name: `Smoke batch 4 ${stamp}`, group: "Other" }, cookie: alice.cookie });
+const aliceFood = await call("/api/expenses/categories", { json: { name: `Smoke batch 4 ${stamp}`, group: "Other" }, cookie: aliceNow });
 const aliceRule = { merchant: "smoke shop", categoryId: aliceFood.body?.id };
-check("a member saves a merchant rule", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: alice.cookie })).status === 200);
+check("a member saves a merchant rule", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: aliceNow })).status === 200);
 // Saves to different parts of the same account's preferences, at the same moment: none undoes another.
 const manyRules = Array.from({ length: 6 }, (_, i) => ({ merchant: `smoke ${"abcdef"[i].repeat(4)}`, categoryId: aliceFood.body?.id }));
-await Promise.all([...manyRules.map((rule) => call("/api/finance/import-settings", { method: "PUT", json: { rules: [rule] }, cookie: alice.cookie })), ...[0, 1, 2, 3].map(() => call("/api/preferences/home", { method: "DELETE", cookie: alice.cookie }))]);
-const keptRules = (await call("/api/finance/import-settings", { cookie: alice.cookie })).body?.rules ?? [];
+await Promise.all([...manyRules.map((rule) => call("/api/finance/import-settings", { method: "PUT", json: { rules: [rule] }, cookie: aliceNow })), ...[0, 1, 2, 3].map(() => call("/api/preferences/home", { method: "DELETE", cookie: aliceNow }))]);
+const keptRules = (await call("/api/finance/import-settings", { cookie: aliceNow })).body?.rules ?? [];
 check("preference saves made at once all stay", manyRules.every((rule) => keptRules.some((kept) => kept.merchant === rule.merchant)), `${keptRules.length} rules`);
 check("another member doesn't see it", !JSON.stringify((await call("/api/finance/import-settings", { cookie: bob.cookie })).body).includes("smoke shop"));
 check("a rule can't file under another member's category", (await call("/api/finance/import-settings", { method: "PUT", json: { rules: [aliceRule] }, cookie: bob.cookie })).status === 400);
 const bobSafe = await call("/api/finance/planning?currency=USD&today=2026-12-01", { cookie: bob.cookie });
 check("Safe until payday reads only the caller's own records", bobSafe.status === 200 && !JSON.stringify(bobSafe.body).includes("Smoke wallet"), JSON.stringify(bobSafe.body));
 // A statement import sent twice (a lost answer, a second press) adds its rows once.
-const aliceWallet = await call("/api/expenses/accounts", { json: { name: `Smoke import ${stamp}`, currency: "USD" }, cookie: alice.cookie });
+const aliceWallet = await call("/api/expenses/accounts", { json: { name: `Smoke import ${stamp}`, currency: "USD" }, cookie: aliceNow });
 const importBody = { accountId: aliceWallet.body?.id, importKey: `smoke-${stamp}`, rows: [0, 1].map((line) => ({ line, type: "EXPENSE", description: `P4 row ${line}`, amount: 5 + line, date: "2026-11-01", categoryId: aliceFood.body?.id })) };
-const importOnce = () => call("/api/expenses/batch", { json: importBody, cookie: alice.cookie });
+const importOnce = () => call("/api/expenses/batch", { json: importBody, cookie: aliceNow });
 const [firstImport, secondImport] = await Promise.all([importOnce(), importOnce()]);
 check("an import sent twice at once adds its rows once", firstImport.body?.inserted + secondImport.body?.inserted === 2, JSON.stringify([firstImport.body, secondImport.body]));
 check("and again later adds none", (await importOnce()).body?.inserted === 0);
-const otherWallet = await call("/api/expenses/accounts", { json: { name: `Smoke other ${stamp}`, currency: "USD" }, cookie: alice.cookie });
-check("nor be sent to another account", (await call("/api/expenses/batch", { json: { ...importBody, accountId: otherWallet.body?.id }, cookie: alice.cookie })).status === 409);
-check("two rows can't share a line", (await call("/api/expenses/batch", { json: { ...importBody, rows: [importBody.rows[0], importBody.rows[0]] }, cookie: alice.cookie })).status === 400);
+const otherWallet = await call("/api/expenses/accounts", { json: { name: `Smoke other ${stamp}`, currency: "USD" }, cookie: aliceNow });
+check("nor be sent to another account", (await call("/api/expenses/batch", { json: { ...importBody, accountId: otherWallet.body?.id }, cookie: aliceNow })).status === 409);
+check("two rows can't share a line", (await call("/api/expenses/batch", { json: { ...importBody, rows: [importBody.rows[0], importBody.rows[0]] }, cookie: aliceNow })).status === 400);
 // P1-4: a file that isn't what its name says is refused before anything is kept (lib/fileContent.ts).
 for (const [name, type] of [["invoice.pdf", "application/pdf"], ["photo.jpg", "image/jpeg"], ["blob", "image/png"]]) {
   const form = new FormData();
