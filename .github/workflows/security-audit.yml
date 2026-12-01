@@ -50,7 +50,7 @@ jobs:
             echo "Branch \`${GITHUB_REF_NAME}\`, commit \`${GITHUB_SHA}\`. OWASP map: docs/security.md."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
