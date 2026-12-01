@@ -139,7 +139,7 @@ class _SafeUntilPaydayCardState extends State<SafeUntilPaydayCard> with Rebuilds
       ),
       const SizedBox(height: 8),
       _Line(label: 'Balance', detail: safe.accounts.isEmpty ? null : safe.accounts.join(', '), value: _money(safe.balance)),
-      _Line(label: 'Less due by payday', detail: '${safe.due.length} bill${safe.due.length == 1 ? '' : 's'} or renewals', value: _money(-safe.dueTotal)),
+      _Line(label: 'Less due by payday', detail: safe.due.length == 1 ? '1 bill or renewal' : '${safe.due.length} bills and renewals', value: _money(-safe.dueTotal)),
       _Line(label: 'Less goal money in these accounts', detail: safe.reserves.isEmpty ? null : safe.reserves.join(', '), value: _money(-safe.reserveTotal)),
       for (final d in safe.due.take(6)) _Line(label: d.name, detail: '${d.overdue ? 'Overdue' : d.renewal ? 'Renewal' : 'Bill'} · ${d.date}', value: _money(d.amount), indent: true),
       if (safe.due.length > 6) Padding(padding: const EdgeInsets.only(left: 12, top: 4), child: Text('and ${safe.due.length - 6} more', style: TextStyle(fontSize: 12.5, color: c.muted))),
