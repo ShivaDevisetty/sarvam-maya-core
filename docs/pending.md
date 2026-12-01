@@ -33,11 +33,17 @@ on the owner's laptop only.
   and Cashflow; Release 3, Settings content, Membership and Planned Features pages, documents. A migration
   (reconciliation history) goes on its own, after its design is approved. Web Settings stays the admin's; members use
   Account. Permanently excluded: bank sync and in-app generative AI (on-device receipt reading stays).
-- **Active work:** batch 1, built and reviewed, not released: payment details shown, edited and exported (references
-  masked in lists), country presets, Quick Expense after a session ends, the version's label, member About & Legal,
-  save and reconcile browser tests, and the zip export's CSV formula protection (`be7fce6`). Then P0-5 and batch 2
-  (P1-3, P1-4, P1-2), built and reviewed. None of their browser and smoke cases has run in CI yet: Web stages on the
-  final commit comes before Release 1.
+- **Active work:** one release candidate on the branch (the owner's instruction, 1 Dec 2026), not released: batch 1; P0-5
+  and batch 2 (P1-3, P1-4, P1-2, finding 27); batch 3 (text scaling, landscape, keyboard and accessibility, the
+  installed app turns, signing prepared); 4a (five pay schedules, set-asides, balance warnings, UPI, SPEI and Spanish
+  statements, card payments, gaps); 4b (Safe until payday, reconciliation and schedules on the phone); 4c (merchant rules
+  and statement templates on every device, bulk filing); 5 and 6 (guides, What's New, bug and feature reports, Membership,
+  Planned Features, on web, Account and phone); 7 (`prd.md`, `PUBLIC-LAUNCH-ROADMAP.md`, assessments, ADRs 0027 and 0028).
+  No migration. Next: Web stages on the final commit, the reviews on it, then the release.
+- **Designs waiting for a yes:** ADR 0027 (reconciliation history, one new table, its own release) and ADR 0028 (members
+  edit their own profile and preferences, a new member-writable route).
+- **After the release, by hand:** upload one real photo and one renamed file (P1-4), look at one live export (P0-5), open
+  Planning and Reconcile with real figures, and a new APK on the phone (P1-7).
 - **Waiting on the owner:** the Settings mockup (none was attached on 1 Dec); the old DEV site (section A); what to do
   with the zips already in Drive (P0-5). Preview variables are separate from production's (owner, 1 Dec).
 - **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
@@ -275,8 +281,14 @@ CLAUDE.md's section A rule).
   `node_modules` that later steps run with secrets. The Vercel CLI's own dependencies carry known advisories.
 - **Where:** `.github/workflows/prod.yml` (`npm ci` at lines 127 and 167), `apps/web/package.json` (`vercel`),
   `apps/web/audit-allowlist.json`.
-- **Next:** list which packages need install scripts (Prisma, for one), try `npm ci --ignore-scripts` with
-  those steps run by name, and update `vercel` when a release clears its advisories.
+- **Assessment (1 Dec 2026, nothing changed):** six packages have install scripts. `@prisma/engines` downloads the query
+  engine and `@prisma/client` generates the client; `prisma generate`, which the build and the checks already run, does
+  both. `prisma` only checks the Node version, `tesseract.js` prints a donation line, `esbuild` (dev) verifies a binary
+  that npm already installed, and `fsevents` is macOS only. So `npm ci --ignore-scripts` in PROD's two install steps and
+  in `stage-web.yml` should need no package allowed by name. Risk: an engine that isn't downloaded fails at `prisma
+  generate` or `migrate`, before anything is promoted. Effort: three lines, proved by one Web stages run. It changes
+  workflows, so it needs approval; **recommended** for the release after this one, not inside it.
+- **Next:** the owner's approval, then the three lines.
 - **Depends on:** the owner's approval for the workflow change.
 - **Done when:** a PROD run passes with install scripts off or limited to named packages, and `check:deps` has no
   allowlisted Vercel advisory left.
@@ -289,6 +301,11 @@ CLAUDE.md's section A rule).
   a Neon branch and opened the app against it.
 - **Where:** `docs/deploy.md` §5, `docs/launch-checklist.md` ("Restore a backup"), Neon (a new branch, never
   `production` or `dev`).
+- **Assessment (1 Dec 2026, nothing run):** needs a new Neon branch (free, deleted afterwards), the backup passphrase
+  typed by the owner on their own machine, and somewhere to open the app against it: a Vercel preview with that branch's
+  URL, which must have Deployment Protection on first, since it would hold real records. Cost: none inside the free
+  limits; about an hour of the owner's time. Risk: a copy of real data on a preview site, so the protection comes first
+  and both are deleted the same day. **Recommended** once the old DEV site (section A) is closed.
 - **Next:** decrypt the newest dump with `BACKUP_PASSPHRASE`, restore it into a new branch, open the app against it,
   check a few records and files, then delete the branch.
 - **Depends on:** P0-1.
@@ -316,8 +333,13 @@ CLAUDE.md's section A rule).
 - **Why open:** five pull requests are waiting: #1 `actions/cache` 4 to 6, #2 `actions/setup-node` 4 to 7,
   #3 `actions/checkout` 4 to 7, #5 `actions/upload-artifact` 4 to 7, #6 `actions/setup-java` 4 to 6.
 - **Where:** `.github/workflows/`, `.github/dependabot.yml`.
-- **Next:** for each, check the new version keeps the pinned commit SHA form, let CI run, and merge it with the owner's
-  go-ahead.
+- **Assessment (1 Dec 2026, nothing merged):** each keeps full commit SHAs in `prod.yml`, `stage-web.yml`, `backup.yml`
+  and the others that pin; the unpinned `@v4` uses (`dev.yml`, `android-apk.yml`, `stage-flutter.yml`) move to a new
+  major tag, still unpinned. The only check that ran on them is the secret scan, so nothing proves the new majors work
+  here. checkout and setup-node 7 are in every job PROD depends on; upload-artifact 7 and cache 6 change artifact and
+  cache formats; setup-java 6 is only the APK's. **Recommended order:** setup-java, then cache and upload-artifact, then
+  setup-node and checkout, each with a Web stages run, and pinning the `@v` uses at the same time.
+- **Next:** the owner's go-ahead for each.
 - **Depends on:** nothing.
 - **Done when:** no Dependabot pull request is open, and the workflows still pin full SHAs.
 - **Evidence:** `gh pr list` on 22 Nov.
@@ -381,6 +403,8 @@ CLAUDE.md's section A rule).
 - **Why open:** each APK is signed with a debug key, so a new build won't install over the old one (uninstall first).
 - **Where:** `apps/mobile/android/app/build.gradle.kts` (`signingConfigs.getByName("debug")`), the "Build Android APK"
   workflow.
+- **Prepared (1 Dec 2026):** the build signs with a release key when `android/key.properties` exists, else with the debug
+  key; what changing keys means for a phone is in `docs/deploy.md`.
 - **Next:** the owner makes a release key; it goes in as GitHub secrets and the release build signs with it.
 - **Depends on:** P1-7 (no distribution before the device test).
 - **Done when:** two builds in a row install over each other on one phone.

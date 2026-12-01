@@ -31,6 +31,13 @@ from a phone, and no way to check an account against a bank statement. The owner
   before, at most what was paid) and own-account transfers (the same amount within three days). Suggestions only:
   nothing is ticked, merged or changed (`suggestMatches`, `lib/statementCsv.ts`).
 
+- **Since December 2026 (no migration, all in `users.preferences`):** a salary plan carries a pay schedule
+  (`lib/paySchedule.ts`: weekly, every two weeks, twice a month, monthly, or typed by hand), and imports remember
+  merchant rules and how each bank's file is read (`lib/importPreferences.ts`, `/api/finance/import-settings`). The phone
+  shows Safe until payday as the site works it out (`lib/paydayServer.ts`), so the two can't disagree.
+- **Import, since December 2026:** a payment to a card starts unticked, since imported it would count as income, and a
+  statement whose running balance doesn't follow is called incomplete.
+
 ## Alternatives considered
 
 - The account's currency alone choosing the presets (how this first shipped, on the wrong belief that there was no

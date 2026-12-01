@@ -11,6 +11,8 @@ One private dashboard for the owner's life admin: calendar, to-dos, notes, fitne
 
 Each account keeps its files in its own Google Drive (ADR 0011). On phones the app is installed from the browser (ADR 0015); the Flutter client remains a companion app with approved active development alongside the installed web app.
 
+The app is a free prototype: every account is on Free, with everything it does, and nothing is limited or charged for. A paid plan (Plus) is an idea with no contents, price or date; Membership says so and takes no payment. Web Settings stays the admin's. A member's own controls are on Account: password, storage, Help & Support, Membership, Planned Features and About & Legal.
+
 ## Modules
 
 | Module | Route | For | What it does |
@@ -27,7 +29,7 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 | Files | `/files` | Admin (members upload through their modules) | Photos, videos, documents and ZIPs from the account's own Drive |
 | My IDs | `/identity` | Admin | Passports, licences and other IDs, ranked by how soon they expire |
 | Vault | `/vault` | Admin | Passwords sealed in the browser under a master password (ADR 0014) |
-| Settings | `/settings` | Admin | Preferences, appearance, accounts and invites, storage, credits |
+| Settings | `/settings` | Admin | Preferences, appearance, accounts and invites, storage, credits; More holds Help & Support (guides, answers, What's New, bug and feature reports), Membership and Planned Features, which members have on Account |
 
 ## What success looks like
 
@@ -41,10 +43,13 @@ Each account keeps its files in its own Google Drive (ADR 0011). On phones the a
 Not in this product unless this page changes first:
 
 - Paid services, or keys that cost money. Free tiers only, called from the server (`docs/free-resources.md`).
-- Connections to banks. Wealth and Cashflow are entered by hand or imported from a statement file.
+- Connections to banks, permanently: no bank sync, account linking or automatic UPI sync, now, later or as a placeholder. Wealth and Cashflow are entered by hand or imported from a statement file.
+- Moving money, permanently: payment methods are labels on a record. A future Sarvix membership's own billing would be a separate thing.
+- Generative AI in the app, permanently: no language models, assistants, chatbots, AI advice or support, and no AI provider or key. Reading text on the device (receipt and ID scanning with Tesseract), fixed rules and calculations are allowed. The tools the app is built with aren't part of this.
+- A screen for each future idea. Planned Features lists them in one page, with no dates, routes, switches or tables of their own; what works today is never listed there (`check:content`).
 - Records shared between accounts. Every account works on its own data; `users.dataOwnerId` stays unused and CI fails if anything sets it.
 - More than one admin, or more than 15 accounts (ADR 0010).
-- New Flutter features, apart from Quick Expense and its Android launcher shortcut (approved 28 Nov 2026, ADR 0026). The client is a companion app with approved active development; the installed web app remains the iPhone path (ADR 0015).
+- New Flutter features beyond those approved: Quick Expense and its Android launcher shortcut (28 Nov 2026, ADR 0026), and Safe until payday, pay schedules, statement reconciliation, the reading pages and the layout and accessibility fixes (1 Dec 2026). The client is a companion app with approved active development; the installed web app remains the iPhone path (ADR 0015).
 - An AI chatbot (removed, ADR 0003), Penpot (ADR 0002) and Vaultwarden (replaced by the native Vault, ADR 0012).
 
 Planned for later: Vault release 2 (moving the older server-sealed entries to browser sealing, ADR 0014) and animated space backgrounds. The rest of the deferred work is in `docs/launch-checklist.md`.

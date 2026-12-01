@@ -119,6 +119,8 @@ re-runs the automated part.
 | Clients | Web app; Flutter app (`apps/mobile/lib/services/api_client.dart`, session kept in memory only) | Same routes and guards |
 | Pipelines | `prod.yml`, `backup.yml`, `rotate-key.yml`, `monitor.yml`, `restore-reminder.yml` (25 November: opens an issue while `NEON_RESTORE_READER_URL` is unset; sees only whether it exists), `restore-test.yml` (monthly: newest backup from the admin's Drive into a Postgres inside the job; prints counts only, and the login's role name when the role check fails; psql errors are terse, so no row values reach the log; masks the Drive token, shreds the dump and sampled rows, and passes the Neon URL to `docker` through its environment, never its arguments) | By hand from `main` (PROD, rotation) or on a schedule; secrets in GitHub; private repository, no pull-request trigger on jobs that hold secrets |
 
+`/api/finance/import-settings` (GET, PUT, DELETE) and `GET /api/finance/planning?currency=` (since Dec 2026) read and change only the signed-in account's own preferences and records; a rule's category and a template's account must be the caller's own (`support-smoke.mjs`).
+
 ## Open findings (2026-11-21)
 
 Fixes wait for approval.
