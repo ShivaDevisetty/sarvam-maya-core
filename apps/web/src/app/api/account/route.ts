@@ -29,10 +29,13 @@ export async function PATCH(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const patch = profilePatch(await req.json().catch(() => null));
   if (patch.error !== undefined) return NextResponse.json({ error: patch.error }, { status: 400 });
-  const display = patch.display ? await updateDisplayPrefs(id, patch.display) : await getDisplayPrefs(id);
+  // The change and its log line together, so a save that answers with an error hasn't changed anything.
   const profile = Object.keys(patch.profile).length
-    ? await prisma.user.update({ where: { id }, data: patch.profile as Record<string, string | null>, select })
+    ? (await prisma.$transaction([
+      prisma.user.update({ where: { id }, data: patch.profile as Record<string, string | null>, select }),
+      prisma.activityLog.create({ data: { userId: id, module: "SETTINGS", action: "updated", summary: "Updated profile and preferences" } }),
+    ]))[0]
     : await prisma.user.findUnique({ where: { id }, select });
-  if (Object.keys(patch.profile).length) await prisma.activityLog.create({ data: { userId: id, module: "SETTINGS", action: "updated", summary: "Updated profile and preferences" } });
+  const display = patch.display ? await updateDisplayPrefs(id, patch.display) : await getDisplayPrefs(id);
   return NextResponse.json({ profile, display }, noStore);
 }

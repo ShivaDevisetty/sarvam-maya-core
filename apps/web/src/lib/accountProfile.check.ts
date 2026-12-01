@@ -23,6 +23,9 @@ assert.ok(profilePatch(JSON.parse('{"__proto__": {"role": "ADMIN"}}')).error, "_
 // Prisma operations and wrong types never pass as values.
 for (const field of PROFILE_FIELDS) for (const value of [{ set: "x" }, ["x"], 5, true, undefined, "x".repeat(200)]) assert.ok(profilePatch({ [field]: value }).error, `${field}: ${JSON.stringify(value)}`);
 for (const body of [null, [], "x", 5]) assert.ok(profilePatch(body).error);
+// The joiners some scripts are written with are part of a name there, and a disguise in a Latin one.
+for (const name of ["ರ್‍ಯ Rao", "می‌را"]) assert.equal(ok({ name }).profile.name, name);
+for (const name of ["Ad‍min", "‍admin", "Ad‌min"]) assert.ok(profilePatch({ name }).error, JSON.stringify(name));
 for (const name of ["", " ", "A", "\u202Eadmin", "Ad\u200Bmin", "Two\nlines", "Nul\u0000l"]) assert.ok(profilePatch({ name }).error, JSON.stringify(name));
 for (const timezone of ["Mars/Olympus", "../etc/passwd", "", "UTC; DROP", "a".repeat(80)]) assert.ok(profilePatch({ timezone }).error, timezone);
 for (const currency of ["XXX", "inr", ""]) assert.ok(profilePatch({ currency }).error, currency);

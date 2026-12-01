@@ -10,7 +10,9 @@ export type ProfilePatch = Partial<Record<Field, string | null>>;
 
 // Letters, marks, digits and punctuation of any language; no control, zero-width or direction-changing characters, which
 // could make one name look like another's.
-const plainText = (value: unknown, max: number): value is string => typeof value === "string" && value.trim().length <= max && !/[\p{C}\u2028\u2029]/u.test(value);
+// The joiners (U+200C, U+200D) that Indic, Arabic and Persian names are written with may follow a letter of such a script.
+const plainText = (value: unknown, max: number): value is string =>
+  typeof value === "string" && value.trim().length <= max && !/[\p{C}\u2028\u2029]/u.test(value.replace(/(?<=[\p{L}\p{M}])(?<!\p{Script=Latin})[\u200c\u200d]/gu, ""));
 function isTimezone(value: unknown): value is string {
   if (typeof value !== "string" || !/^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/.test(value)) return false;
   try { new Intl.DateTimeFormat("en", { timeZone: value }); return true; } catch { return false; }
