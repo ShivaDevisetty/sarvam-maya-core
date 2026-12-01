@@ -3,6 +3,7 @@ import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 import { PersonalStorageCard } from "@/components/storage/PersonalStorageCard";
 import { InstallAppCard } from "@/components/InstallPrompt";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { MemberProfile } from "@/components/settings/MemberProfile";
 import { SettingsPanel } from "@/components/settings/MacControls";
 import { ContactPanel } from "@/components/settings/ContactPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
@@ -19,12 +20,13 @@ export default async function AccountPage() {
   const role = user?.role ?? "MEMBER"; // the layout has already turned away anyone signed out
   const id = (session?.user as { id?: string } | undefined)?.id;
   // Name and photo from the database, like the layout, so a change in Settings shows here at once.
-  const me = id ? await prisma.user.findUnique({ where: { id }, select: { name: true, email: true, profilePhotoUrl: true } }) : null;
+  const me = id ? await prisma.user.findUnique({ where: { id }, select: { name: true, email: true, profilePhotoUrl: true, nickname: true, country: true, timezone: true, currency: true, dateFormat: true, timeFormat: true, theme: true, accentColor: true } }) : null;
   return (
     <div className="flex min-h-screen flex-col pb-16">
       <PageHeader title="Account" />
       <AccountMenu role={role === "ADMIN" ? "ADMIN" : "MEMBER"} name={me?.name ?? user?.name ?? null} email={me?.email ?? user?.email ?? null} avatarUrl={me?.profilePhotoUrl ?? null} />
       <div className="mx-auto w-full max-w-2xl p-5 sm:p-8">
+        {role === "MEMBER" && me && <div className="mb-6"><MemberProfile profile={me} /></div>}
         <SettingsPanel title="Your account">
           <div id="account-password" className="scroll-mt-20"><ChangePasswordCard role={role} /></div>
           <div id="account-storage" className="scroll-mt-20"><PersonalStorageCard /></div>

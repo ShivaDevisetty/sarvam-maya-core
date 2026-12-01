@@ -1,4 +1,7 @@
-import { test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
 
 // Design reviews, by hand only (Actions > Web stages > Run workflow > screens): a full-page picture of every page at a
 // phone and a laptop width, on CI's throwaway database with the seeded test data, uploaded as the "screens" artifact.
@@ -42,3 +45,60 @@ for (const [name, path, button] of VIEWS) {
     await shoot(page, info.project.name, name);
   });
 }
+
+// The parts of the consolidated release that no address opens: an import to check, what imports remember, and an account's
+// reconciliation history. What each one makes is removed again.
+test("screen cashflow-import-reconcile", async ({ page }, info) => {
+  const stamp = `${info.project.name} ${Date.now()}`;
+  const card = await (await page.request.post("/api/expenses/accounts", { data: { name: `Visa ${stamp}`, currency: "USD", kind: "CREDIT" } })).json();
+  const bank = await (await page.request.post("/api/expenses/accounts", { data: { name: `Chequing ${stamp}`, currency: "INR", openingBalance: 1000.4 } })).json();
+  const category = await (await page.request.post("/api/expenses/categories", { data: { name: `Coffee ${stamp}`, group: "Other" } })).json();
+  try {
+    await page.goto("/budget?tab=transactions");
+    await page.getByRole("button", { name: "Import statement" }).click();
+    const dialog = page.getByRole("dialog", { name: "Import a CSV statement" });
+    await dialog.locator('input[type="file"]').setInputFiles({ name: "card.csv", mimeType: "text/csv", buffer: readFileSync(join(__dirname, "../src/lib/fixtures/statements/credit-card.csv")) });
+    await dialog.getByLabel("Add to account").selectOption(card.id);
+    await dialog.getByText(/look like payments to this card/).waitFor();
+    await shoot(page, info.project.name, "cashflow-import");
+
+    await page.request.put("/api/finance/import-settings", { data: { rules: [{ merchant: "sample shop", categoryId: category.id }] } });
+    await page.goto("/budget?tab=transactions&view=categories");
+    await page.getByRole("button", { name: "Forget sample shop" }).waitFor();
+    await shoot(page, info.project.name, "cashflow-import-memory");
+
+    const statement = { accountId: bank.id, periodEnd: new Date().toISOString().slice(0, 10), statementBalance: 1000.4, confirm: true };
+    const done = await page.request.post("/api/expenses/reconciliations", { data: statement });
+    const period = (await (await page.request.get(`/api/expenses/reconciliations?accountId=${bank.id}`)).json()).history?.[0];
+    if (done.ok() && period) await page.request.delete(`/api/expenses/reconciliations?id=${period.id}`);
+    await page.goto("/budget?tab=accounts");
+    const row = page.getByRole("listitem").filter({ hasText: bank.name });
+    await row.getByRole("button", { name: "Reconcile with a statement" }).click();
+    await row.getByText("History", { exact: true }).click();
+    await row.getByRole("list", { name: "Reconciliation history" }).waitFor();
+    await shoot(page, info.project.name, "cashflow-reconcile-history");
+  } finally {
+    await page.request.delete(`/api/finance/import-settings?merchant=${encodeURIComponent("sample shop")}`);
+    for (const { id } of [card, bank]) await page.request.delete(`/api/expenses/accounts/${id}`);
+    await page.request.delete(`/api/expenses/categories/${category.id}`);
+  }
+});
+
+// A member's own Account (ADR 0028), light and dark: a new member each time, in a browser of their own.
+test("screen member-account", async ({ page, browser }, info) => {
+  const { token } = (await (await page.request.post("/api/settings/users/invites", { data: { role: "MEMBER" } })).json()).invite;
+  const email = `screens-${info.project.name}-${Date.now()}@test.local`, password = "screens-member-pass-123456";
+  const joined = await page.request.post("/api/auth/register", { data: { inviteToken: token, name: "Aleksandra Wiśniewska-Kowalczyk", email, password } });
+  expect(joined.status()).toBe(201);
+  const context = await browser.newContext({ ...info.project.use, storageState: { cookies: [], origins: [] } });
+  const member = await context.newPage();
+  await member.addInitScript(() => { try { sessionStorage.setItem("sarvix.splash", "1"); } catch { /* it plays */ } });
+  await signIn(member, email, password);
+  for (const theme of ["light", "dark"]) {
+    await member.request.patch("/api/account", { data: { theme, nickname: "Ola" } });
+    await member.goto("/account");
+    await member.getByRole("heading", { name: "Accessibility & motion" }).waitFor();
+    await shoot(member, info.project.name, `member-account-${theme}`);
+  }
+  await context.close();
+});

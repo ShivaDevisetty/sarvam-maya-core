@@ -9,7 +9,8 @@ const THEME_LABELS: Record<ThemePref, string> = { light: "Light", dark: "Dark", 
 
 // Appearance (ADR 0024): one of Sarvix's five accents and light, dark or system. Each applies instantly, then saves to
 // this account after 300 ms; if the save fails the previous choice is put back.
-export function AppearanceControls({ initialTheme, initialAccent }: { initialTheme: string; initialAccent: string | null }) {
+// `own`: saved through /api/account, the account's own route (a member's, ADR 0028).
+export function AppearanceControls({ initialTheme, initialAccent, own = false }: { initialTheme: string; initialAccent: string | null; own?: boolean }) {
   const [theme, setTheme] = useState<ThemePref>(toThemePref(initialTheme));
   const [accent, setAccent] = useState<string | null>(isHexColor(initialAccent) ? initialAccent : null); // null = orange
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -29,7 +30,7 @@ export function AppearanceControls({ initialTheme, initialAccent }: { initialThe
     applyPalette(value.theme, value.accentColor);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
-      const response = await fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) }).catch(() => null);
+      const response = await fetch(own ? "/api/account" : "/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) }).catch(() => null);
       if (response?.ok) {
         saved.current = value;
         setToast({ text: `${label} saved`, ok: true });

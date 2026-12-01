@@ -124,6 +124,25 @@ test("a member opening an admin page lands on their own", async ({ page, browser
   for (const panel of ["Help & Support", "Membership", "Planned Features"]) await expect(memberPage.getByRole("heading", { name: panel, exact: true })).toBeVisible();
   await expect(memberPage.getByText("Vault", { exact: true })).toHaveCount(0); // the admin's guides stay out of a member's page
   await expect(memberPage.getByText("System Telemetry")).toHaveCount(0);
+  // ADR 0028: their own profile, saved and still there after a reload; a save that fails keeps what was typed.
+  await memberPage.getByLabel("Full name").fill("E2E Renamed");
+  await memberPage.locator("#account-profile").getByRole("button", { name: "Save" }).click();
+  await expect(memberPage.locator("#account-profile").getByText("Saved", { exact: true })).toBeVisible();
+  await memberPage.reload();
+  await expect(memberPage.getByLabel("Full name")).toHaveValue("E2E Renamed");
+  await expect(memberPage.getByLabel("Email", { exact: true }).first()).toBeDisabled();
+  await memberPage.route("**/api/account", (route) => (route.request().method() === "PATCH" ? route.abort() : route.continue()));
+  await memberPage.getByLabel("Full name").fill("Not saved");
+  await memberPage.locator("#account-profile").getByRole("button", { name: "Save" }).click();
+  await expect(memberPage.getByText(/No connection/)).toBeVisible();
+  await expect(memberPage.getByLabel("Full name")).toHaveValue("Not saved");
+  await memberPage.getByLabel("Country / region").fill("Canada");
+  await memberPage.locator("#account-region").getByRole("button", { name: "Save" }).click();
+  await expect(memberPage.locator("#account-region").getByText(/No connection/)).toBeVisible();
+  await expect(memberPage.getByLabel("Country / region")).toHaveValue("Canada"); // what was typed stays
+  await memberPage.unroute("**/api/account");
+  await memberPage.locator("#account-appearance").getByRole("radio", { name: "Blue" }).click();
+  await expect(memberPage.getByText("Accent colour saved")).toBeVisible();
   await member.close();
 });
 

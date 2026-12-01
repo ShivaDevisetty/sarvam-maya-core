@@ -43,12 +43,20 @@ const _admin = {
 /// A client that answers like the site and records what the app sent.
 class _Site {
   final sent = <http.Request>[];
+  bool accountLoads = true;
   ApiClient client({required bool admin}) => ApiClient(
         client: MockClient((req) async {
           sent.add(req);
           final path = req.url.path;
           if (path == '/api/settings' && req.method == 'GET') return admin ? _json(_admin) : _json({'error': 'Unauthorized'}, 401);
-          if (path == '/api/settings' && req.method == 'PATCH') return _json({'ok': true});
+          if (path == '/api/settings' && req.method == 'PATCH') return admin ? _json({'ok': true}) : _json({'error': 'Unauthorized'}, 401);
+          if (path == '/api/account' && !accountLoads) return _json({'error': 'Not found'}, 404);
+          if (path == '/api/account') {
+            return _json({
+              'profile': {'name': 'Meera Iyer', 'email': 'member@example.test', 'role': 'MEMBER', 'theme': 'light', 'accentColor': null, 'country': 'Canada'},
+              'display': {},
+            });
+          }
           if (path == '/api/user/password') {
             final body = jsonDecode(req.body) as Map;
             return body['currentPassword'] == 'right-one' ? _json({'ok': true}) : _json({'error': 'Current password is incorrect'}, 400);
@@ -283,13 +291,36 @@ void main() {
     expect(find.text('Member'), findsOneWidget);
     await tester.tap(find.text('Edit profile'));
     await _settle(tester);
-    expect(find.textContaining("there's no profile to edit on a member account"), findsOneWidget);
-    expect(find.byType(TextFormField), findsNothing);
+    // ADR 0028: their own name and display name, through the account's own route, and never the admin's.
+    expect(find.widgetWithText(TextFormField, 'Phone number'), findsNothing);
+    expect(find.text('Change photo'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Full name'), 'M');
+    await tester.tap(find.text('Save'));
+    await _settle(tester);
+    expect(find.text('Enter your name'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Full name'), 'Meera R Iyer');
+    await tester.tap(find.text('Save'));
+    await _settle(tester);
+    expect(site.patches(), [{'name': 'Meera R Iyer', 'nickname': ''}]);
+    expect(site.sent.where((r) => r.url.path.startsWith('/api/settings')), isEmpty);
+    await tester.tap(find.text('Appearance'));
+    await _settle(tester);
+    expect(find.text('Category icon pack'), findsNothing, reason: "the admin's to choose");
     await tester.pageBack();
     await _settle(tester);
     await tester.tap(find.text('Sync & Backup'));
     await _settle(tester);
     expect(find.text('Back up now'), findsNothing);
     expect(site.sent.where((r) => r.url.path == '/api/storage/backup'), isEmpty, reason: "a member doesn't ask for the admin's backup");
+  });
+
+  testWidgets("a member's profile that doesn't load can't be saved over", (tester) async {
+    final site = _Site()..accountLoads = false;
+    await _open(tester, admin: false, site: site);
+    await tester.tap(find.text('Edit profile'));
+    await _settle(tester);
+    expect(find.textContaining("Your profile couldn't be loaded"), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.text('member@example.test'), findsWidgets);
   });
 }

@@ -460,17 +460,21 @@ class ApiClient {
   // Settings (lib/screens/settings): the same routes and payloads as the web app's Settings, so a change on either shows
   // on the other.
 
-  /// GET /api/settings: the admin's account fields and preferences. Members get 401 (HttpException with status 401).
+  /// The admin's fields are on /api/settings; a member's own profile and preferences on /api/account (ADR 0028), which takes
+  /// their name, nickname, region and appearance and nothing else.
+  Uri get _accountUri => Uri.parse('$baseUrl${account.value?.isAdmin ?? false ? '/api/settings' : '/api/account'}');
+
+  /// The signed-in account's fields and preferences.
   Future<AccountSettings> getSettings() async {
-    final res = await _client.get(Uri.parse('$baseUrl/api/settings'), headers: _buildHeaders());
+    final res = await _client.get(_accountUri, headers: _buildHeaders());
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode == 200) return AccountSettings.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     throw HttpException.from(res, "Couldn't load settings");
   }
 
-  /// PATCH /api/settings with only the fields that changed (the server validates each one).
+  /// Saves only the fields that changed (the server validates each one).
   Future<void> patchSettings(Map<String, Object?> changes) async {
-    final res = await _client.patch(Uri.parse('$baseUrl/api/settings'), headers: _buildHeaders(), body: jsonEncode(changes));
+    final res = await _client.patch(_accountUri, headers: _buildHeaders(), body: jsonEncode(changes));
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode != 200) throw HttpException.from(res, "Couldn't save settings");
   }
@@ -586,10 +590,10 @@ class ApiClient {
     throw HttpException.from(res, 'Failed to load accounts');
   }
 
-  /// The signed-in account's country, for the payment methods to suggest. Only the admin has Settings; a member's, or
-  /// one that doesn't load, is unknown and the account's currency decides.
+  /// The signed-in account's country, for the payment methods to suggest. One that doesn't load is unknown, and the
+  /// account's currency decides.
   Future<String?> ownCountry() async {
-    if (account.value?.role != 'ADMIN') return null;
+    if (!isSignedIn) return null;
     try {
       return (await getSettings()).country;
     } catch (_) {

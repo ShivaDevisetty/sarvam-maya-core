@@ -1,6 +1,5 @@
 {
  "app/(dashboard)/calendar/page.tsx": 1,
- "app/(dashboard)/settings/page.tsx": 1,
  "app/(dashboard)/trips/page.tsx": 3,
  "app/api/expenses/summary/route.ts": 1,
  "app/globals.css": 310,
@@ -36,6 +35,7 @@
  "components/mood/MoodDashboard.tsx": 7,
  "components/settings/MacControls.tsx": 4,
  "components/settings/PhotoPicker.tsx": 1,
+ "components/settings/PreferencePanels.tsx": 1,
  "components/settings/SidebarEditor.tsx": 1,
  "components/Sidebar.tsx": 1,
  "components/support/SupportDrawer.tsx": 1,

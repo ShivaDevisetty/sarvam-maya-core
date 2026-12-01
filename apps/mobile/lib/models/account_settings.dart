@@ -1,5 +1,5 @@
-/// GET /api/settings for the signed-in admin (the web app's Settings): the account fields the phone shows and edits.
-/// Members get 401 from that route; the phone then knows only their email and role (ApiClient.account).
+/// The signed-in account's fields the phone shows and edits: the admin's from GET /api/settings (the web app's Settings), a
+/// member's own from GET /api/account (ADR 0028), which has no phone number or alerts.
 class AccountSettings {
   const AccountSettings({
     required this.name,

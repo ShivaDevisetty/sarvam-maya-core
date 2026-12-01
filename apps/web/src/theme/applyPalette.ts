@@ -45,7 +45,7 @@ export function toggleSavedTheme() {
   const next: Mode = previous === "dark" ? "light" : "dark";
   const mine = ++themeSwitches;
   applyPalette(next);
-  fetch("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: next }) })
+  fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: next }) })
     .then((response) => { if (!response.ok) throw new Error("save failed"); })
     .catch(() => { if (mine === themeSwitches) applyPalette(previous); });
 }

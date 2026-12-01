@@ -9,8 +9,8 @@ import 'settings_pages.dart';
 
 /// Settings on the phone (docs/settings-redesign): the account at the top, then grouped rows, each opening its own page,
 /// and Sign out apart. The same sections as the web app's Settings, on the same routes, so an account-wide change on
-/// either shows on the other. The admin's fields come from GET /api/settings; a member's from what the app knows (email
-/// and role), since that route is the admin's.
+/// either shows on the other. The admin's fields come from GET /api/settings; a member's own from GET /api/account
+/// (ADR 0028), since Settings is the admin's.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.appearance, required this.onSignOut});
   final AppearanceSettings appearance;
@@ -35,7 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _load() async {
-    if (!_signedIn || !_admin) return;
+    if (!_signedIn) return;
     setState(() {
       _loading = true;
       _error = null;

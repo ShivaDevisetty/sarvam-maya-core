@@ -44,7 +44,7 @@ class SettingsPages {
   final VoidCallback onSignOut;
 
   Widget editProfile() => EditProfilePage(settings: settings, admin: admin);
-  Widget appearancePage() => AppearancePage(appearance: appearance, syncs: admin && signedIn);
+  Widget appearancePage() => AppearancePage(appearance: appearance, syncs: signedIn, categoryLook: admin && signedIn);
   Widget notifications() => NotificationsPage(settings: settings, admin: admin);
   Widget security() => SecurityPage(onSignOut: onSignOut);
   Widget dataStorage() => const DataStoragePage();
@@ -115,7 +115,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
     try {
-      await ApiClient.instance.patchSettings({'name': _name.text.trim(), 'nickname': _nickname.text.trim(), 'phoneNumber': _phone.text.trim()});
+      await ApiClient.instance.patchSettings({'name': _name.text.trim(), 'nickname': _nickname.text.trim(), if (widget.admin) 'phoneNumber': _phone.text.trim()});
       if (!mounted) return;
       _say(context, 'Profile saved');
       Navigator.of(context).pop();
@@ -129,16 +129,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     final s = widget.settings;
-    if (!widget.admin || s == null) {
+    if (s == null) {
       final email = ApiClient.instance.account.value?.email ?? '';
       return SettingsPage(title: 'Edit profile', children: [
         SettingsGroup(children: [
           ListTile(title: const Text('Email'), subtitle: Text(email.isEmpty ? '—' : email)),
           ListTile(title: const Text('Role'), subtitle: Text(widget.admin ? 'Administrator' : 'Member')),
         ]),
-        Note(widget.admin
-            ? "Your profile couldn't be loaded. Go back and pull down to try again."
-            : "A member's name and photo are set by the admin; there's no profile to edit on a member account."),
+        const Note("Your profile couldn't be loaded. Go back and pull down to try again."),
       ]);
     }
     return SettingsPage(title: 'Edit profile', children: [
@@ -152,11 +150,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 controller: _name,
                 decoration: const InputDecoration(labelText: 'Full name'),
                 textInputAction: TextInputAction.next,
-                maxLength: 120,
-                validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
+                maxLength: widget.admin ? 120 : 80,
+                validator: (v) => (v ?? '').trim().length < (widget.admin ? 1 : 2) ? 'Enter your name' : null,
               ),
               TextFormField(controller: _nickname, decoration: const InputDecoration(labelText: 'Display name / nickname'), maxLength: 60),
-              TextFormField(controller: _phone, decoration: const InputDecoration(labelText: 'Phone number'), keyboardType: TextInputType.phone, maxLength: 30),
+              if (widget.admin) TextFormField(controller: _phone, decoration: const InputDecoration(labelText: 'Phone number'), keyboardType: TextInputType.phone, maxLength: 30),
               TextFormField(initialValue: s.email, enabled: false, decoration: const InputDecoration(labelText: 'Email')),
             ]),
           ),
@@ -164,27 +162,32 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ),
       FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save')),
       const SizedBox(height: 14),
-      SettingsGroup(children: [
-        SettingsRow(
-          label: 'Change photo',
-          icon: 'profile',
-          subtitle: 'Opens on the web: photos come from your Files',
-          trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-          onTap: () => openOnWeb(context, '/settings?section=account', 'Edit profile'),
-        ),
-      ]),
+      if (widget.admin)
+        SettingsGroup(children: [
+          SettingsRow(
+            label: 'Change photo',
+            icon: 'profile',
+            subtitle: 'Opens on the web: photos come from your Files',
+            trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+            onTap: () => openOnWeb(context, '/settings?section=account', 'Edit profile'),
+          ),
+        ])
+      else
+        const Note('Your email is your sign-in; the administrator can change it. Region and formats are on the web, under Account.'),
     ]);
   }
 }
 
 // ── Appearance ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/// The app's Appearance page. For the admin, a change of theme or accent is also saved to the account (as on the web),
-/// so the web app and other phones pick it up; the colourful style, full black and the sidebar order stay on this phone.
+/// The app's Appearance page. Signed in, a change of theme or accent is also saved to the account (as on the web), so the
+/// web app and other phones pick it up; the colourful style, full black and the sidebar order stay on this phone. Category
+/// pictures are the admin's to choose.
 class AppearancePage extends StatefulWidget {
-  const AppearancePage({super.key, required this.appearance, required this.syncs});
+  const AppearancePage({super.key, required this.appearance, required this.syncs, required this.categoryLook});
   final AppearanceSettings appearance;
   final bool syncs;
+  final bool categoryLook;
   @override
   State<AppearancePage> createState() => _AppearancePageState();
 }
@@ -237,7 +240,7 @@ class _AppearancePageState extends State<AppearancePage> {
             style: TextStyle(fontSize: 13, color: c.muted),
           ),
         ),
-        if (widget.syncs) const _CategoryShapePicker(),
+        if (widget.categoryLook) const _CategoryShapePicker(),
       ]),
     );
   }

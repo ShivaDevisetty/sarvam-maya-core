@@ -558,6 +558,25 @@ check("a member reads their own storage status", storage.status === 200 && stora
 check("a member can't read the admin's Drive details", (await call("/api/storage/drive", { cookie: bob.cookie })).status === 401);
 // Alice's session was revoked above: she signs in again for these.
 const aliceNow = await signIn(alice.email, alice.password);
+// ADR 0028: a member changes their own profile and preferences, and nothing about anyone's access.
+const accountOf = async (cookie) => (await call("/api/account", { cookie })).body;
+const patchAccount = (json, cookie = bob.cookie) => call("/api/account", { method: "PATCH", json, cookie });
+check("the account needs a sign-in", (await call("/api/account")).status === 401 && (await call("/api/account", { method: "PATCH", json: { name: "Nobody" } })).status === 401);
+const bobBefore = await accountOf(bob.cookie), adminProfileBefore = JSON.stringify(await accountOf(admin));
+check("a member reads their own account", bobBefore?.profile?.email === bob.email && bobBefore.profile.role === "MEMBER" && !("passwordHash" in bobBefore.profile), JSON.stringify(bobBefore));
+const edited = await patchAccount({ name: "Bob Renamed", nickname: "Bobby", country: "Canada", timezone: "America/Toronto", currency: "USD", dateFormat: "YYYY-MM-DD", timeFormat: "12h", theme: "dark", accentColor: "#3566e8", display: { contrast: true } });
+check("a member changes their own profile and preferences", edited.status === 200 && edited.body?.profile?.name === "Bob Renamed" && edited.body.profile.accentColor === "#3566E8" && edited.body.display?.contrast === true, JSON.stringify(edited.body));
+for (const [name, body] of [["role", { role: "ADMIN" }], ["email", { email: adminEmail }], ["status", { isActive: true }], ["sessions", { sessionVersion: 0 }], ["password", { passwordHash: "x" }], ["id", { id: adminId }], ["userId", { userId: adminId }], ["preferences", { preferences: {} }], ["an operation", { name: { set: "x" } }], ["currency", { currency: "XXX" }], ["time zone", { timezone: "../x" }], ["display", { display: { evil: 1 } }]]) {
+  const refused = await patchAccount({ nickname: "Sneaked", ...body });
+  check(`a member's ${name} can't be changed, nor anything beside it`, refused.status === 400 && (await accountOf(bob.cookie)).profile.nickname === "Bobby", `${refused.status}`);
+}
+check("the member is still a member", (await accountOf(bob.cookie)).profile.role === "MEMBER");
+check("nobody else's account changed", JSON.stringify(await accountOf(admin)) === adminProfileBefore);
+for (const [path, method] of [["/api/settings", "GET"], ["/api/settings", "PATCH"], ["/api/settings/users", "GET"], ["/api/settings/telemetry", "GET"], ["/api/settings/errors", "GET"], ["/api/preferences/display", "PATCH"], ["/api/preferences/sidebar", "PUT"], ["/api/preferences/category-icons", "PATCH"]]) {
+  check(`${method} ${path} still refuses a member`, [401, 403].includes((await call(path, { method, json: method === "GET" ? undefined : { name: "x" }, cookie: bob.cookie })).status));
+}
+check("the settings page still refuses a member", (await fetch(`${BASE}/settings`, { redirect: "manual", headers: { Cookie: bob.cookie } })).status === 307);
+await patchAccount({ name: bobBefore.profile.name, nickname: bobBefore.profile.nickname ?? "", country: bobBefore.profile.country ?? "", timezone: bobBefore.profile.timezone, currency: bobBefore.profile.currency, dateFormat: bobBefore.profile.dateFormat, timeFormat: bobBefore.profile.timeFormat, theme: bobBefore.profile.theme, accentColor: bobBefore.profile.accentColor, display: bobBefore.display });
 // What statement imports remember, and Safe until payday: each account's own (batch 4).
 check("import settings need a sign-in", (await call("/api/finance/import-settings")).status === 401);
 const aliceFood = await call("/api/expenses/categories", { json: { name: `Smoke batch 4 ${stamp}`, group: "Other" }, cookie: aliceNow });
