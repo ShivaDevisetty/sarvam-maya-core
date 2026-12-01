@@ -48,6 +48,8 @@ function SumLine({ label, detail, value, tone = "", total = false }: { label: st
 
 const field = "mt-1 h-11 w-full rounded-card bg-surface-muted px-3 outline-none focus:ring-2 focus:ring-accent";
 
+const LOST_PLAN = "The connection was lost, so this may or may not be saved. Reload the page to see your plan and change it.";
+
 export function PlanningTab({ currency, summary }: { currency: Currency; summary: CurrencySummary }) {
   const [bills, setBills] = useState<Bill[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -138,21 +140,26 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
   });
   // Saved on leaving a field, only once it's valid (a real schedule, shares totalling 100%); a failed save says so. Old
   // apps read `payday`, a day from 1 to 28.
-  // One save at a time, in the order they were made: the last one typed is the one that's kept.
+  // One save at a time, in the order they were made: the last one typed is the one that's kept. When an answer is lost the
+  // save may still be on its way to the server, so nothing more is sent until the page is loaded again.
+  const lost = useRef(false);
   const saves = useRef<Promise<void>>(Promise.resolve());
   const saveNumber = useRef(0); // only the newest save's result is shown: an older "Saved" would be about something else
   const saveSalaryPlan = (schedule: PaySchedule = typed(cadence)) => {
     const mine = ++saveNumber.current;
     if (!isPaySchedule(schedule) || allocationTotal !== 100) return setPlanNote("");
+    if (lost.current) return setPlanNote(LOST_PLAN);
     setPlanNote("Saving…");
     saves.current = saves.current.then(() => putSalaryPlan(schedule, mine));
   };
   const putSalaryPlan = async (schedule: PaySchedule, mine: number) => {
+    if (lost.current) return setPlanNote(LOST_PLAN);
     const payday = Math.min(28, schedule.days[0] ?? Number(schedule.anchor!.slice(8)));
-    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }) }).catch(() => null);
+    const response = await fetch("/api/finance/planning", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: salaryPlanId, name: "Main salary", payday, schedule, allocations: Object.fromEntries(Object.entries(allocation).map(([key, value]) => [key, Number(value)])), active: true }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
+    if (!response) lost.current = true;
     if (response?.ok) setSavedSchedule(schedule);
     // An older "Saved" would be about something else; a failure is always said.
-    if (mine === saveNumber.current || !response?.ok) setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? (response ? "Couldn't save the plan. Try again." : "The answer was lost, so the plan may or may not be saved. Reload to see it."));
+    if (mine === saveNumber.current || !response?.ok) setPlanNote(response?.ok ? "Saved" : (await response?.json().catch(() => null))?.error ?? (response ? "Couldn't save the plan. Try again." : LOST_PLAN));
   };
   const typedSchedule = typed(cadence);
   const typedPayday = isPaySchedule(typedSchedule) ? paydayAfter(typedSchedule, dayKey(new Date())) : null;

@@ -77,29 +77,28 @@ export async function POST(req: NextRequest) {
     if (isIncome.get(row.categoryId) !== (row.type === "INCOME")) return bad(`"${row.description}" has the wrong kind of category`);
   }
 
-  // What this import has added already: it doesn't count against the limit again, and it can't be sent to another account.
+  // One import at a time for an account holder (their row is locked meanwhile): what's there already, the limit and the
+  // new rows are read and written together, so the same import sent twice adds its rows once and counts them once.
   const keyOf = (row: (typeof rows)[number]) => `import_${importKey}_${row.line}`;
-  const there = importKey ? await prisma.expenseTransaction.findMany({ where: { userId, clientKey: { in: rows.map(keyOf) } }, select: { clientKey: true, accountId: true } }) : [];
-  if (there.some((row) => row.accountId !== accountId)) return bad("These rows were already added to another account. Close this window and open the file again.", 409);
-  // The same import sent twice at once: rows the other one added meanwhile are counted as there, once more, before refusing.
-  const arrived = () => (importKey ? prisma.expenseTransaction.count({ where: { userId, accountId, clientKey: { in: rows.map(keyOf) } } }) : Promise.resolve(0));
-  let quota = await checkExpenseBatchQuota(userId, rows.length - there.length);
-  if (!quota.allowed && importKey) {
-    const missing = rows.length - (await arrived());
-    if (!missing) return NextResponse.json({ inserted: 0, already: rows.length }, { status: 201 });
-    quota = await checkExpenseBatchQuota(userId, missing);
-  }
-  if (!quota.allowed) return bad(quota.error, 403);
-
-  const { count } = await prisma.expenseTransaction.createMany({
-    data: rows.map((row) => ({
-      userId, accountId, currency: account.currency, type: row.type, description: row.description, categoryId: row.categoryId,
-      amount: row.amount, date: new Date(`${row.date}T00:00:00.000Z`), tags: ["imported-statement"],
-      ...(importKey ? { clientKey: keyOf(row) } : {}),
-    })),
-    skipDuplicates: !!importKey,
-  });
-  if (importKey && count < rows.length && (await arrived()) < rows.length) return bad("Some of these rows were added to another account just now. Look at your transactions before importing again.", 409);
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${userId} FOR UPDATE`;
+    const there = importKey ? await tx.expenseTransaction.findMany({ where: { userId, clientKey: { in: rows.map(keyOf) } }, select: { clientKey: true, accountId: true } }) : [];
+    if (there.some((row) => row.accountId !== accountId)) return bad("These rows were already added to another account. Close this window and open the file again.", 409);
+    const already = new Set(there.map((row) => row.clientKey));
+    const missing = importKey ? rows.filter((row) => !already.has(keyOf(row))) : rows;
+    if (!missing.length) return 0;
+    const quota = await checkExpenseBatchQuota(userId, missing.length, tx);
+    if (!quota.allowed) return bad(quota.error, 403);
+    return (await tx.expenseTransaction.createMany({
+      data: missing.map((row) => ({
+        userId, accountId, currency: account.currency, type: row.type, description: row.description, categoryId: row.categoryId,
+        amount: row.amount, date: new Date(`${row.date}T00:00:00.000Z`), tags: ["imported-statement"],
+        ...(importKey ? { clientKey: keyOf(row) } : {}),
+      })),
+    })).count;
+  }, { maxWait: 10_000, timeout: 30_000 });
+  if (typeof result !== "number") return result;
+  const count = result;
   await log(userId, "imported", accountId, `Imported ${count} statement transaction${count === 1 ? "" : "s"}`);
   return NextResponse.json({ inserted: count, already: rows.length - count }, { status: 201 });
 }
