@@ -62,10 +62,10 @@ jobs:
           passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow dev.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
           [ "$passed" -gt 0 ] || { echo "$GITHUB_SHA hasn't passed the DEV pipeline, so it can't go live"; exit 1; }
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 20
 
@@ -105,17 +105,17 @@ jobs:
     timeout-minutes: 15
     outputs:
       url: ${{ steps.stage.outputs.url }}
-    # Secrets go only to the steps that use them, never to npm ci, whose packages' install scripts would see them.
+    # Secrets go only to the steps that use them, never to npm ci, which runs no package's install script (P1-5).
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 20
       - name: Next.js build cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.next/cache
           key: next-prod-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.sha }}
@@ -124,7 +124,7 @@ jobs:
       # with this job's token is the one the lockfile's integrity hashes name, not whatever npx resolves today.
       - name: Install from the lockfile
         working-directory: apps/web
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Pull the production settings
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -150,21 +150,21 @@ jobs:
       name: PROD
       url: https://sarvam-maya-core.vercel.app
     timeout-minutes: 10
-    # Secrets go only to the steps that use them, never to npm ci, whose packages' install scripts would see them.
+    # Secrets go only to the steps that use them, never to npm ci, which runs no package's install script (P1-5).
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       STAGED: ${{ needs.build.outputs.url }}
       NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID || 'crimson-fog-91611445' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 20
       # Prisma from the lockfile (exact devDependency); --no-install: never an npx download next to the Neon secrets.
       - name: Install from the lockfile
         working-directory: apps/web
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       # Read-only: production has no account working on another's records (users."dataOwnerId"); docs/security.md.
       - name: No account works on another's records
         working-directory: apps/web
@@ -198,6 +198,21 @@ jobs:
             sleep 4
           done
           echo "::error::The live domain still points at $live, not $id"; exit 1
+      # DEV and Preview are suspended for the prototype phase (docs/deploy.md §3a): every Preview deployment, the old DEV
+      # site's included, stays behind Vercel Authentication. "preview" only: the live domain and the staged production
+      # deployment above aren't Previews. Set on every release, so it can't be switched off unnoticed.
+      - name: Keep Preview deployments behind Vercel Authentication
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
+          api -X PATCH -H "Content-Type: application/json" -d '{"ssoProtection":{"deploymentType":"preview"}}' \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID" | jq -e '.ssoProtection.deploymentType == "preview"' > /dev/null
+          dev=$(curl -s -o /dev/null -w '%{http_code}' https://sarvam-maya-core-dev.vercel.app/login)
+          live=$(curl -s -o /dev/null -w '%{http_code}' https://sarvam-maya-core.vercel.app/login)
+          echo "Old DEV site: $dev; live site: $live"
+          [ "$live" = 200 ] || { echo "::error::The live site answers $live"; exit 1; }
+          case "$dev" in 200) echo "::error::The old DEV site still answers 200"; exit 1;; esac
 
   discard:
     name: "Discard the staged deployment (a step failed)"
