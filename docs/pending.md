@@ -17,14 +17,18 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 Last updated 1 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
-- **Live on production:** `56ffcce`, 1 Dec 2026 (PROD [46715299906](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46715299906), restore point
-  `prod-pre-migrate-46715299906`, migration `20261128120000_currencies_payment_reconciliation` applied; Monitor
-  [46718355860](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46718355860) passed). It carries B1 to B4 (ADR 0026), the Settings landing and More
-  (`docs/settings-redesign`) and the Flutter lock fix. Before it: Web stages [46711913298](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46711913298) on the same
-  commit (62 browser tests, 35 screenshots, 502 smoke checks, no failures), the first run anywhere of the new smoke
-  cases. Checked live from outside: the page bundle names `56ffcce`, the manifest has the Quick expense shortcut,
-  signed-out APIs answer 401, a cross-site POST gets 403. Not checked: the signed-in Planning screen with the owner's
-  own figures, the reconcile panel in a browser, the Android shortcut on a phone.
+- **Live on production:** `87f7923`, 2 Dec 2026 (PROD [46815378563](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46815378563), restore point
+  `prod-pre-migrate-46815378563` (`br-bold-darkness-b86q3akj`), migration `20261201220000_reconciliation_history` applied in
+  one transaction with a 5 s lock bound). It carries the consolidated release: batches 1 to 7, P0-5, P1-2 to P1-4,
+  ADR 0027 and ADR 0028 and the postcss override. Its app code is `6f6810c`'s, where Web stages [46810483092](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810483092),
+  the full OWASP scan [46810486706](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810486706) and the APK [46810490144](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810490144) passed, plus
+  the migration's `BEGIN`/`SET LOCAL lock_timeout`/`COMMIT` lines, which PROD's own Build & test applied to a fresh database.
+  After it: Monitor [46817597582](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46817597582) passed; a backup by hand [46817684146](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46817684146) and the
+  restore test [46817771834](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46817771834) passed (65 tables, 77 migrations, the newest this release's). Checked live
+  from outside: the bundle names `87f7923`, CSP, HSTS and `X-Frame-Options` are sent, signed-out `/api/account`,
+  `/api/settings`, reconciliations and planning answer 401, a cross-site PATCH is refused. Not checked yet (by hand,
+  below): signed-in Planning and Reconcile with real figures, a real upload, one export, the APK on a phone.
+- **Before that:** `56ffcce`, 1 Dec 2026 (PROD [46715299906](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46715299906)).
 - **Before any rollback past it:** `docs/deploy.md` §3c (accounts kept in CAD, GBP, AUD or MXN).
 - **Backups:** none between 28 Nov 20:55 and 1 Dec (GitHub refused to start jobs, billing). Run by hand 1 Dec:
   [46707858415](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46707858415) passed.
@@ -33,7 +37,7 @@ on the owner's laptop only.
   and Cashflow; Release 3, Settings content, Membership and Planned Features pages, documents. A migration
   (reconciliation history) goes on its own, after its design is approved. Web Settings stays the admin's; members use
   Account. Permanently excluded: bank sync and in-app generative AI (on-device receipt reading stays).
-- **Active work:** one release candidate on the branch (the owner's instruction, 1 Dec 2026), not released: batch 1; P0-5
+- **Released 2 Dec 2026 (above):** the consolidated candidate (the owner's instruction, 1 Dec 2026): batch 1; P0-5
   and batch 2 (P1-3, P1-4, P1-2, finding 27); batch 3 (text scaling, landscape, keyboard and accessibility, the
   installed app turns, signing prepared); 4a (five pay schedules, set-asides, balance warnings, UPI, SPEI and Spanish
   statements, card payments, gaps); 4b (Safe until payday, reconciliation and schedules on the phone); 4c (merchant rules
@@ -45,7 +49,7 @@ on the owner's laptop only.
   [46810483092](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810483092) (92 browser tests, 53 screenshots, smoke
   and cross-account checks), the full OWASP scan [46810486706](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810486706)
   and the APK [46810490144](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810490144) passed; 65 checks, the build,
-  `flutter analyze` and 538 Flutter tests passed on the laptop. Waiting for the owner's PROD approval. Reviewing the candidate found and fixed, among
+  `flutter analyze` and 538 Flutter tests passed on the laptop. Approved and released 2 Dec 2026. Reviewing the candidate found and fixed, among
   others: an import that could add its rows twice, preference saves that undid each other, and plan saves that raced.
 - **Accepted as low in this candidate:** in the import, which rows may be card payments and which merchant a bank line
   names are read from words, so either can be missed; a missed one changes nothing (suggestions only, no rule). Leaving
@@ -321,6 +325,8 @@ CLAUDE.md's section A rule).
   URL, which must have Deployment Protection on first, since it would hold real records. Cost: none inside the free
   limits; about an hour of the owner's time. Risk: a copy of real data on a preview site, so the protection comes first
   and both are deleted the same day. **Recommended** once the old DEV site (section A) is closed.
+  Since 2 Dec Preview deployments are suspended, so the drill checks the restored branch by queries instead (counts per
+  table against production, the newest migration, a few records by id), with no site opened on it.
 - **Next:** decrypt the newest dump with `BACKUP_PASSPHRASE`, restore it into a new branch, open the app against it,
   check a few records and files, then delete the branch.
 - **Depends on:** P0-1.
