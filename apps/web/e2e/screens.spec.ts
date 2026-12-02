@@ -54,13 +54,16 @@ test("screen cashflow-import-reconcile", async ({ page }, info) => {
   const bank = await (await page.request.post("/api/expenses/accounts", { data: { name: `Chequing ${stamp}`, currency: "INR", openingBalance: 1000.4 } })).json();
   const category = await (await page.request.post("/api/expenses/categories", { data: { name: `Coffee ${stamp}`, group: "Other" } })).json();
   try {
-    await page.goto("/budget?tab=transactions");
-    await page.getByRole("button", { name: "Import statement" }).click();
-    const dialog = page.getByRole("dialog", { name: "Import a CSV statement" });
-    await dialog.locator('input[type="file"]').setInputFiles({ name: "card.csv", mimeType: "text/csv", buffer: readFileSync(join(__dirname, "../src/lib/fixtures/statements/credit-card.csv")) });
-    await dialog.getByLabel("Add to account").selectOption(card.id);
-    await dialog.getByText(/look like payments to this card/).waitFor();
-    await shoot(page, info.project.name, "cashflow-import");
+    // The importer is a laptop's: phones have no Import statement button.
+    if (info.project.name !== "screens-phone") {
+      await page.goto("/budget?tab=transactions");
+      await page.getByRole("button", { name: "Import statement" }).click();
+      const dialog = page.getByRole("dialog", { name: "Import a CSV statement" });
+      await dialog.locator('input[type="file"]').setInputFiles({ name: "card.csv", mimeType: "text/csv", buffer: readFileSync(join(__dirname, "../src/lib/fixtures/statements/credit-card.csv")) });
+      await dialog.getByLabel("Add to account").selectOption(card.id);
+      await dialog.getByText(/look like payments to this card/).waitFor();
+      await shoot(page, info.project.name, "cashflow-import");
+    }
 
     await page.request.put("/api/finance/import-settings", { data: { rules: [{ merchant: "sample shop", categoryId: category.id }] } });
     await page.goto("/budget?tab=transactions&view=categories");
