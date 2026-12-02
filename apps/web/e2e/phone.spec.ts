@@ -89,3 +89,18 @@ test("the quick-add + stays off Settings and never covers the end of a page", as
   const room = await page.locator("[data-app-frame] main").first().evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
   expect(page.viewportSize()!.height - room).toBeLessThanOrEqual(top);
 });
+
+// A long account name is cut short on its card; it never makes every card in the list wider than the screen.
+test("account cards stay inside the screen with a long name", async ({ page }) => {
+  const account = await (await page.request.post("/api/expenses/accounts", { data: { name: `Joint everyday chequing account with a long name ${Date.now()}`, currency: "INR" } })).json();
+  try {
+    await page.goto("/budget?tab=accounts");
+    const card = page.getByRole("listitem").filter({ hasText: "Joint everyday chequing" });
+    await expect(card).toBeVisible();
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    expect((await card.boundingBox())!.x + (await card.boundingBox())!.width).toBeLessThanOrEqual(width);
+    await expect(card.getByRole("switch", { name: "Include in Wealth" })).toBeInViewport(); // the control at the right edge
+  } finally {
+    await page.request.delete(`/api/expenses/accounts/${account.id}`);
+  }
+});

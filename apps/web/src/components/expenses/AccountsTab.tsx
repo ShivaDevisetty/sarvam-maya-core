@@ -45,7 +45,7 @@ export function AccountsTab({ accounts, live, onChanged, wealth = false }: { acc
         <p className="text-xs text-muted">Balances come from your own entries; nothing connects to a bank.</p>
       </div>
       {adding && <div className="rounded-card bg-surface p-5 shadow-card"><AccountForm onDone={() => { setAdding(false); onChanged(); }} onCancel={() => setAdding(false)} /></div>}
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {accounts.map((a) => {
           const l = live.get(a.id);
           return editingId === a.id ? (
