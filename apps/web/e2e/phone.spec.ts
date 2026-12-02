@@ -101,7 +101,8 @@ test("account cards stay inside the screen with a long name", async ({ page }) =
     await expect(card).toBeVisible();
     const width = await page.evaluate(() => document.documentElement.clientWidth);
     expect((await card.boundingBox())!.x + (await card.boundingBox())!.width).toBeLessThanOrEqual(width);
-    await expect(card.getByRole("switch", { name: "Include in Wealth" })).toBeInViewport(); // the control at the right edge
+    const toggle = (await card.getByRole("switch", { name: "Include in Wealth" }).boundingBox())!; // the control at the right edge
+    expect(toggle.x + toggle.width).toBeLessThanOrEqual(width);
   } finally {
     await page.request.delete(`/api/expenses/accounts/${account.id}`);
   }
