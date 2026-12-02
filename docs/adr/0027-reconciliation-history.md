@@ -20,7 +20,7 @@ One new table and no change to the existing one:
 | `periodEnd` | the statement date |
 | `event` | `CONFIRMED` or `REOPENED` |
 | `statementBalance`, `appBalance` | as they were at that moment |
-| `changes` | `REOPENED` only: JSON list of the transactions on or before `periodEnd` created or edited after the confirmation, as `{ id, action, at }`, at most 200, as they are now: one deleted, moved to another account or redated past `periodEnd` since isn't listed, and the two balances show its effect. No description, merchant, amount or reference is copied |
+| `changes` | `REOPENED` only: JSON list of the transactions on or before `periodEnd` created or edited after the confirmation, as `{ id, action, at }`, at most 200. One deleted, moved to another account or redated past `periodEnd` since then isn't listed; the two balances still show its effect. No description, merchant, amount or reference is copied |
 | `at` | when |
 
 Index on `(userId, accountId, periodEnd, at)`. Confirming and reopening write their event in the same database
