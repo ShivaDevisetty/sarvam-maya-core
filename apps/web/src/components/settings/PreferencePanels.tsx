@@ -50,7 +50,7 @@ export function FormattingPanel({ own = false }: { own?: boolean }) {
   return (
     <MacCard title="Formatting" description="How every page writes amounts, percentages and weeks. Budget follows it too.">
       <MacRow label="Number format" sub={`For example ${formatAmount(123456.5, "$", prefs, { currency: "USD" })}`}>
-        <select value={prefs.numberFormat} onChange={(e) => change({ numberFormat: e.target.value as DisplayPrefs["numberFormat"] })} aria-label="Number format" className={SELECT}>
+        <select value={prefs.numberFormat} onChange={(e) => change({ numberFormat: e.target.value as DisplayPrefs["numberFormat"] })} aria-label="Number format" className={`${SELECT} w-40 sm:w-auto`}>
           {NUMBER_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.id === "auto" ? "Follow the currency (₹1,00,000.00 · $100,000.00)" : f.id}</option>)}
         </select>
       </MacRow>

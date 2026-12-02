@@ -40,7 +40,7 @@ export function MemberProfile({ profile }: { profile: MemberProfileData }) {
             void save("profile", { name: form.get("name"), nickname: form.get("nickname") });
           }}>
             <MacCard title="Profile" description="Your name in the app. Your email is your sign-in; the administrator can change it.">
-              <div className="grid gap-3.5 p-4 sm:grid-cols-2">
+              <div className="grid gap-3.5 px-5 py-2 sm:grid-cols-2 sm:px-10">
                 <MacField label="Full name" name="name" defaultValue={profile.name} />
                 <MacField label="Display name / nickname" name="nickname" defaultValue={profile.nickname ?? ""} />
                 <MacField label="Email" name="email" defaultValue={profile.email} disabled />
