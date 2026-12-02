@@ -1,3 +1,9 @@
+-- One transaction (Prisma doesn't wrap PostgreSQL migrations itself), with a bounded wait: if the short lock on users
+-- and expense_accounts that adding the foreign keys takes can't be had within 5 s, all of it rolls back instead of
+-- holding writes behind a long transaction. Recovery: docs/deploy.md, ADR 0027.
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+
 -- CreateTable
 CREATE TABLE "account_reconciliation_events" (
     "id" TEXT NOT NULL,
@@ -22,3 +28,4 @@ ALTER TABLE "account_reconciliation_events" ADD CONSTRAINT "account_reconciliati
 -- AddForeignKey
 ALTER TABLE "account_reconciliation_events" ADD CONSTRAINT "account_reconciliation_events_accountId_fkey" FOREIGN KEY ("accountId") REFERENCES "expense_accounts"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+COMMIT;

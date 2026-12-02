@@ -53,7 +53,9 @@ on the owner's laptop only.
   `label-content-name-mismatch` on most pages, all there before.
   Also low: a reopened period's count of changed transactions leaves out one moved to another account or redated (its
   balances still show it); a Spanish date that starts with a weekday ("lun 15 dic 2026") reads as "Can't read the date";
-  search and logo lookups cost three small database queries each for their rate limit (logos are cached 30 days).
+  search and logo lookups cost three small database queries each for their rate limit (logos are cached 30 days); a long
+  email is cut short in a member's greyed-out Email field (it shows in full above it); on a phone the help button covers
+  one row's arrow on Account (there before). All five accepted by the owner on 2 Dec 2026 and kept here.
 - **Designs waiting for a yes:** none. One consolidated release; its migration and PROD run wait for the owner.
 - **After the release, by hand:** upload one real photo and one renamed file (P1-4), look at one live export (P0-5), open
   Planning and Reconcile with real figures, and a new APK on the phone (P1-7).
@@ -75,7 +77,7 @@ on the owner's laptop only.
 | Release prerequisites (P0-1 to P0-4 below) | done | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. All four closed 28 Nov 2026 with evidence. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
 | Reviewed postcss advisories run out (`audit-allowlist.json`) | fixed on the branch | 7 Dec 2026 | 1 Dec 2026 | `5e34acb` overrides Next's postcss with 8.5.28 (approved) and empties the allowlist: no advisory left. Live code and `main` still have the old one until the release, so from 8 Dec a PROD run from today's `main` would be refused. |
-| The old DEV site answers publicly | open | before Release 1 | 1 Dec 2026 | `sarvam-maya-core-dev.vercel.app/login` answers 200 to anyone, with old code and the seeded login, on Neon's `dev` branch, which should still hold real transactions. The owner turns on Vercel Deployment Protection for previews, or deletes those deployments. The `dev` branch itself stays (above). |
+| The old DEV site answers publicly | open, owner | now | 2 Dec 2026 | `sarvam-maya-core-dev.vercel.app/login` still answers 200 to anyone (checked 2 Dec), with old code and the seeded login, on Neon's `dev` branch, which should still hold real transactions. DEV and Preview are suspended for the prototype phase (owner, 2 Dec; `deploy.md` §3a). Securing it is one setting the agent has no credential for: Vercel → the project → Settings → Deployment Protection → Vercel Authentication on, Standard Protection. PROD isn't affected (its staged build is a production deployment). Done when that URL answers 401 or redirects to Vercel's sign-in. The `dev` branch, `dev.yml` and Preview variables stay. |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 
 ### Comparing `dev` with production

@@ -89,8 +89,14 @@ set as PROD variables.
 **Ship a change:** push to `feat/sarvam-maya-core` → the DEV pipeline passes and deploys the DEV site → check it there →
 move `main` to the same commit → run the PROD pipeline. PROD refuses a commit with no passing DEV run.
 
-**Working on PROD only** (since 2026-11-07): DEV is dropped for now. Its workflow stays in the repo but disabled, and the
-Neon `dev` branch is left as it is. Every release runs through PROD's own gates.
+**DEV and Preview suspended for the prototype phase** (owner, 2 Dec 2026; PROD only since 2026-11-07): there is no DEV
+site and no Preview deployment. The DEV pipeline stays disabled, Vercel's Git deployments stay off, and the old Preview
+URLs stay behind Vercel Authentication (Vercel → Settings → Deployment Protection → Vercel Authentication, Standard
+Protection). PROD doesn't need any of them: its staged build is a production deployment reached only through Vercel's
+API, and every release runs through PROD's own gates. Kept for later, unchanged: `dev.yml`, its GitHub environment and
+secrets, Vercel's Preview variables and the Neon `dev` branch. The isolated CI runs keep going on throwaway databases (Web
+stages, Flutter stage, Secret scan, OWASP scan). DEV comes back only when public-product development begins, with the
+owner's approval: turn Vercel Authentication off again (Set up DEV, step 4), then enable the workflow.
 
 **Releasing:** Actions → **PROD pipeline** → Run workflow on `main`, type `deploy`. Leave **approve_destructive** empty unless
 a new migration deletes data on purpose (DELETE, TRUNCATE, DROP TABLE, dropping a column); then enter its folder name, and
@@ -160,6 +166,9 @@ Keep `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_
 **Rolling back past ADR 0027** (`account_reconciliation_events`): nothing to undo first. Older code ignores the table;
 a period reopened while it runs is deleted as before and isn't in the history. Only undoing the migration itself loses
 anything (`DROP TABLE account_reconciliation_events`: the events, nothing else), and it needs the owner's approval.
+If the migration itself fails in a PROD run (its 5-second lock bound runs out, say), it was one transaction, so none of
+it stays, and the Release job stops before promoting. Prisma records it as failed; with the owner's approval run
+`npx prisma migrate resolve --rolled-back 20261201220000_reconciliation_history` against production, then run PROD again.
 
 **Before rolling back past ADR 0026** (releases before December 2026): code from before it can't read an account or
 transaction kept in CAD, GBP, AUD or MXN, so Cashflow fails for whoever has one. Check first, read-only, on Neon:

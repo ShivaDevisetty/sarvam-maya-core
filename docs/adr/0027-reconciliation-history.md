@@ -30,9 +30,10 @@ them under the period. No route changes or deletes an event.
 
 ## Migration
 
-`20261201220000_reconciliation_history`: `CREATE TABLE`, one index and two foreign keys. Adding the foreign keys takes a
-short lock on `users` and `expense_accounts` that blocks writes (not reads) to them; the new table is empty, so there is
-nothing to check and it is held for milliseconds. It moves no data and drops nothing, so PROD's data-loss gate has
+`20261201220000_reconciliation_history`: `CREATE TABLE`, one index and two foreign keys, in one transaction with
+`SET LOCAL lock_timeout = '5s'`. Adding the foreign keys takes a short lock on `users` and `expense_accounts` that blocks
+writes (not reads) to them; the new table is empty, so there is nothing to check and it is held for milliseconds. If the
+lock can't be had within 5 s, all of it rolls back (recovery in `docs/deploy.md`). It moves no data and drops nothing, so PROD's data-loss gate has
 nothing to approve. Periods confirmed before it have no events; their own row still shows
 them. About 200 bytes an event.
 

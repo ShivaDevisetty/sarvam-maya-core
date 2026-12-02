@@ -10,7 +10,7 @@ Personal dashboard: Next.js 15 App Router + TypeScript + Tailwind, Prisma 5 + Po
 
 | Task | Command |
 |---|---|
-| DEV site | https://sarvam-maya-core-dev.vercel.app: paused with the DEV pipeline since 2026-11-07 (see Pipelines), so pushes no longer deploy it. Validate a branch with the non-deploying **Web stages** workflow (`stage-web.yml`, `screens` on). There is no local stack |
+| DEV site | https://sarvam-maya-core-dev.vercel.app: suspended with the DEV pipeline and every Preview deployment for the prototype phase (owner, 2026-12-02; `docs/deploy.md` §3a), behind Vercel Authentication; it comes back only with the owner's approval. Validate a branch with the non-deploying **Web stages** workflow (`stage-web.yml`, `screens` on). There is no local stack |
 | Type-check | `npx tsc --noEmit`. CI adds `--noUnusedLocals --noUnusedParameters` and has pre-existing failures: save that output before editing and compare after |
 | Build | `npm run build` (runs `prisma generate` first) |
 | Schema | `npx prisma validate`, `npx prisma generate`. New migration without a database: `npx prisma migrate diff --from-schema-datamodel <copy of old schema> --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<timestamp>_<name>/migration.sql` |
