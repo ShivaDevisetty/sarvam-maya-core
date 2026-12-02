@@ -47,8 +47,15 @@ export async function uploadFiles(files: File[], place: UploadPlace = {}, onProg
     const put = await send("PUT", uploads[i].url, file, (loaded) => report(done + loaded), file.type || "application/octet-stream");
     const id = (put.data as { id?: string } | null)?.id;
     if (put.status < 200 || put.status >= 300 || !id) return failed(null, `${file.name} couldn't be uploaded to Google Drive`);
-    const finish = await fetch("/api/files/uploads/finish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) })
-      .then(async (r) => ({ ok: r.ok, data: await r.json().catch(() => null) }), () => ({ ok: false, data: null }));
+    // A 502 means it's in Drive but couldn't be read back to check yet: asked again twice, then it's reported.
+    const ask = () => fetch("/api/files/uploads/finish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) })
+      .then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => null) }), () => ({ ok: false, status: 0, data: null }));
+    let finish = await ask();
+    for (const wait of [2_000, 6_000]) {
+      if (finish.status !== 502) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      finish = await ask();
+    }
     if (!finish.ok) return failed(finish.data, `${file.name} couldn't be saved`);
     saved.push(finish.data as StoredFile);
     done += file.size;

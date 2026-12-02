@@ -46,11 +46,8 @@ export async function POST(request: Request) {
     // An empty file has no bytes to ask for (Drive answers 416).
     const read = () => driveDownload(drive, id, `bytes=0-${HEAD_BYTES - 1}`).then((res) => res.arrayBuffer()).then((b) => new Uint8Array(b)).catch(() => null);
     const head = file.size === 0 ? new Uint8Array() : (await read()) ?? (await read());
-    // Unchecked, it isn't kept: the upload client doesn't ask again, so a file left in Drive would have no record.
-    if (!head) {
-      await driveDelete(drive, id).catch(() => undefined);
-      return NextResponse.json({ error: `${file.name} couldn't be read back from Google Drive to check it, so it wasn't kept. Try again in a minute.` }, { status: 502 });
-    }
+    // The upload itself is fine: it stays in Drive, and this can be asked again with the same id.
+    if (!head) return NextResponse.json({ error: `${file.name} is in Google Drive, but couldn't be read back to check it. Try again in a minute.` }, { status: 502 });
     const wrong = contentProblem(file.name, file.type, head);
     if (wrong) {
       await driveDelete(drive, id);
