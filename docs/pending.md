@@ -41,8 +41,11 @@ on the owner's laptop only.
   Planned Features, on web, Account and phone); 7 (`prd.md`, `PUBLIC-LAUNCH-ROADMAP.md`, assessments, ADRs 0027 and 0028).
   Then ADR 0027 (reconciliation history; migration `20261201220000_reconciliation_history`), ADR 0028 (members' own profile
   and preferences, `/api/account`) and the postcss override, all approved 1 Dec 2026. No other migration or dependency and
-  no workflow change. Full Web stages (46767309790) and the full OWASP scan (46767314551) passed on `5042f17`, before those
-  three; both run again on the release commit. Reviewing the candidate found and fixed, among
+  no workflow change. On the candidate `6f6810c` (2 Dec 2026): Web stages
+  [46810483092](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810483092) (92 browser tests, 53 screenshots, smoke
+  and cross-account checks), the full OWASP scan [46810486706](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810486706)
+  and the APK [46810490144](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46810490144) passed; 65 checks, the build,
+  `flutter analyze` and 538 Flutter tests passed on the laptop. Waiting for the owner's PROD approval. Reviewing the candidate found and fixed, among
   others: an import that could add its rows twice, preference saves that undid each other, and plan saves that raced.
 - **Accepted as low in this candidate:** in the import, which rows may be card payments and which merchant a bank line
   names are read from words, so either can be missed; a missed one changes nothing (suggestions only, no rule). Leaving
