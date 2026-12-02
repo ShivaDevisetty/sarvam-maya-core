@@ -48,6 +48,9 @@ on the owner's laptop only.
   names are read from words, so either can be missed; a missed one changes nothing (suggestions only, no rule). Leaving
   Planning with "Not saved yet" showing loses the edit. Accessibility (axe, reported, not blocking): `color-contrast` and
   `label-content-name-mismatch` on most pages, all there before.
+  Also low: a reopened period's count of changed transactions leaves out one moved to another account or redated (its
+  balances still show it); a Spanish date that starts with a weekday ("lun 15 dic 2026") reads as "Can't read the date";
+  search and logo lookups cost three small database queries each for their rate limit (logos are cached 30 days).
 - **Designs waiting for a yes:** none. One consolidated release; its migration and PROD run wait for the owner.
 - **After the release, by hand:** upload one real photo and one renamed file (P1-4), look at one live export (P0-5), open
   Planning and Reconcile with real figures, and a new APK on the phone (P1-7).

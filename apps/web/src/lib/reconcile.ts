@@ -40,7 +40,8 @@ export function confirmIsNew(record: { statementBalance: number; appBalance: num
 }
 
 // The transactions up to the period's end that were added or edited after it was confirmed, newest first, 200 at most:
-// which ones and when, never what they say. One that was deleted leaves no row to list; the balances show its effect.
+// which ones and when, never what they say. One that was deleted, moved to another account or dated after the period
+// leaves no row to list here; the event's two balances show its effect.
 export const MAX_CHANGES = 200;
 export function changesSince(rows: { id: string; createdAt: Date; updatedAt: Date }[], confirmedAt: Date) {
   return rows

@@ -33,7 +33,7 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
     const response = await fetch(`/api/expenses/reconciliations?accountId=${encodeURIComponent(account.id)}`, { cache: "no-store" }).catch(() => null);
     const body = await response?.json().catch(() => null);
     const failed = "The earlier periods didn't load. Close this and open it again.";
-    if (!response?.ok || !body) return setError((before) => (before ? `${before} ${failed}` : failed)); // beside, never instead of, what went wrong before it
+    if (!response?.ok || !body) return setError((before) => (!before ? failed : before.includes(failed) ? before : `${before} ${failed}`)); // beside, never instead of, what went wrong before it
     setHistory(body.history);
     setEvents(body.events ?? []);
   }, [account.id]);
