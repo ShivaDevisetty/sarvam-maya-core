@@ -165,7 +165,7 @@ check("another member can't read the history", (await history(bob.cookie)).statu
 check("reopening it twice is refused", (await call(`/api/expenses/reconciliations?id=${encodeURIComponent(before[0]?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie })).status === 404);
 check("and adds nothing", ((await history()).body?.events ?? []).length === trail.length);
 await reconcile({ ...statement, statementBalance: 0, confirm: true }); // the Quick Expense is gone, so the account is at zero
-const late = await call("/api/expenses/transactions", { json: { type: "EXPENSE", description: "Smoke late", amount: 5, date: statement.periodEnd, accountId: statement.accountId, categoryId: food.body?.id }, cookie: alice.cookie });
+const late = await call("/api/expenses/transactions", { json: { type: "EXPENSE", description: "Smoke late", currency: "CAD", amount: 5, date: statement.periodEnd, accountId: statement.accountId, categoryId: food.body?.id }, cookie: alice.cookie });
 const again2 = (await history()).body?.history[0];
 check("the late transaction puts the period up for review", late.status === 201 && again2?.needsReview === true, JSON.stringify([late.body, again2]));
 await call(`/api/expenses/reconciliations?id=${encodeURIComponent(again2?.id ?? "x")}`, { method: "DELETE", cookie: alice.cookie });
