@@ -92,7 +92,9 @@ test("the quick-add + stays off Settings and never covers the end of a page", as
 
 // A long account name is cut short on its card; it never makes every card in the list wider than the screen.
 test("account cards stay inside the screen with a long name", async ({ page }) => {
-  const account = await (await page.request.post("/api/expenses/accounts", { data: { name: `Joint everyday chequing account with a long name ${Date.now()}`, currency: "INR" } })).json();
+  const made = await page.request.post("/api/expenses/accounts", { data: { name: `Joint everyday chequing account ${Date.now() % 1e6}`, currency: "INR" } }); // under the 60-character limit
+  expect(made.status()).toBe(201);
+  const account = await made.json();
   try {
     await page.goto("/budget?tab=accounts");
     const card = page.getByRole("listitem").filter({ hasText: "Joint everyday chequing" });
