@@ -60,6 +60,11 @@ jobs:
         working-directory: apps/web
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      # Install scripts are off (P1-5), so the Prisma client the checks type-check against is generated here.
+      - name: Prisma client
+        working-directory: apps/web
+        run: npx --no-install prisma generate
+
       - name: Logic checks, npm advisories included (check:all)
         working-directory: apps/web
         run: npm run check:all

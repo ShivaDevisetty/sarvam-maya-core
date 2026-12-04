@@ -120,6 +120,7 @@ jobs:
         working-directory: apps/web
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          npx prisma generate # install scripts are off (P1-5); the seed needs the client
           npx prisma migrate deploy
 
       - name: Seed the Neon dev branch (runs by hand only)
