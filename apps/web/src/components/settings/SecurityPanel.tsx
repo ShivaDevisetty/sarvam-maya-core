@@ -31,8 +31,8 @@ export function SecurityPanel({ role }: { role: "ADMIN" | "MEMBER" }) {
         <ActionRow icon={LogOut} title="Sign out everywhere" sub="Ends every session on every device, this one too"
           right={<button type="button" disabled={busy} onClick={() => void signOutEverywhere()} className="shrink-0 rounded-full bg-container/60 px-4 py-2 text-sm font-semibold text-expense disabled:opacity-50">{busy ? "…" : "Sign out"}</button>} />
         {error && <p role="alert" className="px-5 text-sm text-danger sm:px-10">{error}</p>}
-        <UnavailableRow icon={LockKeyhole} title="Two-step sign-in" reason="Not available yet" />
-        <UnavailableRow icon={KeyRound} title="Passkey for signing in" reason={admin ? "Not available yet. The Vault's passkeys are in Vault security" : "Not available yet"} />
+        <UnavailableRow icon={LockKeyhole} title="Two-step sign-in" reason="A second step after your password. On Planned Features" />
+        <UnavailableRow icon={KeyRound} title="Passkey for signing in" reason={admin ? "On Planned Features. The Vault's own passkeys are in Vault security" : "On Planned Features"} />
       </MacCard>
       {admin && <ViewPasswordCard />}
       {admin && (
@@ -41,8 +41,8 @@ export function SecurityPanel({ role }: { role: "ADMIN" | "MEMBER" }) {
         </MacCard>
       )}
       <MacCard title="Your account">
-        <UnavailableRow icon={Download} title="Download all my data" reason={admin ? "Not available yet. Sync & Backup has a zip of your records" : "Not available yet"} />
-        <UnavailableRow icon={Trash2} title="Delete my account" reason="Not available yet" />
+        <UnavailableRow icon={Download} title="Download all my data" reason={admin ? "On Planned Features. Sync & Backup has a zip of your records" : "On Planned Features"} />
+        <UnavailableRow icon={Trash2} title="Delete my account" reason="On Planned Features" />
       </MacCard>
     </>
   );

@@ -584,8 +584,8 @@ class _SecurityPageState extends State<SecurityPage> {
       ),
       const SettingsGroupTitle('Not available yet'),
       const SettingsGroup(children: [
-        UnavailableRow(label: 'Two-step sign-in', icon: 'lock', reason: 'Not available yet'),
-        UnavailableRow(label: 'Delete my account', icon: 'delete', reason: 'Not available yet'),
+        UnavailableRow(label: 'Two-step sign-in', icon: 'lock', reason: 'A second step after your password. On Planned Features'),
+        UnavailableRow(label: 'Delete my account', icon: 'delete', reason: 'On Planned Features'),
       ]),
       const Note('Vault passwords and the view password are set in the web app (Vault and Settings › Privacy & Security).'),
     ]);

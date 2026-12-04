@@ -355,7 +355,7 @@ test("Membership and Planned Features only inform, and Back returns to More", as
   await expect(page.getByText("Free", { exact: true }).first()).toBeVisible();
   await page.goto("/settings");
   await page.getByRole("searchbox", { name: "Search settings" }).fill("what's new");
-  await page.getByRole("button", { name: /Help & Support/ }).click();
+  await page.getByRole("link", { name: /Help & Support/ }).click();
   await expect(page.getByRole("heading", { name: "What's new" })).toBeVisible();
 });
 
