@@ -24,7 +24,7 @@ export function SecurityPanel({ role }: { role: "ADMIN" | "MEMBER" }) {
   const admin = role === "ADMIN";
   return (
     <>
-      <MacCard title="Password">
+      <MacCard>{/* the card has its own "Password" heading */}
         <ChangePasswordCard role={role} />
       </MacCard>
       <MacCard title="Signing in">
