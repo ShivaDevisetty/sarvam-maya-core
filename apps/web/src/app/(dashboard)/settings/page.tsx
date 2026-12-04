@@ -16,7 +16,6 @@ import {
   HardDrive,
   Home,
   LayoutDashboard,
-  Lock,
   LogOut,
   Palette,
   ShieldCheck,
@@ -43,8 +42,6 @@ import { DASHBOARD_DEFAULTS, videoTitle, type DashboardPrefs, type HomeVideo } f
 import { AppearanceControls } from "@/theme/AppearanceControls";
 import { PhotoPicker } from "@/components/settings/PhotoPicker";
 import { BuddyPicker } from "@/components/settings/BuddyPicker";
-import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
-import { ViewPasswordCard } from "@/components/settings/ViewPasswordCard";
 import { DataStorage } from "@/components/storage/DataStorage";
 import { SystemTelemetry } from "@/components/settings/SystemTelemetry";
 import { UsedReposView } from "@/components/UsedReposView";
@@ -60,7 +57,8 @@ import {
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
 import { ModulesPanel, isModuleId } from "@/components/settings/ModulesPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
-import { AccessibilityPanel, FormattingPanel, RegionPanel, SELECT } from "@/components/settings/PreferencePanels";
+import { AccessibilityPanel, FormattingPanel, LanguagePanel, RegionPanel, SELECT } from "@/components/settings/PreferencePanels";
+import { SecurityPanel } from "@/components/settings/SecurityPanel";
 import { ContactPanel } from "@/components/settings/ContactPanel";
 import { HelpGuides, MembershipPanel, PlannedPanel } from "@/components/settings/InfoPanels";
 import { SyncBackupPanel } from "@/components/settings/SyncBackupPanel";
@@ -268,9 +266,12 @@ export default function SettingsPage() {
   const pathOf = (item: Destination): string => (item.parent ? `${pathOf(byId(item.parent))} › ${item.label}` : item.label);
   const words = find.toLowerCase().split(/\s+/).filter(Boolean);
   const results = words.length ? visibleSections.filter((item) => words.every((w) => `${item.label} ${item.find}`.toLowerCase().includes(w))) : [];
-  const open = (id: Section) => {
+  const opened = (id: Section) => {
     if (!current) setLeftFrom({ y: window.scrollY, id });
     if (id === "modules") setModulesKey((k) => k + 1);
+  };
+  const open = (id: Section) => {
+    opened(id);
     router.push(`/settings?section=${id}`);
   };
   const parent = current?.parent ? byId(current.parent) : null;
@@ -282,16 +283,17 @@ export default function SettingsPage() {
   ) : (
     <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-accent ${text} font-semibold text-on-accent`}>{displayName.charAt(0).toUpperCase()}</span>
   );
+  // A link, so it opens in a new tab and reads as navigation; `opened` keeps the landing's scroll and Modules' reset.
   const row = (item: Destination, sub?: string) => (
-    <button key={item.id} type="button" data-settings-row={item.id} onClick={() => open(item.id)}
+    <Link key={item.id} href={`/settings?section=${item.id}`} scroll={false} data-settings-row={item.id} onClick={() => opened(item.id)}
       className="flex min-h-[52px] w-full items-center gap-4 px-4 py-3 text-left text-[15px] text-fg hover:bg-sb-hover focus-visible:bg-sb-hover [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line">
       <item.icon size={22} className="shrink-0 text-secondary" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate">{item.label}</span>
-        {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
+        <span className="block break-words">{item.label}</span>
+        {sub && <span className="block break-words text-xs text-muted">{sub}</span>}
       </span>
       <ChevronRight size={18} aria-hidden="true" className="shrink-0 opacity-60" />
-    </button>
+    </Link>
   );
 
   return (
@@ -310,9 +312,12 @@ export default function SettingsPage() {
             <span className="min-w-0 flex-[1_1_12rem]">
               <span className="line-clamp-2 break-words text-lg font-semibold" title={displayName}>{displayName}</span>
               <span className="line-clamp-2 break-all text-sm text-muted" title={data.profile.email}>{data.profile.email}</span>
-              <span className="block text-xs text-muted">{roleLabel}</span>
+              <span className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                <span className="rounded-full bg-surface-muted px-2 py-0.5 text-muted">{roleLabel}</span>
+                <Link href="/settings?section=membership" className="rounded-full bg-container px-2 py-0.5 font-semibold text-on-container">Free</Link>
+              </span>
             </span>
-            <button type="button" data-settings-row="account" onClick={() => open("account")} className="shrink-0 rounded-full bg-container px-4 py-2 text-sm font-semibold text-on-container">Edit profile</button>
+            <Link href="/settings?section=account" scroll={false} data-settings-row="account" onClick={() => opened("account")} className="shrink-0 rounded-full bg-container px-4 py-2 text-sm font-semibold text-on-container">Edit profile</Link>
           </section>
 
           <label className="relative flex items-center">
@@ -333,7 +338,7 @@ export default function SettingsPage() {
                 if (!rows.length) return null;
                 return (
                   <div key={group}>
-                    <h2 className="px-4 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-muted">{group}</h2>
+                    <h2 className="px-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">{group}</h2>
                     <div className="overflow-hidden rounded-card bg-surface shadow-card">{rows.map((item) => row(item))}</div>
                   </div>
                 );
@@ -369,7 +374,7 @@ export default function SettingsPage() {
           )}
 
           {current.id === "account" && <SettingsPanel title="Edit profile"><AccountPanel profile={data.profile} onSave={save} saving={saving} /></SettingsPanel>}
-          {current.id === "security" && <SettingsPanel title="Privacy & Security"><SecurityPanel profile={data.profile} /></SettingsPanel>}
+          {current.id === "security" && <SettingsPanel title="Privacy & Security"><SecurityPanel role={data.profile.role === "ADMIN" ? "ADMIN" : "MEMBER"} /></SettingsPanel>}
           {current.id === "notifications" && (
             <SettingsPanel title="Notifications"><NotificationsPanel data={data} onSave={save} saving={saving} /></SettingsPanel>
           )}
@@ -384,13 +389,14 @@ export default function SettingsPage() {
             <SettingsPanel title="Region & Formats">
               <RegionPanel profile={data.profile} onSave={save} saving={saving} />
               <FormattingPanel />
+              <LanguagePanel />
             </SettingsPanel>
           )}
           {current.id === "additional" && (
             <SettingsPanel title="More">
               <MacCard>
                 {visibleSections.filter((item) => item.parent === "additional").map((item) => (
-                  <ActionRow key={item.id} icon={item.icon} title={item.label} sub={MORE_SUBTITLES[item.id]} onClick={() => open(item.id)} right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
+                  <ActionRow key={item.id} icon={item.icon} title={item.label} sub={MORE_SUBTITLES[item.id]} href={`/settings?section=${item.id}`} onClick={() => opened(item.id)} right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
                 ))}
               </MacCard>
             </SettingsPanel>
@@ -944,37 +950,6 @@ function AppearancePanel({ profile }: { profile: Profile }) {
         <AppearanceControls initialTheme={profile.theme} initialAccent={profile.accentColor} />
       </div>
     </MacCard>
-  );
-}
-
-// Security: password, sign out everywhere, and the Vault's own keys. The PIN and two-factor rows are gone (2026-11-20):
-// nothing asked for the PIN and sign-in never used the 2FA flag.
-function SecurityPanel({ profile }: { profile: Profile }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function signOutEverywhere() {
-    if (!confirm("Sign out on every device, this one too? You'll sign in again.")) return;
-    setBusy(true);
-    const res = await fetch("/api/user/sign-out-everywhere", { method: "POST" }).catch(() => null);
-    if (res?.ok) return void signOutAndClear();
-    setBusy(false);
-    setError("Couldn't sign out everywhere. Try again.");
-  }
-  return (
-    <>
-      <MacCard title="Password">
-        <ChangePasswordCard role={profile.role} />
-      </MacCard>
-      <MacCard title="Sessions">
-        <ActionRow icon={LogOut} title="Sign out everywhere" sub="Ends every session on every device, this one too"
-          right={<button type="button" disabled={busy} onClick={() => void signOutEverywhere()} className="shrink-0 rounded-full bg-container/60 px-4 py-2 text-sm font-semibold text-expense disabled:opacity-50">{busy ? "…" : "Sign out"}</button>} />
-        {error && <p role="alert" className="px-5 text-sm text-danger sm:px-10">{error}</p>}
-      </MacCard>
-      {profile.role === "ADMIN" && <ViewPasswordCard />}
-      <MacCard title="Vault">
-        <ActionRow icon={Lock} title="Vault security" sub="Master password, passkeys and recovery kit, in Vault" href="/vault" right={<ChevronRight size={22} className="shrink-0 text-fg/60" />} />
-      </MacCard>
-    </>
   );
 }
 

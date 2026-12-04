@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MacCard, MacField, MacSaveButton, SettingsPanel } from "@/components/settings/MacControls";
-import { AccessibilityPanel, FormattingPanel, RegionPanel, type RegionProfile } from "@/components/settings/PreferencePanels";
+import { MacCard, MacField, MacSaveButton, SettingsPanel, UnavailableRow } from "@/components/settings/MacControls";
+import { AccessibilityPanel, FormattingPanel, LanguagePanel, RegionPanel, type RegionProfile } from "@/components/settings/PreferencePanels";
+import { Camera } from "@/components/icons/lucide";
 import { AppearanceControls } from "@/theme/AppearanceControls";
 
 export type MemberProfileData = RegionProfile & { name: string; email: string; nickname: string | null; theme: string; accentColor: string | null };
 
 // A member's own profile, region and appearance on their Account page (ADR 0028), built from Settings' panels and saved
-// through /api/account. Email and role are the admin's to change. A save that doesn't work keeps what was typed.
-export function MemberProfile({ profile }: { profile: MemberProfileData }) {
+// through /api/account, one part per Account page. Email, role and photo are the admin's. A save that doesn't work keeps
+// what was typed.
+export function MemberProfile({ profile, part }: { profile: MemberProfileData; part: "profile" | "region" | "appearance" }) {
   const router = useRouter();
   const [saving, setSaving] = useState<"profile" | "region" | null>(null);
   const [message, setMessage] = useState<{ where: "profile" | "region"; text: string; ok: boolean } | null>(null);
@@ -32,7 +34,7 @@ export function MemberProfile({ profile }: { profile: MemberProfileData }) {
 
   return (
     <>
-      <div id="account-profile" className="scroll-mt-20">
+      {part === "profile" && <div id="account-profile" className="scroll-mt-20">
         <SettingsPanel title="Edit profile">
           <form onSubmit={(event) => {
             event.preventDefault(); // the fields keep what was typed, saved or not
@@ -49,23 +51,27 @@ export function MemberProfile({ profile }: { profile: MemberProfileData }) {
             {note("profile")}
             <div className="flex justify-end px-5 pt-3 sm:px-10"><MacSaveButton saving={saving === "profile"} label="Save" /></div>
           </form>
+          <MacCard title="Photo">
+            <UnavailableRow icon={Camera} title="Profile photo" reason="Set by your administrator" />
+          </MacCard>
         </SettingsPanel>
-      </div>
-      <div id="account-region" className="mt-6 scroll-mt-20">
+      </div>}
+      {part === "region" && <div id="account-region" className="scroll-mt-20">
         <SettingsPanel title="Region & Formats">
           <RegionPanel profile={profile} onSave={(patch) => void save("region", patch)} saving={saving === "region"} />
           {note("region")}
           <FormattingPanel own />
+          <LanguagePanel />
         </SettingsPanel>
-      </div>
-      <div id="account-appearance" className="mt-6 scroll-mt-20">
+      </div>}
+      {part === "appearance" && <div id="account-appearance" className="scroll-mt-20">
         <SettingsPanel title="Appearance">
           <MacCard title="Theme" description="Accent colour and light or dark.">
             <div className="px-5 py-2 sm:px-10"><AppearanceControls own initialTheme={profile.theme} initialAccent={profile.accentColor} /></div>
           </MacCard>
           <AccessibilityPanel own />
         </SettingsPanel>
-      </div>
+      </div>}
     </>
   );
 }

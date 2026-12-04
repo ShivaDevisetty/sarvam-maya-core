@@ -117,14 +117,33 @@ test("a member opening an admin page lands on their own", async ({ page, browser
     await memberPage.goto(adminPage);
     await expect(memberPage).toHaveURL(/\/budget/);
   }
-  // A member has no Settings; Help and About & Legal are on their Account page.
+  // A member has no Settings. Their Account is a grouped list like it, each row its own page (the Telegram-style
+  // Settings): only their own things, placeholders that can't be tapped, nothing of the admin's.
   await memberPage.goto("/account");
-  await expect(memberPage.getByRole("heading", { name: "About & Legal" })).toBeVisible();
-  await expect(memberPage.getByRole("heading", { name: "Contact us" })).toBeVisible();
-  for (const panel of ["Help & Support", "Membership", "Planned Features"]) await expect(memberPage.getByRole("heading", { name: panel, exact: true })).toBeVisible();
-  await expect(memberPage.getByText("Vault", { exact: true })).toHaveCount(0); // the admin's guides stay out of a member's page
+  const landing = memberPage.getByRole("main");
+  for (const row of ["Appearance", "Region & Formats", "Privacy & Security", "Storage", "Help & Support", "Membership", "Planned Features", "About & Legal"]) {
+    await expect(landing.getByRole("link", { name: new RegExp(`^${row}`) })).toBeVisible();
+  }
+  await expect(landing.getByText("Set by your administrator")).toBeVisible(); // Notifications, a placeholder
+  await expect(landing.getByRole("link", { name: /^Notifications/ })).toHaveCount(0);
   await expect(memberPage.getByText("System Telemetry")).toHaveCount(0);
+  await landing.getByRole("link", { name: /^About & Legal/ }).click();
+  await expect(memberPage).toHaveURL(/section=about/);
+  await expect(memberPage.getByRole("heading", { name: "About & Legal" })).toBeVisible();
+  await memberPage.getByRole("link", { name: "Back to Account" }).click();
+  await expect(memberPage).toHaveURL(/\/account$/);
+  await memberPage.goto("/account?section=help");
+  await expect(memberPage.getByRole("heading", { name: "Contact us" })).toBeVisible();
+  await expect(memberPage.getByText("Vault", { exact: true })).toHaveCount(0); // the admin's guides stay out of a member's page
+  for (const [section, heading] of [["membership", "Membership"], ["planned", "Planned Features"]]) {
+    await memberPage.goto(`/account?section=${section}`);
+    await expect(memberPage.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+  }
+  await memberPage.goto("/account?section=security");
+  await expect(memberPage.getByText("Two-step sign-in")).toBeVisible();
+  await expect(memberPage.getByText("Vault security")).toHaveCount(0); // the admin's Vault isn't a member's
   // ADR 0028: their own profile, saved and still there after a reload; a save that fails keeps what was typed.
+  await memberPage.goto("/account?section=profile");
   await memberPage.getByLabel("Full name").fill("E2E Renamed");
   await memberPage.locator("#account-profile").getByRole("button", { name: "Save" }).click();
   await expect(memberPage.locator("#account-profile").getByText("Saved", { exact: true })).toBeVisible();
@@ -136,11 +155,14 @@ test("a member opening an admin page lands on their own", async ({ page, browser
   await memberPage.locator("#account-profile").getByRole("button", { name: "Save" }).click();
   await expect(memberPage.getByText(/No connection/)).toBeVisible();
   await expect(memberPage.getByLabel("Full name")).toHaveValue("Not saved");
+  await memberPage.goto("/account?section=region");
   await memberPage.getByLabel("Country / region").fill("Canada");
   await memberPage.locator("#account-region").getByRole("button", { name: "Save" }).click();
   await expect(memberPage.locator("#account-region").getByText(/No connection/)).toBeVisible();
   await expect(memberPage.getByLabel("Country / region")).toHaveValue("Canada"); // what was typed stays
+  await expect(memberPage.getByText("English only for now")).toBeVisible();
   await memberPage.unroute("**/api/account");
+  await memberPage.goto("/account?section=appearance");
   await memberPage.locator("#account-appearance").getByRole("radio", { name: "Blue" }).click();
   await expect(memberPage.getByText("Accent colour saved")).toBeVisible();
   await member.close();
@@ -280,23 +302,23 @@ test("Settings: a save that fails says why, and one that works says so", async (
 test("Settings: landing, panels, More and the ways back", async ({ page }) => {
   await page.goto("/settings");
   const landing = page.getByRole("navigation", { name: "Settings sections" });
-  await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit profile" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Edit profile" })).toHaveCount(0); // never open by default
   for (const row of ["Appearance", "Notifications", "Region & Formats", "Privacy & Security", "Data & Storage", "Sync & Backup", "More", "Members & Access", "System Telemetry"]) {
-    await expect(landing.getByRole("button", { name: row, exact: true })).toHaveCount(1);
+    await expect(landing.getByRole("link", { name: row, exact: true })).toHaveCount(1);
   }
-  await expect(landing.getByRole("button", { name: "Help & Support" })).toHaveCount(0); // only inside More
+  await expect(landing.getByRole("link", { name: "Help & Support" })).toHaveCount(0); // only inside More
 
-  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByRole("link", { name: "Edit profile" }).click();
   await expect(page).toHaveURL(/section=account/);
   await expect(page.getByRole("heading", { name: "Edit profile" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to Settings" })).toBeFocused();
   await page.getByRole("link", { name: "Back to Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
 
-  await landing.getByRole("button", { name: "More", exact: true }).click();
+  await landing.getByRole("link", { name: "More", exact: true }).click();
   await expect(page.getByRole("heading", { name: "More", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Help & Support/ }).click();
+  await page.getByRole("link", { name: /Help & Support/ }).click();
   await expect(page).toHaveURL(/section=contact/);
   await page.getByRole("link", { name: "Back to More" }).click();
   await expect(page).toHaveURL(/section=additional/);
@@ -307,7 +329,7 @@ test("Settings: landing, panels, More and the ways back", async ({ page }) => {
   await expect(landing).toBeVisible();
 
   await page.getByRole("searchbox", { name: "Search settings" }).fill("licences");
-  await page.getByRole("navigation", { name: "Search results" }).getByRole("button", { name: /Credits and licences/ }).click();
+  await page.getByRole("navigation", { name: "Search results" }).getByRole("link", { name: /Credits and licences/ }).click();
   await expect(page).toHaveURL(/section=credits/);
   await expect(page.getByRole("link", { name: "Back to About & Legal" })).toBeVisible();
 
@@ -319,7 +341,7 @@ test("Settings: landing, panels, More and the ways back", async ({ page }) => {
 test("Membership and Planned Features only inform, and Back returns to More", async ({ page }) => {
   for (const [id, title] of [["membership", "Membership"], ["planned", "Planned Features"]]) {
     await page.goto("/settings?section=additional");
-    await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+    await page.getByRole("link", { name: new RegExp(`^${title}`) }).click();
     await expect(page).toHaveURL(new RegExp(`section=${id}`));
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     const panel = page.getByRole("main");

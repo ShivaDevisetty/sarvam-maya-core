@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext } from "react";
+import Link from "next/link";
 import { ArrowLeft, Save, type LucideIcon } from "@/components/icons/lucide";
 
 // Settings' look (since 2026-11-20, the owner's choice): every section is one More-style panel, a tinted title bar
@@ -43,9 +44,24 @@ export function ActionRow({ icon: Icon, title, sub, right, onClick, href, indent
     </>
   );
   const cls = `flex w-full items-center gap-5 py-3.5 pr-5 text-left sm:pr-10 ${indent ? "pl-14 sm:pl-20" : "pl-5 sm:pl-10"}`;
-  if (href) return <a href={href} className={`${cls} transition-colors hover:bg-container/30`}>{body}</a>;
+  if (href) return <Link href={href} scroll={false} onClick={onClick} className={`${cls} transition-colors hover:bg-container/30`}>{body}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={`${cls} transition-colors hover:bg-container/30`}>{body}</button>;
   return <div className={cls}>{body}</div>;
+}
+
+// Something the app can't do yet (the Telegram-style Settings, 2026-12-04): shown so people know it's missing, greyed, with
+// the reason, and nothing to focus or tap.
+export function UnavailableRow({ icon: Icon, title, reason }: { icon: LucideIcon; title: string; reason: string }) {
+  return (
+    <div className="flex w-full items-center gap-5 py-3.5 pl-5 pr-5 sm:pl-10 sm:pr-10">
+      <Icon size={26} className="shrink-0 text-muted" />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-base font-semibold text-muted">{title}</span>
+        <span className="mt-0.5 block break-words text-[13px] text-muted">{reason}</span>
+      </span>
+      <span className="shrink-0 rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs text-muted">Not available</span>
+    </div>
+  );
 }
 
 export function MacCard({

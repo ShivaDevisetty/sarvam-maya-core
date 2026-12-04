@@ -64,21 +64,21 @@ for (const width of [390, 320]) {
 // destination with "Back to Settings". The navigation capsule isn't on Settings.
 test("Settings opens a section as its own screen, and back returns to the landing", async ({ page }) => {
   await page.goto("/settings");
-  await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit profile" })).toBeVisible();
   await expect(page.locator("[data-phone-bar]")).toHaveCount(0);
-  await page.getByRole("button", { name: "Sync & Backup" }).click();
+  await page.getByRole("link", { name: "Sync & Backup" }).click();
   await expect(page).toHaveURL(/section=sync/);
   await expect(page.getByRole("heading", { name: "Back up to Google Drive" })).toBeVisible();
   await page.getByRole("link", { name: "Back to Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByRole("button", { name: "Sync & Backup" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sync & Backup" })).toBeVisible();
 });
 
 // The quick-add + (QuickAddFab) stays off Settings, whose rows run to the right edge, and elsewhere the page ends above it
 // so its last rows can scroll clear of the button.
 test("the quick-add + stays off Settings and never covers the end of a page", async ({ page }) => {
   await page.goto("/settings");
-  await expect(page.getByRole("button", { name: "Sync & Backup" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sync & Backup" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Quick add" })).toHaveCount(0);
 
   await page.goto("/tasks");

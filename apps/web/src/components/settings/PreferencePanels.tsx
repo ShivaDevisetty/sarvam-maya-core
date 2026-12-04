@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Segmented } from "@/components/ui/Segmented";
-import { MacCard, MacField, MacRow, MacSaveButton, MacSelect, MacToggle } from "@/components/settings/MacControls";
+import { MacCard, MacField, MacRow, MacSaveButton, MacSelect, MacToggle, UnavailableRow } from "@/components/settings/MacControls";
+import { Globe } from "@/components/icons/lucide";
 import { NUMBER_FORMATS, formatAmount, formatPercent, type DisplayPrefs } from "@/lib/display";
 
 // Region, formatting and accessibility, shared by Settings (the admin's) and a member's Account (ADR 0028). `own`: saved
@@ -165,5 +166,14 @@ export function RegionPanel({
         <MacSaveButton saving={saving} label="Save" />
       </div>
     </form>
+  );
+}
+
+// Region & Formats › Language: one language for now (Planned Features: More languages).
+export function LanguagePanel() {
+  return (
+    <MacCard title="Language">
+      <UnavailableRow icon={Globe} title="App language" reason="English only for now" />
+    </MacCard>
   );
 }

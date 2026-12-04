@@ -80,14 +80,12 @@
       ] },
       { "title": "Account and security", "items": [
         { "title": "Two-step sign-in", "text": "A second step when you sign in to your account." },
-        { "title": "Passkeys for your account", "text": "The Vault can already be opened with a passkey; this is for signing in." }
+        { "title": "Passkeys for your account", "text": "The Vault can already be opened with a passkey; this is for signing in." },
+        { "title": "Managing your own account", "text": "Download everything, or close your account, without asking the administrator." }
       ] },
       { "title": "Regional preferences", "items": [
         { "title": "More languages", "text": "The app in languages other than English." },
         { "title": "Right-to-left layouts", "text": "For Arabic, Hebrew, Urdu and others." }
-      ] },
-      { "title": "Public launch", "items": [
-        { "title": "Managing your own account", "text": "Download everything, or close your account, without asking the administrator." }
       ] }
     ]
   }

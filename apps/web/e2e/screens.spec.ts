@@ -100,8 +100,15 @@ test("screen member-account", async ({ page, browser }, info) => {
   for (const theme of ["light", "dark"]) {
     await member.request.patch("/api/account", { data: { theme, nickname: "Ola" } });
     await member.goto("/account");
-    await member.getByRole("heading", { name: "Accessibility & motion" }).waitFor();
+    await member.getByRole("link", { name: /^Membership/ }).waitFor();
     await shoot(member, info.project.name, `member-account-${theme}`);
+  }
+  // Each of a member's Account pages, light.
+  await member.request.patch("/api/account", { data: { theme: "light" } });
+  for (const section of ["profile", "region", "appearance", "security", "storage", "help", "membership", "planned", "about"]) {
+    await member.goto(`/account?section=${section}`);
+    await member.getByRole("link", { name: "Back to Account" }).waitFor();
+    await shoot(member, info.project.name, `member-account-${section}`);
   }
   await context.close();
 });
