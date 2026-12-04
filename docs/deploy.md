@@ -96,7 +96,9 @@ Protection). PROD doesn't need any of them: its staged build is a production dep
 API, and every release runs through PROD's own gates. Kept for later, unchanged: `dev.yml`, its GitHub environment and
 secrets, Vercel's Preview variables and the Neon `dev` branch. The isolated CI runs keep going on throwaway databases (Web
 stages, Flutter stage, Secret scan, OWASP scan). DEV comes back only when public-product development begins, with the
-owner's approval: turn Vercel Authentication off again (Set up DEV, step 4), then enable the workflow.
+owner's approval: remove the Release job's "Keep Preview deployments behind Vercel Authentication" step from `prod.yml`
+(it turns the protection back on at every release and fails when the old DEV site answers), turn Vercel Authentication
+off (Set up DEV, step 4), then enable the workflow.
 
 **Releasing:** Actions → **PROD pipeline** → Run workflow on `main`, type `deploy`. Leave **approve_destructive** empty unless
 a new migration deletes data on purpose (DELETE, TRUNCATE, DROP TABLE, dropping a column); then enter its folder name, and
