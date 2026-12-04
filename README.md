@@ -4,7 +4,7 @@
 
 **One private dashboard for the whole of my life admin: calendar, to-dos, notes, fitness, spending, net worth, contacts, travel, files and IDs. It's mine, it runs on free services, and nothing in it is shared with anyone I haven't given a login to.**
 
-[![DEV pipeline](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/dev.yml/badge.svg?branch=feat/sarvam-maya-core)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/dev.yml)
+[![Web stages](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/stage-web.yml/badge.svg)](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/workflows/stage-web.yml)
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Prisma 5](https://img.shields.io/badge/Prisma-5-2D3748?logo=prisma&logoColor=white)
@@ -39,9 +39,9 @@
 
 ## Live site
 
-**https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline; DEV is https://sarvam-maya-core-dev.vercel.app ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
+**https://sarvam-maya-core.vercel.app** (Vercel Hobby, Neon database). It changes only through the PROD pipeline. While it's a prototype there is no DEV site ([deploy.md](docs/deploy.md#3a-dev-and-prod-adr-0009)).
 
-Five wrong passwords block an email for 15 minutes; the DEV site has its own database and passwords.
+Five wrong passwords block an email for 15 minutes.
 
 ## Why this exists
 
@@ -80,15 +80,15 @@ Production is **Vercel Hobby** (the app) + **Neon** (Postgres) + **Google Drive*
 4. **Database:** the pipelines apply migrations ([deploy guide](docs/deploy.md#3a-dev-and-prod-adr-0009)). Seed each database once, with `SEED_ADMIN_PASSWORD` set: the seed refuses the placeholder passwords on any database that isn't local.
 5. **Drive:** sign in and click **Connect Google Drive** in Settings → Data & Storage.
 
-### DEV and live
+### Testing and live
 
-Nothing runs on a laptop. **DEV** is https://sarvam-maya-core-dev.vercel.app, a Vercel preview on the Neon branch `dev`: the DEV pipeline deploys it from `feat/sarvam-maya-core`. **Live** changes only through the PROD pipeline. Setup: [deploy guide](docs/deploy.md#3a-dev-and-prod-adr-0009).
+Nothing runs on a laptop, and the prototype phase has no DEV site: a change is tested by **Web stages** on a throwaway database, then goes **live** only through the PROD pipeline. The old DEV site stays behind Vercel's sign-in, and DEV comes back only with the owner's approval. Setup: [deploy guide](docs/deploy.md#3a-dev-and-prod-adr-0009).
 
 ### Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Sign-in says "Invalid email or password" with the right password | That database hasn't been seeded. On DEV, run the DEV pipeline by hand. |
+| Sign-in says "Invalid email or password" with the right password | That database hasn't been seeded. |
 | "Too many sign-in attempts. Wait 15 minutes" | Five wrong passwords for one email (or 20 from one address) lock sign-in for 15 minutes. Wait, then try again. |
 | "FIELD_ENCRYPTION_KEY is missing or not 32 bytes of base64" | Set `FIELD_ENCRYPTION_KEY` on Vercel to the output of `openssl rand -base64 32`, then redeploy. |
 | Uploads say "Connect Google Drive first" | Connect Drive in **Settings → Data & Storage**. |
@@ -242,11 +242,11 @@ npm run check:storage         # one of the logic checks; also calendar, quickadd
                               # buddy, identity, vcard, taskdates, fitness, notes, categories, categoryrules, biomarkers,
                               # looks, display, sidebar, vault, webauthn, push, geocache, quotas, invites,
                               # currency, statement, palettes, colors
-AUDIT_URL=<DEV site> npm run check:storage-api   # against the DEV site: sign-in refusals, cron secret, settings, export
-AUDIT_URL=<DEV site> npm run audit:ui            # accessibility and performance, in headless Chrome
+AUDIT_URL=<test site> npm run check:storage-api  # a non-production site only (none while DEV is off; Web stages runs it)
+AUDIT_URL=<test site> npm run audit:ui           # accessibility and performance, in headless Chrome
 ```
 
-**Pipelines** (ADR 0009): nothing runs locally. The **DEV pipeline** ([`.github/workflows/dev.yml`](.github/workflows/dev.yml)) runs on every push to `feat/sarvam-maya-core` and on pull requests, in stages. Web **Checks** (type-check, Prisma validation, the colour and palette checks, no secrets tracked) then **Build & test** (a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as the admin, the Data & Storage checks, and the helpdesk, capacity and session checks), and **Flutter** (analyze, widget tests, web build) when `apps/mobile/` changes. The **PROD pipeline** ([`.github/workflows/prod.yml`](.github/workflows/prod.yml)) migrates Neon and deploys the live site, by hand from `main`.
+**Pipelines** (ADR 0009): nothing runs locally. **Web stages** ([`.github/workflows/stage-web.yml`](.github/workflows/stage-web.yml)) runs by hand on any branch, and inside PROD and the OWASP scan. Web **Checks** (type-check, Prisma validation, the colour and palette checks, no secrets tracked) then **Build & test** (a fresh database built from every migration and seeded, a production build, a smoke test of every page and API as the admin, the Data & Storage checks, and the helpdesk, capacity and session checks), The **DEV pipeline** ([`.github/workflows/dev.yml`](.github/workflows/dev.yml)) is disabled for the prototype phase. The **PROD pipeline** ([`.github/workflows/prod.yml`](.github/workflows/prod.yml)) migrates Neon and deploys the live site, by hand from `main`.
 
 Rules for changing things are in [CLAUDE.md](CLAUDE.md) (it applies to people as well as AI assistants), the design system is in [DESIGN.md](DESIGN.md), and lasting decisions are in [docs/adr/](docs/adr/).
 
