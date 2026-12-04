@@ -99,8 +99,14 @@ database. The tests check the requests each side sends, not a database round tri
 
 ## Limits
 
-- Settings stays the admin's on the web; a member has the Account page (password, storage, contact), and the Flutter
-  pages show a member only what a member has.
+- Settings stays the admin's on the web; a member has the Account page, and the Flutter pages show a member only what a
+  member has.
+- **Telegram-style pass (owner's preview approved 2026-12-04):** rows are links, labels wrap, the profile shows the plan
+  (Free); a member's Account is the same grouped list at every width, each row its own page; the phone app adds search,
+  Region & Formats (on the routes the web saves through) and the admin's Administration and web-only More rows (they open
+  on the web). Settings the app can't do yet are placeholders, greyed with the reason and nothing to tap (`UnavailableRow`
+  on both): two-step sign-in, a passkey for signing in, downloading all your data, deleting your account, the app's
+  language, and for a member Notifications and the profile photo. Bank sync, in-app AI and payment execution never appear.
 - Flutter: photo changes, Export & import, the Calendar feed, Credits, the reminder's type and time, and storage usage
   open on the web or stay there. Push alerts don't reach the phone app.
 - The phone app applies the account's theme and accent when Settings opens, not at launch.

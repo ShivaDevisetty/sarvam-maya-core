@@ -24,12 +24,14 @@ offered. The rules live in `apps/web/src/lib/mobileNav.ts` (web) and `apps/mobil
 | `src/components/Sidebar.tsx` | The phone bar becomes the capsule (`PRIMARY_IDS`). `theme/sarvix.css` already floats it as a pill. The drawer lists the eight modules (`DRAWER_IDS`) without the search box, Vault, Settings or Sign out. Back closes the drawer through a history entry, and a module opened from it replaces that entry. The edge swipe is added here. |
 | `src/components/ui/PageHeader.tsx` | On phones: the account photo next to the bell, and a back arrow on full-screen pages. |
 | `src/components/mobile/AccountChip.tsx` | The photo, from the layout's name and photo (database values). |
-| `src/components/mobile/AccountMenu.tsx`, `src/app/(dashboard)/account/page.tsx` | The Account page's phone header and rows. The admin's rows open the existing Settings sections, and Edit profile opens Settings › Profile. A member's rows jump to their own cards on the page. |
+| `src/components/mobile/AccountMenu.tsx`, `src/app/(dashboard)/account/page.tsx` | The Account page's phone header and rows. The admin's rows (phones only) open the existing Settings sections, and Edit profile opens Settings › Profile. A member's are the page itself at every width: grouped like Settings, each row its own page (`/account?section=…`, `lib/accountSections.ts`), Notifications a placeholder. |
 | `src/lib/mobileNav.ts`, `mobileNav.check.ts` | The page lists, last-page memory and swipe rules, with their check. |
 | `src/app/(dashboard)/layout.tsx` | Provides the name and photo to the headers. |
 
-Settings rows on the Account page: My Profile → `?section=account`; Sync & Backup → `data`; Notifications → `notifications`;
-Appearance → `appearance`; Security & Privacy → `security`; Settings; Help & Support → `contact`; About → `about`.
+The admin's rows on the Account page: Edit profile → `?section=account`; Sync & Backup → `sync`; Notifications → `notifications`;
+Appearance → `appearance`; Privacy & Security → `security`; Settings; Help & Support → `contact`; About & Legal → `about`.
+A member's: Appearance, Region & Formats, Notifications (placeholder), Privacy & Security, Storage, Help & Support,
+Membership, Planned Features, About & Legal.
 
 ## Flutter app
 
