@@ -329,7 +329,7 @@ void main() {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(find.byType(PhoneCapsule), findsNothing, reason: 'Settings is full screen');
-      await tester.scrollUntilVisible(find.text('Sign out'), 200);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200, scrollable: find.byType(Scrollable).first); // the list, not the search field
       await tester.tap(find.text('Sign out'));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       expect(signedOut, isTrue);

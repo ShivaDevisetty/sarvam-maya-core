@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sarvam_maya_core/models/account.dart';
+import 'package:sarvam_maya_core/models/account_settings.dart';
 import 'package:sarvam_maya_core/models/payday.dart';
 import 'package:sarvam_maya_core/screens/appearance_screen.dart';
 import 'package:sarvam_maya_core/screens/home_screen.dart';
@@ -93,6 +94,11 @@ void main() {
     'about': pages.about,
     'membership': pages.membership,
     'planned features': pages.planned,
+    'region and formats': () => const RegionPage(
+          settings: AccountSettings(name: 'A', email: 'a@example.test', role: 'MEMBER', country: 'United States of America', timezone: 'America/Argentina/ComodRivadavia', currency: 'USD', dateFormat: 'YYYY-MM-DD', timeFormat: '12h'),
+          admin: false,
+        ),
+    'more (admin)': () => MorePage(admin: true, help: pages.help(), membership: pages.membership(), planned: pages.planned(), about: pages.about()),
     'safe until payday': () => page(SingleChildScrollView(child: SafeUntilPaydayCard(currencies: const ['MXN', 'CAD', 'INR', 'USD', 'GBP', 'AUD'], load: (_) async => safe, onSchedule: () {}, onReconcile: () {}))),
     'reconcile': () => ReconcileScreen(accounts: const [account], history: (_) async => ReconciliationHistory(periods: const [(id: 'p', periodEnd: '2026-11-30', statement: 123456.78, sarvixNow: 123456.79, needsReview: true)], events: [(periodEnd: '2026-11-30', confirmed: false, statement: 123456.78, sarvix: 123456.79, changes: 12, at: DateTime(2026, 12, 1))])),
     'quick expense': () => QuickExpenseScreen(

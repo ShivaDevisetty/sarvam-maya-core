@@ -9,6 +9,10 @@ class AccountSettings {
     this.phoneNumber,
     this.profilePhotoUrl,
     this.country,
+    this.timezone,
+    this.currency,
+    this.dateFormat,
+    this.timeFormat,
     this.theme,
     this.accentColor,
     this.txReminder = false,
@@ -24,6 +28,10 @@ class AccountSettings {
   final String? phoneNumber;
   final String? profilePhotoUrl;
   final String? country;
+  final String? timezone;
+  final String? currency;
+  final String? dateFormat;
+  final String? timeFormat;
 
   /// 'light' | 'dark' | 'system' (the web's THEME_PREFS), account-wide.
   final String? theme;
@@ -59,6 +67,10 @@ class AccountSettings {
       phoneNumber: text('phoneNumber'),
       profilePhotoUrl: text('profilePhotoUrl'),
       country: text('country'),
+      timezone: text('timezone'),
+      currency: text('currency'),
+      dateFormat: text('dateFormat'),
+      timeFormat: text('timeFormat'),
       theme: text('theme'),
       accentColor: text('accentColor'),
       txReminder: p['txReminder'] == true,

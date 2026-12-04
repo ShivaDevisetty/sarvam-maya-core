@@ -5,6 +5,7 @@ import '../../services/api_client.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/duo_icon.dart';
+import '../../shell/phone_navigation.dart' show openOnWeb;
 import 'settings_pages.dart';
 
 /// Settings on the phone (docs/settings-redesign): the account at the top, then grouped rows, each opening its own page,
@@ -24,6 +25,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   AccountSettings? _settings;
   bool _loading = false;
   String? _error;
+  String _query = '';
 
   bool get _signedIn => ApiClient.instance.isSignedIn;
   bool get _admin => ApiClient.instance.account.value?.isAdmin ?? false;
@@ -76,7 +78,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
       onSignOut: widget.onSignOut,
     );
 
-    Widget row(String label, String icon, Widget page) => SettingsRow(label: label, icon: icon, onTap: () => _open(page));
+    Widget row(String label, String icon, Widget page, {String? subtitle}) =>
+        SettingsRow(label: label, icon: icon, subtitle: subtitle, onTap: () => _open(page));
+    Widget onWeb(String label, String icon, String path) => SettingsRow(
+        label: label, icon: icon, subtitle: 'Opens on the web', trailing: Icon(Icons.open_in_new_rounded, size: 18, color: c.muted),
+        onTap: () => openOnWeb(context, path, label));
+    final admin = _signedIn && _admin, member = _signedIn && !_admin;
+    // The web app's grouping (docs/settings-redesign, the Telegram-style Settings of 2026-12-04): one row per destination.
+    // A member's are their own (Notifications is the admin's: a placeholder); Administration opens on the web.
+    final groups = <(String, List<(String, Widget)>)>[
+      ('Preferences', [
+        ('Appearance', row('Appearance', 'appearance', pages.appearancePage())),
+        if (admin) ('Notifications', row('Notifications', 'notification', pages.notifications())),
+        if (_signedIn) ('Region & Formats', row('Region & Formats', 'language', pages.region())),
+        if (member) ('Notifications', const UnavailableRow(label: 'Notifications', icon: 'notification', reason: 'Set by your administrator')),
+      ]),
+      if (_signedIn)
+        ('Account and data', [
+          ('Privacy & Security', row('Privacy & Security', 'security', pages.security())),
+          ('Data & Storage Storage', row(admin ? 'Data & Storage' : 'Storage', 'files', pages.dataStorage())),
+          if (admin) ('Sync & Backup', row('Sync & Backup', 'backup', pages.syncBackup())),
+        ]),
+      ('Additional settings', [
+        ('More Help Support Membership Planned Features About Legal Automation Shortcuts Home Sidebar Modules',
+            row('More', 'more', MorePage(admin: admin, help: pages.help(), membership: pages.membership(), planned: pages.planned(), about: pages.about()))),
+      ]),
+      if (admin)
+        ('Administration', [
+          ('Members & Access', onWeb('Members & Access', 'users', '/settings?section=admin')),
+          ('System Telemetry', onWeb('System Telemetry', 'cpu', '/settings?section=telemetry')),
+        ]),
+    ];
+    final words = _query.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final found = [
+      for (final (_, rows) in groups)
+        for (final (name, widget) in rows)
+          if (words.isNotEmpty && words.every(name.toLowerCase().contains)) widget
+    ];
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -84,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
-          ProfileHeader(name: name, email: email, role: role, photoUrl: s?.profilePhotoUrl),
+          ProfileHeader(name: name, email: email, role: role, photoUrl: s?.profilePhotoUrl, plan: _signedIn ? 'Free' : null),
           if (_signedIn) ...[
             const SizedBox(height: 10),
             Center(
@@ -100,26 +138,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.only(top: 12),
               child: Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: c.expense)),
             ),
-          const SizedBox(height: 18),
-          // The web app's grouping (docs/settings-redesign): one row per destination; Help & Support and About & Legal
-          // live in More. Region & Formats, Home & Sidebar, Modules and Administration are web-only pages.
-          const SettingsGroupTitle('Preferences'),
-          SettingsGroup(children: [
-            row('Appearance', 'appearance', pages.appearancePage()),
-            if (_signedIn) row('Notifications', 'notification', pages.notifications()),
-          ]),
-          if (_signedIn) ...[
-            const SettingsGroupTitle('Account and data'),
-            SettingsGroup(children: [
-              row('Privacy & Security', 'security', pages.security()),
-              row('Data & Storage', 'files', pages.dataStorage()),
-              row('Sync & Backup', 'backup', pages.syncBackup()),
-            ]),
-          ],
-          const SettingsGroupTitle('Additional settings'),
-          SettingsGroup(children: [
-            row('More', 'more', MorePage(help: pages.help(), membership: pages.membership(), planned: pages.planned(), about: pages.about())),
-          ]),
+          const SizedBox(height: 14),
+          TextField(
+            onChanged: (v) => setState(() => _query = v),
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(hintText: 'Search settings', prefixIcon: Icon(Icons.search_rounded), isDense: true),
+          ),
+          const SizedBox(height: 16),
+          if (words.isNotEmpty)
+            found.isEmpty
+                ? Padding(padding: const EdgeInsets.all(12), child: Text('No setting matches "${_query.trim()}".', style: TextStyle(color: c.muted)))
+                : SettingsGroup(children: found)
+          else
+            for (final (title, rows) in groups) ...[
+              SettingsGroupTitle(title),
+              SettingsGroup(children: [for (final (_, widget) in rows) widget]),
+            ],
           SettingsGroup(children: [
             ListTile(
               minVerticalPadding: 12,
@@ -139,11 +173,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
 /// The account at the top of Settings: photo (or the first letter), name, email and role.
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key, required this.name, required this.email, required this.role, this.photoUrl});
+  const ProfileHeader({super.key, required this.name, required this.email, required this.role, this.photoUrl, this.plan});
   final String name;
   final String email;
   final String role;
   final String? photoUrl;
+
+  /// The membership plan ('Free' for everyone today), beside the role; none while looking around.
+  final String? plan;
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +207,15 @@ class ProfileHeader extends StatelessWidget {
       if (name.isNotEmpty) Text(name, textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.text)),
       if (email.isNotEmpty) Text(email, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.muted)),
       const SizedBox(height: 4),
-      Text(role, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.muted)),
+      Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 4, children: [
+        Text(role, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.muted)),
+        if (plan != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+            decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(99)),
+            child: Text(plan!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.onContainer)),
+          ),
+      ]),
     ]);
   }
 }
@@ -212,16 +257,18 @@ class SettingsGroupTitle extends StatelessWidget {
         child: Semantics(
           header: true,
           child: Text(title.toUpperCase(),
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: context.colors.muted)),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.2, color: context.colors.muted)),
         ),
       );
 }
 
-/// More: Help & Support, Membership, Planned Features and About & Legal, each its own page; the app bar's back returns
-/// to Settings. Writing to Support needs an account, so Look around gets the guides only.
+/// More: Help & Support, Membership, Planned Features and About & Legal, each its own page, and for the admin the three
+/// pages that are web-only (they open on the web). The app bar's back returns to Settings. Writing to Support needs an
+/// account, so Look around gets the guides only.
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.help, required this.membership, required this.planned, required this.about});
+  const MorePage({super.key, required this.help, required this.membership, required this.planned, required this.about, this.admin = false});
   final Widget help, membership, planned, about;
+  final bool admin;
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +276,12 @@ class MorePage extends StatelessWidget {
     return SettingsPage(title: 'More', children: [
       SettingsGroup(children: [
         SettingsRow(label: 'Help & Support', icon: 'help', subtitle: "Guides, answers, what's new, and a way to reach us", onTap: () => open(help)),
-        SettingsRow(label: 'Membership', icon: 'profile', subtitle: 'Your plan', onTap: () => open(membership)),
+        if (admin) ...[
+          for (final (label, icon, section) in const [('Automation & Shortcuts', 'repeat', 'automation'), ('Home & Sidebar', 'home', 'home'), ('Modules', 'grid', 'modules')])
+            SettingsRow(label: label, icon: icon, subtitle: 'Opens on the web', trailing: Icon(Icons.open_in_new_rounded, size: 18, color: context.colors.muted),
+                onTap: () => openOnWeb(context, '/settings?section=$section', label)),
+        ],
+        SettingsRow(label: 'Membership', icon: 'gift', subtitle: 'Free', onTap: () => open(membership)),
         SettingsRow(label: 'Planned Features', icon: 'star', subtitle: 'Ideas that may come later', onTap: () => open(planned)),
         SettingsRow(label: 'About & Legal', icon: 'info', subtitle: 'Version, credits and licences', onTap: () => open(about)),
       ]),
@@ -256,12 +308,56 @@ class SettingsRow extends StatelessWidget {
         height: 36,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(12)),
-        child: DuoIcon(icon, accent: c.accent, size: 20),
+        child: settingsIcon(icon, c.accent, c.onContainer),
       ),
       title: Text(label, style: TextStyle(color: c.text)),
       subtitle: subtitle == null ? null : Text(subtitle!, style: TextStyle(fontSize: 12, color: c.muted)),
       trailing: trailing ?? Icon(Icons.chevron_right_rounded, color: c.muted),
       onTap: onTap,
+    );
+  }
+}
+
+/// The row's icon: the two-colour drawing where the app has one, else the matching Material icon.
+Widget settingsIcon(String name, Color accent, Color plain) {
+  const material = {
+    'language': Icons.translate_rounded, 'star': Icons.star_rounded, 'gift': Icons.card_giftcard_rounded, 'lock': Icons.lock_rounded,
+    'key': Icons.key_rounded, 'delete': Icons.delete_outline_rounded, 'camera': Icons.photo_camera_rounded, 'users': Icons.group_rounded,
+    'cpu': Icons.memory_rounded, 'repeat': Icons.repeat_rounded, 'grid': Icons.dashboard_rounded, 'download': Icons.download_rounded,
+  };
+  return material.containsKey(name) ? Icon(material[name], size: 20, color: plain) : DuoIcon(name, accent: accent, size: 20);
+}
+
+/// Something the app can't do yet (the Telegram-style Settings, 2026-12-04): shown so people know it's missing, greyed,
+/// with the reason, and nothing to tap.
+class UnavailableRow extends StatelessWidget {
+  const UnavailableRow({super.key, required this.label, required this.icon, required this.reason});
+  final String label;
+  final String icon;
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return MergeSemantics(
+      child: ListTile(
+        enabled: false,
+        minVerticalPadding: 12,
+        leading: Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(12)),
+          child: settingsIcon(icon, c.muted, c.muted),
+        ),
+        title: Text(label, style: TextStyle(color: c.muted)),
+        subtitle: Text(reason, style: TextStyle(fontSize: 12, color: c.muted)),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(border: Border.all(color: c.muted), borderRadius: BorderRadius.circular(99)),
+          child: Text('Not available', style: TextStyle(fontSize: 11, color: c.muted)),
+        ),
+      ),
     );
   }
 }

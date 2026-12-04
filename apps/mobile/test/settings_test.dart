@@ -284,6 +284,20 @@ void main() {
     expect(find.text('Back up now'), findsOneWidget);
   });
 
+  testWidgets("the admin's web-only pages say so and the plan shows", (tester) async {
+    final site = _Site();
+    await _open(tester, admin: true, site: site);
+    expect(find.text('Free'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('System Telemetry'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Members & Access'), findsOneWidget);
+    expect(find.text('Opens on the web'), findsNWidgets(2));
+    await tester.tap(find.text('More'));
+    await _settle(tester);
+    for (final row in ['Help & Support', 'Automation & Shortcuts', 'Home & Sidebar', 'Modules', 'Membership', 'Planned Features', 'About & Legal']) {
+      expect(find.text(row), findsOneWidget, reason: row);
+    }
+  });
+
   testWidgets('a member sees their account and only what a member has', (tester) async {
     final site = _Site();
     await _open(tester, admin: false, site: site);
@@ -308,10 +322,30 @@ void main() {
     expect(find.text('Category icon pack'), findsNothing, reason: "the admin's to choose");
     await tester.pageBack();
     await _settle(tester);
-    await tester.tap(find.text('Sync & Backup'));
-    await _settle(tester);
-    expect(find.text('Back up now'), findsNothing);
+    // The Telegram-style Settings: no backup row (it's the admin's), Notifications a placeholder that can't be tapped.
+    expect(find.text('Sync & Backup'), findsNothing);
     expect(site.sent.where((r) => r.url.path == '/api/storage/backup'), isEmpty, reason: "a member doesn't ask for the admin's backup");
+    expect(find.text('Set by your administrator'), findsOneWidget);
+    await tester.tap(find.text('Notifications'), warnIfMissed: false);
+    await _settle(tester);
+    expect(find.text('Set by your administrator'), findsOneWidget, reason: 'still on Settings: nothing opened');
+    expect(find.text('Members & Access'), findsNothing);
+    // Region & Formats saves to the member's own route, and the language is a placeholder.
+    await tester.tap(find.text('Region & Formats'));
+    await _settle(tester);
+    expect(find.text('English only for now'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Country / region'), 'Canada');
+    await tester.tap(find.text('Save'));
+    await _settle(tester);
+    expect(site.sent.last.url.path, '/api/account');
+    expect(jsonDecode(site.sent.last.body), {'country': 'Canada', 'timezone': 'Asia/Kolkata', 'currency': 'INR', 'dateFormat': 'DD/MM/YYYY', 'timeFormat': '24h'});
+    await tester.pageBack();
+    await _settle(tester);
+    // Search narrows the list to what matches.
+    await tester.enterText(find.widgetWithText(TextField, 'Search settings'), 'privacy');
+    await _settle(tester);
+    expect(find.text('Privacy & Security'), findsOneWidget);
+    expect(find.text('Appearance'), findsNothing);
   });
 
   testWidgets("a member's profile that doesn't load can't be saved over", (tester) async {

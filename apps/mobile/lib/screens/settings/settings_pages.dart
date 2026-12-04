@@ -44,6 +44,7 @@ class SettingsPages {
   final VoidCallback onSignOut;
 
   Widget editProfile() => EditProfilePage(settings: settings, admin: admin);
+  Widget region() => RegionPage(settings: settings, admin: admin);
   Widget appearancePage() => AppearancePage(appearance: appearance, syncs: signedIn, categoryLook: admin && signedIn);
   Widget notifications() => NotificationsPage(settings: settings, admin: admin);
   Widget security() => SecurityPage(onSignOut: onSignOut);
@@ -172,8 +173,91 @@ class _EditProfilePageState extends State<EditProfilePage> {
             onTap: () => openOnWeb(context, '/settings?section=account', 'Edit profile'),
           ),
         ])
-      else
-        const Note('Your email is your sign-in; the administrator can change it. Region and formats are on the web, under Account.'),
+      else ...[
+        const SettingsGroup(children: [UnavailableRow(label: 'Profile photo', icon: 'camera', reason: 'Set by your administrator')]),
+        const Note('Your email is your sign-in; the administrator can change it.'),
+      ],
+    ]);
+  }
+}
+
+// ── Region & Formats ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// Region & Formats on the phone (2026-12-04): the web's fields, saved where the web saves them (the admin's Settings, or a
+/// member's own Account), so either shows the other's change. Number formats and the first day stay on the web.
+class RegionPage extends StatefulWidget {
+  const RegionPage({super.key, required this.settings, required this.admin});
+  final AccountSettings? settings;
+  final bool admin;
+  @override
+  State<RegionPage> createState() => _RegionPageState();
+}
+
+class _RegionPageState extends State<RegionPage> {
+  static const _zones = ['Asia/Kolkata', 'UTC', 'America/New_York', 'Europe/London', 'Asia/Singapore'];
+  static const _currencies = ['INR', 'USD', 'EUR', 'GBP', 'AUD'];
+  static const _dates = ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'];
+  static const _times = ['24h', '12h'];
+  late final _country = TextEditingController(text: widget.settings?.country ?? '');
+  late String _zone = widget.settings?.timezone ?? 'Asia/Kolkata';
+  late String _currency = widget.settings?.currency ?? 'INR';
+  late String _date = widget.settings?.dateFormat ?? 'DD/MM/YYYY';
+  late String _time = widget.settings?.timeFormat ?? '24h';
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _country.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await ApiClient.instance.patchSettings({'country': _country.text.trim(), 'timezone': _zone, 'currency': _currency, 'dateFormat': _date, 'timeFormat': _time});
+      if (mounted) _say(context, 'Saved');
+    } catch (e) {
+      if (mounted) _say(context, _reason(e)); // what was chosen stays, to save again
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.settings == null) {
+      return const SettingsPage(title: 'Region & Formats', children: [Note("Your settings couldn't be loaded. Go back and pull down to try again.")]);
+    }
+    // A value set elsewhere that isn't on a list stays, rather than turning into the list's first.
+    List<String> withCurrent(List<String> list, String current) => list.contains(current) ? list : [current, ...list];
+    Widget pick(String label, String value, List<String> options, void Function(String) set) => DropdownButtonFormField<String>(
+          initialValue: value,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: label),
+          items: [for (final o in withCurrent(options, value)) DropdownMenuItem(value: o, child: Text(o))],
+          onChanged: _saving ? null : (v) => setState(() => set(v!)),
+        );
+    return SettingsPage(title: 'Region & Formats', children: [
+      SettingsGroup(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(children: [
+            TextField(controller: _country, enabled: !_saving, decoration: const InputDecoration(labelText: 'Country / region'), maxLength: 60),
+            pick('Time zone', _zone, _zones, (v) => _zone = v),
+            const SizedBox(height: 10),
+            pick('Primary currency', _currency, _currencies, (v) => _currency = v),
+            const SizedBox(height: 10),
+            pick('Date format', _date, _dates, (v) => _date = v),
+            const SizedBox(height: 10),
+            pick('Time format', _time, _times, (v) => _time = v),
+          ]),
+        ),
+      ]),
+      FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save')),
+      const SizedBox(height: 14),
+      const SettingsGroupTitle('Language'),
+      const SettingsGroup(children: [UnavailableRow(label: 'App language', icon: 'language', reason: 'English only for now')]),
+      const Note('Number formats and the first day of the week are on the web.'),
     ]);
   }
 }
@@ -498,6 +582,11 @@ class _SecurityPageState extends State<SecurityPage> {
             ? 'App lock (this phone only): when you come back after 5 minutes away, the app asks for your fingerprint, face or phone PIN.'
             : 'App lock (this phone only): needs a screen lock or fingerprint set up on this phone.'),
       ),
+      const SettingsGroupTitle('Not available yet'),
+      const SettingsGroup(children: [
+        UnavailableRow(label: 'Two-step sign-in', icon: 'lock', reason: 'Not available yet'),
+        UnavailableRow(label: 'Delete my account', icon: 'delete', reason: 'Not available yet'),
+      ]),
       const Note('Vault passwords and the view password are set in the web app (Vault and Settings › Privacy & Security).'),
     ]);
   }
