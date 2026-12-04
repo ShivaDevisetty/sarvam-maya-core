@@ -31,13 +31,14 @@ on the owner's laptop only.
   below): signed-in Planning and Reconcile with real figures, a real upload, one export, the APK on a phone.
 - **Before that:** `56ffcce`, 1 Dec 2026 (PROD [46715299906](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46715299906)).
 - **Before any rollback past it:** `docs/deploy.md` §3c (accounts kept in CAD, GBP, AUD or MXN).
-- **Backups:** none between 28 Nov 20:55 and 1 Dec (GitHub refused to start jobs, billing). Run by hand 1 Dec:
-  [46707858415](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46707858415) passed.
-- **Branch:** `feat/sarvam-maya-core`, ahead of `main` with batch 1.
-- **Approved plan (1 Dec 2026):** Release 1, corrections (batch 1) and security (P1-3, P1-4, P1-2); Release 2, mobile
-  and Cashflow; Release 3, Settings content, Membership and Planned Features pages, documents. A migration
-  (reconciliation history) goes on its own, after its design is approved. Web Settings stays the admin's; members use
-  Account. Permanently excluded: bank sync and in-app generative AI (on-device receipt reading stays).
+- **Backups:** daily, and passing (the newest checked 4 Dec). After the 2 Dec release a backup by hand and the restore test
+  passed (above). Old `sarvix-backup-*.zip` files in Drive stay until the owner decides (P0-5).
+- **Branch:** `feat/sarvam-maya-core` and `main` are the same commit; the live site is `086ac1c` (later commits are
+  documentation only, and pushing `main` never deploys).
+- **Strategy (owner, 2 Dec 2026):** a PROD-only prototype. No DEV site, deployment or infrastructure; Web stages on a
+  throwaway database is the check before a release; DEV comes back only with the owner's approval (`deploy.md` §3a).
+  Web Settings stays the admin's; members use Account. Permanently excluded: bank sync and in-app generative AI
+  (on-device receipt reading stays).
 - **Released 2 Dec 2026 (above):** the consolidated candidate (the owner's instruction, 1 Dec 2026): batch 1; P0-5
   and batch 2 (P1-3, P1-4, P1-2, finding 27); batch 3 (text scaling, landscape, keyboard and accessibility, the
   installed app turns, signing prepared); 4a (five pay schedules, set-asides, balance warnings, UPI, SPEI and Spanish
@@ -61,13 +62,14 @@ on the owner's laptop only.
   search and logo lookups cost three small database queries each for their rate limit (logos are cached 30 days); a long
   email is cut short in a member's greyed-out Email field (it shows in full above it); on a phone the help button covers
   one row's arrow on Account (there before). All five accepted by the owner on 2 Dec 2026 and kept here.
-- **Designs waiting for a yes:** none. One consolidated release; its migration and PROD run wait for the owner.
+- **Designs waiting for a yes:** none.
 - **After the release, by hand:** upload one real photo and one renamed file (P1-4), look at one live export (P0-5), open
   Planning and Reconcile with real figures, and a new APK on the phone (P1-7).
-- **Waiting on the owner:** the Settings mockup (none was attached on 1 Dec); the old DEV site (section A); what to do
-  with the zips already in Drive (P0-5). Preview variables are separate from production's (owner, 1 Dec).
-- **Next actions (roadmap):** the remaining P1 items below in order; the Flaticon packs when the owner downloads them
-  (`docs/category-icon-packs.md`).
+- **Waiting on the owner:** what to do with the old zips in Drive (P0-5); P2-2 (Wealth for members) and P2-3 (the
+  remaining low findings), which are decisions; P2-4 (checklist and backlog agree), which needs a confirmation.
+- **Next actions (roadmap):** the owner's hand checks above; P1-7 once a phone is used; P2-1, P2-6 and P2-7 after
+  approval. Deferred to public-launch preparation: P1-6 and P2-5. Everything a public or paid app would need is in
+  `PUBLIC-LAUNCH-ROADMAP.md` (R-01 to R-20), none of it authorized.
 - **Known bugs:** none open as bugs; open security and reliability findings are the P1 and P2 items, each with its
   evidence. A new bug gets a P-item here with module, steps, expected and actual result, cause, fix and test.
 - **Blocked or waiting on the owner:** items with Owner "User" below; deferred and out-of-scope work is in
@@ -209,7 +211,7 @@ CLAUDE.md's section A rule).
 
 #### P0-5 The admin's zip export and Drive backup hold every account's records
 
-- **Status:** Fixed on the branch (approved 1 Dec 2026); still open on the live site. **Owner:** Claude Code, then User.
+- **Status:** Live since 2 Dec 2026 (PROD [46815378563](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46815378563)); waiting for the owner to look at one live export. **Owner:** Claude Code, then User.
 - **Why open:** on the live site (`56ffcce`) `lib/storage/exportImport.ts` reads every table with no owner filter, so
   Export everything and Back up to Drive (admin only) hold the members' records, activity and error logs, invite
   tokens, push keys and password hashes, and Import gives every record it adds to the admin.
@@ -249,7 +251,7 @@ CLAUDE.md's section A rule).
 
 #### P1-2 Inline scripts under the policy (security finding 10)
 
-- **Status:** Built on the branch, 1 Dec 2026; not released. A nonce per page load (`lib/csp.ts`, `src/middleware.ts`);
+- **Status:** Live since 2 Dec 2026 (PROD [46815378563](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46815378563)). A nonce per page load (`lib/csp.ts`, `src/middleware.ts`);
   every page now renders per request (before, `/login`, `/register`, `/recover` and the not-found page were
   prerendered), the offline page's script has its own file, and the crash page sets its colours after it's drawn.
   `check:csp` passes and catches five deliberate breakages. The browser tests haven't run in CI yet, so whether a page
@@ -264,7 +266,7 @@ CLAUDE.md's section A rule).
 
 #### P1-3 Rate limits on search and logo lookups (security finding 17)
 
-- **Status:** Built on the branch, 1 Dec 2026; not released. Per account, in five minutes / a day: search 200 / 3,000,
+- **Status:** Live since 2 Dec 2026 (PROD [46815378563](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46815378563)). Per account, in five minutes / a day: search 200 / 3,000,
   logos 300 / 2,000, brand suggestions 200 / 1,000 (`lib/rateLimitCore.ts`), counted in `login_attempts`. The command
   palette says so on a 429; the merchant field keeps the app's own brand list. Finding 8 is accepted instead (the
   reason is in `docs/security.md`). The smoke cases haven't run in CI yet. **Owner:** Claude Code.
@@ -280,7 +282,7 @@ CLAUDE.md's section A rule).
 
 #### P1-4 Uploaded files checked by content, not only name
 
-- **Status:** Built on the branch, 1 Dec 2026; not released. A PDF or picture whose first bytes say otherwise is refused
+- **Status:** Live since 2 Dec 2026 (PROD [46815378563](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46815378563)); waiting for the owner's real upload. A PDF or picture whose first bytes say otherwise is refused
   (415) and deleted from Drive (`lib/fileContent.ts`, both upload routes). The multipart route's smoke cases haven't run
   in CI yet; the read-back from Drive can only be seen on the live site. **Owner:** Claude Code.
 - **Why open:** on the live site a file's type comes from its name and the browser's claimed type (control 09). Files are served with
@@ -352,7 +354,7 @@ CLAUDE.md's section A rule).
 
 #### P1-8 Dependabot updates to the pinned actions
 
-- **Status:** Done on the branch (`bd56e91`, approved 2 Dec 2026): checkout 7.0.1, setup-node 7.1.0, cache 6.1.0, upload-artifact 7.0.2, setup-java 6.3.0, every use pinned to its commit. Done, 4 Dec 2026: PROD [47435144755](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47435144755) passed on them, and Dependabot closed #1, #2, #3, #5 and #6 when `main` had them. **Owner:** Joint.
+- **Status:** Done (approved 2 Dec 2026): checkout 7.0.1, setup-node 7.1.0, cache 6.1.0, upload-artifact 7.0.2, setup-java 6.3.0, every use pinned to its commit. Live 4 Dec 2026: PROD [47435144755](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47435144755) passed on them, and Dependabot closed #1, #2, #3, #5 and #6 when `main` had them. **Owner:** Joint.
 - **Why open:** five pull requests are waiting: #1 `actions/cache` 4 to 6, #2 `actions/setup-node` 4 to 7,
   #3 `actions/checkout` 4 to 7, #5 `actions/upload-artifact` 4 to 7, #6 `actions/setup-java` 4 to 6.
 - **Where:** `.github/workflows/`, `.github/dependabot.yml`.
