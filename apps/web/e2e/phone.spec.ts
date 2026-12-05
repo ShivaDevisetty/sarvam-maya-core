@@ -30,6 +30,7 @@ test("the Log weight sheet closes when its handle is dragged down", async ({ pag
   await page.getByRole("button", { name: "Log weight" }).filter({ visible: true }).first().click();
   const sheet = page.getByRole("dialog", { name: "Log weight" });
   await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAttribute("data-state", "open"); // settled (O05): the handle is where it will stay
 
   const from = await centre(sheet.locator("div.cursor-grab"));
   await touchDrag(page, from, { x: from.x, y: from.y + 240 });
