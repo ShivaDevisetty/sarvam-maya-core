@@ -1,16 +1,17 @@
 "use client";
 
-import { motion, useDragControls, useMotionValue, useReducedMotionConfig, useTransform, type PanInfo } from "framer-motion";
+import { animate, motion, useDragControls, useMotionValue, useReducedMotionConfig, type PanInfo } from "framer-motion";
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from "react";
 import { X } from "@/components/icons/lucide";
 import { overlayStep } from "@/lib/motionState";
+import { EASE_OUT } from "@/lib/motion";
 
 // A dialog that's a bottom sheet on phones (drag its handle down, or tap outside, to close) and a centred card on wider
 // screens. A floating layer (.liquid-glass), never stacked. Escape closes it too. However it closes, it leaves with a
 // short exit (slides down on a phone, fades on a wider screen), at once with reduced motion; the page behind doesn't
-// scroll while it's open. Its state is explicit (opening, open, closing: lib/motionState.ts, O05), and on a phone one
-// value, the sheet's height off the bottom, drives both the sheet and the backdrop's shade, so dragging it down fades
-// the page back in as it goes (O37). Pulled up, it gives a little and springs back (M05).
+// scroll while it's open. Its state is explicit (opening, open, closing: lib/motionState.ts, O05), and on a phone the
+// drag also drives the backdrop's shade, so pulling the sheet down fades the page back in as it goes (O37). Pulled up,
+// it gives a little and springs back (M05).
 const PHONE = "(max-width: 639px)";
 const CLOSE_DISTANCE = 120; // px dragged down
 const CLOSE_SPEED = 600; // px/s flicked down
@@ -52,8 +53,12 @@ export function Sheet({ label, onClose, children, wide = false, dirty = false }:
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  const y = useMotionValue(0);
-  const shade = useTransform(y, [0, 400], [1, 0]);
+  // O37: on a phone the finger's drag also drives the backdrop's shade (the sheet's own position stays framer's, as
+  // before: binding one value to both the slide-in and the drag made some drags not take).
+  const shade = useMotionValue(1);
+  useEffect(() => {
+    if (phone && leaving) { const run = animate(shade, 0, { duration: 0.2, ease: EASE_OUT }); return () => run.stop(); }
+  }, [phone, leaving, shade]);
 
   useEffect(() => {
     const query = window.matchMedia(PHONE);
@@ -83,7 +88,9 @@ export function Sheet({ label, onClose, children, wide = false, dirty = false }:
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     // A flick carries on off the screen from where the finger let go, then closes.
-    if (info.offset.y > CLOSE_DISTANCE || info.velocity.y > CLOSE_SPEED) close();
+    const away = info.offset.y > CLOSE_DISTANCE || info.velocity.y > CLOSE_SPEED;
+    if (away) close();
+    if (!away || dirty) animate(shade, 1, { duration: 0.2, ease: EASE_OUT }); // kept (or asked first): the page dims again
   };
 
   return (
@@ -101,8 +108,7 @@ export function Sheet({ label, onClose, children, wide = false, dirty = false }:
           aria-modal="true"
           aria-label={label}
           data-state={phase}
-          style={phone ? { y } : undefined}
-          initial={phone ? { y: window.innerHeight } : { opacity: 0, scale: 0.97 }}
+          initial={phone ? { y: "100%" } : { opacity: 0, scale: 0.97 }}
           animate={leaving ? (phone ? { y: window.innerHeight } : { opacity: 0, scale: 0.97 }) : phone ? { y: 0 } : { opacity: 1, scale: 1 }}
           // Leaving is quicker than arriving: the person has already decided.
           transition={{ duration: leaving ? (phone ? 0.2 : 0.15) : 0.25, ease: [0.33, 1, 0.68, 1] }}
@@ -112,6 +118,7 @@ export function Sheet({ label, onClose, children, wide = false, dirty = false }:
           dragControls={drag}
           dragConstraints={{ top: 0, bottom: 0 }}
           dragElastic={{ top: 0.08, bottom: 0.6 }}
+          onDrag={(_, info) => shade.set(Math.max(0, 1 - Math.max(0, info.offset.y) / 400))}
           onDragEnd={onDragEnd}
           className={
             phone

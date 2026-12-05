@@ -283,8 +283,9 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
       {tab === "loans" && <LoansTab key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />}
       {tab === "remittances" && <RemittanceTab key={sampleVersion} />}
       {!waiting && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
-      {/* Last, and only once the page has loaded (and push is known to be offered): then it moves nothing on screen. */}
-      {!waiting && <BillAlertsBanner />}
+      {/* Bills area only (where reminders belong), last and once loaded: it arrives late (push support is known only in
+          the browser), so anywhere above content it would push that content down. Also in Settings › Notifications. */}
+      {!waiting && (tab === "subscriptions" || tab === "scheduled") && <BillAlertsBanner />}
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
       {!readOnly && <Fab label="Add transaction" tone="inverse" phoneOnly onClick={() => setQuickAddOpen(true)} />}

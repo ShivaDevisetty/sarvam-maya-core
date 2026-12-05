@@ -33,13 +33,22 @@ export function HomeTab({ currencies, summaries, transactions, categories, today
   const [bills, setBills] = useState<Bill[]>([]);
   const [subs, setSubs] = useState<Sub[]>([]);
 
+  // The six lists arrive together and the page appears once, from a placeholder: landing one by one, the budget and
+  // goal cards pushed the tiles and the activity below them down the screen (CLS 0.35 on a phone, T24). Later loads
+  // (a new day) keep what's shown until the new lists are in.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    expensesApi.budgets(today).then(({ data }) => setBudgets(data ?? []));
-    expensesApi.goals().then(({ data }) => setGoals(data ?? []));
-    getJson<Loan[]>("/api/banking/loans").then((d) => setLoans(d ?? []));
-    getJson<Owed[]>("/api/banking/cashflow").then((d) => setOwed(d ?? []));
-    getJson<Bill[]>("/api/budget/scheduled").then((d) => setBills(d ?? []));
-    getJson<Sub[]>("/api/budget/subscriptions").then((d) => setSubs(d ?? []));
+    let live = true;
+    const quiet = <T,>(p: Promise<T>) => p.catch(() => null); // offline: that list stays empty, as before, and the rest shows
+    Promise.all([
+      quiet(expensesApi.budgets(today)), quiet(expensesApi.goals()), quiet(getJson<Loan[]>("/api/banking/loans")), quiet(getJson<Owed[]>("/api/banking/cashflow")),
+      quiet(getJson<Bill[]>("/api/budget/scheduled")), quiet(getJson<Sub[]>("/api/budget/subscriptions")),
+    ]).then(([b, g, l, o, bi, s]) => {
+      if (!live) return;
+      setBudgets(b?.data ?? []); setGoals(g?.data ?? []); setLoans(l ?? []); setOwed(o ?? []); setBills(bi ?? []); setSubs(s ?? []);
+      setReady(true);
+    });
+    return () => { live = false; };
   }, [today]);
 
   const inView = (currency: string) => currencies.includes(currency as Currency);
@@ -62,6 +71,7 @@ export function HomeTab({ currencies, summaries, transactions, categories, today
   const borrowed = open.filter((o) => o.direction === "PAYABLE");
   const people = (rows: Owed[]) => (rows.length === 1 ? rows[0].person : rows.length ? `${rows.length} people` : "No one");
 
+  if (!ready) return <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading...</p>;
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-4">
