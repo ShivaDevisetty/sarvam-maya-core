@@ -81,6 +81,18 @@ export default function LoginPage() {
         </button>
       </form>
 
+      {/* Prototype placeholders (ADR 0029, P01): no provider is set up and these never send anything. Email and password
+          above is the only way in, and the invite rule stays as it is. */}
+      <div className="mt-6 flex items-center gap-3 text-xs text-muted" aria-hidden="true"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+      <div className="mt-4 grid gap-2">
+        {["Continue with Google", "Continue with Apple"].map((label) => (
+          <button key={label} type="button" disabled aria-describedby="provider-note" className="min-h-[48px] w-full cursor-not-allowed rounded-full border border-border bg-surface-muted px-4 text-sm font-semibold text-muted">
+            {label}
+          </button>
+        ))}
+        <p id="provider-note" className="text-center text-xs text-muted">Placeholder: Google and Apple sign-in aren&apos;t connected.</p>
+      </div>
+
       <p className="mt-7 text-center text-sm text-muted">
         Got an invite? <Link href="/register" className="font-semibold text-accent">Create your account</Link>
       </p>

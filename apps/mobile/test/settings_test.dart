@@ -156,9 +156,15 @@ void main() {
       await tester.tap(find.text(title));
       await _settle(tester);
       expect(find.widgetWithText(AppBar, title), findsOneWidget);
-      // Reading pages: nothing to buy, fill in or switch on.
-      for (final control in [FilledButton, OutlinedButton, TextButton, TextField, Switch]) {
+      // Reading pages: nothing to fill in or switch on. Membership's only button is the simulated upgrade (ADR 0029, P03,
+      // P04: example prices, no card field, nothing charged); Planned Features has nothing to press at all.
+      final membership = title == 'Membership';
+      for (final control in [if (!membership) ...[FilledButton, OutlinedButton, TextButton], TextField, Switch]) {
         expect(find.byType(control), findsNothing, reason: '$title: $control');
+      }
+      if (membership) {
+        expect(find.byType(FilledButton), findsOneWidget);
+        expect(find.text('See the upgrade (simulated)'), findsOneWidget);
       }
       await tester.pageBack();
       await _settle(tester);

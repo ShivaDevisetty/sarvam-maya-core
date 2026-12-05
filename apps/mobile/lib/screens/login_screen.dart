@@ -191,6 +191,14 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 22),
           _PressButton(label: _busy ? 'Signing in…' : 'Sign in', onTap: _busy ? null : _submit).enter(5),
           const SizedBox(height: 14),
+          // Prototype placeholders (ADR 0029, P01): no provider is set up; email and password above is the only way in.
+          for (final provider in const ['Continue with Google', 'Continue with Apple'])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton(onPressed: null, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)), child: Text(provider)),
+            ),
+          Text("Placeholder: Google and Apple sign-in aren't connected.", textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: c.muted)),
+          const SizedBox(height: 14),
           Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text('Got an invite? ', style: t.bodyMedium?.copyWith(color: c.muted)),
             GestureDetector(

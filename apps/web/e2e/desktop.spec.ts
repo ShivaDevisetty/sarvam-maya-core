@@ -345,7 +345,17 @@ test("Membership and Planned Features only inform, and Back returns to More", as
     await expect(page).toHaveURL(new RegExp(`section=${id}`));
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     const panel = page.getByRole("main");
-    await expect(panel.getByRole("button", { name: /buy|upgrade|subscribe|pay|checkout|notify me/i })).toHaveCount(0);
+    // ADR 0029 (P03, P04): Membership's only such button is the labelled, simulated upgrade; it never takes a payment.
+    await expect(panel.getByRole("button", { name: /buy|upgrade|subscribe|pay|checkout|notify me/i })).toHaveCount(id === "membership" ? 1 : 0);
+    if (id === "membership") {
+      await panel.getByRole("button", { name: "See the upgrade (simulated)" }).click();
+      const sheet = page.getByRole("dialog", { name: "Upgrade preview" });
+      await sheet.getByRole("button", { name: "Continue (simulated)" }).click();
+      await expect(sheet.getByRole("textbox")).toHaveCount(0); // no card or payment field
+      await sheet.getByRole("button", { name: "Confirm (simulated)" }).click();
+      await expect(page.getByRole("heading", { name: "Nothing was charged" })).toBeVisible();
+      await page.getByRole("button", { name: "OK" }).click();
+    }
     await expect(panel.getByRole("link", { name: /buy|upgrade|subscribe|pay|checkout/i })).toHaveCount(0);
     await expect(panel.getByRole("textbox")).toHaveCount(0);
     await page.getByRole("link", { name: "Back to More" }).click();

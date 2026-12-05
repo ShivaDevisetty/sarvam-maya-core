@@ -563,6 +563,13 @@ const headers = (await fetch(BASE + "/login")).headers;
 check("other sites can't frame the app", headers.get("x-frame-options") === "SAMEORIGIN");
 check("browsers don't guess file types", headers.get("x-content-type-options") === "nosniff");
 const pageFor = (cookie, path) => fetch(BASE + path, { redirect: "manual", headers: { Cookie: cookie } });
+// The public landing page (ADR 0029, P05): signed out it shows, with sign-in and a disabled invite placeholder and no
+// sign-up form; signed in it goes to the account's home.
+const landing = await fetch(BASE + "/", { redirect: "manual" });
+const landingHtml = await landing.text();
+check("signed out, / is the landing page", landing.status === 200 && landingHtml.includes("Request an invite") && landingHtml.includes("/login") && !/<form/i.test(landingHtml), String(landing.status));
+check("signed in, / goes to the admin's home", (await pageFor(admin, "/")).headers.get("location")?.endsWith("/dashboard") === true);
+check("signed in, / goes to a member's home", (await pageFor(bob.cookie, "/")).headers.get("location")?.endsWith("/budget") === true);
 const memberAccount = await pageFor(bob.cookie, "/account");
 check("a member opens their account page", memberAccount.status === 200);
 check("a member's account page has no Vault notice", !(await memberAccount.text()).includes("Vault master password"));

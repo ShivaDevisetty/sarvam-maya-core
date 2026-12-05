@@ -2,6 +2,7 @@
 
 import content from "@/data/appContent.json";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { PricingPreview } from "./PricingPreview";
 
 // Settings > More's reading pages, also on a member's Account: guides, answers and What's New (Help & Support),
 // Membership and Planned Features. The words are data/appContent.json, which the phone app carries a copy of
@@ -78,6 +79,7 @@ export function MembershipPanel() {
           ))}
         </tbody>
       </table>
+      <PricingPreview />
       <section aria-labelledby="membership-later" className="mt-5 rounded-2xl bg-surface-muted p-4">
         <h3 id="membership-later" className="text-[15px] font-semibold">{unavailableTitle}</h3>
         <p className="mt-1 max-w-prose text-sm">{unavailableNote}</p>

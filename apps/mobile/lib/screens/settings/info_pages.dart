@@ -106,7 +106,8 @@ class HelpGuides extends StatelessWidget {
       ]));
 }
 
-/// The plan (Free, for everyone) and what a Plus plan could be. It informs only: there is no button, price or form.
+/// The plan (Free, for everyone), what a Plus plan could be, and a prototype of the upgrade (ADR 0029, P03, P04): example
+/// prices, no card field, no payment provider, no entitlement; the last step says nothing was charged.
 class MembershipPage extends StatelessWidget {
   const MembershipPage({super.key});
 
@@ -142,6 +143,8 @@ class MembershipPage extends StatelessWidget {
                   ),
                 ),
             ]),
+            const SettingsGroupTitle('Plans, as a preview'),
+            const PricingPreview(),
             SettingsGroup(children: [
               Padding(
                 padding: _pad,
@@ -190,4 +193,91 @@ class PlannedPage extends StatelessWidget {
           ]);
         }),
       ]);
+}
+
+/// The upgrade, simulated (P03, P04): a monthly or yearly example price and a sheet that walks Plan, Review, Done
+/// without a payment method or a charge. Free keeps everything.
+class PricingPreview extends StatefulWidget {
+  const PricingPreview({super.key});
+  @override
+  State<PricingPreview> createState() => _PricingPreviewState();
+}
+
+class _PricingPreviewState extends State<PricingPreview> {
+  bool _yearly = false;
+  String get _price => _yearly ? '₹1,999 / year' : '₹199 / month';
+
+  Future<void> _upgrade() async {
+    var step = 0;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(builder: (context, setStep) {
+        final c = context.colors;
+        Widget button(String label, VoidCallback onTap) => FilledButton(onPressed: onTap, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)), child: Text(label));
+        final body = switch (step) {
+          0 => [
+              const Text('SARVIX Plus (a concept)', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              for (final b in const ['Longer forecasts', 'Custom reports', 'Early features']) Text('✓ $b · planned'),
+              const SizedBox(height: 8),
+              Text('$_price · example price', style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Text('Prototype: there is no checkout and nothing is locked. Free keeps everything it has today.', style: TextStyle(color: c.muted)),
+              const SizedBox(height: 16),
+              button('Continue (simulated)', () => setStep(() => step = 1)),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Not now')),
+            ],
+          1 => [
+              const Text('Review', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Text('Plus, ${_yearly ? 'yearly' : 'monthly'}: $_price'),
+              Text('Payment method: not available in the prototype', style: TextStyle(color: c.muted)),
+              const SizedBox(height: 8),
+              Text('There are no card fields and no payment provider.', style: TextStyle(color: c.muted)),
+              const SizedBox(height: 16),
+              button('Confirm (simulated)', () => setStep(() => step = 2)),
+            ],
+          _ => [
+              const Text('Nothing was charged', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This is a prototype. No payment was taken, your plan is still Free, and every feature stays available.'),
+              const SizedBox(height: 16),
+              button('OK', () => Navigator.of(context).pop()),
+            ],
+        };
+        // Scrolls under large text on a short phone, so no step's buttons fall off the bottom.
+        return SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: body)));
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SegmentedButton<bool>(
+          segments: const [ButtonSegment(value: false, label: Text('Monthly')), ButtonSegment(value: true, label: Text('Yearly'))],
+          selected: {_yearly},
+          onSelectionChanged: (v) => setState(() => _yearly = v.first),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(Radii.card)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Plus · a concept', style: TextStyle(fontWeight: FontWeight.w600, color: c.onContainer)),
+            Text(_price, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: c.onContainer)),
+            Text('Example price, not a real offer', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.onContainer)),
+            const SizedBox(height: 10),
+            FilledButton(onPressed: _upgrade, child: const Text('See the upgrade (simulated)')),
+          ]),
+        ),
+        const SizedBox(height: 14),
+      ]),
+    );
+  }
 }
