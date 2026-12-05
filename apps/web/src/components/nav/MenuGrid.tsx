@@ -24,8 +24,9 @@ export function MenuGrid({ role, onClose, onNavigate }: { role: string; onClose:
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label="Menu" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
-      transition={{ duration: DUR.sheet / 1000, ease: EASE_OUT }}
+    <motion.div role="dialog" aria-modal="true" aria-label="Menu" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
+      exit={reduced ? { opacity: 0, transition: { duration: DUR.press / 1000 } } : { opacity: 0, y: 16, transition: { duration: (DUR.tab * 0.7) / 1000, ease: EASE_OUT } }}
+      transition={{ duration: DUR.tab / 1000, ease: EASE_OUT }}
       className="fixed inset-0 z-[44] overflow-y-auto bg-[var(--bg)] [background-image:var(--sx-wash)] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(var(--sx-safe-top)+1rem)] md:hidden">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-[28px] font-semibold">Menu</h2>
@@ -36,13 +37,13 @@ export function MenuGrid({ role, onClose, onNavigate }: { role: string; onClose:
       <p className="mb-3 text-sm text-muted">Explore more of SARVIX</p>
       <ul className="grid grid-cols-2 gap-3">
         {modules.map((m, i) => (
-          <motion.li key={m.id} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.tab / 1000, ease: EASE_OUT, delay: Math.min(i, DUR.staggerMax - 1) * (DUR.stagger / 1000) }}>
+          <li key={m.id}>
             <Link href={m.route} replace onClick={onNavigate} className="sx-press flex min-h-[124px] flex-col items-center justify-center gap-2 rounded-card bg-surface p-4 text-center shadow-card">
               <span className={`grid h-12 w-12 place-items-center rounded-2xl text-fg ${TINTS[i % TINTS.length]}`}><AppIcon name={m.icon as IconName} size={24} /></span>
               <span className="font-semibold">{m.label}</span>
               <span className="text-xs text-muted">{m.blurb}</span>
             </Link>
-          </motion.li>
+          </li>
         ))}
       </ul>
     </motion.div>

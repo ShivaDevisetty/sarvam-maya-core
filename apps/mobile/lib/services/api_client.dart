@@ -274,7 +274,7 @@ class ApiClient {
     _signedIn = false;
     storage.value = null;
     account.value = null;
-    shortcuts.value = const Shortcuts(); // never the last account's favorites or recents
+    shortcuts.value = const ShortcutLists(); // never the last account's favorites or recents
     categoryShape.value = null; // the next account on this phone starts from the default
     categoryPack.value = null;
     LiveCache.clear();
@@ -490,7 +490,7 @@ class ApiClient {
   }
 
   /// This account's favorites and recent pages (ADR 0029, /api/preferences/shortcuts): the drawer listens to it.
-  final shortcuts = ValueNotifier<Shortcuts>(const Shortcuts());
+  final shortcuts = ValueNotifier<ShortcutLists>(const ShortcutLists());
 
   int _shortcutSeq = 0;
 
@@ -508,7 +508,7 @@ class ApiClient {
       _ => await _client.get(uri, headers: headers),
     };
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode == 200 && mine == _shortcutSeq) shortcuts.value = Shortcuts.fromJson(jsonDecode(res.body));
+    if (res.statusCode == 200 && mine == _shortcutSeq) shortcuts.value = ShortcutLists.fromJson(jsonDecode(res.body));
     return res.statusCode;
   }
 
@@ -534,10 +534,10 @@ class ApiClient {
   Future<String> toggleFavorite(PageShortcut page) async {
     final before = shortcuts.value;
     final on = !before.favorites.any((f) => f.route == page.route);
-    shortcuts.value = Shortcuts(favorites: on ? [page, ...before.favorites] : before.favorites.where((f) => f.route != page.route).toList(), recents: before.recents);
+    shortcuts.value = ShortcutLists(favorites: on ? [page, ...before.favorites] : before.favorites.where((f) => f.route != page.route).toList(), recents: before.recents);
     final status = await _shortcuts('POST', {'favorite': page.toJson(), 'on': on}).catchError((_) => 0);
     if (status == 200) return on ? 'on' : 'off';
-    shortcuts.value = Shortcuts(favorites: before.favorites, recents: shortcuts.value.recents); // put back (O29)
+    shortcuts.value = ShortcutLists(favorites: before.favorites, recents: shortcuts.value.recents); // put back (O29)
     return status == 409 ? 'full' : 'failed';
   }
 

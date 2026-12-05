@@ -37,9 +37,9 @@ void main() {
   });
 
   test('bad or missing lists read as empty, never crash', () {
-    expect(Shortcuts.fromJson(null).favorites, isEmpty);
-    expect(Shortcuts.fromJson(<Object>[]).recents, isEmpty);
-    expect(Shortcuts.fromJson({'favorites': [1, null, {'route': '/budget'}]}).favorites, isEmpty);
+    expect(ShortcutLists.fromJson(null).favorites, isEmpty);
+    expect(ShortcutLists.fromJson(<Object>[]).recents, isEmpty);
+    expect(ShortcutLists.fromJson({'favorites': [1, null, {'route': '/budget'}]}).favorites, isEmpty);
   });
 
   test('every place has the web route the web app uses', () {

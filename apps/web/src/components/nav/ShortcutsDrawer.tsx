@@ -20,7 +20,7 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
   return (
     <div className="sb-glass flex h-full flex-col overflow-y-auto rounded-r-card pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[var(--sx-safe-top)] text-sb">
       <div className="flex items-center gap-3 px-4 pb-2 pt-4">
-        {avatar}
+        <span className="shrink-0">{avatar}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold [overflow-wrap:anywhere]">{name}</span>
           <Link replace href={member ? "/account" : "/settings?section=account"} onClick={onNavigate} className="text-sm font-medium text-accent-text">View account</Link>
@@ -36,13 +36,13 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
         </button>
         {section("Favorites")}
         {favorites.length ? (
-          <ul>{favorites.map((f) => <li key={f.route}><Link replace href={f.route} onClick={onNavigate} className={row}><AppIcon name="star" size={20} className="text-warning" /><span className="min-w-0 flex-1 truncate">{f.label}</span></Link></li>)}</ul>
+          <ul>{favorites.map((f) => <li key={f.route}><Link replace href={f.route} onClick={onNavigate} className={row}><AppIcon name="star" size={20} className="text-accent-text" /><span title={f.label} className="min-w-0 flex-1 truncate">{f.label}</span></Link></li>)}</ul>
         ) : (
           <p className="px-3 py-2 text-sm text-sb-muted">Tap ☆ at the top of any page to keep it here.</p>
         )}
         {section("Recent", recents.length > 0 && <button type="button" onClick={() => void clearRecents()} className="min-h-[32px] rounded-full px-2 text-xs normal-case tracking-normal text-accent-text">Clear</button>)}
         {recents.length ? (
-          <ul>{recents.map((r) => <li key={r.route}><Link replace href={r.route} onClick={onNavigate} className={row}><AppIcon name="clock" size={20} /><span className="min-w-0 flex-1 truncate">{r.label}</span></Link></li>)}</ul>
+          <ul>{recents.map((r) => <li key={r.route}><Link replace href={r.route} onClick={onNavigate} className={row}><AppIcon name="clock" size={20} /><span title={r.label} className="min-w-0 flex-1 truncate">{r.label}</span></Link></li>)}</ul>
         ) : (
           <p className="px-3 py-2 text-sm text-sb-muted">Pages you open show up here.</p>
         )}

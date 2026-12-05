@@ -201,29 +201,24 @@ class MenuGrid extends StatelessWidget {
             IconButton(tooltip: 'Close the menu', icon: Icon(Icons.close_rounded, color: c.text), onPressed: onClose),
           ]),
           Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Explore more of SARVIX', style: TextStyle(color: c.muted))),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.25,
+          // Two tiles a row; each tile is as tall as its words need (at least 124), so large text never cuts a name or
+          // its second line.
+          LayoutBuilder(builder: (context, box) => Wrap(
+            spacing: 12,
+            runSpacing: 12,
             children: [
               for (final (i, item) in items.indexed)
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: Motion.tab + Motion.delay(Motion.staggerMs * (i < 6 ? i : 5)),
-                  curve: Motion.ease,
-                  builder: (context, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: child)),
-                  child: Material(
+                SizedBox(width: (box.maxWidth - 12) / 2, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 124), child: Material(
                     color: c.surface,
+                    shadowColor: c.shadow,
+                    elevation: 2,
                     borderRadius: BorderRadius.circular(Radii.card),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(Radii.card),
                       onTap: () => onSelect(item.label),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
                           Container(
                             width: 48, height: 48,
                             decoration: BoxDecoration(color: tints[i % tints.length], borderRadius: BorderRadius.circular(16)),
@@ -235,10 +230,9 @@ class MenuGrid extends StatelessWidget {
                         ]),
                       ),
                     ),
-                  ),
-                ),
+                  ))),
             ],
-          ),
+          )),
         ]),
       ),
     );
@@ -295,7 +289,7 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
           minTileHeight: 48,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
           leading: Icon(icon, color: color ?? c.text),
-          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color ?? c.text)),
+          title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: color ?? c.text)),
           onTap: onTap,
         );
     // A saved page this app has a screen for opens here; any other (a Settings section, a tab) opens on the web.
@@ -340,7 +334,7 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
             if (lists.favorites.isEmpty)
               Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: Text('Tap ☆ at the top of a page to keep it here.', style: TextStyle(color: c.muted)))
             else
-              for (final f in lists.favorites) tile(Icons.star_rounded, f.label, () => open(f.route), color: null),
+              for (final f in lists.favorites) tile(Icons.star_rounded, f.label, () => open(f.route)),
             heading('Recent', lists.recents.isEmpty ? null : TextButton(onPressed: api.clearRecents, child: const Text('Clear'))),
             if (lists.recents.isEmpty)
               Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: Text('Pages you open show up here.', style: TextStyle(color: c.muted)))

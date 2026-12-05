@@ -13,13 +13,13 @@ class PageShortcut {
 }
 
 /// This account's lists as the server sent them: cleaned and filtered by the account's role there.
-class Shortcuts {
-  const Shortcuts({this.favorites = const [], this.recents = const []});
+class ShortcutLists {
+  const ShortcutLists({this.favorites = const [], this.recents = const []});
   final List<PageShortcut> favorites;
   final List<PageShortcut> recents;
 
-  static Shortcuts fromJson(Object? v) {
+  static ShortcutLists fromJson(Object? v) {
     List<PageShortcut> list(Object? items) => items is List ? items.map(PageShortcut.fromJson).whereType<PageShortcut>().toList() : const [];
-    return v is Map ? Shortcuts(favorites: list(v['favorites']), recents: list(v['recents'])) : const Shortcuts();
+    return v is Map ? ShortcutLists(favorites: list(v['favorites']), recents: list(v['recents'])) : const ShortcutLists();
   }
 }

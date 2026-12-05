@@ -344,7 +344,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               aria-label="Navigation menu"
               initial={{ x: "-105%" }}
               animate={{ x: 0 }}
-              exit={{ x: "-105%" }}
+              exit={{ x: "-105%", transition: reduced ? { duration: 0 } : { duration: (DUR.drawer * 0.7) / 1000, ease: EASE_OUT } }}
               transition={reduced ? { duration: 0 } : { duration: DUR.drawer / 1000, ease: EASE_OUT }}
               // A swipe left closes it (mostly sideways, so scrolling the list doesn't).
               onTouchStart={(event) => { const t = event.touches[0]; drawerSwipe.current = t ? { x: t.clientX, y: t.clientY } : null; }}

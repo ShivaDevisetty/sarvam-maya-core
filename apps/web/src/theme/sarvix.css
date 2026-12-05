@@ -24,7 +24,7 @@ html[data-palette="sarvix"][data-mode="dark"] {
 /* High contrast (Settings › Appearance, O31): darker secondary text, visible edges on cards and controls. */
 html[data-palette="sarvix"] [data-contrast="more"] { --text-muted: var(--text); --shadow-card: 0 0 0 1.5px color-mix(in oklab, var(--text) 55%, transparent); --border: color-mix(in oklab, var(--text) 45%, transparent); }
 /* The aurora sits behind the page (the shell's content area), never behind floating layers. */
-html[data-palette="sarvix"] [data-app-panel], html[data-palette="sarvix"] body { background-image: var(--sx-wash); background-attachment: fixed; }
+html[data-palette="sarvix"] [data-app-panel], html[data-palette="sarvix"] body { background-image: var(--sx-wash); } /* scrolls with the page: a fixed background repaints on every scroll */
 @media (prefers-contrast: more) { html[data-palette="sarvix"] { --text-muted: var(--text); } }
 .sx-hero { background: var(--sx-hero); color: #fff; }
 

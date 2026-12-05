@@ -452,7 +452,7 @@ class _FavoriteStar extends StatelessWidget {
           return IconButton(
             tooltip: on ? 'Remove ${page.label} from Favorites' : 'Add ${page.label} to Favorites',
             isSelected: on,
-            icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: on ? AppColors.warning : context.colors.text),
+            icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: on ? context.colors.accent : context.colors.text), // filled in the accent: shape and colour, not colour alone
             onPressed: () async {
               final result = await ApiClient.instance.toggleFavorite(page);
               if (!context.mounted || (result != 'full' && result != 'failed')) return;
