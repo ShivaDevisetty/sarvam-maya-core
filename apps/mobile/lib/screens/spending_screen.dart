@@ -18,6 +18,7 @@ import 'payday_card.dart';
 import 'quick_expense_screen.dart';
 import 'reconcile_screen.dart';
 import '../theme/palettes.dart';
+import '../shell/phone_navigation.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
 import '../widgets/common.dart';
@@ -596,7 +597,9 @@ class _SpendingScreenState extends State<SpendingScreen>
   }
 
   // Content that replaces placeholders fades in at once: a stagger would leave the lower blocks blank for a moment.
-  int _e(int i) => placeholdersShown ? 0 : i;
+  // Cards rise in turn on the first load; after an area switch (frequent, M18) they appear together.
+  int _e(int i) => placeholdersShown || _areaChanged ? 0 : i;
+  bool _areaChanged = false;
 
   // All three or none: a failure keeps the last real answer on screen, never part old and part sample.
   static Future<_SpendData> _fetch() async {
@@ -1192,9 +1195,22 @@ class _SpendingScreenState extends State<SpendingScreen>
               failure: failure!, onRetry: _loadData, what: 'your cashflow'),
           const SizedBox(height: 14),
         ] else ...[
-          budgetCard.enter(_e(7)),
+          _AreaChips(value: _area, onChanged: (a) => setState(() { _area = a; _areaChanged = true; })),
           const SizedBox(height: 14),
-          if (isLive && payable.isNotEmpty) ...[
+          if (_in('insights')) ...[
+            budgetCard.enter(_e(7)),
+            const SizedBox(height: 14),
+          ],
+          if (_area == 'debt') ...[
+            const EmptyNote(
+              icon: Icons.handshake_rounded,
+              title: 'Loans and shared money',
+              body: 'People you lent to or borrowed from, and bank loans, are in Cashflow › Debt & Shared Money on the web.',
+            ).enter(_e(1)),
+            Align(child: TextButton(onPressed: () => openOnWeb(context, '/budget?tab=loans', 'Loans'), child: const Text('Open Loans on the web'))),
+            const SizedBox(height: 14),
+          ],
+          if (isLive && payable.isNotEmpty && _in('planning')) ...[
             SafeUntilPaydayCard(
               version: _paydayVersion,
               currencies: {for (final a in payable) a.currency}.toList(),
@@ -1212,29 +1228,42 @@ class _SpendingScreenState extends State<SpendingScreen>
             ).enter(_e(1)),
             const SizedBox(height: 14),
           ] else ...[
-            Tiles(
-              minWidth: 230,
-              children: [
-                for (var i = 0; i < stats.length; i++)
-                  stats[i].card(context).enter(_e(i + 1)),
-                _SavingsGauge(rate: _shown ? _rate : 0).enter(_e(4)),
-              ],
-            ),
-            const SizedBox(height: 14),
-            planning.enter(_e(5)),
-            const SizedBox(height: 14),
-            if (remittance != null) ...[
+            if (_in('money')) ...[
+              Tiles(
+                minWidth: 230,
+                children: [
+                  for (var i = 0; i < stats.length; i++)
+                    stats[i].card(context).enter(_e(i + 1)),
+                  _SavingsGauge(rate: _shown ? _rate : 0).enter(_e(4)),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (_in('planning')) ...[
+              planning.enter(_e(5)),
+              const SizedBox(height: 14),
+            ],
+            if (remittance != null && _in('money')) ...[
               remittance.enter(_e(6)),
               const SizedBox(height: 14)
             ],
-            if (subscriptionsCard != null) ...[
+            if (subscriptionsCard == null && _area == 'bills') ...[
+              const EmptyNote(
+                icon: Icons.autorenew_rounded,
+                title: 'No subscriptions yet',
+                body: 'Add the services you pay for regularly in Cashflow › Bills & Subscriptions on the web, and they show here.',
+              ).enter(_e(1)),
+              const SizedBox(height: 14),
+            ],
+            if (subscriptionsCard != null && _in('bills')) ...[
               subscriptionsCard.enter(_e(6)),
               const SizedBox(height: 14)
             ],
-            if (salaryPlanCard != null) ...[
+            if (salaryPlanCard != null && _in('planning')) ...[
               salaryPlanCard.enter(_e(6)),
               const SizedBox(height: 14)
             ],
+            if (_in('insights')) ...[
             weeklySummary.enter(_e(6)),
             const SizedBox(height: 14),
             if (wide)
@@ -1252,16 +1281,21 @@ class _SpendingScreenState extends State<SpendingScreen>
               donut.enter(_e(8)),
             ],
             const SizedBox(height: 14),
+            ],
           ],
-          if (_goals != null) ...[
+          if (_goals != null && _in('planning')) ...[
             _goalsCard(context, _goals!).enter(_e(10)),
             const SizedBox(height: 14),
           ],
         ],
-        _categoriesCard(context).enter(11),
+        if (_in('insights')) _categoriesCard(context).enter(11),
       ],
     );
   }
+
+  // Cashflow's five areas (ADR 0029, the web app's lib/destinations.ts CASHFLOW_AREAS); 'all' shows every card.
+  String _area = 'all';
+  bool _in(String area) => _area == 'all' || _area == area;
 
   // Quick Expense (B3): saved expenses show here once the figures reload.
   Future<void> _quickExpense() async {
@@ -1497,12 +1531,15 @@ class _CardTitle extends StatelessWidget {
   final String title, trailing;
 
   @override
+  // The note at the right may wrap under large text on a narrow phone instead of pushing past the card's edge.
   Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Text(title, style: Theme.of(context).textTheme.titleMedium),
           ),
-          Text(trailing, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(width: 8),
+          Flexible(child: Text(trailing, textAlign: TextAlign.end, style: Theme.of(context).textTheme.bodySmall)),
         ],
       );
 }
@@ -1526,5 +1563,39 @@ class _Legend extends StatelessWidget {
           const SizedBox(width: 6),
           Text(label, style: const TextStyle(fontSize: 12.5)),
         ],
+      );
+}
+
+/// The area chips at the top of Cashflow: All, then the web's five areas (Money & Currencies, Planning & Forecasts,
+/// Bills & Subscriptions, Debt & Shared Money, Insights). They filter the cards below; nothing is removed.
+class _AreaChips extends StatelessWidget {
+  const _AreaChips({required this.value, required this.onChanged});
+  final String value;
+  final ValueChanged<String> onChanged;
+  static const areas = [
+    ('all', 'All'),
+    ('money', 'Money & Currencies'),
+    ('planning', 'Planning & Forecasts'),
+    ('bills', 'Bills & Subscriptions'),
+    ('debt', 'Debt & Shared Money'),
+    ('insights', 'Insights'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final (id, label) in areas)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(
+                label: Text(label),
+                selected: value == id,
+                onSelected: (_) => onChanged(id),
+                selectedColor: context.colors.container, // Pearl: the accent's soft tint marks the chosen area
+                labelStyle: TextStyle(color: value == id ? context.colors.onContainer : context.colors.text, fontWeight: value == id ? FontWeight.w600 : FontWeight.w500),
+              ),
+            ),
+        ]),
       );
 }

@@ -218,12 +218,11 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
       )}
 
       {/* Cashflow's five areas (ADR 0029, docs/finance/feature-matrix.md) over the same eleven tabs and routes: the area,
-          then that area's tabs when it has more than one. ?tab= still opens any tab directly. */}
+          then that area's tabs. ?tab= still opens any tab directly. */}
       <div className="grid gap-2">
         <FilterPills<string> value={areaOfTab(tab).id} onChange={(area) => openTab(CASHFLOW_AREAS.find((a) => a.id === area)!.tabs[0] as Tab)} options={CASHFLOW_AREAS.map((a) => ({ value: a.id, label: a.label }))} wrap />
-        {areaOfTab(tab).tabs.length > 1 && (
-          <FilterPills<Tab> value={tab} onChange={openTab} options={TABS.filter((t) => areaOfTab(tab).tabs.includes(t.value))} wrap />
-        )}
+        {/* Shown even for an area with one tab (Debt: Loans), so the open tab is always named. */}
+        <FilterPills<Tab> value={tab} onChange={openTab} options={TABS.filter((t) => areaOfTab(tab).tabs.includes(t.value))} wrap />
       </div>
 
       {loading ? (
