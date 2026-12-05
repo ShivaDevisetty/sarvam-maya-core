@@ -40,7 +40,7 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
         ) : (
           <p className="px-3 py-2 text-sm text-sb-muted">Tap ☆ at the top of any page to keep it here.</p>
         )}
-        {section("Recent", recents.length > 0 && <button type="button" onClick={() => void clearRecents()} className="min-h-[32px] rounded-full px-2 text-xs normal-case tracking-normal text-accent-text">Clear</button>)}
+        {section("Recent", recents.length > 0 && <button type="button" onClick={() => void clearRecents()} className="min-h-[44px] rounded-full px-3 text-xs normal-case tracking-normal text-accent-text">Clear</button>)}
         {recents.length ? (
           <ul>{recents.map((r) => <li key={r.route}><Link replace href={r.route} onClick={onNavigate} className={row}><AppIcon name="clock" size={20} /><span title={r.label} className="min-w-0 flex-1 truncate">{r.label}</span></Link></li>)}</ul>
         ) : (

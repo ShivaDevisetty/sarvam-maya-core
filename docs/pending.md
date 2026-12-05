@@ -14,9 +14,15 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 
 ## Current state (handover)
 
-Last updated 1 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
+Last updated 5 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
+- **On the branch, not released (5 Dec 2026):** Pearl Aurora and the 118 approved design and motion capabilities (ADR 0029):
+  tokens and Brand Kit V3.2, one destination list, the phone Menu grid and shortcuts drawer, favorites and recents
+  (`/api/preferences/shortcuts`, no migration), Cashflow's five areas, the landing page and the pricing, paywall and
+  provider sign-in placeholders, predictive back. Status per capability: [pearl-aurora/register.md](pearl-aurora/register.md);
+  tests: [pearl-aurora/tests.md](pearl-aurora/tests.md). Web stages runs: 47525949265 and 47527558836 (failures fixed
+  since), 47528806884 on `1a5423c`. Needs the owner's release approval; main is untouched.
 - **Live on production:** `f40b9cd`, 4 Dec 2026: the Telegram-style Settings and member Account on web and phone, with
   placeholders for what the app can't do yet (owner's preview approved 4 Dec). PROD [47449659324](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449659324), restore
   point `prod-pre-migrate-47449659324`, no migration; Web stages [47446221575](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47446221575), APK [47449694437](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449694437)

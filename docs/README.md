@@ -33,7 +33,7 @@ document. Agent entry points [AGENTS.md](../AGENTS.md), [CODEX.md](../CODEX.md),
 | What proves each module works | [test-plan.md](test-plan.md) |
 | Before calling a change done | [change-checklist.md](change-checklist.md) |
 | Things left for when the app is done | [launch-checklist.md](launch-checklist.md) |
-| Design system | [DESIGN.md](../DESIGN.md) |
+| Design system | [DESIGN.md](../DESIGN.md); Pearl Aurora capabilities, tests and prompts in [pearl-aurora/](pearl-aurora/README.md) (ADR 0029) |
 | Environment variables | [.env.example](../.env.example) (every variable, commented), [deploy.md](deploy.md) for where each is set |
 | Icons and category pictures | [icon-sources.md](icon-sources.md), [category-icon-packs.md](category-icon-packs.md) |
 | Free services checked and in use | [free-resources.md](free-resources.md) |

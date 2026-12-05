@@ -59,6 +59,12 @@ PROD runs these before anything goes live (`docs/deploy.md` §3a):
 | Installed app | Install offer, offline page, update prompt, kill switch, nothing private cached | `check:pwa`, Smoke (manifest, `sw.js` never cached, launch screens) |
 | Backups | Daily encrypted backup to the admin's Drive; monthly restore with sealed fields opening | `check:backup`, `restore-test.yml` |
 
+| Pearl Aurora look (ADR 0029) | Five AA-safe accents and the Pearl / Aurora Night neutrals on web and phone; the same values in both; motion tokens inside their ranges | `check:palettes` (contrast and Flutter parity), `check:motion`, `check:tokens`, Flutter `sarvix_style_test`, screenshots |
+| Navigation (ADR 0029) | One list of places for the rail, the phone tabs, the Menu grid, the drawer and the palette; Menu opens the grid of the eight modules by role; ☰ or an edge swipe opens Search, Favorites, Recent and the account; the tab pages keep their place on the phone | `check:destinations`, `check:mobilenav`, `check:sidebar`, Browser (phone: grid, drawer, a starred page), Flutter `session_test`, `nav_worst_case_test` |
+| Favorites and recents | Per account, pages only (never a record or the Vault as a recent), role-filtered on read and write, one star tap at a time, a thirteenth refused | `check:shortcuts`, Smoke (own lists, member filtering, 409, sub-paths refused), Flutter `shortcuts_test` |
+| Prototype placeholders | The landing page shows signed out and sends a signed-in account home; pricing and the upgrade are simulated end to end with no card field; Google and Apple sign-in are disabled | Smoke (`/`), Browser (Membership's simulated upgrade), Flutter `pricing_preview_test`, `settings_test` |
+| Cashflow areas | Five areas over the eleven unchanged tabs on the web; the same chips on the phone, Debt pointing to the web | `check:destinations`, Browser (`finance.spec.ts`), Flutter `cashflow_areas_test` |
+
 ## Browser tests
 
 Accessibility: `e2e/a11y.spec.ts` (axe-core, WCAG 2.0/2.1 A and AA) runs on every page in Stage 2 and only reports for now: each page's findings are in the run log and attached to the Playwright report. Listing impacts in its `ENFORCE` makes them fail a run.
