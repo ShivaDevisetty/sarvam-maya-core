@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { animate, useInView, useReducedMotion } from "framer-motion";
+import { isLitePerf } from "@/lib/perfMode";
 import { useDisplay } from "@/components/DisplayProvider";
 
 // A number that counts up from 0 the first time it scrolls into view (framer-motion). Later changes glide from
@@ -11,7 +12,7 @@ export function CountUp({ value, format = (v) => Math.round(v).toLocaleString(),
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const display = useDisplay();
-  const still = useReducedMotion() || !display.countUp || display.animations === "off";
+  const still = useReducedMotion() || !display.countUp || display.animations === "off" || isLitePerf();
   const [shown, setShown] = useState(still ? value : 0);
   const from = useRef(0);
 

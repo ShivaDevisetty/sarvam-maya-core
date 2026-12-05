@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app_info.dart';
 import '../../data/category_look.dart';
@@ -452,7 +453,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
           title: Text(title),
           subtitle: Text(sub),
           value: value,
-          onChanged: _saving != null ? null : onChanged,
+          onChanged: _saving != null
+              ? null
+              : (v) {
+                  HapticFeedback.selectionClick(); // a tick on a switch (P06)
+                  onChanged(v);
+                },
         );
     return SettingsPage(title: 'Notifications', children: [
       SettingsGroup(children: [

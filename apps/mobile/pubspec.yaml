@@ -38,6 +38,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   local_auth: ^3.0.2
   quick_actions: ^1.1.1
+  lottie: 3.8.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -67,6 +68,7 @@ flutter:
     - assets/categories/
     - assets/images/
     - assets/brand/
+    - assets/lottie/
     - assets/category-packs/
     - assets/category-packs/fluent-flat/
     - assets/category-packs/fluent-color/

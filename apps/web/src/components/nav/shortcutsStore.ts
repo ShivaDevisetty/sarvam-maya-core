@@ -65,6 +65,17 @@ export async function toggleFavorite(page: Shortcut): Promise<"on" | "off" | "fu
   return status === 409 ? "full" : "failed";
 }
 
+// O27: a new order for Favorites. Shown at once; only the order is sent (the server merges it with what's stored, so a
+// favorite starred elsewhere meanwhile stays), and a refusal or no connection puts the old order back.
+export async function reorderFavorites(order: Shortcut[]): Promise<boolean> {
+  const before = state.favorites;
+  set({ ...state, favorites: order });
+  const status = await send("POST", { order: order.map((f) => f.route) });
+  if (status === 200) return true;
+  if (state.favorites === order) set({ ...state, favorites: before });
+  return false;
+}
+
 // A page counts as visited once it has stayed open 1.5 s, so flicking through tabs writes nothing (one write per real
 // visit, not per click). Leaving for a page that isn't a destination cancels it; a failed write is tried again.
 let lastRecent = "";

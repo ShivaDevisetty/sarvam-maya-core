@@ -1,13 +1,16 @@
 "use client";
 
-import { motion, useDragControls, useReducedMotionConfig, type PanInfo } from "framer-motion";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { motion, useDragControls, useMotionValue, useReducedMotionConfig, useTransform, type PanInfo } from "framer-motion";
+import { createContext, useCallback, useContext, useEffect, useReducer, useState } from "react";
 import { X } from "@/components/icons/lucide";
+import { overlayStep } from "@/lib/motionState";
 
 // A dialog that's a bottom sheet on phones (drag its handle down, or tap outside, to close) and a centred card on wider
 // screens. A floating layer (.liquid-glass), never stacked. Escape closes it too. However it closes, it leaves with a
 // short exit (slides down on a phone, fades on a wider screen), at once with reduced motion; the page behind doesn't
-// scroll while it's open.
+// scroll while it's open. Its state is explicit (opening, open, closing: lib/motionState.ts, O05), and on a phone one
+// value, the sheet's height off the bottom, drives both the sheet and the backdrop's shade, so dragging it down fades
+// the page back in as it goes (O37). Pulled up, it gives a little and springs back (M05).
 const PHONE = "(max-width: 639px)";
 const CLOSE_DISTANCE = 120; // px dragged down
 const CLOSE_SPEED = 600; // px/s flicked down
@@ -24,11 +27,14 @@ export function Sheet({ label, onClose, children, wide = false }: { label: strin
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE).matches);
   const drag = useDragControls();
   const reduce = useReducedMotionConfig(); // the app's Animations setting or the device's
-  const [leaving, setLeaving] = useState(false);
+  const [phase, step] = useReducer(overlayStep, "opening");
+  const leaving = phase === "closing";
   const close = useCallback(() => {
     if (reduce) onClose();
-    else setLeaving(true);
+    else step("close");
   }, [reduce, onClose]);
+  const y = useMotionValue(0);
+  const shade = useTransform(y, [0, 400], [1, 0]);
 
   useEffect(() => {
     const query = window.matchMedia(PHONE);
@@ -65,25 +71,28 @@ export function Sheet({ label, onClose, children, wide = false }: { label: strin
     <SheetClose.Provider value={close}>
       <div className={`fixed inset-0 z-[60] grid ${phone ? "items-end" : "place-items-center p-4"}`}>
         {/* The dimmed backdrop: tap it to close. It fades out by opacity, which the GPU handles, as the sheet leaves. */}
-        <div
+        <motion.div
           aria-hidden
           onMouseDown={close}
-          className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ease-out motion-reduce:transition-none ${leaving ? "opacity-0" : "opacity-100"}`}
+          style={phone ? { opacity: shade } : undefined}
+          className={`absolute inset-0 bg-black/40 ${phone ? "" : `transition-opacity duration-200 ease-out motion-reduce:transition-none ${leaving ? "opacity-0" : "opacity-100"}`}`}
         />
         <motion.section
           role="dialog"
           aria-modal="true"
           aria-label={label}
-          initial={phone ? { y: "100%" } : { opacity: 0, scale: 0.97 }}
+          data-state={phase}
+          style={phone ? { y } : undefined}
+          initial={phone ? { y: window.innerHeight } : { opacity: 0, scale: 0.97 }}
           animate={leaving ? (phone ? { y: window.innerHeight } : { opacity: 0, scale: 0.97 }) : phone ? { y: 0 } : { opacity: 1, scale: 1 }}
           // Leaving is quicker than arriving: the person has already decided.
           transition={{ duration: leaving ? (phone ? 0.2 : 0.15) : 0.25, ease: [0.33, 1, 0.68, 1] }}
-          onAnimationComplete={() => { if (leaving) onClose(); }}
+          onAnimationComplete={() => { if (leaving) { step("closed"); onClose(); } else step("opened"); }}
           drag={phone && !leaving ? "y" : false}
           dragListener={false}
           dragControls={drag}
           dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={{ top: 0, bottom: 0.6 }}
+          dragElastic={{ top: 0.08, bottom: 0.6 }}
           onDragEnd={onDragEnd}
           className={
             phone

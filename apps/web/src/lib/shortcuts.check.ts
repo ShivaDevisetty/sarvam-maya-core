@@ -1,7 +1,7 @@
 // npm run check:shortcuts: favorites and recents keep pages only, never records, and never a page the account's role
 // can't open (ADR 0029, T07, T08, T33).
 import assert from "node:assert/strict";
-import { cleanRoute, MAX_FAVORITES, MAX_RECENTS, toShortcuts, withFavorite, withRecent } from "./shortcuts";
+import { cleanRoute, MAX_FAVORITES, MAX_RECENTS, toShortcuts, withFavorite, withOrder, withRecent } from "./shortcuts";
 
 // Pages, with a tab, section or view.
 assert.equal(cleanRoute("/budget"), "/budget");
@@ -61,4 +61,13 @@ assert.ok(off !== "full" && off.favorites.length === 11);
 const again = withFavorite({ favorites: [], recents: [] }, { route: "/budget", label: "Cashflow" }, true, "MEMBER");
 assert.ok(again !== "full" && again.favorites[0].route === "/budget");
 
+// withOrder (O27): a reorder never adds or drops a favorite; one starred elsewhere meanwhile stays, first.
+{
+  const A = { route: "/notes", label: "Notes" }, B = { route: "/tasks", label: "To-Do" }, C = { route: "/calendar", label: "Calendar" };
+  const stored = { favorites: [C, A, B], recents: [] };
+  assert.deepEqual(withOrder(stored, ["/tasks", "/notes"], "ADMIN").favorites.map((f) => f.route), ["/calendar", "/tasks", "/notes"], "C, starred on another device, stays");
+  assert.deepEqual(withOrder({ favorites: [A, B], recents: [] }, ["/tasks", "/notes", "/vault", "/gone"], "ADMIN").favorites.map((f) => f.route), ["/tasks", "/notes"], "unknown routes are ignored");
+  assert.deepEqual(withOrder({ favorites: [A, B], recents: [] }, "nonsense", "ADMIN").favorites.map((f) => f.route), ["/notes", "/tasks"], "a bad order changes nothing");
+  assert.deepEqual(withOrder({ favorites: [A, { route: "/vault", label: "x" }], recents: [] }, ["/vault", "/notes"], "MEMBER").favorites.map((f) => f.route).includes("/vault"), false, "role filtering still applies");
+}
 console.log("shortcuts: pages only, never records; role-filtered on read; capped and deduplicated");

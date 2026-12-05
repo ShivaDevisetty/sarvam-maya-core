@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/sample.dart';
 import '../models/task.dart';
@@ -696,7 +697,10 @@ class _TaskSheetState extends State<_TaskSheet> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Important'),
               value: _important,
-              onChanged: (v) => setState(() => _important = v),
+              onChanged: (v) {
+                HapticFeedback.selectionClick();
+                setState(() => _important = v);
+              },
             ),
             Row(
               children: [

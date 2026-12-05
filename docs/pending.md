@@ -23,8 +23,8 @@ on the owner's laptop only.
   provider sign-in placeholders, predictive back. Status per capability: [pearl-aurora/register.md](pearl-aurora/register.md);
   tests: [pearl-aurora/tests.md](pearl-aurora/tests.md). Web stages [47528806884](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47528806884)
   on `1a5423c` passed (Checks, build, smoke, browser tests, screenshots); 574 Flutter tests pass. Not built yet: 16
-  capabilities (register); RTL; device checks. Section A: the postcss allowlist expires 7 Dec and only the branch has
-  the fix. Needs the owner's release approval; main is untouched.
+  capabilities (register); RTL; device checks. The postcss fix has been live since 2 Dec (section A). Release approved by
+  the owner on 5 Dec 2026, once every gate passes; main is untouched until then.
 - **Live on production:** `f40b9cd`, 4 Dec 2026: the Telegram-style Settings and member Account on web and phone, with
   placeholders for what the app can't do yet (owner's preview approved 4 Dec). PROD [47449659324](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449659324), restore
   point `prod-pre-migrate-47449659324`, no migration; Web stages [47446221575](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47446221575), APK [47449694437](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449694437)
@@ -45,8 +45,8 @@ on the owner's laptop only.
 - **Before any rollback past it:** `docs/deploy.md` §3c (accounts kept in CAD, GBP, AUD or MXN).
 - **Backups:** daily, and passing (the newest checked 4 Dec). After the 2 Dec release a backup by hand and the restore test
   passed (above). Old `sarvix-backup-*.zip` files in Drive stay until the owner decides (P0-5).
-- **Branch:** `feat/sarvam-maya-core` and `main` are the same commit; the live site is `086ac1c` (later commits are
-  documentation only, and pushing `main` never deploys).
+- **Branch:** `feat/sarvam-maya-core` is ahead of `main` (`6d1e253`) with the Pearl Aurora work; the live site is
+  `f40b9cd` (pushing `main` never deploys).
 - **Strategy (owner, 2 Dec 2026):** a PROD-only prototype. No DEV site, deployment or infrastructure; Web stages on a
   throwaway database is the check before a release; DEV comes back only with the owner's approval (`deploy.md` §3a).
   Web Settings stays the admin's; members use Account. Permanently excluded: bank sync and in-app generative AI
@@ -95,7 +95,7 @@ on the owner's laptop only.
 | Restore test with the `restore_reader` role (P0-1 below) | done | 2 Dec 2026 | 28 Nov 2026 | Run 46181845193 from `main` (`d889a19`) passed every step. The monthly run on the 2nd uses the same workflow. Evidence under P0-1. |
 | Release prerequisites (P0-1 to P0-4 below) | done | before the next release | 28 Nov 2026 | Releases `d3c5206` and `67f2fb6` went to production on 22 Nov at the owner's instruction with these unresolved; deploying didn't satisfy them. All four closed 28 Nov 2026 with evidence. |
 | Neon `dev` branch: keep it, compare it later | planned | none | 13 Nov 2026 | Never reset or delete it. The DEV pipeline stopped on 5 Nov, before the two migrations that deleted transactions on production (`20261107000100_purge_sample_transactions`, `20261108000000_purge_seed_transactions`), so `dev` should still hold those rows as they were. Steps below. |
-| Reviewed postcss advisories run out (`audit-allowlist.json`) | fixed on the branch | 7 Dec 2026 | 1 Dec 2026 | `5e34acb` overrides Next's postcss with 8.5.28 (approved) and empties the allowlist: no advisory left. Live code and `main` still have the old one until the release, so from 8 Dec a PROD run from today's `main` would be refused. |
+| Reviewed postcss advisories run out (`audit-allowlist.json`) | done | 7 Dec 2026 | 5 Dec 2026 | Live since 2 Dec. `5e34acb` overrides Next's bundled postcss 8.4.31 with 8.5.28 and empties the allowlist, fixing GHSA-qx2v-qp2m-jg93, GHSA-6g55-p6wh-862q, GHSA-fxqj-rqcc-2cmp and GHSA-r28c-9q8g-f849. It is in `main` and in every release since `87f7923` (PROD [46815378563](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46815378563)), the live `f40b9cd` included: its lockfile holds one postcss, 8.5.28. Checked 5 Dec: `npm audit --omit=dev` (what `check:deps` reads) finds 0 advisories. No allowlist entry expires, so no separate security patch is needed. The 38 findings in the full `npm audit` are all under the dev-only Vercel CLI (P1-5). |
 | The old DEV site answers publicly | done | | 4 Dec 2026 | Since PROD [47435144755](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47435144755) every Preview deployment, the old DEV site's included, is behind Vercel Authentication: `sarvam-maya-core-dev.vercel.app` answers 302 to Vercel's sign-in for every path (checked 4 Dec), and PROD's Release sets it again and fails if the site answers 200. The live site answers 200. DEV stays off for the prototype phase; `dev.yml`, its configuration and the Neon `dev` branch are kept, disabled. |
 | Vault: no banking, email or Google passwords | planned | until Vault release 2 is done | 13 Nov 2026 | A rule, in force now. Entries saved before the browser key are still sealed with the server's key until 2a's move runs, and the Vault isn't zero-knowledge until 2b. |
 

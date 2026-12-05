@@ -398,7 +398,7 @@ function BarItem({ href, icon, label, active, onClick, expanded }: { href?: stri
   const body = (
     <>
       <span className={clsx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-200", active && "bg-[var(--nav-indicator)] text-on-container")}>
-        {onClick ? <MuseMark /> : <AppIcon name={icon} size={24} />}
+        {onClick ? <MuseMark open={!!expanded} /> : <AppIcon name={icon} size={24} />}
       </span>
       <span className={clsx("max-w-full truncate text-[12px]", active && "font-bold")}>{label}</span>
     </>
@@ -411,14 +411,18 @@ function BarItem({ href, icon, label, active, onClick, expanded }: { href?: stri
   );
 }
 
-// The Menu mark: four small shapes, a diamond, a triangle, a circle and a square, in a 2 by 2 grid (Muse style).
-function MuseMark() {
+// The Menu mark: four small shapes, a diamond, a triangle, a circle and a square, in a 2 by 2 grid (Muse style). While
+// the grid is open it turns into a close mark (O17); the button's label says which it does.
+function MuseMark({ open }: { open: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" width={24} height={24} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
-      <path d="M7 2.5 11 6.5 7 10.5 3 6.5Z" />
-      <path d="M17 3 21 10H13Z" />
-      <circle cx="7" cy="17" r="3.6" />
-      <rect x="13.4" y="13.4" width="7.2" height="7.2" rx="1.2" />
+      <g className={clsx("sx-morph", open && "sx-morph-out")}>
+        <path d="M7 2.5 11 6.5 7 10.5 3 6.5Z" />
+        <path d="M17 3 21 10H13Z" />
+        <circle cx="7" cy="17" r="3.6" />
+        <rect x="13.4" y="13.4" width="7.2" height="7.2" rx="1.2" />
+      </g>
+      <g className={clsx("sx-morph", !open && "sx-morph-out")} strokeWidth={2.2} strokeLinecap="round"><path d="M6 6 18 18M18 6 6 18" /></g>
     </svg>
   );
 }

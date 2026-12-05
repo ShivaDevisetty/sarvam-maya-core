@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
-import { addRecent, clearRecents, getShortcuts, setFavorite, setFavorites } from "@/lib/preferences";
+import { addRecent, clearRecents, getShortcuts, reorderFavorites, setFavorite, setFavorites } from "@/lib/preferences";
 import { MAX_FAVORITES, toShortcut } from "@/lib/shortcuts";
 
 // This account's favorites and recent pages (ADR 0029, U07, U19), kept in User.preferences.shortcuts: every signed-in
@@ -31,10 +31,17 @@ export async function PUT(req: NextRequest) {
 // POST /api/preferences/shortcuts
 //   { recent: { route, label } }              - a page just opened goes first in Recent
 //   { favorite: { route, label }, on: bool }  - one star tap, merged on the server; 409 when Favorites is full
+//   { order: [route, ...] }                    - a new order for Favorites, merged with what's stored (lib/shortcuts.ts withOrder)
 export async function POST(req: NextRequest) {
   const me = await account();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => null);
+  if (body?.order !== undefined) {
+    if (!Array.isArray(body.order) || body.order.length > MAX_FAVORITES || !body.order.every((r: unknown) => typeof r === "string" && r.length <= 200)) {
+      return NextResponse.json({ error: `Expected { order: [route, ...] } with at most ${MAX_FAVORITES} routes` }, { status: 400 });
+    }
+    return NextResponse.json(await reorderFavorites(me.id, me.role, body.order));
+  }
   if (body?.favorite !== undefined) {
     const page = toShortcut(body.favorite);
     if (!page || typeof body.on !== "boolean") return NextResponse.json({ error: "Expected { favorite: { route, label }, on: true | false } for a page" }, { status: 400 });

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../screens/appearance_screen.dart';
 import '../screens/files_screen.dart';
@@ -104,6 +105,7 @@ class _AppShellState extends State<AppShell> {
     final index = dests.indexWhere((d) => d.label == _current).clamp(0, dests.length - 1);
     void go(int i) {
       setState(() {
+        if (!_menuGrid) _openFrom = null; // only a tile in the open grid grows its module
         _current = dests[i].label;
         _menuGrid = false;
         if (kPrimary.contains(_current)) _lastPrimary = _current;
@@ -153,6 +155,7 @@ class _AppShellState extends State<AppShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   String _lastPrimary = 'Home';
   bool _menuGrid = false;
+  Rect? _openFrom; // O16: the Menu tile the current module grew out of, until another place opens
   // U04: the four tab pages, once opened, stay alive (scroll position, loaded data) while another tab shows; they
   // switch without animation (used too often for one, M18).
   final _tabPages = <String, Widget>{};
@@ -200,11 +203,17 @@ class _AppShellState extends State<AppShell> {
                 ? MenuGrid(
                     items: [for (final label in kModules) for (final d in dests) if (d.label == label) (label: d.label, icon: d.icon)],
                     onSelect: open,
+                    onOpenFrom: (label, tile) {
+                      _openFrom = tile;
+                      open(label);
+                    },
                     onClose: () => setState(() => _menuGrid = false),
                   )
                 : primary
                     ? _tabStack(dests, current)
-                    : page,
+                    : _openFrom != null
+                        ? GrowFrom(key: ValueKey('grow-$current'), from: _openFrom!, child: page)
+                        : page,
           ),
         ]),
       ),
@@ -452,8 +461,15 @@ class _FavoriteStar extends StatelessWidget {
           return IconButton(
             tooltip: on ? 'Remove ${page.label} from Favorites' : 'Add ${page.label} to Favorites',
             isSelected: on,
-            icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: on ? context.colors.accent : context.colors.text), // filled in the accent: shape and colour, not colour alone
+            // Filled in the accent: shape and colour, not colour alone. It answers the tap (P06 icons that react): the new
+            // star settles from 96% (M04, within 4%) with a selection tick.
+            icon: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.icon,
+              transitionBuilder: (child, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Motion.ease)), child: child)),
+              child: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, key: ValueKey(on), color: on ? context.colors.accent : context.colors.text),
+            ),
             onPressed: () async {
+              HapticFeedback.selectionClick();
               final result = await ApiClient.instance.toggleFavorite(page);
               if (!context.mounted || (result != 'full' && result != 'failed')) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result == 'full' ? 'Favorites is full (12). Remove one first.' : "Couldn't save that. Try again.")));

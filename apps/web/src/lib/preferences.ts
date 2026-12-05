@@ -4,7 +4,7 @@ import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
 import { defaultHome, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
 import { toCategoryLook, type CategoryLook } from "@/lib/categoryLook";
-import { toShortcuts, withFavorite, withRecent, type Shortcut, type Shortcuts } from "@/lib/shortcuts";
+import { toShortcuts, withFavorite, withOrder, withRecent, type Shortcut, type Shortcuts } from "@/lib/shortcuts";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
@@ -114,6 +114,10 @@ export async function setFavorite(userId: string, role: string, page: Shortcut, 
     return result === "full" ? current : result;
   });
   return full ? "full" : next;
+}
+
+export async function reorderFavorites(userId: string, role: string, routes: unknown): Promise<Shortcuts> {
+  return changeKey(userId, "shortcuts", (stored) => withOrder(toShortcuts(stored.shortcuts, role), routes, role));
 }
 
 export async function addRecent(userId: string, role: string, page: Shortcut): Promise<Shortcuts> {

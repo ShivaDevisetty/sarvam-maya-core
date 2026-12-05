@@ -25,6 +25,11 @@ html[data-palette="sarvix"][data-mode="dark"] {
 html[data-palette="sarvix"] [data-contrast="more"] { --text-muted: var(--text); --shadow-card: 0 0 0 1.5px color-mix(in oklab, var(--text) 55%, transparent); --border: color-mix(in oklab, var(--text) 45%, transparent); }
 /* The aurora sits behind the page (the shell's content area), never behind floating layers. */
 html[data-palette="sarvix"] [data-app-panel], html[data-palette="sarvix"] body { background-image: var(--sx-wash); } /* scrolls with the page: a fixed background repaints on every scroll */
+/* O38 (lib/perfMode.ts): a device measured as too slow keeps every control and drops decoration: the wash, looping
+   ornaments and the cards' stagger. */
+html[data-perf="lite"] body, html[data-perf="lite"] [data-app-panel] { background-image: none; }
+html[data-perf="lite"] :is(.demo-dot, .sx-auth-stag, .sx-plane, .sx-bubble, .sx-vault-ring) { animation: none; }
+html[data-perf="lite"] [data-page-enter] .rounded-card { animation: none; }
 @media (prefers-contrast: more) { html[data-palette="sarvix"] { --text-muted: var(--text); } }
 .sx-hero { background: var(--sx-hero); color: #fff; }
 
@@ -234,3 +239,29 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 .brand-wm-dark { display: none; }
 [data-mode="dark"] .brand-wm-light { display: none; }
 [data-mode="dark"] .brand-wm-dark { display: block; }
+
+/* Small details (ADR 0029, P06). Icons that react: the star gives a little and settles, never past full size (M04),
+   while a ring spreads
+   from it (M16); the phone's Menu mark morphs into a close mark and back (O17); a nav item gives a small bump when
+   something lands in it (show where it went). With reduced motion or Animations off, each simply changes state. */
+@keyframes sx-pop { 35% { transform: scale(0.94); } }
+@keyframes sx-ring { from { opacity: 0.5; transform: scale(0.6); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes sx-bump { 40% { transform: translateY(-3px); } }
+.sx-ring { opacity: 0; pointer-events: none; }
+.sx-morph { transform-box: view-box; transform-origin: center; }
+.sx-morph-out { opacity: 0; transform: rotate(-45deg) scale(0.6); }
+.sx-peek { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } /* a long press peeks instead of selecting */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="all"] .sx-pop { animation: sx-pop 0.26s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-motion="all"] .sx-ring { animation: sx-ring 0.34s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-motion="all"] .sx-bump { animation: sx-bump 0.3s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-motion="all"] .sx-morph { transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.15s cubic-bezier(0.23, 1, 0.32, 1); }
+}
+/* The celebration's Lottie (components/ui/Celebration.tsx) takes the account's accent: its layers carry these classes. */
+.sx-lottie .lt-accent [stroke]:not([stroke="none"]) { stroke: var(--accent); }
+.sx-lottie .lt-accent [fill]:not([fill="none"]) { fill: var(--accent); }
+.sx-lottie .lt-accent2 [fill]:not([fill="none"]) { fill: var(--accent-2); }
+/* Cards that open (lib/viewTransition.ts, O16): the Menu tile grows into the page panel. */
+html[data-vt="card"] [data-app-panel] { view-transition-name: sx-card; }
+::view-transition-group(sx-card) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+::view-transition-old(sx-card), ::view-transition-new(sx-card) { height: 100%; object-fit: cover; }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Activity, DollarSign, Plus, Search } from "@/components/icons/lucide";
+import { SPRING } from "@/lib/motion";
 
 export function HudWidgets({ visible }: { visible: boolean }) {
   if (!visible) return null;
@@ -12,7 +13,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       initial={{ opacity: 0, y: -12, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -12, scale: 0.95 }}
-      transition={{ type: "spring", damping: 25, stiffness: 300 }}
+      transition={SPRING}
       aria-label="Dashboard widgets"
       className="pointer-events-auto absolute right-[clamp(16px,3vw,36px)] top-5 z-20 flex flex-col items-end gap-3 max-sm:right-3 max-sm:top-3"
     >

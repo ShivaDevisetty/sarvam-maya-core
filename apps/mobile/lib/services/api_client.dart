@@ -541,6 +541,19 @@ class ApiClient {
     return status == 409 ? 'full' : 'failed';
   }
 
+  /// O27: a new order for Favorites (dragged in the drawer). Shown at once; only the order is sent, and the server merges
+  /// it with what's stored, so a favorite starred elsewhere meanwhile stays. A refusal or no connection puts the old
+  /// order back, unless the list has changed again since.
+  Future<bool> reorderFavorites(List<PageShortcut> order) async {
+    final before = shortcuts.value;
+    final mine = ShortcutLists(favorites: order, recents: before.recents);
+    shortcuts.value = mine;
+    final status = await _shortcuts('POST', {'order': [for (final f in order) f.route]}).catchError((_) => 0);
+    if (status == 200) return true;
+    if (identical(shortcuts.value.favorites, mine.favorites)) shortcuts.value = ShortcutLists(favorites: before.favorites, recents: shortcuts.value.recents);
+    return false;
+  }
+
   Future<void> clearRecents() {
     _lastRecent = '';
     return _shortcuts('DELETE').catchError((_) => 0);

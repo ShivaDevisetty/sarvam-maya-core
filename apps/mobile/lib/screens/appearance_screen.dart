@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/palettes.dart';
@@ -77,7 +78,10 @@ class AppearanceScreen extends StatelessWidget {
                     subtitle: 'Use a colourful interface made from the accent colour',
                     trailing: Switch(
                       value: you,
-                      onChanged: (on) => settings.setStyle(on ? ColourStyle.materialYou : ColourStyle.standard),
+                      onChanged: (on) {
+                        HapticFeedback.selectionClick(); // a tick on a switch (P06)
+                        settings.setStyle(on ? ColourStyle.materialYou : ColourStyle.standard);
+                      },
                     ),
                   ),
                   _Row(
@@ -87,7 +91,10 @@ class AppearanceScreen extends StatelessWidget {
                     trailing: Switch(
                       value: settings.style == ColourStyle.materialYouBlack,
                       onChanged: you
-                          ? (on) => settings.setStyle(on ? ColourStyle.materialYouBlack : ColourStyle.materialYou)
+                          ? (on) {
+                              HapticFeedback.selectionClick();
+                              settings.setStyle(on ? ColourStyle.materialYouBlack : ColourStyle.materialYou);
+                            }
                           : null,
                     ),
                   ),

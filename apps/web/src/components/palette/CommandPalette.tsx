@@ -34,6 +34,7 @@ import { dateLocale } from "@/lib/displayState";
 import { describeWhen, parseQuickAdd, ymd } from "@/lib/quickAdd";
 import { SUPPORT_HREF, type SearchGroup } from "@/lib/searchCore";
 import { toggleSavedTheme } from "@/theme/applyPalette";
+import { EASE_OUT } from "@/lib/motion";
 
 interface CommandItem {
   id: string;
@@ -407,10 +408,10 @@ export function CommandPalette({ role }: { role: UserRole }) {
 
         {/* Floating Modal */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: -10 }}
-          transition={{ type: "spring", damping: 28, stiffness: 350 }}
+          // Opened from the keyboard many times a day: a quick acknowledgement, not travel (M18).
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1, transition: { duration: 0.12, ease: EASE_OUT } }}
+          exit={{ opacity: 0, transition: { duration: 0.1, ease: EASE_OUT } }}
           className="relative w-full max-w-xl overflow-hidden rounded-3xl liquid-glass"
         >
           {/* Search bar: back arrow on phones, search icon on laptops, clear once something is typed. */}

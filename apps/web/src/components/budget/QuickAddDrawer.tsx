@@ -12,6 +12,7 @@ import { regionFor } from "@/lib/regionalPresets";
 import { BrandAutocompleteInput } from "@/components/ui/BrandAutocompleteInput";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { ADD_TYPES, OPS, amountOf, countsToward, evalExpr, exprFrom, kindFor, missing, pressKey, typesFor, type AddType, type MoneyKind } from "@/lib/quickAddCore";
+import { showWhereItWent } from "@/lib/flight";
 
 // Budget's add flow in Sarvix's shape (ADR 0019): the + opens it full height on phones and as a large card on wider
 // screens. A header card tinted in the category's colour shows what's being added; four steps (Title, Category,
@@ -164,6 +165,7 @@ export function QuickAddDrawer({ accounts, categories, country = null, currency,
     }
     setSaving(false);
     if (result.error) return setError(result.error);
+    showWhereItWent(document.activeElement, "/budget"); // confirmed saved: show it landing in Cashflow (P06)
     onSaved(date.slice(0, 7), goal?.currency ?? (owed ? owedCurrency : account?.currency ?? currency));
     onClose();
   }

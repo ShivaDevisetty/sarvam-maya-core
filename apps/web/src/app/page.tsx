@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "SARVIX CORE · your money, plans and
 
 const FEATURES: [IconName, string, string][] = [
   ["budget", "Cashflow", "Accounts in their own currencies, budgets, bills and how much is safe to spend until payday."],
-  ["vault", "Vault", "Passwords sealed in your own browser with a key only you hold."],
+  ["vault", "Vault", "Passwords kept encrypted; new ones are sealed in your own browser."],
   ["files", "Your own Drive", "Files stay in your Google Drive, not on our servers."],
   ["tasks", "To-Do and Calendar", "Plans, reminders and renewals in one place."],
   ["fitness", "Fitness and My Journey", "Measurements, goals and the milestones of your life."],

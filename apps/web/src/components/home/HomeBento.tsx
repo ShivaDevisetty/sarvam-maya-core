@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import { motion } from "framer-motion";
 import { GripVertical, RotateCcw, X } from "@/components/icons/lucide";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { Sheet, SheetCloseButton } from "@/components/ui/Sheet";
@@ -9,6 +10,7 @@ import { NotificationCenter } from "@/components/notifications/NotificationCente
 import { useDesktop } from "@/lib/useDesktop";
 import { useDebouncedSave } from "@/lib/useDebouncedSave";
 import { dateLocale } from "@/lib/displayState";
+import { SPRING } from "@/lib/motion";
 import { defaultHome, HOME_WIDGETS, moveWidget, placeNear, resizeWidget, showWidget, SIZES, sizeLabel, type HomeWidget, type WidgetId } from "@/lib/homeLayout";
 import { HomeData, HomeRole, WIDGET_VIEWS } from "./widgets";
 
@@ -93,8 +95,12 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
           {shown.map((w, i) => {
             const View = WIDGET_VIEWS[w.id];
             return (
-              <div
+              // Moved with the arrows, dragged, resized or brought back, a card glides to its new place (O27, O28)
+              // on the critically damped spring; with reduced motion it simply is there.
+              <motion.div
                 key={w.id}
+                layout={dragging ? false : "position"} // still while a drag decides where it goes
+                transition={SPRING}
                 className={clsx("relative min-w-0", SPAN[String(w.w)], w.h === 2 && "md:row-span-2", editing && "rounded-card outline-dashed outline-2 outline-offset-2 outline-accent/50", dragging === w.id && "opacity-50")}
                 onDragOver={editing && dragging ? (e) => {
                   e.preventDefault();
@@ -130,7 +136,7 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
                 <div className={clsx("h-full", editing && "pointer-events-none select-none pt-12")} aria-hidden={editing || undefined} inert={editing || undefined}>
                   <View />
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

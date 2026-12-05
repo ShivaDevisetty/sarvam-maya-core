@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { HEIC_EXT, NO_BROWSER_VIEW, TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { CopyButton, DeleteButton, DuplicateButton, HideButton, SaveButton } from "./FxButtons";
 import { dateLocale, hour12 } from "@/lib/displayState";
+import { SPRING } from "@/lib/motion";
 
 export type StoredFile = { id: string; fileName: string; category: "PHOTO" | "VIDEO" | "DOCUMENT" | "ZIP"; sizeBytes: number; mimeType: string; createdAt: string; hidden: boolean; folder?: string | null; providerPath?: string };
 // Shown as a picture: anything on the Photos shelf, and images that modules keep on the Documents shelf (an ID photo).
@@ -139,7 +140,7 @@ export function FileViewer({ files, index, onIndex, onClose, onDelete, onDuplica
               <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface shadow-sm"><X size={17} /></button>
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto">
-              {isImage(file) ? <motion.div key={file.id} layoutId={`photo-${file.id}`} transition={{ type: "spring", damping: 30, stiffness: 300 }}><FilePreview file={file} /></motion.div> : <FilePreview key={file.id} file={file} />}
+              {isImage(file) ? <motion.div key={file.id} layoutId={`photo-${file.id}`} transition={SPRING}><FilePreview file={file} /></motion.div> : <FilePreview key={file.id} file={file} />}
               {index! > 0 && <button type="button" onClick={() => onIndex(index! - 1)} aria-label="Previous" className="absolute left-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronLeft size={20} /></button>}
               {index! < files.length - 1 && <button type="button" onClick={() => onIndex(index! + 1)} aria-label="Next" className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronRight size={20} /></button>}
             </div>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { currentDisplay, DEFAULT_DISPLAY, setCurrentDisplay, type Display } from "@/lib/displayState";
+import { usePerfMode } from "@/lib/perfMode";
 
 // The account's display settings for every page (lib/display.ts, plus its currency and date and time formats). The
 // dashboard layout renders this with the values it read on the server, so components using useDisplay() render the
@@ -23,6 +24,7 @@ export function setAmountsHidden(hidden: boolean) {
 export function DisplayProvider({ value, children }: { value: Display; children: React.ReactNode }) {
   const router = useRouter();
   const [hidden, setHidden] = useState(false);
+  usePerfMode(); // O38: decoration steps back on a device that can't keep up
   useEffect(() => {
     try { setHidden(localStorage.getItem(HIDE_KEY) === "1"); } catch { /* private mode */ }
     // Amounts are formatted by plain functions all over the app (lib/displayState.ts), so pressing the eye sets the flag

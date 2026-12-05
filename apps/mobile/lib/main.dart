@@ -17,6 +17,7 @@ import 'services/api_client.dart';
 import 'services/session.dart';
 import 'shell/app_shell.dart';
 import 'theme/app_theme.dart';
+import 'theme/motion_state.dart';
 import 'theme/tokens.dart';
 import 'widgets/common.dart';
 
@@ -27,6 +28,7 @@ Future<void> main() async {
     CategoryPacks.read(jsonDecode(await rootBundle.loadString('assets/category-packs/manifest.json')) as Map<String, dynamic>);
   } catch (_) {}
   await amountsHidden.load();
+  PerfMonitor.start(); // O38: measures the first frames; decoration steps back on a slow phone
   runApp(const SarvamApp());
 }
 

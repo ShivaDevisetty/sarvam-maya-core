@@ -67,6 +67,16 @@ export function withRecent(current: Shortcuts, page: Shortcut, role: string): Sh
 }
 
 // One star tap: add the page (first) or take it out. Adding to a full list is refused, never a silent drop of the oldest.
+// O27: a new order for Favorites, merged with what's stored now: the routes named come in that order, and any favorite
+// the request doesn't name (starred on another device meanwhile) stays, ahead of them as the newest. A route that's no
+// longer a favorite is ignored, so a reorder never adds or drops one. At most MAX_FAVORITES routes are read.
+export function withOrder(current: Shortcuts, routes: unknown, role: string): Shortcuts {
+  const order = Array.isArray(routes) ? routes.filter((r): r is string => typeof r === "string").slice(0, MAX_FAVORITES) : [];
+  const named = order.map((r) => current.favorites.find((f) => f.route === r)).filter((f): f is Shortcut => !!f);
+  const unnamed = current.favorites.filter((f) => !order.includes(f.route));
+  return toShortcuts({ ...current, favorites: [...unnamed, ...named] }, role);
+}
+
 export function withFavorite(current: Shortcuts, page: Shortcut, on: boolean, role: string): Shortcuts | "full" {
   const rest = current.favorites.filter((f) => f.route !== page.route);
   if (on && rest.length >= MAX_FAVORITES) return "full";

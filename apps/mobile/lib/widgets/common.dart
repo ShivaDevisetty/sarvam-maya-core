@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_client.dart';
+import '../theme/motion_state.dart';
 import '../theme/tokens.dart';
 
 /// An API failure as a Sarvix snack bar (a floating secondaryContainer pill): the server's own reason when it sent one,
@@ -198,9 +200,42 @@ class Tiles extends StatelessWidget {
   );
 }
 
-/// The standard entrance for a block of a screen: fade in and rise a little, staggered by [index].
+/// M04: a press that answers the finger, shrinking [child] to 97% while it's held (Motion.press) and back. It only
+/// listens, so the child's own tap, long press and semantics are untouched; with reduced motion it stays still.
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child});
+  final Widget child;
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool _down = false;
+  void _set(bool v) {
+    if (_down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? .97 : 1,
+        duration: Motion.press,
+        curve: Motion.ease,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// The standard entrance for a block of a screen: fade in and rise a little, staggered by [index]. On a device
+/// measured as too slow (PerfMonitor, O38) every block arrives at once, without the stagger.
 extension Entrance on Widget {
-  Widget enter(int index) => animate(delay: Motion.stagger * index)
+  Widget enter(int index) => animate(delay: PerfMonitor.lite.value ? Duration.zero : Motion.stagger * index)
       .fadeIn(duration: Motion.medium, curve: Motion.ease)
       .slideY(begin: .06, end: 0, duration: Motion.medium, curve: Motion.ease);
 }
@@ -269,7 +304,11 @@ class _PageFrameState extends State<PageFrame> {
 
     final scrollable = widget.onRefresh != null
         ? RefreshIndicator(
-            onRefresh: widget.onRefresh!,
+            // Taps you can feel (P06): one light tap as a refresh starts, never while scrolling.
+            onRefresh: () {
+              HapticFeedback.lightImpact();
+              return widget.onRefresh!();
+            },
             color: c.accent,
             backgroundColor: c.surface,
             child: listView,

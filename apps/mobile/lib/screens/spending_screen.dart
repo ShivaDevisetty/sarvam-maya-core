@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/sample.dart';
 import '../models/budget.dart';
@@ -17,10 +19,12 @@ import '../services/live_load.dart';
 import 'payday_card.dart';
 import 'quick_expense_screen.dart';
 import 'reconcile_screen.dart';
+import '../theme/motion_state.dart';
 import '../theme/palettes.dart';
 import '../shell/phone_navigation.dart';
 import '../theme/tokens.dart';
 import '../widgets/category.dart';
+import '../widgets/celebration.dart';
 import '../widgets/common.dart';
 import '../widgets/live_state.dart';
 
@@ -698,10 +702,27 @@ class _SpendingScreenState extends State<SpendingScreen>
     _txCount = txs.length;
     _budgets = [for (final b in d.budgets) (b.name, b.used)];
     _goals = d.goals;
+    _celebrateReached(d.goals);
     _accounts = d.accounts;
     _subscriptions = d.subscriptions;
     _transactions = d.txs;
     _paydayVersion++;
+  }
+
+  /// M19: a goal this phone saw short of its target and now sees reached gets one celebration; one that was already
+  /// reached when first seen never does (the web's rule, lib/motionState.ts). Only goal ids are kept, on this phone.
+  Future<void> _celebrateReached(List<Goal> goals) async {
+    if (!ApiClient.instance.isSignedIn) return;
+    final prefs = await SharedPreferences.getInstance();
+    var seen = <String, bool>{};
+    try {
+      seen = (jsonDecode(prefs.getString('goalsSeen') ?? '{}') as Map).map((k, v) => MapEntry(k as String, v == true));
+    } catch (_) {}
+    final r = newlyReached(seen, [for (final g in goals) (id: g.id, reached: g.progress >= 1)]);
+    await prefs.setString('goalsSeen', jsonEncode(r.next));
+    if (r.celebrate.isEmpty || !mounted) return;
+    final g = goals.firstWhere((g) => g.id == r.celebrate.first);
+    showCelebration(context, title: 'Goal reached', line: g.name);
   }
 
   Category _categoryFor(String name) => _categories.firstWhere(

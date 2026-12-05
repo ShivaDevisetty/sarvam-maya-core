@@ -7,9 +7,15 @@ import { CURRENCIES, type AccountDto, type CategoryDto, type GoalDto } from "@/l
 import { dateLocale } from "@/lib/displayState";
 import { ProgressCard } from "@/components/budget/cards";
 import { QuickAddDrawer } from "@/components/budget/QuickAddDrawer";
+import { Celebration } from "@/components/ui/Celebration";
+import { newlyReached, type GoalSeen } from "@/lib/motionState";
 
 // Savings goals (ADR 0019). Saved so far comes from the linked account's balance, else the starting amount plus the
 // linked category's transactions, else the starting amount, which you update yourself.
+// Which goals this device last saw reached (M19): a goal is celebrated once, when it's first seen reached after being
+// seen short of its target, never for one that was already reached. This device only; it holds goal ids and nothing else.
+const SEEN_KEY = "sarvix.goalsSeen";
+
 type Draft = { id?: string; name: string; targetAmount: string; startAmount: string; currency: Currency; targetDate: string; accountId: string; categoryId: string };
 
 export function GoalsTab({ accounts, categories, currency }: { accounts: AccountDto[]; categories: CategoryDto[]; currency: Currency }) {
@@ -17,11 +23,20 @@ export function GoalsTab({ accounts, categories, currency }: { accounts: Account
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const [funding, setFunding] = useState<string | null>(null); // the goal "+ Add funds" opened quick add for
+  const [party, setParty] = useState<GoalDto | null>(null);
+  const endParty = useCallback(() => setParty(null), []);
 
   const load = useCallback(async () => {
     const { data, error: err } = await expensesApi.goals();
     if (err) setError(err);
     setGoals(data ?? []);
+    if (!data) return;
+    let seen: GoalSeen = {};
+    try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}") as GoalSeen; } catch { /* private mode or an old value */ }
+    const { celebrate, next } = newlyReached(seen, data.map((g) => ({ id: g.id, reached: Number(g.targetAmount) > 0 && g.saved >= Number(g.targetAmount) })));
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    const first = data.find((g) => g.id === celebrate[0]);
+    if (first) setParty(first);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -124,6 +139,7 @@ export function GoalsTab({ accounts, categories, currency }: { accounts: Account
           </div>
         )}
       {error && !draft && <p role="alert" className="text-sm text-expense">{error}</p>}
+      {party && <Celebration key={party.id} title="Goal reached" line={party.name} onDone={endParty} />}
       {funding && (
         <QuickAddDrawer accounts={accounts} categories={categories} currency={currency} startKind="GOAL" startGoalId={funding}
           onClose={() => setFunding(null)} onSaved={load} />

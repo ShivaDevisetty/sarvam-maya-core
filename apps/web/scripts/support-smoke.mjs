@@ -431,6 +431,13 @@ const pages = ["/dashboard", "/notes", "/budget", "/vault", "/tasks", "/calendar
 await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: pages }, cookie: admin });
 check("a thirteenth favorite is refused, never dropping the oldest", (await call("/api/preferences/shortcuts", { method: "POST", json: { favorite: { route: "/settings", label: "Settings" }, on: true }, cookie: admin })).status === 409);
 await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: [] }, cookie: admin });
+// Reordering sends only the order and is merged on the server (O27): nothing added or dropped, nothing of another's.
+await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: [{ route: "/notes", label: "Notes" }, { route: "/tasks", label: "To-Do" }] }, cookie: admin });
+await call("/api/preferences/shortcuts", { method: "POST", json: { favorite: { route: "/calendar", label: "Calendar" }, on: true }, cookie: admin }); // starred "elsewhere"
+const reordered = await call("/api/preferences/shortcuts", { method: "POST", json: { order: ["/tasks", "/notes", "/fitness"] }, cookie: admin });
+check("a reorder keeps a favorite it didn't name and adds none", reordered.status === 200 && reordered.body?.favorites?.map((f) => f.route).join() === "/calendar,/tasks,/notes");
+check("a reorder refuses nonsense", (await call("/api/preferences/shortcuts", { method: "POST", json: { order: "all" }, cookie: admin })).status === 400);
+await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: [] }, cookie: admin });
 const laid = await call("/api/preferences/home", { method: "PUT", json: { widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "bogus", w: 1, h: 1 }] }, cookie: admin });
 check("Home's layout saves, cleaned", laid.status === 200 && laid.body?.widgets?.[0]?.id === "recent" && !laid.body.widgets.some((w) => w.id === "bogus"), JSON.stringify(laid.body?.widgets?.slice(0, 2)));
 check("Home's layout resets", (await call("/api/preferences/home", { method: "DELETE", cookie: admin })).body?.custom === false);

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../models/shortcuts.dart';
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
+import '../widgets/common.dart';
 import '../widgets/duo_icon.dart';
 
 /// Phones (docs/mobile-ui/README.md, ADR 0029, the same rules as the web app's lib/mobileNav.ts and
@@ -116,7 +119,17 @@ class PhoneCapsule extends StatelessWidget {
                       label: 'Menu',
                       semantics: 'Menu: more modules',
                       selected: menuOpen,
-                      icon: MuseMenuIcon(color: menuOpen ? c.onContainer : c.text),
+                      // O17: the Menu mark turns into a close mark while the grid is open, and back; still under reduced
+                      // motion. The label stays "Menu"; the button's action is the same toggle.
+                      icon: AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.icon,
+                        switchInCurve: Motion.ease,
+                        switchOutCurve: Motion.ease,
+                        transitionBuilder: (child, a) => FadeTransition(opacity: a, child: RotationTransition(turns: Tween(begin: -.125, end: 0.0).animate(a), child: child)),
+                        child: menuOpen
+                            ? Icon(Icons.close_rounded, key: const ValueKey('close'), size: 24, color: c.onContainer)
+                            : MuseMenuIcon(key: const ValueKey('menu'), color: c.text),
+                      ),
                       onTap: onMenu,
                     ),
                   ),
@@ -178,13 +191,75 @@ class _CapsuleButton extends StatelessWidget {
   }
 }
 
+/// Hold to peek (ADR 0029, P06, I11, I12, O25): a long press on a Menu tile shows what it is and the few things to do
+/// with it, as an action sheet. A tap still opens it; the same actions are on the page itself (☆), so nothing lives
+/// only behind the long press.
+Future<void> showPeek(BuildContext context, ({String label, String icon}) item, VoidCallback onOpen) {
+  HapticFeedback.selectionClick();
+  final c = context.colors;
+  final route = kRoutes[item.label];
+  final api = ApiClient.instance;
+  final messenger = ScaffoldMessenger.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: c.surface,
+    builder: (sheet) => SafeArea(
+      child: SingleChildScrollView( // large text: a sheet is capped at 9/16 of the screen, so its content scrolls
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              width: 56, height: 56,
+              decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(18)),
+              child: Center(child: DuoIcon(item.icon, accent: c.accent)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.label, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.text)),
+              Text(kBlurbs[item.label] ?? '', style: TextStyle(color: c.muted)),
+            ])),
+          ]),
+          const SizedBox(height: 12),
+          ListTile(
+            leading: Icon(Icons.open_in_full_rounded, color: c.text),
+            title: Text('Open', style: TextStyle(color: c.text)),
+            onTap: () { Navigator.pop(sheet); onOpen(); },
+          ),
+          if (route != null)
+            ValueListenableBuilder<ShortcutLists>(
+              valueListenable: api.shortcuts,
+              builder: (_, lists, __) {
+                final on = lists.favorites.any((f) => f.route == route);
+                return ListTile(
+                  leading: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: on ? c.accent : c.text),
+                  title: Text(on ? 'Remove from favorites' : 'Add to favorites', style: TextStyle(color: c.text)),
+                  onTap: () async {
+                    Navigator.pop(sheet);
+                    final r = await api.toggleFavorite(PageShortcut(route, item.label));
+                    if (r == 'full') messenger.showSnackBar(const SnackBar(content: Text('Favorites holds 12 pages. Remove one first.')));
+                    if (r == 'failed') messenger.showSnackBar(const SnackBar(content: Text("Couldn't save. Check the connection.")));
+                  },
+                );
+              },
+            ),
+        ]),
+      ),
+    ),
+  );
+}
+
 /// The Menu tab's full-screen grid (ADR 0029, U05, U06): the eight modules this account may open, two to a row, each
-/// tile the whole target. Tiles rise in turn (35 ms apart), or simply appear under reduced motion.
+/// tile the whole target. Tiles rise in turn (35 ms apart), or simply appear under reduced motion. A tile gives under
+/// the finger (M04), and a long press peeks at it (showPeek).
 class MenuGrid extends StatelessWidget {
-  const MenuGrid({super.key, required this.items, required this.onSelect, required this.onClose});
+  const MenuGrid({super.key, required this.items, required this.onSelect, required this.onClose, this.onOpenFrom});
   final List<({String label, String icon})> items;
   final ValueChanged<String> onSelect;
   final VoidCallback onClose;
+
+  /// O16: where the tapped tile sits inside the grid, so the module can grow out of it. Falls back to [onSelect].
+  final void Function(String label, Rect tile)? onOpenFrom;
 
   @override
   Widget build(BuildContext context) {
@@ -208,14 +283,22 @@ class MenuGrid extends StatelessWidget {
             runSpacing: 12,
             children: [
               for (final (i, item) in items.indexed)
-                SizedBox(width: (box.maxWidth - 12) / 2, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 124), child: Material(
+                SizedBox(width: (box.maxWidth - 12) / 2, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 124), child: PressScale(child: Material(
                     color: c.surface,
                     shadowColor: c.shadow,
                     elevation: 2,
                     borderRadius: BorderRadius.circular(Radii.card),
-                    child: InkWell(
+                    child: Builder(builder: (tileContext) => InkWell(
                       borderRadius: BorderRadius.circular(Radii.card),
-                      onTap: () => onSelect(item.label),
+                      onTap: () {
+                        final grid = context.findRenderObject(), tile = tileContext.findRenderObject();
+                        if (onOpenFrom != null && grid is RenderBox && tile is RenderBox && tile.hasSize) {
+                          onOpenFrom!(item.label, tile.localToGlobal(Offset.zero, ancestor: grid) & tile.size);
+                        } else {
+                          onSelect(item.label);
+                        }
+                      },
+                      onLongPress: () => showPeek(context, item, () => onSelect(item.label)),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -229,8 +312,8 @@ class MenuGrid extends StatelessWidget {
                           Text(kBlurbs[item.label] ?? '', textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.muted)),
                         ]),
                       ),
-                    ),
-                  ))),
+                    )),
+                  )))),
             ],
           )),
         ]),
@@ -334,7 +417,45 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
             if (lists.favorites.isEmpty)
               Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: Text('Tap ☆ at the top of a page to keep it here.', style: TextStyle(color: c.muted)))
             else
-              for (final f in lists.favorites) tile(Icons.star_rounded, f.label, () => open(f.route)),
+              // O27, O23, O28: drag a favorite by its handle to reorder (only the order the server confirms stays), or
+              // swipe it away to remove it; screen readers get Move up and Move down from the list itself.
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                onReorderItem: (from, to) {
+                  final list = [...lists.favorites];
+                  list.insert(to, list.removeAt(from));
+                  api.reorderFavorites(list).then((ok) {
+                    if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't save the new order. Check the connection.")));
+                  });
+                },
+                children: [
+                  for (final (i, f) in lists.favorites.indexed)
+                    Dismissible(
+                      key: ValueKey('fav-${f.route}'),
+                      direction: DismissDirection.endToStart,
+                      // The To-Do swipe's style: a tinted background and an icon (contrast holds in both themes).
+                      background: Container(
+                        alignment: AlignmentDirectional.centerEnd,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: .16), borderRadius: BorderRadius.circular(Radii.pill)),
+                        child: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, semanticLabel: 'Remove'),
+                      ),
+                      onDismissed: (_) => api.toggleFavorite(f).then((r) {
+                        if (r == 'failed' && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't remove that. Check the connection.")));
+                      }),
+                      child: ListTile(
+                        minTileHeight: 48,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
+                        leading: Icon(Icons.star_rounded, color: c.text),
+                        title: Text(f.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text)),
+                        trailing: ReorderableDragStartListener(index: i, child: Tooltip(message: 'Drag to reorder', child: Icon(Icons.drag_indicator_rounded, color: c.muted))),
+                        onTap: () => open(f.route),
+                      ),
+                    ),
+                ],
+              ),
             heading('Recent', lists.recents.isEmpty ? null : TextButton(onPressed: api.clearRecents, child: const Text('Clear'))),
             if (lists.recents.isEmpty)
               Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: Text('Pages you open show up here.', style: TextStyle(color: c.muted)))
@@ -435,4 +556,65 @@ class AccountButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Cards that open (ADR 0029, P06, O16): a module opened from the Menu grid grows out of the tile that was tapped. The
+/// page is laid out at full size from the start and shown through a window that grows from the tile's bounds (and
+/// rounded corners) to the whole area over Motion.shared, so nothing inside it reflows. Under reduced motion it's
+/// simply there.
+class GrowFrom extends StatefulWidget {
+  const GrowFrom({super.key, required this.from, required this.child});
+  final Rect from;
+  final Widget child;
+  @override
+  State<GrowFrom> createState() => _GrowFromState();
+}
+
+class _GrowFromState extends State<GrowFrom> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: Motion.shared);
+  late final _t = CurvedAnimation(parent: _c, curve: Motion.ease);
+  late final _fade = CurvedAnimation(parent: _c, curve: const Interval(0, .5)); // on the compositor, not a layer per frame
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else if (!_c.isAnimating && _c.value == 0) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => AnimatedBuilder(
+          animation: _t,
+          child: widget.child,
+          builder: (context, child) {
+            final t = _t.value;
+            if (t >= 1) return child!;
+            final full = Offset.zero & box.biggest;
+            return ClipRRect(
+              clipper: _WindowClip(Rect.lerp(widget.from, full, t)!, Radius.circular(Radii.card * (1 - t))),
+              child: FadeTransition(opacity: _fade, child: child),
+            );
+          },
+        ),
+      );
+}
+
+class _WindowClip extends CustomClipper<RRect> {
+  _WindowClip(this.rect, this.radius);
+  final Rect rect;
+  final Radius radius;
+  @override
+  RRect getClip(Size size) => RRect.fromRectAndRadius(rect, radius);
+  @override
+  bool shouldReclip(_WindowClip old) => old.rect != rect || old.radius != radius;
 }
