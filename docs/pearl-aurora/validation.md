@@ -49,3 +49,14 @@ accepted the same way: download the run's picture and replace the baseline in th
 `e2e/vitals.spec.ts` measures Largest Contentful Paint, Cumulative Layout Shift and blocking time on Home, Cashflow,
 Notes and Settings, on a laptop and on a phone with the CPU slowed 4x, against CI's production build. It fails over
 0.1 CLS or 4 s LCP. Lab numbers from a CI runner, not field data and not Lighthouse (see `device-validation.md`, T24).
+
+Before and after the layout-shift fixes, from CI's production build (Largest Contentful Paint, Cumulative Layout Shift):
+
+| Page | Laptop before | Laptop after | Phone (4x slower CPU) before | Phone after |
+|---|---|---|---|---|
+| Home (`/dashboard`) | 780 ms, 0.081 | 776 ms, 0.022 | 1544 ms, 0.001 | 1452 ms, 0.001 |
+| Cashflow (`/budget`) | 560 ms, 0.110 | 516 ms, 0.000 | 1356 ms, 0.227 | 1348 ms, 0.000 |
+| Notes | 688 ms, 0.059 | 668 ms, 0.028 | 1184 ms, 0.000 | 1416 ms, 0.000 |
+| Settings | 812 ms, 0.059 | 756 ms, 0.000 | 1020 ms, 0.000 | 964 ms, 0.000 |
+
+Before: Web stages [47558278650](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47558278650) (`2a8b841`). After: [47582771982](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47582771982) (`c3c756b`). The test named the elements that moved, which found three causes: the laptop top bar was inserted after the page drew (76px, every page); Cashflow swapped its content for "Loading..." on every refresh; and Cashflow Home's six lists landed one by one, pushing the tiles below the screen. LCP varies run to run by a few hundred milliseconds on CI's shared runners; every value stayed under 2.5 s.

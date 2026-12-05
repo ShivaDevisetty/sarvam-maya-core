@@ -193,7 +193,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
 
       <div className="relative shrink-0">
         <button type="button" ref={(el) => { triggers.current.account = el; }} onClick={() => setOpen(open === "account" ? null : "account")} aria-haspopup="menu" aria-expanded={open === "account"}
-          aria-label={`Account: ${displayName}`} className={`${pill} sx-press gap-2.5 ps-2 pe-3 hover:bg-surface-muted lg:pe-4`}>
+          aria-label={`Account: ${displayName} ${member ? "Member" : "Administrator"}`} /* the visible words, in order (WCAG 2.5.3) */ className={`${pill} sx-press gap-2.5 ps-2 pe-3 hover:bg-surface-muted lg:pe-4`}>
           {avatarUrl && !photoFailed ? (
             <FramedPhoto url={avatarUrl} onError={() => setPhotoFailed(true)} className="h-11 w-11 rounded-full" />
           ) : (

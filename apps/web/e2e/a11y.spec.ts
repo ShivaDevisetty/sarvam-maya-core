@@ -16,6 +16,8 @@ for (const path of PAGES) {
     const found = result.violations.map((v) => ({ id: v.id, impact: v.impact ?? "unknown", nodes: v.nodes.length, help: v.help, url: v.helpUrl }));
     await info.attach(`axe ${path}`, { body: JSON.stringify(found, null, 2), contentType: "application/json" });
     console.log(`a11y ${path}: ${found.length ? found.map((f) => `${f.impact} ${f.id} ×${f.nodes}`).join(", ") : "no violations"}`);
+    // Which elements, so a finding can be fixed without guessing (the selector and the start of its HTML).
+    for (const v of result.violations) for (const n of v.nodes.slice(0, 6)) console.log(`  ${v.id} ${path}: ${n.target.join(" ")} ${n.html.replace(/\s+/g, " ").slice(0, 140)}`);
     const failing = found.filter((f) => ENFORCE.includes(f.impact));
     if (failing.length) throw new Error(`${path}: ${failing.map((f) => `${f.impact} ${f.id} (${f.help})`).join("; ")}`);
   });
