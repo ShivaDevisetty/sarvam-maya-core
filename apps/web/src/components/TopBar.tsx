@@ -9,7 +9,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { DemoBadge } from "@/components/ui/LiveNumber";
-import { SarvixStag } from "@/components/brand/SarvixLockup";
+import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
 import { BOTTOM_NAV, groupsOf } from "@/components/sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { MEMBER_HOME, memberCanOpen, quickAddFor } from "@/lib/admins";
@@ -109,13 +109,12 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
 
   return (
     <header ref={menus} data-topbar className="relative z-30 flex items-center gap-4 px-4 pt-4">
-      {/* The mark stands on the frame with nothing behind it: the stag, SARVIX with an orange full stop, and CORE under it
-          in bold orange (theme/sarvix.css). Small laptops keep the stag only, so the tabs have room. */}
+      {/* The mark stands on the frame with nothing behind it: Brand Kit V3.2's swirl-S and its SARVIX CORE wordmark.
+          Small laptops keep the mark only, so the tabs have room. */}
       <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix Core, Home" className="flex h-[60px] shrink-0 items-center gap-3 pr-2">
-        <SarvixStag size={58} />
+        <SarvixStag size={52} />
         <span aria-hidden="true" className="hidden leading-none lg:grid">
-          <span className="brand-wordmark text-[27px]">SARVIX<span className="topbar-mark-dot">.</span></span>
-          <span className="brand-wordmark topbar-mark-core mt-[5px] text-[12.5px]">CORE</span>
+          <SarvixWordmark tagline={false} />
         </span>
       </Link>
 

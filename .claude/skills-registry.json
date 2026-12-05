@@ -93,6 +93,14 @@
       ]
     },
     {
+      "id": "untangle",
+      "label": "Structure audit",
+      "prompt": "\\b(untangle|tangled|coupling|cohesion|duplicat\\w+ (config|lists?|tokens?)|drift)\\b",
+      "skills": [
+        "untangle-audit"
+      ]
+    },
+    {
       "id": "bug",
       "label": "Bug",
       "prompt": "\\b(bug|broken|crash\\w*|fails?|failing|error|doesn'?t work|not working)\\b",

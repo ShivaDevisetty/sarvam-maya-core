@@ -1,6 +1,6 @@
-// The colour system: Sarvix (the Sarvix design, ADR 0024) for every account. One of its five accents and light or dark
+// The colour system: Pearl Aurora (ADR 0029, after Sarvix, ADR 0024) for every account. One of its five accents and light or dark
 // pick the CSS variables; theme/sarvix.css adds its type, shapes and depth. No React here, so the settings API and
-// looks.ts (under plain ts-node) can validate against it. The Flutter app keeps its own Sarvix colours (palettes.dart).
+// looks.ts (under plain ts-node) can validate against it. The Flutter app keeps the same colours (palettes.dart, checked).
 
 export type Mode = "light" | "dark";
 export type ThemePref = "light" | "dark" | "system";
@@ -47,28 +47,30 @@ export function onAccentFor(hex: string) {
   return 1.05 / (l + 0.05) >= (l + 0.05) / (luminance("#141414") + 0.05) ? "#FFFFFF" : "#141414";
 }
 
-// Sarvix's accents (its base.css), with the two that fail WCAG AA nudged until they pass: the orange (#EF6537 →
-// #EA5F30) and the blue (#3D6EF5 → #3566E8). Main buttons are its solid black (--btn-bg); the accent is for
-// highlights, toggles and selections.
+// Pearl Aurora's accents (ADR 0029). Each is darkened from the concept until white text on it, and it as text on the
+// pearl background, pass WCAG AA (the concept's teal #078F8B is 3.95:1); the bright tints (accent2: mint, sky,
+// lavender, blush, honey) are fills only. Main buttons are the accent's solid pill.
 export const ACCENTS = [
-  { name: "Orange", accent: "#EA5F30", accent2: "#F68B5F" },
-  { name: "Blue", accent: "#3566E8", accent2: "#6D93FF" },
-  { name: "Green", accent: "#14A06A", accent2: "#43C890" },
-  { name: "Violet", accent: "#7C4FE0", accent2: "#A07EF3" },
-  { name: "Rose", accent: "#E5407A", accent2: "#F574A0" },
+  { name: "Teal", accent: "#067F7B", accent2: "#69D8C8" },
+  { name: "Blue", accent: "#1F6FD1", accent2: "#5C9CEB" },
+  { name: "Violet", accent: "#6655D1", accent2: "#9A8BF0" },
+  { name: "Rose", accent: "#B8456D", accent2: "#F4A3A6" },
+  { name: "Amber", accent: "#946000", accent2: "#FFC76B" },
 ] as const;
-// A saved accent that isn't one of these (one picked before Sarvix) shows as orange.
+// A saved accent that isn't one of these (one picked before Pearl) shows as teal.
 export const accentFor = (hex: string | null | undefined) => ACCENTS.find((a) => a.accent === hex?.toUpperCase()) ?? ACCENTS[0];
 
 // The CSS variables for one accent and mode; applyPalette.ts sets them on <html>, and globals.css derives the rest.
-// Sarvix's neutrals, with its grey text darkened for WCAG AA (#8C8C8C → #6B6B6B).
+// Pearl's neutrals (light) and Aurora Night's (dark): blue-grey ink on pearl, every text pair AA (check:palettes).
+export const NEUTRALS = {
+  light: { bg: "#F7FAFC", surface: "#FFFFFF", soft: "#F1F6F8", soft3: "#DCE6EA", line: "#E3ECEF", ink: "#172530", ink2: "#33434C", muted: "#5A6B75", onSolid: "#FFFFFF" },
+  dark: { bg: "#0E161B", surface: "#152129", soft: "#1B2A33", soft3: "#2A3C46", line: "#24343D", ink: "#E8F1F4", ink2: "#C5D3D9", muted: "#9DB0BA", onSolid: "#0E161B" },
+} as const;
 export function schemeVars(accentHex: string | null | undefined, mode: Mode): Record<string, string> {
   const { accent, accent2 } = accentFor(accentHex);
   const light = mode === "light";
-  const n = light
-    ? { bg: "#F4F4F4", surface: "#FFFFFF", soft: "#F5F5F5", soft3: "#E1E1E1", line: "#ECECEC", ink: "#141414", ink2: "#3B3B3B", muted: "#6B6B6B", solid: "#181818", onSolid: "#FFFFFF" }
-    : { bg: "#0F0F11", surface: "#18181B", soft: "#202024", soft3: "#34343A", line: "#242428", ink: "#F4F4F5", ink2: "#D0D0D5", muted: "#8D8D96", solid: "#F4F4F5", onSolid: "#111113" };
-  const container = mix(accent, n.surface, light ? 0.12 : 0.18); // Sarvix's --accent-soft
+  const n = NEUTRALS[mode];
+  const container = mix(accent, n.surface, light ? 0.12 : 0.22); // the accent's soft tint
   return {
     "--bg": n.bg, "--text": n.ink, "--text-muted": n.muted,
     "--accent": accent, "--on-accent": onAccentFor(accent), "--accent-2": accent2,
@@ -76,11 +78,11 @@ export function schemeVars(accentHex: string | null | undefined, mode: Mode): Re
     "--secondary": n.ink2, "--on-secondary": n.onSolid,
     "--container": container, "--on-container": readable(accent, container, 4.5),
     "--surface": n.surface, "--surface-2": n.soft, "--surface-3": n.soft3, "--border": n.line,
-    "--btn-bg": n.solid, "--btn-fg": n.onSolid,
+    "--btn-bg": accent, "--btn-fg": onAccentFor(accent),
     "--sb-border": n.line, "--nav-bg": n.surface, "--nav-indicator": container,
-    "--shadow-color": light ? "rgb(20 20 20 / 0.06)" : "transparent",
-    // Sarvix's rail: a white column with the open page as a solid pill.
-    "--sb-bg": "var(--surface)", "--sb-text": "var(--text)", "--sb-active-bg": n.solid, "--sb-active-text": n.onSolid,
+    "--shadow-color": light ? "rgb(23 37 48 / 0.06)" : "rgb(0 0 0 / 0.35)",
+    // Pearl's rail: a white column with the open page as the accent's soft tint.
+    "--sb-bg": "var(--surface)", "--sb-text": "var(--text)", "--sb-active-bg": container, "--sb-active-text": readable(accent, container, 4.5),
     "--sb-muted": "var(--text-muted)", "--sb-dim": "var(--text-muted)", "--sb-icon": n.ink2, "--sb-danger": "var(--danger)",
     "--sb-divider": "var(--sb-border)", "--sb-hover": "color-mix(in oklab, var(--text) 6%, transparent)", "--sb-input-bg": "var(--surface-2)",
   };

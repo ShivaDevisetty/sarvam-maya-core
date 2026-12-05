@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { ACCENTS, schemeVars, accentFor } from "./palettes";
+import { ACCENTS, NEUTRALS, schemeVars, accentFor } from "./palettes";
 
 // The phone app's accent picker (apps/mobile/lib/theme/palettes.dart) is the same five, in the same order, default
 // first: defaultAccent, then accentPresets.
@@ -34,14 +34,27 @@ function contrast(a: number[], b: number[]) {
 }
 
 const failures: string[] = [];
-if (accentFor("#123456").name !== "Orange" || accentFor(null).name !== "Orange" || accentFor("#3566e8").name !== "Blue") {
-  failures.push("accentFor: an unknown or missing accent should read as orange, a known one in any case as itself");
+if (accentFor("#123456").name !== "Teal" || accentFor(null).name !== "Teal" || accentFor("#1f6fd1").name !== "Blue") {
+  failures.push("accentFor: an unknown or missing accent should read as teal, a known one in any case as itself");
+}
+
+// The phone app's Pearl neutrals (palettes.dart pearlNeutrals) are the web's NEUTRALS, in the same order.
+{
+  const dart = readFileSync(path.resolve(__dirname, "../../../mobile/lib/theme/palettes.dart"), "utf8");
+  for (const mode of ["light", "dark"] as const) {
+    const block = dart.match(new RegExp(`const pearl${mode === "light" ? "Light" : "Dark"} = PearlNeutrals\\(([^;]*)\\);`));
+    if (!block) { failures.push(`palettes.dart no longer declares pearl${mode === "light" ? "Light" : "Dark"} the way this check reads it`); continue; }
+    const flutter = Object.fromEntries([...block[1].matchAll(/(\w+): Color\(0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})\)/g)].map((m) => [m[1], `#${m[2].toUpperCase()}`]));
+    for (const [key, hex] of Object.entries(NEUTRALS[mode])) {
+      if (flutter[key] !== hex) failures.push(`palettes.dart pearl ${mode} ${key} is ${flutter[key] ?? "missing"}, the web's is ${hex}`);
+    }
+  }
 }
 if (new Set(ACCENTS.map((a) => a.accent)).size !== ACCENTS.length) failures.push("two accents share a colour, so both would show as selected");
 
 // Income and spending amounts (globals.css --income / --expense, fixed per mode).
 const AMOUNTS = { light: ["#296B2A", "#A73830"], dark: ["#86CC7E", "#FF9286"] };
-const accents = [...ACCENTS.map((a) => a.accent), "#1B447A"]; // the last: an accent saved before Sarvix
+const accents = [...ACCENTS.map((a) => a.accent), "#1B447A"]; // the last: an accent saved before Pearl
 for (const accent of accents) {
   for (const mode of ["light", "dark"] as const) {
     const v = schemeVars(accent, mode);
@@ -77,4 +90,4 @@ if (failures.length) {
   console.error(`Colour contrast failures (${failures.length}):\n${failures.join("\n")}`);
   process.exit(1);
 }
-console.log(`All ${ACCENTS.length} Sarvix accents (and an older saved accent) × 2 modes pass WCAG AA contrast; the phone app has the same ${ACCENTS.length}.`);
+console.log(`All ${ACCENTS.length} Pearl accents (and an older saved accent) × 2 modes pass WCAG AA contrast; the phone app has the same ${ACCENTS.length}.`);

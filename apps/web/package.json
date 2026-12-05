@@ -71,6 +71,7 @@
     "check:branches": "node ../../scripts/neon-backup-branch.check.mjs",
     "check:migrations": "node ../../scripts/check-migrations.check.mjs",
     "check:sidebar": "ts-node -P scripts/tsconfig.node.json src/components/sidebar/navLayout.check.ts",
+    "check:motion": "ts-node -P scripts/tsconfig.node.json src/lib/motion.check.ts",
     "check:mobilenav": "ts-node -P scripts/tsconfig.node.json src/lib/mobileNav.check.ts",
     "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
     "check:homelayout": "ts-node -P scripts/tsconfig.node.json src/lib/homeLayout.check.ts",

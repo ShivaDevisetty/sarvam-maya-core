@@ -66,6 +66,7 @@ flutter:
   assets:
     - assets/categories/
     - assets/images/
+    - assets/brand/
     - assets/category-packs/
     - assets/category-packs/fluent-flat/
     - assets/category-packs/fluent-color/

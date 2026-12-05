@@ -76,11 +76,12 @@ the record; this index only points to them. Statuses are the ADRs' own.
 | [0021](adr/0021-cashflow-and-wealth.md) | Cashflow for daily money, Wealth for the balance sheet | accepted | 2026-11-15 |
 | [0022](adr/0022-calendar-redesign-and-feed.md) | Calendar: shaded month, day panel, private feed | accepted | 2026-11-16 |
 | [0023](adr/0023-contacts-removed.md) | Contacts is removed | accepted | 2026-11-17 |
-| [0024](adr/0024-vertix-look.md) | Vertix (Sarvix) replaces Cashew's look | accepted; amended 2026-11-20 | 2026-11-20 |
+| [0024](adr/0024-vertix-look.md) | Vertix (Sarvix) replaces Cashew's look | accepted; colours, depth and motion superseded by 0029 | 2026-11-20 |
 | [0025](adr/0025-vault-pin.md) | A 4-digit vault PIN per device, key split between device and server | accepted | 2026-11-21 |
 | [0026](adr/0026-cashflow-currencies-quick-expense-reconciliation.md) | Cashflow: CAD, GBP, AUD and MXN, regional payment labels, encrypted references, Quick Expense, statement reconciliation | accepted | 2026-11-29 |
 | [0027](adr/0027-reconciliation-history.md) | Reopening a reconciled period keeps its history | accepted | 2026-12-01 |
 | [0028](adr/0028-member-profile-and-preferences.md) | Members edit their own profile and preferences | accepted | 2026-12-01 |
+| [0029](adr/0029-pearl-aurora.md) | Pearl Aurora look, navigation model, motion tokens, prototype placeholders, Brand Kit V3.2 | accepted | 2026-12-04 |
 
 Decisions made since without an ADR yet (recorded where they were made): interface icons Two-colour only and the
 category icon packs (28 Nov 2026, [icon-sources.md](icon-sources.md), [category-icon-packs.md](category-icon-packs.md)).

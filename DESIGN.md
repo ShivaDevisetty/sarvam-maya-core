@@ -3,10 +3,11 @@
 Design system for AI agents building UI in `apps/web/`. Source of truth for tokens: `apps/web/src/theme/palettes.ts` (the colour scheme), `apps/web/src/app/globals.css` and `apps/web/tailwind.config.ts`. Use tokens, never hard-coded hex values.
 
 ## 1. Visual Theme & Atmosphere
-**Sarvix**, the app's design system (ADR 0024), for every account: grey neutrals, flat white cards, solid black buttons, one of five accents for highlights, and Metropolis for all type. The layouts, rounded icons and page header come from ADR 0008. Colours come from `schemeVars` in `theme/palettes.ts`; type, shapes and depth from `theme/sarvix.css`, keyed off `data-palette="sarvix"` on `<html>`.
-- **Page:** light grey (#F4F4F4) inside a darker grey frame on laptops (#E9E9E9; near-black in dark mode), the page panel rounded 36px.
-- **Cards:** white, flat (no shadow), 22px corners.
-- **Buttons:** solid black pills (white in dark mode) that lift on hover; the accent (orange, blue, green, violet or rose) is for highlights, toggles and selections.
+**Pearl Aurora**, the app's design system (ADR 0029, after Sarvix, ADR 0024), for every account and on the web and in the Flutter app: pearl surfaces, white cards with soft depth, the accent's solid pill as the main button, a still aurora wash behind the page, and Metropolis for all type. The layouts, rounded icons and page header come from ADR 0008. Colours come from `schemeVars` in `theme/palettes.ts` (Flutter: `palettes.dart`, `tokens.dart`, compared by `check:palettes`); type, shapes and depth from `theme/sarvix.css`, keyed off `data-palette="sarvix"` on `<html>` (the stored id, kept so saved preferences match).
+- **Page:** pearl (#F7FAFC; Aurora Night #0E161B) with a faint mint, lavender and sky wash (`--sx-wash`, static gradients, no blur), inside a pearl frame on laptops, the page panel rounded 36px.
+- **Cards:** white (#152129 in dark mode), 22px corners, a soft two-layer shadow (`--shadow-card`).
+- **Hero:** `.sx-hero`, the teal gradient #0F6F86 → #127F7A with white text (AA on every stop).
+- **Buttons:** the accent's solid pill (teal by default) with white text, lifting on hover; its soft tint (`--container`) marks selected things and the open page.
 - **Frame:** Sarvix's pill top bar (this account's sidebar groups as tabs with a sliding solid pill; search, quick add, bell; the account menu) over a round rail of every page, the open one a solid circle, which starts level with the top of the page panel. At the top left the mark stands on the frame with nothing behind it: the stag, SARVIX with an orange full stop and CORE under it in bold orange (`--brand-orange`, the stag's own orange whatever the accent; `theme/sarvix.css`); small laptops show the stag only. Phones get a floating pill navigation bar.
 - **Titles and text:** page titles 44px at weight 500 on laptops (32px on phones); nothing above semibold.
 - **Pop-ups:** the card colour with a hairline and a deep soft shadow.
@@ -14,15 +15,15 @@ Design system for AI agents building UI in `apps/web/`. Source of truth for toke
 Every module follows it, Files and Net Worth's Personal Digital Wallets included (the earlier `.legacy-theme` is gone). Budget is native (ADR 0019) and rebuilt in Sarvix's layouts (`components/budget/`): an account strip, budget cards with a band tinted in the category colour (`.cat-band`, `.cat-fill` beside `.cat-tile` in globals.css), a Today mark and a per-day allowance, round category pictures in the activity list, and a + that opens a quick-add drawer.
 
 ## 2. Color Palette & Roles
-`schemeVars(accent, mode)` in `palettes.ts` builds the variables from Sarvix's neutrals and one of its five accents. A few colours are nudged until they pass WCAG AA: grey text #8C8C8C → #6B6B6B, orange #EF6537 → #EA5F30, blue #3D6EF5 → #3566E8; accent-coloured text (`--accent-text`) is darkened (lightened in dark mode) to 4.5:1. The Flutter app keeps its own colour mapping (`apps/mobile/lib/theme/palettes.dart`, `tokens.dart`).
+`schemeVars(accent, mode)` in `palettes.ts` builds the variables from `NEUTRALS` (Pearl light, Aurora Night dark) and one of five accents, each darkened from the concept until it passes WCAG AA: teal #067F7B (the concept's #078F8B is 3.95:1), blue #1F6FD1, violet #6655D1, rose #B8456D, amber #946000. Their bright partners (`--accent-2`: mint #69D8C8, sky #5C9CEB, lavender #9A8BF0, blush #F4A3A6, honey #FFC76B) are fills only, never text. Accent-coloured text (`--accent-text`) is darkened (lightened in dark mode) to 4.5:1. The Flutter app's "Standard" style is the same mapping (`palettes.dart` `pearlLight`/`pearlDark`, `tokens.dart` `AppColors._pearl`).
 
 | Variable (Tailwind) | Role |
 |---|---|
-| `--bg` | The page: #F4F4F4, #0F0F11 in dark mode |
-| `--text` (`fg`), `--text-muted` (`muted`) | Ink #141414 and grey #6B6B6B (dark: #F4F4F5, #8D8D96), AA on every surface. `gray-*` is mixed from these |
+| `--bg` | The page: pearl #F7FAFC, Aurora Night #0E161B |
+| `--text` (`fg`), `--text-muted` (`muted`) | Ink #172530 and blue-grey #5A6B75 (dark: #E8F1F4, #9DB0BA), AA on every surface. `gray-*` is mixed from these |
 | `--accent` (`accent`), `--on-accent` (`on-accent`) | The chosen accent: toggles, focus, selected marks, highlights; `--on-accent` is near-black or white, whichever reads. Accent text (`text-accent`) is `--accent-text`, the accent darkened to 4.5:1 |
-| `--container` (`container`), `--on-container` (`on-container`) | Sarvix's accent-soft (12% of the accent on the card; 18% in dark mode) with the accent darkened to 4.5:1: selected chips, the Theme select |
-| `--btn-bg`, `--btn-fg` | Sarvix's solid button: #181818 with white (dark mode: #F4F4F5 with near-black). `bg-accent` buttons and links get it automatically |
+| `--container` (`container`), `--on-container` (`on-container`) | The accent's soft tint (12% of the accent on the card; 22% in dark mode) with the accent darkened to 4.5:1: selected chips, the Theme select |
+| `--btn-bg`, `--btn-fg` | The solid button: the accent with white text (or near-black, whichever reads). `bg-accent` buttons and links get it automatically |
 | `--secondary` (`secondary`), `--accent-2` (`accent2`) | Sarvix's ink-2 (unselected sidebar icons), the accent's lighter partner (charts, badges) |
 | `--surface` (`surface`), `--surface-2` (`surface-muted`), `--surface-3` (`surface-strong`) | Cards (white, #18181B dark); inputs, chips and inner panels (Sarvix's soft); progress tracks and disabled controls (soft-3) |
 | `--border` (`line` / `border`) | Sarvix's line: hairlines |
@@ -33,10 +34,10 @@ Every module follows it, Files and Net Worth's Personal Digital Wallets included
 | `--tint-yellow/mint/pink/lilac/peach` | Category card backgrounds, mixed toward the card colour |
 
 **Settings > Appearance:**
-- **Accent colour:** Orange (the default), Blue, Green, Violet or Rose. An accent saved before Sarvix shows as orange.
+- **Accent colour:** Teal (the default), Blue, Violet, Rose or Amber. An accent saved before Pearl shows as teal.
 - **Theme:** Light, Dark or System.
 
-They are saved per account: `User.accentColor` (null = orange) and `User.theme`; `User.palette` is always `sarvix` now. An inline script paints them before first paint. `<html>` carries `data-palette="sarvix"` (also from the server), `data-mode` and `data-theme`. Tailwind `dark:` variants key off `[data-mode="dark"]`.
+They are saved per account: `User.accentColor` (null = teal) and `User.theme`; `User.palette` is always `sarvix` now. An inline script paints them before first paint. `<html>` carries `data-palette="sarvix"` (also from the server), `data-mode` and `data-theme`. Tailwind `dark:` variants key off `[data-mode="dark"]`.
 
 **Rules:**
 - Every accent and mode passes WCAG AA (`npm run check:palettes`).
@@ -96,8 +97,10 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - One focal animation at a time; the rest holds still.
   - Change a thing in place rather than swapping it out (the wallet cards fan out of the same pocket).
   - Nothing moves while text is being read.
-  - Ease out and settle, with no bounce.
-  - With reduced motion on, the same things appear in the same order without moving.
+  - Ease out and settle. Everyday UI never overshoots; a drawer or sheet let go mid-drag keeps the finger's speed on a critically damped spring (`SPRING`, no wobble). The light overshoot (`SPRING_CELEBRATE`) and squash or follow-through (at most 4%) are kept for rare moments such as a reached goal (ADR 0029, M04, M11, M19).
+  - Scroll may drive only a header's collapse or a progress mark (O36); nothing decorative follows the scroll.
+  - Timing tokens (ADR 0029, M14; `lib/motion.ts` `DUR`, Flutter `Motion`, compared by `check:motion`): press 100 ms, icon 150, hover 130, tab 200, route 250, popover 170 (from its trigger), dialog 230 in and 160 out, sheet 280, drawer 270, shared element 320, stagger 35 ms over at most six items. Tabs and keyboard-opened layers (the command palette) switch without animation: they're used too often.
+  - With reduced motion on, the same things appear in the same order without moving (at most a 120 ms fade).
   - Web at 5/10: a page fades in over 0.25 s (opacity only, so fixed layers stay put); its cards rise 12 px one after another, 45 ms apart, up to the sixth (only cards there in its first 0.8 s; later ones show at once); KPI numbers count up from 0 the first time they show, then glide to new values; bars grow in from their base and then glide; rail and top-bar icons lift on hover (mouse only) and press in on tap. Animations Minimal keeps the fades and drops the movement; Off and reduced motion show everything at once.
   - Demo mode (`lib/demoLive.ts`, off since 2026-11-21): when on, numbers and bars drift a little every 3.5 s, on screen only, under a "Demo data · live" badge in the top bar (phones: under the page title). It breaks "nothing moves while text is being read", so it stays off for real use.
 
@@ -105,7 +108,7 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
 Generous padding, large radii, card-based grid. Group related content in a single card; separate groups with consistent gaps rather than dividers.
 
 ## 6. Depth & Elevation
-Sarvix's cards are flat (`--shadow-card` is a near-invisible 1px line, `theme/sarvix.css`). The two shadow tiers below remain, coloured `--shadow-color` (grey at 6%; transparent in dark mode), and pop-ups use Sarvix's deep soft shadow (`--vx-pop`):
+Pearl's cards sit on a soft two-layer shadow (`--shadow-card`: `0 7px 20px` ink at 6% plus a 1–2px edge; dark mode a deeper black at 35%, `theme/sarvix.css`). High contrast swaps it for a visible outline. The two shadow tiers below remain, coloured `--shadow-color`, and pop-ups use a deeper soft shadow (`--sx-pop`):
 - **`boxShadowGeneral`** for cards: `--shadow`, `0 0 20px 8px`. Tailwind `shadow-md`, `shadow-lg` and `shadow-xl` map to it.
 - **`boxShadowSharp`** for small controls and the phone bar: `--neu-sm`, `0 0 2px 2px`, Tailwind `shadow-sm`.
 

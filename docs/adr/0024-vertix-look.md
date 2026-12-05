@@ -1,6 +1,6 @@
 # 0024. Vertix replaces Cashew's look
 
-- Status: accepted; amended 2026-11-20: Metropolis is the only text font (headings and body), and the design system is called Sarvix throughout the app's code, comments and docs (`theme/sarvix.css`, `data-palette="sarvix"`). Credits and licence notices keep naming their sources.
+- Status: accepted; amended 2026-11-20: Metropolis is the only text font (headings and body), and the design system is called Sarvix throughout the app's code, comments and docs (`theme/sarvix.css`, `data-palette="sarvix"`). Credits and licence notices keep naming their sources. Colours, depth and motion superseded by 0029 (2026-12-04).
 - Date: 2026-11-20
 
 ## Context

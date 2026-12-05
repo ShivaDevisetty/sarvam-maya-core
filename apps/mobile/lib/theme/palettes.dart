@@ -6,16 +6,34 @@ import 'package:material_color_utilities/material_color_utilities.dart';
 /// "Standard" keeps the neutral roles grey; "Material You" takes them from the accent.
 enum ColourStyle { standard, materialYou, materialYouBlack }
 
-/// The default accent and the accent picker: Sarvix's five accents, the same as the web app's ACCENTS
-/// (apps/web/src/theme/palettes.ts; its check:palettes fails if the two lists differ): orange (the default), then blue,
-/// green, violet and rose.
-const defaultAccent = Color(0xFFEA5F30);
+/// The default accent and the accent picker: Pearl Aurora's five accents (ADR 0029), the same as the web app's ACCENTS
+/// (apps/web/src/theme/palettes.ts; its check:palettes fails if the two lists differ): teal (the default), then blue,
+/// violet, rose and amber.
+const defaultAccent = Color(0xFF067F7B);
 const accentPresets = [
-  Color(0xFF3566E8),
-  Color(0xFF14A06A),
-  Color(0xFF7C4FE0),
-  Color(0xFFE5407A),
+  Color(0xFF1F6FD1),
+  Color(0xFF6655D1),
+  Color(0xFFB8456D),
+  Color(0xFF946000),
 ];
+
+/// Pearl's neutrals (light) and Aurora Night's (dark), the same as the web app's NEUTRALS (check:palettes compares them).
+class PearlNeutrals {
+  const PearlNeutrals({required this.bg, required this.surface, required this.soft, required this.soft3, required this.line, required this.ink, required this.ink2, required this.muted, required this.onSolid});
+  final Color bg, surface, soft, soft3, line, ink, ink2, muted, onSolid;
+}
+
+const pearlLight = PearlNeutrals(bg: Color(0xFFF7FAFC), surface: Color(0xFFFFFFFF), soft: Color(0xFFF1F6F8), soft3: Color(0xFFDCE6EA), line: Color(0xFFE3ECEF), ink: Color(0xFF172530), ink2: Color(0xFF33434C), muted: Color(0xFF5A6B75), onSolid: Color(0xFFFFFFFF));
+const pearlDark = PearlNeutrals(bg: Color(0xFF0E161B), surface: Color(0xFF152129), soft: Color(0xFF1B2A33), soft3: Color(0xFF2A3C46), line: Color(0xFF24343D), ink: Color(0xFFE8F1F4), ink2: Color(0xFFC5D3D9), muted: Color(0xFF9DB0BA), onSolid: Color(0xFF0E161B));
+
+/// The fills that go with each accent (the web app's accent2): mint, sky, lavender, blush, honey.
+const pearlAccent2 = {
+  0xFF067F7B: Color(0xFF69D8C8),
+  0xFF1F6FD1: Color(0xFF5C9CEB),
+  0xFF6655D1: Color(0xFF9A8BF0),
+  0xFFB8456D: Color(0xFFF4A3A6),
+  0xFF946000: Color(0xFFFFC76B),
+};
 
 /// The earlier two-tone palettes as accent colours, the same as the web app's PALETTE_ACCENTS.
 const paletteAccents = [

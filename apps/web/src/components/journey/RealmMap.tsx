@@ -293,7 +293,7 @@ function Landmark({ id, x, y, P, night }: { id: LandmarkId; x: number; y: number
         <path d={`M ${x - 56} ${y - 52} L ${x - 46} ${y - 64} L ${x - 36} ${y - 52} Z M ${x + 36} ${y - 52} L ${x + 46} ${y - 64} L ${x + 56} ${y - 52} Z`} fill={P.teal} />
         <rect x={x - 8} y={y - 18} width={16} height={18} rx={8} fill={night ? P.window : P.teal} />
         <circle cx={x} cy={y - 62} r={40} fill="url(#realm-crest)" />
-        <image href="/brand/sarvix-stag.webp" x={x - 24} y={y - 88} width={48} height={48} />
+        <image href="/brand/v3/mark-256.png" x={x - 24} y={y - 88} width={48} height={48} />
       </g>
     );
     case "villa": return (

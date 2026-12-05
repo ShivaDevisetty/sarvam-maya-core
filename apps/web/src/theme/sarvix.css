@@ -1,19 +1,32 @@
-/* Sarvix (ADR 0024): the Sarvix design's type, shapes and depth for the whole app. Its colours come from schemeVars in
-   palettes.ts, set on <html> by applyPalette.ts; the rules key off data-palette="sarvix" (on <html> from the server,
-   app/layout.tsx), which also lets them outrank Tailwind's utilities. Values are Sarvix's own (its base.css, shell.css
-   and overview.css). */
+/* Pearl Aurora (ADR 0029, after Sarvix, ADR 0024): type, shapes and depth for the whole app. Colours come from
+   schemeVars in palettes.ts, set on <html> by applyPalette.ts; the rules key off data-palette="sarvix" (the stored id,
+   kept so saved preferences still match; on <html> from the server, app/layout.tsx), which also lets them outrank
+   Tailwind's utilities. White cards on pearl with a soft two-layer shadow, and a still aurora wash behind the page:
+   static gradients only, no blur, so it costs nothing to scroll. */
 
 html[data-palette="sarvix"] {
   --radius-card: 22px;
-  --shadow: 0 1px 0 rgb(0 0 0 / 0.015);
-  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.015); /* Sarvix's cards are flat on every screen */
-  --sx-page: #E9E9E9; /* the grey around the shell */
-  --sx-pop: 0 24px 60px -18px rgb(20 20 20 / 0.22), 0 4px 14px -6px rgb(20 20 20 / 0.08);
+  --shadow: 0 7px 20px rgb(23 37 48 / 0.06), 0 1px 2px rgb(23 37 48 / 0.05);
+  --shadow-card: 0 7px 20px rgb(23 37 48 / 0.06), 0 1px 2px rgb(23 37 48 / 0.05);
+  --sx-page: #EAF1F4; /* the pearl around the shell */
+  --sx-pop: 0 18px 44px -12px rgb(23 37 48 / 0.22), 0 4px 14px -6px rgb(23 37 48 / 0.08);
+  --sx-wash: radial-gradient(120% 60% at 0% 0%, rgb(105 216 200 / 0.20), transparent 60%), radial-gradient(90% 55% at 100% 0%, rgb(154 139 240 / 0.16), transparent 60%), radial-gradient(80% 50% at 60% 100%, rgb(92 156 235 / 0.09), transparent 60%);
+  --sx-hero: linear-gradient(135deg, #0F6F86 0%, #0E7C80 55%, #127F7A 100%); /* white text on every stop is AA (4.84:1 or more) */
 }
 html[data-palette="sarvix"][data-mode="dark"] {
-  --sx-page: #050506;
+  --shadow: 0 7px 20px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 7px 20px rgb(0 0 0 / 0.35);
+  --sx-page: #081014;
   --sx-pop: 0 28px 70px -20px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.05);
+  --sx-wash: radial-gradient(120% 60% at 0% 0%, rgb(60 199 191 / 0.12), transparent 60%), radial-gradient(90% 55% at 100% 0%, rgb(179 168 255 / 0.10), transparent 60%);
+  --sx-hero: linear-gradient(135deg, #0E4E5E 0%, #0D5E62 55%, #11615D 100%);
 }
+/* High contrast (Settings › Appearance, O31): darker secondary text, visible edges on cards and controls. */
+html[data-palette="sarvix"] [data-contrast="more"] { --text-muted: var(--text); --shadow-card: 0 0 0 1.5px color-mix(in oklab, var(--text) 55%, transparent); --border: color-mix(in oklab, var(--text) 45%, transparent); }
+/* The aurora sits behind the page (the shell's content area), never behind floating layers. */
+html[data-palette="sarvix"] [data-app-panel], html[data-palette="sarvix"] body { background-image: var(--sx-wash); background-attachment: fixed; }
+@media (prefers-contrast: more) { html[data-palette="sarvix"] { --text-muted: var(--text); } }
+.sx-hero { background: var(--sx-hero); color: #fff; }
 
 html[data-palette="sarvix"] body {
   -webkit-font-smoothing: antialiased;
@@ -78,7 +91,9 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 /* The top bar's mark (components/TopBar.tsx): SARVIX with an orange full stop and CORE under it in bold orange. The
    stag's own orange, so it stays orange whatever the accent. Bruno Ace SC has one weight; a thin outline in the same
    colour makes CORE bold, as .brand-wordmark does for SARVIX. */
-:root { --brand-orange: #EA5F30; }
+/* Brand Kit V3.2: the dot and CORE carry the logo's gradient, fixed whatever the accent. --brand-orange stays the
+   gradient's first stop for the places that need one colour. */
+:root { --brand-orange: #F26A1B; --brand-gradient: linear-gradient(90deg, #F7931E 0%, #EC2F6B 45%, #7B4DE0 75%, #2E7CF6 100%); }
 .topbar-mark-dot { color: var(--brand-orange); -webkit-text-stroke-color: var(--brand-orange); }
 .topbar-mark-core { color: var(--brand-orange); -webkit-text-stroke: 0.7px var(--brand-orange); letter-spacing: 0.12em; }
 
@@ -130,21 +145,21 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
    accent), soft rings and two waves; a header above the form on phones. */
 .sx-auth-page { background: var(--sx-page, var(--bg)); }
 /* A soft dark wash where the text sits keeps white text readable on the light end of the gradient (about 4.8:1). */
-.sx-auth-hero { color: #fff; background: radial-gradient(ellipse 75% 60% at 50% 45%, rgba(120, 24, 12, 0.45), transparent 72%), linear-gradient(146deg, #FFB350 0%, #FF671E 36%, #E93125 73%, #BF1E32 100%); min-height: 220px; border-radius: 0 0 36px 36px; }
+.sx-auth-hero { color: #fff; background: radial-gradient(ellipse 70% 55% at 80% 10%, rgb(105 216 200 / 0.35), transparent 70%), var(--sx-hero, linear-gradient(135deg, #0F6F86, #127F7A)); min-height: 220px; border-radius: 0 0 36px 36px; }
 .sx-auth-hero-in { padding: 30px 24px 64px; text-align: center; display: grid; justify-items: center; }
-.sx-auth-stag { width: 88px !important; height: 88px !important; filter: drop-shadow(0 14px 18px rgba(139, 23, 27, 0.25)); }
+.sx-auth-stag { width: 88px !important; height: 88px !important; filter: drop-shadow(0 14px 18px rgb(4 40 44 / 0.3)); }
 .sx-auth-eyebrow, .sx-auth-copy { display: none; }
 .sx-auth-title { margin: 12px 0 0; font-size: 24px; line-height: 1.1; }
-.sx-auth-title span { color: #FFE7B3; }
+.sx-auth-title span { color: #CFF5EF; }
 .sx-auth-ring { position: absolute; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; }
 .sx-auth-ring-a { width: 300px; height: 300px; left: -140px; bottom: 30px; }
 .sx-auth-ring-b { width: 380px; height: 380px; right: -150px; top: 150px; }
 .sx-auth-ring-c { width: 620px; height: 620px; right: -320px; top: -340px; }
 .sx-auth-wave { position: absolute; left: -18%; width: 140%; height: 200px; border-radius: 50% 50% 0 0; bottom: -150px; background: rgba(255, 255, 255, 0.16); transform: rotate(-11deg); }
-.sx-auth-wave-back { bottom: -125px; background: rgba(255, 177, 71, 0.5); transform: rotate(13deg); }
+.sx-auth-wave-back { bottom: -125px; background: rgb(105 216 200 / 0.28); transform: rotate(13deg); }
 @media (min-width: 1024px) {
-  .sx-auth-shell { border-radius: 30px; min-height: 640px; box-shadow: 0 24px 80px rgba(77, 32, 17, 0.1); }
-  .sx-auth-hero { border-radius: 0; min-height: 640px; background: radial-gradient(ellipse 70% 50% at 30% 38%, rgba(120, 24, 12, 0.5), transparent 70%), linear-gradient(146deg, #FFB350 0%, #FF671E 36%, #E93125 73%, #BF1E32 100%); }
+  .sx-auth-shell { border-radius: 30px; min-height: 640px; box-shadow: 0 24px 80px rgb(23 37 48 / 0.12); }
+  .sx-auth-hero { border-radius: 0; min-height: 640px; background: radial-gradient(ellipse 70% 50% at 75% 15%, rgb(105 216 200 / 0.35), transparent 70%), radial-gradient(ellipse 60% 45% at 15% 90%, rgb(154 139 240 / 0.25), transparent 70%), var(--sx-hero, linear-gradient(135deg, #0F6F86, #127F7A)); }
   .sx-auth-hero-in { padding: 17% 10% 0 11%; text-align: left; justify-items: start; }
   .sx-auth-stag { width: 128px !important; height: 128px !important; }
   .sx-auth-eyebrow { display: block; margin: 24px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.24em; }
@@ -215,3 +230,7 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 /* Fluent High Contrast draws in near-black only (#212121), which disappears on dark tiles: invert it in dark mode
    (components/icons/CategoryPicture.tsx marks pack pictures with data-pack). */
 [data-mode="dark"] img[data-pack="fluent-high-contrast"] { filter: invert(1); }
+/* Brand Kit V3.2's wordmark (components/brand/SarvixLockup.tsx): the light file on light surfaces, the dark one on dark. */
+.brand-wm-dark { display: none; }
+[data-mode="dark"] .brand-wm-light { display: none; }
+[data-mode="dark"] .brand-wm-dark { display: block; }

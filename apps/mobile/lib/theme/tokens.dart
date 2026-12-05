@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
@@ -48,6 +50,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   factory AppColors.from(Color accent, ColourStyle style, Brightness brightness) {
     final light = brightness == Brightness.light;
+    if (style == ColourStyle.standard) return AppColors._pearl(accent, light);
     final scheme = schemeFor(accent, style, light);
     Color role(DynamicColor c) => Color(c.getArgb(scheme));
     final standard = style == ColourStyle.standard;
@@ -101,6 +104,71 @@ class AppColors extends ThemeExtension<AppColors> {
       tintPink: tint(const Color(0xFFFFADC6), .30, .16),
       tintYellow: tint(const Color(0xFFFFE68A), .32, .16),
       tintSky: tint(role(MaterialDynamicColors.primary), .09, .12),
+    );
+  }
+
+  /// Pearl Aurora (ADR 0029), the web app's schemeVars: Pearl or Aurora Night neutrals, the accent itself (not a tonal
+  /// role) as the solid button, and its soft tint for selected things, every text pair at WCAG AA.
+  factory AppColors._pearl(Color accent, bool light) {
+    final n = light ? pearlLight : pearlDark;
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance(), y = b.computeLuminance();
+      return (math.max(x, y) + .05) / (math.min(x, y) + .05);
+    }
+
+    // `c` moved toward black (on light backgrounds) or white (on dark) until it reaches `min` against `back`.
+    Color readable(Color c, Color back, double min) {
+      final toward = back.computeLuminance() > .4 ? Colors.black : Colors.white;
+      for (var step = 0; step <= 20; step++) {
+        final m = Color.lerp(c, toward, step / 20)!;
+        if (contrast(m, back) >= min) return m;
+      }
+      return toward;
+    }
+
+    const nearBlack = Color(0xFF141414);
+    final onAccent = contrast(Colors.white, accent) >= contrast(nearBlack, accent) ? Colors.white : nearBlack;
+    final container = Color.lerp(n.surface, accent, light ? .12 : .22)!;
+    final onContainer = readable(accent, container, 4.5);
+    final accentText = readable(readable(accent, n.bg, 4.5), n.surface, 4.5);
+    Color tint(Color c, double l, double d) => Color.lerp(n.surface, c, light ? l : d)!;
+    return AppColors(
+      bg: n.bg,
+      surface: n.surface,
+      surface2: n.soft,
+      surface3: n.soft3,
+      text: n.ink,
+      muted: n.muted,
+      line: n.line,
+      accent: accentText,
+      onAccent: onAccent,
+      accent2: pearlAccent2[accent.toARGB32()] ?? accent,
+      secondary: n.ink2,
+      onSecondary: n.onSolid,
+      income: light ? const Color(0xFF296B2A) : const Color(0xFF86CC7E),
+      expense: light ? const Color(0xFFA73830) : const Color(0xFFFF9286),
+      container: container,
+      onContainer: onContainer,
+      btnBg: accent,
+      btnFg: onAccent,
+      sbBorder: n.line,
+      sbBg: n.surface,
+      sbText: n.ink,
+      sbMuted: n.muted,
+      sbIcon: n.ink2,
+      sbActiveBg: container,
+      sbActiveText: onContainer,
+      sbHover: n.ink.withValues(alpha: .06),
+      sbDivider: n.line,
+      sbDanger: danger,
+      navBg: n.surface,
+      navIndicator: container,
+      shadow: light ? const Color(0x0F172530) : Colors.transparent,
+      tintMint: tint(const Color(0xFF69D8C8), .30, .18),
+      tintPeach: tint(const Color(0xFFFFC76B), .30, .16),
+      tintPink: tint(const Color(0xFFF4A3A6), .30, .16),
+      tintYellow: tint(const Color(0xFFFFE68A), .32, .16),
+      tintSky: tint(const Color(0xFF5C9CEB), .14, .14),
     );
   }
 
@@ -184,8 +252,9 @@ extension AppColorsX on BuildContext {
   AppColors get colors => Theme.of(this).extension<AppColors>()!;
 }
 
-/// Motion for the Flutter client: 6/10. Smooth ease-out entrances and transitions, no bounce, springs or elastic
-/// curves (Sarvix's own motion is ease-out: 250 ms switches, a 200 ms press that shrinks to 95%).
+/// Motion for the Flutter client (ADR 0029, M14): the web app's DUR tokens (apps/web/src/lib/motion.ts; check:motion
+/// compares them). Ease-out entrances; critically damped springs where a drag hands over its velocity; the light
+/// overshoot only for rare moments.
 abstract final class Motion {
   /// The device asks for less motion (web: prefers-reduced-motion; Android: remove animations; iOS: Reduce
   /// Motion). Every duration is then zero: the same things appear in the same order, without moving.
@@ -195,15 +264,31 @@ abstract final class Motion {
   static Duration _d(int ms) =>
       reduced ? Duration.zero : Duration(milliseconds: ms);
   static Duration delay(int ms) => _d(ms);
-  static Duration get fast => _d(180);
-  static Duration get medium => _d(320);
+  // The shared tokens, in milliseconds (the web app's DUR).
+  static const pressMs = 100, iconMs = 150, tabMs = 200, routeMs = 250, popoverMs = 170, dialogMs = 230, dialogExitMs = 160, sheetMs = 280, drawerMs = 270, sharedMs = 320, staggerMs = 35;
+  static Duration get press => _d(pressMs);
+  static Duration get icon => _d(iconMs);
+  static Duration get tab => _d(tabMs);
+  static Duration get route => _d(routeMs);
+  static Duration get dialog => _d(dialogMs);
+  static Duration get dialogExit => _d(dialogExitMs);
+  static Duration get sheet => _d(sheetMs);
+  static Duration get drawer => _d(drawerMs);
+  static Duration get shared => _d(sharedMs);
+  /// Small changes: a popover, a switch, a collapsing card.
+  static Duration get fast => _d(popoverMs);
+  /// Larger moves: a sheet or panel.
+  static Duration get medium => _d(sheetMs);
   /// A card opening its details (collapsing uses [fast]).
-  static Duration get expand => _d(220);
+  static Duration get expand => _d(dialogMs);
   static Duration get slow => _d(600);
   static Duration get chart => _d(900);
-  static const ease = Curves.easeOutCubic;
+  static const ease = Cubic(0.23, 1, 0.32, 1);
+  static const standard = Cubic(0.2, 0, 0, 1);
   static const easeInOut = Curves.easeInOutCubic;
-  static Duration get stagger => _d(60);
+  static Duration get stagger => _d(staggerMs);
+  /// Critically damped (damping = 2√stiffness): a drawer or sheet let go mid-drag keeps the finger's speed, no wobble.
+  static const spring = SpringDescription(mass: 1, stiffness: 420, damping: 41);
 }
 
 /// Shape scale shared by every screen (Sarvix: 20px cards and buttons, 15px fields, round pills).

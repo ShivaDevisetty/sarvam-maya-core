@@ -1,8 +1,8 @@
 import { SarvixWordmark } from "./SarvixLockup";
 import { AppSplashGate } from "./AppSplashGate";
 
-// The startup screen (Head forms): the stag builds itself from three layers cut from the logo (shield, face, antlers in
-// public/brand/stag-*.webp), SARVIX CORE rises, a light sweeps across, and five dots orbit underneath. It is in the app's
+// The startup screen: Brand Kit V3.2's swirl-S settles and turns into place, SARVIX CORE rises, a light sweeps across
+// the mark, and five dots orbit underneath. It is in the app's
 // first HTML (the dashboard layout; the sign-in pages already show the brand) so it shows before any script runs.
 // AppSplashGate takes it away and plays the startup sound; once a tab has seen it, the inline script in app/layout.tsx
 // hides it on later loads (html[data-splash="seen"]). Styles: .app-splash in globals.css.
@@ -10,8 +10,8 @@ export function AppSplash() {
   return (
     <div className="app-splash" aria-hidden="true">
       <span className="app-splash-stag">
-        {/* eslint-disable-next-line @next/next/no-img-element -- fixed brand files in public/brand */}
-        {(["body", "face", "antlers"] as const).map((layer) => <img key={layer} src={`/brand/stag-${layer}.webp`} alt="" width={84} height={84} className={`app-splash-${layer}`} />)}
+        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed brand file in public/brand */}
+        <img src="/brand/v3/mark-256.png" alt="" width={84} height={84} className="app-splash-body" />
         <i className="app-splash-shine" />
       </span>
       <SarvixWordmark centered tagline={false} />
