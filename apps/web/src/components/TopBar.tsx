@@ -84,9 +84,11 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
     return () => { window.removeEventListener("keydown", close); window.removeEventListener("mousedown", close); };
   }, [open]);
 
-  if (!desktop) return null;
-  const displayName = name || "Account";
   const pill = "flex h-[60px] items-center rounded-full bg-[var(--surface)]";
+  // Before the width is known (the server's HTML, the first paint), laptops get an empty bar of the same height, so
+  // the page doesn't jump down 76px when the real one arrives (CLS, T24). Phones never see it (md:).
+  if (!desktop) return <div aria-hidden className="hidden px-4 pt-4 md:block"><div className={`${pill} invisible`} /></div>;
+  const displayName = name || "Account";
   const menuItem = "flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-sm text-fg outline-none hover:bg-surface-muted focus-visible:bg-surface-muted";
   const iconButton = "sx-press grid h-11 w-11 place-items-center rounded-full";
   const choose = (index: number) => {

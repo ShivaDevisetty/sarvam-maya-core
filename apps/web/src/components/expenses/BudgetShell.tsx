@@ -121,6 +121,9 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
   const [transactions, setTransactions] = useState<TransactionDto[]>([]);
   const [readOnly, setReadOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  // The first load shows a placeholder; later refreshes (after a save, or once the month and currency settle) keep the
+  // page as it is until the new figures arrive, so nothing on screen collapses and jumps back (CLS, T24).
+  const [loaded, setLoaded] = useState(false);
   // Sample data (ADR 0019 release 3): null until known, "busy" while loading or clearing.
   const [sample, setSample] = useState<boolean | "busy" | null>(null);
   const [sampleError, setSampleError] = useState("");
@@ -159,7 +162,8 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
     await refreshAll();
   }
 
-  const refreshAll = useCallback(async () => { setLoading(true); await Promise.all([loadStatic(), loadSummary(), loadTransactions()]); setLoading(false); }, [loadStatic, loadSummary, loadTransactions]);
+  const refreshAll = useCallback(async () => { setLoading(true); await Promise.all([loadStatic(), loadSummary(), loadTransactions()]); setLoading(false); setLoaded(true); }, [loadStatic, loadSummary, loadTransactions]);
+  const waiting = loading && !loaded;
 
   useEffect(() => { if (month) refreshAll(); }, [refreshAll, month]);
 
@@ -206,7 +210,7 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
         </div>
         }
       />
-      <div className="flex flex-col gap-5 p-5 sm:p-8">
+      <div className="flex flex-col gap-5 p-5 sm:p-8" aria-busy={loading || undefined}>
 
       {sampleError && <p role="alert" className="rounded-card bg-surface p-4 text-sm text-expense shadow-card">{sampleError}</p>}
 
@@ -224,7 +228,7 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
         <FilterPills<Tab> value={tab} onChange={openTab} options={TABS.filter((t) => areaOfTab(tab).tabs.includes(t.value))} wrap />
       </div>
 
-      {loading ? (
+      {waiting ? (
         monthBound && <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading...</p>
       ) : (
         <PerCurrency currencies={shownCurrencies} tab={tab}>
@@ -241,11 +245,11 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
         </PerCurrency>
       )}
 
-      {!loading && tab === "home" && (
+      {!waiting && tab === "home" && (
         <HomeTab key={sampleVersion} currencies={shownCurrencies} summaries={summaries} transactions={transactions} categories={categories} today={new Date().toLocaleDateString("en-CA")} onGoto={goto} />
       )}
 
-      {!loading && tab === "transactions" && (
+      {!waiting && tab === "transactions" && (
         <>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {view ? (
@@ -275,12 +279,12 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
       {/* Subscriptions, scheduled bills and loans: Neon records of their own, not month-bound. */}
       {tab === "subscriptions" && <SubscriptionsTab key={sampleVersion} />}
       {tab === "scheduled" && <ScheduledTab key={sampleVersion} />}
-      {!loading && tab === "goals" && <GoalsTab key={sampleVersion} accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
+      {!waiting && tab === "goals" && <GoalsTab key={sampleVersion} accounts={accounts} categories={categories} currency={currency === "ALL" ? "USD" : currency} />}
       {tab === "loans" && <LoansTab key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />}
       {tab === "remittances" && <RemittanceTab key={sampleVersion} />}
-      {!loading && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
+      {!waiting && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
       {/* Last, and only once the page has loaded (and push is known to be offered): then it moves nothing on screen. */}
-      {!loading && <BillAlertsBanner />}
+      {!waiting && <BillAlertsBanner />}
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
       {!readOnly && <Fab label="Add transaction" tone="inverse" phoneOnly onClick={() => setQuickAddOpen(true)} />}
