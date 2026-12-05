@@ -17,7 +17,11 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 Last updated 1 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
-- **Live on production:** `086ac1c`, 4 Dec 2026, the same app code as `87f7923` with P1-5, P1-8 and the Preview protection (PROD [47435144755](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47435144755), restore point `prod-pre-migrate-47435144755`, no migration pending; Monitor [47437399621](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47437399621) passed; the bundle names `086ac1c`, signed-out APIs answer 401).
+- **Live on production:** `f40b9cd`, 4 Dec 2026: the Telegram-style Settings and member Account on web and phone, with
+  placeholders for what the app can't do yet (owner's preview approved 4 Dec). PROD [47449659324](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449659324), restore
+  point `prod-pre-migrate-47449659324`, no migration; Web stages [47446221575](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47446221575), APK [47449694437](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449694437)
+  and Monitor [47451652460](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47451652460) passed; 563 Flutter tests.
+- **Before it:** `086ac1c`, 4 Dec 2026, the same app code as `87f7923` with P1-5, P1-8 and the Preview protection (PROD [47435144755](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47435144755), restore point `prod-pre-migrate-47435144755`, no migration pending; Monitor [47437399621](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47437399621) passed; the bundle names `086ac1c`, signed-out APIs answer 401).
 - **Before it:** `87f7923`, 2 Dec 2026 (PROD [46815378563](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/46815378563), restore point
   `prod-pre-migrate-46815378563` (`br-bold-darkness-b86q3akj`), migration `20261201220000_reconciliation_history` applied in
   one transaction with a 5 s lock bound). It carries the consolidated release: batches 1 to 7, P0-5, P1-2 to P1-4,
