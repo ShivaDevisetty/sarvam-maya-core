@@ -168,8 +168,9 @@ test("a member opening an admin page lands on their own", async ({ page, browser
   await member.close();
 });
 
-// ADR 0024: every page is Sarvix, and the accent picked in Appearance stays after a reload. Ends on orange.
-test("the Sarvix accent is saved and every page keeps it", async ({ page }) => {
+// ADR 0029: every page is Pearl Aurora (the stored palette id is still sarvix), and the accent picked in Appearance
+// stays after a reload. Ends on teal, the default.
+test("the Pearl accent is saved and every page keeps it", async ({ page }) => {
   const saved = () => page.waitForResponse((r) => r.url().includes("/api/settings") && r.request().method() === "PATCH" && r.ok());
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase());
   await page.goto("/settings?section=appearance");
@@ -178,15 +179,15 @@ test("the Sarvix accent is saved and every page keeps it", async ({ page }) => {
   await page.getByRole("radio", { name: "Blue" }).click();
   await save;
   await page.reload();
-  expect(await accent()).toBe("#3566E8");
+  expect(await accent()).toBe("#1F6FD1");
   await page.goto("/budget");
-  expect(await accent()).toBe("#3566E8");
+  expect(await accent()).toBe("#1F6FD1");
 
   await page.goto("/settings?section=appearance");
   save = saved();
-  await page.getByRole("radio", { name: "Orange" }).click();
+  await page.getByRole("radio", { name: "Teal" }).click();
   await save;
-  expect(await accent()).toBe("#EA5F30");
+  expect(await accent()).toBe("#067F7B");
 });
 
 // Calendar: dragging and stretching a one-off event on the week grid (components/calendar/TimeGrid.tsx). Each test
