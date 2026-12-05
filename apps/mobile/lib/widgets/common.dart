@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -211,20 +212,29 @@ class PressScale extends StatefulWidget {
 
 class _PressScaleState extends State<PressScale> {
   bool _down = false;
+  Offset _start = Offset.zero;
   void _set(bool v) {
     if (_down != v) setState(() => _down = v);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    // One tree either way, so switching reduced motion never rebuilds the child (and loses its ink or focus).
+    final still = MediaQuery.disableAnimationsOf(context);
     return Listener(
-      onPointerDown: (_) => _set(true),
+      onPointerDown: (e) {
+        _start = e.position;
+        _set(!still);
+      },
+      // A press that turns into a scroll lets go at once, so a list doesn't flicker as it starts to move.
+      onPointerMove: (e) {
+        if ((e.position - _start).distance > kTouchSlop) _set(false);
+      },
       onPointerUp: (_) => _set(false),
       onPointerCancel: (_) => _set(false),
       child: AnimatedScale(
         scale: _down ? .97 : 1,
-        duration: Motion.press,
+        duration: still ? Duration.zero : Motion.press,
         curve: Motion.ease,
         child: widget.child,
       ),

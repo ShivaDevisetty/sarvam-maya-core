@@ -6,7 +6,7 @@ import { useState } from "react";
 import { expensesApi, formatMoney, type Currency } from "@/lib/expensesClient";
 import type { AccountDto, CategoryDto, TransactionDto } from "@/lib/expensesTypes";
 import { dateLocale } from "@/lib/displayState";
-import { SPRING } from "@/lib/motion";
+import { DUR, EASE_OUT, SPRING } from "@/lib/motion";
 
 interface ReceiptDrawerProps {
   transaction: TransactionDto | null;
@@ -67,7 +67,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20, transition: { duration: DUR.dialogExit / 1000, ease: EASE_OUT } }} // leaving is quicker
           transition={SPRING}
           className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-b from-[#ffffff] to-[#f8f9fc] text-[#1a1f36] shadow-[0_24px_60px_rgba(0,0,0,0.3)] dark:from-[#1A1F2C] dark:to-[#11141F] dark:text-[#F7F8F8]"
         >

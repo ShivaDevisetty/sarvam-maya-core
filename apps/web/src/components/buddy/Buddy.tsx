@@ -150,7 +150,7 @@ export function Buddy({ size = 46, initial = null }: { size?: number; initial?: 
 
       {menu && createPortal(
         <motion.div ref={panel} role="dialog" aria-label="Buddy outfit" initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-          className="liquid-glass-sb fixed z-[60] w-[300px] rounded-3xl p-3 text-sb" style={{ left: menu.left, bottom: menu.bottom, transformOrigin: "bottom left" }}>
+          className="liquid-glass-sb fixed z-[60] w-[300px] rounded-3xl p-3 text-sb" style={{ left: menu.left, bottom: menu.bottom, transformOrigin: "bottom right" }}>
           <p className="px-1 pb-2 text-xs font-semibold uppercase tracking-wide text-sb-muted">Buddy outfit</p>
           <button type="button" onClick={() => pick(null)} aria-pressed={!pinned}
             className={`mb-2 flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-sm font-medium transition ${!pinned ? "bg-sb-active text-sb-active-fg" : "hover:bg-sb-hover"}`}>
