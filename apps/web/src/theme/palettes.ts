@@ -67,9 +67,12 @@ export const NEUTRALS = {
   dark: { bg: "#0E161B", surface: "#152129", soft: "#1B2A33", soft3: "#2A3C46", line: "#24343D", ink: "#E8F1F4", ink2: "#C5D3D9", muted: "#9DB0BA", onSolid: "#0E161B" },
 } as const;
 export function schemeVars(accentHex: string | null | undefined, mode: Mode): Record<string, string> {
-  const { accent, accent2 } = accentFor(accentHex);
+  const { accent: base, accent2 } = accentFor(accentHex);
   const light = mode === "light";
   const n = NEUTRALS[mode];
+  // Aurora Night lifts the accent until it reads as text on the dark page (teal #067F7B becomes a brighter teal with
+  // near-black text on its buttons); the Flutter client does the same (tokens.dart AppColors._pearl).
+  const accent = light ? base : readable(base, n.bg, 4.5);
   const container = mix(accent, n.surface, light ? 0.12 : 0.22); // the accent's soft tint
   return {
     "--bg": n.bg, "--text": n.ink, "--text-muted": n.muted,

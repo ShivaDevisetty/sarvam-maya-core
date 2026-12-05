@@ -1,11 +1,11 @@
 // Phone navigation rules (lib/mobileNav.ts). Run with npm run check:mobilenav
 import assert from "node:assert/strict";
-import { DRAWER_IDS, PRIMARY_IDS, primaryOf, swipeCloses, swipeOpens } from "./mobileNav";
+import { MODULE_IDS, PRIMARY_IDS, primaryOf, swipeCloses, swipeOpens } from "./mobileNav";
 
 // Exactly five capsule items (four pages and Menu) and eight drawer modules, none in both.
 assert.equal(PRIMARY_IDS.length, 4);
-assert.deepEqual([...DRAWER_IDS], ["tasks", "calendar", "fitness", "journey", "banking", "trips", "files", "identity"]);
-assert.ok(PRIMARY_IDS.every((id) => !(DRAWER_IDS as readonly string[]).includes(id)));
+assert.deepEqual([...MODULE_IDS], ["tasks", "calendar", "fitness", "journey", "banking", "trips", "files", "identity"]);
+assert.ok(PRIMARY_IDS.every((id) => !MODULE_IDS.includes(id)));
 
 // Primary pages keep the capsule, including their sub-pages; modules, Account and Settings are full screen.
 assert.equal(primaryOf("/dashboard"), "/dashboard");

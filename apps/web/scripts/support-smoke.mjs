@@ -411,6 +411,18 @@ check("a member's layout is theirs alone", (await call("/api/preferences/home", 
 check("the admin's layout is untouched by a member's save", JSON.stringify((await call("/api/preferences/home", { cookie: admin })).body) === adminBefore);
 check("Home's layout needs a sign-in", (await call("/api/preferences/home")).status === 401);
 check("Home's layout refuses nonsense", (await call("/api/preferences/home", { method: "PUT", json: { widgets: "all" }, cookie: admin })).status === 400);
+
+// Favorites and recent pages (ADR 0029, T07, T08, T33): each account's own, pages only, filtered by role.
+check("shortcuts need a sign-in", (await call("/api/preferences/shortcuts")).status === 401);
+const aliceFav = await call("/api/preferences/shortcuts", { method: "PUT", json: { userId: "someone-else", favorites: [{ route: "/fitness", label: "Fitness" }, { route: "/vault", label: "Vault" }, { route: "/notes?open=abc", label: "A note" }] }, cookie: alice.cookie });
+check("a member's favorites keep only their pages, never records", aliceFav.status === 200 && JSON.stringify(aliceFav.body?.favorites?.map((f) => f.route)) === '["/fitness"]', JSON.stringify(aliceFav.body));
+check("a member's favorites are theirs alone", (await call("/api/preferences/shortcuts", { cookie: bob.cookie })).body?.favorites?.length === 0);
+const aliceRecent = await call("/api/preferences/shortcuts", { method: "POST", json: { recent: { route: "/budget?tab=goals", label: "Goals" } }, cookie: alice.cookie });
+check("a recent page goes first", aliceRecent.status === 200 && aliceRecent.body?.recents?.[0]?.route === "/budget?tab=goals", JSON.stringify(aliceRecent.body));
+check("a Vault item is never a recent", (await call("/api/preferences/shortcuts", { method: "POST", json: { recent: { route: "/vault?item=x", label: "Item" } }, cookie: admin })).status === 400);
+check("a member can't record an admin page", (await call("/api/preferences/shortcuts", { method: "POST", json: { recent: { route: "/vault", label: "Vault" } }, cookie: alice.cookie })).body?.recents?.some((r) => r.route === "/vault") === false);
+check("shortcuts refuse nonsense", (await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: "all" }, cookie: admin })).status === 400);
+check("clearing Recent keeps favorites", (await call("/api/preferences/shortcuts", { method: "DELETE", cookie: alice.cookie })).body?.favorites?.length === 1);
 const laid = await call("/api/preferences/home", { method: "PUT", json: { widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "bogus", w: 1, h: 1 }] }, cookie: admin });
 check("Home's layout saves, cleaned", laid.status === 200 && laid.body?.widgets?.[0]?.id === "recent" && !laid.body.widgets.some((w) => w.id === "bogus"), JSON.stringify(laid.body?.widgets?.slice(0, 2)));
 check("Home's layout resets", (await call("/api/preferences/home", { method: "DELETE", cookie: admin })).body?.custom === false);

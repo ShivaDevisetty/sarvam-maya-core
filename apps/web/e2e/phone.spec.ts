@@ -107,3 +107,27 @@ test("account cards stay inside the screen with a long name", async ({ page }) =
     await page.request.delete(`/api/expenses/accounts/${account.id}`);
   }
 });
+
+// Pearl navigation (ADR 0029, T01–T03, T05, T07): Menu opens the full-screen grid of the eight modules, a tile opens its
+// page; ☰ opens the drawer of Search, Favorites and Recent; a starred page shows under Favorites.
+test("Menu opens the module grid and ☰ the shortcuts drawer", async ({ page }) => {
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Menu: more modules" }).click();
+  const grid = page.getByRole("dialog", { name: "Menu" });
+  await expect(grid).toBeVisible();
+  for (const name of ["To-Do", "Calendar", "Fitness", "My Journey", "Wealth", "Travel", "Files", "My IDs"]) await expect(grid.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  await grid.getByRole("link", { name: /^To-Do/ }).click();
+  await expect(page).toHaveURL(/\/tasks/);
+
+  await page.goto("/budget?tab=goals");
+  const star = page.getByRole("button", { name: /to Favorites$/ }).first();
+  if ((await star.getAttribute("aria-pressed")) !== "true") await star.click();
+  await expect(page.getByRole("button", { name: /from Favorites$/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Open the menu: search, favorites, recent, account" }).click();
+  const drawer = page.getByRole("dialog", { name: "Navigation menu" });
+  await expect(drawer.getByRole("link", { name: /Cashflow › Planning › Goals/ })).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Search" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Close menu" }).click();
+  await expect(drawer).toBeHidden();
+  await page.request.put("/api/preferences/shortcuts", { data: { favorites: [] } });
+});

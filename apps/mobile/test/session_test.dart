@@ -225,7 +225,7 @@ void main() {
       expect(find.text('My IDs'), findsNothing);
     });
 
-    testWidgets('on a phone, the capsule holds four pages and Menu, and the drawer the eight modules', (tester) async {
+    testWidgets('on a phone, the capsule holds four pages and Menu, and Menu the grid of eight modules', (tester) async {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -243,13 +243,13 @@ void main() {
 
       await tester.tap(find.descendant(of: capsule, matching: find.text('Menu')));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
-      final drawer = find.byType(ModuleDrawer);
-      expect(drawer, findsOneWidget);
+      final grid = find.byType(MenuGrid);
+      expect(grid, findsOneWidget);
       for (final label in ['To-Do', 'Calendar', 'Fitness', 'My Journey', 'Wealth', 'Travel', 'Files', 'My IDs']) {
-        expect(find.descendant(of: drawer, matching: find.text(label)), findsOneWidget, reason: label);
+        expect(find.descendant(of: grid, matching: find.text(label)), findsOneWidget, reason: label);
       }
       // A module opens full screen: no capsule, and a way back to the page it came from.
-      await tester.tap(find.descendant(of: drawer, matching: find.text('My IDs')));
+      await tester.tap(find.descendant(of: grid, matching: find.text('My IDs')));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       expect(find.text('Read only on the phone · change them on the web'), findsOneWidget);
       expect(find.byType(PhoneCapsule), findsNothing);
@@ -292,12 +292,12 @@ void main() {
       expect(find.descendant(of: capsule, matching: find.text('Vault')), findsNothing);
       await tester.tap(find.descendant(of: capsule, matching: find.text('Menu')));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
-      final drawer = find.byType(ModuleDrawer);
+      final grid = find.byType(MenuGrid);
       for (final label in ['Fitness', 'My Journey', 'Wealth']) {
-        expect(find.descendant(of: drawer, matching: find.text(label)), findsOneWidget, reason: label);
+        expect(find.descendant(of: grid, matching: find.text(label)), findsOneWidget, reason: label);
       }
       for (final label in ['To-Do', 'Calendar', 'Travel', 'Files', 'My IDs']) {
-        expect(find.descendant(of: drawer, matching: find.text(label)), findsNothing, reason: label);
+        expect(find.descendant(of: grid, matching: find.text(label)), findsNothing, reason: label);
       }
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
     });
@@ -317,7 +317,13 @@ void main() {
 
       await tester.dragFrom(const Offset(4, 700), const Offset(220, 0));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
-      expect(find.byType(ModuleDrawer), findsOneWidget);
+      final drawer = find.byType(ShortcutsDrawer);
+      expect(drawer, findsOneWidget);
+      // The drawer holds shortcuts, never the modules (they're in the Menu grid): T02.
+      for (final label in ['Favorites', 'Recent', 'Help & Support', 'Sign out']) {
+        expect(find.descendant(of: drawer, matching: find.textContaining(RegExp(RegExp.escape(label), caseSensitive: false), findRichText: true)), findsWidgets, reason: label);
+      }
+      expect(find.descendant(of: drawer, matching: find.text('My IDs')), findsNothing);
       await tester.tap(find.byTooltip('Close menu'));
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
 

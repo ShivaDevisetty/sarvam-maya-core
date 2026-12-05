@@ -9,18 +9,21 @@ import Link from "next/link";
 import { signOutAndClear } from "@/lib/signOutClean";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import clsx from "clsx";
+import { DUR, EASE_OUT } from "@/lib/motion";
 import { BOTTOM_NAV, MEMBER_BOTTOM_NAV, NAV, type NavNode } from "./sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "./sidebar/navLayout";
 import { toggleSavedTheme } from "@/theme/applyPalette";
 import { SidebarIcon } from "./icons/SidebarIcon";
-import { SarvixStag, SarvixWordmark } from "./brand/SarvixLockup";
 import { AppIcon } from "./icons/AppIcon";
 import type { IconName } from "./icons/iconRegistry";
 import { Buddy } from "@/components/buddy/Buddy";
 import { useDesktop } from "@/lib/useDesktop";
 import { useDisplay } from "@/components/DisplayProvider";
 import { DriveBackup } from "./sidebar/DriveBackup";
-import { DRAWER_IDS, PRIMARY_IDS, PRIMARY_LABEL, primaryOf, rememberPrimary, swipeCloses, swipeOpens, EDGE } from "@/lib/mobileNav";
+import { PRIMARY_IDS, PRIMARY_LABEL, primaryOf, rememberPrimary, swipeCloses, swipeOpens, EDGE } from "@/lib/mobileNav";
+import { MenuGrid } from "./nav/MenuGrid";
+import { ShortcutsDrawer } from "./nav/ShortcutsDrawer";
+import { pageShortcut, recordRecent } from "./nav/shortcutsStore";
 
 interface SidebarProps {
   role: "ADMIN" | "MEMBER";
@@ -36,8 +39,9 @@ const PILL_MOVE = { duration: 0.25, ease: [0.33, 1, 0.68, 1] } as const; // ease
 const RAIL_KEY = "sx-rail-wide";
 const RAIL_MOVE = { duration: 0.24, ease: [0.23, 1, 0.32, 1] } as const;
 const LABEL_IN = { initial: { opacity: 0, x: -6 }, animate: { opacity: 1, x: 0 }, transition: { duration: 0.2, delay: 0.06, ease: [0.23, 1, 0.32, 1] } } as const;
-// Phones (docs/mobile-ui/README.md, lib/mobileNav.ts): a floating capsule with Home · Notes · Cashflow · Vault · Menu
-// on those four pages; Menu, or a swipe right from the left edge, opens the drawer of the other eight modules.
+// Phones (docs/mobile-ui/README.md, lib/mobileNav.ts, ADR 0029): a floating capsule with Home · Notes · Cashflow ·
+// Vault · Menu on those four pages. Menu opens the full-screen grid of the eight modules; ☰ in the page header (the
+// "sx:drawer" event) or a swipe right from the left edge opens the drawer of Search, Favorites, Recent and Account.
 
 type NavLink = Extract<NavNode, { route: string }>;
 
@@ -121,6 +125,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   const pathname = usePathname();
   const search = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   // Phones: an open drawer adds a history entry, so the device's Back closes it instead of leaving the page. A module
   // opened from it replaces that entry (Link replace), so Back from the module returns to the page underneath.
@@ -143,8 +148,6 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     return nodes.slice(i + 1, nextHeading < 0 ? undefined : nextHeading).some((other) => !other.heading && memberCanOpen(other.route));
   });
   const fullNav = useMemo(() => memberNav(navFromLayout(navLayout)), [navLayout, member]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Phones: the drawer lists the eight modules that aren't in the capsule (this account's names for them).
-  const drawerNav = useMemo(() => DRAWER_IDS.map((id) => fullNav.find((node) => node.id === id) ?? NAV.find((node) => node.id === id)).filter((node): node is NavLink => Boolean(node) && !node!.heading && (!member || memberCanOpen((node as NavLink).route))), [fullNav, member]);
   const { due } = useRailData(member, pathname);
 
   // A member who lands on another page (Home, a bookmark) goes to their own. The pages' APIs refuse them anyway.
@@ -162,7 +165,17 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
 
   // Close the drawer after navigating (the module's link replaced the drawer's history entry), and remember the primary
   // page for the full-screen pages' back arrow.
-  useEffect(() => { pushed.current = false; setDrawerOpen(false); rememberPrimary(pathname); }, [pathname, searchKey]);
+  useEffect(() => {
+    pushed.current = false; setDrawerOpen(false); setMenuOpen(false); rememberPrimary(pathname);
+    const page = pageShortcut(pathname, new URLSearchParams(searchKey));
+    if (page) recordRecent(page); // this account's Recent (the Vault is never recorded)
+  }, [pathname, searchKey]);
+  // ☰ in the phone's page header.
+  useEffect(() => {
+    const open = () => { setMenuOpen(false); openDrawer(); };
+    window.addEventListener("sx:drawer", open);
+    return () => window.removeEventListener("sx:drawer", open);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!drawerOpen) return;
     const onPop = () => { if (pushed.current) { pushed.current = false; setDrawerOpen(false); } };
@@ -221,25 +234,6 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
       <motion.div id={rail ? "sx-rail" : undefined} initial={false} animate={rail ? { width: wide ? 240 : 60 } : undefined} transition={railMove}
         onAnimationComplete={rail ? () => { if (!wide) setRound(true); } : undefined}
         onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? clsx("max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden px-[9px] py-2 [scrollbar-width:none]", round ? "rounded-full" : "rounded-card") : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[var(--sx-safe-top)]")}>
-        {/* The Sarvix brand in the phone drawer (laptops have it in the top bar) */}
-        {!rail && (
-          <div className="relative flex items-center px-3 pb-1 pr-14 pt-4">
-            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <SarvixStag size={60} />
-              <SarvixWordmark muted="text-sb-muted" />
-            </div>
-            <button
-              ref={drawerCloseRef}
-              type="button"
-              onClick={closeDrawer}
-              aria-label="Close menu"
-              className="absolute right-3 top-3 grid h-10 w-10 shrink-0 place-items-center rounded-full text-sb hover:bg-sb-hover"
-            >
-              <AppIcon name="close" size={22} />
-            </button>
-          </div>
-        )}
-
         {/* Navigation */}
         <nav aria-label="Main" className={clsx("flex flex-1 flex-col", !rail && "min-h-0")} onKeyDown={handleNavKeys}>
           {rail && (
@@ -250,7 +244,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
             </button>
           )}
           <ul className={clsx("flex flex-col gap-0.5", !rail && "mt-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1.5 pb-2 [scrollbar-width:none]")}>
-            {(rail ? fullNav : drawerNav).map(renderNode)}
+            {fullNav.map(renderNode)}
           </ul>
 
           {rail && <div aria-hidden="true" className="mx-auto my-1.5 h-px w-6 bg-sb-line" />}
@@ -289,24 +283,6 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
           {rail && !member && <DriveBackup wide={wide} tip={tipFor} />}
         </nav>
 
-        {!rail && (
-          <>
-            <div className="mx-4 h-[3px] rounded-full bg-sb-line" />
-            {/* Profile and buddy */}
-            <div className="flex items-center gap-3 px-4 py-3">
-              {avatarUrl && !avatarFailed ? (
-                <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-9 w-9 rounded-full" />
-              ) : (
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-container text-sm font-bold text-on-container">{initial}</div>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-sb">{displayName}</p>
-                <p className="truncate text-xs text-sb-muted">{roleLabel}</p>
-              </div>
-              <Buddy initial={buddyOutfit} />
-            </div>
-          </>
-        )}
       </motion.div>
     );
   };
@@ -333,11 +309,13 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
           className="fixed inset-x-0 bottom-0 z-[45] flex bg-[var(--nav-bg)] pb-[env(safe-area-inset-bottom)] shadow-sm md:hidden"
         >
           {barLinks.map((node) => (
-            <BarItem key={node.id} href={node.route} icon={node.icon} label={PRIMARY_LABEL[node.id] ?? node.label} active={!drawerOpen && isRouteActive(node.route, pathname)} />
+            <BarItem key={node.id} href={node.route} icon={node.icon} label={PRIMARY_LABEL[node.id] ?? node.label} active={!drawerOpen && !menuOpen && isRouteActive(node.route, pathname)} />
           ))}
-          <BarItem icon="menu" label="Menu" active={drawerOpen} onClick={() => (drawerOpen ? closeDrawer() : openDrawer())} expanded={drawerOpen} />
+          <BarItem icon="menu" label="Menu" active={menuOpen} onClick={() => { if (drawerOpen) closeDrawer(); setMenuOpen((open) => !open); }} expanded={menuOpen} />
         </nav>
       )}
+
+      <AnimatePresence>{menuOpen && <MenuGrid key="menu" role={role} onClose={() => setMenuOpen(false)} />}</AnimatePresence>
 
       <AnimatePresence>
         {drawerOpen && (
@@ -358,13 +336,15 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               initial={{ x: "-105%" }}
               animate={{ x: 0 }}
               exit={{ x: "-105%" }}
-              transition={{ duration: 0.28, ease: [0.33, 1, 0.68, 1] }}
+              transition={reduced ? { duration: 0 } : { duration: DUR.drawer / 1000, ease: EASE_OUT }}
               // A swipe left closes it (mostly sideways, so scrolling the list doesn't).
               onTouchStart={(event) => { const t = event.touches[0]; drawerSwipe.current = t ? { x: t.clientX, y: t.clientY } : null; }}
               onTouchEnd={(event) => { const t = event.changedTouches[0], from = drawerSwipe.current; drawerSwipe.current = null; if (from && t && swipeCloses(t.clientX - from.x, t.clientY - from.y)) closeDrawer(); }}
               className="fixed bottom-0 left-0 top-0 z-50 w-[min(300px,calc(100vw-3rem))]"
             >
-              {renderPanel(false)}
+              <ShortcutsDrawer buddy={<Buddy initial={buddyOutfit} />} member={member} name={displayName} roleLabel={roleLabel} closeRef={drawerCloseRef} onClose={closeDrawer} onSignOut={() => signOutAndClear()}
+                avatar={avatarUrl && !avatarFailed ? <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-12 w-12 rounded-full" />
+                  : <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-container text-lg font-semibold text-on-container">{initial}</div>} />
             </motion.aside>
           </div>
         )}

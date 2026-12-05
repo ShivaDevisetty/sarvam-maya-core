@@ -11,28 +11,43 @@ void main() {
   // No phone unlock in tests unless a test brings its own (lock_test.dart).
   setUp(() => LocalUnlock.instance = const NoUnlock());
   test('scheme colours worked out from one accent', () {
-    // A deep blue (#1B447A, the default before Sarvix's accents) through ADR 0008's tonal scheme gives these.
-    const blue = Color(0xFF1B447A);
-    final light = AppColors.from(blue, ColourStyle.standard, Brightness.light);
-    expect(light.accent, const Color(0xFF3F5F90));
-    expect(light.container, const Color(0xFFD9E3F9));
-    expect(light.onContainer, const Color(0xFF3E4758));
-    expect(light.bg, const Color(0xFFF9F9F9));
+    double ratio(Color a, Color b) {
+      final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05;
+      return x > y ? x / y : y / x;
+    }
+
+    // Standard is Pearl Aurora (ADR 0029): the web app's NEUTRALS and the accent itself, teal by default.
+    final light = AppColors.from(defaultAccent, ColourStyle.standard, Brightness.light);
+    expect(light.bg, const Color(0xFFF7FAFC));
     expect(light.surface, Colors.white);
-    final dark = AppColors.from(blue, ColourStyle.standard, Brightness.dark);
-    expect(dark.accent, const Color(0xFFA9C8FF));
-    expect(dark.bg, const Color(0xFF131313));
-    // The colourful style tints the background; full black makes it black in dark mode.
-    expect(AppColors.from(blue, ColourStyle.materialYou, Brightness.light).bg, const Color(0xFFF9F9FF));
-    expect(AppColors.from(blue, ColourStyle.materialYouBlack, Brightness.dark).bg, Colors.black);
-    // A grey accent goes through the same scheme as any other.
-    expect(AppColors.from(const Color(0xFF808080), ColourStyle.standard, Brightness.light).accent, const Color(0xFF006874));
-    // The sidebar is the page colour; an old palette paints it in that palette's sidebar colours.
-    expect(light.sbBg, light.bg);
+    expect(light.text, const Color(0xFF172530));
+    expect(light.accent, const Color(0xFF067F7B)); // already AA on pearl, so unchanged
+    expect(light.btnBg, const Color(0xFF067F7B));
+    expect(light.btnFg, Colors.white);
+    expect(light.accent2, const Color(0xFF69D8C8)); // mint, a fill
+    expect(light.container, Color.lerp(Colors.white, const Color(0xFF067F7B), .12));
+    final dark = AppColors.from(defaultAccent, ColourStyle.standard, Brightness.dark);
+    expect(dark.bg, const Color(0xFF0E161B));
+    expect(dark.surface, const Color(0xFF152129));
+    // Aurora Night lifts the accent until it reads on the dark page, and its buttons take near-black text.
+    expect(ratio(dark.accent, dark.bg), greaterThanOrEqualTo(4.5));
+    expect(dark.btnFg, const Color(0xFF141414));
+    for (final c in [light, dark]) {
+      expect(ratio(c.btnFg, c.btnBg), greaterThanOrEqualTo(4.5), reason: 'button');
+      expect(ratio(c.onContainer, c.container), greaterThanOrEqualTo(4.5), reason: 'selected chip');
+      expect(ratio(c.sbActiveText, c.sbActiveBg), greaterThanOrEqualTo(4.5), reason: 'open page');
+      expect(ratio(c.muted, c.bg), greaterThanOrEqualTo(4.5), reason: 'muted text');
+    }
+    // Any accent works the same way; an old two-tone palette no longer repaints the sidebar (the web dropped them too).
+    final blue = AppColors.from(const Color(0xFF1B447A), ColourStyle.standard, Brightness.light);
+    expect(blue.btnBg, const Color(0xFF1B447A));
     final tiffany = AppColors.from(const Color(0xFF21F1A8), ColourStyle.standard, Brightness.light);
-    expect(tiffany.sbBg, const Color(0xFF171717));
-    expect(tiffany.sbActiveBg, const Color(0xFF21F1A8));
-    expect(AppColors.from(const Color(0xFF21F1A8), ColourStyle.standard, Brightness.dark).sbBg, const Color(0xFF21F1A8));
+    expect(tiffany.sbBg, tiffany.surface);
+    // The colourful styles keep Material's tonal scheme (ADR 0008): it tints the background; full black is black.
+    expect(AppColors.from(const Color(0xFF1B447A), ColourStyle.materialYou, Brightness.light).bg, const Color(0xFFF9F9FF));
+    expect(AppColors.from(const Color(0xFF1B447A), ColourStyle.materialYouBlack, Brightness.dark).bg, Colors.black);
+    // A grey accent goes through the same scheme as any other.
+    expect(AppColors.from(const Color(0xFF808080), ColourStyle.materialYou, Brightness.light).accent, isNot(const Color(0xFF808080)));
     // Amounts use the web app's --income / --expense.
     expect(light.income, const Color(0xFF296B2A));
     expect(dark.expense, const Color(0xFFFF9286));

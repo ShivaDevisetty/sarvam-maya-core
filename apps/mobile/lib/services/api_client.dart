@@ -17,6 +17,7 @@ import '../models/identity.dart';
 import '../models/life_milestone.dart';
 import '../models/subscription.dart';
 import '../models/remittance.dart';
+import '../models/shortcuts.dart';
 import '../models/account_settings.dart';
 import '../models/task.dart';
 import '../models/transaction.dart';
@@ -486,6 +487,44 @@ class ApiClient {
     _updateCookies(res.headers['set-cookie']);
     if (res.statusCode != 200) throw HttpException.from(res, "Couldn't change the password");
   }
+
+  /// This account's favorites and recent pages (ADR 0029, /api/preferences/shortcuts): the drawer listens to it.
+  final shortcuts = ValueNotifier<Shortcuts>(const Shortcuts());
+
+  Future<void> _shortcuts(String method, [Object? body]) async {
+    final uri = Uri.parse('$baseUrl/api/preferences/shortcuts');
+    final headers = _buildHeaders();
+    final encoded = body == null ? null : jsonEncode(body);
+    final res = switch (method) {
+      'POST' => await _client.post(uri, headers: headers, body: encoded),
+      'PUT' => await _client.put(uri, headers: headers, body: encoded),
+      'DELETE' => await _client.delete(uri, headers: headers),
+      _ => await _client.get(uri, headers: headers),
+    };
+    _updateCookies(res.headers['set-cookie']);
+    if (res.statusCode == 200) shortcuts.value = Shortcuts.fromJson(jsonDecode(res.body));
+  }
+
+  /// Loads the lists; offline or signed out, they stay as they were.
+  Future<void> loadShortcuts() => _shortcuts('GET').catchError((_) {});
+
+  /// A page just opened goes first in Recent (the server drops anything that isn't a page this account may open).
+  Future<void> addRecent(PageShortcut page) => _shortcuts('POST', {'recent': page.toJson()}).catchError((_) {});
+
+  /// Adds the page to Favorites, or takes it out; shown at once and put back if the server refuses.
+  Future<void> toggleFavorite(PageShortcut page) async {
+    final before = shortcuts.value;
+    final has = before.favorites.any((f) => f.route == page.route);
+    final next = has ? before.favorites.where((f) => f.route != page.route).toList() : [page, ...before.favorites];
+    shortcuts.value = Shortcuts(favorites: next, recents: before.recents);
+    try {
+      await _shortcuts('PUT', {'favorites': [for (final f in next) f.toJson()]});
+    } catch (_) {
+      shortcuts.value = before;
+    }
+  }
+
+  Future<void> clearRecents() => _shortcuts('DELETE').catchError((_) {});
 
   /// POST /api/user/sign-out-everywhere: ends every session of the account, this one included.
   Future<void> signOutEverywhere() async {

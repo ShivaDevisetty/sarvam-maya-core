@@ -4,10 +4,11 @@ import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
 import { defaultHome, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
 import { toCategoryLook, type CategoryLook } from "@/lib/categoryLook";
+import { toShortcuts, withRecent, type Shortcut, type Shortcuts } from "@/lib/shortcuts";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
-type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1 | 2; widgets: HomeWidget[] }; categoryIcons?: CategoryLook };
+type Stored = { dashboard?: Record<string, unknown>; sidebar?: NavLayout; display?: Record<string, unknown>; home?: { v: 1 | 2; widgets: HomeWidget[] }; categoryIcons?: CategoryLook; shortcuts?: Shortcuts };
 
 const asObject = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
@@ -90,4 +91,22 @@ export async function getCategoryLook(userId: string): Promise<CategoryLook> {
 // Merge a partial update ({ pack?, shape? }); unknown values become the default rather than being stored.
 export async function updateCategoryLook(userId: string, patch: unknown): Promise<CategoryLook> {
   return changeKey(userId, "categoryIcons", (stored) => toCategoryLook({ ...toCategoryLook(stored.categoryIcons), ...asObject(patch) }));
+}
+
+// Favorites and recent pages (lib/shortcuts.ts, ADR 0029): cleaned and filtered by the account's role on every read and
+// write, so a page the account can't open never comes back.
+export async function getShortcuts(userId: string, role: string): Promise<Shortcuts> {
+  return toShortcuts((await read(userId)).shortcuts, role);
+}
+
+export async function setFavorites(userId: string, role: string, favorites: unknown): Promise<Shortcuts> {
+  return changeKey(userId, "shortcuts", (stored) => toShortcuts({ ...toShortcuts(stored.shortcuts, role), favorites }, role));
+}
+
+export async function addRecent(userId: string, role: string, page: Shortcut): Promise<Shortcuts> {
+  return changeKey(userId, "shortcuts", (stored) => withRecent(toShortcuts(stored.shortcuts, role), page, role));
+}
+
+export async function clearRecents(userId: string, role: string): Promise<Shortcuts> {
+  return changeKey(userId, "shortcuts", (stored) => ({ ...toShortcuts(stored.shortcuts, role), recents: [] }));
 }

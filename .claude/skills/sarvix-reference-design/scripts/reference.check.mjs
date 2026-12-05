@@ -152,22 +152,22 @@ check("colours parse from computed styles and hex", () => {
 // ——— against Sarvix's own tokens (read from the repository, not copied) ———
 const tokens = loadSarvixTokens(repoRoot());
 check("Sarvix's tokens are read from its files", () => {
-  assert.equal(tokens.colours["accent (Orange)"], "#EA5F30");
+  assert.equal(tokens.colours["accent (Teal)"], "#067F7B"); // Pearl Aurora, ADR 0029
   assert.equal(Object.keys(tokens.colours).filter((k) => k.startsWith("accent (")).length, 5);
   assert.ok(tokens.colours["--surface"], "--surface is read from globals.css");
   assert.equal(tokens.radii["rounded-card (--radius-card)"], 22, "sarvix.css's card radius wins over globals.css");
   assert.equal(tokens.radii["rounded-chip"], 16);
 });
 check("colours: the same is Reuse, near is Adapt, far is Approval required", () => {
-  assert.equal(placeColour("rgb(234, 95, 48)", tokens).verdict, "Reuse");
-  assert.equal(placeColour("rgb(230, 100, 55)", tokens).verdict, "Reuse", "ΔE 1 is the same colour to the eye");
-  assert.equal(placeColour("rgb(200, 90, 60)", tokens).verdict, "Adapt");
-  assert.equal(placeColour("rgb(255, 230, 0)", tokens).verdict, "Approval required");
+  assert.equal(placeColour("rgb(6, 127, 123)", tokens).verdict, "Reuse");
+  assert.equal(placeColour("rgb(10, 130, 126)", tokens).verdict, "Reuse", "ΔE 1 is the same colour to the eye");
+  assert.equal(placeColour("rgb(30, 110, 140)", tokens).verdict, "Adapt");
+  assert.equal(placeColour("rgb(200, 255, 0)", tokens).verdict, "Approval required");
   assert.equal(placeColour("rgba(0, 0, 0, 0)", tokens).verdict, "Reject");
   assert.equal(placeColour("rgb(0, 0, 0)", tokens).verdict, "Adapt", "black text becomes Sarvix's own text grey");
-  assert.equal(placeColour("rgb(0, 0, 238)", tokens).token, "accent (Blue)", "a link blue points at the Blue accent");
+  assert.equal(placeColour("rgb(26, 115, 232)", tokens).token, "accent (Blue)", "a link blue points at the Blue accent");
   assert.equal(placeColour("rgb(0, 0, 238)", tokens).verdict, "Approval required", "but adopting a new hue is the owner's call");
-  assert.equal(placeColour("rgb(0, 255, 255)", tokens).verdict, "Approval required", "a saturated hue never maps onto a pale token");
+  assert.equal(placeColour("rgb(0, 255, 0)", tokens).verdict, "Approval required", "a saturated hue never maps onto a pale token");
 });
 check("type: Metropolis only, never above semibold", () => {
   assert.equal(placeFont('Metropolis, "Segoe UI", sans-serif', tokens).verdict, "Reuse");

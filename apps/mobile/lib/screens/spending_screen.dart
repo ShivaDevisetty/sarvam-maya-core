@@ -1005,10 +1005,12 @@ class _SpendingScreenState extends State<SpendingScreen>
             ),
           ),
           const SizedBox(height: 10),
-          Row(
+          // Wraps under large text on a small phone instead of running off the card.
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
             children: [
               _Legend('Income', AppColors.chart[1]),
-              const SizedBox(width: 16),
               _Legend('Spending', AppColors.chart[3]),
             ],
           ),

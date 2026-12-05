@@ -5,11 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity,
   ArrowLeft,
   Calendar,
   CheckSquare,
-  CreditCard,
   DollarSign,
   Download,
   FileText,
@@ -17,7 +15,6 @@ import {
   HardDrive,
   Info,
   Key,
-  LayoutDashboard,
   Moon,
   NotebookPen,
   Plane,
@@ -25,11 +22,12 @@ import {
   Scale,
   Search,
   Settings,
-  Shield,
   X,
 } from "@/components/icons/lucide";
 import { MerchantAvatar } from "@/components/ui/MerchantAvatar";
 import { roleCanOpen } from "@/lib/admins";
+import { destinationById } from "@/lib/destinations";
+import type { IconName } from "@/components/icons/iconRegistry";
 import type { UserRole } from "@/lib/auth";
 import { formatMoney } from "@/lib/expensesClient";
 import { dateLocale } from "@/lib/displayState";
@@ -130,19 +128,26 @@ export function CommandPalette({ role }: { role: UserRole }) {
       },
     });
 
+    const dest = (id: string, keywords: string[]) => {
+      const d = destinationById(id)!;
+      return navItem(d.label, d.route, <AppIcon name={d.icon as IconName} size={16} />, keywords);
+    };
+
     const items: CommandItem[] = [
       // Navigation
-      navItem("Home", "/dashboard", <LayoutDashboard size={16} />, ["dashboard", "video", "wallpaper", "visual"]),
-      navItem("Calendar", "/calendar", <Calendar size={16} />, ["schedule", "agenda", "events"]),
-      navItem("To-Do", "/tasks", <CheckSquare size={16} />, ["tasks", "todo", "list", "today", "scheduled", "deadlines", "dates & deadlines", "due", "reminders"]),
-      navItem("Notes", "/notes", <FileText size={16} />, ["notes & ideas", "memos", "scratchpad"]),
-      navItem("Fitness", "/fitness", <Activity size={16} />, ["workouts", "gym", "weight", "dexa", "body scans", "health", "exercise"]),
-      navItem("My Journey", "/profile/journey", <AppIcon name="journey" size={16} />, ["life odyssey", "profile", "resume", "cv", "milestones", "career", "education", "dream home", "gold", "goals", "horizons"]),
-      navItem("Cashflow", "/budget", <DollarSign size={16} />, ["cashflow", "budget", "spending", "expenses", "finance", "transactions", "subscriptions", "bills", "loans", "accounts"]),
-      navItem("Wealth", "/banking", <CreditCard size={16} />, ["wealth", "net worth", "banking & accounts", "banking", "money", "cards", "loans", "checking", "savings"]),
-      navItem("Travel", "/trips", <Plane size={16} />, ["trips", "bucket list", "map", "vacation", "flights"]),
-      navItem("Files", "/files", <Folder size={16} />, ["drive", "uploads", "photos", "documents"]),
-      navItem("My IDs", "/identity", <Shield size={16} />, ["identity & legal", "identity", "passport", "visa", "ids"]),
+      // The pages' names, routes and icons come from lib/destinations.ts (ADR 0029, one list for every navigation
+      // surface); the search words are the palette's own.
+      dest("dashboard", ["dashboard", "video", "wallpaper", "visual"]),
+      dest("calendar", ["schedule", "agenda", "events"]),
+      dest("tasks", ["tasks", "todo", "list", "today", "scheduled", "deadlines", "dates & deadlines", "due", "reminders"]),
+      dest("notes", ["notes & ideas", "memos", "scratchpad"]),
+      dest("fitness", ["workouts", "gym", "weight", "dexa", "body scans", "health", "exercise"]),
+      dest("journey", ["life odyssey", "profile", "resume", "cv", "milestones", "career", "education", "dream home", "gold", "goals", "horizons"]),
+      dest("budget", ["cashflow", "budget", "spending", "expenses", "finance", "transactions", "subscriptions", "bills", "loans", "accounts"]),
+      dest("banking", ["wealth", "net worth", "banking & accounts", "banking", "money", "cards", "loans", "checking", "savings"]),
+      dest("trips", ["trips", "bucket list", "map", "vacation", "flights"]),
+      dest("files", ["drive", "uploads", "photos", "documents"]),
+      dest("identity", ["identity & legal", "identity", "passport", "visa", "ids"]),
       navItem("Password Vault", "/vault", <Key size={16} />, ["vault", "passwords", "credentials", "cyberark"]),
       navItem("Data Migration Hub", "/settings?section=data#migration", <HardDrive size={16} />, ["migration", "data", "csv", "import", "statement", "export", "backup"]),
       navItem("Settings", "/settings", <Settings size={16} />, ["preferences", "theme", "profile", "users", "access", "icons", "export"]),

@@ -111,6 +111,7 @@ class AppColors extends ThemeExtension<AppColors> {
   /// role) as the solid button, and its soft tint for selected things, every text pair at WCAG AA.
   factory AppColors._pearl(Color accent, bool light) {
     final n = light ? pearlLight : pearlDark;
+    final base = accent;
     double contrast(Color a, Color b) {
       final x = a.computeLuminance(), y = b.computeLuminance();
       return (math.max(x, y) + .05) / (math.min(x, y) + .05);
@@ -127,6 +128,8 @@ class AppColors extends ThemeExtension<AppColors> {
     }
 
     const nearBlack = Color(0xFF141414);
+    // Aurora Night lifts the accent until it reads as text on the dark page (the web app's schemeVars does the same).
+    accent = light ? base : readable(base, n.bg, 4.5);
     final onAccent = contrast(Colors.white, accent) >= contrast(nearBlack, accent) ? Colors.white : nearBlack;
     final container = Color.lerp(n.surface, accent, light ? .12 : .22)!;
     final onContainer = readable(accent, container, 4.5);
@@ -142,7 +145,7 @@ class AppColors extends ThemeExtension<AppColors> {
       line: n.line,
       accent: accentText,
       onAccent: onAccent,
-      accent2: pearlAccent2[accent.toARGB32()] ?? accent,
+      accent2: pearlAccent2[base.toARGB32()] ?? base,
       secondary: n.ink2,
       onSecondary: n.onSolid,
       income: light ? const Color(0xFF296B2A) : const Color(0xFF86CC7E),

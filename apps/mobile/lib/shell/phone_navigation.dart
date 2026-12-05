@@ -5,11 +5,33 @@ import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/duo_icon.dart';
 
-/// Phones (docs/mobile-ui/README.md, the same rules as the web app's lib/mobileNav.ts): a floating capsule with
-/// Home · Notes · Cashflow · Vault · Menu on those four pages; Menu, or a swipe right from the left edge, opens the
-/// drawer of the other eight modules; a module, the Account page and Appearance open full screen.
+/// Phones (docs/mobile-ui/README.md, ADR 0029, the same rules as the web app's lib/mobileNav.ts and
+/// lib/destinations.ts, compared by its check:destinations): a floating capsule with Home · Notes · Cashflow · Vault ·
+/// Menu on those four pages. Menu opens the full-screen grid of the eight modules; ☰ or a swipe right from the left
+/// edge opens the drawer of Search, Favorites, Recent and the account; a module and Settings open full screen.
 const kPrimary = ['Home', 'Notes', 'Cashflow', 'Vault'];
-const kDrawer = ['To-Do', 'Calendar', 'Fitness', 'My Journey', 'Wealth', 'Travel', 'Files', 'My IDs'];
+const kModules = ['To-Do', 'Calendar', 'Fitness', 'My Journey', 'Wealth', 'Travel', 'Files', 'My IDs'];
+
+/// Each place's web route (lib/destinations.ts): what Favorites and Recent store, so both apps share them.
+const kRoutes = {
+  'Home': '/dashboard', 'Notes': '/notes', 'Cashflow': '/budget', 'Vault': '/vault', 'To-Do': '/tasks', 'Calendar': '/calendar',
+  'Fitness': '/fitness', 'My Journey': '/profile/journey', 'Wealth': '/banking', 'Travel': '/trips', 'Files': '/files', 'My IDs': '/identity',
+};
+
+/// The second line under each tile in the Menu grid (the web's blurb).
+const kBlurbs = {
+  'To-Do': 'Tasks & plans', 'Calendar': 'Events & reminders', 'Fitness': 'Measurements & goals', 'My Journey': 'Life milestones',
+  'Wealth': 'Accounts & net worth', 'Travel': 'Trips & places', 'Files': 'Your Google Drive', 'My IDs': 'Documents & expiry',
+};
+
+/// The place a saved route belongs to (its page, ignoring a tab or section), or null.
+String? labelForRoute(String route) {
+  final path = route.split('?').first;
+  for (final e in kRoutes.entries) {
+    if (path == e.value || path.startsWith('${e.value}/')) return e.key;
+  }
+  return null;
+}
 
 /// The Menu mark: a diamond, a triangle, a circle and a square in a 2 by 2 grid (the web's MuseMark).
 class MuseMenuIcon extends StatelessWidget {
@@ -156,52 +178,181 @@ class _CapsuleButton extends StatelessWidget {
   }
 }
 
-/// The left drawer: the eight modules this account may open, and nothing else (Account and Settings sit behind the
-/// photo at the top right). Scaffold opens it from Menu or an edge swipe, and closes it on Back, a tap outside or a
-/// swipe left.
-class ModuleDrawer extends StatelessWidget {
-  const ModuleDrawer({super.key, required this.items, required this.current, required this.onSelect});
+/// The Menu tab's full-screen grid (ADR 0029, U05, U06): the eight modules this account may open, two to a row, each
+/// tile the whole target. Tiles rise in turn (35 ms apart), or simply appear under reduced motion.
+class MenuGrid extends StatelessWidget {
+  const MenuGrid({super.key, required this.items, required this.onSelect, required this.onClose});
   final List<({String label, String icon})> items;
-  final String current;
   final ValueChanged<String> onSelect;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Drawer(
-      backgroundColor: c.surface,
-      width: (MediaQuery.sizeOf(context).width - 48).clamp(240.0, 320.0),
-      child: SafeArea(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 8, 10),
-            child: Row(children: [
-              Expanded(child: Text('SARVIX CORE', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: c.text, letterSpacing: .6))),
-              IconButton(tooltip: 'Close menu', icon: Icon(Icons.close_rounded, color: c.text), onPressed: () => Scaffold.of(context).closeDrawer()),
-            ]),
-          ),
-          Expanded(
-            child: ListView(padding: const EdgeInsets.symmetric(horizontal: 10), children: [
-              for (final item in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: ListTile(
-                    selected: item.label == current,
-                    selectedTileColor: c.container,
-                    selectedColor: c.onContainer,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
-                    leading: DuoIcon(item.icon, accent: c.accent, selected: item.label == current),
-                    title: Text(item.label, style: TextStyle(color: item.label == current ? c.onContainer : c.text)),
-                    trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
-                    onTap: () {
-                      Scaffold.of(context).closeDrawer();
-                      onSelect(item.label);
-                    },
+    final tints = [c.tintMint, c.tintPink, c.tintSky, c.tintYellow, c.tintPeach];
+    return Semantics(
+      label: 'Menu',
+      explicitChildNodes: true,
+      child: ColoredBox(
+        color: c.bg,
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
+          Row(children: [
+            Expanded(child: Text('Menu', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: c.text))),
+            IconButton(tooltip: 'Close the menu', icon: Icon(Icons.close_rounded, color: c.text), onPressed: onClose),
+          ]),
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Explore more of SARVIX', style: TextStyle(color: c.muted))),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.25,
+            children: [
+              for (final (i, item) in items.indexed)
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: Motion.tab + Motion.delay(Motion.staggerMs * (i < 6 ? i : 5)),
+                  curve: Motion.ease,
+                  builder: (context, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: child)),
+                  child: Material(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(Radii.card),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(Radii.card),
+                      onTap: () => onSelect(item.label),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Container(
+                            width: 48, height: 48,
+                            decoration: BoxDecoration(color: tints[i % tints.length], borderRadius: BorderRadius.circular(16)),
+                            child: Center(child: DuoIcon(item.icon, accent: c.accent)),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(item.label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: c.text)),
+                          Text(kBlurbs[item.label] ?? '', textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.muted)),
+                        ]),
+                      ),
+                    ),
                   ),
                 ),
-            ]),
+            ],
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// The left drawer (ADR 0029, U07, U22): Search over the places this account may open, Favorites and Recent from the
+/// server (pages only, already filtered by the account's role there), then Settings, Help and Sign out. Modules live
+/// in the Menu grid, so nothing here repeats them. Scaffold opens it from ☰ or an edge swipe, and closes it on Back, a
+/// tap outside or a swipe left.
+class ShortcutsDrawer extends StatefulWidget {
+  const ShortcutsDrawer({super.key, required this.places, required this.onSelect, required this.onAccount, required this.onSignOut});
+  final List<({String label, String icon})> places;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onAccount;
+  final VoidCallback onSignOut;
+
+  @override
+  State<ShortcutsDrawer> createState() => _ShortcutsDrawerState();
+}
+
+class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    ApiClient.instance.loadShortcuts();
+  }
+
+  void _go(String label) {
+    Scaffold.of(context).closeDrawer();
+    widget.onSelect(label);
+  }
+
+  Future<void> _openWeb(String route) async {
+    Scaffold.of(context).closeDrawer();
+    await openOnWeb(context, route, 'that page');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final api = ApiClient.instance;
+    final email = api.account.value?.email ?? '';
+    Widget heading(String text, [Widget? trailing]) => Padding(
+          padding: const EdgeInsets.fromLTRB(14, 16, 6, 4),
+          child: Row(children: [
+            Expanded(child: Text(text.toUpperCase(), style: TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: c.muted))),
+            if (trailing != null) trailing,
+          ]),
+        );
+    Widget tile(IconData icon, String label, VoidCallback onTap, {Color? color}) => ListTile(
+          minTileHeight: 48,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
+          leading: Icon(icon, color: color ?? c.text),
+          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color ?? c.text)),
+          onTap: onTap,
+        );
+    // A saved page this app has a screen for opens here; any other (a Settings section, a tab) opens on the web.
+    void open(String route) {
+      final label = labelForRoute(route);
+      if (label != null && !route.contains('?') && widget.places.any((p) => p.label == label)) {
+        _go(label);
+      } else {
+        _openWeb(route);
+      }
+    }
+
+    final matches = _query.isEmpty ? const <({String label, String icon})>[] : widget.places.where((p) => p.label.toLowerCase().contains(_query.toLowerCase())).toList();
+    return Drawer(
+      backgroundColor: c.surface,
+      width: (MediaQuery.sizeOf(context).width - 48).clamp(260.0, 340.0),
+      child: SafeArea(
+        child: ValueListenableBuilder(
+          valueListenable: api.shortcuts,
+          builder: (context, lists, _) => ListView(padding: const EdgeInsets.symmetric(horizontal: 10), children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 12, 0, 8),
+              child: Row(children: [
+                CircleAvatar(radius: 24, backgroundColor: c.container, child: Text(email.isEmpty ? '?' : email[0].toUpperCase(), style: TextStyle(color: c.onContainer, fontWeight: FontWeight.w600))),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(email.isEmpty ? 'SARVIX CORE' : email, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: c.text)),
+                    TextButton(style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)), onPressed: () { Scaffold.of(context).closeDrawer(); widget.onAccount(); }, child: Text('View account', style: TextStyle(color: c.accent))),
+                  ]),
+                ),
+                IconButton(tooltip: 'Close menu', icon: Icon(Icons.close_rounded, color: c.text), onPressed: () => Scaffold.of(context).closeDrawer()),
+              ]),
+            ),
+            TextField(
+              decoration: InputDecoration(hintText: 'Search', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: c.surface2, border: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.pill), borderSide: BorderSide.none)),
+              onChanged: (v) => setState(() => _query = v.trim()),
+            ),
+            for (final p in matches) tile(Icons.arrow_forward_rounded, p.label, () => _go(p.label)),
+            if (_query.isNotEmpty && matches.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('Nothing here by that name.', style: TextStyle(color: c.muted))),
+            heading('Favorites'),
+            if (lists.favorites.isEmpty)
+              Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: Text('Tap ☆ at the top of a page to keep it here.', style: TextStyle(color: c.muted)))
+            else
+              for (final f in lists.favorites) tile(Icons.star_rounded, f.label, () => open(f.route), color: null),
+            heading('Recent', lists.recents.isEmpty ? null : TextButton(onPressed: api.clearRecents, child: const Text('Clear'))),
+            if (lists.recents.isEmpty)
+              Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: Text('Pages you open show up here.', style: TextStyle(color: c.muted)))
+            else
+              for (final r in lists.recents) tile(Icons.history_rounded, r.label, () => open(r.route)),
+            Divider(color: c.line, height: 24),
+            tile(Icons.settings_rounded, (api.account.value?.isAdmin ?? false) ? 'Settings' : 'Account', () { Scaffold.of(context).closeDrawer(); widget.onAccount(); }),
+            tile(Icons.help_outline_rounded, 'Help & Support', () => _openWeb((api.account.value?.isAdmin ?? false) ? '/settings?section=contact' : '/account?section=help')),
+            tile(Icons.logout_rounded, 'Sign out', widget.onSignOut, color: AppColors.danger),
+            const SizedBox(height: 16),
+          ]),
+        ),
       ),
     );
   }

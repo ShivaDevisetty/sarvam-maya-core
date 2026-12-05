@@ -14,6 +14,7 @@ import { useStartPage } from "@/components/StartPage";
 import { useDesktop } from "@/lib/useDesktop";
 import { DemoBadge } from "@/components/ui/LiveNumber";
 import { AccountChip } from "@/components/mobile/AccountChip";
+import { FavoriteStar } from "@/components/nav/FavoriteStar";
 import { lastPrimary, primaryOf } from "@/lib/mobileNav";
 
 // Sarvix's page header (its PageFramework app bar): a big centred bold title, an optional back arrow at the left and
@@ -54,6 +55,15 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
     </Link>
   );
 
+  // Phones, on the four tab pages (no back arrow): ☰ opens the left drawer of Search, Favorites, Recent and Account
+  // (components/nav/ShortcutsDrawer.tsx, ADR 0029); a swipe from the left edge does the same.
+  const menuButton = !backTo && (
+    <button type="button" onClick={() => window.dispatchEvent(new Event("sx:drawer"))} aria-label="Open the menu: search, favorites, recent, account"
+      className="grid h-11 w-11 place-items-center rounded-full text-fg transition-colors hover:bg-surface-muted md:hidden">
+      <AppIcon name="menu" size={22} />
+    </button>
+  );
+
   // The installed app has no pull-to-refresh (browsers don't offer it there, and globals.css stops the page bouncing), so
   // it gets a refresh button; in a browser tab the browser's own refresh does this. CSS shows it only when installed.
   const refresh = (
@@ -72,11 +82,11 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
     return (
       <>
         <div className="sticky top-0 z-30 grid h-[calc(4rem+var(--sx-safe-top))] grid-cols-[1fr_auto_1fr] items-center gap-3 bg-container px-5 pt-[var(--sx-safe-top)] text-on-container shadow-[0_2px_10px_var(--shadow-color)] sm:px-8">
-          <span className="flex items-center gap-1">{backLink}{refresh}</span>
+          <span className="flex items-center gap-1">{backLink || menuButton}{refresh}</span>
           <h1 className="min-w-0 truncate text-center text-2xl font-bold max-sm:text-xl">{title}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {/* On phones the pinned bar keeps only the title and the bell; the rest sits just below it (and scrolls). */}
-            <span className="contents max-sm:hidden">{picker}{actions}</span>
+            <span className="contents max-sm:hidden"><FavoriteStar />{picker}{actions}</span>
             {bell}
           </div>
         </div>
@@ -101,7 +111,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
         </div>
       </div>
       <div ref={header} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 max-sm:relative px-5 pb-1 pt-[max(var(--sx-safe-top),1.75rem)] sm:px-8 sm:pt-[max(var(--sx-safe-top),2.25rem)] md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-end md:px-6 md:pt-5">
-        <span className="flex items-center gap-1">{backLink}{refresh}</span>
+        <span className="flex items-center gap-1">{backLink || menuButton}{refresh}</span>
         <div className="min-w-0 text-center md:text-left">
           <h1 data-page-title className="text-[32px] font-bold leading-tight sm:text-[38px] md:text-[30px]">{title}</h1>
           <nav aria-label="Breadcrumb" className="mt-1 hidden text-sm text-muted md:block">
@@ -112,6 +122,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
             stays beside the title. From sm up, all of them sit at the right. */}
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden max-sm:col-span-3 max-sm:row-start-2 max-sm:justify-center">
+            <FavoriteStar />
             {picker}
             {actions}
           </div>

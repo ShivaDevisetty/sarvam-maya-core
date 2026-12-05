@@ -23,6 +23,7 @@ import { StatementDropZone } from "./StatementDropZone";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { HideAmountsButton } from "@/components/ui/HideAmountsButton";
 import { FilterPills } from "@/components/ui/FilterPills";
+import { CASHFLOW_AREAS, areaOfTab } from "@/lib/destinations";
 import { Fab } from "@/components/ui/Fab";
 import { HomeTab } from "@/components/budget/HomeTab";
 import { QuickAddDrawer } from "@/components/budget/QuickAddDrawer";
@@ -216,7 +217,14 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
         <BatchCsvImportModal initialFile={statementFile ?? undefined} onClose={() => { setStatementFile(null); setImporting(false); }} onImported={refreshAll} onUnsure={refreshAll} />
       )}
 
-      <FilterPills<Tab> value={tab} onChange={openTab} options={TABS} wrap />
+      {/* Cashflow's five areas (ADR 0029, docs/finance/feature-matrix.md) over the same eleven tabs and routes: the area,
+          then that area's tabs when it has more than one. ?tab= still opens any tab directly. */}
+      <div className="grid gap-2">
+        <FilterPills<string> value={areaOfTab(tab).id} onChange={(area) => openTab(CASHFLOW_AREAS.find((a) => a.id === area)!.tabs[0] as Tab)} options={CASHFLOW_AREAS.map((a) => ({ value: a.id, label: a.label }))} wrap />
+        {areaOfTab(tab).tabs.length > 1 && (
+          <FilterPills<Tab> value={tab} onChange={openTab} options={TABS.filter((t) => areaOfTab(tab).tabs.includes(t.value))} wrap />
+        )}
+      </div>
 
       {loading ? (
         monthBound && <p className="rounded-card bg-surface p-10 text-center text-sm text-muted shadow-card">Loading...</p>

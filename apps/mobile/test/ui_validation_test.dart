@@ -111,10 +111,11 @@ void main() {
     final full = factor();
     await tester.tap(find.text('Engineering degree'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 54)); // 30% of 180 ms
+    final closing = Motion.fast.inMilliseconds; // the collapse token (lib/theme/tokens.dart, ADR 0029)
+    await tester.pump(Duration(milliseconds: (closing * .3).round())); // 30% of the way
     final mid = factor();
     // Reach the closed ratio by pumping to the last frame before the clamped text returns.
-    await tester.pump(const Duration(milliseconds: 125));
+    await tester.pump(Duration(milliseconds: closing - (closing * .3).round() - 1));
     final shut = factor();
     expect(full, 1);
     expect((full - mid) / (full - shut), greaterThan(.5),

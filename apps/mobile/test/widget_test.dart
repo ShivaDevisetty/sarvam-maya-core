@@ -70,7 +70,7 @@ void main() {
     // Menu, then To-Do: the module opens full screen, without the capsule.
     await tester.tap(find.descendant(of: find.byType(PhoneCapsule), matching: find.text('Menu')));
     for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
-    await tester.tap(find.descendant(of: find.byType(ModuleDrawer), matching: find.text('To-Do')));
+    await tester.tap(find.descendant(of: find.byType(MenuGrid), matching: find.text('To-Do')));
     for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
     expect(find.byType(PhoneCapsule), findsNothing);
 

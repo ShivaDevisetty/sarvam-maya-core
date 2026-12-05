@@ -10,6 +10,7 @@ import '../screens/journey/journey_screen.dart';
 import '../screens/net_worth_screen.dart';
 import '../screens/spending_screen.dart';
 import '../screens/todo_screen.dart';
+import '../models/shortcuts.dart';
 import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -101,10 +102,16 @@ class _AppShellState extends State<AppShell> {
     final wide = MediaQuery.sizeOf(context).width >= kWideLayout;
     final dests = _dests(wide);
     final index = dests.indexWhere((d) => d.label == _current).clamp(0, dests.length - 1);
-    void go(int i) => setState(() {
-          _current = dests[i].label;
-          if (kPrimary.contains(_current)) _lastPrimary = _current;
-        });
+    void go(int i) {
+      setState(() {
+        _current = dests[i].label;
+        _menuGrid = false;
+        if (kPrimary.contains(_current)) _lastPrimary = _current;
+      });
+      // This account's Recent (ADR 0029): the place's web route, so the web and the phone share the list.
+      final route = kRoutes[dests[i].label];
+      if (route != null && route != '/vault' && ApiClient.instance.isSignedIn) ApiClient.instance.addRecent(PageShortcut(route, dests[i].label));
+    }
     final page = AnimatedSwitcher(
       duration: Motion.medium,
       switchInCurve: Motion.ease,
@@ -124,9 +131,11 @@ class _AppShellState extends State<AppShell> {
     final last = dests.indexWhere((d) => d.label == _lastPrimary);
     final secondary = !wide && !kPrimary.contains(dests[index].label);
     return PopScope(
-      canPop: index == home,
+      canPop: index == home && !_menuGrid,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) go(secondary && last >= 0 ? last : home);
+        if (didPop) return;
+        if (_menuGrid) return setState(() => _menuGrid = false); // the Menu grid closes first
+        go(secondary && last >= 0 ? last : home);
       },
       child: wide
           ? Scaffold(
@@ -143,10 +152,14 @@ class _AppShellState extends State<AppShell> {
 
   final _scaffold = GlobalKey<ScaffoldState>();
   String _lastPrimary = 'Home';
-  bool _menuOpen = false;
+  bool _menuGrid = false;
+  // U04: the four tab pages, once opened, stay alive (scroll position, loaded data) while another tab shows; they
+  // switch without animation (used too often for one, M18).
+  final _tabPages = <String, Widget>{};
 
-  // Phones (phone_navigation.dart): the capsule on the four primary pages, the drawer of eight modules, and a slim bar
-  // with a way back (on a full-screen module) and the account at the right.
+  // Phones (phone_navigation.dart, ADR 0029): the capsule on the four primary pages, Menu's full-screen grid of the eight
+  // modules, the drawer of Search, Favorites and Recent, and a slim bar with ☰ (or a way back on a full-screen module),
+  // the page's star and the account at the right.
   Widget _phone(BuildContext context, List<_Dest> dests, int index, void Function(int) go, Widget page) {
     final c = context.colors;
     final current = dests[index].label;
@@ -159,14 +172,14 @@ class _AppShellState extends State<AppShell> {
     final back = dests.any((d) => d.label == _lastPrimary) ? _lastPrimary : 'Home';
     return Scaffold(
       key: _scaffold,
-      drawer: ModuleDrawer(
-        items: [for (final label in kDrawer) for (final d in dests) if (d.label == label) (label: d.label, icon: d.icon)],
-        current: current,
+      drawer: ShortcutsDrawer(
+        places: [for (final d in dests) if (kRoutes.containsKey(d.label)) (label: d.label, icon: d.icon)],
         onSelect: open,
+        onAccount: () => _openAccount(context),
+        onSignOut: widget.onSignOut,
       ),
       // A swipe right from the left edge opens it on the capsule pages only (Scaffold's own edge strip).
-      drawerEnableOpenDragGesture: primary,
-      onDrawerChanged: (opened) => setState(() => _menuOpen = opened),
+      drawerEnableOpenDragGesture: primary && !_menuGrid,
       body: SafeArea(
         bottom: false,
         child: Column(children: [
@@ -176,23 +189,43 @@ class _AppShellState extends State<AppShell> {
               if (!primary)
                 IconButton(tooltip: 'Back to $back', icon: Icon(Icons.arrow_back_rounded, color: c.text), onPressed: () => open(back))
               else
-                const SizedBox(width: 12),
+                IconButton(tooltip: 'Open the menu: search, favorites, recent, account', icon: Icon(Icons.menu_rounded, color: c.text), onPressed: () => _scaffold.currentState?.openDrawer()),
               const Spacer(),
+              if (kRoutes[current] != null && current != 'Vault' && ApiClient.instance.isSignedIn) _FavoriteStar(page: PageShortcut(kRoutes[current]!, current)),
               Padding(padding: const EdgeInsets.only(right: 12), child: AccountButton(onTap: () => _openAccount(context))),
             ]),
           ),
-          Expanded(child: page),
+          Expanded(
+            child: _menuGrid
+                ? MenuGrid(
+                    items: [for (final label in kModules) for (final d in dests) if (d.label == label) (label: d.label, icon: d.icon)],
+                    onSelect: open,
+                    onClose: () => setState(() => _menuGrid = false),
+                  )
+                : primary
+                    ? _tabStack(dests, current)
+                    : page,
+          ),
         ]),
       ),
       bottomNavigationBar: primary
           ? PhoneCapsule(
-              items: [for (final label in kPrimary) for (final d in dests) if (d.label == label) CapsuleItem(d.label, d.icon, selected: d.label == current)],
-              menuOpen: _menuOpen,
-              onSelect: open,
-              onMenu: () => _scaffold.currentState?.openDrawer(),
+              items: [for (final label in kPrimary) for (final d in dests) if (d.label == label) CapsuleItem(d.label, d.icon, selected: !_menuGrid && d.label == current)],
+              menuOpen: _menuGrid,
+              onSelect: (label) => label == current && _menuGrid ? setState(() => _menuGrid = false) : open(label),
+              onMenu: () => setState(() => _menuGrid = !_menuGrid),
             )
           : null,
     );
+  }
+
+  // The four tab pages in one stack: each is built the first time it opens and then kept.
+  Widget _tabStack(List<_Dest> dests, String current) {
+    for (final d in dests) {
+      if (d.label == current && kPrimary.contains(d.label)) _tabPages.putIfAbsent(d.label, d.build);
+    }
+    final labels = [for (final l in kPrimary) if (_tabPages.containsKey(l)) l];
+    return IndexedStack(index: labels.indexOf(current).clamp(0, labels.length - 1), children: [for (final l in labels) KeyedSubtree(key: ValueKey('tab-$l'), child: _tabPages[l]!)]);
   }
 
   // Settings, full screen (screens/settings): the account, then a page per section, the same as the web app's Settings.
@@ -403,4 +436,25 @@ class _SidebarClockState extends State<_SidebarClock> {
       ),
     );
   }
+}
+
+/// The slim bar's star (ADR 0029, U19): adds the open place to Favorites, or takes it out (shown at once, put back if the
+/// server refuses).
+class _FavoriteStar extends StatelessWidget {
+  const _FavoriteStar({required this.page});
+  final PageShortcut page;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: ApiClient.instance.shortcuts,
+        builder: (context, lists, _) {
+          final on = lists.favorites.any((f) => f.route == page.route);
+          return IconButton(
+            tooltip: on ? 'Remove ${page.label} from Favorites' : 'Add ${page.label} to Favorites',
+            isSelected: on,
+            icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: on ? AppColors.warning : context.colors.text),
+            onPressed: () => ApiClient.instance.toggleFavorite(page),
+          );
+        },
+      );
 }

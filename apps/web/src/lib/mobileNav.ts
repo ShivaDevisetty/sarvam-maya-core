@@ -1,11 +1,13 @@
-// Phone navigation (docs/mobile-ui/README.md): the floating capsule's four primary pages plus Menu, and the eight
-// modules in the left drawer. Primary pages show the capsule; a module, Account and Settings open full screen with a
-// way back to the last primary page. Desktop is unaffected (the rail lists every page). Ids are nav-config.ts ids.
+// Phone navigation (docs/mobile-ui/README.md, ADR 0029): the floating capsule's four primary pages plus Menu, which
+// opens the full-screen grid of the eight modules; the left drawer holds Search, Favorites, Recent and Account. Primary
+// pages show the capsule; a module, Account and Settings open full screen with a way back to the last primary page.
+// Desktop is unaffected (the rail lists every page). Ids and routes come from lib/destinations.ts.
 // No "@/" imports: mobileNav.check.ts runs this under plain ts-node.
+import { MODULES, PRIMARY } from "./destinations";
 
-export const PRIMARY_IDS = ["dashboard", "notes", "budget", "vault"] as const;
-export const DRAWER_IDS = ["tasks", "calendar", "fitness", "journey", "banking", "trips", "files", "identity"] as const;
-export const PRIMARY_ROUTES = ["/dashboard", "/notes", "/budget", "/vault"] as const;
+export const PRIMARY_IDS = PRIMARY.map((d) => d.id);
+export const MODULE_IDS = MODULES.map((d) => d.id);
+export const PRIMARY_ROUTES = PRIMARY.map((d) => d.route);
 // Shorter names in the capsule.
 export const PRIMARY_LABEL: Record<string, string> = { dashboard: "Home" };
 
@@ -24,7 +26,7 @@ export function primaryOf(pathname: string): string | null {
 export function lastPrimary(canOpen: (route: string) => boolean = () => true, fallback = "/dashboard"): string {
   let saved: string | null = null;
   try { saved = sessionStorage.getItem(LAST_KEY); } catch { /* storage blocked: the fallback */ }
-  return saved && (PRIMARY_ROUTES as readonly string[]).includes(saved) && canOpen(saved) ? saved : fallback;
+  return saved && PRIMARY_ROUTES.includes(saved) && canOpen(saved) ? saved : fallback;
 }
 
 export function rememberPrimary(pathname: string) {
