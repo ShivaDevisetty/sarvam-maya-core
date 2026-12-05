@@ -74,7 +74,9 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
       <div className="flex flex-col gap-4 px-4 pb-10 pt-[max(var(--sx-safe-top),1.5rem)] sm:px-6 md:pt-5">
         {/* Phones: the greeting and the bell; laptops: the page title (the bell is in the top bar). */}
         <header className="flex flex-wrap items-center gap-3">
-          <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container md:hidden">{[...name.trim()][0]?.toUpperCase() ?? "?"}</span>
+          {/* Phones: the initial opens the left drawer of Search, Favorites, Recent and the account (ADR 0029, U07, U22). */}
+          <button type="button" onClick={() => window.dispatchEvent(new Event("sx:drawer"))} aria-label="Open the menu: search, favorites, recent, account"
+            className="sx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container md:hidden">{[...name.trim()][0]?.toUpperCase() ?? "?"}</button>
           <div className="min-w-0 flex-1">
             <p className="text-sm text-muted md:hidden">{greeting}</p>
             <h1 className="truncate text-xl font-bold md:hidden">{name}</h1>
