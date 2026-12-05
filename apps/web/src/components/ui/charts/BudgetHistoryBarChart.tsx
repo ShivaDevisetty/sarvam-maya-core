@@ -50,10 +50,10 @@ export function BudgetHistoryBarChart({
         {/* Average line */}
         {avg > 0 && (
           <div
-            className="pointer-events-none absolute left-0 right-0 z-0 border-b border-dashed border-accent/40"
+            className="pointer-events-none absolute start-0 end-0 z-0 border-b border-dashed border-accent/40"
             style={{ bottom: `${(avg / maxVal) * 100}%` }}
           >
-            <span className="absolute -top-4 right-0 rounded bg-surface px-1 text-[9px] font-medium text-accent">
+            <span className="absolute -top-4 end-0 rounded bg-surface px-1 text-[9px] font-medium text-accent">
               Avg: {formatMoney(avg, currencyCode, { short: true })}
             </span>
           </div>
@@ -76,7 +76,7 @@ export function BudgetHistoryBarChart({
                 <div className="absolute -top-7 z-20 whitespace-nowrap rounded-lg border border-line bg-surface px-2 py-0.5 text-[10px] font-semibold text-fg shadow-md">
                   {formatMoney(item.spent, currencyCode)}
                   {item.budget !== undefined && (
-                    <span className="text-muted ml-1">
+                    <span className="text-muted ms-1">
                       / {formatMoney(item.budget, currencyCode, { short: true })}
                     </span>
                   )}

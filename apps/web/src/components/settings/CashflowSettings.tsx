@@ -48,16 +48,16 @@ function Row({ icon: Icon, title, sub, right, onClick, indent }: { icon: typeof 
       {right ?? (onClick && <ChevronRight size={22} className="shrink-0 text-fg/60" />)}
     </>
   );
-  const cls = `flex w-full items-center gap-5 py-3.5 pr-6 text-left sm:pr-10 ${indent ? "pl-14 sm:pl-20" : "pl-5 sm:pl-10"}`;
+  const cls = `flex w-full items-center gap-5 py-3.5 pe-6 text-start sm:pe-10 ${indent ? "ps-14 sm:ps-20" : "ps-5 sm:ps-10"}`;
   return onClick
     ? <button type="button" onClick={onClick} className={`${cls} transition-colors hover:bg-container/30`}>{body}</button>
     : <div className={cls}>{body}</div>;
 }
-const Heading = ({ children }: { children: React.ReactNode }) => <p className="pb-1 pl-5 pt-4 text-sm font-bold text-accent sm:pl-[5.25rem]">{children}</p>;
+const Heading = ({ children }: { children: React.ReactNode }) => <p className="pb-1 ps-5 pt-4 text-sm font-bold text-accent sm:ps-[5.25rem]">{children}</p>;
 function Bar({ title, onBack }: { title: string; onBack?: () => void }) {
   return (
     <div className="relative bg-container/60 px-14 py-4 text-center">
-      {onBack && <button type="button" onClick={onBack} aria-label="Back" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full hover:bg-container"><ArrowLeft size={20} /></button>}
+      {onBack && <button type="button" onClick={onBack} aria-label="Back" className="absolute start-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full hover:bg-container"><ArrowLeft size={20} /></button>}
       <h3 className="text-2xl font-bold text-fg">{title}</h3>
     </div>
   );
@@ -114,7 +114,7 @@ export function CashflowSettings({ initial, onSaved, onBack }: { initial: AutoPa
       <Bar title="Cashflow" onBack={onBack} />
       <Heading>Tools</Heading>
       <Row icon={Receipt} title="Bill Splitter" sub="Split a bill; the others' shares go to Loans" onClick={() => setScreen("split")} />
-      <div className="flex w-full items-center gap-5 py-3.5 pl-5 pr-6 sm:pl-10 sm:pr-10">
+      <div className="flex w-full items-center gap-5 py-3.5 ps-5 pe-6 sm:ps-10 sm:pe-10">
         <Upload size={26} className="shrink-0 text-fg/75" />
         <label className="min-w-0 flex-1 cursor-pointer rounded-2xl focus-within:ring-2 focus-within:ring-accent">
           <span className="block text-base font-bold text-fg">Import a statement</span>
@@ -140,7 +140,7 @@ export function CashflowSettings({ initial, onSaved, onBack }: { initial: AutoPa
           <Row indent icon={Eye} title="What happens tomorrow" sub="See what Auto Pay would do with your bills" onClick={() => setScreen("tomorrow")} />
         </>
       )}
-      {error && <p role="alert" className="px-5 pt-1 text-sm text-danger sm:pl-[5.25rem]">{error}</p>}
+      {error && <p role="alert" className="px-5 pt-1 text-sm text-danger sm:ps-[5.25rem]">{error}</p>}
 
       <Heading>Your setup</Heading>
       <LinkRow href="/budget?tab=accounts" icon={Landmark} title="Accounts" sub="Add, archive, and choose which count in Wealth" />
@@ -150,7 +150,7 @@ export function CashflowSettings({ initial, onSaved, onBack }: { initial: AutoPa
 
       <Heading>Alerts</Heading>
       <LinkRow href="/settings?section=notifications" icon={Bell} title="Reminders and bill alerts" sub="Set in Notifications" />
-      {notice && <p role="status" className="px-5 pb-1 text-sm text-fg sm:pl-[5.25rem]">{notice}</p>}
+      {notice && <p role="status" className="px-5 pb-1 text-sm text-fg sm:ps-[5.25rem]">{notice}</p>}
       <div className="h-3" />
       {importFile && <BatchCsvImportModal initialFile={importFile} onClose={() => setImportFile(null)} onImported={() => setNotice("Imported into Cashflow › Transactions.")} />}
     </Panel>
@@ -241,9 +241,9 @@ function Splitter({ accounts, onBack }: { accounts: AccountDto[]; onBack: () => 
           <div key={i} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-2.5">
             {i === 0 ? <span className="min-w-0 flex-1 font-bold text-fg">You</span>
               : <input value={p.name} onChange={(e) => setPeople(people.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)))} maxLength={60} aria-label={`Person ${i + 1}`} placeholder="Name" className="min-w-0 flex-1 bg-transparent font-bold text-fg outline-none" />}
-            {mode !== "equal" && <input value={p.value} onChange={(e) => setPeople(people.map((q, j) => (j === i ? { ...q, value: e.target.value } : q)))} inputMode="decimal" aria-label={mode === "amount" ? `${p.name || "Their"} amount` : `${p.name || "Their"} share`} placeholder={mode === "amount" ? "0.00" : "1"} className="w-20 rounded-xl bg-surface-muted px-2 py-1 text-right text-sm text-fg" />}
-            <span className="w-24 shrink-0 text-right font-extrabold text-fg">{Array.isArray(parts) ? money(parts[i]) : "–"}</span>
-            {i > 1 && <button type="button" aria-label="Remove" onClick={() => setPeople(people.filter((_, j) => j !== i))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-surface-muted"><X size={16} /></button>}
+            {mode !== "equal" && <input value={p.value} onChange={(e) => setPeople(people.map((q, j) => (j === i ? { ...q, value: e.target.value } : q)))} inputMode="decimal" aria-label={mode === "amount" ? `${p.name || "Their"} amount` : `${p.name || "Their"} share`} placeholder={mode === "amount" ? "0.00" : "1"} className="w-20 rounded-xl bg-surface-muted px-2 py-1 text-end text-sm text-fg" />}
+            <span className="w-24 shrink-0 text-end font-extrabold text-fg">{Array.isArray(parts) ? money(parts[i]) : "–"}</span>
+            {i > 1 && <button type="button" aria-label="Remove" onClick={() => setPeople(people.filter((_, j) => j !== i))} className="hit-44 grid h-8 w-8 place-items-center rounded-full hover:bg-surface-muted"><X size={16} /></button>}
           </div>
         ))}
         {people.length < 20 && <button type="button" onClick={() => setPeople([...people, { name: "", value: "" }])} className="flex items-center gap-2 justify-self-start rounded-full px-2 py-1 text-sm font-bold text-accent"><Plus size={18} /> Add person</button>}
@@ -308,7 +308,7 @@ export function ExportCsvRows() {
   return (
     <>
       {EXPORTS.map(([title, sub, href]) => (
-        <a key={title} href={href} download className="flex w-full items-center gap-5 py-3 pl-5 pr-6 transition-colors hover:bg-container/30 sm:pl-10 sm:pr-10">
+        <a key={title} href={href} download className="flex w-full items-center gap-5 py-3 ps-5 pe-6 transition-colors hover:bg-container/30 sm:ps-10 sm:pe-10">
           <Download size={24} className="shrink-0 text-fg/75" />
           <span className="min-w-0 flex-1"><span className="block text-base font-bold text-fg">{title}</span><span className="mt-0.5 block text-[13px] text-muted">{sub}</span></span>
         </a>
@@ -320,7 +320,7 @@ export function ExportCsvRows() {
 // A row that opens another page.
 function LinkRow({ href, icon: Icon, title, sub }: { href: string; icon: typeof Receipt; title: string; sub: string }) {
   return (
-    <a href={href} className="flex w-full items-center gap-5 py-3.5 pl-5 pr-6 transition-colors hover:bg-container/30 sm:pl-10 sm:pr-10">
+    <a href={href} className="flex w-full items-center gap-5 py-3.5 ps-5 pe-6 transition-colors hover:bg-container/30 sm:ps-10 sm:pe-10">
       <Icon size={26} className="shrink-0 text-fg/75" />
       <span className="min-w-0 flex-1"><span className="block text-base font-bold text-fg">{title}</span><span className="mt-0.5 block text-[13px] text-muted">{sub}</span></span>
       <ChevronRight size={22} className="shrink-0 text-fg/60" />

@@ -85,9 +85,9 @@ export function ReconcilePanel({ account, onClose }: { account: AccountDto; onCl
       {check && check.periodEnd === periodEnd && (
         <div className={`rounded-2xl p-3 text-sm ${check.difference === 0 ? "bg-tint-mint" : "bg-tint-peach"}`}>
           <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-            <dt>Statement</dt><dd className="text-right tabular-nums">{money(check.statementBalance)}</dd>
-            <dt>Sarvix on {asDay(check.periodEnd)}</dt><dd className="text-right tabular-nums">{money(check.appBalance)}</dd>
-            <dt className="font-semibold">Difference</dt><dd className="text-right font-semibold tabular-nums">{money(check.difference)}</dd>
+            <dt>Statement</dt><dd className="text-end tabular-nums">{money(check.statementBalance)}</dd>
+            <dt>Sarvix on {asDay(check.periodEnd)}</dt><dd className="text-end tabular-nums">{money(check.appBalance)}</dd>
+            <dt className="font-semibold">Difference</dt><dd className="text-end font-semibold tabular-nums">{money(check.difference)}</dd>
           </dl>
           <p className="mt-2 text-xs">{check.difference === 0 ? "They match. Confirm to record this statement period as reconciled." : "Nothing changes on its own: add, edit or remove the transaction that's different in Transactions, then check again."}</p>
           {check.candidates.length > 0 && (

@@ -60,8 +60,8 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
     <div className="flex flex-wrap items-center gap-2">
       {editing && (
         <>
-          <button type="button" onClick={() => setAdding(true)} className="flex h-10 items-center gap-1.5 rounded-full bg-container px-4 text-sm font-bold text-on-container"><AppIcon name="add" size={18} />Add widget</button>
-          <button type="button" onClick={reset} className="flex h-10 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-sm font-bold"><RotateCcw size={16} />Reset</button>
+          <button type="button" onClick={() => setAdding(true)} className="flex h-11 items-center gap-1.5 rounded-full bg-container px-4 text-sm font-bold text-on-container"><AppIcon name="add" size={18} />Add widget</button>
+          <button type="button" onClick={reset} className="flex h-11 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-sm font-bold"><RotateCcw size={16} />Reset</button>
         </>
       )}
       <button type="button" onClick={() => setEditing(!editing)} aria-pressed={editing}
@@ -83,7 +83,7 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
             <p className="text-sm text-muted md:hidden">{greeting}</p>
             <h1 className="truncate text-xl font-bold md:hidden">{name}</h1>
             <h1 className="hidden text-[34px] font-semibold leading-tight md:block">{greeting}, {name.trim().split(/\s+/)[0]}</h1>
-            <p className="mt-1 hidden text-sm text-muted md:block">Your money, plans and health at a glance{today && ` · ${today}`}</p>
+            {today && <p className="mt-1 hidden text-sm text-muted md:block">{today}</p>} {/* the delete test (P08): only the date told people something */}
           </div>
           {!desktop && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface shadow-card md:hidden"><NotificationCenter /></span>}
           <div className="w-full md:w-auto">{toolbar}</div>
@@ -116,12 +116,12 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
                     <button type="button" draggable aria-label={`Drag ${title(w.id)} to move it`}
                       onDragStart={(e) => { beforeDrag.current = layout; setDragging(w.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", w.id); }}
                       onDragEnd={() => { setDragging(null); if (beforeDrag.current) { setLayout(beforeDrag.current); beforeDrag.current = null; } }}
-                      className="hidden h-9 w-9 shrink-0 cursor-grab place-items-center rounded-full text-muted hover:bg-surface-muted md:grid">
+                      className="hit-44 hidden h-9 w-9 shrink-0 cursor-grab place-items-center rounded-full text-muted hover:bg-surface-muted md:grid">
                       <GripVertical size={18} />
                     </button>
                     <span className="min-w-0 flex-1 truncate px-1 text-xs font-bold">{title(w.id)}</span>
-                    <button type="button" onClick={() => save(moveWidget(layout, w.id, -1))} disabled={i === 0} aria-label={`Move ${title(w.id)} up`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-surface-muted disabled:opacity-30"><AppIcon name="arrow-up" size={16} /></button>
-                    <button type="button" onClick={() => save(moveWidget(layout, w.id, 1))} disabled={i === shown.length - 1} aria-label={`Move ${title(w.id)} down`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-surface-muted disabled:opacity-30"><AppIcon name="arrow-down" size={16} /></button>
+                    <button type="button" onClick={() => save(moveWidget(layout, w.id, -1))} disabled={i === 0} aria-label={`Move ${title(w.id)} up`} className="hit-44 grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-surface-muted disabled:opacity-30"><AppIcon name="arrow-up" size={16} /></button>
+                    <button type="button" onClick={() => save(moveWidget(layout, w.id, 1))} disabled={i === shown.length - 1} aria-label={`Move ${title(w.id)} down`} className="hit-44 grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-surface-muted disabled:opacity-30"><AppIcon name="arrow-down" size={16} /></button>
                     <label className="hidden shrink-0 md:block">
                       <span className="sr-only">Size of {title(w.id)}</span>
                       <select value={`${w.w}x${w.h}`} onChange={(e) => { const [nw, nh] = e.target.value.split("x").map(Number); save(resizeWidget(layout, w.id, nw as 1 | 2 | 3, nh as 1 | 2)); }}
@@ -129,7 +129,7 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
                         {SIZES.map((s) => <option key={s.label} value={`${s.w}x${s.h}`}>{s.label}</option>)}
                       </select>
                     </label>
-                    <button type="button" onClick={() => save(showWidget(layout, w.id, false))} aria-label={`Hide ${title(w.id)}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted"><X size={16} /></button>
+                    <button type="button" onClick={() => save(showWidget(layout, w.id, false))} aria-label={`Hide ${title(w.id)}`} className="hit-44 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted"><X size={16} /></button>
                   </div>
                 )}
                 {/* While customizing, the card underneath can't be clicked by accident. */}
@@ -143,7 +143,7 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
         {!shown.length && (
           <div className="grid place-items-center gap-3 rounded-card bg-surface p-10 text-center shadow-card">
             <p className="text-sm text-muted">Every widget is hidden.</p>
-            <button type="button" onClick={() => { setEditing(true); setAdding(true); }} className="h-10 rounded-full bg-accent px-5 text-sm font-bold text-on-accent">Add widget</button>
+            <button type="button" onClick={() => { setEditing(true); setAdding(true); }} className="h-11 rounded-full bg-accent px-5 text-sm font-bold text-on-accent">Add widget</button>
           </div>
         )}
       </div>
@@ -163,7 +163,7 @@ export function HomeBento({ name, role, initialLayout }: { name: string; role: s
                   <li key={w.id} className="flex min-h-12 items-center gap-3 py-1.5">
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{meta.title}</span><span className="block truncate text-xs text-muted">{meta.module} · {sizeLabel(w.w, w.h)}</span></span>
                     {w.visible ? <span className="shrink-0 text-xs font-semibold text-income">On Home</span> : (
-                      <button type="button" onClick={() => save(showWidget(layout, w.id, true))} className="h-9 shrink-0 rounded-full bg-accent px-4 text-xs font-bold text-on-accent">Add</button>
+                      <button type="button" onClick={() => save(showWidget(layout, w.id, true))} className="hit-44 h-9 shrink-0 rounded-full bg-accent px-4 text-xs font-bold text-on-accent">Add</button>
                     )}
                   </li>
                 );

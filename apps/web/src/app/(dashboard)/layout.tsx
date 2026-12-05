@@ -73,7 +73,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <div className="flex">
               <Sidebar role={role} userName={name} avatarUrl={profilePhotoUrl} buddyOutfit={buddyOutfit} navLayout={navLayout} />
               {/* On phones the page stops above the navigation bar (80px plus the home-indicator area). */}
-              <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:flex md:min-h-[calc(100dvh-76px)] md:flex-col md:py-4 md:pl-5 md:pr-4">
+              <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(80px+env(safe-area-inset-bottom))] md:flex md:min-h-[calc(100dvh-76px)] md:flex-col md:py-4 md:ps-5 md:pe-4">
                 {/* Where this account starts, for links like the crash page's (the role comes from the server). */}
                 <StartPageProvider value={isMember(role) ? { href: MEMBER_HOME, label: "Spending" } : { href: "/dashboard", label: "Home" }}>
                   <div data-app-panel className="min-w-0 md:flex-1 md:overflow-clip md:rounded-card md:bg-[var(--bg)]">{children}</div>

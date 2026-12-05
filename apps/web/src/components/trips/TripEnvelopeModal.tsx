@@ -184,7 +184,7 @@ export function TripEnvelopeModal({
           </button>
         </div>
 
-        <div className="mt-5 flex flex-col gap-6 max-h-[70vh] overflow-y-auto pr-1">
+        <div className="mt-5 flex flex-col gap-6 max-h-[70vh] overflow-y-auto pe-1">
           {/* Section 1: Budget Envelope */}
           <div className="flex flex-col gap-3 rounded-2xl bg-surface-muted p-4">
             <div className="flex items-center justify-between">
@@ -379,7 +379,7 @@ export function TripEnvelopeModal({
                       <div className="h-px flex-1 bg-line" />
                     </div>
 
-                    <div className="flex flex-col gap-2 pl-2">
+                    <div className="flex flex-col gap-2 ps-2">
                       {daysMap[dayNum].map((stop) => (
                         <div
                           key={stop.id}

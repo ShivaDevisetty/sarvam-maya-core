@@ -87,13 +87,13 @@ function Menu({ label, icon, children }: { label: string; icon: ReactNode; child
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-9 items-center gap-1.5 rounded-full bg-surface px-3.5 text-xs font-semibold shadow-sm">
         {icon}{label}<ChevronDown size={14} className={`transition ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && <div role="menu" className="liquid-glass absolute right-0 z-40 mt-2 max-h-[70vh] w-64 overflow-auto rounded-2xl p-1.5 text-sm">{children(() => setOpen(false))}</div>}
+      {open && <div role="menu" className="liquid-glass absolute end-0 z-40 mt-2 max-h-[70vh] w-64 overflow-auto rounded-2xl p-1.5 text-sm">{children(() => setOpen(false))}</div>}
     </div>
   );
 }
 function Item({ checked, onClick, children, role = "menuitemradio" }: { checked?: boolean; onClick: () => void; children: ReactNode; role?: "menuitemradio" | "menuitemcheckbox" | "menuitem" }) {
   return (
-    <button type="button" role={role} aria-checked={role === "menuitem" ? undefined : Boolean(checked)} onClick={onClick} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left hover:bg-accent-soft">
+    <button type="button" role={role} aria-checked={role === "menuitem" ? undefined : Boolean(checked)} onClick={onClick} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start hover:bg-accent-soft">
       <span className="grid w-4 place-items-center">{checked && <Check size={14} className="text-accent" />}</span>{children}
     </button>
   );
@@ -102,10 +102,10 @@ function Sub({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left hover:bg-accent-soft">
-        <span className="w-4" />{label}<ChevronRight size={14} className={`ml-auto transition ${open ? "rotate-90" : ""}`} />
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start hover:bg-accent-soft">
+        <span className="w-4" />{label}<ChevronRight size={14} className={`ms-auto transition ${open ? "rotate-90" : ""}`} />
       </button>
-      {open && <div className="ml-4 border-l border-line pl-1">{children}</div>}
+      {open && <div className="ms-4 border-s border-line ps-1">{children}</div>}
     </div>
   );
 }
@@ -136,7 +136,7 @@ function MoreMenu({ file, onDuplicate, onToggleHidden }: { file: StoredFile; onD
         <MoreHorizontal size={15} />
       </button>
       {open && (
-        <span role="menu" className="liquid-glass absolute right-0 top-full z-30 mt-1.5 flex w-max flex-col gap-1.5 rounded-2xl p-2" onClick={(event) => event.stopPropagation()}>
+        <span role="menu" className="liquid-glass absolute end-0 top-full z-30 mt-1.5 flex w-max flex-col gap-1.5 rounded-2xl p-2" onClick={(event) => event.stopPropagation()}>
           <DuplicateButton onClick={() => { setOpen(false); onDuplicate(); }} />
           <HideButton hidden={file.hidden} onClick={() => { setOpen(false); onToggleHidden(); }} />
           <CopyButton text={new URL(fileUrl(file), window.location.origin).href} />
@@ -204,7 +204,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
             <div key={file.id} {...itemProps(file)} className={`${itemProps(file).className} flex flex-col gap-2 rounded-card bg-surface p-2.5 shadow-card`}>
               <div className="relative grid h-[150px] place-items-center overflow-hidden rounded-2xl bg-surface-muted">
                 <Thumb file={file} size={150} playable shared />
-                {prefs.checkboxes && <span className="absolute left-2 top-2">{box(file)}</span>}
+                {prefs.checkboxes && <span className="absolute start-2 top-2">{box(file)}</span>}
               </div>
               <div className="flex items-center gap-2 px-1">
                 <span className="min-w-0 flex-1"><span className="line-clamp-2 break-all text-[13px] font-semibold" title={file.fileName}>{displayName(file, prefs.showExt)}</span><span className="block text-xs text-muted">{formatBytes(file.sizeBytes)} · {formatDate(file.createdAt)}</span></span>
@@ -281,7 +281,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
       {!folder && folders.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {folders.map((f) => (
-            <Link key={f.name} href={`/files?cat=${kind}&folder=${encodeURIComponent(f.name)}`} className="flex items-center gap-3 rounded-card bg-surface py-2.5 pl-3 pr-5 shadow-card hover:bg-surface-muted">
+            <Link key={f.name} href={`/files?cat=${kind}&folder=${encodeURIComponent(f.name)}`} className="flex items-center gap-3 rounded-card bg-surface py-2.5 ps-3 pe-5 shadow-card hover:bg-surface-muted">
               <LookBadge kind="file-folder" lookKey={`${kind}/${f.name}`} name={f.name} size={40} />
               <span><span className="block text-sm font-semibold">{f.name}</span><span className="text-xs text-muted">{f.count} {f.count === 1 ? "item" : "items"}</span></span>
             </Link>
@@ -291,7 +291,7 @@ export function CategoryView({ kind, folder = null, folders = [], files, busy, o
 
       {/* Bulk actions when Select is on */}
       {prefs.checkboxes && checkedFiles.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-card bg-surface p-2.5 pl-4 text-sm shadow-card">
+        <div className="flex flex-wrap items-center gap-2 rounded-card bg-surface p-2.5 ps-4 text-sm shadow-card">
           <span className="font-semibold">{checkedFiles.length} selected</span>
           <button type="button" onClick={() => setChecked(new Set())} className="text-xs text-accent">Clear</button>
           <span className="flex-1" />

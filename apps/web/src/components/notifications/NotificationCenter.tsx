@@ -195,7 +195,7 @@ export function NotificationCenter() {
       >
         <AppIcon name="notification" size={20} />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-expense px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-surface animate-in fade-in">
+          <span className="absolute top-1.5 end-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-expense px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-surface animate-in fade-in">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -203,7 +203,7 @@ export function NotificationCenter() {
 
       {/* Flyout panel */}
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-[360px] sm:w-[420px] rounded-3xl border border-line bg-surface p-5 shadow-2xl transition-all animate-in fade-in zoom-in-95">
+        <div className="absolute end-0 top-12 z-50 w-[360px] sm:w-[420px] rounded-3xl border border-line bg-surface p-5 shadow-2xl transition-all animate-in fade-in zoom-in-95">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-line pb-3">
             <div className="flex items-center gap-2">
@@ -244,7 +244,7 @@ export function NotificationCenter() {
           </div>
 
           {/* Alert List */}
-          <div className="mt-3 max-h-[360px] space-y-2.5 overflow-y-auto pr-1">
+          <div className="mt-3 max-h-[360px] space-y-2.5 overflow-y-auto pe-1">
             {filteredAlerts.length === 0 ? (
               <div className="py-10 text-center">
                 <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-surface-muted text-muted">

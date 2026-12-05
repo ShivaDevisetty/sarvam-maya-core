@@ -75,7 +75,7 @@ export function CurrencySelect({
   const isAll = value === "ALL";
 
   return (
-    <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
+    <div className={`relative inline-block text-start ${className}`} ref={dropdownRef}>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -97,17 +97,17 @@ export function CurrencySelect({
             <span className="text-muted text-xs">({currentInfo?.symbol ?? value})</span>
           </>
         )}
-        <ChevronDown size={size === "sm" ? 12 : 14} className="text-muted ml-0.5" />
+        <ChevronDown size={size === "sm" ? 12 : 14} className="text-muted ms-0.5" />
       </button>
 
       {open && (
         <div
           role="listbox"
-          className="liquid-glass absolute right-0 z-50 mt-1.5 max-h-96 w-72 overflow-hidden rounded-2xl border border-line bg-surface p-2 shadow-xl animate-in fade-in zoom-in-95 duration-100"
+          className="liquid-glass absolute end-0 z-50 mt-1.5 max-h-96 w-72 overflow-hidden rounded-2xl border border-line bg-surface p-2 shadow-xl animate-in fade-in zoom-in-95 duration-100"
         >
           {/* Search box */}
           <div className="relative mb-2 px-1">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <Search size={14} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input
               id={searchId}
               ref={searchInputRef}
@@ -115,7 +115,7 @@ export function CurrencySelect({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search currency or country..."
-              className="w-full rounded-xl border border-line bg-surface-muted py-1.5 pl-8 pr-3 text-xs text-fg outline-none placeholder:text-muted focus:ring-1 focus:ring-accent"
+              className="w-full rounded-xl border border-line bg-surface-muted py-1.5 ps-8 pe-3 text-xs text-fg outline-none placeholder:text-muted focus:ring-1 focus:ring-accent"
             />
           </div>
 
@@ -125,7 +125,7 @@ export function CurrencySelect({
                 <button
                   type="button"
                   onClick={() => select("ALL")}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium transition ${
                     isAll ? "bg-container text-on-container font-semibold" : "text-fg hover:bg-surface-muted"
                   }`}
                 >
@@ -156,7 +156,7 @@ export function CurrencySelect({
                   key={c.code}
                   type="button"
                   onClick={() => select(c.code)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs transition ${
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-start text-xs transition ${
                     isSelected ? "bg-container text-on-container font-semibold" : "text-fg hover:bg-surface-muted"
                   }`}
                 >

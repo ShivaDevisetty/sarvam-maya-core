@@ -21,16 +21,16 @@ export function AuthIllustration() {
   return (
     <section aria-hidden="true" className="relative min-h-[380px] overflow-hidden sm:min-h-[440px] lg:min-h-[700px]"
       style={{ background: `linear-gradient(160deg, ${tint(8)} 0%, ${tint(30)} 58%, ${tint(24, "var(--accent-2)")} 100%)` }}>
-      <SarvixStag size={56} className="absolute left-4 top-4 lg:left-5 lg:top-5" />
+      <SarvixStag size={56} className="absolute start-4 top-4 lg:start-5 lg:top-5" />
 
       {/* The cards are laid out at 520 x 430 and scaled to the panel. */}
       <div className="absolute left-1/2 top-10 h-[430px] w-[520px] origin-top -translate-x-1/2 scale-[0.56] sm:top-12 sm:scale-[0.66] lg:top-[9%] lg:scale-[0.86] xl:scale-100">
         <motion.div className="absolute inset-0" {...drift(6.5)}>
-          <motion.div className={`${card} left-[64px] top-[58px] z-[1] w-[380px] p-5 pb-0`} {...rise(0)}>
+          <motion.div className={`${card} start-[64px] top-[58px] z-[1] w-[380px] p-5 pb-0`} {...rise(0)}>
             <div className="flex items-center gap-2.5 text-sm font-medium">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-fg text-surface"><AppIcon name="wallet" size={16} /></span>
               Net worth
-              <span className="ml-auto rounded-full bg-surface-muted px-2.5 py-1 text-xs text-muted">This month</span>
+              <span className="ms-auto rounded-full bg-surface-muted px-2.5 py-1 text-xs text-muted">This month</span>
             </div>
             <p className="mt-4 flex items-center gap-2.5 text-[34px] font-semibold tabular-nums tracking-tight">
               $48,290.50
@@ -53,10 +53,10 @@ export function AuthIllustration() {
             </svg>
           </motion.div>
 
-          <motion.div className={`${card} left-[238px] top-0 z-[3] flex w-[282px] items-center gap-3 px-4 py-3.5`} {...rise(1)}>
+          <motion.div className={`${card} start-[238px] top-0 z-[3] flex w-[282px] items-center gap-3 px-4 py-3.5`} {...rise(1)}>
             <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold" style={{ background: tint(34), color: "var(--on-container)" }}>
               NW
-              <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-income text-surface ring-2 ring-surface"><AppIcon name="check" size={10} /></span>
+              <span className="absolute -bottom-0.5 -end-0.5 grid h-4 w-4 place-items-center rounded-full bg-income text-surface ring-2 ring-surface"><AppIcon name="check" size={10} /></span>
             </span>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block text-sm font-semibold">Salary received</span>
@@ -65,7 +65,7 @@ export function AuthIllustration() {
             <span className="text-sm font-semibold tabular-nums">$5,400.00</span>
           </motion.div>
 
-          <motion.div className={`${card} left-0 top-[296px] z-[4] flex items-center gap-3.5 px-4 py-3.5`} {...rise(2)}>
+          <motion.div className={`${card} start-0 top-[296px] z-[4] flex items-center gap-3.5 px-4 py-3.5`} {...rise(2)}>
             <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90">
               <circle cx="22" cy="22" r="18" fill="none" stroke="var(--line)" strokeWidth="5" />
               <circle cx="22" cy="22" r="18" fill="none" stroke="var(--income)" strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray="98.6 100" />
@@ -76,7 +76,7 @@ export function AuthIllustration() {
             </span>
           </motion.div>
 
-          <motion.div className={`${card} left-[300px] top-[358px] z-[4] flex items-center gap-2.5 rounded-full py-2 pl-2 pr-5 text-sm font-semibold`} {...rise(3)}>
+          <motion.div className={`${card} start-[300px] top-[358px] z-[4] flex items-center gap-2.5 rounded-full py-2 ps-2 pe-5 text-sm font-semibold`} {...rise(3)}>
             <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-on-accent"><AppIcon name="bill" size={15} /></span>
             Budget on track
           </motion.div>
@@ -84,15 +84,15 @@ export function AuthIllustration() {
       </div>
 
       {/* The orb keeps the design's own blue and violet (theme/sarvix.css .sx-login-orb), whatever the accent. */}
-      <motion.span className="sx-login-orb absolute bottom-[9%] right-[7%] hidden h-24 w-24 rounded-full lg:block" {...drift(4.5, 0.6)}>
-        <span className="absolute left-[30%] top-[31%] flex gap-[21px]">
+      <motion.span className="sx-login-orb absolute bottom-[9%] end-[7%] hidden h-24 w-24 rounded-full lg:block" {...drift(4.5, 0.6)}>
+        <span className="absolute start-[30%] top-[31%] flex gap-[21px]">
           <span className="sx-login-orb-eye block h-[23px] w-2 rounded-full" />
           <span className="sx-login-orb-eye block h-[23px] w-2 rounded-full" />
         </span>
-        <span className="sx-login-orb-smile absolute left-[42%] top-[63%] h-[11px] w-[23px]" />
+        <span className="sx-login-orb-smile absolute start-[42%] top-[63%] h-[11px] w-[23px]" />
       </motion.span>
 
-      <div className="absolute bottom-5 left-5 right-5 lg:bottom-[6%] lg:left-[7%]">
+      <div className="absolute bottom-5 start-5 end-5 lg:bottom-[6%] lg:start-[7%]">
         <p className="text-sm text-fg">You can easily</p>
         <p className="mt-1 max-w-[440px] text-[22px] font-semibold leading-tight text-fg sm:text-[26px] lg:max-w-[360px] lg:text-[34px]">Manage your money, plans and papers in one place.</p>
       </div>

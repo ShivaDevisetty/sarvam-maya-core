@@ -15,7 +15,7 @@ export function HudWidgets({ visible }: { visible: boolean }) {
       exit={{ opacity: 0, y: -12, scale: 0.95 }}
       transition={SPRING}
       aria-label="Dashboard widgets"
-      className="pointer-events-auto absolute right-[clamp(16px,3vw,36px)] top-5 z-20 flex flex-col items-end gap-3 max-sm:right-3 max-sm:top-3"
+      className="pointer-events-auto absolute end-[clamp(16px,3vw,36px)] top-5 z-20 flex flex-col items-end gap-3 max-sm:end-3 max-sm:top-3"
     >
       {/* 1. Quick Search Capsule */}
       <button

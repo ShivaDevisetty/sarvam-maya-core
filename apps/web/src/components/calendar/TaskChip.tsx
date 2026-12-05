@@ -21,7 +21,7 @@ export function TaskChip({ task, color, onClick, showTime = false }: { task: Cal
   return (
     <button type="button" onClick={(click) => { click.stopPropagation(); onClick(task); }} title={`${task.title} (To-Do · ${task.list})`}
       style={{ background: tint(color, 10), boxShadow: `inset 0 0 0 1px ${tint(color, 45)}` }}
-      className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-fg">
+      className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-start text-[11px] text-fg">
       <Ring task={task} color={color} />
       <span className="sr-only">Task:</span>
       {time && <span className="shrink-0 text-muted">{time}</span>}
@@ -34,7 +34,7 @@ export function TaskChip({ task, color, onClick, showTime = false }: { task: Cal
 export function TaskBlock({ task, color, onClick, style }: { task: CalendarTask; color: string; onClick: (task: CalendarTask) => void; style: React.CSSProperties }) {
   return (
     <button type="button" onClick={(click) => { click.stopPropagation(); onClick(task); }} title={`${task.title}\n${taskTime(task)} · To-Do · ${task.list}`}
-      className="absolute flex items-start gap-1 overflow-hidden rounded-md px-1.5 py-1 text-left text-[11px] leading-tight text-fg transition hover:z-10"
+      className="absolute flex items-start gap-1 overflow-hidden rounded-md px-1.5 py-1 text-start text-[11px] leading-tight text-fg transition hover:z-10"
       style={{ ...style, background: tint(color, 10), boxShadow: `inset 0 0 0 1px ${tint(color, 50)}` }}>
       <span className="mt-0.5"><Ring task={task} color={color} /></span>
       <span className="sr-only">Task:</span>
@@ -49,9 +49,9 @@ export function TaskDetail({ task, color, onClose, onToggle, onLater }: { task: 
   const day = task.dueDate ? new Date(`${task.dueDate.slice(0, 10)}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) : null;
   return (
     <div className="relative rounded-card liquid-glass p-6">
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute right-4 top-4 rounded-full bg-surface-muted p-2 text-muted"><X size={16} /></button>
-      <p className="pr-10 text-xs font-semibold uppercase tracking-widest text-muted">To-Do task · {task.list}</p>
-      <div className="mt-3 flex items-center gap-3 pr-8">
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute end-4 top-4 rounded-full bg-surface-muted p-2 text-muted"><X size={16} /></button>
+      <p className="pe-10 text-xs font-semibold uppercase tracking-widest text-muted">To-Do task · {task.list}</p>
+      <div className="mt-3 flex items-center gap-3 pe-8">
         <button type="button" onClick={onToggle} aria-label={task.completed ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
           className="hit grid h-7 w-7 shrink-0 place-items-center rounded-full border-[2.5px]" style={{ borderColor: color, background: task.completed ? color : undefined }}>
           {task.completed && <Check size={14} strokeWidth={3} className="text-surface" />}

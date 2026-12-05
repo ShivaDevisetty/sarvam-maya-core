@@ -246,7 +246,7 @@ export function ReceiptScannerModal({ categories, onClose, onApply }: ReceiptSca
                 <div>
                   <label className="mb-1 block text-xs font-medium text-muted">Total Amount</label>
                   <div className="flex items-center rounded-xl border border-line bg-surface-muted/40 px-3 py-2">
-                    <span className="mr-1 text-sm font-semibold text-muted">
+                    <span className="me-1 text-sm font-semibold text-muted">
                       {currency === "INR" ? "₹" : "$"}
                     </span>
                     <input
@@ -278,7 +278,7 @@ export function ReceiptScannerModal({ categories, onClose, onApply }: ReceiptSca
                       {detectedCategory ? detectedCategory.name : "None auto-matched (rule engine)"}
                     </span>
                     {detectedCategory && (
-                      <span className="ml-auto rounded-full bg-container px-2 py-0.5 text-[10px] font-bold text-on-container">
+                      <span className="ms-auto rounded-full bg-container px-2 py-0.5 text-[10px] font-bold text-on-container">
                         Rule Match
                       </span>
                     )}

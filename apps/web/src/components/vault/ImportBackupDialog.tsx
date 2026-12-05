@@ -200,7 +200,7 @@ export function ImportBackupDialog({
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-container text-on-container">
                 <AppIcon name={file ? "document" : "upload"} size={20} />
               </div>
-              <div className="flex flex-col overflow-hidden text-left">
+              <div className="flex flex-col overflow-hidden text-start">
                 <span className="text-sm font-semibold text-fg truncate">
                   {file ? file.name : "Choose or drag .enc.json backup"}
                 </span>
@@ -265,7 +265,7 @@ export function ImportBackupDialog({
                 <button
                   type="button"
                   onClick={() => setStrategy("merge")}
-                  className={`flex flex-col items-start gap-1 rounded-2xl p-3 text-left transition-colors border ${
+                  className={`flex flex-col items-start gap-1 rounded-2xl p-3 text-start transition-colors border ${
                     strategy === "merge"
                       ? "border-accent bg-container text-on-container"
                       : "border-line bg-surface-muted text-muted hover:text-fg"
@@ -283,7 +283,7 @@ export function ImportBackupDialog({
                 <button
                   type="button"
                   onClick={() => setStrategy("overwrite")}
-                  className={`flex flex-col items-start gap-1 rounded-2xl p-3 text-left transition-colors border ${
+                  className={`flex flex-col items-start gap-1 rounded-2xl p-3 text-start transition-colors border ${
                     strategy === "overwrite"
                       ? "border-accent bg-container text-on-container"
                       : "border-line bg-surface-muted text-muted hover:text-fg"
@@ -308,7 +308,7 @@ export function ImportBackupDialog({
               <div className="max-h-36 overflow-y-auto rounded-xl border border-line bg-surface divide-y divide-line">
                 {resolution.itemsToImport.slice(0, 6).map((item, idx) => (
                   <div key={idx} className="flex items-center justify-between p-2 text-xs">
-                    <div className="flex flex-col truncate pr-2">
+                    <div className="flex flex-col truncate pe-2">
                       <span className="font-semibold text-fg truncate">{item.title}</span>
                       <span className="text-muted truncate">{item.username || "No username"}</span>
                     </div>

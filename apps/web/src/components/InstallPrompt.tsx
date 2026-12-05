@@ -40,7 +40,7 @@ export function useInstall() {
 }
 
 const IosSteps = () => (
-  <ol className="ml-4 list-decimal space-y-1 text-sm text-muted">
+  <ol className="ms-4 list-decimal space-y-1 text-sm text-muted">
     <li>Tap <strong className="text-fg">Share</strong> in Safari&apos;s toolbar.</li>
     <li>Choose <strong className="text-fg">Add to Home Screen</strong>, then <strong className="text-fg">Add</strong>.</li>
   </ol>
@@ -66,7 +66,7 @@ export function InstallPrompt() {
       <div role="dialog" aria-label="Install Sarvix" className={`${layer} flex flex-wrap items-center gap-3`}>
         <AppIcon name="phone" size={22} className="shrink-0 text-accent" />
         <p className="min-w-[8rem] flex-1 text-sm text-fg">Install Sarvix for a full-screen app on this device.</p>
-        <button type="button" className="ml-auto shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent" onClick={() => void install().finally(() => { remember(INSTALL_DISMISSED); setBanner(false); })}>
+        <button type="button" className="ms-auto shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent" onClick={() => void install().finally(() => { remember(INSTALL_DISMISSED); setBanner(false); })}>
           Install
         </button>
         <CloseButton label="Not now" onClose={() => { remember(INSTALL_DISMISSED); setBanner(false); }} />

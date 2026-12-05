@@ -28,7 +28,7 @@ export function PricingPreview() {
           <p className="mt-3 inline-flex rounded-full bg-container px-3 py-1 text-xs font-semibold text-on-container">Your plan</p>
         </div>
         <div className="rounded-card bg-container p-4 text-on-container shadow-card">
-          <p className="font-semibold">Plus <span className="ml-1 rounded-full bg-surface px-2 py-0.5 text-xs text-fg">Concept</span></p>
+          <p className="font-semibold">Plus <span className="ms-1 rounded-full bg-surface px-2 py-0.5 text-xs text-fg">Concept</span></p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{EXAMPLE[period]}<span className="text-sm font-medium"> / {period === "monthly" ? "month" : "year"}</span></p>
           <p className="mt-1 text-xs font-semibold">Example price, not a real offer</p>
           <button type="button" onClick={() => setStep("paywall")} className="sx-press mt-3 min-h-[44px] rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">See the upgrade (simulated)</button>

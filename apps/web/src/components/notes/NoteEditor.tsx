@@ -98,7 +98,7 @@ export function NoteEditor({ note, inline = false, autoEdit, onSave, onPin, onTr
         {!inline && <button type="button" onClick={() => (closeSheet ? closeSheet() : onBack())} className={tool} aria-label="Back to notes"><ChevronLeft size={20} /></button>}
         {deleted ? (
           <>
-            <span className="mr-auto" />
+            <span className="me-auto" />
             <button type="button" onClick={onRestore} className="flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-medium hover:bg-surface-muted"><RotateCcw size={15} />Restore</button>
             <button type="button" onClick={onDeleteForever} className="flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-medium text-expense hover:bg-surface-muted"><Trash2 size={15} />Delete now</button>
           </>
@@ -108,7 +108,7 @@ export function NoteEditor({ note, inline = false, autoEdit, onSave, onPin, onTr
             <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={() => insert("bullet")} aria-label="Bulleted list" title="Bulleted list (-)"><List size={18} /></button>
             <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={() => insert("heading")} aria-label="Heading" title="Heading (#)"><Heading size={18} /></button>
             <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={() => insert("bold")} aria-label="Bold" title="Bold (**text**)"><Bold size={17} /></button>
-            <span className="ml-auto mr-1 flex items-center gap-1 text-xs text-muted" aria-live="polite">{status === "saving" ? "Saving…" : status === "saved" ? <><Check size={14} />Saved</> : status === "error" ? "Couldn't save. Check the connection." : ""}</span>
+            <span className="ms-auto me-1 flex items-center gap-1 text-xs text-muted" aria-live="polite">{status === "saving" ? "Saving…" : status === "saved" ? <><Check size={14} />Saved</> : status === "error" ? "Couldn't save. Check the connection." : ""}</span>
             <button type="button" className={`${tool} ${note.pinned ? "!bg-[var(--btn-bg)] !text-[var(--btn-fg)]" : ""}`} onClick={onPin} aria-pressed={note.pinned} aria-label={note.pinned ? "Unpin" : "Pin"} title={note.pinned ? "Unpin" : "Pin to the top"}><Pin size={17} /></button>
             <button type="button" className={`${tool} !text-expense hover:!bg-expense/10`} onClick={onTrash} aria-label="Delete note" title="Move to Recently Deleted"><Trash2 size={17} /></button>
           </>
@@ -150,7 +150,7 @@ export function NoteEditor({ note, inline = false, autoEdit, onSave, onPin, onTr
                 <span className={b.checked ? "text-muted line-through" : ""}><Inline text={b.text} /></span>
               </div>
             ) : b.kind === "bullet" ? (
-              <div key={b.line} className="flex items-start gap-2.5 pl-1"><span className="mt-[1px] text-fg">•</span><span><Inline text={b.text} /></span></div>
+              <div key={b.line} className="flex items-start gap-2.5 ps-1"><span className="mt-[1px] text-fg">•</span><span><Inline text={b.text} /></span></div>
             ) : b.kind === "heading" ? (
               <p key={b.line} className="mt-2 text-lg font-semibold [font-family:var(--font-heading),var(--font-app)]"><Inline text={b.text} /></p>
             ) : (

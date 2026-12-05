@@ -200,7 +200,7 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
           {!readOnly && (
             <>
               <button type="button" onClick={() => setImporting(true)} className="hidden h-10 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-bold md:inline-flex">Import statement</button>
-              <button type="button" onClick={() => setQuickAddOpen(true)} className="hidden h-10 items-center rounded-xl bg-fg px-4 text-[13px] font-bold text-[var(--bg)] md:inline-flex">Add transaction</button>
+              <button type="button" onClick={() => setQuickAddOpen(true)} className="hidden h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent md:inline-flex">Add transaction</button>
             </>
           )}
         </div>
@@ -250,7 +250,7 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
         <>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {view ? (
-              <button type="button" onClick={() => setView(null)} className="hit mr-auto inline-flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-fg hover:bg-surface-muted"><ChevronLeft size={16} /> Transactions</button>
+              <button type="button" onClick={() => setView(null)} className="hit me-auto inline-flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-fg hover:bg-surface-muted"><ChevronLeft size={16} /> Transactions</button>
             ) : (
               <>
                 <button type="button" onClick={() => setView("categories")} className="hit inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-[13px] font-bold text-fg hover:bg-container/60"><ShoppingBag size={14} /> Categories</button>

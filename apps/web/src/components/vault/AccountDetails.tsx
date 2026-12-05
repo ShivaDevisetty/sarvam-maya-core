@@ -275,7 +275,7 @@ export function AccountDetails({
               <span>Date</span>
               <span>Time</span>
               <span>Modified By</span>
-              <span className="text-right">Actions</span>
+              <span className="text-end">Actions</span>
             </div>
             {d.versions.map((v) => (
               <div
@@ -285,7 +285,7 @@ export function AccountDetails({
                 <span>
                   {shortDate(v.setAt)}{" "}
                   {v.version === "current" && (
-                    <span className="ml-1 rounded-full bg-container text-on-container px-2 py-0.5 text-[10px] font-bold">
+                    <span className="ms-1 rounded-full bg-container text-on-container px-2 py-0.5 text-[10px] font-bold">
                       Current
                     </span>
                   )}

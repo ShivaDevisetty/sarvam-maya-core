@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sarvam_maya_core/screens/home_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sarvam_maya_core/main.dart';
@@ -258,6 +259,32 @@ void main() {
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
       expect(find.byType(PhoneCapsule), findsOneWidget);
       for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+    });
+
+    // T05 (ADR 0029): tapping through the tabs as fast as a thumb can, then Back, lands on Home with nothing thrown.
+    testWidgets('on a phone, rapid tab switching then Back ends on Home', (tester) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ApiClient.instance = _client((_) => _json(<Object>[]));
+      ApiClient.instance.account.value = const Account(role: 'ADMIN', email: 'admin@example.test');
+      await tester.pumpWidget(_wrap(AppShell(appearance: AppearanceSettings(), onSignOut: () {})));
+      await tester.pump(const Duration(milliseconds: 500));
+      final capsule = find.byType(PhoneCapsule);
+      for (var round = 0; round < 3; round++) {
+        for (final label in ['Notes', 'Cashflow', 'Vault', 'Menu', 'Home', 'Cashflow']) {
+          await tester.tap(find.descendant(of: capsule, matching: find.text(label)));
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+      }
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(tester.takeException(), isNull);
+      await tester.binding.handlePopRoute(); // the system Back
+      for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); }
+      expect(find.byType(HomeScreen).hitTestable(), findsOneWidget, reason: 'Home is the page on screen');
+      expect(find.byType(MenuGrid), findsNothing);
+      expect(find.byType(PhoneCapsule), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2)); // Recent's 1.5 s wait
     });
 
     testWidgets('on a phone, a module the app lacks says so and offers the web page', (tester) async {

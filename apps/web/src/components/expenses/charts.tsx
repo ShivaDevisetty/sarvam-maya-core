@@ -56,10 +56,10 @@ export function MonthlyBars({ rows, average, currency }: { rows: { month: string
         {/* Average line */}
         {average > 0 && (
           <div
-            className="pointer-events-none absolute left-0 right-0 z-0 border-b border-dashed border-accent/40"
+            className="pointer-events-none absolute start-0 end-0 z-0 border-b border-dashed border-accent/40"
             style={{ bottom: `${(average / max) * 100}%` }}
           >
-            <span className="absolute -top-3.5 right-0 rounded-full bg-container px-2 py-0.5 text-[10px] font-bold text-on-container">
+            <span className="absolute -top-3.5 end-0 rounded-full bg-container px-2 py-0.5 text-[10px] font-bold text-on-container">
               Avg: {formatMoney(average, currency)}
             </span>
           </div>

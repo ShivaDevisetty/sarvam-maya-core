@@ -171,7 +171,7 @@ export function BillAlertsBanner() {
           <button
             type="button"
             onClick={handleDismiss}
-            className="ml-1 rounded-full p-1.5 text-muted hover:text-fg transition-colors"
+            className="ms-1 rounded-full p-1.5 text-muted hover:text-fg transition-colors"
             title="Dismiss banner"
             aria-label="Dismiss banner"
           >

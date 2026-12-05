@@ -168,12 +168,12 @@ export function MoodDashboard({ initialPrefs, videos }: { initialPrefs: Dashboar
                 </button>
                 <input type="range" min={0} max={1} step={0.05} value={silent ? 0 : audio.volume} aria-label="Volume"
                   onChange={(e) => { const v = Number(e.target.value); setSound({ volume: v, muted: v === 0 }); }}
-                  className="mr-1.5 w-24 cursor-pointer accent-[var(--accent)] max-sm:w-16" />
+                  className="me-1.5 w-24 cursor-pointer accent-[var(--accent)] max-sm:w-16" />
               </div>
             )}
             <button type="button" onClick={() => setHudOn(!hudOn)} aria-pressed={hudOn} className={BUTTON}>{hudOn ? "Hide HUD" : "Show HUD"}</button>
             <button type="button" onClick={toggleBar} aria-pressed={barOn} className={BUTTON}>{barOn ? "Hide bar" : "Show bar"}</button>
-            <div className="flex items-center gap-2 liquid-glass rounded-[22px] py-[5px] pl-3.5 pr-1.5">
+            <div className="flex items-center gap-2 liquid-glass rounded-[22px] py-[5px] ps-3.5 pe-1.5">
               <label htmlFor="home-video" className="text-xs text-muted">Video</label>
               <select id="home-video" value={current?.id ?? ""} onChange={(e) => choose(e.target.value)} disabled={!videos.length}
                 className="max-w-[min(260px,50vw)] cursor-pointer rounded-2xl border-0 bg-surface-muted px-2.5 py-[7px] text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:text-[13px]">

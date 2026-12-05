@@ -7,6 +7,10 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
   expect: { timeout: 15_000 },
+  // Visual regression (e2e/visual.spec.ts, O09): baselines live in e2e/visual-baseline/<project>/; a missing one is
+  // written by the run (and uploaded with the report), never overwritten.
+  snapshotPathTemplate: "e2e/visual-baseline/{projectName}/{arg}{ext}",
+  updateSnapshots: "missing",
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]] : "list",
@@ -28,6 +32,11 @@ export default defineConfig({
     // Screenshots of every page for design reviews (e2e/screens.spec.ts): skipped unless SCREENS=1.
     { name: "screens-phone", testMatch: /screens\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
     { name: "screens-laptop", testMatch: /screens\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: "e2e/.auth/admin.json" } },
+    { name: "visual-laptop", testMatch: /visual\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: "e2e/.auth/admin.json" } },
+    { name: "visual-phone", testMatch: /visual\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
+    // Core Web Vitals on CI's production build (e2e/vitals.spec.ts): a laptop, and a phone with the CPU slowed 4x.
+    { name: "vitals-laptop", testMatch: /vitals\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: "e2e/.auth/admin.json" } },
+    { name: "vitals-phone", testMatch: /vitals\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
     { name: "finance-desktop", testMatch: /finance\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, storageState: "e2e/.auth/admin.json" } },
     { name: "finance-phone", testMatch: /finance\.spec\.ts$/, dependencies: ["setup"], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, storageState: "e2e/.auth/admin.json" } },
   ],

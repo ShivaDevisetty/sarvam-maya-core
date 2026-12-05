@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useDragControls, useMotionValue, useReducedMotionConfig, useTransform, type PanInfo } from "framer-motion";
-import { createContext, useCallback, useContext, useEffect, useReducer, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from "react";
 import { X } from "@/components/icons/lucide";
 import { overlayStep } from "@/lib/motionState";
 
@@ -20,8 +20,10 @@ const SheetClose = createContext<(() => void) | null>(null);
 export const useSheetClose = () => useContext(SheetClose);
 
 // wide: a full-height sheet on phones and a large centred card on wider screens (Budget's add flow), whose children
-// arrange their own scrolling.
-export function Sheet({ label, onClose, children, wide = false }: { label: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+// arrange their own scrolling. dirty (U23): the form inside has changes that aren't saved, so however the sheet is
+// asked to close (a tap outside, Escape, a drag down, ✕ or Cancel) it first asks "Discard your changes?", and leaving
+// or reloading the page asks the browser's own question. A save that succeeds closes it through onClose, unasked.
+export function Sheet({ label, onClose, children, wide = false, dirty = false }: { label: string; onClose: () => void; children: React.ReactNode; wide?: boolean; dirty?: boolean }) {
   // Read on the first render, so a phone gets the slide-up rather than a centred card that jumps down. A sheet mounts
   // only after a tap, never in server HTML; the guard is for safety.
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE).matches);
@@ -29,10 +31,27 @@ export function Sheet({ label, onClose, children, wide = false }: { label: strin
   const reduce = useReducedMotionConfig(); // the app's Animations setting or the device's
   const [phase, step] = useReducer(overlayStep, "opening");
   const leaving = phase === "closing";
-  const close = useCallback(() => {
+  const [asking, setAskingState] = useState(false);
+  const before = useRef<HTMLElement | null>(null); // where focus was when the question opened: it goes back there (T14)
+  const setAsking = useCallback((on: boolean) => {
+    if (on) before.current = document.activeElement as HTMLElement | null;
+    setAskingState(on);
+    if (!on) requestAnimationFrame(() => before.current?.focus());
+  }, []);
+  const leave = useCallback(() => {
     if (reduce) onClose();
     else step("close");
   }, [reduce, onClose]);
+  const close = useCallback(() => {
+    if (dirty) setAsking(true);
+    else leave();
+  }, [dirty, leave, setAsking]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const y = useMotionValue(0);
   const shade = useTransform(y, [0, 400], [1, 0]);
 
@@ -41,10 +60,10 @@ export function Sheet({ label, onClose, children, wide = false }: { label: strin
     const update = () => setPhone(query.matches);
     update();
     query.addEventListener("change", update);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { if (asking) setAsking(false); else close(); } };
     window.addEventListener("keydown", onKey);
     return () => { query.removeEventListener("change", update); window.removeEventListener("keydown", onKey); };
-  }, [close]);
+  }, [close, asking, setAsking]);
 
   // If the exit is interrupted (a finger on the handle mid-exit), close anyway: an invisible backdrop would block the app.
   useEffect(() => {
@@ -106,7 +125,8 @@ export function Sheet({ label, onClose, children, wide = false }: { label: strin
               <span className="h-1.5 w-10 rounded-full bg-line" />
             </div>
           )}
-          <div className={wide ? "flex min-h-0 flex-1 flex-col [background:inherit]" : "flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 pt-3 sm:pt-6"}>{children}</div>
+          <div className={wide ? "flex min-h-0 flex-1 flex-col [background:inherit]" : "flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 pt-3 sm:pt-6"} inert={asking || undefined}>{children}</div>
+          {asking && <DiscardAsk onKeep={() => setAsking(false)} onDiscard={() => { setAsking(false); leave(); }} />}
         </motion.section>
       </div>
     </SheetClose.Provider>
@@ -120,5 +140,21 @@ export function SheetCloseButton({ className = "" }: { className?: string }) {
     <button type="button" aria-label="Close" onClick={() => close?.()} className={className}>
       <X size={18} />
     </button>
+  );
+}
+
+// U23: asked before a sheet with unsaved changes closes. Keep editing has the focus, so Enter or Escape keeps the work.
+function DiscardAsk({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  return (
+    <div role="alertdialog" aria-modal="true" aria-labelledby="sheet-discard-title" className="absolute inset-0 z-10 grid place-items-center rounded-card bg-surface/80 p-6">
+      <div className="flex w-full max-w-xs flex-col gap-3 rounded-card bg-surface p-5 text-center shadow-card">
+        <h2 id="sheet-discard-title" className="text-base font-semibold">Discard your changes?</h2>
+        <p className="text-sm text-muted">What you typed here hasn&apos;t been saved.</p>
+        <div className="flex flex-col gap-2">
+          <button type="button" autoFocus onClick={onKeep} className="h-11 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">Keep editing</button>
+          <button type="button" onClick={onDiscard} className="h-11 rounded-full bg-surface-muted px-5 text-sm font-semibold text-expense">Discard</button>
+        </div>
+      </div>
+    </div>
   );
 }

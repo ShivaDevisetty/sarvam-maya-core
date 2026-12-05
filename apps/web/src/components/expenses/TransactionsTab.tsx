@@ -116,7 +116,7 @@ function Row({
       {/* A known brand shows its logo; anything else keeps its category's picture. */}
       <MerchantAvatar name={tx.merchant || tx.description} size={40} otherwise={<Chip icon={tx.category?.icon ?? "repeat"} color={tx.category?.color ?? "var(--muted)"} size={40} round />} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold" title={tx.description}>{tx.description}{tx.tags.map((tag) => <span key={tag} className="ml-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ml-1.5 rounded-full bg-expense/15 px-2 py-0.5 text-[10px] font-semibold text-expense">over budget</span>}</p>
+        <p className="truncate text-sm font-semibold" title={tx.description}>{tx.description}{tx.tags.map((tag) => <span key={tag} className="ms-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{tag}</span>)}{overBudget && <span className="ms-1.5 rounded-full bg-expense/15 px-2 py-0.5 text-[10px] font-semibold text-expense">over budget</span>}</p>
         <p className="truncate text-xs text-muted">{[tx.category?.name ?? (tx.type === "TRANSFER" ? "Transfer" : ""), tx.account?.name, tx.merchant, tx.paymentMethod, tx.paymentApp].filter(Boolean).join(" · ")}{tx.type === "TRANSFER" && tx.toAccount && ` → ${tx.toAccount.name}`}</p>
       </div>
       <Amount direction={tx.type === "INCOME" ? "in" : tx.type === "EXPENSE" ? "out" : null} className={`shrink-0 text-sm ${tx.type === "TRANSFER" ? "text-muted" : ""}`}>{formatMoney(Number(tx.amount), tx.currency as Currency)}</Amount>

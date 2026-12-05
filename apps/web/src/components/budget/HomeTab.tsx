@@ -69,7 +69,7 @@ export function HomeTab({ currencies, summaries, transactions, categories, today
         <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1" aria-label="Accounts">
           {accounts.map((a) => (
             <li key={a.id} className="shrink-0"><button type="button" onClick={() => onGoto("accounts")}
-              className="flex h-full w-[15rem] min-w-[164px] max-w-[15rem] flex-col items-start rounded-card bg-surface px-4 py-3 text-left shadow-card">
+              className="flex h-full w-[15rem] min-w-[164px] max-w-[15rem] flex-col items-start rounded-card bg-surface px-4 py-3 text-start shadow-card">
               <span className="flex w-full items-center justify-between gap-2"><strong className="truncate text-[15px]" title={a.name}>{a.name}</strong><span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: a.color }} /></span>
               <span className={`text-[17px] font-extrabold tabular-nums ${a.balance < 0 ? "text-expense" : ""}`}>{formatMoney(a.balance, a.currency)}</span>
               <span className="text-xs text-muted">{a.txCount} transaction{a.txCount === 1 ? "" : "s"}</span>

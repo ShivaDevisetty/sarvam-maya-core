@@ -264,13 +264,13 @@ export default function CalendarPage() {
               <h2 className="min-w-0 text-lg font-bold sm:text-xl">{title}</h2>
               <button type="button" onClick={() => step(1)} aria-label="Next" className="hit grid h-9 w-9 place-items-center rounded-full border border-line hover:bg-surface-muted"><ChevronRight size={17} /></button>
               <button type="button" onClick={() => goTo(new Date())} className="hit h-9 rounded-full bg-surface-muted px-3.5 text-xs font-semibold hover:text-accent">Today</button>
-              <div className="ml-auto flex items-center gap-3">
+              <div className="ms-auto flex items-center gap-3">
                 {view === "month" && (
                   <span aria-hidden className="flex items-center gap-1 text-xs text-muted max-md:hidden">
                     Fewer{HEAT_TINT.map((t) => <span key={t} className={`h-3 w-4 rounded ${t ? "" : "border border-line bg-surface"}`} style={t ? { background: tint("var(--accent)", t) } : undefined} />)}More
                   </span>
                 )}
-                <button type="button" onClick={() => setSheet("calendars")} className="hit flex h-9 items-center gap-2 rounded-full border border-line pl-3 pr-1.5 text-sm font-semibold hover:bg-surface-muted">
+                <button type="button" onClick={() => setSheet("calendars")} className="hit flex h-9 items-center gap-2 rounded-full border border-line ps-3 pe-1.5 text-sm font-semibold hover:bg-surface-muted">
                   <SlidersHorizontal size={15} aria-hidden />Calendars
                   <span className="rounded-full bg-container px-2 py-0.5 text-xs font-bold tabular-nums text-on-container">{onCount} of {mainToggles.length}</span>
                 </button>
@@ -293,7 +293,7 @@ export default function CalendarPage() {
                 <ul>
                   {upcoming.map((h) => (
                     <li key={h.country + h.date + h.name}>
-                      <button type="button" onClick={() => openDay(parseKey(h.date))} className="flex min-h-9 w-full items-center gap-2.5 rounded-lg text-left text-sm hover:bg-surface-muted">
+                      <button type="button" onClick={() => openDay(parseKey(h.date))} className="flex min-h-9 w-full items-center gap-2.5 rounded-lg text-start text-sm hover:bg-surface-muted">
                         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: HOLIDAY_COLORS[h.country] }} />
                         <span className="min-w-0 flex-1 truncate font-medium" title={h.name}>{h.name}</span>
                         <span className="shrink-0 text-xs text-muted">{parseKey(h.date).toLocaleDateString(dateLocale(), { month: "short", day: "numeric" })}</span>
@@ -326,11 +326,11 @@ export default function CalendarPage() {
       {openHoliday && (
         <Modal onClose={() => setOpenHoliday(null)}>
           <div className="relative rounded-[28px] liquid-glass p-6">
-            <button type="button" aria-label="Close" onClick={() => setOpenHoliday(null)} className="absolute right-4 top-4 rounded-full bg-surface-muted p-2 text-muted"><X size={16} /></button>
+            <button type="button" aria-label="Close" onClick={() => setOpenHoliday(null)} className="absolute end-4 top-4 rounded-full bg-surface-muted p-2 text-muted"><X size={16} /></button>
             <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: HOLIDAY_COLORS[openHoliday.country] }}>
               {COUNTRY_NAME[openHoliday.country]} · {openHoliday.kind === "public" ? "Public holiday" : openHoliday.country === "US" ? "Some states" : "Observance"}
             </p>
-            <h2 className="mt-3 pr-8 text-2xl font-bold">{openHoliday.name}</h2>
+            <h2 className="mt-3 pe-8 text-2xl font-bold">{openHoliday.name}</h2>
             <p className="mt-1 text-sm text-muted">{new Date(`${openHoliday.date}T00:00`).toLocaleDateString(dateLocale(), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
           </div>
         </Modal>

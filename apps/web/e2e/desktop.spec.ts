@@ -59,6 +59,27 @@ test("a half-typed transaction survives moving between steps, then saves", async
   await expect(page.getByText(description).first()).toBeVisible();
 });
 
+// Unsaved changes (ADR 0029, U23): Escape on a half-typed transaction asks first; Keep editing keeps it, Discard closes.
+test("closing a half-typed transaction asks before discarding it", async ({ page }) => {
+  await page.goto("/budget?action=new");
+  const drawer = page.getByRole("dialog", { name: "Add transaction" });
+  await drawer.getByLabel("What was it? (optional)", { exact: true }).fill("E2E half-typed");
+  await page.keyboard.press("Escape");
+  const ask = page.getByRole("alertdialog", { name: "Discard your changes?" });
+  await expect(ask).toBeVisible();
+  // T31: while it asks, the form behind can't take focus.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest("[inert]"))).toBe(false);
+  await ask.getByRole("button", { name: "Keep editing" }).click();
+  await expect(ask).toBeHidden();
+  const field = drawer.getByLabel("What was it? (optional)", { exact: true });
+  await expect(field).toHaveValue("E2E half-typed");
+  await expect(field).toBeFocused(); // T14: focus goes back where it was
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog", { name: "Discard your changes?" }).getByRole("button", { name: "Discard" }).click();
+  await expect(drawer).toBeHidden();
+});
+
 // On a laptop, Budget's header has Add transaction, so the floating + (Fab phoneOnly) stays hidden there instead of
 // covering the right-hand column.
 test("Budget shows one Add transaction button on a laptop, in its header", async ({ page }) => {
@@ -381,4 +402,24 @@ test("a bug report reaches Support with its kind and the version", async ({ page
   expect(body.subject).toBe("Bug: E2E bug");
   expect(body.content).toMatch(/^It did the wrong thing\.\n\nVersion \d/);
   await expect(page.getByText(/^Sent\./)).toBeVisible();
+});
+
+// T17 (ADR 0029): a menu stays anchored to its button and inside the screen, also after the window turns to portrait.
+test("the quick-add menu stays inside the screen, before and after a rotation", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Quick add" }).first().click();
+  const menu = page.locator('[data-menu="add"]');
+  await expect(menu).toBeVisible();
+  const inside = async () => {
+    const box = await menu.boundingBox();
+    const view = page.viewportSize()!;
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(view.width + 1);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(view.height + 1);
+  };
+  await inside();
+  await page.setViewportSize({ width: 820, height: 1180 });
+  if (await menu.isVisible()) await inside();
 });

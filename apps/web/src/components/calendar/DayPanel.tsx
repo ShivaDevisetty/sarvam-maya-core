@@ -42,7 +42,7 @@ export function DayRow({ item, onOpen, onToggleTask }: { item: DayItem; onOpen: 
       ) : (
         <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: tint(item.color, 18) }}><Icon size={19} style={{ color: ink(item.color) }} /></span>
       )}
-      <button type="button" onClick={() => onOpen(item)} className="min-w-0 flex-1 text-left">
+      <button type="button" onClick={() => onOpen(item)} className="min-w-0 flex-1 text-start">
         <span className={`block truncate text-sm font-bold ${done ? "text-muted line-through" : ""}`} title={item.title}>{item.title}</span>
         <span className="block truncate text-xs text-muted">{subtitle(item)}</span>
       </button>
@@ -64,7 +64,7 @@ export function DayPanel({ day, items, today, onOpen, onToggleTask, onAdd }: {
         <h2 id="day-panel-title" className="text-xl font-bold">{day.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short" })}</h2>
         {items.length > 0 && <span className="rounded-full bg-container px-2 py-0.5 text-xs font-bold tabular-nums text-on-container">{items.length}</span>}
         <button type="button" onClick={() => onAdd(day)} aria-label={`Add an event on ${day.toLocaleDateString(dateLocale(), { day: "numeric", month: "long" })}`}
-          className="hit ml-auto grid h-9 w-9 place-items-center rounded-full bg-surface-muted text-fg hover:bg-container hover:text-on-container"><Plus size={18} /></button>
+          className="hit ms-auto grid h-9 w-9 place-items-center rounded-full bg-surface-muted text-fg hover:bg-container hover:text-on-container"><Plus size={18} /></button>
       </div>
       <p className="mb-2 mt-1 text-sm text-muted">
         {items.length ? `${plural(items.length, "date")}${attention ? `, ${attention} ${attention === 1 ? "needs" : "need"} attention` : ""}${key === today ? " · today" : ""}` : key === today ? "Today" : day.toLocaleDateString(dateLocale(), { weekday: "long" })}

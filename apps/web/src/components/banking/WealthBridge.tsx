@@ -165,7 +165,7 @@ export function LiveStrip({ section, currency }: { section: "accounts" | "cards"
   const rows = (live || []).filter((a) => a.section === section && (currency === "ALL" || a.currency === currency));
   return (
     <section aria-label="Live from Cashflow" className="rounded-card bg-surface p-4 shadow-card">
-      <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-base font-extrabold">Live from Cashflow</h2><Link href="/budget?tab=accounts" className="text-[13px] font-semibold text-accent">Choose in Cashflow ›</Link></div>
+      <div className="mb-1 flex flex-wrap items-center gap-2"><h2 className="me-auto text-base font-extrabold">Live from Cashflow</h2><Link href="/budget?tab=accounts" className="text-[13px] font-semibold text-accent">Choose in Cashflow ›</Link></div>
       {live === null ? <p className="text-sm text-muted">Loading…</p> : live === false ? <p role="alert" className="text-sm text-expense">Couldn&apos;t load the live accounts; reload to try again.</p> : rows.length === 0 ? (
         <p className="text-sm text-muted">No Cashflow {section === "cards" ? "card" : "account"} is counted here yet. Switch on “Include in Wealth” on one in Cashflow › Accounts to count its live balance; the typed ones below still count.</p>
       ) : (

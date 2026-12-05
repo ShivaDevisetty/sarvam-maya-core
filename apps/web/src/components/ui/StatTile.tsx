@@ -40,7 +40,7 @@ export function StatTile({
       </div>
       {(trend || sublabel) && (
         <p className="mt-1 text-xs text-muted">
-          {trend && <span className="mr-1 font-semibold text-income">{trend}</span>}
+          {trend && <span className="me-1 font-semibold text-income">{trend}</span>}
           {sublabel}
         </p>
       )}

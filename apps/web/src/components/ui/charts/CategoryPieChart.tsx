@@ -253,7 +253,7 @@ export function CategoryPieChart({
                   <span className="font-bold text-fg">
                     {formatMoney(s.amount, currencyCode)}
                   </span>
-                  <span className={`w-8 text-right text-[11px] font-medium ${isHovered ? "text-on-container" : "text-muted"}`}>
+                  <span className={`w-8 text-end text-[11px] font-medium ${isHovered ? "text-on-container" : "text-muted"}`}>
                     {pct}%
                   </span>
                 </div>

@@ -65,7 +65,7 @@ export function TaskEditor({ task, lists, onSave, onDelete, onClose }: {
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />}Save</button>
           <button type="button" onClick={onClose} className="rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold hover:bg-surface-strong">Cancel</button>
-          <button type="button" onClick={onDelete} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-expense hover:bg-expense/10"><Trash2 size={15} />Delete</button>
+          <button type="button" onClick={onDelete} className="ms-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-expense hover:bg-expense/10"><Trash2 size={15} />Delete</button>
         </div>
       </form>
     </div>

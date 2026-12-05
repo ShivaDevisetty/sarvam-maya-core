@@ -21,7 +21,7 @@ export function LayerChip({ item, onClick }: { item: LayerItem; onClick: (item: 
   return (
     <button type="button" onClick={(click) => { click.stopPropagation(); onClick(item); }} title={`${item.title} (${label(item)})`}
       style={{ background: tint(color, 12), boxShadow: `inset 0 0 0 1px ${tint(color, 45)}` }}
-      className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-[11px] text-fg">
+      className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-start text-[11px] text-fg">
       <Icon size={11} className="shrink-0" style={{ color: iconColor(item.source) }} aria-hidden />
       <span className="sr-only">{label(item)}:</span>
       <span className="min-w-0 truncate font-medium">{item.title}</span>
@@ -35,9 +35,9 @@ export function LayerDetail({ item, onClose }: { item: LayerItem; onClose: () =>
   const when = item.endDay && item.endDay !== item.day ? `${longDay(item.day)} – ${longDay(item.endDay)}` : longDay(item.day);
   return (
     <div className="relative rounded-card liquid-glass p-6">
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute right-4 top-4 rounded-full bg-surface-muted p-2 text-muted"><X size={16} /></button>
-      <p className="flex items-center gap-1.5 pr-10 text-xs font-semibold uppercase tracking-widest text-muted"><Icon size={14} style={{ color: iconColor(item.source) }} aria-hidden />{label(item)}</p>
-      <h2 className="mt-3 break-words pr-8 text-2xl font-bold">{item.title}</h2>
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute end-4 top-4 rounded-full bg-surface-muted p-2 text-muted"><X size={16} /></button>
+      <p className="flex items-center gap-1.5 pe-10 text-xs font-semibold uppercase tracking-widest text-muted"><Icon size={14} style={{ color: iconColor(item.source) }} aria-hidden />{label(item)}</p>
+      <h2 className="mt-3 break-words pe-8 text-2xl font-bold">{item.title}</h2>
       <p className="mt-1 text-sm text-muted">{when}</p>
       {(item.amount !== undefined || item.note) && (
         <p className="mt-1 text-sm text-muted">{[item.amount !== undefined ? formatMoney(item.amount, item.currency) : null, item.note].filter(Boolean).join(" · ")}</p>

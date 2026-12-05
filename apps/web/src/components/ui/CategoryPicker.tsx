@@ -79,7 +79,7 @@ export function CategoryPicker({
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3 py-2 text-left text-sm text-fg shadow-sm transition hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-accent"
+        className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3 py-2 text-start text-sm text-fg shadow-sm transition hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-accent"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {selected ? (
@@ -97,11 +97,11 @@ export function CategoryPicker({
       {open && (
         <div
           role="listbox"
-          className="liquid-glass absolute left-0 right-0 z-50 mt-1.5 max-h-80 overflow-hidden rounded-2xl border border-line bg-surface p-2 shadow-xl animate-in fade-in zoom-in-95 duration-100"
+          className="liquid-glass absolute start-0 end-0 z-50 mt-1.5 max-h-80 overflow-hidden rounded-2xl border border-line bg-surface p-2 shadow-xl animate-in fade-in zoom-in-95 duration-100"
         >
           {/* Search */}
           <div className="relative mb-2 px-1">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <Search size={14} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input
               id={searchId}
               ref={inputRef}
@@ -109,7 +109,7 @@ export function CategoryPicker({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search category..."
-              className="w-full rounded-xl border border-line bg-surface-muted py-1.5 pl-8 pr-3 text-xs text-fg outline-none placeholder:text-muted focus:ring-1 focus:ring-accent"
+              className="w-full rounded-xl border border-line bg-surface-muted py-1.5 ps-8 pe-3 text-xs text-fg outline-none placeholder:text-muted focus:ring-1 focus:ring-accent"
             />
           </div>
 
@@ -122,7 +122,7 @@ export function CategoryPicker({
                   key={cat.id}
                   type="button"
                   onClick={() => select(cat)}
-                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition ${
+                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-start text-xs transition ${
                     isSelected ? "bg-container text-on-container font-semibold" : "text-fg hover:bg-surface-muted"
                   }`}
                 >

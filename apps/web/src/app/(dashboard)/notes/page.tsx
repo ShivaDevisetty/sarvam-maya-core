@@ -113,7 +113,7 @@ export default function NotesPage() {
     const selected = wide && n.id === openId;
     return (
       <button key={n.id} type="button" data-search-id={n.id} data-search-open onClick={() => openNote(n)} aria-current={selected ? "true" : undefined}
-        className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 rounded-2xl px-3 py-3 text-left text-fg transition-colors ${selected ? "bg-surface-muted" : "hover:bg-surface-muted"}`}>
+        className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 rounded-2xl px-3 py-3 text-start text-fg transition-colors ${selected ? "bg-surface-muted" : "hover:bg-surface-muted"}`}>
         <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-snug">
           {n.pinned && tab !== "deleted" && <Pin size={13} className="shrink-0" aria-label="Pinned" />}
           <span className="truncate [font-family:var(--font-heading),var(--font-app)]">{n.title || "Untitled"}</span>
@@ -176,7 +176,7 @@ export default function NotesPage() {
                   <p className="px-2.5 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{i === 0 ? "Notes" : o.value === "deleted" ? "More" : "Tags"}</p>
                 )}
                 <button type="button" onClick={() => setTab(o.value)} aria-current={tab === o.value ? "true" : undefined}
-                  className={`flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm ${tab === o.value ? "bg-[var(--btn-bg)] text-[var(--btn-fg)]" : "text-fg hover:bg-surface-muted"}`}>
+                  className={`flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-sm ${tab === o.value ? "bg-[var(--btn-bg)] text-[var(--btn-fg)]" : "text-fg hover:bg-surface-muted"}`}>
                   <span className="grid w-5 shrink-0 place-items-center">{o.icon}</span>
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>
                   <span className="text-xs tabular-nums opacity-70">{o.count}</span>

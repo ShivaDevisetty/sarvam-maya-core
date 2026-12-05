@@ -74,6 +74,7 @@ const config: Config = {
       },
       borderRadius: {
         card: "var(--radius-card)", // 20px, the card containers; 24px inside .legacy-theme
+        inner: "var(--radius-inner)", // a panel inside a card: the card's corner less its inset, so the corners nest (P02)
         chip: "16px",
       },
     },

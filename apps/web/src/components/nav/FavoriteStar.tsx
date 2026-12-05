@@ -30,7 +30,7 @@ export function FavoriteStar() {
         <span key={pop} className={pop ? "sx-pop grid" : "grid"}><AppIcon name="star" size={20} /></span>
         {pop > 0 && <span key={`r${pop}`} aria-hidden className="sx-ring absolute inset-0 rounded-full border-2 border-accent" />}
       </button>
-      <span role="status" aria-live="polite" className={note ? "absolute left-0 top-full z-40 mt-1 w-56 md:left-auto md:right-0 rounded-2xl bg-fg px-3 py-2 text-xs text-[var(--bg)] shadow-md" : "sr-only"}>{note}</span>
+      <span role="status" aria-live="polite" className={note ? "absolute start-0 top-full z-40 mt-1 w-56 md:start-auto md:end-0 rounded-2xl bg-fg px-3 py-2 text-xs text-[var(--bg)] shadow-md" : "sr-only"}>{note}</span>
     </span>
   );
 }

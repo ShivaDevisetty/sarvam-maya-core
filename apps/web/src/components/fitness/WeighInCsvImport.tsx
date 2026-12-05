@@ -124,7 +124,7 @@ export function WeighInCsvImport() {
           </div>
 
           <div className="max-h-48 overflow-y-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-line text-muted">
                   <th className="pb-1.5 font-semibold">Date</th>

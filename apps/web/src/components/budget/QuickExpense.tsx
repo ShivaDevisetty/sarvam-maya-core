@@ -89,7 +89,7 @@ export function QuickExpense({ accounts, categories, country = null, onClose, on
   }
 
   return (
-    <Sheet label="Quick expense" onClose={onClose}>
+    <Sheet label="Quick expense" onClose={onClose} dirty={!saving && Boolean(amount || merchant.trim() || note.trim() || reference.trim() || app.trim())}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Quick expense</h2>
         <SheetCloseButton className="grid h-9 w-9 place-items-center rounded-full bg-surface-muted" />

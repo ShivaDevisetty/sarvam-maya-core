@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { PRIORITIES, type TicketDto } from "@/lib/support";
 import { SupportThread } from "./SupportThread";
+import { isRtl } from "@/lib/dir";
 
 const fieldClass = "w-full rounded-[15px] bg-surface-muted px-3 py-2 text-sm text-fg outline-none";
 
@@ -65,10 +66,10 @@ export function SupportDrawer() {
         onClick={() => setOpen(true)}
         aria-label={unread ? `Help, ${unread} new ${unread === 1 ? "reply" : "replies"}` : "Help"}
         title="Help"
-        className="fixed bottom-[calc(168px+env(safe-area-inset-bottom))] right-[22px] z-30 grid h-12 w-12 place-items-center rounded-full bg-container text-on-container shadow-sm transition-transform active:scale-95 md:bottom-[118px] md:right-[43px]"
+        className="fixed bottom-[calc(168px+env(safe-area-inset-bottom))] end-[22px] z-30 grid h-12 w-12 place-items-center rounded-full bg-container text-on-container shadow-sm transition-transform active:scale-95 md:bottom-[118px] md:end-[43px]"
       >
         <AppIcon name="help" size={22} />
-        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-on-accent">{unread}</span>}
+        {unread > 0 && <span className="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-on-accent">{unread}</span>}
       </button>
 
       <AnimatePresence>
@@ -80,11 +81,11 @@ export function SupportDrawer() {
               role="dialog"
               aria-modal="true"
               aria-label="Help"
-              initial={{ x: "100%" }}
+              initial={{ x: isRtl() ? "-100%" : "100%" }} // from the trailing edge
               animate={{ x: 0 }}
-              exit={{ x: "100%" }}
+              exit={{ x: isRtl() ? "-100%" : "100%" }}
               transition={{ type: "tween", duration: 0.2, ease: "easeOut" }}
-              className="liquid-glass fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col rounded-l-2xl pb-[env(safe-area-inset-bottom)] pt-[var(--sx-safe-top)]"
+              className="liquid-glass fixed inset-y-0 end-0 z-50 flex w-full max-w-md flex-col rounded-s-2xl pb-[env(safe-area-inset-bottom)] pt-[var(--sx-safe-top)]"
             >
               <div className="flex items-center gap-2 border-b border-line p-3">
                 {view !== "list" && (
@@ -101,7 +102,7 @@ export function SupportDrawer() {
                   <ul className="space-y-1">
                     {tickets.map((ticket) => (
                       <li key={ticket.id}>
-                        <button type="button" onClick={() => setView(ticket.id)} className="w-full rounded-2xl p-3 text-left hover:bg-surface-muted">
+                        <button type="button" onClick={() => setView(ticket.id)} className="w-full rounded-2xl p-3 text-start hover:bg-surface-muted">
                           <span className="flex items-center gap-2">
                             <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{ticket.subject}</span>
                             {ticket.unread && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent">New</span>}

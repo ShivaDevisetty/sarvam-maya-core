@@ -33,7 +33,7 @@ export function DestinationCard({ trip, readOnly, selected, onOpen, onPatch }: {
     : trip.links.length ? `${trip.links.length} link${trip.links.length === 1 ? "" : "s"}` : "";
   return (
     <article className={`relative flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-card ${selected ? "ring-2 ring-accent" : ""}`}>
-      <button type="button" onClick={onOpen} className="flex flex-1 flex-col text-left">
+      <button type="button" onClick={onOpen} className="flex flex-1 flex-col text-start">
         <span aria-hidden className="block h-[74px] w-full" style={{ background: statusTint(trip.status, 20) }} />
         <span className="-mt-7 px-4"><span className="inline-block rounded-[17px] ring-4 ring-surface"><LookBadge kind="trip" lookKey={trip.id} name={trip.destination} size={48} editable={false} /></span></span>
         <span className="flex min-w-0 flex-1 flex-col gap-1 px-4 pb-4 pt-2">
@@ -54,7 +54,7 @@ export function DestinationCard({ trip, readOnly, selected, onOpen, onPatch }: {
       </button>
       <button type="button" disabled={readOnly} aria-pressed={trip.favorite} aria-label={trip.favorite ? `Remove must see: ${trip.destination}` : `Mark as must see: ${trip.destination}`}
         onClick={() => onPatch({ favorite: !trip.favorite })}
-        className={`hit absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-surface/70 ${trip.favorite ? "text-danger" : "text-muted hover:text-danger"}`}>
+        className={`hit absolute end-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-surface/70 ${trip.favorite ? "text-danger" : "text-muted hover:text-danger"}`}>
         <Heart size={18} fill={trip.favorite ? "currentColor" : "none"} />
       </button>
     </article>

@@ -84,7 +84,7 @@ export function JourneyView({ name }: { name: string }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((t) => {
           const body = <><b className="text-lg tabular-nums sm:text-2xl">{t.value}</b><span className="text-[13px] font-semibold">{t.label}</span></>;
-          const cls = `flex flex-col items-start gap-0.5 rounded-card px-4 py-3 text-left text-fg ${t.tint}`;
+          const cls = `flex flex-col items-start gap-0.5 rounded-card px-4 py-3 text-start text-fg ${t.tint}`;
           return t.to
             ? <button key={t.label} type="button" onClick={() => choosePill(t.to!)} className={`${cls} transition-transform active:scale-[0.98] motion-reduce:transition-none`}>{body}</button>
             : <div key={t.label} className={cls}>{body}</div>;
@@ -117,10 +117,10 @@ export function JourneyView({ name }: { name: string }) {
       {view === "chronicles" && milestones && tab === "assets" && <div className="grid gap-4 sm:grid-cols-2">{shown.map((m) => <MilestoneCard key={m.id} m={m} onEdit={setEditing} />)}</div>}
       {view === "chronicles" && milestones && tab === "resume" && <Resume name={name} list={timeline} />}
       {view === "chronicles" && milestones && !["horizons", "assets", "resume"].includes(tab) && shown.length > 0 && (
-        <ol className="relative flex flex-col gap-4 border-l-2 border-line pl-6">
+        <ol className="relative flex flex-col gap-4 border-s-2 border-line ps-6">
           {shown.map((m) => (
             <li key={m.id} data-search-id={m.id} className="relative">
-              <span aria-hidden className="absolute -left-[33px] top-5 h-4 w-4 rounded-full border-4 border-surface bg-accent" />
+              <span aria-hidden className="absolute -start-[33px] top-5 h-4 w-4 rounded-full border-4 border-surface bg-accent" />
               <MilestoneCard m={m} onEdit={setEditing} />
             </li>
           ))}
@@ -146,7 +146,7 @@ function MilestoneCard({ m, onEdit }: { m: Milestone; onEdit: (m: Milestone) => 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-container px-2.5 py-0.5 font-semibold text-on-container">{subLabel(m) ?? categoryOf(m.category)?.label}</span>
         <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-fg">{statusLabel(m.status)}</span>
-        <span className="ml-auto font-semibold tabular-nums text-muted">{m.year}</span>
+        <span className="ms-auto font-semibold tabular-nums text-muted">{m.year}</span>
       </div>
       <h3 className="text-base font-semibold leading-snug">{m.title}</h3>
       {(m.institutionOrOrg || m.location) && <p className="text-sm text-muted">{[m.institutionOrOrg, m.location].filter(Boolean).join(" · ")}</p>}
@@ -167,7 +167,7 @@ function MilestoneCard({ m, onEdit }: { m: Milestone; onEdit: (m: Milestone) => 
       {m.skillsOrTags.length > 0 && <div className="flex flex-wrap gap-1.5">{m.skillsOrTags.map((t) => <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs">{t}</span>)}</div>}
       <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
         {m.driveFileId && <a href={`/api/files/${m.driveFileId}?inline=1`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-medium text-accent hover:underline"><AppIcon name="document" size={16} />{m.driveFileName ?? "Attached file"}</a>}
-        <button type="button" onClick={() => onEdit(m)} className="ml-auto flex items-center gap-1.5 rounded-full px-3 py-1 font-medium hover:bg-surface-muted"><AppIcon name="edit" size={16} />Edit</button>
+        <button type="button" onClick={() => onEdit(m)} className="ms-auto flex items-center gap-1.5 rounded-full px-3 py-1 font-medium hover:bg-surface-muted"><AppIcon name="edit" size={16} />Edit</button>
       </div>
     </article>
   );

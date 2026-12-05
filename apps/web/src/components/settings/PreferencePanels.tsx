@@ -68,7 +68,13 @@ export function FormattingPanel({ own = false }: { own?: boolean }) {
           {FIRST_DAYS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </MacRow>
-      {status && <div className="bg-surface-muted/30 px-4 py-2 text-right text-xs text-accent">{status}</div>}
+      <MacRow label="Text direction" sub="Right to left lays every page out for reading in Arabic, Hebrew, Persian or Urdu. Charts and the calendar grid keep their axes.">
+        <select value={prefs.direction} onChange={(e) => change({ direction: e.target.value as DisplayPrefs["direction"] })} aria-label="Text direction" className={SELECT}>
+          <option value="ltr">Left to right</option>
+          <option value="rtl">Right to left</option>
+        </select>
+      </MacRow>
+      {status && <div className="bg-surface-muted/30 px-4 py-2 text-end text-xs text-accent">{status}</div>}
     </MacCard>
   );
 }
@@ -92,7 +98,7 @@ export function AccessibilityPanel({ own = false }: { own?: boolean }) {
       <MacRow label="Compact page headers" sub="A small title bar instead of the big title">
         <MacToggle checked={prefs.compactHeader} onChange={(checked) => change({ compactHeader: checked })} aria-label="Compact page headers" />
       </MacRow>
-      {status && <div className="bg-surface-muted/30 px-4 py-2 text-right text-xs text-accent">{status}</div>}
+      {status && <div className="bg-surface-muted/30 px-4 py-2 text-end text-xs text-accent">{status}</div>}
     </MacCard>
   );
 }

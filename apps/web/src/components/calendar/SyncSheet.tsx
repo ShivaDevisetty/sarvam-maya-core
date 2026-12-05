@@ -59,18 +59,18 @@ export function SyncSheet({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface-muted p-2 pl-3">
+          <div className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface-muted p-2 ps-3">
             <label htmlFor="feed-url" className="sr-only">Your private link</label>
             <input id="feed-url" readOnly value={feed.url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none" />
             <button type="button" onClick={copy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-bold"><Copy size={14} aria-hidden />{copied ? "Copied" : "Copy"}</button>
           </div>
           <div className="text-sm">
             <p className="font-bold">Google Calendar <span className="font-normal text-muted">(on a computer)</span></p>
-            <ol className="ml-5 list-decimal text-muted"><li>Other calendars › + › From URL</li><li>Paste the link › Add calendar</li></ol>
+            <ol className="ms-5 list-decimal text-muted"><li>Other calendars › + › From URL</li><li>Paste the link › Add calendar</li></ol>
           </div>
           <div className="text-sm">
             <p className="font-bold">iPhone</p>
-            <ol className="ml-5 list-decimal text-muted"><li>Settings › Calendar (under Apps on newer iOS) › Accounts</li><li>Add Account › Other › Add Subscribed Calendar</li><li>Paste the link › Next › Save</li></ol>
+            <ol className="ms-5 list-decimal text-muted"><li>Settings › Calendar (under Apps on newer iOS) › Accounts</li><li>Add Account › Other › Add Subscribed Calendar</li><li>Paste the link › Next › Save</li></ol>
           </div>
           <section aria-label="What the link includes">
             <p className="mb-1 text-xs font-bold uppercase tracking-wider text-muted">What it includes</p>

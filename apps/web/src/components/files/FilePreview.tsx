@@ -91,14 +91,14 @@ export function FilePreview({ file }: { file: StoredFile }) {
   }
   if (isAudio) return <audio src={fileUrl(file, true)} controls className="mx-auto w-full max-w-md" />;
   if (isPdf) return <iframe src={fileUrl(file, true)} title={file.fileName} className="h-[70vh] w-full rounded-xl bg-white" />;
-  if (isText) return <pre className={`${box} overflow-auto whitespace-pre-wrap rounded-xl bg-surface-muted p-4 text-left font-mono text-xs leading-relaxed shadow-inner`}>{text ?? "Loading…"}</pre>;
+  if (isText) return <pre className={`${box} overflow-auto whitespace-pre-wrap rounded-xl bg-surface-muted p-4 text-start font-mono text-xs leading-relaxed shadow-inner`}>{text ?? "Loading…"}</pre>;
   if (file.category === "ZIP") {
     if (!zip) return <p className="py-8 text-center text-sm text-muted">Reading archive…</p>;
     if (!zip.entries) return <p className="py-8 text-center text-sm text-muted">{zip.reason}</p>;
     return (
       <div className={`${box} overflow-auto rounded-xl bg-surface-muted p-2 shadow-inner`}>
         <p className="px-2 py-1 text-xs text-muted">{zip.entries.length} {zip.entries.length === 1 ? "item" : "items"} inside (nothing is extracted)</p>
-        <ul className="text-left text-xs">
+        <ul className="text-start text-xs">
           {zip.entries.map((entry) => (
             <li key={entry.name} className="flex justify-between gap-3 border-t border-line px-2 py-1.5 first:border-t-0">
               <span className="min-w-0 truncate font-mono">{entry.folder ? "📁 " : ""}{entry.name}</span>
@@ -141,8 +141,8 @@ export function FileViewer({ files, index, onIndex, onClose, onDelete, onDuplica
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto">
               {isImage(file) ? <motion.div key={file.id} layoutId={`photo-${file.id}`} transition={SPRING}><FilePreview file={file} /></motion.div> : <FilePreview key={file.id} file={file} />}
-              {index! > 0 && <button type="button" onClick={() => onIndex(index! - 1)} aria-label="Previous" className="absolute left-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronLeft size={20} /></button>}
-              {index! < files.length - 1 && <button type="button" onClick={() => onIndex(index! + 1)} aria-label="Next" className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronRight size={20} /></button>}
+              {index! > 0 && <button type="button" onClick={() => onIndex(index! - 1)} aria-label="Previous" className="absolute start-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronLeft size={20} /></button>}
+              {index! < files.length - 1 && <button type="button" onClick={() => onIndex(index! + 1)} aria-label="Next" className="absolute end-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-md"><ChevronRight size={20} /></button>}
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <CopyButton text={typeof window === "undefined" ? "" : new URL(fileUrl(file), window.location.origin).href} />

@@ -45,11 +45,11 @@ export function ContactPanel({ name, email }: { name: string; email: string }) {
   return (
     <div className="grid items-center gap-6 pb-6 lg:grid-cols-[1.2fr_1fr]">
       <div aria-hidden="true" className="relative h-52 sm:h-72 lg:h-96">
-        <span className="sx-bubble absolute left-[47%] top-[6%] h-20 w-20 rounded-full bg-container" />
-        <span className="sx-bubble absolute left-[27%] top-[30%] h-9 w-9 rounded-full bg-container" />
-        <span className="sx-bubble absolute bottom-0 left-[10%] h-40 w-40 rounded-full bg-container opacity-80" />
-        <span className="sx-bubble absolute bottom-[14%] right-[4%] h-6 w-6 rounded-full bg-container" />
-        <svg viewBox="0 0 350 275" fill="none" className={`absolute left-[4%] top-[18%] h-[66%] w-[88%] overflow-visible ${flying ? "sx-plane-fly" : "sx-plane"}`}>
+        <span className="sx-bubble absolute start-[47%] top-[6%] h-20 w-20 rounded-full bg-container" />
+        <span className="sx-bubble absolute start-[27%] top-[30%] h-9 w-9 rounded-full bg-container" />
+        <span className="sx-bubble absolute bottom-0 start-[10%] h-40 w-40 rounded-full bg-container opacity-80" />
+        <span className="sx-bubble absolute bottom-[14%] end-[4%] h-6 w-6 rounded-full bg-container" />
+        <svg viewBox="0 0 350 275" fill="none" className={`absolute start-[4%] top-[18%] h-[66%] w-[88%] overflow-visible ${flying ? "sx-plane-fly" : "sx-plane"}`}>
           <g stroke="var(--fg)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
             <path d="M52 189 L73 167" /><path d="M77 217 L96 196" /><path d="M103 189 L123 169" />
             <path d="M66 108 L263 18 L210 215 L151 149 L135 151 L66 108Z" fill="var(--accent-2)" />

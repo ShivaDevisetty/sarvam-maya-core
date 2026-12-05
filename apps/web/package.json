@@ -75,6 +75,7 @@
     "check:destinations": "ts-node -P scripts/tsconfig.node.json src/lib/destinations.check.ts",
     "check:motion": "ts-node -P scripts/tsconfig.node.json src/lib/motion.check.ts",
     "check:motionstate": "ts-node -P scripts/tsconfig.node.json src/lib/motionState.check.ts",
+    "check:rtl": "node scripts/check-rtl.mjs",
     "check:mobilenav": "ts-node -P scripts/tsconfig.node.json src/lib/mobileNav.check.ts",
     "check:currency": "ts-node -P scripts/tsconfig.node.json src/lib/currency.check.ts",
     "check:homelayout": "ts-node -P scripts/tsconfig.node.json src/lib/homeLayout.check.ts",

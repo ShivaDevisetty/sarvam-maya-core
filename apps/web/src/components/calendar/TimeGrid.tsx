@@ -159,7 +159,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
   }
 
   return (
-    <div ref={scroller} className="relative h-full overflow-auto">
+    <div ref={scroller} dir="ltr" className="relative h-full overflow-auto"> {/* hours and day columns keep their screen positions in RTL */}
       <div ref={head} className="sticky top-0 z-20 border-b border-surface-muted bg-surface">
         <div className="grid" style={cols}>
           <div />
@@ -167,7 +167,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
             const today = dateKey(day) === todayKey;
             return (
               <button key={dateKey(day)} type="button" onClick={() => onDay(day)} title="Open this day"
-                className={`border-l border-t-[3px] border-l-surface-muted px-2 pb-1.5 pt-1 text-left transition hover:bg-surface-muted/60 ${today ? "border-t-accent" : "border-t-transparent"}`}>
+                className={`border-s border-t-[3px] border-s-surface-muted px-2 pb-1.5 pt-1 text-start transition hover:bg-surface-muted/60 ${today ? "border-t-accent" : "border-t-transparent"}`}>
                 <span className={`block text-xs ${today ? "font-bold text-accent" : "text-muted"}`}>{day.toLocaleDateString(dateLocale(), { weekday: days.length > 5 ? "short" : "long" })}</span>
                 <span className={`block text-xl leading-tight ${today ? "font-bold text-accent" : "font-light text-fg"}`}>{day.getDate()}</span>
               </button>
@@ -175,16 +175,16 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
           })}
         </div>
         <div className="grid" style={cols}>
-          <span className="self-center pr-2 text-right text-[10px] text-muted">All day</span>
+          <span className="self-center pe-2 text-end text-[10px] text-muted">All day</span>
           {days.map((day) => {
             const key = dateKey(day);
             return (
-              <div key={key} className="min-h-7 space-y-0.5 border-l border-surface-muted p-0.5" style={key === todayKey ? { background: tint("var(--accent)", 6) } : undefined}>
+              <div key={key} className="min-h-7 space-y-0.5 border-s border-surface-muted p-0.5" style={key === todayKey ? { background: tint("var(--accent)", 6) } : undefined}>
                 {holidays.filter((h) => h.date === key).map((h) => <HolidayChip key={h.country + h.name} holiday={h} onClick={() => onHoliday(h)} />)}
                 {events.filter((e) => e.allDay && coversDay(e, key)).map((e) => {
                   const color = EVENT_COLORS[e.color] ?? EVENT_COLORS.lavender;
                   return <button key={e.id + e.startsAt} type="button" onClick={() => onEvent(e)} style={{ background: tint(color, 26), borderLeft: `3px solid ${color}` }}
-                    className="block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-semibold text-fg">{e.title}</button>;
+                    className="block w-full truncate rounded px-1.5 py-0.5 text-start text-[11px] font-semibold text-fg">{e.title}</button>;
                 })}
                 {(extras.get(key) ?? []).map((item) => <LayerChip key={item.id} item={item} onClick={onExtra} />)}
                 {(tasks.get(key) ?? []).filter((t) => !taskSpan(t)).map((t) => <TaskChip key={t.id} task={t} color={taskColor(t)} onClick={onTask} />)}
@@ -200,7 +200,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
         onContextMenu={(menu) => { if ((menu.target as HTMLElement).closest("[data-event]")) menu.preventDefault(); }}>
         <div className="relative" style={{ height: HOUR * 24 }}>
           {Array.from({ length: 23 }, (_, i) => (
-            <span key={i} className="absolute right-2 -translate-y-1/2 text-[10px] font-medium uppercase text-muted" style={{ top: HOUR * (i + 1) }}>
+            <span key={i} className="absolute end-2 -translate-y-1/2 text-[10px] font-medium uppercase text-muted" style={{ top: HOUR * (i + 1) }}>
               {new Date(2000, 0, 1, i + 1).toLocaleTimeString(dateLocale(), { hour12: hour12(),  hour: "numeric" })}
             </span>
           ))}
@@ -216,7 +216,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
           ]);
           const nowMinutes = now.getHours() * 60 + now.getMinutes();
           return (
-            <div key={key} ref={(element) => { columns.current[index] = element; }} onClick={(event) => create(event, day)} className="relative cursor-cell border-l border-surface-muted"
+            <div key={key} ref={(element) => { columns.current[index] = element; }} onClick={(event) => create(event, day)} className="relative cursor-cell border-s border-surface-muted"
               style={{ height: HOUR * 24, backgroundImage: `linear-gradient(${LINE} 1px, transparent 1px), linear-gradient(${HALF} 1px, transparent 1px)`, backgroundSize: `100% ${HOUR}px, 100% ${HOUR / 2}px`, backgroundColor: key === todayKey ? tint("var(--accent)", 6) : undefined }}>
               {placed.map(({ item, start, end, col, cols: n }) => {
                 const box = { top: (start / 60) * HOUR + 1, height: ((end - start) / 60) * HOUR - 2, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)` };
@@ -231,7 +231,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
                   <button key={e.id + e.startsAt} type="button" onClick={(click) => { click.stopPropagation(); if (!suppressClick.current) onEvent(e); }}
                     data-event={movable ? e.id : undefined} data-day={index}
                     title={`${e.title}\n${timeLabel(new Date(e.startsAt))}${e.endsAt ? ` – ${timeLabel(new Date(e.endsAt))}` : ""}${e.location ? `\n${e.location}` : ""}${movable ? "\nDrag to move, or pull the top or bottom edge" : ""}`}
-                    className={`group absolute overflow-hidden rounded-md px-1.5 py-1 text-left text-[11px] leading-tight text-fg shadow-sm transition hover:z-10 hover:brightness-95 motion-reduce:transition-none ${movable ? "cursor-grab touch-manipulation [-webkit-touch-callout:none]" : ""} ${left ? "opacity-40 outline-dashed outline-1 -outline-offset-1" : ""} ${state === "saved" ? "ring-2 ring-income" : state === "failed" ? "ring-2 ring-danger" : ""}`}
+                    className={`group absolute overflow-hidden rounded-md px-1.5 py-1 text-start text-[11px] leading-tight text-fg shadow-sm transition hover:z-10 hover:brightness-95 motion-reduce:transition-none ${movable ? "cursor-grab touch-manipulation [-webkit-touch-callout:none]" : ""} ${left ? "opacity-40 outline-dashed outline-1 -outline-offset-1" : ""} ${state === "saved" ? "ring-2 ring-income" : state === "failed" ? "ring-2 ring-danger" : ""}`}
                     style={{ top: (start / 60) * HOUR + 1, height, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)`, borderLeft: `3px solid ${color}`, outlineColor: left ? color : undefined,
                       background: state === "saving" ? `repeating-linear-gradient(135deg, transparent 0 6px, ${LINE} 6px 12px), ${tint(color, 24)}` : tint(color, 24) }}>
                     {movable && end - start >= 30 && <>
@@ -240,7 +240,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
                     </>}
                     <span className="block truncate font-semibold">{e.title}</span>
                     {height > 30 && <span className="block truncate opacity-75">{state === "saving" ? "Saving…" : e.location || `${timeLabel(new Date(e.startsAt))}${e.endsAt ? ` – ${timeLabel(new Date(e.endsAt))}` : ""}`}</span>}
-                    {e.repeatRule !== "none" && height > 30 && <Repeat size={11} className="absolute bottom-1 right-1 opacity-60" aria-label="Repeats" />}
+                    {e.repeatRule !== "none" && height > 30 && <Repeat size={11} className="absolute bottom-1 end-1 opacity-60" aria-label="Repeats" />}
                   </button>
                 );
               })}
@@ -253,7 +253,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
                 return (
                   <div aria-hidden className={`pointer-events-none absolute z-20 rounded-md px-1.5 py-1 text-[11px] leading-tight text-fg shadow-card ring-2 ${at.ok ? "ring-accent" : "ring-danger"}`}
                     style={{ top: (at.span.start / 60) * HOUR + 1, height: Math.max(((at.span.end - at.span.start) / 60) * HOUR - 2, 12), left: 2, right: 2, background: tint(color, at.ok ? 32 : 14), borderLeft: `3px solid ${color}` }}>
-                    <span className={`absolute left-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-surface ${at.ok ? "bg-fg" : "bg-danger"} ${at.span.start < 45 ? "top-full mt-1" : "bottom-full mb-1"}`}>
+                    <span className={`absolute start-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-surface ${at.ok ? "bg-fg" : "bg-danger"} ${at.span.start < 45 ? "top-full mt-1" : "bottom-full mb-1"}`}>
                       {at.ok ? `${dayLabel(days[at.day])} · ${spanLabel(days[at.day], at.span)}` : "Can't run past midnight"}
                     </span>
                     <span className="block truncate font-semibold">{event.title}</span>
@@ -262,7 +262,7 @@ export function TimeGrid({ days, events, holidays, tasks, taskColor, extras, onE
               })()}
               {key === todayKey && (
                 <div className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-danger" style={{ top: (nowMinutes / 60) * HOUR }}>
-                  <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full bg-danger" />
+                  <span className="absolute -start-1 -top-[3px] h-2 w-2 rounded-full bg-danger" />
                 </div>
               )}
             </div>
@@ -295,7 +295,7 @@ export function HolidayChip({ holiday, onClick }: { holiday: Holiday; onClick: (
   return (
     <button type="button" onClick={(click) => { click.stopPropagation(); onClick(); }} title={`${holiday.name} (${COUNTRY_NAME[holiday.country]}${holiday.kind === "observance" ? ", observance" : ""})`}
       style={{ background: tint(color, holiday.kind === "public" ? 24 : 10), borderLeft: `3px solid ${color}` }}
-      className={`flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-left text-[11px] text-fg ${holiday.kind === "public" ? "font-semibold" : ""}`}>
+      className={`flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-start text-[11px] text-fg ${holiday.kind === "public" ? "font-semibold" : ""}`}>
       <span className="min-w-0 flex-1 truncate">{holiday.name}</span>
       <span className="shrink-0 text-[9px] font-bold opacity-60">{holiday.country}</span>
     </button>

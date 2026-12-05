@@ -54,7 +54,7 @@ export function AdminSupportInbox() {
           {!shown.length && <li className="p-6 text-center text-sm text-muted">No tickets here.</li>}
           {shown.map((ticket) => (
             <li key={ticket.id}>
-              <button type="button" onClick={() => setSelected(ticket.id)} aria-current={ticket.id === selected} className={`w-full rounded-2xl p-3 text-left ${ticket.id === selected ? "bg-container text-on-container" : "text-fg hover:bg-surface-muted"}`}>
+              <button type="button" onClick={() => setSelected(ticket.id)} aria-current={ticket.id === selected} className={`w-full rounded-2xl p-3 text-start ${ticket.id === selected ? "bg-container text-on-container" : "text-fg hover:bg-surface-muted"}`}>
                 <span className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{ticket.subject}</span>
                   {ticket.unread && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent">New</span>}

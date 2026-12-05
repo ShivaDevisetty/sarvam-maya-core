@@ -363,7 +363,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
                   )}
                   <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs">
                     <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={onlyCheck} onChange={(e) => setOnlyCheck(e.target.checked)} className="h-4 w-4 accent-accent" />Only rows to check ({rows.filter(toCheck).length})</label>
-                    <label className="ml-auto flex items-center gap-1.5 font-semibold">File the ticked rows under
+                    <label className="ms-auto flex items-center gap-1.5 font-semibold">File the ticked rows under
                       <select value={bulk} onChange={(e) => { setBulk(""); if (e.target.value) setForTicked(e.target.value); }} className="max-w-[170px] rounded-full border border-line bg-surface px-2 py-1 outline-none focus:border-accent">
                         <option value="">Choose…</option>
                         <optgroup label="Spending">{spending.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
@@ -372,13 +372,13 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
                     </label>
                   </div>
                   <div className="max-h-72 overflow-auto">
-                    <table className="w-full min-w-[620px] text-left text-xs">
+                    <table className="w-full min-w-[620px] text-start text-xs">
                       <thead className="sticky top-0 bg-surface text-muted">
                         <tr>
                           <th className="w-9 p-2"><span className="sr-only">Selected</span></th>
                           <th className="p-2 font-semibold">Date</th>
                           <th className="p-2 font-semibold">Description</th>
-                          <th className="p-2 text-right font-semibold">Amount</th>
+                          <th className="p-2 text-end font-semibold">Amount</th>
                           <th className="p-2 font-semibold">Category</th>
                         </tr>
                       </thead>
@@ -409,7 +409,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
                                   : `May be your own transfer: ${s.description}, ${s.accountName}, ${s.date}. Untick it if it's already recorded.`}</span>;
                               })()}
                             </td>
-                            <td className={`whitespace-nowrap p-2 text-right font-semibold tabular-nums ${row.type === "INCOME" ? "text-income" : ""}`}>
+                            <td className={`whitespace-nowrap p-2 text-end font-semibold tabular-nums ${row.type === "INCOME" ? "text-income" : ""}`}>
                               {row.type === "INCOME" ? "+" : ""}{amountText(row.amount)}
                             </td>
                             <td className="p-2">
@@ -439,7 +439,7 @@ export function BatchCsvImportModal({ onClose, onImported, onUnsure, initialFile
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">
           {headers.length > 0 && (
-            <label className="mr-auto flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={keepPicks} onChange={(e) => setKeepPicks(e.target.checked)} className="h-4 w-4 accent-accent" />Remember the categories I pick</label>
+            <label className="me-auto flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={keepPicks} onChange={(e) => setKeepPicks(e.target.checked)} className="h-4 w-4 accent-accent" />Remember the categories I pick</label>
           )}
           {headers.length > 0 && remembered && <span className="text-xs text-muted">Read as last time</span>}
           <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-muted">{done ? "Close" : "Cancel"}</button>

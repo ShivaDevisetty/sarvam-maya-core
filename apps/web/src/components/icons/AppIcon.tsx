@@ -16,7 +16,7 @@ type AppIconProps = {
 export function AppIcon({ name, size = 18, className = "", "aria-label": label }: AppIconProps) {
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };
   const duo = DUO_ICONS[DEFAULT_ICONS[name]?.displayName ?? ""];
-  if (duo) return <DuoSvg markup={duo} size={size} className={className} {...a11y} />;
+  if (duo) return <DuoSvg markup={duo} size={size} className={className} data-icon={name} {...a11y} />;
   // Static markup from roundedIcons.ts (generated from Google's SVGs), never user input.
-  return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={`shrink-0 ${className}`} {...a11y} dangerouslySetInnerHTML={{ __html: MATERIAL_ICONS[name] ?? MATERIAL_ICONS.more }} />;
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={`shrink-0 ${className}`} data-icon={name} {...a11y} dangerouslySetInnerHTML={{ __html: MATERIAL_ICONS[name] ?? MATERIAL_ICONS.more }} />;
 }

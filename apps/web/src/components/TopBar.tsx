@@ -87,7 +87,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
   if (!desktop) return null;
   const displayName = name || "Account";
   const pill = "flex h-[60px] items-center rounded-full bg-[var(--surface)]";
-  const menuItem = "flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm text-fg outline-none hover:bg-surface-muted focus-visible:bg-surface-muted";
+  const menuItem = "flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-sm text-fg outline-none hover:bg-surface-muted focus-visible:bg-surface-muted";
   const iconButton = "sx-press grid h-11 w-11 place-items-center rounded-full";
   const choose = (index: number) => {
     const option = options[index];
@@ -111,7 +111,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
     <header ref={menus} data-topbar className="relative z-30 flex items-center gap-4 px-4 pt-4">
       {/* The mark stands on the frame with nothing behind it: Brand Kit V3.2's swirl-S and its SARVIX CORE wordmark.
           Small laptops keep the mark only, so the tabs have room. */}
-      <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix Core, Home" className="flex h-[60px] shrink-0 items-center gap-3 pr-2">
+      <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix Core, Home" className="flex h-[60px] shrink-0 items-center gap-3 pe-2">
         <SarvixStag size={52} />
         <span aria-hidden="true" className="hidden leading-none lg:grid">
           <SarvixWordmark tagline={false} />
@@ -145,13 +145,13 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
                 role="combobox" aria-expanded aria-controls="topbar-search" aria-activedescendant={options.length ? `topbar-option-${Math.min(pick, options.length - 1)}` : undefined}
                 aria-label="Search modules" placeholder="Search modules…" autoComplete="off"
                 initial={{ width: 0, opacity: 0 }} animate={{ width: 200, opacity: 1, transition: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }} exit={{ width: 0, opacity: 0, transition: { duration: 0.16 } }}
-                className="h-11 min-w-0 bg-transparent pr-2 text-sm text-fg outline-none placeholder:text-muted" />
+                className="h-11 min-w-0 bg-transparent pe-2 text-sm text-fg outline-none placeholder:text-muted" />
             )}
           </AnimatePresence>
           <AnimatePresence>
             {open === "search" && (
               <motion.ul key="list" id="topbar-search" role="listbox" aria-label="Matching modules" {...MENU_MOTION} style={{ transformOrigin: "top left" }}
-                className="liquid-glass absolute left-0 top-14 z-50 w-72 rounded-2xl p-1.5">
+                className="liquid-glass absolute start-0 top-14 z-50 w-72 rounded-2xl p-1.5">
                 {options.length ? options.map((option, i) => (
                   <li key={`${option.route}-${option.label}`} id={`topbar-option-${i}`} role="option" aria-selected={i === Math.min(pick, options.length - 1)}
                     onMouseDown={(event) => event.preventDefault()} onClick={() => choose(i)} onMouseEnter={() => setPick(i)}
@@ -173,7 +173,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
           {open === "add" && (
             <motion.ul key="add" data-menu="add" role="menu" aria-label="Quick add" {...MENU_MOTION} style={{ transformOrigin: "top right" }}
               onKeyDown={(event) => moveFocus(event, '[role="menuitem"]', ["ArrowUp", "ArrowDown"])}
-              className="liquid-glass absolute right-0 top-14 z-50 w-56 rounded-2xl p-1.5">
+              className="liquid-glass absolute end-0 top-14 z-50 w-56 rounded-2xl p-1.5">
               {quickAddFor(role).map((action) => (
                 <li key={action.route} role="none">
                   <button type="button" role="menuitem" className={menuItem}
@@ -191,13 +191,13 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
 
       <div className="relative shrink-0">
         <button type="button" ref={(el) => { triggers.current.account = el; }} onClick={() => setOpen(open === "account" ? null : "account")} aria-haspopup="menu" aria-expanded={open === "account"}
-          aria-label={`Account: ${displayName}`} className={`${pill} sx-press gap-2.5 pl-2 pr-3 hover:bg-surface-muted lg:pr-4`}>
+          aria-label={`Account: ${displayName}`} className={`${pill} sx-press gap-2.5 ps-2 pe-3 hover:bg-surface-muted lg:pe-4`}>
           {avatarUrl && !photoFailed ? (
             <FramedPhoto url={avatarUrl} onError={() => setPhotoFailed(true)} className="h-11 w-11 rounded-full" />
           ) : (
             <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-container text-sm font-bold text-on-container">{displayName.charAt(0).toUpperCase()}</span>
           )}
-          <span className="hidden text-left leading-tight lg:grid">
+          <span className="hidden text-start leading-tight lg:grid">
             <span title={displayName} className="max-w-[160px] truncate text-[15px] font-medium">{displayName}</span>
             <span className="text-xs text-muted">{member ? "Member" : "Administrator"}</span>
           </span>
@@ -207,7 +207,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
         {open === "account" && (
           <motion.div key="account" data-menu="account" role="menu" aria-label="Account" {...MENU_MOTION} style={{ transformOrigin: "top right" }}
             onKeyDown={(event) => moveFocus(event, '[role="menuitem"]', ["ArrowUp", "ArrowDown"])}
-            className="liquid-glass absolute right-0 top-[68px] z-50 w-60 rounded-2xl p-1.5">
+            className="liquid-glass absolute end-0 top-[68px] z-50 w-60 rounded-2xl p-1.5">
             <Link role="menuitem" href="/account" className={menuItem}><AppIcon name="key" size={18} />Account</Link>
             {!member && <Link role="menuitem" href="/settings" className={menuItem}><AppIcon name="settings" size={18} />Settings</Link>}
             <button type="button" role="menuitem" onClick={() => signOutAndClear()} className={`${menuItem} text-danger hover:bg-danger/10`}>

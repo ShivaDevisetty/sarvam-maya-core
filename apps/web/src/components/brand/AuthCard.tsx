@@ -28,6 +28,6 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
 }
 
 // The fields both pages use: a bordered input with an icon on the left.
-export const authField = "w-full rounded-xl border border-line bg-surface py-3.5 pl-11 pr-4 text-[15px] text-fg outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent";
-export const authFieldIcon = "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted";
+export const authField = "w-full rounded-xl border border-line bg-surface py-3.5 ps-11 pe-4 text-[15px] text-fg outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent";
+export const authFieldIcon = "pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted";
 export const authButton = "sx-press mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--btn-bg)] py-4 text-base font-semibold text-[var(--btn-fg)] shadow-card disabled:cursor-not-allowed disabled:opacity-60";

@@ -47,7 +47,7 @@ export function BuddyPicker({ initial }: { initial: string | null }) {
                   style={{ background: "var(--sb-bg)", color: "var(--sb-text)" }}>
                   <BuddyArt mood="idle" outfit={o} still size={46} />
                   <span className="w-full truncate text-center">{o.name}</span>
-                  {on && <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-accent text-on-accent"><Check size={12} /></span>}
+                  {on && <span className="absolute end-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-accent text-on-accent"><Check size={12} /></span>}
                 </button>
               );
             })}

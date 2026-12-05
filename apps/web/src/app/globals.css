@@ -22,6 +22,7 @@
   --glass: var(--bg);
   --glass-border: transparent;
   --radius-card: 20px;
+  --radius-inner: calc(var(--radius-card) - 12px); /* P02 */
 
   /* Sidebar: Sarvix's plain panel with a 3px edge; the selected item is a secondaryContainer pill. An old palette
      colour paints it in that palette's colours instead (sidebarVars in palettes.ts sets all of these). */
@@ -124,7 +125,7 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
   .sb-glass {
     background: var(--sb-bg);
     color: var(--sb-text);
-    border-right: 3px solid var(--sb-border);
+    border-inline-end: 3px solid var(--sb-border);
   }
 
   /* Floating layers (dialogs, popovers, the command palette, toasts): solid like Sarvix's popups and bottom sheets.

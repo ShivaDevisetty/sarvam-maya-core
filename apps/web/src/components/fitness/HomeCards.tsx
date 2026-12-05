@@ -39,9 +39,9 @@ export function Change({ value, unit, wantDown }: { value: number; unit: string;
 export function MetricCard({ title, value, unit, note, kind, onOpen }: { title: string; value: string; unit: string; note: React.ReactNode; kind: Kind; onOpen: () => void }) {
   return (
     <li className="shrink-0">
-      <button type="button" onClick={onOpen} className="flex h-full w-[15rem] min-w-[164px] max-w-[15rem] flex-col items-start gap-0.5 rounded-card bg-surface px-4 py-3 text-left shadow-card">
+      <button type="button" onClick={onOpen} className="flex h-full w-[15rem] min-w-[164px] max-w-[15rem] flex-col items-start gap-0.5 rounded-card bg-surface px-4 py-3 text-start shadow-card">
         <span className="flex w-full items-center justify-between gap-2"><strong className="truncate text-[15px]" title={title}>{title}</strong><KindChip kind={kind} size={30} /></span>
-        <span className="text-[22px] font-extrabold tabular-nums">{value}<small className="ml-1 text-xs font-semibold text-muted">{unit}</small></span>
+        <span className="text-[22px] font-extrabold tabular-nums">{value}<small className="ms-1 text-xs font-semibold text-muted">{unit}</small></span>
         <span className="text-xs text-muted">{note}</span>
       </button>
     </li>
@@ -91,9 +91,9 @@ export function TargetCard({ band, start, now, today, diet, reach, onEdit }: {
         <div className="flex items-center gap-3 text-xs text-muted">
           {diet && time !== null && <span className="shrink-0">{shortDay(diet.startDate)}</span>}
           <div className="relative h-6 flex-1 rounded-full bg-surface-strong" role="progressbar" aria-label={`Weight target: ${percent(p.pct)} of the way`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${pct}%` }} />
+            <div className="absolute inset-y-0 start-0 rounded-full bg-accent" style={{ width: `${pct}%` }} />
             {time !== null && (
-              <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg" style={{ left: `${time * 100}%` }}>
+              <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg" style={{ insetInlineStart: `${time * 100}%` }}>
                 <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-fg px-1.5 py-0.5 text-[10px] font-bold text-surface">Today</span>
               </span>
             )}
@@ -116,7 +116,7 @@ export function DietCard({ diet, today, change, wantDown, files, onOpen }: { die
   const p = phaseProgress(diet, today);
   const pct = p.pct === null ? null : Math.round(p.pct * 100);
   return (
-    <button type="button" onClick={onOpen} className="flex flex-col gap-2.5 rounded-card bg-surface p-5 text-left shadow-card">
+    <button type="button" onClick={onOpen} className="flex flex-col gap-2.5 rounded-card bg-surface p-5 text-start shadow-card">
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
           <strong className="block truncate text-lg font-extrabold">{diet.kcalPerDay.toLocaleString(dateLocale())} kcal a day</strong>
@@ -130,7 +130,7 @@ export function DietCard({ diet, today, change, wantDown, files, onOpen }: { die
       </span>
       {pct !== null && (
         <span className="relative h-5 overflow-hidden rounded-full bg-surface-strong" role="progressbar" aria-label={`Diet: ${percent(p.pct!)} through`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${pct}%` }} />
+          <span className="absolute inset-y-0 start-0 rounded-full bg-accent" style={{ width: `${pct}%` }} />
           <span className="absolute inset-0 text-center text-xs font-extrabold leading-5 tabular-nums">{percent(p.pct!)}</span>
         </span>
       )}

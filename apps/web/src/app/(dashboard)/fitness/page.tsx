@@ -702,7 +702,7 @@ function TimelineRow({
       {badge && <span className="shrink-0 self-center">{badge}</span>}
     </>
   );
-  const rowClasses = "flex w-full min-w-0 items-start gap-3 rounded-2xl px-1 py-2.5 text-left transition-colors hover:bg-surface-muted/60";
+  const rowClasses = "flex w-full min-w-0 items-start gap-3 rounded-2xl px-1 py-2.5 text-start transition-colors hover:bg-surface-muted/60";
 
   return (
     <div className="border-t border-line first:border-t-0">
@@ -717,7 +717,7 @@ function TimelineRow({
         {action && <div className="shrink-0">{action}</div>}
       </div>
       {files && files.length > 0 && (
-        <div className="-mt-1 flex flex-wrap gap-1.5 pb-2.5 pl-[3.25rem]">
+        <div className="-mt-1 flex flex-wrap gap-1.5 pb-2.5 ps-[3.25rem]">
           {files.map((f) => (
             <a key={f.id} href={docUrl(f.id)} target="_blank" rel="noopener"
               className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-fg transition-colors hover:border-accent hover:text-accent">

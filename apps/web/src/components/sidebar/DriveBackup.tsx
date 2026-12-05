@@ -53,14 +53,14 @@ export function DriveBackup({ wide, tip }: { wide: boolean; tip: (label: string)
         className={clsx("sx-press relative flex h-[42px] w-full items-center gap-3 rounded-full px-1.5 text-sm font-semibold disabled:cursor-wait", !wide && "text-sb hover:bg-sb-hover")}>
         <span className={clsx("relative grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full", wide ? "bg-[var(--btn-fg)] text-[var(--btn-bg)]" : "bg-[var(--btn-bg)] text-[var(--btn-fg)]")}>
           <AppIcon name="upload" size={16} className={busy ? "animate-pulse" : ""} />
-          {status?.last && !message && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--btn-bg)] bg-income" />}
+          {status?.last && !message && <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--btn-bg)] bg-income" />}
         </span>
         {wide ? (
           <motion.span initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2, delay: 0.06, ease: [0.23, 1, 0.32, 1] }} className="min-w-0 truncate whitespace-nowrap">{label}</motion.span>
         ) : <span className="sr-only">{label}</span>}
-        {wide && <AppIcon name="arrow-right" size={16} className="ml-auto mr-1.5 shrink-0" />}
+        {wide && <AppIcon name="arrow-right" size={16} className="ms-auto me-1.5 shrink-0" />}
       </button>
-      <p id="sx-backup-status" role="status" title={line} className={wide ? clsx("pb-1 pl-12 pr-2 text-[11px] opacity-75", message ? "line-clamp-3" : "truncate") : "sr-only"}>{line}</p>
+      <p id="sx-backup-status" role="status" title={line} className={wide ? clsx("pb-1 ps-12 pe-2 text-[11px] opacity-75", message ? "line-clamp-3" : "truncate") : "sr-only"}>{line}</p>
     </div>
   );
 }

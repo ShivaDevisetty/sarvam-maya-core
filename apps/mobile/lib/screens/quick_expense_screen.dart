@@ -177,12 +177,42 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
     super.dispose();
   }
 
+  /// U23: typed but not saved. Back (the button, the gesture or predictive back) then asks before throwing it away.
+  bool get _dirty =>
+      _saved == null &&
+      !_saving &&
+      [_amount, _merchant, _note, _reference, _otherMethod].any((t) => t.text.trim().isNotEmpty);
+
+  Future<void> _askToLeave() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Discard your changes?'),
+        content: const Text("What you typed here hasn't been saved."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep editing')),
+          TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Discard')),
+        ],
+      ),
+    );
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Quick expense')),
-      body: SafeArea(child: _body(c)),
+    return ListenableBuilder(
+      listenable: Listenable.merge([_amount, _merchant, _note, _reference, _otherMethod]),
+      builder: (context, _) => PopScope(
+        canPop: !_dirty,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _askToLeave();
+        },
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Quick expense')),
+          body: SafeArea(child: _body(c)),
+        ),
+      ),
     );
   }
 

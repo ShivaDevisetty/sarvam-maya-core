@@ -79,7 +79,7 @@ export function DropZone({ onFiles, onBrowse, busy, title, hint }: { onFiles: (f
           <p className="font-semibold">{busy ? "Uploading…" : over ? "Drop to upload" : "Drag and Drop"}</p>
           <p className="text-sm text-gray-500">or</p>
           <span className="browse-button text-sm font-medium">Browse file</span>
-          <p className="text-xs text-gray-500 sm:ml-2 sm:border-l sm:border-line sm:pl-3">{hint}</p>
+          <p className="text-xs text-gray-500 sm:ms-2 sm:border-s sm:border-line sm:ps-3">{hint}</p>
         </div>
       </div>
     </div>

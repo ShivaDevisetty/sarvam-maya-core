@@ -33,6 +33,7 @@ const RULES: Record<Field, { ok: (value: unknown) => boolean; error: string; cle
 const DISPLAY: Record<keyof DisplayPrefs, (value: unknown) => boolean> = {
   numberFormat: oneOf(NUMBER_FORMATS.map((f) => f.id)), shortNumbers: oneOf([true, false]), percentDecimals: oneOf([0, 1, 2]), firstDay: oneOf([-1, 0, 1, 6]),
   contrast: oneOf([true, false]), animations: oneOf(["all", "minimal", "off"]), countUp: oneOf([true, false]), compactHeader: oneOf([true, false]),
+  direction: oneOf(["ltr", "rtl"]),
 };
 
 export function profilePatch(body: unknown): { profile: ProfilePatch; display: Partial<DisplayPrefs> | null; error?: undefined } | { error: string } {

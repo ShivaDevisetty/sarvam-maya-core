@@ -220,15 +220,15 @@ export function QuickAddDrawer({ accounts, categories, country = null, currency,
   );
 
   return (
-    <Sheet label="Add transaction" onClose={onClose} wide>
+    <Sheet label="Add transaction" onClose={onClose} wide dirty={!saving && Boolean(expr || title.trim() || notes.trim() || merchant.trim() || tags.trim() || person.trim() || typed.trim())}>
       <div className="flex items-center gap-2 px-4 pb-2 pt-1 sm:pt-5 md:px-7">
         <h2 className="text-2xl font-extrabold md:text-[28px]">Add transaction</h2>
-        <SheetCloseButton className="hit ml-auto grid h-11 w-11 place-items-center rounded-full hover:bg-surface-muted" />
+        <SheetCloseButton className="hit ms-auto grid h-11 w-11 place-items-center rounded-full hover:bg-surface-muted" />
       </div>
 
       <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto [background:inherit] overscroll-contain md:grid md:grid-cols-[340px_1fr] md:overflow-hidden">
         {/* Kind, the tinted header card, type-it, and (wider screens) a summary of every step */}
-        <div className="flex flex-col gap-3 px-4 md:overflow-y-auto md:border-r md:border-line md:px-7 md:pb-6">
+        <div className="flex flex-col gap-3 px-4 md:overflow-y-auto md:border-e md:border-line md:px-7 md:pb-6">
           <div className={step >= 2 ? "hidden md:block" : ""}>{kindSwitch}</div>
           <div className={`flex items-center gap-4 rounded-card p-3 md:p-4 ${headerColor ? "cat-band" : "bg-surface-muted"}`} style={headerColor ? ({ "--cat": headerColor } as React.CSSProperties) : undefined}>
             <button type="button" onClick={() => go(1)} aria-label={transfer ? "Change where it goes" : "Change category"} className="hit shrink-0 rounded-2xl">
@@ -237,7 +237,7 @@ export function QuickAddDrawer({ accounts, categories, country = null, currency,
                 : category ? <Chip icon={category.icon} color={category.color} size={64} />
                 : <span className="grid h-16 w-16 place-items-center rounded-2xl border-2 border-dashed border-line text-2xl text-muted">?</span>}
             </button>
-            <button type="button" onClick={() => go(2)} aria-label="Change amount" className="hit min-w-0 flex-1 text-right">
+            <button type="button" onClick={() => go(2)} aria-label="Change amount" className="hit min-w-0 flex-1 text-end">
               <span className="block truncate text-xs font-semibold">{kindLabel} · {typeInfo.label}{account && !owed ? ` · ${account.name}` : ""}</span>
               <span className="block truncate text-[30px] font-extrabold leading-tight tabular-nums md:text-[34px]">{formatMoney(amount, shownCurrency)}</span>
               <span className="block truncate text-sm font-semibold">
@@ -262,7 +262,7 @@ export function QuickAddDrawer({ accounts, categories, country = null, currency,
           <div className="hidden flex-col md:flex">
             <p className="mb-1 mt-2 text-[13px] font-semibold text-muted">So far (click to change)</p>
             {summary.map(([k, v, s]) => (
-              <button key={k} type="button" onClick={() => go(s)} className="hit flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-left text-sm hover:bg-surface-muted">
+              <button key={k} type="button" onClick={() => go(s)} className="hit flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-start text-sm hover:bg-surface-muted">
                 <span className="shrink-0 text-muted">{k}</span><span className="truncate font-semibold" title={v}>{v}</span>
               </button>
             ))}
@@ -364,7 +364,7 @@ export function QuickAddDrawer({ accounts, categories, country = null, currency,
                     </div>
                   </div>
                 )}
-                <div className="rounded-card bg-surface-muted px-4 py-1.5 text-right md:py-3" aria-live="polite">
+                <div className="rounded-card bg-surface-muted px-4 py-1.5 text-end md:py-3" aria-live="polite">
                   <p className="h-5 truncate text-sm text-muted tabular-nums">{/[+−×÷]/.test(expr) ? `${expr.replace(/([+−×÷])/g, " $1 ")} =` : ""}</p>
                   <p className="text-[32px] font-extrabold leading-tight tabular-nums md:text-[44px]">{formatMoney(amount, shownCurrency)}</p>
                   {"error" in calc && <p className="text-xs text-expense">{calc.error}</p>}
@@ -470,7 +470,7 @@ export function QuickAddDrawer({ accounts, categories, country = null, currency,
             <button type="button" onClick={() => go(step - 1)} disabled={step === 0} className="hit h-12 rounded-full bg-surface-muted px-5 text-sm font-bold text-fg hover:bg-container disabled:opacity-40">Back</button>
             {step < 3 && <button type="button" onClick={() => go(step + 1)} className="hit h-12 rounded-full bg-surface-muted px-5 text-sm font-bold text-fg hover:bg-container">Next</button>}
             <button type="button" onClick={save} disabled={saving} aria-disabled={still.length > 0} title={still.length ? `Still needed: ${still.join(", ")}` : undefined}
-              className={`ml-auto h-12 min-w-[140px] rounded-full bg-accent px-6 text-[15px] font-extrabold text-on-accent ${still.length ? "opacity-50" : ""} disabled:opacity-60`}>
+              className={`ms-auto h-12 min-w-[140px] rounded-full bg-accent px-6 text-[15px] font-extrabold text-on-accent ${still.length ? "opacity-50" : ""} disabled:opacity-60`}>
               {saving ? "Saving…" : saveLabel}
             </button>
           </div>

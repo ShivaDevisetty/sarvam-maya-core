@@ -346,7 +346,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                   <button type="button" onClick={() => onGoto("accounts")} className="text-[13px] font-semibold text-accent">All</button>
                 </div>
                 {holdings.length === 0 ? <p className="py-2 text-sm text-muted">No accounts or holdings in {cu}.</p> : holdings.map(({ kind, row }, i) => (
-                  <button key={kind + row.id} type="button" onClick={() => onGoto(kind)} className={`flex min-h-[52px] items-center gap-3 text-left ${i ? "border-t border-line" : ""}`}>
+                  <button key={kind + row.id} type="button" onClick={() => onGoto(kind)} className={`flex min-h-[52px] items-center gap-3 text-start ${i ? "border-t border-line" : ""}`}>
                     <MerchantAvatar name={String(row.institution || row.accountName || row.location || (kind === "cash" ? "Cash" : "?"))} fallback={String(row.accountName || row.institution || (kind === "cash" ? "Cash" : ""))} size={36} />
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{row.accountName || row.institution || (kind === "cash" ? `Cash${row.location ? ` (${row.location})` : ""}` : "Holding")}</span><span className="block truncate text-xs text-muted">{KIND_LABEL[kind]}{row.institution && row.accountName ? ` · ${row.institution}` : ""}</span></span>
                     <span className="shrink-0 text-sm font-bold tabular-nums">{m(value(kind, row) ?? 0)}</span>
@@ -442,7 +442,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                       <ArrowUpRight size={16} className="text-income" />
                       <span className="font-medium text-fg">Owed to me</span>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <div className="font-bold text-income">{m(rec.outstanding)}</div>
                       <div className="text-[10px] text-muted">{rec.open} open entries</div>
                     </div>
@@ -453,7 +453,7 @@ export function BankingOverview({ currency, onGoto }: { currency: CurrencyView; 
                       <Wallet size={16} className="text-expense" />
                       <span className="font-medium text-fg">I owe others</span>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <div className="font-bold text-expense">{m(pay.outstanding)}</div>
                       <div className="text-[10px] text-muted">{pay.open} open entries</div>
                     </div>

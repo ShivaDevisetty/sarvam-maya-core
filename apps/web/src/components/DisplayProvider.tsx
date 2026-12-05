@@ -25,6 +25,8 @@ export function DisplayProvider({ value, children }: { value: Display; children:
   const router = useRouter();
   const [hidden, setHidden] = useState(false);
   usePerfMode(); // O38: decoration steps back on a device that can't keep up
+  // U14: the wrapper's dir lays out the first paint; <html dir> covers what renders outside it (sheets, the celebration).
+  useEffect(() => { document.documentElement.dir = value.direction; }, [value.direction]);
   useEffect(() => {
     try { setHidden(localStorage.getItem(HIDE_KEY) === "1"); } catch { /* private mode */ }
     // Amounts are formatted by plain functions all over the app (lib/displayState.ts), so pressing the eye sets the flag
@@ -42,7 +44,7 @@ export function DisplayProvider({ value, children }: { value: Display; children:
   setCurrentDisplay(display);
   return (
     <DisplayContext.Provider value={display}>
-      <div className="contents" data-contrast={value.contrast ? "more" : undefined} data-motion={value.animations} data-header={value.compactHeader ? "compact" : undefined}>
+      <div className="contents" dir={value.direction} data-contrast={value.contrast ? "more" : undefined} data-motion={value.animations} data-header={value.compactHeader ? "compact" : undefined}>
         {children}
       </div>
     </DisplayContext.Provider>

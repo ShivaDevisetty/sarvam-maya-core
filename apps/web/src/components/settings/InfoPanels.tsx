@@ -49,7 +49,7 @@ export function HelpGuides({ admin }: { admin: boolean }) {
         {content.whatsNew.map((month) => (
           <div key={month.date} className="pt-1">
             <h4 className="text-[15px] font-semibold">{month.date}</h4>
-            <ul className="list-disc space-y-1 pl-5 pt-1 text-sm">{month.items.map((item) => <li key={item} className="max-w-prose">{item}</li>)}</ul>
+            <ul className="list-disc space-y-1 ps-5 pt-1 text-sm">{month.items.map((item) => <li key={item} className="max-w-prose">{item}</li>)}</ul>
           </div>
         ))}
       </section>
@@ -67,13 +67,13 @@ export function MembershipPanel() {
         <p className="mt-1 max-w-prose text-sm">{note}</p>
       </div>
       <Heading>Free and Plus</Heading>
-      <table className="w-full table-fixed text-left text-sm">
-        <thead><tr><th scope="col" className="w-2/5 py-2 pr-3 font-semibold"><span className="sr-only">What</span></th><th scope="col" className="py-2 pr-3 font-semibold">Free</th><th scope="col" className="py-2 font-semibold">Plus (an idea)</th></tr></thead>
+      <table className="w-full table-fixed text-start text-sm">
+        <thead><tr><th scope="col" className="w-2/5 py-2 pe-3 font-semibold"><span className="sr-only">What</span></th><th scope="col" className="py-2 pe-3 font-semibold">Free</th><th scope="col" className="py-2 font-semibold">Plus (an idea)</th></tr></thead>
         <tbody>
           {compare.map((row) => (
             <tr key={row.label} className="border-t border-line align-top">
-              <th scope="row" className="break-words py-2.5 pr-3 font-medium">{row.label}</th>
-              <td className="break-words py-2.5 pr-3">{row.free || <span className="sr-only">Nothing</span>}</td>
+              <th scope="row" className="break-words py-2.5 pe-3 font-medium">{row.label}</th>
+              <td className="break-words py-2.5 pe-3">{row.free || <span className="sr-only">Nothing</span>}</td>
               <td className="break-words py-2.5">{row.plus}</td>
             </tr>
           ))}

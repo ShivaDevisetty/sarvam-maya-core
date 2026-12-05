@@ -26,7 +26,7 @@ export function HomeMascot() {
 
   if (!supported || animations === "off") return null;
   return (
-    <div aria-hidden="true" className="pointer-events-auto mr-auto h-24 w-24 max-sm:h-[72px] max-sm:w-[72px]">
+    <div aria-hidden="true" className="pointer-events-auto me-auto h-24 w-24 max-sm:h-[72px] max-sm:w-[72px]">
       <Mascot character="drift" floor={0.6} style={{ width: "100%", height: "100%" }} />
     </div>
   );

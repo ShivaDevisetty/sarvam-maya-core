@@ -73,7 +73,7 @@ export function ReportsTab({ currency, summary, transactions }: { currency: Curr
                 return (
                   <li key={row.categoryId}>
                     <button type="button" aria-pressed={on} onClick={() => setPicked(on ? null : row.categoryId)}
-                      className={`flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}
+                      className={`flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-start ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}
                       style={{ "--cat": row.color } as React.CSSProperties}>
                       <Chip icon={row.icon} color={row.color} size={40} round />
                       <span className="min-w-0 flex-1">
@@ -82,8 +82,8 @@ export function ReportsTab({ currency, summary, transactions }: { currency: Curr
                           <span className="shrink-0 text-sm font-bold tabular-nums">{formatMoney(row.total, currency)}</span>
                         </span>
                         <span className="mt-1 flex items-center gap-2">
-                          <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-surface-strong"><span className="cat-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${share * 100}%` }} /></span>
-                          <span className="w-10 shrink-0 text-right text-xs tabular-nums">{percent(share)}</span>
+                          <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-surface-strong"><span className="cat-fill absolute inset-y-0 start-0 rounded-full" style={{ width: `${share * 100}%` }} /></span>
+                          <span className="w-10 shrink-0 text-end text-xs tabular-nums">{percent(share)}</span>
                         </span>
                       </span>
                     </button>

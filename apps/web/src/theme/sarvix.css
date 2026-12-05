@@ -6,6 +6,7 @@
 
 html[data-palette="sarvix"] {
   --radius-card: 22px;
+  --radius-inner: calc(var(--radius-card) - 12px); /* P02: inner corners follow the card's; kept rounded (10px), not the strict 2px */
   --shadow: 0 7px 20px rgb(23 37 48 / 0.06), 0 1px 2px rgb(23 37 48 / 0.05);
   --shadow-card: 0 7px 20px rgb(23 37 48 / 0.06), 0 1px 2px rgb(23 37 48 / 0.05);
   --sx-page: #EAF1F4; /* the pearl around the shell */
@@ -71,7 +72,7 @@ html[data-palette="sarvix"][data-mode="dark"] .liquid-glass {
 }
 
 /* The rail (components/Sidebar.tsx): a white pill of round icons, no edge. */
-html[data-palette="sarvix"] .sb-glass { border-right: 0; }
+html[data-palette="sarvix"] .sb-glass { border-inline-end: 0; }
 
 /* Laptops: Sarvix's grey page around a rounded shell ((dashboard)/layout.tsx). */
 @media (min-width: 768px) {
@@ -165,7 +166,7 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 @media (min-width: 1024px) {
   .sx-auth-shell { border-radius: 30px; min-height: 640px; box-shadow: 0 24px 80px rgb(23 37 48 / 0.12); }
   .sx-auth-hero { border-radius: 0; min-height: 640px; background: radial-gradient(ellipse 70% 50% at 75% 15%, rgb(105 216 200 / 0.35), transparent 70%), radial-gradient(ellipse 60% 45% at 15% 90%, rgb(154 139 240 / 0.25), transparent 70%), var(--sx-hero, linear-gradient(135deg, #0F6F86, #127F7A)); }
-  .sx-auth-hero-in { padding: 17% 10% 0 11%; text-align: left; justify-items: start; }
+  .sx-auth-hero-in { padding-block: 17% 0; padding-inline: 11% 10%; text-align: start; justify-items: start; }
   .sx-auth-stag { width: 128px !important; height: 128px !important; }
   .sx-auth-eyebrow { display: block; margin: 24px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.24em; }
   .sx-auth-title { margin: 16px 0; font-size: clamp(32px, 3.6vw, 46px); }
@@ -265,3 +266,6 @@ html[data-palette="sarvix"] .sb-glass { border-right: 0; }
 html[data-vt="card"] [data-app-panel] { view-transition-name: sx-card; }
 ::view-transition-group(sx-card) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
 ::view-transition-old(sx-card), ::view-transition-new(sx-card) { height: 100%; object-fit: cover; }
+/* Right-to-left (lib/dir.ts, U14): arrows and chevrons that mean "back" or "forward" point the other way. Symbols
+   that aren't directional (send, sign out) and card faces, charts and the calendar grid keep their drawing. */
+[dir="rtl"] :is([data-icon="arrow-left"], [data-icon="arrow-right"], [data-icon="ArrowLeft"], [data-icon="ArrowRight"], [data-icon="ChevronLeft"], [data-icon="ChevronRight"], [data-icon="ChevronsLeft"], [data-icon="ChevronsRight"], .lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right) { transform: scaleX(-1); }

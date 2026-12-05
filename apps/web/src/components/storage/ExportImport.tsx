@@ -56,8 +56,8 @@ export function ExportImport() {
                 {!preview.models.length && <p className="mt-2 text-sm">There is nothing in this zip to add. An export from before December 2026 can only be imported by the same account that made it.</p>}
                 <div className="mt-2 max-h-64 overflow-y-auto rounded-card border border-line">
                   <table className="w-full text-sm">
-                    <thead className="bg-surface-muted text-left text-xs text-muted"><tr><th className="px-3 py-1.5 font-medium">Records</th><th className="px-3 py-1.5 text-right font-medium">In file</th><th className="px-3 py-1.5 text-right font-medium">Already here</th><th className="px-3 py-1.5 text-right font-medium">Will be added</th></tr></thead>
-                    <tbody>{preview.models.map((m) => <tr key={m.model} className="border-t border-line"><td className="px-3 py-1.5">{m.model}</td><td className="px-3 py-1.5 text-right tabular-nums">{m.inFile}</td><td className="px-3 py-1.5 text-right tabular-nums text-muted">{m.existing}</td><td className="px-3 py-1.5 text-right font-medium tabular-nums">{m.added}</td></tr>)}</tbody>
+                    <thead className="bg-surface-muted text-start text-xs text-muted"><tr><th className="px-3 py-1.5 font-medium">Records</th><th className="px-3 py-1.5 text-end font-medium">In file</th><th className="px-3 py-1.5 text-end font-medium">Already here</th><th className="px-3 py-1.5 text-end font-medium">Will be added</th></tr></thead>
+                    <tbody>{preview.models.map((m) => <tr key={m.model} className="border-t border-line"><td className="px-3 py-1.5">{m.model}</td><td className="px-3 py-1.5 text-end tabular-nums">{m.inFile}</td><td className="px-3 py-1.5 text-end tabular-nums text-muted">{m.existing}</td><td className="px-3 py-1.5 text-end font-medium tabular-nums">{m.added}</td></tr>)}</tbody>
                   </table>
                 </div>
                 <div className="mt-3 flex gap-2">

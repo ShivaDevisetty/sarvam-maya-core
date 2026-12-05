@@ -305,7 +305,7 @@ export function PlanningTab({ currency, summary }: { currency: Currency; summary
             <input type="date" aria-label="Purchase date" value={affordDate} min={addDays(0)} max={addDays(31)} onChange={(event) => setAffordDate(event.target.value || addDays(7))} className="h-11 rounded-card bg-surface-muted px-3 text-sm outline-none focus:ring-2 focus:ring-accent" />
           </label>
           <label className="flex items-center gap-2 text-sm font-semibold">Amount
-            <input aria-label="Purchase amount" inputMode="decimal" value={affordAmount} onChange={(event) => setAffordAmount(event.target.value)} className="h-11 w-28 rounded-card bg-surface-muted px-3 text-right tabular-nums outline-none focus:ring-2 focus:ring-accent" />
+            <input aria-label="Purchase amount" inputMode="decimal" value={affordAmount} onChange={(event) => setAffordAmount(event.target.value)} className="h-11 w-28 rounded-card bg-surface-muted px-3 text-end tabular-nums outline-none focus:ring-2 focus:ring-accent" />
           </label>
           </div>
         </div>

@@ -32,9 +32,9 @@ export function BudgetPaceCard({ budget, color, today, currency, actions, childr
         <div className="flex items-center gap-3 text-xs text-muted">
           <span className="shrink-0">{short(budget.current.start)}</span>
           <div className="relative h-6 flex-1 rounded-full bg-surface-strong" role="progressbar" aria-label={`${budget.name}: ${Math.round(p.pct * 100)}% spent`} aria-valuenow={Math.round(p.pct * 100)} aria-valuemin={0} aria-valuemax={100}>
-            <div className={`absolute inset-y-0 left-0 rounded-full ${over ? "bg-expense" : "cat-fill"}`} style={{ width: `${fill}%` }} />
+            <div className={`absolute inset-y-0 start-0 rounded-full ${over ? "bg-expense" : "cat-fill"}`} style={{ width: `${fill}%` }} />
             {p.today !== null && (
-              <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg" style={{ left: `${p.today * 100}%` }}>
+              <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg" style={{ insetInlineStart: `${p.today * 100}%` }}>
                 <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-fg px-1.5 py-0.5 text-[10px] font-bold text-surface">Today</span>
               </span>
             )}

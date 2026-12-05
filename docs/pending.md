@@ -328,6 +328,7 @@ CLAUDE.md's section A rule).
 - **Done when:** a PROD run passes with install scripts off or limited to named packages, and `check:deps` has no
   allowlisted Vercel advisory left.
 - **Evidence:** `docs/security.md` finding 14; `prod.yml` on 22 Nov.
+- **The CLI's own advisories (5 Dec 2026):** 38 in the dev tree, all under `vercel@63.1.2`; no Vercel release clears them (63.1.2: 35, 66.6.0: 37, 68.6.0: 36 in an isolated lockfile audit) and every fix is a new major inside the deploy tool. Assessed by data path in `docs/security.md` finding 14: low, accepted until 5 Jan 2027; upgrade the CLI in its own release once a version clears them.
 
 #### P1-6 A full restore drill into a Neon branch
 

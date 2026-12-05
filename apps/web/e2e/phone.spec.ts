@@ -131,3 +131,30 @@ test("Menu opens the module grid and ☰ the shortcuts drawer", async ({ page })
   await expect(drawer).toBeHidden();
   await page.request.put("/api/preferences/shortcuts", { data: { favorites: [] } });
 });
+
+// Right to left (ADR 0029, U14): Region & Formats › Text direction lays the whole app out from the right. Pages keep
+// to the screen, the drawer comes in from the right edge, and the setting goes back to left to right afterwards.
+test("right-to-left lays pages out from the right and the drawer comes from the right", async ({ page }) => {
+  await page.goto("/settings?section=region");
+  await page.getByLabel("Text direction").selectOption("rtl");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  try {
+    for (const path of ["/dashboard", "/budget", "/notes", "/settings"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${path} scrolls sideways in right to left`).toBeLessThanOrEqual(1);
+    }
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: /Open the menu/ }).first().click();
+    const drawer = page.getByRole("dialog", { name: "Navigation menu" });
+    await expect(drawer).toBeVisible();
+    await page.waitForTimeout(400); // its slide in
+    const box = await drawer.boundingBox();
+    expect(box && box.x + box.width).toBeGreaterThan((page.viewportSize()?.width ?? 390) - 2); // against the right edge
+  } finally {
+    await page.goto("/settings?section=region");
+    await page.getByLabel("Text direction").selectOption("ltr");
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  }
+});

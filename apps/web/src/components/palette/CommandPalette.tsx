@@ -515,7 +515,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
                             type="button"
                             onClick={item.perform}
                             onMouseEnter={() => setActiveIndex(itemIdx)}
-                            className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
+                            className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-medium transition-colors ${
                               isCurrent
                                 ? "bg-accent text-on-accent shadow-sm"
                                 : "text-fg hover:bg-white/15"
@@ -528,7 +528,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
                                 {item.subtitle && <span className={`block truncate text-[11px] font-normal ${isCurrent ? "text-on-accent/80" : "text-muted"}`}>{item.subtitle}</span>}
                               </span>
                             </div>
-                            {item.trailing && <span className="ml-3 shrink-0 tabular-nums">{item.trailing}</span>}
+                            {item.trailing && <span className="ms-3 shrink-0 tabular-nums">{item.trailing}</span>}
                             {item.shortcut && (
                               <kbd
                                 className={`rounded px-1.5 py-0.5 text-[9px] font-mono ${

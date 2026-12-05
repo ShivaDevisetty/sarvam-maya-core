@@ -88,7 +88,7 @@ export function ExportTab({
               className="relative flex flex-col gap-2 overflow-hidden rounded-2xl p-5 text-white shadow-[0_18px_40px_color-mix(in_oklab,var(--text)_18%,transparent)]"
               style={{ background: card.gradient }}
             >
-              <span className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
+              <span className="pointer-events-none absolute -end-8 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
               <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-white/20">
                 {card.icon}
               </div>
@@ -115,7 +115,7 @@ export function ExportTab({
               className="relative flex flex-col gap-2 overflow-hidden rounded-2xl p-5 text-white shadow-[0_18px_40px_color-mix(in_oklab,var(--text)_18%,transparent)]"
               style={{ background: card.gradient }}
             >
-              <span className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
+              <span className="pointer-events-none absolute -end-8 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
               <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-white/20">
                 {card.icon}
               </div>

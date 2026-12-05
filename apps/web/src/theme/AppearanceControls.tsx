@@ -57,7 +57,7 @@ export function AppearanceControls({ initialTheme, initialAccent, own = false }:
             <span className="block text-sm text-muted">For highlights, toggles and selections</span>
           </span>
         </span>
-        <div role="radiogroup" aria-labelledby="accent-label" className="flex flex-wrap items-center gap-2.5 pl-10">
+        <div role="radiogroup" aria-labelledby="accent-label" className="flex flex-wrap items-center gap-2.5 ps-10">
           {ACCENTS.map((a) => {
             const selected = current === a.accent;
             return (

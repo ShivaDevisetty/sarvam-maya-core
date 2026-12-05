@@ -4,6 +4,11 @@ ADR 0029 is the decision. This folder holds what the owner asked to keep for fut
 
 - `register.md`: the 118 approved capabilities and the status of each.
 - `tests.md`: the 51 scenarios (T01–T41, R01–R10) with their latest evidence.
+- `ux-laws.md`: Home and Settings checked against the seven UX laws and ten screen rules (P07), and the dashboard's
+  seven fixes (P02).
+- `validation.md`: the squint, five-second and delete tests (P08) and visual regression (O09).
+- `device-validation.md`: how to run the ten checks that need a phone, an iPhone or other browsers.
+- `rive-assessment.md`: Rive checked against the owner's conditions (O20), and what covers it instead.
 - The prompts below, for later UI tasks.
 - The decision log of the untangle audit is in `../audits/2026-12-04-untangle-navigation-tokens.md`.
 

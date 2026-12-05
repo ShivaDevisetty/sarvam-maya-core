@@ -149,9 +149,55 @@ void main() {
     await tapSave(tester);
     expect(find.text('No connection'), findsOneWidget);
     expect(find.text('25.50'), findsOneWidget);
+    expect(find.text('Saved'), findsNothing, reason: 'T16: success is shown only once the server confirms it');
     await tapSave(tester);
     expect(sent.length, 2);
     expect(sent[1].clientKey, sent[0].clientKey);
     expect(find.text('Saved'), findsOneWidget);
+  });
+
+  // U23: typed but not saved, Back asks first; Keep editing stays, Discard leaves.
+  testWidgets('Back with an unsaved amount asks before discarding it', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await pumpHost(tester, MaterialApp(
+      navigatorKey: nav,
+      theme: buildTheme(const Color(0xFF3F5F90), ColourStyle.standard, Brightness.light),
+      home: const Scaffold(body: Text('Home')),
+    ));
+    nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => QuickExpenseScreen(
+          loadAccounts: () async => accounts,
+          loadCategories: () async => categories,
+          loadPresets: () async => presets,
+          loadCountry: () async => null,
+          save: (input) async => savedFrom(input),
+        )));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '250');
+    await tester.pump();
+
+    nav.currentState!.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quick expense'), findsOneWidget, reason: 'still editing');
+
+    nav.currentState!.maybePop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('Back with nothing typed leaves at once', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await pumpHost(tester, MaterialApp(navigatorKey: nav, theme: buildTheme(const Color(0xFF3F5F90), ColourStyle.standard, Brightness.light), home: const Scaffold(body: Text('Home'))));
+    nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => QuickExpenseScreen(
+          loadAccounts: () async => accounts, loadCategories: () async => categories, loadPresets: () async => presets, loadCountry: () async => null, save: (input) async => savedFrom(input))));
+    await tester.pumpAndSettle();
+    nav.currentState!.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsNothing);
+    expect(find.text('Home'), findsOneWidget);
   });
 }

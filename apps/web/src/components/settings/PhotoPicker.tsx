@@ -101,7 +101,7 @@ export function PhotoPicker({ name, defaultValue, initial, label = "Profile phot
                                 onClick={() => { setDraft({ src: v, frame: withRoom(on ? current!.frame : CENTRED) }); setOpen("adjust"); }}
                                 className={`group relative aspect-square overflow-hidden rounded-2xl bg-surface-muted transition ${on ? "ring-4 ring-accent" : "hover:ring-2 hover:ring-accent/50"}`}>
                                 <img src={fileUrl(f, true)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                                {on && <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-accent text-on-accent shadow"><Check size={14} /></span>}
+                                {on && <span className="absolute end-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-accent text-on-accent shadow"><Check size={14} /></span>}
                                 {f.folder && <span className="absolute inset-x-1 bottom-1 truncate rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white">{f.folder}</span>}
                               </button>
                             );

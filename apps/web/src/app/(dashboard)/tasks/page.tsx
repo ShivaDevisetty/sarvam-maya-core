@@ -211,7 +211,7 @@ export default function TasksPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {TILES.map((tile) => (
             <button key={tile.label} type="button" onClick={() => pick({ kind: "smart", key: tile.to })}
-              className={`flex flex-col items-start gap-0.5 rounded-card px-4 py-3 text-left text-fg transition-transform active:scale-[0.98] motion-reduce:transition-none ${tile.tint}`}>
+              className={`flex flex-col items-start gap-0.5 rounded-card px-4 py-3 text-start text-fg transition-transform active:scale-[0.98] motion-reduce:transition-none ${tile.tint}`}>
               <b className="text-2xl tabular-nums">{tile.value ?? ""}</b>
               <span className="text-[13px] font-semibold">{tile.label}</span>
             </button>
@@ -219,7 +219,7 @@ export default function TasksPage() {
         </div>
       </div>
       <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="w-full px-4 pb-2 pt-3 lg:order-last lg:w-72 lg:shrink-0 lg:pl-0 lg:pr-5 lg:pt-5">
+      <aside className="w-full px-4 pb-2 pt-3 lg:order-last lg:w-72 lg:shrink-0 lg:ps-0 lg:pe-5 lg:pt-5">
         {week.length > 0 && (
           <section aria-label="This week" className="mb-4 rounded-card bg-surface p-3 shadow-card">
             <h2 className="mb-2 px-1 text-[13px] font-extrabold">This week</h2>
@@ -246,7 +246,7 @@ export default function TasksPage() {
             const on = sel.kind === "list" && sel.name === l;
             const sub = on ? "text-on-container" : "text-muted";
             return (
-              <div key={l} className={`group flex items-center gap-1 border-line pl-2 pr-1 [&:not(:first-child)]:border-t ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
+              <div key={l} className={`group flex items-center gap-1 border-line ps-2 pe-1 [&:not(:first-child)]:border-t ${on ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
                 <LookBadge kind="task-list" lookKey={l} name={l} size={28} />
                 {renaming?.from === l ? (
                   <form className="flex min-w-0 flex-1 gap-1 py-1.5" onSubmit={(e) => { e.preventDefault(); renameList(l, renaming.to); }}>
@@ -256,7 +256,7 @@ export default function TasksPage() {
                   </form>
                 ) : (
                   <button type="button" onClick={() => pick({ kind: "list", name: l })} aria-current={on || undefined}
-                    className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-left text-sm ${on ? "font-semibold" : ""}`}>
+                    className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5 py-1.5 text-start text-sm ${on ? "font-semibold" : ""}`}>
                     <span className="flex-1 truncate" title={l}>{l}</span>
                     <span className={`text-xs tabular-nums ${sub}`}>{open.filter((t) => t.list === l).length}</span>
                   </button>
@@ -281,7 +281,7 @@ export default function TasksPage() {
         </nav>
       </aside>
 
-      <main className="w-full max-w-5xl flex-1 p-5 max-lg:pb-28 sm:p-8 lg:pl-5 lg:pt-5">
+      <main className="w-full max-w-5xl flex-1 p-5 max-lg:pb-28 sm:p-8 lg:ps-5 lg:pt-5">
         {sel.kind === "smart" && sel.key === "completed" ? (
           <div className="mb-4">
             <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
@@ -303,11 +303,11 @@ export default function TasksPage() {
                   <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-muted">Next up · {whenOf(next, today)}</p>
                   <div className="flex flex-wrap items-center gap-3">
                     <LookBadge kind="task-list" lookKey={next.list} name={next.list} size={44} />
-                    <button type="button" onClick={() => setEditing(next)} className="min-w-[9rem] flex-1 text-left">
+                    <button type="button" onClick={() => setEditing(next)} className="min-w-[9rem] flex-1 text-start">
                       <span className="block truncate text-lg font-extrabold" title={next.title}>{next.title}</span>
                       <span className="block truncate text-[13px] text-muted">{next.list}{next.important ? " · important" : ""}</span>
                     </button>
-                    <button type="button" onClick={() => planTask(next.id, addDays(dayOf(next)! > today ? dayOf(next)! : today, 1))} aria-label={`Move "${next.title}" a day later`} title={dayOf(next)! > today ? "Move a day later" : "Move to tomorrow"} className="ml-auto h-11 shrink-0 rounded-full border border-line px-3.5 text-[13px] font-bold hover:bg-surface-muted">Later</button>
+                    <button type="button" onClick={() => planTask(next.id, addDays(dayOf(next)! > today ? dayOf(next)! : today, 1))} aria-label={`Move "${next.title}" a day later`} title={dayOf(next)! > today ? "Move a day later" : "Move to tomorrow"} className="ms-auto h-11 shrink-0 rounded-full border border-line px-3.5 text-[13px] font-bold hover:bg-surface-muted">Later</button>
                     <button type="button" onClick={() => patch(next.id, { completed: true })} aria-label={`Mark "${next.title}" done`} className="h-11 shrink-0 rounded-full bg-accent px-4 text-[13px] font-bold text-on-accent">Done</button>
                   </div>
                 </>
@@ -321,11 +321,11 @@ export default function TasksPage() {
           </div>
         )}
 
-        <form onSubmit={addTask} className="mb-5 flex items-center gap-2 rounded-card bg-surface p-2 pl-4 shadow-card focus-within:ring-2 focus-within:ring-accent">
+        <form onSubmit={addTask} className="mb-5 flex items-center gap-2 rounded-card bg-surface p-2 ps-4 shadow-card focus-within:ring-2 focus-within:ring-accent">
           <Plus className="shrink-0 text-accent" size={19} />
           <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder={`New in ${title}: “Call Amma tomorrow 10am !”`} aria-label="Add a task" className="min-w-0 flex-1 bg-transparent py-1.5 text-base outline-none placeholder:text-muted lg:text-sm" />
           {pickedDate ? (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-accent/15 py-1 pl-2.5 pr-1 text-xs font-semibold text-accent"><CalendarDays size={12} />{dayLabel(pickedDate, today)}
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-accent/15 py-1 ps-2.5 pe-1 text-xs font-semibold text-accent"><CalendarDays size={12} />{dayLabel(pickedDate, today)}
               <button type="button" aria-label="Clear the date" onClick={() => setPickedDate(null)} className="hit grid h-5 w-5 place-items-center rounded-full hover:bg-accent/20"><X size={12} /></button>
             </span>
           ) : parsed?.date && <span className="hidden shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent sm:flex" title={`Understood "${parsed.matched}"`}><Sparkles size={12} />{describeWhen(parsed)}{parsed.important ? " · !" : ""}</span>}
@@ -384,7 +384,7 @@ function DraggableRow({ onDrop, ...row }: RowProps & { onDrop: () => void }) {
   const controls = useDragControls();
   return (
     <Reorder.Item as="li" data-search-id={row.t.id} value={row.t} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="group border-t border-line bg-surface">
-      <RowCells {...row} grip={<button type="button" aria-label={`Move "${row.t.title}"`} onPointerDown={(e) => controls.start(e)} className="hit -ml-1 cursor-grab touch-none text-muted opacity-60 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><GripVertical size={15} /></button>} />
+      <RowCells {...row} grip={<button type="button" aria-label={`Move "${row.t.title}"`} onPointerDown={(e) => controls.start(e)} className="hit -ms-1 cursor-grab touch-none text-muted opacity-60 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><GripVertical size={15} /></button>} />
     </Reorder.Item>
   );
 }
@@ -415,7 +415,7 @@ function SwipeToComplete({ done, onSwipe, children }: { done: boolean; onSwipe: 
   const onDragEnd = (_: unknown, info: PanInfo) => { if (info.offset.x > SWIPE_DONE) onSwipe(); };
   return (
     <div className="relative overflow-hidden">
-      <motion.span aria-hidden style={{ opacity: hint }} className={`absolute inset-y-0 left-0 flex items-center text-xs font-semibold ${done ? "text-muted" : "text-income"}`}>{done ? "Not done" : "Done"}</motion.span>
+      <motion.span aria-hidden style={{ opacity: hint }} className={`absolute inset-y-0 start-0 flex items-center text-xs font-semibold ${done ? "text-muted" : "text-income"}`}>{done ? "Not done" : "Done"}</motion.span>
       <motion.div
         style={{ x }}
         drag="x"
@@ -448,7 +448,7 @@ function RowCells({ t, today, onPatch, onPlan, onEdit, onDelete, grip }: RowProp
           <button type="button" aria-label={t.completed ? `Mark "${t.title}" not done` : `Mark "${t.title}" done`} onClick={() => onPatch(t.id, { completed: !t.completed })}
             className={`hit grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 transition ${t.completed ? "border-accent bg-accent text-on-accent" : "border-muted/60 hover:border-accent"}`}>{t.completed && <Check size={12} strokeWidth={3} />}</button>
           <div className="min-w-0 flex-1">
-            <button type="button" onClick={() => onEdit(t)} className="block max-w-full text-left">
+            <button type="button" onClick={() => onEdit(t)} className="block max-w-full text-start">
               <span className={`block truncate text-sm font-bold ${t.completed ? "text-muted line-through" : ""}`} title={t.title}>{t.title}</span>
             </button>
             <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">

@@ -36,7 +36,7 @@ export function QuickAddFab({ role }: { role: string }) {
         aria-label="Quick add"
         aria-haspopup="dialog"
         data-quick-add
-        className={`fixed ${bottom} right-[18px] z-30 grid h-[60px] w-[60px] place-items-center rounded-2xl bg-container text-on-container shadow-card transition-transform active:scale-95 md:hidden`}
+        className={`fixed ${bottom} end-[18px] z-30 grid h-[60px] w-[60px] place-items-center rounded-2xl bg-container text-on-container shadow-card transition-transform active:scale-95 md:hidden`}
       >
         <AppIcon name="add" size={26} />
       </button>
@@ -69,7 +69,7 @@ export function QuickAddFab({ role }: { role: string }) {
                         window.dispatchEvent(new CustomEvent(action.event));
                         setOpen(false);
                       }}
-                      className="w-full rounded-2xl px-3 py-3.5 text-left text-base font-semibold text-fg hover:bg-surface-muted"
+                      className="w-full rounded-2xl px-3 py-3.5 text-start text-base font-semibold text-fg hover:bg-surface-muted"
                     >
                       {action.label}
                     </button>

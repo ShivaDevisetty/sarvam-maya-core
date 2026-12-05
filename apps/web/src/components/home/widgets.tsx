@@ -71,7 +71,7 @@ function Card({ id, title, action, children, className = "" }: { id: string; tit
 }
 const Note = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted">{children}</p>;
 const SmallLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <Link href={href} className="flex h-8 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold">{children}</Link>
+  <Link href={href} className="hit-44 flex h-8 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-semibold">{children}</Link>
 );
 
 // ---- Net worth: the figure, two quick ways in, and three of the accounts behind it ----
@@ -102,13 +102,13 @@ function NetWorth() {
         <Link href="/budget?action=new" className="sx-press grid h-11 place-items-center whitespace-nowrap rounded-full bg-[var(--btn-bg)] px-2 text-sm font-semibold text-[var(--btn-fg)]">Add transaction</Link>
         <Link href="/banking" className="sx-press grid h-11 place-items-center whitespace-nowrap rounded-full bg-surface-muted px-2 text-sm font-semibold">Open Wealth</Link>
       </div>
-      <div className="mt-auto rounded-2xl bg-surface-muted p-3">
+      <div className="mt-auto rounded-inner bg-surface-muted p-3">
         <p className="text-xs text-muted"><span className="font-semibold text-fg">Accounts</span> · {banks.loading || cards.loading ? "…" : `${count} in Wealth`}</p>
         {minis.length ? (
           <ul className="mt-2 grid grid-cols-3 gap-2">
             {minis.map((m) => (
               <li key={m.key} className="min-w-0">
-                <Link href="/banking" title={m.amount === null ? m.name : `${m.name}: ${formatMoney(m.amount, m.currency)}`} className="sx-lift flex h-full min-w-0 flex-col gap-1 rounded-xl bg-surface p-2.5">
+                <Link href="/banking" title={m.amount === null ? m.name : `${m.name}: ${formatMoney(m.amount, m.currency)}`} className="sx-lift flex h-full min-w-0 flex-col gap-1 rounded-inner bg-surface p-2.5">
                   <span className="flex min-w-0 items-center gap-1.5"><MerchantAvatar name={m.name} size={20} /><span className="min-w-0 truncate text-xs font-semibold">{m.name}</span></span>
                   <span className="mt-1 whitespace-nowrap text-[13px] font-semibold tabular-nums">{m.amount === null ? DASH : formatMoney(m.amount, m.currency, { short: true })}</span>
                   <span className="truncate text-[10px] text-muted">{m.sub}</span>
@@ -198,8 +198,8 @@ function SpentIncome() {
   return (
     <Card id="spent" title="This month" action={<SmallLink href="/budget">Cashflow</SmallLink>}>
       <div className="grid flex-1 grid-cols-2 gap-3">
-        <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Spent</span><span className="text-lg font-extrabold tabular-nums text-expense [overflow-wrap:anywhere]">{money("spent", mine?.totals.expense)}</span></div>
-        <div className="flex flex-col justify-center rounded-2xl bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Income</span><span className="text-lg font-extrabold tabular-nums text-income [overflow-wrap:anywhere]">{money("income", mine?.totals.income)}</span></div>
+        <div className="flex flex-col justify-center rounded-inner bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Spent</span><span className="text-lg font-extrabold tabular-nums text-expense [overflow-wrap:anywhere]">{money("spent", mine?.totals.expense)}</span></div>
+        <div className="flex flex-col justify-center rounded-inner bg-surface-muted p-3"><span className="text-xs font-semibold text-muted">Income</span><span className="text-lg font-extrabold tabular-nums text-income [overflow-wrap:anywhere]">{money("income", mine?.totals.income)}</span></div>
       </div>
     </Card>
   );
@@ -310,7 +310,7 @@ function Chart() {
   return (
     <Card id="chart" title="Cashflow" action={<SmallLink href="/budget?tab=all-spending">Reports</SmallLink>}>
       <p className="-mt-2 text-xs text-muted">Income and spending, month by month</p>
-      <div className="flex min-h-[200px] flex-1 flex-col gap-3 rounded-2xl bg-surface-muted p-3">
+      <div className="flex min-h-[200px] flex-1 flex-col gap-3 rounded-inner bg-surface-muted p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="min-w-0">{loading ? "…" : shown ? <><span className="text-muted">Kept in {monthName(shown.month, "long")} </span><span className="font-semibold tabular-nums text-fg"><LiveNumber id={`kept:${shown.month}`} value={shown.income - shown.expense} format={(n) => formatMoney(n, currency)} /></span></> : <span className="text-muted">No months yet</span>}</span>
           <span className="flex gap-3 text-muted" aria-hidden="true"><span className="flex items-center gap-1.5"><span className="sx-hatch h-2 w-2 rounded-sm" />Income</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-[var(--btn-bg)]" />Spent</span></span>
@@ -363,11 +363,11 @@ function UpcomingBills() {
                 <span className="self-start rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-fg">{tag}</span>
                 <span className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 text-[11px]">
                   <span className="min-w-0"><span className="block">{u.kind}</span><span className="block truncate text-sm font-semibold" title={u.name}>{u.name}</span></span>
-                  <span className="text-right"><span className="block">{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span><span className="block whitespace-nowrap text-sm font-semibold tabular-nums">{formatMoney(u.amount, u.currency)}</span></span>
+                  <span className="text-end"><span className="block">{u.when.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span><span className="block whitespace-nowrap text-sm font-semibold tabular-nums">{formatMoney(u.amount, u.currency)}</span></span>
                 </span>
               </>
             );
-            const cls = `sx-lift flex h-full min-h-[120px] w-48 flex-col justify-between gap-3 rounded-2xl p-3.5 text-left ${tones[i] ?? "bg-surface-muted"}`;
+            const cls = `sx-lift flex h-full min-h-[120px] w-48 flex-col justify-between gap-3 rounded-inner p-3.5 text-start ${tones[i] ?? "bg-surface-muted"}`;
             return (
               <li key={u.key} className="shrink-0 snap-start">
                 {u.sub ? <button data-search-id={u.id} data-search-open type="button" onClick={() => setSheet(u.sub)} className={cls}>{body}</button>
@@ -411,7 +411,7 @@ function RenewalDetail({ sub, days }: { sub: Sub; days: number }) {
       </p>
       <div className="grid grid-cols-2 gap-2.5">
         {tiles.map(([label, value, hint]) => (
-          <div key={label} className="min-w-0 rounded-2xl bg-surface-muted px-3.5 py-3">
+          <div key={label} className="min-w-0 rounded-inner bg-surface-muted px-3.5 py-3">
             <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{label}</p>
             <p className="mt-1 line-clamp-3 text-base font-bold tabular-nums [overflow-wrap:anywhere]">{value}</p>
             {hint && <p className="text-xs text-muted">{hint}</p>}
@@ -448,7 +448,7 @@ function Recent() {
         <>
           <div className="hidden overflow-x-auto rounded-2xl border border-line sm:block">
             <table className="w-full min-w-[560px] text-sm">
-              <thead className="bg-surface-muted text-left text-xs text-muted">
+              <thead className="bg-surface-muted text-start text-xs text-muted">
                 <tr>{["Date", "Merchant", "Category", "Account", "Amount", "Type"].map((h) => <th key={h} scope="col" className="px-3 py-2.5 font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
@@ -538,7 +538,7 @@ function Week() {
     <Card id="week" title="This week">
       <div className="grid flex-1 grid-cols-3 items-center">
         {cells.map(([label, v], i) => (
-          <div key={label} className={`flex flex-col items-center gap-0.5 px-1 ${i ? "border-l border-line" : ""}`}>
+          <div key={label} className={`flex flex-col items-center gap-0.5 px-1 ${i ? "border-s border-line" : ""}`}>
             <span className="text-xl font-extrabold tabular-nums">{v}</span>
             <span className="text-center text-xs text-muted">{label}</span>
           </div>
@@ -558,7 +558,7 @@ function PinnedNotes() {
       {loading ? <Note>…</Note> : failed ? <Note>Notes couldn&apos;t load.</Note> : !notes.length ? <Note>Pin a note in Notes and it shows here.</Note> : (
         <ul className="flex flex-col gap-2">
           {notes.map((n) => (
-            <li key={n.id}><Link href={`/notes?open=${encodeURIComponent(n.id)}`} className="block rounded-xl bg-tint-yellow px-3 py-2"><span className="block truncate text-sm font-bold">{n.title || "Untitled note"}</span><span className="line-clamp-2 text-xs text-fg">{plain(n.content)}</span></Link></li>
+            <li key={n.id}><Link href={`/notes?open=${encodeURIComponent(n.id)}`} className="block rounded-inner bg-tint-yellow px-3 py-2"><span className="block truncate text-sm font-bold">{n.title || "Untitled note"}</span><span className="line-clamp-2 text-xs text-fg">{plain(n.content)}</span></Link></li>
           ))}
         </ul>
       )}
@@ -576,7 +576,7 @@ function Today() {
       {loading || !now ? <Note>…</Note> : failed ? <Note>The calendar couldn&apos;t load.</Note> : !data?.length ? <Note>Nothing on the calendar today.</Note> : (
         <ul className="flex flex-col gap-2">
           {data.slice(0, 5).map((e) => (
-            <li key={e.id}><Link href={`/calendar?at=${encodeURIComponent(e.startsAt)}&open=${encodeURIComponent(e.id)}`} className="flex items-center gap-2.5 rounded-xl bg-surface-muted px-3 py-2">
+            <li key={e.id}><Link href={`/calendar?at=${encodeURIComponent(e.startsAt)}&open=${encodeURIComponent(e.id)}`} className="flex items-center gap-2.5 rounded-inner bg-surface-muted px-3 py-2">
               <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{e.title}</span>
               <span className="shrink-0 text-xs text-muted">{e.allDay ? "All day" : new Date(e.startsAt).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: hour12() })}</span>
@@ -620,7 +620,7 @@ function Journey() {
     <Card id="journey" title="Journey milestones" action={<SmallLink href="/profile/journey">My Journey</SmallLink>}>
       {loading ? <Note>…</Note> : failed ? <Note>Your journey couldn&apos;t load.</Note> : !list.length ? <Note>Nothing in progress right now.</Note> : (
         <ul className="flex flex-col gap-2">
-          {list.map((m) => <li key={m.id}><Link href={`/profile/journey?open=${encodeURIComponent(m.id)}`} className="block rounded-xl bg-surface-muted px-3 py-2"><span className="block truncate text-sm font-bold">{m.title}</span><span className="block truncate text-xs text-muted">{[m.institutionOrOrg, m.year].filter(Boolean).join(" · ")}</span></Link></li>)}
+          {list.map((m) => <li key={m.id}><Link href={`/profile/journey?open=${encodeURIComponent(m.id)}`} className="block rounded-inner bg-surface-muted px-3 py-2"><span className="block truncate text-sm font-bold">{m.title}</span><span className="block truncate text-xs text-muted">{[m.institutionOrOrg, m.year].filter(Boolean).join(" · ")}</span></Link></li>)}
         </ul>
       )}
     </Card>
@@ -636,7 +636,7 @@ function Travel() {
     <Card id="travel" title="Upcoming travel" action={<SmallLink href="/trips">Travel</SmallLink>}>
       {loading || !now ? <Note>…</Note> : failed ? <Note>Trips couldn&apos;t load.</Note> : !list.length ? <Note>No planned trips with a date.</Note> : (
         <ul className="flex flex-col gap-2">
-          {list.map((t) => <li key={t.id}><Link href={`/trips?open=${encodeURIComponent(t.id)}`} className="flex items-center gap-3 rounded-xl bg-surface-muted px-3 py-2"><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{t.title}</span><span className="block truncate text-xs text-muted">{t.destination}</span></span><span className="shrink-0 text-xs font-semibold">{localDay(t.startDate!).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span></Link></li>)}
+          {list.map((t) => <li key={t.id}><Link href={`/trips?open=${encodeURIComponent(t.id)}`} className="flex items-center gap-3 rounded-inner bg-surface-muted px-3 py-2"><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{t.title}</span><span className="block truncate text-xs text-muted">{t.destination}</span></span><span className="shrink-0 text-xs font-semibold">{localDay(t.startDate!).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span></Link></li>)}
         </ul>
       )}
     </Card>

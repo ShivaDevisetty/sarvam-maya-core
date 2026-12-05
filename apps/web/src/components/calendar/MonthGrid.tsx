@@ -15,7 +15,7 @@ export function MonthGrid({ month, days, itemsOf, selected, onSelect }: {
   return (
     <div className="grid grid-cols-7 gap-1 sm:gap-2">
       {days.slice(0, 7).map((d) => (
-        <span key={d.getDay()} aria-hidden className="pb-1 text-center text-[11px] font-semibold text-muted sm:px-2 sm:text-left sm:text-xs">
+        <span key={d.getDay()} aria-hidden className="pb-1 text-center text-[11px] font-semibold text-muted sm:px-2 sm:text-start sm:text-xs">
           <span className="sm:hidden">{d.toLocaleDateString(dateLocale(), { weekday: "narrow" })}</span>
           <span className="max-sm:hidden">{d.toLocaleDateString(dateLocale(), { weekday: "short" })}</span>
         </span>
@@ -37,7 +37,7 @@ export function MonthGrid({ month, days, itemsOf, selected, onSelect }: {
             <span className="flex w-full min-w-0 items-center gap-1.5 max-sm:justify-center">
               <span className={`text-[13px] tabular-nums sm:text-sm ${isToday || isSelected ? "font-extrabold" : "font-bold"}`}>{day.getDate()}</span>
               {isToday && <span className="rounded-full bg-fg px-2 py-0.5 text-[10px] font-bold text-surface max-xl:hidden">Today</span>}
-              {items.length > 0 && <span aria-hidden className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-fg opacity-70 max-sm:hidden">{items.length}<span className="max-xl:hidden"> {items.length === 1 ? "date" : "dates"}</span></span>}
+              {items.length > 0 && <span aria-hidden className="ms-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-fg opacity-70 max-sm:hidden">{items.length}<span className="max-xl:hidden"> {items.length === 1 ? "date" : "dates"}</span></span>}
             </span>
             {items.slice(0, LINES).map((item) => (
               <span key={item.id} className="flex w-full min-w-0 items-center gap-1.5 text-[11px] text-fg max-sm:hidden">

@@ -467,7 +467,7 @@ export function VaultApp() {
                     type="button"
                     aria-pressed={riskFilter === t.id}
                     onClick={() => setRiskFilter(riskFilter === t.id ? "" : t.id)}
-                    className={`flex items-center gap-3 rounded-card px-4 py-3 text-left text-fg transition-transform active:scale-[0.98] ${t.tint} ${
+                    className={`flex items-center gap-3 rounded-card px-4 py-3 text-start text-fg transition-transform active:scale-[0.98] ${t.tint} ${
                       riskFilter === t.id ? "ring-2 ring-accent" : ""
                     }`}
                   >
@@ -496,12 +496,12 @@ export function VaultApp() {
               }}
             >
               <div className="relative flex min-w-[240px] grow items-center">
-                <span className="pointer-events-none absolute left-4 text-muted">
+                <span className="pointer-events-none absolute start-4 text-muted">
                   <AppIcon name="search" size={16} />
                 </span>
                 <input
                   type="search"
-                  className={`${s.input} w-full pl-11`}
+                  className={`${s.input} w-full ps-11`}
                   placeholder="Search in all accounts by username, URL, or name…"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
@@ -529,7 +529,7 @@ export function VaultApp() {
                   <span className="max-lg:hidden">2-Step</span>
                   <span>Risk</span>
                   <span className="max-lg:hidden">Last Changed</span>
-                  <span className="text-right">Actions</span>
+                  <span className="text-end">Actions</span>
                 </div>
                 {shown.map((r) => (
                   <div
@@ -618,7 +618,7 @@ export function VaultApp() {
               </div>
             ) : (
               <div className={`${s.box} grid min-h-[560px] lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]`}>
-                <div className="border-r border-line max-lg:hidden">
+                <div className="border-e border-line max-lg:hidden">
                   <div className={`${s.thead} grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 px-4 py-3`}>
                     <span>Username</span>
                     <span>Address</span>

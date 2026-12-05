@@ -168,7 +168,7 @@ export default function TripsPage() {
       {filter === "all" && (
         <div className="relative isolate">
           <TripMap trips={trips} focus={focus} onPick={readOnly ? undefined : pickOnMap} onSelect={(id) => { setFocus(id); setOpened(id); }} />
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl liquid-glass px-3 py-1.5 text-xs">
+          <div className="pointer-events-none absolute bottom-3 start-3 z-[400] flex flex-wrap gap-2 rounded-xl liquid-glass px-3 py-1.5 text-xs">
             {STATUSES.map((s) => <span key={s} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS[s].pin }} />{STATUS[s].label}</span>)}
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-fg" />Must see</span>
           </div>

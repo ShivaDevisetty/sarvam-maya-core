@@ -72,7 +72,7 @@ function LookEditor({ kind, lookKey, name, initial, custom, onClose }: { kind: L
                 {color === hex && "✓"}
               </button>
             ))}
-            <label className="flex items-center gap-2 rounded-full bg-surface-muted py-1 pl-1 pr-3 text-sm">
+            <label className="flex items-center gap-2 rounded-full bg-surface-muted py-1 ps-1 pe-3 text-sm">
               <input type="color" aria-label="Custom colour" value={color.toLowerCase()} onChange={(e) => setColor(e.target.value.toUpperCase())} className="h-8 w-8 cursor-pointer rounded-full border-0 bg-transparent p-0" />
               Custom
             </label>

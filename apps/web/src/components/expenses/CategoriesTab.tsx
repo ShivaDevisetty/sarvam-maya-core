@@ -80,7 +80,7 @@ function GroupCard({ group, rows, overBudget, onAdd, onOpen }: {
       {rows.length === 0 && <p className="text-sm text-muted">No categories yet.</p>}
       {rows.map((cat) => (
         <button key={cat.id} type="button" onClick={() => onOpen(cat)} aria-label={`Edit ${cat.name}`}
-          className={`flex w-full items-center gap-4 rounded-2xl px-2 py-2.5 text-left hover:bg-surface-muted ${overBudget.has(cat.id) ? "bg-danger/10" : ""}`}>
+          className={`flex w-full items-center gap-4 rounded-2xl px-2 py-2.5 text-start hover:bg-surface-muted ${overBudget.has(cat.id) ? "bg-danger/10" : ""}`}>
           <Chip icon={cat.icon} color={cat.color} size={44} />
           <span className="flex-1 truncate text-base">{cat.name}</span>
           {overBudget.has(cat.id) && <span className="rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-semibold text-danger">over by {Math.round(overBudget.get(cat.id)!)}</span>}

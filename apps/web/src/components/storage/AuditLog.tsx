@@ -35,7 +35,7 @@ export function AuditLog() {
       </div>
       <div className="max-h-96 overflow-auto rounded-card border border-line">
         <table className="w-full min-w-[560px] text-sm">
-          <thead className="sticky top-0 bg-surface-muted text-left text-xs text-muted"><tr><th className="px-3 py-1.5 font-medium">When</th><th className="px-3 py-1.5 font-medium">Who</th><th className="px-3 py-1.5 font-medium">What</th><th className="px-3 py-1.5 font-medium">Details</th></tr></thead>
+          <thead className="sticky top-0 bg-surface-muted text-start text-xs text-muted"><tr><th className="px-3 py-1.5 font-medium">When</th><th className="px-3 py-1.5 font-medium">Who</th><th className="px-3 py-1.5 font-medium">What</th><th className="px-3 py-1.5 font-medium">Details</th></tr></thead>
           <tbody>
             {data?.entries.map((e) => (
               <tr key={e.id} className="border-t border-line align-top">

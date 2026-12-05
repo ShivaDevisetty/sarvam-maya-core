@@ -21,6 +21,7 @@ import { useDesktop } from "@/lib/useDesktop";
 import { useDisplay } from "@/components/DisplayProvider";
 import { DriveBackup } from "./sidebar/DriveBackup";
 import { PRIMARY_IDS, PRIMARY_LABEL, primaryOf, rememberPrimary, swipeCloses, swipeOpens, EDGE } from "@/lib/mobileNav";
+import { fromLeading, isRtl } from "@/lib/dir";
 import { MenuGrid } from "./nav/MenuGrid";
 import { ShortcutsDrawer } from "./nav/ShortcutsDrawer";
 import { pageShortcut, recordRecent } from "./nav/shortcutsStore";
@@ -197,10 +198,10 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   useEffect(() => {
     if (desktop || !onPrimary || drawerOpen) return;
     let start: { x: number; y: number } | null = null;
-    const down = (event: TouchEvent) => { const t = event.touches[0]; start = t && t.clientX <= EDGE ? { x: t.clientX, y: t.clientY } : null; };
+    const down = (event: TouchEvent) => { const t = event.touches[0]; start = t && fromLeading(t.clientX) <= EDGE ? { x: fromLeading(t.clientX), y: t.clientY } : null; }; // the leading edge: right in RTL
     const up = (event: TouchEvent) => {
       const t = event.changedTouches[0];
-      if (start && t && swipeOpens(start.x, t.clientX - start.x, t.clientY - start.y)) openDrawer();
+      if (start && t && swipeOpens(start.x, fromLeading(t.clientX) - start.x, t.clientY - start.y)) openDrawer();
       start = null;
     };
     window.addEventListener("touchstart", down, { passive: true });
@@ -242,7 +243,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
       // On a short laptop screen the whole panel scrolls, so no module hides inside an inner scroll area.
       <motion.div id={rail ? "sx-rail" : undefined} initial={false} animate={rail ? { width: wide ? 240 : 60 } : undefined} transition={railMove}
         onAnimationComplete={rail ? () => { if (!wide) setRound(true); } : undefined}
-        onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? clsx("max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden px-[9px] py-2 [scrollbar-width:none]", round ? "rounded-full" : "rounded-card") : "overflow-hidden rounded-r-[16px] border-r-0 pb-[env(safe-area-inset-bottom)] pt-[var(--sx-safe-top)]")}>
+        onScroll={rail ? () => setTip(null) : undefined} className={clsx("sb-glass flex flex-col text-sb", rail ? clsx("max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden px-[9px] py-2 [scrollbar-width:none]", round ? "rounded-full" : "rounded-card") : "overflow-hidden rounded-e-[16px] border-e-0 pb-[env(safe-area-inset-bottom)] pt-[var(--sx-safe-top)]")}>
         {/* Navigation */}
         <nav aria-label="Main" className={clsx("flex flex-1 flex-col", !rail && "min-h-0")} onKeyDown={handleNavKeys}>
           {rail && (
@@ -302,7 +303,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   return (
     <>
       {/* Laptops: the rail starts level with the top of the page panel and stays in view while the page scrolls. */}
-      <aside className="sticky top-4 z-40 mt-4 hidden shrink-0 self-start pl-4 md:block">
+      <aside className="sticky top-4 z-40 mt-4 hidden shrink-0 self-start ps-4 md:block">
         {renderPanel(true)}
         {tip && (
           <span role="tooltip" style={{ left: tip.x, top: tip.y }} className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-[var(--bg)] shadow-md">{tip.label}</span>
@@ -342,14 +343,14 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               role="dialog"
               aria-modal="true"
               aria-label="Navigation menu"
-              initial={{ x: "-105%" }}
+              initial={{ x: isRtl() ? "105%" : "-105%" }} // from the leading edge
               animate={{ x: 0 }}
-              exit={{ x: "-105%", transition: reduced ? { duration: 0 } : { duration: (DUR.drawer * 0.7) / 1000, ease: EASE_OUT } }}
+              exit={{ x: isRtl() ? "105%" : "-105%", transition: reduced ? { duration: 0 } : { duration: (DUR.drawer * 0.7) / 1000, ease: EASE_OUT } }}
               transition={reduced ? { duration: 0 } : { duration: DUR.drawer / 1000, ease: EASE_OUT }}
               // A swipe left closes it (mostly sideways, so scrolling the list doesn't).
-              onTouchStart={(event) => { const t = event.touches[0]; drawerSwipe.current = t ? { x: t.clientX, y: t.clientY } : null; }}
-              onTouchEnd={(event) => { const t = event.changedTouches[0], from = drawerSwipe.current; drawerSwipe.current = null; if (from && t && swipeCloses(t.clientX - from.x, t.clientY - from.y)) closeDrawer(); }}
-              className="fixed bottom-0 left-0 top-0 z-50 w-[min(300px,calc(100vw-3rem))]"
+              onTouchStart={(event) => { const t = event.touches[0]; drawerSwipe.current = t ? { x: fromLeading(t.clientX), y: t.clientY } : null; }}
+              onTouchEnd={(event) => { const t = event.changedTouches[0], from = drawerSwipe.current; drawerSwipe.current = null; if (from && t && swipeCloses(fromLeading(t.clientX) - from.x, t.clientY - from.y)) closeDrawer(); }}
+              className="fixed bottom-0 start-0 top-0 z-50 w-[min(300px,calc(100vw-3rem))]"
             >
               <ShortcutsDrawer buddy={<Buddy initial={buddyOutfit} />} member={member} name={displayName} roleLabel={roleLabel} closeRef={drawerCloseRef} onClose={closeDrawer} onNavigate={() => { pushed.current = false; setDrawerOpen(false); }} onSignOut={() => signOutAndClear()}
                 avatar={avatarUrl && !avatarFailed ? <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-12 w-12 rounded-full" />
@@ -385,7 +386,7 @@ function NavLeaf({ node, pillId, rail, replace = false, iconsOnly = false, activ
       {labelIn && !iconsOnly ? <motion.span {...LABEL_IN} title={node.label} className="relative min-w-0 flex-1 truncate whitespace-nowrap">{node.label}</motion.span>
         : <span className={iconsOnly ? "sr-only" : "relative min-w-0 flex-1 truncate whitespace-nowrap"}>{node.label}</span>}
       {count !== null && (iconsOnly ? (
-        <span aria-label={`${count} due`} className="absolute left-[26px] top-0 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold tabular-nums text-on-accent">{count > 99 ? "99+" : count}</span>
+        <span aria-label={`${count} due`} className="absolute start-[26px] top-0 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold tabular-nums text-on-accent">{count > 99 ? "99+" : count}</span>
       ) : (
         <span aria-label={`${count} due`} className={clsx("relative grid h-5 min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-bold", active ? "bg-sb-active-fg/20 text-sb-active-fg" : "bg-surface-muted text-muted")}>{count}</span>
       ))}

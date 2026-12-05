@@ -123,7 +123,7 @@ export function MilestoneForm({ milestone, onSaved, onDeleted, onClose }: { mile
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />}Save</button>
           <button type="button" onClick={onClose} className="rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold hover:bg-surface-strong">Cancel</button>
-          {milestone && <button type="button" onClick={remove} disabled={busy} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-danger hover:bg-danger/10"><Trash2 size={15} />Delete</button>}
+          {milestone && <button type="button" onClick={remove} disabled={busy} className="ms-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-danger hover:bg-danger/10"><Trash2 size={15} />Delete</button>}
         </div>
       </form>
     </Modal>

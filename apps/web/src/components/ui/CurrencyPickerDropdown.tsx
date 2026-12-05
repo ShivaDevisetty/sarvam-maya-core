@@ -56,7 +56,7 @@ export function CurrencyPickerDropdown() {
   return (
     // On phones the menu spans the page header (its nearest positioned box) instead of hanging off this pill, which can
     // sit anywhere in the header's action row.
-    <div className="relative inline-block text-left max-sm:static" ref={dropdownRef}>
+    <div className="relative inline-block text-start max-sm:static" ref={dropdownRef}>
       {/* Trigger Button: Compact M3 pill showing current symbol + code (e.g. ₹ INR ▾) */}
       <button
         type="button"
@@ -74,10 +74,10 @@ export function CurrencyPickerDropdown() {
 
       {/* Popover Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-10 z-50 w-72 max-w-[90vw] max-sm:inset-x-4 max-sm:top-auto max-sm:mt-2 max-sm:w-auto max-sm:max-w-none rounded-2xl border border-line bg-container p-3 shadow-2xl transition-all animate-in fade-in zoom-in-95">
+        <div className="absolute end-0 top-10 z-50 w-72 max-w-[90vw] max-sm:inset-x-4 max-sm:top-auto max-sm:mt-2 max-sm:w-auto max-sm:max-w-none rounded-2xl border border-line bg-container p-3 shadow-2xl transition-all animate-in fade-in zoom-in-95">
           {/* Search Header */}
           <div className="relative mb-2">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-muted">
+            <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-muted">
               <AppIcon name="search" size={13} />
             </div>
             <input
@@ -86,14 +86,14 @@ export function CurrencyPickerDropdown() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search currency or country..."
-              className="w-full rounded-xl border border-line bg-surface-muted/60 pl-8 pr-3 py-1.5 text-xs text-fg placeholder:text-muted outline-none focus:border-accent"
+              className="w-full rounded-xl border border-line bg-surface-muted/60 ps-8 pe-3 py-1.5 text-xs text-fg placeholder:text-muted outline-none focus:border-accent"
             />
           </div>
 
           {rateNote && <p className="mb-2 px-1 text-[11px] text-muted">{rateNote}</p>}
 
           {/* Currency List */}
-          <div className="max-h-60 overflow-y-auto space-y-1 pr-1 text-xs">
+          <div className="max-h-60 overflow-y-auto space-y-1 pe-1 text-xs">
             {filteredCurrencies !== null ? (
               filteredCurrencies.length === 0 ? (
                 <div className="py-6 text-center text-xs text-muted">
@@ -109,7 +109,7 @@ export function CurrencyPickerDropdown() {
                       setIsOpen(false);
                       setSearch("");
                     }}
-                    className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-colors ${
+                    className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-start transition-colors ${
                       selectedCurrency === c.code
                         ? "bg-accent text-on-accent font-bold"
                         : "text-fg hover:bg-surface-muted"
@@ -128,7 +128,7 @@ export function CurrencyPickerDropdown() {
                         {c.name}
                       </span>
                     </div>
-                    {selectedCurrency === c.code && <span className="ml-1 text-xs">✓</span>}
+                    {selectedCurrency === c.code && <span className="ms-1 text-xs">✓</span>}
                   </button>
                 ))
               )
@@ -148,7 +148,7 @@ export function CurrencyPickerDropdown() {
                         setSelectedCurrency(c.code);
                         setIsOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-colors ${
+                      className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-start transition-colors ${
                         selectedCurrency === c.code
                           ? "bg-accent text-on-accent font-bold"
                           : "text-fg hover:bg-surface-muted"
@@ -167,7 +167,7 @@ export function CurrencyPickerDropdown() {
                           {c.name}
                         </span>
                       </div>
-                      {selectedCurrency === c.code && <span className="ml-1 text-xs">✓</span>}
+                      {selectedCurrency === c.code && <span className="ms-1 text-xs">✓</span>}
                     </button>
                   );
                 })}
@@ -186,7 +186,7 @@ export function CurrencyPickerDropdown() {
                       setSelectedCurrency(c.code);
                       setIsOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-colors ${
+                    className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-start transition-colors ${
                       selectedCurrency === c.code
                         ? "bg-accent text-on-accent font-bold"
                         : "text-fg hover:bg-surface-muted"
@@ -205,7 +205,7 @@ export function CurrencyPickerDropdown() {
                         {c.name}
                       </span>
                     </div>
-                    {selectedCurrency === c.code && <span className="ml-1 text-xs">✓</span>}
+                    {selectedCurrency === c.code && <span className="ms-1 text-xs">✓</span>}
                   </button>
                 ))}
               </>

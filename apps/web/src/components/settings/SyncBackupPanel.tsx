@@ -53,11 +53,11 @@ export function SyncBackupPanel() {
         {message && <p className="mt-1 text-sm text-muted">{message}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           {status?.connected ? (
-            <button type="button" onClick={run} disabled={busy} className="h-10 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent disabled:opacity-60">
+            <button type="button" onClick={run} disabled={busy} className="hit-44 h-10 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent disabled:opacity-60">
               {busy ? "Backing up…" : "Back up now"}
             </button>
           ) : status ? (
-            <Link href="/settings?section=data" className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">Connect Google Drive</Link>
+            <Link href="/settings?section=data" className="hit-44 inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">Connect Google Drive</Link>
           ) : null}
         </div>
       </Card>

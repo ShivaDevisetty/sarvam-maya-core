@@ -29,7 +29,7 @@ export function IdCard({ doc, today, front, onPick }: { doc: Doc; today: string;
   const status = walletStatus(doc, today);
   return (
     <button type="button" onClick={onPick} aria-pressed={front} aria-label={`${doc.identityType}: ${WALLET_LABEL[status]}`}
-      className={`flex h-[200px] w-full flex-col gap-2.5 overflow-hidden rounded-card p-4 text-left shadow-card ${TINT[status]} ${front ? "ring-2 ring-accent" : ""}`}>
+      className={`flex h-[200px] w-full flex-col gap-2.5 overflow-hidden rounded-card p-4 text-start shadow-card ${TINT[status]} ${front ? "ring-2 ring-accent" : ""}`}>
       <span className="flex w-full min-w-0 items-center gap-2.5">
         <LookBadge kind="id-type" lookKey={doc.identityType} name={doc.identityType} size={32} editable={false} />
         <strong className="min-w-0 flex-1 truncate text-[15.5px] font-extrabold" title={doc.identityType}>{doc.identityType}</strong>
@@ -42,7 +42,7 @@ export function IdCard({ doc, today, front, onPick }: { doc: Doc; today: string;
       <span className="mt-auto flex w-full items-end gap-6 text-xs">
         <span><span className="block text-fg">Issued</span><b className="text-[13px]">{monthYear(doc.issueDate)}</b></span>
         <span><span className="block text-fg">Expires</span><b className="text-[13px]">{doc.expiryKind === "date" ? monthYear(doc.expiryDate) : "Never"}</b></span>
-        <span className="ml-auto text-fg">{doc.proofs.length ? `${doc.proofs.length} photo${doc.proofs.length === 1 ? "" : "s"}` : "No photo"}</span>
+        <span className="ms-auto text-fg">{doc.proofs.length ? `${doc.proofs.length} photo${doc.proofs.length === 1 ? "" : "s"}` : "No photo"}</span>
       </span>
     </button>
   );
@@ -57,12 +57,12 @@ function ValidityBar({ doc, today }: { doc: Doc; today: string }) {
     <div className="flex items-center gap-3 pb-6 pt-7 text-xs text-muted">
       <span className="shrink-0">{monthYear(doc.issueDate)}</span>
       <div className="relative h-5 flex-1 rounded-full bg-surface-strong" role="progressbar" aria-label={`${Math.round(used)}% of its validity used`} aria-valuenow={Math.round(used)} aria-valuemin={0} aria-valuemax={100}>
-        <div className={`absolute inset-y-0 left-0 rounded-full ${expired ? "bg-expense" : "bg-accent"}`} style={{ width: `${used}%` }} />
-        <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg" style={{ left: `${used}%` }}>
+        <div className={`absolute inset-y-0 start-0 rounded-full ${expired ? "bg-expense" : "bg-accent"}`} style={{ width: `${used}%` }} />
+        <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg" style={{ insetInlineStart: `${used}%` }}>
           <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-fg px-1.5 py-0.5 text-[10px] font-bold text-surface">Today</span>
         </span>
         {until && (
-          <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg/60" style={{ left: `${at(until)}%` }}>
+          <span aria-hidden className="absolute -bottom-1.5 -top-1.5 w-0.5 bg-fg/60" style={{ insetInlineStart: `${at(until)}%` }}>
             <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold text-fg">Travel-ready until</span>
           </span>
         )}
@@ -130,7 +130,7 @@ export function IdDetail({ doc, today, inSheet = false, onToggleRenewing, onEdit
                 {isImage(p) ? <SmartImage file={p} lazy thumb className="h-full w-full object-cover" fallback={<span className="grid h-full place-items-center text-xs">IMG</span>} /> : <span className="grid h-full place-items-center text-xs font-bold">PDF</span>}
               </button>
               <button type="button" onClick={() => onRemoveProof(p)} aria-label={`Unlink ${p.fileName}`} title="Remove from this document (stays in Files)"
-                className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-fg/70 text-surface opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><X size={12} /></button>
+                className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-fg/70 text-surface opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100"><X size={12} /></button>
             </div>
           ))}
           <button type="button" disabled={!doc.id || uploading} onClick={() => picker.current?.click()} title={`Saved to Files › Records › ${IDENTITY_FOLDER}`}
@@ -185,12 +185,6 @@ export function IdForm({ doc, suggestions, nameTaken, onSave, onClose }: {
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<DocFields>) => setForm((cur) => ({ ...cur, ...patch }));
   const dirty = JSON.stringify(form) !== JSON.stringify({ identityType: doc.identityType, idNumber: doc.idNumber, issueDate: doc.issueDate, expiryDate: doc.expiryDate, expiryKind: doc.expiryKind, notes: doc.notes });
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const type = form.identityType.trim();
@@ -204,7 +198,7 @@ export function IdForm({ doc, suggestions, nameTaken, onSave, onClose }: {
     if (problem) setError(problem);
   }
   return (
-    <Sheet label={doc.id ? `Edit ${doc.identityType}` : "Add a document"} onClose={onClose}>
+    <Sheet label={doc.id ? `Edit ${doc.identityType}` : "Add a document"} onClose={onClose} dirty={dirty && !busy}>
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-extrabold">{doc.id ? `Edit ${doc.identityType}` : "Add a document"}</h2>
         <SheetCloseButton className="hit grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface-muted" />

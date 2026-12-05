@@ -31,7 +31,7 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
     <div className="mt-4 flex items-center justify-between px-3 text-xs font-semibold uppercase tracking-[0.1em] text-sb-muted">{label}{extra}</div>
   );
   return (
-    <div className="sb-glass flex h-full flex-col overflow-y-auto rounded-r-card pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[var(--sx-safe-top)] text-sb">
+    <div className="sb-glass flex h-full flex-col overflow-y-auto rounded-e-card pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[var(--sx-safe-top)] text-sb">
       <div className="flex items-center gap-3 px-4 pb-2 pt-4">
         <span className="shrink-0">{avatar}</span>
         <span className="min-w-0 flex-1">
@@ -44,7 +44,7 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
         </button>
       </div>
       <div className="px-2">
-        <button type="button" onClick={() => { onClose(); window.dispatchEvent(new Event("palette:open")); }} className="flex min-h-[48px] w-full items-center gap-3 rounded-full bg-sb-input px-4 text-left text-sb-muted">
+        <button type="button" onClick={() => { onClose(); window.dispatchEvent(new Event("palette:open")); }} className="flex min-h-[48px] w-full items-center gap-3 rounded-full bg-sb-input px-4 text-start text-sb-muted">
           <AppIcon name="search" size={20} /> Search
         </button>
         {section("Favorites", favorites.length > 0 && <button type="button" onClick={() => { setEditing(!editing); setNote(""); }} aria-pressed={editing} className="min-h-[44px] rounded-full px-3 text-xs normal-case tracking-normal text-accent-text">{editing ? "Done" : "Edit"}</button>)}
@@ -87,7 +87,7 @@ function EditableFavorite({ item, first, last, onDrop, onMove, onRemove }: { ite
   const controls = useDragControls();
   const btn = "grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-sb-hover disabled:opacity-30";
   return (
-    <Reorder.Item as="li" value={item} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="flex flex-wrap items-center gap-x-1 rounded-2xl bg-[inherit] py-1 pl-1 text-[15px]">
+    <Reorder.Item as="li" value={item} dragListener={false} dragControls={controls} onDragEnd={onDrop} className="flex flex-wrap items-center gap-x-1 rounded-2xl bg-[inherit] py-1 ps-1 text-[15px]">
       <button type="button" aria-label={`Drag ${item.label} to reorder`} onPointerDown={(e) => controls.start(e)} className={`${btn} cursor-grab touch-none text-sb-muted`}><GripVertical size={18} /></button>
       <span title={item.label} className="line-clamp-2 min-w-0 flex-1 basis-[calc(100%-3rem)] [overflow-wrap:anywhere]">{item.label}</span>
       <span className="ms-auto flex">

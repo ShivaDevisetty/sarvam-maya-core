@@ -159,4 +159,26 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Open'), findsOneWidget);
   });
+
+  // T34: turning reduced motion on halfway through a transition ends it at once, full size; leaving mid-way throws nothing.
+  testWidgets('reduced motion switched on mid-transition finishes at once', (tester) async {
+    final reduce = ValueNotifier(false);
+    await tester.pumpWidget(ValueListenableBuilder<bool>(
+      valueListenable: reduce,
+      builder: (_, r, __) => app(const GrowFrom(from: Rect.fromLTWH(20, 100, 160, 124), child: Text('Calendar page')), reduce: r),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(ClipRRect), findsOneWidget, reason: 'mid-way');
+    reduce.value = true;
+    await tester.pump();
+    expect(find.byType(ClipRRect), findsNothing, reason: 'done at once');
+  });
+
+  testWidgets('a transition left mid-way is disposed cleanly', (tester) async {
+    await tester.pumpWidget(app(const GrowFrom(from: Rect.fromLTWH(20, 100, 160, 124), child: Text('Calendar page'))));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pumpWidget(app(const Text('Somewhere else')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

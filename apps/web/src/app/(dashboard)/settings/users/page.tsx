@@ -240,7 +240,7 @@ export default function UserManagementPage() {
   };
 
   const number = (n: number) => n.toLocaleString(dateLocale());
-  const ROW = "flex flex-wrap items-center gap-x-5 gap-y-2 py-3.5 pl-5 pr-5 sm:pl-10 sm:pr-10";
+  const ROW = "flex flex-wrap items-center gap-x-5 gap-y-2 py-3.5 ps-5 pe-5 sm:ps-10 sm:pe-10";
 
   // Settings › Users & Access (since 2026-11-20 in Settings' panel style): the people who can sign in, then invites.
   return (

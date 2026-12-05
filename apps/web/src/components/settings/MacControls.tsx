@@ -15,7 +15,7 @@ export function SettingsPanel({ title, onBack, children }: { title: string; onBa
     <div className="overflow-hidden rounded-card bg-container/20 shadow-card">
       <div className="relative bg-container/60 px-14 py-4 text-center">
         {onBack && (
-          <button type="button" onClick={onBack} aria-label="Back" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full hover:bg-container">
+          <button type="button" onClick={onBack} aria-label="Back" className="absolute start-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full hover:bg-container">
             <ArrowLeft size={20} />
           </button>
         )}
@@ -43,7 +43,7 @@ export function ActionRow({ icon: Icon, title, sub, right, onClick, href, indent
       {right}
     </>
   );
-  const cls = `flex w-full items-center gap-5 py-3.5 pr-5 text-left sm:pr-10 ${indent ? "pl-14 sm:pl-20" : "pl-5 sm:pl-10"}`;
+  const cls = `flex w-full items-center gap-5 py-3.5 pe-5 text-start sm:pe-10 ${indent ? "ps-14 sm:ps-20" : "ps-5 sm:ps-10"}`;
   if (href) return <Link href={href} scroll={false} onClick={onClick} className={`${cls} transition-colors hover:bg-container/30`}>{body}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={`${cls} transition-colors hover:bg-container/30`}>{body}</button>;
   return <div className={cls}>{body}</div>;
@@ -53,7 +53,7 @@ export function ActionRow({ icon: Icon, title, sub, right, onClick, href, indent
 // the reason, and nothing to focus or tap.
 export function UnavailableRow({ icon: Icon, title, reason }: { icon: LucideIcon; title: string; reason: string }) {
   return (
-    <div className="flex w-full items-center gap-5 py-3.5 pl-5 pr-5 sm:pl-10 sm:pr-10">
+    <div className="flex w-full items-center gap-5 py-3.5 ps-5 pe-5 sm:ps-10 sm:pe-10">
       <Icon size={26} className="shrink-0 text-muted" />
       <span className="min-w-0 flex-1">
         <span className="block break-words text-base font-semibold text-muted">{title}</span>
@@ -80,7 +80,7 @@ export function MacCard({
     return (
       <section className={className}>
         {title && (
-          <div className="pb-1 pl-5 pr-5 pt-4 sm:pl-10">
+          <div className="pb-1 ps-5 pe-5 pt-4 sm:ps-10">
             <h3 className="text-sm font-bold text-accent">{title}</h3>
             {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
           </div>
@@ -120,7 +120,7 @@ export function MacRow({
   const inPanel = useContext(InPanel);
   if (inPanel) {
     return (
-      <div onClick={onClick} className={`flex items-center justify-between gap-4 py-3.5 pl-5 pr-5 sm:pl-10 sm:pr-10 ${onClick ? "cursor-pointer transition-colors hover:bg-container/30" : ""} ${className}`}>
+      <div onClick={onClick} className={`flex items-center justify-between gap-4 py-3.5 ps-5 pe-5 sm:ps-10 sm:pe-10 ${onClick ? "cursor-pointer transition-colors hover:bg-container/30" : ""} ${className}`}>
         <div className="min-w-0 flex-1">
           <div className="text-base font-bold text-fg">{label}</div>
           {sub && <div className="mt-0.5 text-[13px] leading-relaxed text-muted">{sub}</div>}
@@ -170,7 +170,7 @@ export function MacToggle({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={() => onChange && onChange(!checked)}
-      className={`relative inline-flex h-8 w-[52px] shrink-0 cursor-pointer items-center rounded-full border-2 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+      className={`hit-44 relative inline-flex h-8 w-[52px] shrink-0 cursor-pointer items-center rounded-full border-2 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
         checked ? "border-accent bg-accent" : "border-gray-500 bg-surface-muted"
       } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
     >

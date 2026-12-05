@@ -304,7 +304,7 @@ export function SectionView({
                         <p className="truncate text-xs text-muted">{[cfg.subtitle(row), refField && display(refField, row, accountOptions)].filter(Boolean).join(" · ")}</p>
                       </div>
                       {badge && <span className="hidden rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-muted sm:inline">{badge}</span>}
-                      <p className="w-32 shrink-0 text-right text-sm"><Amount direction={sign === "+" ? "in" : sign === "-" ? "out" : null}>{amountText(row)}</Amount></p>
+                      <p className="w-32 shrink-0 text-end text-sm"><Amount direction={sign === "+" ? "in" : sign === "-" ? "out" : null}>{amountText(row)}</Amount></p>
                       {actions(row)}
                     </div>
                     {(row.note || row.notes) && <p className="text-xs text-muted">{row.note || row.notes}</p>}

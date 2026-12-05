@@ -9,6 +9,9 @@ assert.deepEqual(toDisplayPrefs({ numberFormat: "1.000,00", contrast: true, anim
   { ...DISPLAY_DEFAULTS, numberFormat: "1.000,00", contrast: true, animations: "off", firstDay: 1, percentDecimals: 2 });
 assert.deepEqual(toDisplayPrefs({ numberFormat: "1;000", animations: "wild", firstDay: 3, percentDecimals: 5, countUp: "yes" }), DISPLAY_DEFAULTS);
 assert.equal(DISPLAY_DEFAULTS.numberFormat, "auto");
+assert.equal(DISPLAY_DEFAULTS.direction, "ltr", "left to right unless chosen");
+assert.equal(toDisplayPrefs({ direction: "rtl" }).direction, "rtl");
+assert.equal(toDisplayPrefs({ direction: "up" }).direction, "ltr", "an unknown direction falls back");
 // A patch keeps what it doesn't mention (the fallback).
 assert.equal(toDisplayPrefs({ countUp: false }, { ...DISPLAY_DEFAULTS, contrast: true }).contrast, true);
 

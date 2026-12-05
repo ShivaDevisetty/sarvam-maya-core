@@ -71,10 +71,10 @@ export function SidebarEditor() {
                 <button type="button" disabled={ii === section.items.length - 1} onClick={() => moveItem(si, ii, 1)} aria-label={`Move ${navLabel(id)} down`} className={iconButton}><ArrowLeft size={18} className="-rotate-90" /></button>
                 <label className="relative">
                   <span className="sr-only">Move {navLabel(id)} to group</span>
-                  <select value={si} onChange={(e) => moveToSection(si, id, Number(e.target.value))} className="appearance-none rounded-full bg-surface py-2 pl-3 pr-8 text-sm text-fg outline-none focus:ring-2 focus:ring-accent">
+                  <select value={si} onChange={(e) => moveToSection(si, id, Number(e.target.value))} className="appearance-none rounded-full bg-surface py-2 ps-3 pe-8 text-sm text-fg outline-none focus:ring-2 focus:ring-accent">
                     {sections.map((s, i) => <option key={i} value={i}>{i === 0 ? "Top" : s.label || `Group ${i}`}</option>)}
                   </select>
-                  <ChevronDown size={16} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" />
+                  <ChevronDown size={16} className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-muted" />
                 </label>
               </div>
             ))}
@@ -84,7 +84,7 @@ export function SidebarEditor() {
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={sections.length >= MAX_SECTIONS} onClick={() => update([...sections, { label: "New group", items: [] }])} className="flex items-center gap-1.5 rounded-full bg-surface-muted px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={18} /> Add group</button>
           <button type="button" disabled={!custom} onClick={() => send("DELETE")} className="flex items-center gap-1.5 rounded-full bg-surface-muted px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><RotateCcw size={18} /> Reset</button>
-          <button type="button" onClick={() => send("PUT")} className="ml-auto rounded-full bg-accent px-6 py-2.5 text-sm font-semibold">Save sidebar</button>
+          <button type="button" onClick={() => send("PUT")} className="ms-auto rounded-full bg-accent px-6 py-2.5 text-sm font-semibold">Save sidebar</button>
         </div>
         {status && <p role="status" className="text-sm text-muted">{status}</p>}
       </div>

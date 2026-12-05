@@ -14,9 +14,9 @@ const LABEL = "flex flex-col gap-1 text-xs font-medium text-muted";
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,application/pdf,image/*";
 
 // A bottom sheet on phones (drag down to close), a centred card on wider screens (components/ui/Sheet.tsx).
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Modal({ title, onClose, children, dirty = false }: { title: string; onClose: () => void; children: React.ReactNode; dirty?: boolean }) {
   return (
-    <Sheet label={title} onClose={onClose}>
+    <Sheet label={title} onClose={onClose} dirty={dirty}>
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{title}</h2>
         <SheetCloseButton className="hit grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface-muted" />
@@ -32,7 +32,7 @@ function Buttons({ busy, label, onCancel, onDelete }: { busy: boolean; label: st
     <div className="mt-1 flex flex-wrap items-center gap-2">
       <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-card bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />}{label}</button>
       <button type="button" onClick={close} className="rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold hover:bg-surface-strong">Cancel</button>
-      {onDelete && <button type="button" onClick={onDelete} className="ml-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-expense hover:bg-expense/10"><Trash2 size={15} />Delete</button>}
+      {onDelete && <button type="button" onClick={onDelete} className="ms-auto flex items-center gap-2 rounded-card px-3 py-2 text-sm text-expense hover:bg-expense/10"><Trash2 size={15} />Delete</button>}
     </div>
   );
 }
@@ -51,7 +51,7 @@ export function WeightForm({ initial, onSubmit, onDelete, onClose }: { initial: 
   const [f, setF] = useState(initial);
   const { busy, error, setError, run } = useSubmit();
   return (
-    <Modal title={onDelete ? "Edit weigh-in" : "Log weight"} onClose={onClose}>
+    <Modal title={onDelete ? "Edit weigh-in" : "Log weight"} onClose={onClose} dirty={!busy && JSON.stringify(f) !== JSON.stringify(initial)}>
       <form className="flex flex-col gap-3" onSubmit={(e) => run(e, async () => { const kg = Number(f.weightKg); if (!(kg > 0 && kg < 400)) { setError("Enter your weight in kg, e.g. 80.6"); return null; } return onSubmit(f); })}>
         <label className={LABEL}>Date<input className={INPUT} type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></label>
         <div className="grid grid-cols-2 gap-3">
@@ -72,7 +72,7 @@ export function TargetForm({ label, unit, initial, onSubmit, onDelete, onClose }
   const [high, setHigh] = useState(initial ? String(initial.high) : "");
   const { busy, error, setError, run } = useSubmit();
   return (
-    <Modal title={`${label} target band`} onClose={onClose}>
+    <Modal title={`${label} target band`} onClose={onClose} dirty={!busy && (low !== (initial ? String(initial.low) : "") || high !== (initial ? String(initial.high) : ""))}>
       <form className="flex flex-col gap-3" onSubmit={(e) => run(e, async () => { const a = Number(low), b = Number(high); if (!(a > 0 && b > a)) { setError("Enter a range, with the lower number first."); return null; } return onSubmit({ low: a, high: b }); })}>
         <div className="grid grid-cols-2 gap-3">
           <label className={LABEL}>From ({unit})<input className={INPUT} inputMode="decimal" value={low} onChange={(e) => setLow(e.target.value)} autoFocus /></label>
@@ -170,7 +170,7 @@ export function UploadForm({ kind: initialKind, choose = false, today, onSubmit,
             </div>
 
             {showBiomarkers && (
-              <div className="mt-3 space-y-2.5 max-h-56 overflow-y-auto pr-1">
+              <div className="mt-3 space-y-2.5 max-h-56 overflow-y-auto pe-1">
                 {Object.values(BIOMARKER_RANGES).map((bm) => {
                   const val = biomarkers[bm.id] ?? "";
                   const num = Number(val);
@@ -193,7 +193,7 @@ export function UploadForm({ kind: initialKind, choose = false, today, onSubmit,
                             onChange={(e) => setBiomarkers({ ...biomarkers, [bm.id]: e.target.value })}
                             className="w-full rounded-lg border border-line bg-surface px-2.5 py-1 text-xs outline-none focus:border-accent"
                           />
-                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted pointer-events-none">
+                          <span className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted pointer-events-none">
                             {bm.unit}
                           </span>
                         </div>

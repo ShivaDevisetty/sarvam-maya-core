@@ -286,7 +286,7 @@ export default function SettingsPage() {
   // A link, so it opens in a new tab and reads as navigation; `opened` keeps the landing's scroll and Modules' reset.
   const row = (item: Destination, sub?: string) => (
     <Link key={item.id} href={`/settings?section=${item.id}`} scroll={false} data-settings-row={item.id} onClick={() => opened(item.id)}
-      className="flex min-h-[52px] w-full items-center gap-4 px-4 py-3 text-left text-[15px] text-fg hover:bg-sb-hover focus-visible:bg-sb-hover [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line">
+      className="flex min-h-[52px] w-full items-center gap-4 px-4 py-3 text-start text-[15px] text-fg hover:bg-sb-hover focus-visible:bg-sb-hover [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line">
       <item.icon size={22} className="shrink-0 text-secondary" />
       <span className="min-w-0 flex-1">
         <span className="block break-words">{item.label}</span>
@@ -321,9 +321,9 @@ export default function SettingsPage() {
           </section>
 
           <label className="relative flex items-center">
-            <span className="pointer-events-none absolute left-4 text-muted"><AppIcon name="search" size={16} /></span>
+            <span className="pointer-events-none absolute start-4 text-muted"><AppIcon name="search" size={16} /></span>
             <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search settings" aria-label="Search settings"
-              className="h-11 w-full rounded-full bg-surface pl-11 pr-4 text-sm text-fg shadow-card outline-none focus:ring-2 focus:ring-accent" />
+              className="h-11 w-full rounded-full bg-surface ps-11 pe-4 text-sm text-fg shadow-card outline-none focus:ring-2 focus:ring-accent" />
           </label>
 
           {words.length ? (
@@ -347,7 +347,7 @@ export default function SettingsPage() {
           )}
 
           <button type="button" onClick={() => signOutAndClear()}
-            className="flex min-h-[52px] w-full items-center gap-4 rounded-card bg-surface px-4 py-3 text-left text-[15px] text-danger shadow-card hover:bg-danger/10">
+            className="flex min-h-[52px] w-full items-center gap-4 rounded-card bg-surface px-4 py-3 text-start text-[15px] text-danger shadow-card hover:bg-danger/10">
             <LogOut size={22} />
             <span>Sign out</span>
           </button>
@@ -564,7 +564,7 @@ function DashboardPrefsPanel() {
       </MacRow>
 
       {status && (
-        <div className="bg-surface-muted/30 px-4 py-2 text-right text-xs text-accent">
+        <div className="bg-surface-muted/30 px-4 py-2 text-end text-xs text-accent">
           {status}
         </div>
       )}
@@ -827,7 +827,7 @@ function NotificationsPanel({
         <button
           type="button"
           onClick={() => void registerForAlerts(true)}
-          className="mx-5 mt-4 flex w-[calc(100%-2.5rem)] items-center gap-3.5 rounded-card bg-expense/10 px-4 py-4 text-left transition-colors hover:bg-expense/15 sm:mx-10 sm:w-[calc(100%-5rem)]"
+          className="mx-5 mt-4 flex w-[calc(100%-2.5rem)] items-center gap-3.5 rounded-card bg-expense/10 px-4 py-4 text-start transition-colors hover:bg-expense/15 sm:mx-10 sm:w-[calc(100%-5rem)]"
         >
           <BellOff size={24} className="shrink-0 text-expense" aria-hidden />
           <span className="min-w-0">
@@ -894,7 +894,7 @@ function NotificationsPanel({
         </MacRow>
         {reminder && (
           <>
-            <MacRow label="Reminder Type" sub="When the reminder is sent." className="flex-wrap pl-8 [&>div:first-child]:min-w-[12rem]">
+            <MacRow label="Reminder Type" sub="When the reminder is sent." className="flex-wrap ps-8 [&>div:first-child]:min-w-[12rem]">
               <select
                 value={reminderMode}
                 onChange={(e) => setReminderMode(e.target.value)}
@@ -905,7 +905,7 @@ function NotificationsPanel({
                 <option value="daily">Every day</option>
               </select>
             </MacRow>
-            <MacRow label="Alert Time" sub="India time: reminders go out within that hour." className="pl-8">
+            <MacRow label="Alert Time" sub="India time: reminders go out within that hour." className="ps-8">
               <select
                 value={reminderHour}
                 onChange={(e) => setReminderHour(Number(e.target.value))}

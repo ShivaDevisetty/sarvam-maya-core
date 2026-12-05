@@ -103,7 +103,7 @@ function Thumbs({ files, size = 40, onRemove }: { files: FileDto[]; size?: numbe
             className="grid place-items-center overflow-hidden rounded-xl border border-line bg-surface-muted" style={{ width: size, height: size }}>
             {/^image\/(?!hei[cf])/.test(f.type) ? <img src={`/api/files/${f.fileId}?inline=1`} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] font-extrabold">{f.type.includes("pdf") ? "PDF" : "PHOTO"}</span>}
           </a>
-          {onRemove && <button type="button" onClick={() => onRemove(f)} aria-label={`Remove ${f.name}`} className="hit absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-fg text-xs font-bold text-surface">✕</button>}
+          {onRemove && <button type="button" onClick={() => onRemove(f)} aria-label={`Remove ${f.name}`} className="hit absolute -end-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-fg text-xs font-bold text-surface">✕</button>}
         </span>
       ))}
     </span>
@@ -135,7 +135,7 @@ function Breakdown({ s, terms, currency, loan, onRollover }: { s: Schedule; term
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-[11px] font-bold uppercase tracking-wide text-muted">Monthly breakdown</p>
+        <p className="me-auto text-[11px] font-bold uppercase tracking-wide text-muted">Monthly breakdown</p>
         {onRollover && terms.style !== "NONE" && (
           <div className="flex gap-1 rounded-full bg-surface-muted p-1" role="group" aria-label="Unpaid interest">
             {(["SIMPLE", "COMPOUND"] as const).map((r) => (
@@ -216,7 +216,7 @@ function Story({ events }: { events: Event[] }) {
   return (
     <ol className="flex flex-col">
       {events.map((x, i) => (
-        <li key={i} className={`relative flex gap-3 pb-4 last:pb-0 before:absolute before:bottom-0 before:left-[13px] before:top-7 before:w-px before:bg-line last:before:hidden ${x.future ? "opacity-75" : ""}`}>
+        <li key={i} className={`relative flex gap-3 pb-4 last:pb-0 before:absolute before:bottom-0 before:start-[13px] before:top-7 before:w-px before:bg-line last:before:hidden ${x.future ? "opacity-75" : ""}`}>
           <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${x.today ? "bg-accent text-on-accent" : `bg-surface-muted ${x.tone}`}`}>{x.icon}</span>
           <div className="min-w-0 pt-0.5">
             <p className="text-[11px] font-semibold text-muted">{x.today ? `Today · ${day(x.date)}` : day(x.date, true)}</p>
@@ -255,7 +255,7 @@ function FilePicker({ label, hint, picked, setPicked, existing, onRemoveExisting
       {picked.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {picked.map((f, i) => (
-            <span key={`${f.name}-${i}`} className="flex max-w-full items-center gap-2 rounded-2xl bg-surface-muted py-1 pl-1 pr-1.5">
+            <span key={`${f.name}-${i}`} className="flex max-w-full items-center gap-2 rounded-2xl bg-surface-muted py-1 ps-1 pe-1.5">
               <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface">{urls[i] ? <img src={urls[i]} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] font-extrabold text-fg">PDF</span>}</span>
               <span className="min-w-0 truncate text-xs font-semibold text-fg" title={f.name}>{f.name}</span>
               <button type="button" onClick={() => setPicked(picked.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`} className="hit grid h-8 w-8 shrink-0 place-items-center rounded-full text-fg hover:bg-surface">✕</button>
@@ -297,6 +297,7 @@ function EntryForm({ entry, person, onClose, onSaved }: { entry: Entry | null; p
   const [picked, setPicked] = useState<File[]>([]);
   const [cache] = useState({ files: [] as File[], ids: [] as string[] });
   const [existing, setExisting] = useState<FileDto[]>(entry?.files ?? []);
+  const [start] = useState(() => JSON.stringify(f)); // U23: what "unchanged" means for this form
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -340,7 +341,7 @@ function EntryForm({ entry, person, onClose, onSaved }: { entry: Entry | null; p
   }
   const rateLabel = { NONE: "Rate", IN_MONTHLY: "Rate, % a month (vaddi)", US_APR: "Rate, % a year", UK_AER: "Rate, % AER", UK_APR: "Rate, % APR" }[f.interestStyle];
   return (
-    <Sheet label={entry ? "Edit entry" : "Add money owed"} onClose={onClose}>
+    <Sheet label={entry ? "Edit entry" : "Add money owed"} onClose={onClose} dirty={!busy && (JSON.stringify(f) !== start || picked.length > 0)}>
       <form onSubmit={save} className="flex flex-col gap-3">
         <div className="flex items-center justify-between"><h2 className="text-xl font-extrabold">{entry ? "Edit entry" : "Add money owed"}</h2><SheetCloseButton className="hit grid h-10 w-10 place-items-center rounded-full hover:bg-surface-muted" /></div>
         <div className="grid grid-cols-2 gap-1 rounded-full bg-surface-muted p-1" role="group" aria-label="Direction">
@@ -376,7 +377,7 @@ function EntryForm({ entry, person, onClose, onSaved }: { entry: Entry | null; p
         {error && <p role="alert" className="text-sm text-expense">{error}</p>}
         <div className="flex gap-2">
           {entry && <button type="button" onClick={remove} disabled={busy} className="hit h-12 rounded-full bg-surface-muted px-4 text-sm font-bold text-expense">Delete</button>}
-          <button type="submit" disabled={busy} className="ml-auto h-12 min-w-[120px] rounded-full bg-accent px-6 text-sm font-extrabold text-on-accent disabled:opacity-60">{busy ? "Saving…" : entry ? "Save" : "Add"}</button>
+          <button type="submit" disabled={busy} className="ms-auto h-12 min-w-[120px] rounded-full bg-accent px-6 text-sm font-extrabold text-on-accent disabled:opacity-60">{busy ? "Saving…" : entry ? "Save" : "Add"}</button>
         </div>
       </form>
     </Sheet>
@@ -409,7 +410,7 @@ function PaymentForm({ targets, onClose, onSaved }: { targets: PayTarget[]; onCl
     onSaved();
   }
   return (
-    <Sheet label="Record payment" onClose={onClose}>
+    <Sheet label="Record payment" onClose={onClose} dirty={!busy && (note.trim() !== "" || picked.length > 0 || amount !== String(targets[0].suggest))}>
       <form onSubmit={save} className="flex flex-col gap-3">
         <div className="flex items-center justify-between"><h2 className="text-xl font-extrabold">Record payment</h2><SheetCloseButton className="hit grid h-10 w-10 place-items-center rounded-full hover:bg-surface-muted" /></div>
         <p className="text-sm text-muted">{t.name} · {formatMoney(t.left, t.currency)} left</p>
@@ -479,7 +480,7 @@ function PayoffComparison({ loans }: { loans: Loan[] }) {
   const debts = loans.map((loan) => ({ name: loan.lender, balanceCents: Math.round(loan.currentBalance * 100), aprBps: Math.round((loan.interestRate ?? 0) * 100), minimumCents: Math.round((loan.monthlyPayment ?? 0) * 100) }));
   const result = compareDebtStrategies(debts, Math.max(0, Math.round(Number(extra || 0) * 100)));
   return <section className="rounded-card bg-surface p-4 shadow-card" aria-label="Loan payoff simulator">
-    <div className="flex flex-wrap items-start gap-3"><div className="mr-auto"><h3 className="text-lg font-extrabold">Payoff simulator</h3><p className="text-xs text-muted">{loans.length} {loans.length === 1 ? "loan" : "loans"} · pure planning math; it does not schedule or execute a payment.</p></div><button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="hit rounded-full bg-surface-muted px-3 py-2 text-xs font-bold">{show ? "Hide" : "Try scenarios"}</button></div>
+    <div className="flex flex-wrap items-start gap-3"><div className="me-auto"><h3 className="text-lg font-extrabold">Payoff simulator</h3><p className="text-xs text-muted">{loans.length} {loans.length === 1 ? "loan" : "loans"} · pure planning math; it does not schedule or execute a payment.</p></div><button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="hit rounded-full bg-surface-muted px-3 py-2 text-xs font-bold">{show ? "Hide" : "Try scenarios"}</button></div>
     {show && <><label className="mt-3 block max-w-xs text-sm font-semibold">Extra monthly payment<input inputMode="decimal" value={extra} onChange={(event) => setExtra(event.target.value)} className="mt-1 h-10 w-full rounded-xl bg-surface-muted px-3 tabular-nums outline-none focus:ring-2 focus:ring-accent" /></label>
        <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-surface-muted p-3"><p className="text-xs text-muted">Snowball</p><p className="text-lg font-bold">{result.snowball.months >= 600 ? "Over 50 years" : `${result.snowball.months} months`}</p><p className="text-xs text-muted">Interest {formatMoney(result.snowball.interestCents / 100, currency)}</p></div><div className="rounded-2xl bg-surface-muted p-3"><p className="text-xs text-muted">Avalanche</p><p className="text-lg font-bold">{result.avalanche.months >= 600 ? "Over 50 years" : `${result.avalanche.months} months`}</p><p className="text-xs text-muted">Interest {formatMoney(result.avalanche.interestCents / 100, currency)}</p></div></div>
        <p className="mt-3 text-xs text-muted">Assumptions: current balances, recorded APRs, minimum payments and extra payment only. Loans are compared within {currency}; missing APRs are treated as 0%.</p></>}
@@ -574,7 +575,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
     const todayText = person.net.length ? `${person.name}: ${person.net.map(([c, v]) => `${v > 0 ? "owes you" : "you owe"} ${formatMoney(Math.abs(v), c)}`).join(", ")}${behind.length ? `; ${behind.map((e) => st(e).pill.text).join(", ")}` : ""}` : "All settled";
     return (
       <div className="flex flex-col gap-5">
-        <button type="button" onClick={() => go({ kind: "list" })} className="hit inline-flex h-10 items-center gap-1 self-start rounded-full bg-surface-muted pl-3 pr-4 text-sm font-bold hover:bg-container"><span aria-hidden>‹</span> All people</button>
+        <button type="button" onClick={() => go({ kind: "list" })} className="hit inline-flex h-10 items-center gap-1 self-start rounded-full bg-surface-muted ps-3 pe-4 text-sm font-bold hover:bg-container"><span aria-hidden>‹</span> All people</button>
         <header className="flex flex-wrap items-center gap-4">
           <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-container text-xl font-bold text-on-container">{initial(person.name)}</span>
           <div className="min-w-0 flex-1"><h2 className="truncate text-2xl font-extrabold" title={person.name}>{person.name}</h2><p className="text-sm">{netText(person.net)}</p></div>
@@ -599,7 +600,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
                 const s = st(e), isOpen = open === e.id, t = s.terms;
                 return (
                   <li key={e.id} className="py-1">
-                    <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen} className="hit flex w-full items-start gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface-muted">
+                    <button type="button" onClick={() => setOpen(isOpen ? null : e.id)} aria-expanded={isOpen} className="hit flex w-full items-start gap-3 rounded-2xl px-2 py-2.5 text-start hover:bg-surface-muted">
                       <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${e.direction === "RECEIVABLE" ? "bg-tint-mint text-income" : "bg-tint-peach text-expense"}`}>{e.direction === "RECEIVABLE" ? "▲" : "▼"}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold" title={e.description ?? ""}>{e.direction === "RECEIVABLE" ? "You lent" : "You borrowed"}{e.description ? ` · ${e.description}` : ""}</span>
@@ -642,7 +643,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
     const payoff = ls.left === 0 ? "Paid off" : Number.isFinite(ls.left) ? monthYear(addMonths(today, ls.left)) : "Never at this rate";
     return (
       <div className="flex flex-col gap-5">
-        <button type="button" onClick={() => go({ kind: "list" })} className="hit inline-flex h-10 items-center gap-1 self-start rounded-full bg-surface-muted pl-3 pr-4 text-sm font-bold hover:bg-container"><span aria-hidden>‹</span> Bank loans</button>
+        <button type="button" onClick={() => go({ kind: "list" })} className="hit inline-flex h-10 items-center gap-1 self-start rounded-full bg-surface-muted ps-3 pe-4 text-sm font-bold hover:bg-container"><span aria-hidden>‹</span> Bank loans</button>
         <header className="flex flex-wrap items-center gap-4">
           <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-tint-peach text-2xl">🏦</span>
           <div className="min-w-0 flex-1">
@@ -719,14 +720,14 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
       {error && <p role="alert" className="text-sm text-expense">{error}</p>}
       {seg === "people" ? (
         <section aria-label="People" className="flex flex-col gap-3">
-          <div className="flex items-center gap-3 px-1"><p className="mr-auto text-sm text-muted">Everyone you've lent to or borrowed from. Open a person for the whole story.</p>
+          <div className="flex items-center gap-3 px-1"><p className="me-auto text-sm text-muted">Everyone you've lent to or borrowed from. Open a person for the whole story.</p>
             <button type="button" onClick={() => setEditing({ entry: null })} className="h-9 shrink-0 rounded-full bg-accent px-3.5 text-xs font-bold text-on-accent">+ Add</button></div>
           {people.length ? (
             <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
               {people.map((p) => {
                 const next = p.entries.filter((e) => st(e).left > 0 && st(e).s?.nextBy).map((e) => ({ s: st(e).s!, c: e.currency })).sort((a, b) => a.s.nextBy!.localeCompare(b.s.nextBy!))[0];
                 return (
-                  <button key={p.key} type="button" onClick={() => go({ kind: "person", key: p.key })} className={`hit flex flex-col gap-3 rounded-card bg-surface p-4 text-left shadow-card hover:bg-surface-muted ${p.open.length ? "" : "opacity-70"}`}>
+                  <button key={p.key} type="button" onClick={() => go({ kind: "person", key: p.key })} className={`hit flex flex-col gap-3 rounded-card bg-surface p-4 text-start shadow-card hover:bg-surface-muted ${p.open.length ? "" : "opacity-70"}`}>
                     <span className="flex w-full items-center gap-3">
                       <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-container text-base font-bold text-on-container">{initial(p.name)}</span>
                       <span className="min-w-0 flex-1"><span className="block truncate text-base font-extrabold" title={p.name}>{p.name}</span><span className="block truncate text-xs">{netText(p.net)}</span></span>
@@ -752,7 +753,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
                   const ls = loanState(l, today), total = l.originalAmount ?? l.currentBalance, done = Math.max(0, total - ls.balance);
                   return (
                     <li key={l.id}>
-                      <button type="button" onClick={() => go({ kind: "loan", id: l.id })} className="hit flex w-full flex-col gap-2 rounded-2xl px-2 py-3 text-left hover:bg-surface-muted">
+                      <button type="button" onClick={() => go({ kind: "loan", id: l.id })} className="hit flex w-full flex-col gap-2 rounded-2xl px-2 py-3 text-start hover:bg-surface-muted">
                         <span className="flex w-full items-start gap-3">
                           <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint-peach text-lg">🏦</span>
                           <span className="min-w-0 flex-1">
@@ -761,7 +762,7 @@ export function LoansTab({ currency }: { currency: "USD" | "INR" | "ALL" }) {
                           </span>
                           <span className="flex shrink-0 flex-col items-end gap-1"><span className="text-sm font-bold tabular-nums">{ls.balance === 0 ? "Paid off" : formatMoney(ls.balance, l.currency)}</span><PillTag pill={ls.pill} /></span>
                         </span>
-                        {l.originalAmount ? <span className="block w-full pl-[52px]"><span className="block h-1.5 overflow-hidden rounded-full bg-surface-muted"><span className={`block h-full rounded-full ${ls.balance > l.originalAmount ? "bg-expense" : "bg-accent"}`} style={{ width: `${Math.min(100, (done / total) * 100)}%` }} /></span></span> : null}
+                        {l.originalAmount ? <span className="block w-full ps-[52px]"><span className="block h-1.5 overflow-hidden rounded-full bg-surface-muted"><span className={`block h-full rounded-full ${ls.balance > l.originalAmount ? "bg-expense" : "bg-accent"}`} style={{ width: `${Math.min(100, (done / total) * 100)}%` }} /></span></span> : null}
                       </button>
                     </li>
                   );

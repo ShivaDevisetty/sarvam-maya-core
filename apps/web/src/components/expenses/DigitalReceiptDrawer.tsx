@@ -124,13 +124,13 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
             <div className="space-y-3 rounded-2xl border border-black/5 bg-black/[0.02] p-4 text-xs dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex justify-between">
                 <span className="text-gray-500">Merchant / Title</span>
-                <span className="font-semibold text-right">{transaction.merchant || transaction.description}</span>
+                <span className="font-semibold text-end">{transaction.merchant || transaction.description}</span>
               </div>
 
               {transaction.description && transaction.merchant && (
                 <div className="flex justify-between">
                   <span className="text-gray-500">Description</span>
-                  <span className="font-medium text-right text-gray-600 dark:text-gray-600">{transaction.description}</span>
+                  <span className="font-medium text-end text-gray-600 dark:text-gray-600">{transaction.description}</span>
                 </div>
               )}
 
@@ -160,7 +160,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
               {(transaction.paymentMethod || transaction.paymentApp) && (
                 <div className="flex justify-between gap-3">
                   <span className="text-muted">Paid with</span>
-                  <span className="min-w-0 break-words text-right font-medium">{[transaction.paymentMethod, transaction.paymentApp].filter(Boolean).join(" · ")}</span>
+                  <span className="min-w-0 break-words text-end font-medium">{[transaction.paymentMethod, transaction.paymentApp].filter(Boolean).join(" · ")}</span>
                 </div>
               )}
               {transaction.paymentRefHint && <ReferenceRow key={transaction.id} id={transaction.id} hint={transaction.paymentRefHint} />}
@@ -205,7 +205,7 @@ export function DigitalReceiptDrawer({ transaction, account, category, onClose }
             {Array.from({ length: 24 }).map((_, i) => (
               <span
                 key={i}
-                className="inline-block h-3 w-4 -rotate-45 transform border-r border-t border-black/10 bg-transparent dark:border-white/10"
+                className="inline-block h-3 w-4 -rotate-45 transform border-e border-t border-black/10 bg-transparent dark:border-white/10"
               />
             ))}
           </div>

@@ -114,7 +114,7 @@ export function RealmMap({ milestones, atmosphere, onOpen, onOpenLandmark }: { m
             <foreignObject key={`pill-${l.id}`} x={Math.min(Math.max(l.x - PILL_W / 2, 0), REALM.width - PILL_W)} y={l.y - PILL_RISE[l.id] - PILL_H + 8} width={PILL_W} height={PILL_H}>
               <div className="flex h-full items-end justify-center px-2 pb-2">
                 <button type="button" onClick={() => open(l.id)} aria-label={top ? `${top.title}, ${top.year}${here.length > 1 ? `, and ${here.length - 1} more at ${l.name}` : ""}` : `${l.name}: nothing here yet`}
-                  className={`flex max-w-full flex-col gap-0.5 rounded-2xl border border-line px-3 py-1 text-left text-[13px] leading-tight drop-shadow-md transition-transform hover:-translate-y-0.5 ${top ? "bg-surface text-fg" : "bg-surface/80 text-muted"}`}>
+                  className={`flex max-w-full flex-col gap-0.5 rounded-2xl border border-line px-3 py-1 text-start text-[13px] leading-tight drop-shadow-md transition-transform hover:-translate-y-0.5 ${top ? "bg-surface text-fg" : "bg-surface/80 text-muted"}`}>
                   <span className="flex min-w-0 items-center gap-1.5">
                     <AppIcon name={ICONS[l.id]} size={14} className="shrink-0" />
                     <span className="truncate font-semibold">{top ? top.title : l.name}</span>
@@ -379,7 +379,7 @@ export function LandmarkSheet({ m, onEdit, onSaved, onClose }: { m: Milestone; o
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-container px-2.5 py-0.5 font-semibold text-on-container">{sub ?? categoryOf(m.category)?.label}</span>
         <span className="rounded-full bg-surface-muted px-2.5 py-0.5">{statusLabel(m.status)}</span>
-        <span className="ml-auto font-semibold tabular-nums text-muted">{m.year}</span>
+        <span className="ms-auto font-semibold tabular-nums text-muted">{m.year}</span>
       </div>
       {(m.institutionOrOrg || m.location) && <p className="text-sm text-muted">{[m.institutionOrOrg, m.location].filter(Boolean).join(" · ")}</p>}
       {m.description && <p className="whitespace-pre-line text-sm">{m.description}</p>}
@@ -402,7 +402,7 @@ export function LandmarkSheet({ m, onEdit, onSaved, onClose }: { m: Milestone; o
       {m.skillsOrTags.length > 0 && <div className="flex flex-wrap gap-1.5">{m.skillsOrTags.map((t) => <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs">{t}</span>)}</div>}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         {m.driveFileId && <a href={`/api/files/${m.driveFileId}?inline=1`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-medium text-accent hover:underline"><AppIcon name="document" size={16} />{m.driveFileName ?? "Attached file"}</a>}
-        <button type="button" onClick={onEdit} className="ml-auto flex items-center gap-1.5 rounded-full px-3 py-1 font-medium hover:bg-surface-muted"><AppIcon name="edit" size={16} />Edit or attach proof</button>
+        <button type="button" onClick={onEdit} className="ms-auto flex items-center gap-1.5 rounded-full px-3 py-1 font-medium hover:bg-surface-muted"><AppIcon name="edit" size={16} />Edit or attach proof</button>
       </div>
     </Modal>
   );
@@ -419,7 +419,7 @@ export function LandmarkListSheet({ landmark, milestones, onOpen, onClose }: { l
       <ul className="flex flex-col gap-1">
         {here.map((m) => (
           <li key={m.id}>
-            <button type="button" onClick={() => onOpen(m)} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-surface-muted">
+            <button type="button" onClick={() => onOpen(m)} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start hover:bg-surface-muted">
               <span className="font-medium">{m.title}</span><span className="tabular-nums text-sm text-muted">{m.year}</span>
             </button>
           </li>

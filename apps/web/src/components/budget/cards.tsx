@@ -13,7 +13,7 @@ export function ProgressCard({ title, icon, color, note, done, total, currency, 
 }) {
   const pct = total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0;
   return (
-    <Box onOpen={onOpen} className="flex flex-col gap-2.5 rounded-card bg-surface p-5 text-left shadow-card" style={{ "--cat": color } as React.CSSProperties}>
+    <Box onOpen={onOpen} className="flex flex-col gap-2.5 rounded-card bg-surface p-5 text-start shadow-card" style={{ "--cat": color } as React.CSSProperties}>
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0"><strong className="block truncate text-lg font-extrabold" title={title}>{title}</strong><span className="text-xs text-muted">{note}</span></span>
         <span className="flex shrink-0 items-center gap-1">{actions}<Chip icon={icon} color={color} size={44} round /></span>
@@ -22,7 +22,7 @@ export function ProgressCard({ title, icon, color, note, done, total, currency, 
         <strong className={`text-lg ${doneClass}`}>{formatMoney(done, currency)}</strong> <span className="text-muted">/ {formatMoney(total, currency)}{label ? ` ${label}` : ""}</span>
       </span>
       <span className="relative h-5 overflow-hidden rounded-full bg-surface-strong" role="progressbar" aria-label={`${title}: ${Math.round(pct)}%`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-        <span className="cat-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%` }} />
+        <span className="cat-fill absolute inset-y-0 start-0 rounded-full" style={{ width: `${pct}%` }} />
         <span className="absolute inset-0 text-center text-xs font-extrabold leading-5 tabular-nums">{Math.round(pct)}%</span>
       </span>
       {footer}

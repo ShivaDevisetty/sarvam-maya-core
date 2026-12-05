@@ -87,7 +87,7 @@ function Peek({ item, tint, onNavigate }: { item: Destination; tint: string; onN
   const { favorites } = useShortcuts();
   const on = favorites.some((f) => f.route === item.route);
   const [note, setNote] = useState("");
-  const action = "flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold hover:bg-surface-muted";
+  const action = "flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 text-start font-semibold hover:bg-surface-muted";
   return (
     <>
       <div className="flex items-center gap-3">

@@ -188,7 +188,7 @@ export function DestinationPicker({
     <div ref={containerRef} className={`relative flex flex-col gap-1.5 ${className}`}>
       {/* Search Input Box */}
       <div className="relative flex items-center">
-        <div className="pointer-events-none absolute left-3 flex items-center text-muted">
+        <div className="pointer-events-none absolute start-3 flex items-center text-muted">
           <AppIcon name="location" size={16} />
         </div>
 
@@ -205,10 +205,10 @@ export function DestinationPicker({
           aria-label="Destination"
           aria-autocomplete="list"
           aria-expanded={isOpen}
-          className="h-10 w-full rounded-2xl border border-line bg-surface-muted pl-9 pr-9 text-sm text-fg outline-none transition-all placeholder:text-muted focus:border-accent focus:bg-surface"
+          className="h-10 w-full rounded-2xl border border-line bg-surface-muted ps-9 pe-9 text-sm text-fg outline-none transition-all placeholder:text-muted focus:border-accent focus:bg-surface"
         />
 
-        <div className="absolute right-3 flex items-center gap-1">
+        <div className="absolute end-3 flex items-center gap-1">
           {loading ? (
             <div className="animate-spin text-muted">
               <AppIcon name="refresh" size={14} />
@@ -246,7 +246,7 @@ export function DestinationPicker({
                   key={`${dest.displayName}-${idx}`}
                   type="button"
                   onClick={() => handleSelect(dest)}
-                  className={`flex w-full items-center justify-between gap-3 p-2.5 text-left transition-colors ${
+                  className={`flex w-full items-center justify-between gap-3 p-2.5 text-start transition-colors ${
                     isSelected ? "bg-container text-on-container" : "hover:bg-surface-muted text-fg"
                   }`}
                 >

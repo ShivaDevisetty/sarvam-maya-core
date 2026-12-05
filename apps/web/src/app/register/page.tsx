@@ -124,7 +124,7 @@ function RegisterForm() {
             <p className="flex items-center gap-2 rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm text-fg">
               <AppIcon name="check" size={16} className="shrink-0 text-income" />
               Invite attached
-              <span className="ml-auto truncate font-mono text-xs text-muted">{inviteToken.slice(0, 12)}…</span>
+              <span className="ms-auto truncate font-mono text-xs text-muted">{inviteToken.slice(0, 12)}…</span>
             </p>
 
             <label htmlFor="register-name" className={`${label} mt-5`}>Your name</label>

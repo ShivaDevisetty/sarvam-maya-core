@@ -106,6 +106,21 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
 
 ## 5. Layout Principles
 Generous padding, large radii, card-based grid. Group related content in a single card; separate groups with consistent gaps rather than dividers.
+A panel inside a card uses `rounded-inner` (the card's radius less 12px), so the corners nest (P02).
+
+**The ten screen rules (ADR 0029, P07; checks in `docs/pearl-aurora/ux-laws.md`).** Every screen built or changed follows them:
+1. Every tap target is at least 44px (a smaller control gets `hit-44`, which widens the target without changing the look).
+2. Body text and text fields are at least 16px on phones (`text-base`, `lg:text-sm` on laptops), so iPhones don't zoom.
+3. A label sits close over its own field; fields have more space between them, and groups more again.
+4. Anything that takes longer than about 400ms shows that it's working right away (a pending label or spinner).
+5. No list or menu of more than about seven items without grouping it.
+6. Text contrast is at least 4.5:1 against its background (`check:palettes`).
+7. Related settings sit together in one container.
+8. The most important items go first or last.
+9. The app carries the complexity: sensible defaults, no busywork.
+10. Flows with steps show how close people are to done.
+
+And the seven laws behind them: work the way people's other apps do (Jakob), one clear thing to do (Hick), neutrals on about 60% of the screen and the accent on about 10% (60-30-10), one element that stands out (Von Restorff), finished-looking alignment and spacing (aesthetic-usability), a good finish (peak-end) and visible progress (Zeigarnik).
 
 ## 6. Depth & Elevation
 Pearl's cards sit on a soft two-layer shadow (`--shadow-card`: `0 7px 20px` ink at 6% plus a 1–2px edge; dark mode a deeper black at 35%, `theme/sarvix.css`). High contrast swaps it for a visible outline. The two shadow tiers below remain, coloured `--shadow-color`, and pop-ups use a deeper soft shadow (`--sx-pop`):

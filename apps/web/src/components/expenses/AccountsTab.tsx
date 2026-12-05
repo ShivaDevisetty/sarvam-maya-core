@@ -109,7 +109,7 @@ function WealthSwitch({ account, typed, onDone }: { account: AccountDto; typed: 
           <span className="block text-[11px] font-normal text-muted">{on ? `Counts live as ${credit ? "money owed on a card" : "liquid cash"}` : "Not counted in your net worth"}</span></span>
         <button type="button" role="switch" aria-checked={on} aria-labelledby={id} disabled={busy} onClick={() => patch({ includeInWealth: !on })}
           className={`hit relative h-[26px] w-11 shrink-0 rounded-full transition-colors duration-150 ease-out motion-reduce:transition-none disabled:opacity-60 ${on ? "bg-accent" : "bg-line"}`}>
-          <span aria-hidden className={`absolute left-[3px] top-[3px] h-5 w-5 rounded-full bg-surface transition-transform duration-150 ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none ${on ? "translate-x-[18px]" : ""}`} />
+          <span aria-hidden className={`absolute start-[3px] top-[3px] h-5 w-5 rounded-full bg-surface transition-transform duration-150 ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none ${on ? "translate-x-[18px] rtl:-translate-x-[18px]" : ""}`} />
         </button>
       </div>
       {on && (

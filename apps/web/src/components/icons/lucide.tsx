@@ -19,9 +19,9 @@ function make(displayName: string, markup: string): LucideIcon {
     const duo = DUO_ICONS[displayName];
     // The caller's stroke width wins over the pack's 1.75 (scaled like Lucide when absoluteStrokeWidth is set).
     const width = strokeWidth === undefined ? undefined : absoluteStrokeWidth ? (Number(strokeWidth) * 24) / Number(size) : strokeWidth;
-    if (duo) { const { className, style, ...attrs } = rest; return <DuoSvg ref={ref} markup={duo} size={size} strokeWidth={width} className={className} style={color ? { ...style, color } : style} {...a11y} {...attrs} />; }
+    if (duo) { const { className, style, ...attrs } = rest; return <DuoSvg ref={ref} markup={duo} size={size} strokeWidth={width} data-icon={displayName} className={className} style={color ? { ...style, color } : style} {...a11y} {...attrs} />; }
     // Static markup generated from Google's SVGs (Material Icons Round, the set Sarvix uses).
-    return <svg ref={ref} viewBox="0 0 24 24" width={size} height={size} fill={color ?? "currentColor"} {...a11y} {...rest} dangerouslySetInnerHTML={{ __html: markup }} />;
+    return <svg ref={ref} viewBox="0 0 24 24" width={size} height={size} fill={color ?? "currentColor"} data-icon={displayName} {...a11y} {...rest} dangerouslySetInnerHTML={{ __html: markup }} />;
   });
   Icon.displayName = displayName;
   return Icon as LucideIcon;

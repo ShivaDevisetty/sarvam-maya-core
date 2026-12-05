@@ -26,7 +26,7 @@ function Field({ label, value, onChange, autoComplete, error, autoFocus, mono }:
   label: string; value: string; onChange: (v: string) => void; autoComplete: string; error?: boolean; autoFocus?: boolean; mono?: boolean;
 }) {
   return (
-    <label className="block w-full text-left">
+    <label className="block w-full text-start">
       <span className="mb-1.5 block text-xs font-semibold text-muted">{label}</span>
       <input
         type={mono ? "text" : "password"}
@@ -49,7 +49,7 @@ function NewPassword({ account, value, confirm, onValue, onConfirm, autoFocus = 
   return (
     <>
       <Field label="New master password" value={value} onChange={onValue} autoComplete="new-password" error={!!problem} autoFocus={autoFocus} />
-      <p className={`-mt-3 w-full text-left text-xs ${problem ? "text-danger" : "text-muted"}`}>
+      <p className={`-mt-3 w-full text-start text-xs ${problem ? "text-danger" : "text-muted"}`}>
         {problem ?? "At least 14 characters. A few unrelated words you'll remember works well."}
       </p>
       <Field label="Type it again" value={confirm} onChange={onConfirm} autoComplete="new-password" error={!!confirm && confirm !== value} />
@@ -206,7 +206,7 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
             <button type="button" className="text-xs font-semibold text-accent" onClick={() => { setError(""); setMode("pin"); }}>Use this device&apos;s PIN</button>
           )}
           {mode === "unlock" && bioSupported && !bioRegistered && (
-            <label className="flex w-full cursor-pointer items-center gap-2 text-left text-xs text-muted">
+            <label className="flex w-full cursor-pointer items-center gap-2 text-start text-xs text-muted">
               <input type="checkbox" checked={enableBio} onChange={(e) => setEnableBio(e.target.checked)} className="rounded border-line text-accent focus:ring-accent" />
               <span>Turn on passkey unlock on this device</span>
             </label>
@@ -271,7 +271,7 @@ export function LockScreen({ status, onUnlocked }: { status: LockStatus; onUnloc
             <button type="button" className={`${s.btnGhost} flex-1 justify-center`} onClick={() => navigator.clipboard?.writeText(recoveryKey)}><AppIcon name="copy" size={14} /><span>Copy</span></button>
             <button type="button" className={`${s.btnGhost} flex-1 justify-center`} onClick={download}><AppIcon name="download" size={14} /><span>Download</span></button>
           </div>
-          <label className="flex w-full cursor-pointer items-start gap-2 text-left text-xs text-muted">
+          <label className="flex w-full cursor-pointer items-start gap-2 text-start text-xs text-muted">
             <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="mt-0.5 rounded border-line text-accent focus:ring-accent" />
             <span>I&apos;ve saved it somewhere safe and offline, away from this device.</span>
           </label>

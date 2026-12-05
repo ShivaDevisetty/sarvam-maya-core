@@ -119,15 +119,15 @@ export function Buddy({ size = 46, initial = null }: { size?: number; initial?: 
 
         <AnimatePresence>
           {mood === "idle" && !still && outfit.ambient === "notes" && (
-            <motion.span key="notes" className="pointer-events-none absolute -right-2 -top-2 text-[11px] font-bold leading-none text-sb"
+            <motion.span key="notes" className="pointer-events-none absolute -end-2 -top-2 text-[11px] font-bold leading-none text-sb"
               animate={{ opacity: [0, 1, 0], y: [3, -7], x: [0, 3] }} transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 0.6 }}>♪</motion.span>
           )}
           {mood === "idle" && !still && outfit.ambient === "steam" && (
-            <motion.span key="steam" className="pointer-events-none absolute -right-1 top-1 h-2.5 w-1 rounded-full bg-sb-muted"
+            <motion.span key="steam" className="pointer-events-none absolute -end-1 top-1 h-2.5 w-1 rounded-full bg-sb-muted"
               animate={{ opacity: [0, 0.8, 0], y: [2, -6], scaleY: [0.6, 1.2] }} transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 0.4 }} />
           )}
           {mood === "thinking" && (
-            <motion.span key="dots" initial={{ opacity: 0, y: 2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute -right-2 -top-2 flex gap-0.5 rounded-full bg-sb-active px-1 py-0.5">
+            <motion.span key="dots" initial={{ opacity: 0, y: 2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute -end-2 -top-2 flex gap-0.5 rounded-full bg-sb-active px-1 py-0.5">
               {[0, 1, 2].map((i) => (
                 <motion.span key={i} className="h-1 w-1 rounded-full bg-sb-active-fg" animate={still ? {} : { opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />
               ))}
@@ -135,14 +135,14 @@ export function Buddy({ size = 46, initial = null }: { size?: number; initial?: 
           )}
           {mood === "worried" && (
             <motion.span key="drop" initial={{ opacity: 0, y: -2 }} animate={{ opacity: 1, y: 3 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}
-              className="pointer-events-none absolute right-0 top-1 h-2 w-1.5 rounded-b-full rounded-t-[40%] bg-[#7cc8f5]" />
+              className="pointer-events-none absolute end-0 top-1 h-2 w-1.5 rounded-b-full rounded-t-[40%] bg-[#7cc8f5]" />
           )}
           {mood === "happy" && (
             <motion.span key="spark" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: [0, 1, 0], scale: [0.4, 1.1, 0.8] }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}
-              className="pointer-events-none absolute -right-1.5 -top-1.5 text-[11px] leading-none text-sb">✦</motion.span>
+              className="pointer-events-none absolute -end-1.5 -top-1.5 text-[11px] leading-none text-sb">✦</motion.span>
           )}
           {mood === "sleeping" && (
-            <motion.span key="z" className="pointer-events-none absolute -right-2 -top-3 text-[10px] font-bold leading-none text-sb-muted"
+            <motion.span key="z" className="pointer-events-none absolute -end-2 -top-3 text-[10px] font-bold leading-none text-sb-muted"
               animate={still ? { opacity: 1 } : { opacity: [0, 1, 0], y: [2, -6] }} transition={{ duration: 2.4, repeat: Infinity }}>z z</motion.span>
           )}
         </AnimatePresence>
@@ -153,10 +153,10 @@ export function Buddy({ size = 46, initial = null }: { size?: number; initial?: 
           className="liquid-glass-sb fixed z-[60] w-[300px] rounded-3xl p-3 text-sb" style={{ left: menu.left, bottom: menu.bottom, transformOrigin: "bottom right" }}>
           <p className="px-1 pb-2 text-xs font-semibold uppercase tracking-wide text-sb-muted">Buddy outfit</p>
           <button type="button" onClick={() => pick(null)} aria-pressed={!pinned}
-            className={`mb-2 flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-sm font-medium transition ${!pinned ? "bg-sb-active text-sb-active-fg" : "hover:bg-sb-hover"}`}>
+            className={`mb-2 flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-start text-sm font-medium transition ${!pinned ? "bg-sb-active text-sb-active-fg" : "hover:bg-sb-hover"}`}>
             <Shuffle size={15} /><span className="flex-1">Change every 5 minutes</span>{!pinned && <Check size={15} />}
           </button>
-          <div className="max-h-[min(52vh,360px)] overflow-y-auto pr-1">
+          <div className="max-h-[min(52vh,360px)] overflow-y-auto pe-1">
             {GROUPS.map((group) => (
               <div key={group} className="mb-2">
                 <p className="px-1 pb-1 text-[11px] font-semibold text-sb-muted">{group}</p>

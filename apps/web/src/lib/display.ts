@@ -26,10 +26,11 @@ export type DisplayPrefs = {
   animations: Animations;
   countUp: boolean; // numbers count up from 0
   compactHeader: boolean; // Sarvix's small header: the tinted bar from the start
+  direction: "ltr" | "rtl"; // Region & Formats › Text direction (U14): the layout reads right to left
 };
 
 export const DISPLAY_DEFAULTS: DisplayPrefs = {
-  numberFormat: "auto", shortNumbers: false, percentDecimals: 0, firstDay: -1, contrast: false, animations: "all", countUp: true, compactHeader: false,
+  numberFormat: "auto", shortNumbers: false, percentDecimals: 0, firstDay: -1, contrast: false, animations: "all", countUp: true, compactHeader: false, direction: "ltr",
 };
 
 // Clean any stored or posted value; unknown fields are dropped and bad ones fall back.
@@ -45,6 +46,7 @@ export function toDisplayPrefs(value: unknown, fallback: DisplayPrefs = DISPLAY_
     animations: pick("animations", ["all", "minimal", "off"] as const),
     countUp: pick("countUp", [true, false]),
     compactHeader: pick("compactHeader", [true, false]),
+    direction: pick("direction", ["ltr", "rtl"] as const),
   };
 }
 

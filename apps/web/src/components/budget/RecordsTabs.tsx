@@ -134,7 +134,7 @@ export function SubscriptionsTab() {
           <button type="button" disabled={!selectedSub} onClick={addCharge} className="h-10 rounded-full bg-container px-4 text-sm font-bold text-on-container disabled:opacity-50">Add actual charge</button>
         </div>
         {checkNote && <p role="status" className="mt-2 text-sm">{checkNote}</p>}
-        {selectedSub && <div className="mt-3 text-sm text-muted">{selectedSub.lastUsedAt ? `Last checked ${shortDate(selectedSub.lastUsedAt)}${selectedSub.usageNote ? ` · ${selectedSub.usageNote}` : ""}` : "No usage check-in yet; review whether to pause."}{(charges[selectedSub.id] ?? []).length > 1 && <span className="ml-2 text-expense">Latest price: {formatMoney((charges[selectedSub.id]![0].amount - charges[selectedSub.id]![1].amount), selectedSub.currency)} change vs previous</span>}</div>}
+        {selectedSub && <div className="mt-3 text-sm text-muted">{selectedSub.lastUsedAt ? `Last checked ${shortDate(selectedSub.lastUsedAt)}${selectedSub.usageNote ? ` · ${selectedSub.usageNote}` : ""}` : "No usage check-in yet; review whether to pause."}{(charges[selectedSub.id] ?? []).length > 1 && <span className="ms-2 text-expense">Latest price: {formatMoney((charges[selectedSub.id]![0].amount - charges[selectedSub.id]![1].amount), selectedSub.currency)} change vs previous</span>}</div>}
       </section>
       <Manage label="Add or edit subscriptions" onClosed={reload}><SectionView cfg={SUBSCRIPTION_SECTION} apiBase="/api/budget" docs={null} /></Manage>
     </div>

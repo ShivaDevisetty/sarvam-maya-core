@@ -123,9 +123,9 @@ export function HealthTrendCard({ series, goals, today, onSetTarget }: HealthTre
       </div>
 
       {/* SVG Trend Chart */}
-      <div className="relative mt-2 flex flex-col">
+      <div dir="ltr" className="relative mt-2 flex flex-col"> {/* a chart keeps its left-to-right time axis in RTL */}
         {/* Hover details pill */}
-        <div className="h-6 text-right">
+        <div className="h-6 text-end">
           {hoveredPoint ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-container px-3 py-0.5 text-xs font-bold text-on-container">
               <span>{niceDate(hoveredPoint.day)}:</span>
