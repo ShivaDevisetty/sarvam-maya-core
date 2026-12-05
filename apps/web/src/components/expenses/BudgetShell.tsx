@@ -208,7 +208,6 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
       />
       <div className="flex flex-col gap-5 p-5 sm:p-8">
 
-      <BillAlertsBanner />
       {sampleError && <p role="alert" className="rounded-card bg-surface p-4 text-sm text-expense shadow-card">{sampleError}</p>}
 
       {/* Statement import where transactions are added, not on every tab */}
@@ -280,6 +279,8 @@ export function BudgetShell({ wealth = false, country = null }: { wealth?: boole
       {tab === "loans" && <LoansTab key={sampleVersion} currency={currency === "USD" || currency === "INR" ? currency : "ALL"} />}
       {tab === "remittances" && <RemittanceTab key={sampleVersion} />}
       {!loading && tab === "accounts" && <AccountsTab wealth={wealth} accounts={accounts} live={new Map(Object.values(summaries).flatMap((sm) => sm.accounts.map((acc) => [acc.id, acc] as const)))} onChanged={refreshAll} />}
+      {/* Last: it appears only after loading (when push is known to be offered), so it moves nothing above it. */}
+      <BillAlertsBanner />
       </div>
       {/* Quick add (+): expense, income, transfer, goal funds or money owed, from any tab */}
       {!readOnly && <Fab label="Add transaction" tone="inverse" phoneOnly onClick={() => setQuickAddOpen(true)} />}

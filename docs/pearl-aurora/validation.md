@@ -12,7 +12,7 @@ data.
 |---|---|---|
 | Home, laptop | The greeting, the accent "Spent this month" tile and its figure, the Add transaction button; the rail and tables recede | Passes. Four accent elements show (the active navigation pill, the top bar's +, Add transaction, the spent tile); two are navigation chrome, so the content keeps one emphasis. Watch it if another accent block is added |
 | Home, phone | The name, the spent tile, Add transaction, then the chart | Passes |
-| Cashflow, laptop | The tinted budget bands first, then the title; the main button was a dark ink block | **Fixed**: Add transaction is now the accent pill every other page uses (it was `bg-fg`, 40px). The budget bands stay the loudest thing, which is right: they're the content |
+| Cashflow, laptop | The tinted budget bands first, then the title; the main button was a dark ink block | Fixed: Add transaction is now the accent pill every other page uses (it was `bg-fg`, 40px). The budget bands stay the loudest thing, which is right: they're the content |
 | Settings › Membership, laptop | The title, the current-plan block, the accent "See the upgrade" button | Passes |
 
 ## The delete test (done)
@@ -21,7 +21,7 @@ Each element on Home and Settings asked: if it went, would the page still say th
 
 | Element | Outcome |
 |---|---|
-| Home's laptop subtitle "Your money, plans and health at a glance" | **Deleted**: the greeting already says what the page is; only the date stays |
+| Home's laptop subtitle "Your money, plans and health at a glance" | Deleted: the greeting already says what the page is; only the date stays |
 | Each widget's link to its module ("Wealth", "All", "See all") | Kept: the only way from the card to its module (the card titles aren't links) |
 | The edit-mode hint ("Drag a card by its handle…") | Kept: shown only while customising, and it explains the handles |
 | Settings' group headings | Kept: they make the four groups (Miller's law, P07) |

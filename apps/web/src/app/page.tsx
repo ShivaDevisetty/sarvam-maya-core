@@ -77,7 +77,7 @@ export default async function Landing() {
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-container text-on-container"><AppIcon name="security" size={22} /></span>
           <div>
             <h2 id="privacy" className="text-lg font-semibold">Privacy and security</h2>
-            <p className="mt-1 max-w-prose text-sm text-muted">Invite only. Every request is checked against your account and role. Vault entries are sealed in your browser; files live in your own Google Drive. No ads, no bank sync and no AI reading your data.</p>
+            <p className="mt-1 max-w-prose text-sm text-muted">Invite only. Every request is checked against your account and role. New Vault entries are sealed in your browser; files live in your own Google Drive. No ads, no bank sync and no AI reading your data.</p>
           </div>
         </section>
 

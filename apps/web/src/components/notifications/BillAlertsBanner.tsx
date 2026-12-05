@@ -52,7 +52,9 @@ export function BillAlertsBanner() {
     }
   }, []);
 
-  if (dismissed || supported === false) {
+  // Only once this browser is known to offer push: shown before that, it vanished after loading wherever push isn't
+  // offered (an iPhone outside the installed app, some desktop browsers) and the page jumped up (CLS, T24).
+  if (dismissed || supported !== true) {
     return null;
   }
 

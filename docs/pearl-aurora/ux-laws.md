@@ -20,7 +20,7 @@ changed (5 Dec 2026, feature branch). The ten rules are kept for every future sc
 
 | Rule | Result | Changed |
 |---|---|---|
-| 1. Tap targets at least 44px | **Failed** in places: Home's toolbar (40px), edit bar (36px), "Add" (36px) and "View all" links (32px); Settings' Back (40px), a switch (32px), two Data buttons (40px) and a Cashflow remove (32px) | Toolbar buttons 44px tall; the rest get `hit-44`, a 44px target that keeps their look |
+| 1. Tap targets at least 44px | Failed in places: Home's toolbar (40px), edit bar (36px), "Add" (36px) and "View all" links (32px); Settings' Back (40px), a switch (32px), two Data buttons (40px) and a Cashflow remove (32px) | Toolbar buttons 44px tall; the rest get `hit-44`, a 44px target that keeps their look |
 | 2. Text and fields 16px on phones | Passes: fields use `text-base`, `lg:text-sm` | None needed |
 | 3. Label close over its field | Passes on Settings forms; Home has no forms | None needed |
 | 4. Over 400ms shows progress | Passes: Settings saves say "Saving…" (Cashflow, Preferences, Sidebar, view password); Home saves the layout in the background and reports a failure | None needed |
@@ -40,7 +40,7 @@ changed (5 Dec 2026, feature branch). The ten rules are kept for every future sc
 | 3. No badges that mean nothing | None (the "Demo data · live" badge appears only in demo mode, which is off) | None needed |
 | 4. No cards in cards | Inner panels are flat tinted groups without a shadow | None needed |
 | 5. Group related items | Each widget is one module's group | None needed |
-| 6. Inner corners follow the outer | Inner panels used 12–16px inside 22px cards | `--radius-inner` (card radius less 12px, 10px) on Home's panels. The strict "outer less padding" gives 2px with Home's 20px padding, which would contradict the approved Pearl look, so it keeps a rounded 10px |
+| 6. Inner corners follow the outer | Inner panels used 12 to 16px inside 22px cards | `--radius-inner` (card radius less 12px, 10px) on Home's panels. The strict "outer less padding" gives 2px with Home's 20px padding, which would contradict the approved Pearl look, so it keeps a rounded 10px |
 | 7. No looping animation | None on Home (loops on the sign-in page and Trips stop on slow devices, O38) | None needed |
 
 The Flutter Home and Settings use the same structure; their tap targets are covered by the Flutter accessibility tests
