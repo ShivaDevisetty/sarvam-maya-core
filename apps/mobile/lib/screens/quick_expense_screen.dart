@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/regional_presets.dart';
 import '../models/account.dart';
@@ -144,6 +145,7 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
       setState(() {
         _saving = false;
         _saved = saved;
+        HapticFeedback.lightImpact(); // P06: a light tick once the server confirms the save (devices that support it)
       });
     } catch (e) {
       if (!mounted) return;

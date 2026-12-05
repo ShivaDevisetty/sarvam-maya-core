@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'palettes.dart';
@@ -56,6 +57,12 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
     scaffoldBackgroundColor: c.bg,
     extensions: [c],
     splashFactory: InkSparkle.splashFactory,
+    // ADR 0029, O21: Android 14+ shows predictive back (the page shrinks as the back swipe begins); iPhones keep the edge
+    // swipe. Reduced motion is honoured by the system's own back animation settings.
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: _CalmWhenReduced(PredictiveBackPageTransitionsBuilder()),
+      TargetPlatform.iOS: _CalmWhenReduced(CupertinoPageTransitionsBuilder()),
+    }),
     textTheme: _text(c),
     // Sarvix's TextInput: a filled well with no border; focus shows the accent.
     inputDecorationTheme: InputDecorationTheme(
@@ -119,4 +126,15 @@ TextTheme _text(AppColors c) {
     labelLarge: s(15, FontWeight.w700),
     labelSmall: s(12, FontWeight.w700, c.muted),
   );
+}
+
+/// A page transition that steps aside when the device asks for less motion (Reduce Motion, remove animations): the
+/// page simply appears, the same order and place, without the slide.
+class _CalmWhenReduced extends PageTransitionsBuilder {
+  const _CalmWhenReduced(this.inner);
+  final PageTransitionsBuilder inner;
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
+      MediaQuery.disableAnimationsOf(context) ? child : inner.buildTransitions(route, context, animation, secondaryAnimation, child);
 }
