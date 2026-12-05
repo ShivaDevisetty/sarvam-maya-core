@@ -34,7 +34,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
   const section = sectionOf(pathname);
   const picker = currency && <CurrencyPickerDropdown />;
   // Phones: the bell, then the account's photo, which opens the full-screen Account page (not on Account itself).
-  const bell = !desktop && <span className="flex items-center gap-1"><NotificationCenter />{pathname !== "/account" && pathname !== "/settings" && <AccountChip />}</span>;
+  const bell = !desktop && <span className="flex items-center gap-1"><FavoriteStar /><NotificationCenter />{pathname !== "/account" && pathname !== "/settings" && <AccountChip />}</span>;
   // Phones: a module, Account or Settings opens full screen without the navigation capsule, so its header gets a way
   // back to the primary page last open (lib/mobileNav.ts). Read after mounting: it lives in this tab's storage.
   const [phoneBack, setPhoneBack] = useState<string | null>(null);
@@ -86,7 +86,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
           <h1 className="min-w-0 truncate text-center text-2xl font-bold max-sm:text-xl">{title}</h1>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {/* On phones the pinned bar keeps only the title and the bell; the rest sits just below it (and scrolls). */}
-            <span className="contents max-sm:hidden"><FavoriteStar />{picker}{actions}</span>
+            <span className="contents max-sm:hidden">{desktop && <FavoriteStar />}{picker}{actions}</span>
             {bell}
           </div>
         </div>
@@ -122,7 +122,7 @@ export function PageHeader({ title, subtitle, actions, back, currency = false }:
             stays beside the title. From sm up, all of them sit at the right. */}
         <div className="flex flex-wrap items-center justify-end gap-2 max-sm:contents">
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden max-sm:col-span-3 max-sm:row-start-2 max-sm:justify-center">
-            <FavoriteStar />
+            {desktop && <FavoriteStar />}
             {picker}
             {actions}
           </div>

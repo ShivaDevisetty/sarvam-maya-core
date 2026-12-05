@@ -453,7 +453,11 @@ class _FavoriteStar extends StatelessWidget {
             tooltip: on ? 'Remove ${page.label} from Favorites' : 'Add ${page.label} to Favorites',
             isSelected: on,
             icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: on ? AppColors.warning : context.colors.text),
-            onPressed: () => ApiClient.instance.toggleFavorite(page),
+            onPressed: () async {
+              final result = await ApiClient.instance.toggleFavorite(page);
+              if (!context.mounted || (result != 'full' && result != 'failed')) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result == 'full' ? 'Favorites is full (12). Remove one first.' : "Couldn't save that. Try again.")));
+            },
           );
         },
       );

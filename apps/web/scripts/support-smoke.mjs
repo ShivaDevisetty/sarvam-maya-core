@@ -423,6 +423,14 @@ check("a Vault item is never a recent", (await call("/api/preferences/shortcuts"
 check("a member can't record an admin page", (await call("/api/preferences/shortcuts", { method: "POST", json: { recent: { route: "/vault", label: "Vault" } }, cookie: alice.cookie })).body?.recents?.some((r) => r.route === "/vault") === false);
 check("shortcuts refuse nonsense", (await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: "all" }, cookie: admin })).status === 400);
 check("clearing Recent keeps favorites", (await call("/api/preferences/shortcuts", { method: "DELETE", cookie: alice.cookie })).body?.favorites?.length === 1);
+const starOn = await call("/api/preferences/shortcuts", { method: "POST", json: { favorite: { route: "/budget?tab=goals", label: "Goals" }, on: true }, cookie: alice.cookie });
+check("one star tap adds a page on the server, keeping the rest", starOn.status === 200 && starOn.body?.favorites?.[0]?.route === "/budget?tab=goals" && starOn.body.favorites.length === 2, JSON.stringify(starOn.body));
+check("one star tap takes it out", (await call("/api/preferences/shortcuts", { method: "POST", json: { favorite: { route: "/budget?tab=goals", label: "Goals" }, on: false }, cookie: alice.cookie })).body?.favorites?.length === 1);
+check("a sub-path that could carry a record is refused", (await call("/api/preferences/shortcuts", { method: "POST", json: { favorite: { route: "/notes/abc", label: "Note" }, on: true }, cookie: admin })).status === 400);
+const pages = ["/dashboard", "/notes", "/budget", "/vault", "/tasks", "/calendar", "/fitness", "/profile/journey", "/banking", "/trips", "/files", "/identity"].map((route) => ({ route, label: route }));
+await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: pages }, cookie: admin });
+check("a thirteenth favorite is refused, never dropping the oldest", (await call("/api/preferences/shortcuts", { method: "POST", json: { favorite: { route: "/settings", label: "Settings" }, on: true }, cookie: admin })).status === 409);
+await call("/api/preferences/shortcuts", { method: "PUT", json: { favorites: [] }, cookie: admin });
 const laid = await call("/api/preferences/home", { method: "PUT", json: { widgets: [{ id: "recent", w: 3, h: 1, visible: true }, { id: "bogus", w: 1, h: 1 }] }, cookie: admin });
 check("Home's layout saves, cleaned", laid.status === 200 && laid.body?.widgets?.[0]?.id === "recent" && !laid.body.widgets.some((w) => w.id === "bogus"), JSON.stringify(laid.body?.widgets?.slice(0, 2)));
 check("Home's layout resets", (await call("/api/preferences/home", { method: "DELETE", cookie: admin })).body?.custom === false);

@@ -4,7 +4,7 @@ import { toNavLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { toDisplayPrefs, type DisplayPrefs } from "@/lib/display";
 import { defaultHome, toHomeLayout, type HomeWidget } from "@/lib/homeLayout";
 import { toCategoryLook, type CategoryLook } from "@/lib/categoryLook";
-import { toShortcuts, withRecent, type Shortcut, type Shortcuts } from "@/lib/shortcuts";
+import { toShortcuts, withFavorite, withRecent, type Shortcut, type Shortcuts } from "@/lib/shortcuts";
 
 // The one per-user UI preferences store: User.preferences (JSON). Each feature owns one key and validates it
 // on the way in and out, so a bad or old value can never break a page. Add new features as new keys here.
@@ -101,6 +101,19 @@ export async function getShortcuts(userId: string, role: string): Promise<Shortc
 
 export async function setFavorites(userId: string, role: string, favorites: unknown): Promise<Shortcuts> {
   return changeKey(userId, "shortcuts", (stored) => toShortcuts({ ...toShortcuts(stored.shortcuts, role), favorites }, role));
+}
+
+// One star tap, merged inside the account's locked row, so a list that hadn't loaded yet in the client can't overwrite
+// the saved one. A full list is left as it was and answered "full".
+export async function setFavorite(userId: string, role: string, page: Shortcut, on: boolean): Promise<Shortcuts | "full"> {
+  let full = false;
+  const next = await changeKey(userId, "shortcuts", (stored) => {
+    const current = toShortcuts(stored.shortcuts, role);
+    const result = withFavorite(current, page, on, role);
+    full = result === "full";
+    return result === "full" ? current : result;
+  });
+  return full ? "full" : next;
 }
 
 export async function addRecent(userId: string, role: string, page: Shortcut): Promise<Shortcuts> {

@@ -9,8 +9,8 @@ import { clearRecents, useShortcuts } from "./shortcutsStore";
 // The phone's left drawer (ADR 0029, U07, U22): Search, Favorites, Recent and the account, with Settings, Help and
 // Sign out. Modules live in the Menu grid, so nothing here repeats them. Lists come from the server, already cleaned and
 // filtered by this account's role; a Vault item is never in them.
-export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClose, onSignOut, closeRef }: {
-  member: boolean; name: string; roleLabel: string; avatar: ReactNode; buddy?: ReactNode; onClose: () => void; onSignOut: () => void; closeRef: React.Ref<HTMLButtonElement>;
+export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClose, onNavigate, onSignOut, closeRef }: {
+  member: boolean; name: string; roleLabel: string; avatar: ReactNode; buddy?: ReactNode; onClose: () => void; onNavigate: () => void; onSignOut: () => void; closeRef: React.Ref<HTMLButtonElement>;
 }) {
   const { favorites, recents } = useShortcuts();
   const row = "flex min-h-[48px] items-center gap-3 rounded-2xl px-3 text-[15px] text-sb hover:bg-sb-hover";
@@ -23,7 +23,7 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
         {avatar}
         <span className="min-w-0 flex-1">
           <span className="block font-semibold [overflow-wrap:anywhere]">{name}</span>
-          <Link href={member ? "/account" : "/settings?section=account"} onClick={onClose} className="text-sm font-medium text-accent-text">View account</Link>
+          <Link replace href={member ? "/account" : "/settings?section=account"} onClick={onNavigate} className="text-sm font-medium text-accent-text">View account</Link>
           <span className="sr-only">, {roleLabel}</span>
         </span>
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close menu" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-sb-hover">
@@ -36,20 +36,20 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
         </button>
         {section("Favorites")}
         {favorites.length ? (
-          <ul>{favorites.map((f) => <li key={f.route}><Link href={f.route} onClick={onClose} className={row}><AppIcon name="star" size={20} className="text-warning" /><span className="min-w-0 flex-1 truncate">{f.label}</span></Link></li>)}</ul>
+          <ul>{favorites.map((f) => <li key={f.route}><Link replace href={f.route} onClick={onNavigate} className={row}><AppIcon name="star" size={20} className="text-warning" /><span className="min-w-0 flex-1 truncate">{f.label}</span></Link></li>)}</ul>
         ) : (
           <p className="px-3 py-2 text-sm text-sb-muted">Tap ☆ at the top of any page to keep it here.</p>
         )}
         {section("Recent", recents.length > 0 && <button type="button" onClick={() => void clearRecents()} className="min-h-[32px] rounded-full px-2 text-xs normal-case tracking-normal text-accent-text">Clear</button>)}
         {recents.length ? (
-          <ul>{recents.map((r) => <li key={r.route}><Link href={r.route} onClick={onClose} className={row}><AppIcon name="clock" size={20} /><span className="min-w-0 flex-1 truncate">{r.label}</span></Link></li>)}</ul>
+          <ul>{recents.map((r) => <li key={r.route}><Link replace href={r.route} onClick={onNavigate} className={row}><AppIcon name="clock" size={20} /><span className="min-w-0 flex-1 truncate">{r.label}</span></Link></li>)}</ul>
         ) : (
           <p className="px-3 py-2 text-sm text-sb-muted">Pages you open show up here.</p>
         )}
         <div className="mx-3 my-3 h-px bg-sb-line" />
         <ul>
-          <li><Link href={member ? "/account" : "/settings"} onClick={onClose} className={row}><AppIcon name={member ? "key" : "settings"} size={20} />{member ? "Account" : "Settings"}</Link></li>
-          <li><Link href={member ? "/account?section=help" : "/settings?section=contact"} onClick={onClose} className={row}><AppIcon name="help" size={20} />Help &amp; Support</Link></li>
+          <li><Link replace href={member ? "/account" : "/settings"} onClick={onNavigate} className={row}><AppIcon name={member ? "key" : "settings"} size={20} />{member ? "Account" : "Settings"}</Link></li>
+          <li><Link replace href={member ? "/account?section=help" : "/settings?section=contact"} onClick={onNavigate} className={row}><AppIcon name="help" size={20} />Help &amp; Support</Link></li>
           <li><button type="button" onClick={onSignOut} className={`${row} w-full text-sb-danger`}><AppIcon name="logout" size={20} />Sign out</button></li>
         </ul>
       </div>

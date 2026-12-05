@@ -274,6 +274,7 @@ class ApiClient {
     _signedIn = false;
     storage.value = null;
     account.value = null;
+    shortcuts.value = const Shortcuts(); // never the last account's favorites or recents
     categoryShape.value = null; // the next account on this phone starts from the default
     categoryPack.value = null;
     LiveCache.clear();
@@ -491,7 +492,12 @@ class ApiClient {
   /// This account's favorites and recent pages (ADR 0029, /api/preferences/shortcuts): the drawer listens to it.
   final shortcuts = ValueNotifier<Shortcuts>(const Shortcuts());
 
-  Future<void> _shortcuts(String method, [Object? body]) async {
+  int _shortcutSeq = 0;
+
+  /// The server's status (200 when it saved and sent the lists back); a refusal (400, 401, 409) leaves them as they
+  /// were, and a reply to an older request never overwrites a newer one.
+  Future<int> _shortcuts(String method, [Object? body]) async {
+    final mine = ++_shortcutSeq;
     final uri = Uri.parse('$baseUrl/api/preferences/shortcuts');
     final headers = _buildHeaders();
     final encoded = body == null ? null : jsonEncode(body);
@@ -502,29 +508,43 @@ class ApiClient {
       _ => await _client.get(uri, headers: headers),
     };
     _updateCookies(res.headers['set-cookie']);
-    if (res.statusCode == 200) shortcuts.value = Shortcuts.fromJson(jsonDecode(res.body));
+    if (res.statusCode == 200 && mine == _shortcutSeq) shortcuts.value = Shortcuts.fromJson(jsonDecode(res.body));
+    return res.statusCode;
   }
 
   /// Loads the lists; offline or signed out, they stay as they were.
-  Future<void> loadShortcuts() => _shortcuts('GET').catchError((_) {});
+  Future<void> loadShortcuts() => _shortcuts('GET').catchError((_) => 0);
 
-  /// A page just opened goes first in Recent (the server drops anything that isn't a page this account may open).
-  Future<void> addRecent(PageShortcut page) => _shortcuts('POST', {'recent': page.toJson()}).catchError((_) {});
+  String _lastRecent = '';
+  Timer? _recentTimer;
 
-  /// Adds the page to Favorites, or takes it out; shown at once and put back if the server refuses.
-  Future<void> toggleFavorite(PageShortcut page) async {
-    final before = shortcuts.value;
-    final has = before.favorites.any((f) => f.route == page.route);
-    final next = has ? before.favorites.where((f) => f.route != page.route).toList() : [page, ...before.favorites];
-    shortcuts.value = Shortcuts(favorites: next, recents: before.recents);
-    try {
-      await _shortcuts('PUT', {'favorites': [for (final f in next) f.toJson()]});
-    } catch (_) {
-      shortcuts.value = before;
-    }
+  /// A page counts as visited once it has stayed open 1.5 s (the web's rule): flicking through tabs writes nothing, a
+  /// repeat isn't sent, the Vault is never recorded, and a failed write is tried again next time.
+  void addRecent(PageShortcut page) {
+    _recentTimer?.cancel();
+    if (page.route == _lastRecent || page.route == '/vault') return;
+    _recentTimer = Timer(const Duration(milliseconds: 1500), () async {
+      final status = await _shortcuts('POST', {'recent': page.toJson()}).catchError((_) => 0);
+      if (status == 200) _lastRecent = page.route;
+    });
   }
 
-  Future<void> clearRecents() => _shortcuts('DELETE').catchError((_) {});
+  /// One star tap, merged on the server (a list that hadn't loaded yet can't overwrite the saved one): shown at once
+  /// and put back if the server refuses. Returns 'full' when Favorites already holds twelve pages.
+  Future<String> toggleFavorite(PageShortcut page) async {
+    final before = shortcuts.value;
+    final on = !before.favorites.any((f) => f.route == page.route);
+    shortcuts.value = Shortcuts(favorites: on ? [page, ...before.favorites] : before.favorites.where((f) => f.route != page.route).toList(), recents: before.recents);
+    final status = await _shortcuts('POST', {'favorite': page.toJson(), 'on': on}).catchError((_) => 0);
+    if (status == 200) return on ? 'on' : 'off';
+    shortcuts.value = Shortcuts(favorites: before.favorites, recents: shortcuts.value.recents); // put back (O29)
+    return status == 409 ? 'full' : 'failed';
+  }
+
+  Future<void> clearRecents() {
+    _lastRecent = '';
+    return _shortcuts('DELETE').catchError((_) => 0);
+  }
 
   /// POST /api/user/sign-out-everywhere: ends every session of the account, this one included.
   Future<void> signOutEverywhere() async {

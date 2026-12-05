@@ -1,7 +1,7 @@
 // npm run check:shortcuts: favorites and recents keep pages only, never records, and never a page the account's role
 // can't open (ADR 0029, T07, T08, T33).
 import assert from "node:assert/strict";
-import { cleanRoute, MAX_FAVORITES, MAX_RECENTS, toShortcuts, withRecent } from "./shortcuts";
+import { cleanRoute, MAX_FAVORITES, MAX_RECENTS, toShortcuts, withFavorite, withRecent } from "./shortcuts";
 
 // Pages, with a tab, section or view.
 assert.equal(cleanRoute("/budget"), "/budget");
@@ -18,6 +18,12 @@ assert.equal(cleanRoute("/budget#x"), null);
 assert.equal(cleanRoute("/api/vault"), null, "an API route");
 assert.equal(cleanRoute("/nowhere"), null);
 assert.equal(cleanRoute("/budget?tab=<script>"), null);
+// Only a destination's own route: a sub-path or an id-like value can carry a record.
+assert.equal(cleanRoute("/notes/clabc123"), null, "a note by path");
+assert.equal(cleanRoute("/vault/clabc123"), null, "a Vault item by path");
+assert.equal(cleanRoute("/notes?view=clabc123"), null, "an id in a view");
+assert.equal(cleanRoute("/budget?tab=goals&view=list"), null, "two keys");
+assert.equal(cleanRoute("/settings/users"), null);
 
 // A member's lists keep only what a member can open, whatever was saved (a role change, a tampered body).
 const saved = { favorites: [{ route: "/vault", label: "Vault" }, { route: "/fitness", label: "Fitness" }, { route: "/notes", label: "Notes" }], recents: [{ route: "/budget?tab=goals", label: "Goals" }, { route: "/settings", label: "Settings" }] };
@@ -43,5 +49,16 @@ const next = withRecent({ favorites: [], recents: [{ route: "/notes", label: "No
 assert.deepEqual(next.recents.map((r) => r.route), ["/budget", "/notes"]);
 // A member's recent of an admin page is never kept.
 assert.deepEqual(withRecent({ favorites: [], recents: [] }, { route: "/vault", label: "Vault" }, "MEMBER").recents, []);
+
+// The Vault is never a recent, even as a page; it may be a favorite (the admin's own shortcut to the page).
+assert.deepEqual(withRecent({ favorites: [], recents: [] }, { route: "/vault", label: "Vault" }, "ADMIN").recents, []);
+assert.equal(toShortcuts({ favorites: [{ route: "/vault", label: "Vault" }] }, "ADMIN").favorites.length, 1);
+// One star tap adds first or removes; a full list is refused, never a silent drop of the oldest.
+const twelve = { favorites: distinct.slice(0, 12), recents: [] };
+assert.equal(withFavorite(twelve, { route: "/settings", label: "Settings" }, true, "ADMIN"), "full");
+const off = withFavorite(twelve, distinct[0], false, "ADMIN");
+assert.ok(off !== "full" && off.favorites.length === 11);
+const again = withFavorite({ favorites: [], recents: [] }, { route: "/budget", label: "Cashflow" }, true, "MEMBER");
+assert.ok(again !== "full" && again.favorites[0].route === "/budget");
 
 console.log("shortcuts: pages only, never records; role-filtered on read; capped and deduplicated");

@@ -138,6 +138,15 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
     setDrawerOpen(false);
     if (pushed.current) { pushed.current = false; window.history.back(); }
   };
+  // The Menu grid covers the screen, so it takes a history entry too: the device's Back closes it first.
+  const openMenu = () => {
+    setMenuOpen(true);
+    if (!pushed.current) { window.history.pushState({ ...window.history.state, sxDrawer: true }, ""); pushed.current = true; }
+  };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+  };
 
   // Admins see every item, in this account's groups; a member sees their pages. The filter applies the drawer's search box.
   const member = role === "MEMBER";
@@ -168,20 +177,20 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
   useEffect(() => {
     pushed.current = false; setDrawerOpen(false); setMenuOpen(false); rememberPrimary(pathname);
     const page = pageShortcut(pathname, new URLSearchParams(searchKey));
-    if (page) recordRecent(page); // this account's Recent (the Vault is never recorded)
+    recordRecent(page); // this account's Recent (the Vault is never recorded; null cancels a pending one)
   }, [pathname, searchKey]);
   // ☰ in the phone's page header.
   useEffect(() => {
-    const open = () => { setMenuOpen(false); openDrawer(); };
+    const open = () => { if (menuOpen) closeMenu(); openDrawer(); };
     window.addEventListener("sx:drawer", open);
     return () => window.removeEventListener("sx:drawer", open);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!drawerOpen) return;
-    const onPop = () => { if (pushed.current) { pushed.current = false; setDrawerOpen(false); } };
+    if (!drawerOpen && !menuOpen) return;
+    const onPop = () => { if (pushed.current) { pushed.current = false; setDrawerOpen(false); setMenuOpen(false); } };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [drawerOpen]);
+  }, [drawerOpen, menuOpen]);
   // A swipe right from the left edge opens it, on the four capsule pages only. Nothing is cancelled, so the page and
   // the system keep their own gestures; the edge strip is narrow (lib/mobileNav.ts).
   const onPrimary = primaryOf(pathname) !== null;
@@ -311,11 +320,11 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
           {barLinks.map((node) => (
             <BarItem key={node.id} href={node.route} icon={node.icon} label={PRIMARY_LABEL[node.id] ?? node.label} active={!drawerOpen && !menuOpen && isRouteActive(node.route, pathname)} />
           ))}
-          <BarItem icon="menu" label="Menu" active={menuOpen} onClick={() => { if (drawerOpen) closeDrawer(); setMenuOpen((open) => !open); }} expanded={menuOpen} />
+          <BarItem icon="menu" label="Menu" active={menuOpen} onClick={() => { if (drawerOpen) closeDrawer(); if (menuOpen) closeMenu(); else openMenu(); }} expanded={menuOpen} />
         </nav>
       )}
 
-      <AnimatePresence>{menuOpen && <MenuGrid key="menu" role={role} onClose={() => setMenuOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{menuOpen && <MenuGrid key="menu" role={role} onClose={closeMenu} onNavigate={() => { pushed.current = false; setMenuOpen(false); }} />}</AnimatePresence>
 
       <AnimatePresence>
         {drawerOpen && (
@@ -342,7 +351,7 @@ export function Sidebar({ role, userName, avatarUrl, buddyOutfit = null, navLayo
               onTouchEnd={(event) => { const t = event.changedTouches[0], from = drawerSwipe.current; drawerSwipe.current = null; if (from && t && swipeCloses(t.clientX - from.x, t.clientY - from.y)) closeDrawer(); }}
               className="fixed bottom-0 left-0 top-0 z-50 w-[min(300px,calc(100vw-3rem))]"
             >
-              <ShortcutsDrawer buddy={<Buddy initial={buddyOutfit} />} member={member} name={displayName} roleLabel={roleLabel} closeRef={drawerCloseRef} onClose={closeDrawer} onSignOut={() => signOutAndClear()}
+              <ShortcutsDrawer buddy={<Buddy initial={buddyOutfit} />} member={member} name={displayName} roleLabel={roleLabel} closeRef={drawerCloseRef} onClose={closeDrawer} onNavigate={() => { pushed.current = false; setDrawerOpen(false); }} onSignOut={() => signOutAndClear()}
                 avatar={avatarUrl && !avatarFailed ? <FramedPhoto url={avatarUrl} onError={() => setAvatarFailed(true)} className="h-12 w-12 rounded-full" />
                   : <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-container text-lg font-semibold text-on-container">{initial}</div>} />
             </motion.aside>

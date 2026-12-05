@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, isAuthorizedUser } from "@/lib/auth";
-import { addRecent, clearRecents, getShortcuts, setFavorites } from "@/lib/preferences";
-import { toShortcut } from "@/lib/shortcuts";
+import { addRecent, clearRecents, getShortcuts, setFavorite, setFavorites } from "@/lib/preferences";
+import { MAX_FAVORITES, toShortcut } from "@/lib/shortcuts";
 
 // This account's favorites and recent pages (ADR 0029, U07, U19), kept in User.preferences.shortcuts: every signed-in
 // account, the admin and members alike, always under its own id (a userId in the body is never read). Pages only, never
@@ -28,11 +28,21 @@ export async function PUT(req: NextRequest) {
   return NextResponse.json(await setFavorites(me.id, me.role, body.favorites));
 }
 
-// POST /api/preferences/shortcuts { recent: { route, label } } - a page just opened goes first in Recent
+// POST /api/preferences/shortcuts
+//   { recent: { route, label } }              - a page just opened goes first in Recent
+//   { favorite: { route, label }, on: bool }  - one star tap, merged on the server; 409 when Favorites is full
 export async function POST(req: NextRequest) {
   const me = await account();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const page = toShortcut((await req.json().catch(() => null))?.recent);
+  const body = await req.json().catch(() => null);
+  if (body?.favorite !== undefined) {
+    const page = toShortcut(body.favorite);
+    if (!page || typeof body.on !== "boolean") return NextResponse.json({ error: "Expected { favorite: { route, label }, on: true | false } for a page" }, { status: 400 });
+    const next = await setFavorite(me.id, me.role, page, body.on);
+    if (next === "full") return NextResponse.json({ error: `Favorites holds ${MAX_FAVORITES} pages. Remove one first.` }, { status: 409 });
+    return NextResponse.json(next);
+  }
+  const page = toShortcut(body?.recent);
   if (!page) return NextResponse.json({ error: "Expected { recent: { route, label } } for a page" }, { status: 400 });
   return NextResponse.json(await addRecent(me.id, me.role, page));
 }
