@@ -60,3 +60,11 @@ Before and after the layout-shift fixes, from CI's production build (Largest Con
 | Settings | 812 ms, 0.059 | 756 ms, 0.000 | 1020 ms, 0.000 | 964 ms, 0.000 |
 
 Before: Web stages [47558278650](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47558278650) (`2a8b841`). After: [47582771982](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47582771982) (`c3c756b`). The test named the elements that moved, which found three causes: the laptop top bar was inserted after the page drew (76px, every page); Cashflow swapped its content for "Loading..." on every refresh; and Cashflow Home's six lists landed one by one, pushing the tiles below the screen. LCP varies run to run by a few hundred milliseconds on CI's shared runners; every value stayed under 2.5 s.
+
+## Accessibility (axe, every page)
+
+On the release candidate, axe's WCAG 2.0 and 2.1 A and AA rules find no violations on any of the 17 pages
+([47587720804](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47587720804), `9221c80`). The live code had
+26 contrast failures, a link told apart by colour alone and many controls whose accessible name didn't hold their visible
+words. All are gone on this branch; the last ones were fixed at the elements axe named (`9221c80`). A screen-reader pass
+by a person is still to do (T22).
