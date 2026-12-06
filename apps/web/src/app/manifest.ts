@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Sarvix Core",
     short_name: "Sarvix",
-    description: "Your whole world, one tap away. One ecosystem. Every part of your life.",
+    description: "Everything That Matters. One Place. Money, notes, tasks, passwords & more.",
     id: "/",
     start_url: "/dashboard",
     scope: "/",

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../data/sample.dart';
 import '../models/budget.dart';
 import '../models/payday.dart';
@@ -480,7 +482,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                                       _cash(_number(iou['amount']), iou['currency']?.toString())),
                                   trailing: IconButton(
                                       tooltip: 'Copy reminder draft',
-                                      icon: const Icon(Icons.copy_rounded),
+                                      icon: const SarvixIcon(SIcon.copy),
                                       onPressed: () {
                                         final draft =
                                             'Hi ${iou['person'] ?? 'there'}, a reminder about ${iou['currency'] ?? 'USD'} ${_number(iou['amount']).toStringAsFixed(2)}. Could you let me know when you expect to settle it?';
@@ -895,7 +897,7 @@ class _SpendingScreenState extends State<SpendingScreen>
               if (_accounts.isNotEmpty)
                 TextButton.icon(
                     onPressed: _showDebt,
-                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    icon: const SarvixIcon(SIcon.wallet),
                     label: const Text('Debt & IOUs')),
             ],
           ))
@@ -951,7 +953,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                   style: TextStyle(fontSize: 12, color: c.muted)),
               TextButton.icon(
                   onPressed: _showSalaryPlanning,
-                  icon: const Icon(Icons.edit_calendar_outlined),
+                  icon: const SarvixIcon(SIcon.calendarEdit),
                   label: const Text('Plan salary and goal impact')),
             ]),
           )
@@ -1180,7 +1182,7 @@ class _SpendingScreenState extends State<SpendingScreen>
     return PageFrame(
       title: 'Cashflow',
       actions: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (isLive) IconButton(tooltip: 'Quick expense', icon: const Icon(Icons.bolt_rounded), onPressed: _quickExpense),
+        if (isLive) IconButton(tooltip: 'Quick expense', icon: const SarvixIcon(SIcon.bolt), onPressed: _quickExpense),
         const HideAmountsButton(),
       ]),
       subtitle: !isLive
@@ -1224,7 +1226,7 @@ class _SpendingScreenState extends State<SpendingScreen>
           ],
           if (_area == 'debt') ...[
             const EmptyNote(
-              icon: Icons.handshake_rounded,
+              icon: SIcon.handshake,
               title: 'Loans and shared money',
               body: 'People you lent to or borrowed from, and bank loans, are in Cashflow › Debt & Shared Money on the web.',
             ).enter(_e(1)),
@@ -1242,7 +1244,7 @@ class _SpendingScreenState extends State<SpendingScreen>
           ],
           if (isLive && _txCount == 0) ...[
             const EmptyNote(
-              icon: Icons.receipt_long_rounded,
+              icon: SIcon.receipt,
               title: 'No transactions yet',
               body:
                   'Add them in Budget on the web, or import a statement there, and your cashflow shows here.',
@@ -1270,7 +1272,7 @@ class _SpendingScreenState extends State<SpendingScreen>
             ],
             if (subscriptionsCard == null && _area == 'bills') ...[
               const EmptyNote(
-                icon: Icons.autorenew_rounded,
+                icon: SIcon.sync,
                 title: 'No subscriptions yet',
                 body: 'Add the services you pay for regularly in Cashflow › Bills & Subscriptions on the web, and they show here.',
               ).enter(_e(1)),
@@ -1401,7 +1403,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                 leading:
                     CategoryTile(icon: cat.icon, colour: Color(cat.colour)),
                 title: Text(cat.name, style: const TextStyle(fontSize: 16)),
-                trailing: Icon(Icons.chevron_right_rounded,
+                trailing: SarvixIcon(SIcon.chevronRight,
                     color: context.colors.muted),
                 onTap: () async {
                   if (await editCategory(context, cat) == true) setState(() {});

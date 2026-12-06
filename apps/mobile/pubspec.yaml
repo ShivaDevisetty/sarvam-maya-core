@@ -1,5 +1,5 @@
 name: sarvam_maya_core
-description: "sarvam-maya-core Flutter client (design prototype)"
+description: "SARVIX CORE: Everything That Matters. One Place. Money, notes, tasks, passwords & more."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -69,6 +69,8 @@ flutter:
     - assets/images/
     - assets/brand/
     - assets/lottie/
+    # Solar icons, one file per style (ADR 0030; made by apps/web/scripts/make-solar-icons.mjs, CC BY 4.0).
+    - assets/icons/solar/
     - assets/category-packs/
     - assets/category-packs/fluent-flat/
     - assets/category-packs/fluent-color/

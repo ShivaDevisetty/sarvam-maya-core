@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../data/category_icons.dart';
 import '../data/category_look.dart';
 import '../services/api_client.dart';
@@ -39,7 +41,7 @@ class CategoryTile extends StatelessWidget {
       width: inner,
       height: inner,
       excludeFromSemantics: true,
-      errorBuilder: (_, __, ___) => Icon(Icons.category_rounded, size: inner, color: colour),
+      errorBuilder: (_, __, ___) => SarvixIcon(SIcon.category, size: inner, color: colour),
     );
     final asset = icon.startsWith('emoji:') ? null : CategoryPacks.assetFor(chosenPack, icon);
     final Widget picture = icon.startsWith('emoji:')

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
@@ -74,7 +76,7 @@ class _StorageCardState extends State<StorageCard> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.add_to_drive_rounded, color: c.onContainer),
+                    SarvixIcon(SIcon.drive, color: c.onContainer),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -89,7 +91,7 @@ class _StorageCardState extends State<StorageCard> {
                         ],
                       ),
                     ),
-                    if (connected) Icon(Icons.check_circle_rounded, color: c.onContainer, semanticLabel: 'Connected'),
+                    if (connected) SarvixIcon(SIcon.success, color: c.onContainer, semanticLabel: 'Connected'),
                   ],
                 ),
               ),
@@ -116,7 +118,7 @@ class _StorageCardState extends State<StorageCard> {
                   if (connected) OutlinedButton(onPressed: _busy ? null : _disconnect, child: const Text('Disconnect')),
                   FilledButton.icon(
                     onPressed: _busy ? null : _connect,
-                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    icon: const SarvixIcon(SIcon.external, size: 18),
                     label: Text(connected ? 'Reconnect' : 'Connect Google Drive'),
                   ),
                 ],

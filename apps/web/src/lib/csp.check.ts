@@ -29,7 +29,8 @@ assert.match(read("src/app/layout.tsx"), /\(await headers\(\)\)\.get\(NONCE_HEAD
 assert.equal(NONCE_HEADER, "x-nonce");
 // Two policies on one page would both apply, and the one without the nonce would stop every inline script: next.config
 // sends its own only where the middleware doesn't.
-assert.match(read("next.config.js"), /source: "\/:dir\(api\|_next\|category-icons\|category-packs\)\/:path\*"/);
+assert.match(read("next.config.js"), /source: "\/:dir\(api\|_next\|category-icons\|category-packs\|icons\)\/:path\*"/);
+assert.match(middleware, /\(\?!_next\/\|category-icons\/\|category-packs\/\|icons\/\)/, "the middleware skips exactly the paths next.config covers");
 assert.equal((read("next.config.js").match(/key: "Content-Security-Policy"/g) ?? []).length, 1);
 
 // Every inline script in the app carries the nonce, and the pages served as plain files have none.

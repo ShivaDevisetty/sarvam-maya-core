@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/sarvix_icon.dart';
+import '../../theme/solar_icons.dart';
 import '../../models/life_milestone.dart';
 import '../../services/api_client.dart';
 import '../../services/live_load.dart';
@@ -133,7 +135,7 @@ class _JourneyScreenState extends State<JourneyScreen>
         ],
         if (!isLive)
           const EmptyNote(
-            icon: Icons.explore_rounded,
+            icon: SIcon.journey,
             title: 'Your journey shows here once you sign in',
             body: 'The sample data has no journey of its own.',
           ),
@@ -149,7 +151,7 @@ class _JourneyScreenState extends State<JourneyScreen>
           SurfaceCard(
             child: Column(
               children: [
-                Icon(Icons.explore_rounded, size: 36, color: c.accent),
+                SarvixIcon(SIcon.journey, size: 36, color: c.accent),
                 const SizedBox(height: 8),
                 Text('Your journey starts here',
                     style: Theme.of(context).textTheme.titleMedium),
@@ -287,7 +289,7 @@ class _GoalCard extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: FilledButton.tonalIcon(
                 onPressed: onLog,
-                icon: const Icon(Icons.trending_up_rounded, size: 18),
+                icon: const SarvixIcon(SIcon.investment, size: 18),
                 label: const Text('Log progress')),
           ),
         ],
@@ -383,7 +385,7 @@ class _MilestoneCard extends StatelessWidget {
                   if (m.driveFileName != null) ...[
                     const SizedBox(height: 6),
                     Row(children: [
-                      Icon(Icons.attach_file_rounded, size: 16, color: c.muted),
+                      SarvixIcon(SIcon.attachment, size: 16, color: c.muted),
                       const SizedBox(width: 4),
                       Expanded(
                           child: Text(m.driveFileName!,

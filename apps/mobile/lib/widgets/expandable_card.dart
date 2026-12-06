@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 
@@ -74,7 +76,7 @@ class _ExpandableCardState extends State<ExpandableCard> {
                           duration: _open ? Motion.expand : Motion.fast,
                           curve: Motion.ease,
                           child:
-                              Icon(Icons.expand_more_rounded, color: c.muted),
+                              SarvixIcon(SIcon.chevronDown, color: c.muted),
                         ),
                       ],
                     ),

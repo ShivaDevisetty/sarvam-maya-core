@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import 'data/category_look.dart';
+import 'widgets/sarvix_icon.dart';
 import 'screens/ids_screen.dart';
 import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
@@ -28,6 +29,13 @@ Future<void> main() async {
     CategoryPacks.read(jsonDecode(await rootBundle.loadString('assets/category-packs/manifest.json')) as Map<String, dynamic>);
   } catch (_) {}
   await amountsHidden.load();
+  // The interface icons' licence, listed with the packages' in About › Open-source licences (ADR 0030).
+  LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks(['Solar icons'],
+        'Solar by 480 Design (https://github.com/480-Design/Solar-Icon-Set), from @iconify-json/solar 1.2.16.\n'
+        'Licensed under Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/\n'
+        'Changes: only the icons the app uses are copied, and each is drawn in the colour the app chooses.');
+  });
   PerfMonitor.start(); // O38: measures the first frames; decoration steps back on a slow phone
   runApp(const SarvamApp());
 }
@@ -128,6 +136,9 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
       _signedIn = found == Restore.restored || found == Restore.offline;
     });
     if (found == Restore.restored) ApiClient.instance.refreshCategoryLook(); // the account's shape on a cold start
+    // Icons: this phone's last known choice at once (the account's, or Look around's), then the account's own.
+    await IconPrefs.loadLocal(signedIn: found == Restore.restored || found == Restore.offline);
+    if (found == Restore.restored) ApiClient.instance.refreshIconPrefs();
     _openAskedShortcut();
     if (found == Restore.ended) {
       _messenger.currentState?.showSnackBar(SnackBar(content: Text(SessionEnd.expired.message)));
@@ -169,6 +180,7 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
     _lock.cameBack();
     ApiClient.instance.refreshStorageStatus();
     ApiClient.instance.refreshCategoryLook();
+    ApiClient.instance.refreshIconPrefs();
     ApiClient.instance.revalidate(); // a session revoked meanwhile ends here; offline, it stands
   }
 
@@ -258,6 +270,8 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
                   // A real sign-in already cleared it; Look around must too, or its screens would show the
                   // ended session instead of their samples.
                   ApiClient.instance.ended.value = null;
+                  // Look around keeps its own icon choice on this phone; a real sign-in loads the account's.
+                  if (!ApiClient.instance.isSignedIn) IconPrefs.loadLocal(signedIn: false);
                   setState(() => _signedIn = true);
                   _openAskedShortcut();
                 },

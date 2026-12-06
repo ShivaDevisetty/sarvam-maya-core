@@ -1,6 +1,7 @@
 // How the whole app shows numbers, dates and motion (Settings > Preferences and Appearance):
 // stored in User.preferences.display, next to User.currency / dateFormat / timeFormat.
 // No "@/" imports: display.check.ts runs it under plain ts-node.
+import { DEFAULT_ICON_STYLE, ICON_STYLES, type IconStyle } from "../components/icons/solarIcons";
 
 // "auto" follows the currency (Indian lakh grouping for INR, 1,000.00 otherwise), as the app always did; the rest are
 // Sarvix's number formats (setNumberFormat): thousands separator, decimal mark, and whether the symbol comes first.
@@ -15,6 +16,10 @@ export const NUMBER_FORMATS = [
 export type NumberFormatId = (typeof NUMBER_FORMATS)[number]["id"];
 
 export type Animations = "all" | "minimal" | "off"; // Appearance › Animations
+// Appearance › Icon colour (ADR 0030): places in the app (navigation) in their module's hue, all in the text colour, or
+// in the accent. Status icons keep their meaning colours in every mode.
+export const ICON_COLORS = ["colorful", "monochrome", "adaptive"] as const;
+export type IconColor = (typeof ICON_COLORS)[number];
 export type FirstDay = -1 | 0 | 1 | 6; // -1: follow the language; 0 Sunday, 1 Monday, 6 Saturday
 
 export type DisplayPrefs = {
@@ -27,10 +32,13 @@ export type DisplayPrefs = {
   countUp: boolean; // numbers count up from 0
   compactHeader: boolean; // Sarvix's small header: the tinted bar from the start
   direction: "ltr" | "rtl"; // Region & Formats › Text direction (U14): the layout reads right to left
+  iconStyle: IconStyle; // Appearance › Icon style: one of Solar's six (ADR 0030)
+  iconColor: IconColor; // Appearance › Icon colour
 };
 
 export const DISPLAY_DEFAULTS: DisplayPrefs = {
   numberFormat: "auto", shortNumbers: false, percentDecimals: 0, firstDay: -1, contrast: false, animations: "all", countUp: true, compactHeader: false, direction: "ltr",
+  iconStyle: DEFAULT_ICON_STYLE, iconColor: "colorful",
 };
 
 // Clean any stored or posted value; unknown fields are dropped and bad ones fall back.
@@ -47,6 +55,8 @@ export function toDisplayPrefs(value: unknown, fallback: DisplayPrefs = DISPLAY_
     countUp: pick("countUp", [true, false]),
     compactHeader: pick("compactHeader", [true, false]),
     direction: pick("direction", ["ltr", "rtl"] as const),
+    iconStyle: pick("iconStyle", ICON_STYLES),
+    iconColor: pick("iconColor", ICON_COLORS),
   };
 }
 

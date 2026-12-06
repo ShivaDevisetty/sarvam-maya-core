@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../screens/appearance_screen.dart';
 import '../screens/files_screen.dart';
 import '../screens/home_screen.dart';
@@ -15,14 +17,13 @@ import '../models/shortcuts.dart';
 import '../services/api_client.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
-import '../widgets/duo_icon.dart';
 import 'phone_navigation.dart';
 import '../screens/settings/settings_screen.dart';
 
 class _Dest {
   const _Dest(this.label, this.icon, this.build, {this.adminOnly = false, this.inSample = true, this.phoneOnly = false});
   final String label;
-  final String icon; // a Two-colour icon (lib/theme/duo_icons.dart)
+  final String icon; // a Solar icon id (theme/solar_icons.dart)
   final Widget Function() build;
 
   /// Signed in, only the admin sees it (the site refuses members on its routes: lib/admins.ts memberCanOpen).
@@ -64,11 +65,11 @@ class _AppShellState extends State<AppShell> {
 
   late final _all = <_Dest>[
     _Dest('Home', 'home', () => const HomeScreen()),
-    _Dest('To-Do', 'todo', () => const TodoScreen(), adminOnly: true),
+    _Dest('To-Do', 'tasks', () => const TodoScreen(), adminOnly: true),
     _Dest('My Journey', 'journey', () => const JourneyScreen()),
     _Dest('Cashflow', 'cashflow', () => const SpendingScreen()),
     _Dest('Wealth', 'wealth', () => const NetWorthScreen()),
-    _Dest('My IDs', 'ids', () => const IdsScreen(), adminOnly: true, inSample: false),
+    _Dest('My IDs', 'identity', () => const IdsScreen(), adminOnly: true, inSample: false),
     _Dest('Files', 'files', () => const FilesScreen(), adminOnly: true, inSample: false),
     _Dest('Appearance', 'appearance', () => AppearanceScreen(settings: widget.appearance, onSignOut: widget.onSignOut)),
     // Phones: the capsule's and drawer's modules the app doesn't have yet, each a labelled way to the web page.
@@ -190,9 +191,9 @@ class _AppShellState extends State<AppShell> {
             height: 52,
             child: Row(children: [
               if (!primary)
-                IconButton(tooltip: 'Back to $back', icon: Icon(Icons.arrow_back_rounded, color: c.text), onPressed: () => open(back))
+                IconButton(tooltip: 'Back to $back', icon: SarvixIcon(SIcon.arrowLeft, color: c.text), onPressed: () => open(back))
               else
-                IconButton(tooltip: 'Open the menu: search, favorites, recent, account', icon: Icon(Icons.menu_rounded, color: c.text), onPressed: () => _scaffold.currentState?.openDrawer()),
+                IconButton(tooltip: 'Open the menu: search, favorites, recent, account', icon: SarvixIcon(SIcon.menu, color: c.text), onPressed: () => _scaffold.currentState?.openDrawer()),
               const Spacer(),
               if (kRoutes[current] != null && current != 'Vault' && ApiClient.instance.isSignedIn) _FavoriteStar(page: PageShortcut(kRoutes[current]!, current)),
               Padding(padding: const EdgeInsets.only(right: 12), child: AccountButton(onTap: () => _openAccount(context))),
@@ -308,7 +309,7 @@ class _Sidebar extends StatelessWidget {
           Divider(color: c.sbDivider, thickness: 3, indent: 14, endIndent: 14),
           _SidebarItem(
             label: 'Sign out',
-            icon: 'signout',
+            icon: 'logout',
             selected: false,
             height: _itemH,
             onTap: onSignOut,
@@ -330,7 +331,7 @@ class _SidebarItem extends StatefulWidget {
     this.color,
   });
   final String label;
-  final String icon; // a Two-colour icon (lib/theme/duo_icons.dart)
+  final String icon; // a Solar icon id (theme/solar_icons.dart)
   final bool selected;
   final double height;
   final VoidCallback onTap;
@@ -366,12 +367,11 @@ class _SidebarItemState extends State<_SidebarItem> {
             ),
             child: Row(
               children: [
-                DuoIcon(
-                  widget.icon,
-                  color: widget.color ?? (widget.selected ? c.sbActiveText : c.sbIcon),
-                  // A coloured (branded) sidebar keeps one colour, so the accent can't vanish into it; Sign out stays red.
-                  accent: widget.color ?? ((c.sbBg.computeLuminance() - c.bg.computeLuminance()).abs() < .08 ? c.accent : (widget.selected ? c.sbActiveText : c.sbIcon)),
-                  selected: widget.selected,
+                // A place in the app: Icon colour may give it its module's hue; Monochrome keeps the rail's colour, and Sign
+                // out stays red.
+                IconTheme(
+                  data: IconThemeData(color: widget.selected ? c.sbActiveText : c.sbIcon),
+                  child: SarvixIcon(widget.icon, color: widget.color, module: widget.color == null),
                 ),
                 const SizedBox(width: 15),
                 Text(
@@ -466,7 +466,7 @@ class _FavoriteStar extends StatelessWidget {
             icon: AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.icon,
               transitionBuilder: (child, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(CurvedAnimation(parent: a, curve: Motion.ease)), child: child)),
-              child: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, key: ValueKey(on), color: on ? context.colors.accent : context.colors.text),
+              child: SarvixIcon(on ? SIcon.starFilled : SIcon.starOutline, key: ValueKey(on), color: on ? context.colors.accent : context.colors.text),
             ),
             onPressed: () async {
               HapticFeedback.selectionClick();

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../widgets/sarvix_icon.dart';
 import '../data/category_look.dart';
 import '../models/account.dart';
 import '../models/expense_category.dart';
@@ -277,6 +278,7 @@ class ApiClient {
     shortcuts.value = const ShortcutLists(); // never the last account's favorites or recents
     categoryShape.value = null; // the next account on this phone starts from the default
     categoryPack.value = null;
+    IconPrefs.forgetAccount(); // the same for its icon style and colour
     LiveCache.clear();
   }
 
@@ -426,6 +428,54 @@ class ApiClient {
       }
     } catch (_) {
       // Offline: keep what we had.
+    }
+  }
+
+  /// The account's own display settings (the admin's /api/preferences/display, a member's /api/account), where its
+  /// icon style and colour live (ADR 0030).
+  Uri get _displayUri => Uri.parse('$baseUrl${account.value?.isAdmin ?? false ? '/api/preferences/display' : '/api/account'}');
+
+  /// The account's icon style and colour from the site, so every device shows the same. Offline or refused: keep what
+  /// this phone last knew.
+  Future<void> refreshIconPrefs() async {
+    if (!_signedIn) return;
+    try {
+      final res = await _client.get(_displayUri, headers: _buildHeaders());
+      _updateCookies(res.headers['set-cookie']);
+      if (res.statusCode != 200) return;
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final display = (account.value?.isAdmin ?? false) ? body : body['display'];
+      if (display is! Map) return;
+      IconPrefs.style.value = IconPrefs.toStyle(display['iconStyle']);
+      IconPrefs.color.value = IconPrefs.toColor(display['iconColor']);
+      SolarIcons.load(IconPrefs.style.value);
+      await IconPrefs.saveLocal(signedIn: true);
+    } catch (_) {
+      // Offline: keep what we had.
+    }
+  }
+
+  /// Settings › Appearance › Icons: shows at once everywhere; signed in it's saved to the account (only the fields
+  /// given), in Look around on this phone. Goes back if the site can't save it.
+  Future<void> saveIconPrefs({String? style, String? color}) async {
+    final before = (IconPrefs.style.value, IconPrefs.color.value);
+    if (style != null) {
+      IconPrefs.style.value = IconPrefs.toStyle(style);
+      SolarIcons.load(IconPrefs.style.value);
+    }
+    if (color != null) IconPrefs.color.value = IconPrefs.toColor(color);
+    if (!_signedIn) return IconPrefs.saveLocal(signedIn: false);
+    final patch = {if (style != null) 'iconStyle': IconPrefs.style.value, if (color != null) 'iconColor': IconPrefs.color.value};
+    try {
+      final admin = account.value?.isAdmin ?? false;
+      final res = await _client.patch(_displayUri, headers: _buildHeaders(), body: jsonEncode(admin ? patch : {'display': patch}));
+      _updateCookies(res.headers['set-cookie']);
+      if (res.statusCode != 200) throw HttpException.from(res, "Couldn't save the icons");
+      await IconPrefs.saveLocal(signedIn: true);
+    } catch (_) {
+      IconPrefs.style.value = before.$1;
+      IconPrefs.color.value = before.$2;
+      rethrow;
     }
   }
 

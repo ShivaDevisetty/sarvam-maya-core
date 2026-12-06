@@ -1,7 +1,8 @@
 // What an account may change about itself (ADR 0028; PATCH /api/account): its name, region, formats and appearance, and
 // nothing else. A body with any other key is refused whole, so role, email, status, sessions and passwords can't ride
 // along with a name. Relative imports only (check:account).
-import { CURRENCIES, DATE_FORMATS, NUMBER_FORMATS, TIME_FORMATS, type DisplayPrefs } from "./display";
+import { CURRENCIES, DATE_FORMATS, ICON_COLORS, NUMBER_FORMATS, TIME_FORMATS, type DisplayPrefs } from "./display";
+import { ICON_STYLES } from "../components/icons/solarIcons";
 import { isHexColor, THEME_PREFS } from "../theme/palettes";
 
 export const PROFILE_FIELDS = ["name", "nickname", "country", "timezone", "currency", "dateFormat", "timeFormat", "theme", "accentColor"] as const;
@@ -33,7 +34,7 @@ const RULES: Record<Field, { ok: (value: unknown) => boolean; error: string; cle
 const DISPLAY: Record<keyof DisplayPrefs, (value: unknown) => boolean> = {
   numberFormat: oneOf(NUMBER_FORMATS.map((f) => f.id)), shortNumbers: oneOf([true, false]), percentDecimals: oneOf([0, 1, 2]), firstDay: oneOf([-1, 0, 1, 6]),
   contrast: oneOf([true, false]), animations: oneOf(["all", "minimal", "off"]), countUp: oneOf([true, false]), compactHeader: oneOf([true, false]),
-  direction: oneOf(["ltr", "rtl"]),
+  direction: oneOf(["ltr", "rtl"]), iconStyle: oneOf(ICON_STYLES), iconColor: oneOf(ICON_COLORS),
 };
 
 export function profilePatch(body: unknown): { profile: ProfilePatch; display: Partial<DisplayPrefs> | null; error?: undefined } | { error: string } {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
@@ -37,7 +39,7 @@ class AppearanceScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _Row(
-                    icon: Icons.color_lens_rounded,
+                    icon: SIcon.appearance,
                     title: 'Accent colour',
                     subtitle: 'Select a colour theme for the interface',
                     below: Wrap(
@@ -54,7 +56,7 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ),
                   _Row(
-                    icon: Icons.palette_rounded,
+                    icon: SIcon.appearance,
                     title: 'Palette colours',
                     subtitle: 'The earlier two-colour palettes: the sidebar in its colours, the app from its accent',
                     below: Wrap(
@@ -73,7 +75,7 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ),
                   _Row(
-                    icon: Icons.brush_rounded,
+                    icon: SIcon.brush,
                     title: 'Colourful style',
                     subtitle: 'Use a colourful interface made from the accent colour',
                     trailing: Switch(
@@ -85,7 +87,7 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ),
                   _Row(
-                    icon: Icons.dark_mode_rounded,
+                    icon: SIcon.theme,
                     title: 'Full black dark mode',
                     subtitle: you ? 'Keep the dark background black with the colourful style on' : 'Turn on the colourful style to use this',
                     trailing: Switch(
@@ -99,7 +101,7 @@ class AppearanceScreen extends StatelessWidget {
                     ),
                   ),
                   _Row(
-                    icon: Icons.brightness_auto_rounded,
+                    icon: SIcon.themeAuto,
                     title: 'Theme',
                     subtitle: 'Light, dark, or follow this device',
                     below: Segmented<ThemeMode>(
@@ -121,7 +123,7 @@ class AppearanceScreen extends StatelessWidget {
                       Expanded(child: Text('Sidebar', style: t.titleMedium)),
                       TextButton.icon(
                         onPressed: settings.order == null ? null : () => settings.setOrder(null),
-                        icon: const Icon(Icons.restart_alt_rounded),
+                        icon: const SarvixIcon(SIcon.reset),
                         label: const Text('Reset'),
                       ),
                     ],
@@ -146,7 +148,7 @@ class AppearanceScreen extends StatelessWidget {
                           title: Text(label, style: const TextStyle(fontSize: 16)),
                           trailing: ReorderableDragStartListener(
                             index: i,
-                            child: Icon(Icons.drag_indicator_rounded, color: c.secondary),
+                            child: SarvixIcon(SIcon.dragHandle, color: c.secondary),
                           ),
                         ),
                     ],
@@ -161,7 +163,7 @@ class AppearanceScreen extends StatelessWidget {
               SurfaceCard(
                 padding: EdgeInsets.zero,
                 child: ListTile(
-                  leading: Icon(Icons.logout_rounded, color: c.expense),
+                  leading: SarvixIcon(SIcon.logout, color: c.expense),
                   title: Text('Sign out', style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
                   onTap: onSignOut,
                 ),
@@ -182,7 +184,7 @@ class AppearanceScreen extends StatelessWidget {
 /// One Sarvix settings row: an icon, a title and a description, with a control at the end or below.
 class _Row extends StatelessWidget {
   const _Row({required this.icon, required this.title, required this.subtitle, this.trailing, this.below});
-  final IconData icon;
+  final String icon;
   final String title, subtitle;
   final Widget? trailing, below;
 
@@ -196,7 +198,7 @@ class _Row extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 24, color: c.text),
+              SarvixIcon(icon, size: 24, color: c.text),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -253,7 +255,7 @@ class _Swatch extends StatelessWidget {
                   ? Border.all(color: c.text, width: 3)
                   : Border.all(color: pair == null ? Colors.transparent : c.text.withValues(alpha: .15), width: pair == null ? 3 : 1),
             ),
-            child: selected ? Icon(Icons.check_rounded, size: 20, color: onColour) : null,
+            child: selected ? SarvixIcon(SIcon.check, size: 20, color: onColour) : null,
           ),
         ),
       ),

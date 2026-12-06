@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../models/payday.dart';
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
@@ -98,7 +100,7 @@ class _SafeUntilPaydayCardState extends State<SafeUntilPaydayCard> with Rebuilds
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.info_outline_rounded, size: 18, semanticLabel: 'Check this'),
+                const SarvixIcon(SIcon.info, size: 18, semanticLabel: 'Check this'),
                 const SizedBox(width: 8),
                 Expanded(child: Text(warning, style: const TextStyle(fontSize: 13))),
               ]),

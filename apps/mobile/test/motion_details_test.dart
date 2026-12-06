@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart';
+import 'package:sarvam_maya_core/theme/solar_icons.dart';
+import 'package:sarvam_maya_core/widgets/sarvix_icon.dart';
 import 'package:sarvam_maya_core/shell/phone_navigation.dart';
 import 'package:sarvam_maya_core/theme/app_theme.dart';
 import 'package:sarvam_maya_core/theme/motion_state.dart';
@@ -72,7 +74,7 @@ void main() {
     await tester.pumpWidget(app(const CelebrationCard(title: 'Goal reached', line: 'New laptop'), reduce: true));
     expect(find.text('Goal reached'), findsOneWidget);
     expect(find.text('New laptop'), findsOneWidget);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is SarvixIcon && w.icon == SIcon.check), findsOneWidget);
     expect(find.byType(LottieBuilder), findsNothing);
   });
 

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../services/api_client.dart';
 import '../theme/motion_state.dart';
 import '../theme/tokens.dart';
@@ -154,7 +156,7 @@ class HideAmountsButton extends StatelessWidget {
     valueListenable: amountsHidden,
     builder: (_, hidden, __) => IconButton(
       tooltip: hidden ? 'Show amounts' : 'Hide amounts',
-      icon: Icon(hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+      icon: SarvixIcon(hidden ? SIcon.eyeOff : SIcon.eye),
       onPressed: amountsHidden.toggle,
     ),
   );
@@ -478,7 +480,7 @@ class Amount extends StatelessWidget {
     final base = (style ?? const TextStyle()).copyWith(color: colour, fontWeight: FontWeight.w600);
     final arrow = incoming == null
         ? null
-        : Icon(incoming! ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: colour, size: arrowSize(base));
+        : SarvixIcon(incoming! ? SIcon.caretUp : SIcon.caretDown, color: colour, size: arrowSize(base));
     return Semantics(
       label: incoming == null ? text : '${incoming! ? 'in' : 'out'} $text',
       excludeSemantics: true,
@@ -524,7 +526,7 @@ class Fab extends StatelessWidget {
             onTap: onPressed,
             child: SizedBox.square(
               dimension: wide ? 70 : 60,
-              child: Icon(Icons.add_rounded, color: c.onSecondary, size: 30),
+              child: SarvixIcon(SIcon.add, color: c.onSecondary, size: 30),
             ),
           ),
         ),

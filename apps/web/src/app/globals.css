@@ -242,26 +242,17 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
-/* Two-colour icons (Settings › Appearance › Icons, the default; components/icons/AppIcon.tsx DuoSvg): the outline in
-   the icon's text colour, the details in the accent. On an accent, dark (inverse) or status fill, or where the icon itself is a status colour
-   (delete, income, a warning), the details take the icon's own colour so they never vanish or clash. The details draw
-   in once (pathLength="1") on hover with a mouse, on press on a touch screen, and when an item becomes the current or selected one; the
-   reduced-motion rules above end it at once, fully drawn. */
-.duo .duo-a { stroke: var(--accent); stroke-dasharray: 1; stroke-dashoffset: 0; }
-:is(.bg-accent, .text-on-accent, .bg-fg, .text-surface, .bg-danger, .bg-expense, .bg-income, .bg-success, .text-danger, .text-expense, .text-income, .text-success, .text-warning, .text-white) .duo .duo-a,
-.duo:is(.text-on-accent, .text-danger, .text-expense, .text-income, .text-success, .text-warning, .text-accent, .text-white) .duo-a { stroke: currentColor; }
-@keyframes duo-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: no-preference) {
-  /* Only the control's own icon (a direct child, or inside one wrapper), not every icon in a big clickable card.
-     Short (frequent UI); a mouse draws it on hover, a finger on press (a press after a hover would only flicker). */
-  :is([aria-current="page"], [aria-current="true"], [aria-pressed="true"], [aria-selected="true"]) :is(> .duo, > :not(a, button) > .duo) .duo-a { animation: duo-draw .28s cubic-bezier(.23, 1, .32, 1); }
-  @media (hover: hover) and (pointer: fine) {
-    :is(a, button, [role="button"], [role="tab"], label):hover :is(> .duo, > :not(a, button) > .duo) .duo-a { animation: duo-draw .28s cubic-bezier(.23, 1, .32, 1); }
-  }
-  @media (hover: none) {
-    :is(a, button, [role="button"], [role="tab"], label):active :is(> .duo, > :not(a, button) > .duo) .duo-a { animation: duo-draw .28s cubic-bezier(.23, 1, .32, 1); }
-  }
-}
+/* Solar icons (ADR 0030; components/icons/AppIcon.tsx): drawn in currentColor, their duotone parts at Solar's own
+   opacity. Appearance › Icon colour tints the places of the app (navigation, class sicon-mod): Colorful in each
+   module's hue (--mod-N, theme/palettes.ts), Theme adaptive in the accent, Monochrome leaves the text colour. On an
+   accent, inverse or status fill the icon keeps the fill's own text colour so it never vanishes or clashes. No icon
+   animates by default. */
+:is([data-icon-color="colorful"]) .sicon-mod { color: var(--icon-mod); }
+:is([data-icon-color="adaptive"]) .sicon-mod { color: var(--accent-text); }
+:is(.bg-accent, .text-on-accent, .bg-fg, .text-surface, .bg-danger, .bg-expense, .bg-income, .bg-success, .text-danger, .text-expense, .text-income, .text-success, .text-warning, .text-white) .sicon-mod,
+.sicon-mod:is(.text-on-accent, .text-danger, .text-expense, .text-income, .text-success, .text-warning, .text-white) { color: currentColor; }
+/* Arrows along the reading direction turn around in right-to-left text (U14), as Flutter's SarvixIcon does. */
+[dir="rtl"] .sicon:is([data-icon="arrow-left"], [data-icon="arrow-right"], [data-icon="chevron-left"], [data-icon="chevron-right"], [data-icon="undo"]) { transform: scaleX(-1); }
 
 [data-contrast="more"] { --text-muted: color-mix(in oklab, var(--text) 90%, transparent); }
 [data-contrast="more"] :is(.text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600) { color: var(--text-muted); }

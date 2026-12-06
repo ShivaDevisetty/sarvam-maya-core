@@ -68,7 +68,7 @@ export function MenuGrid({ role, onClose, onNavigate }: { role: string; onClose:
         {modules.map((m, i) => (
           <li key={m.id}>
             <Link href={m.route} replace {...press(m)} className="sx-press sx-peek flex min-h-[124px] flex-col items-center justify-center gap-2 rounded-card bg-surface p-4 text-center shadow-card">
-              <span className={`grid h-12 w-12 place-items-center rounded-2xl text-fg ${TINTS[i % TINTS.length]}`}><AppIcon name={m.icon as IconName} size={24} /></span>
+              <span className={`grid h-12 w-12 place-items-center rounded-2xl text-fg ${TINTS[i % TINTS.length]}`}><AppIcon name={m.icon as IconName} size={24} module /></span>
               <span className="font-semibold">{m.label}</span>
               <span className="text-xs text-muted">{m.blurb}</span>
             </Link>
@@ -91,7 +91,7 @@ function Peek({ item, tint, onNavigate }: { item: Destination; tint: string; onN
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-fg ${tint}`}><AppIcon name={item.icon as IconName} size={28} /></span>
+        <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-fg ${tint}`}><AppIcon name={item.icon as IconName} size={28} module /></span>
         <span className="min-w-0 flex-1"><span className="block text-xl font-semibold">{item.label}</span><span className="block text-sm text-muted">{item.blurb}</span></span>
         <SheetCloseButton className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface-muted" />
       </div>

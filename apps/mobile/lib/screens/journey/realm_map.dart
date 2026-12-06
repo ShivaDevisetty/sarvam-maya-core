@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/sarvix_icon.dart';
+import '../../theme/solar_icons.dart';
 import '../../models/life_milestone.dart';
 import '../../services/api_client.dart';
 import '../../theme/tokens.dart';
@@ -23,13 +25,13 @@ enum Atmosphere {
     };
 
 const _icons = {
-  'meadows': Icons.cottage_rounded,
-  'grove': Icons.school_rounded,
-  'arena': Icons.flag_rounded,
-  'valley': Icons.domain_rounded,
-  'citadel': Icons.shield_rounded,
-  'estate': Icons.villa_rounded,
-  'peaks': Icons.landscape_rounded,
+  'meadows': SIcon.home,
+  'grove': SIcon.education,
+  'arena': SIcon.flag,
+  'valley': SIcon.bankAccount,
+  'citadel': SIcon.shield,
+  'estate': SIcon.home,
+  'peaks': SIcon.landscape,
 };
 
 /// The Living Realm on the phone: the same map as the web app, fitted to the screen's width and free to pan and pinch.
@@ -103,7 +105,7 @@ class _RealmMapState extends State<RealmMap> {
                 children: [
                   Positioned.fill(child: CustomPaint(painter: _RealmPainter(c, widget.atmosphere, sky.sky, sky.glow, dark))),
                   for (final b in realmBiomes) ...[
-                    Positioned(left: b.x - 22, top: b.y - 18, child: Icon(_icons[b.id], size: 44, color: c.muted)),
+                    Positioned(left: b.x - 22, top: b.y - 18, child: SarvixIcon(_icons[b.id]!, size: 44, color: c.muted)),
                     Positioned(
                       left: b.x - 120,
                       width: 240,

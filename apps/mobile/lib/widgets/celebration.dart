@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lottie/lottie.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../theme/motion_state.dart';
 import '../theme/tokens.dart';
 
@@ -68,7 +70,7 @@ class _CelebrationCardState extends State<CelebrationCard> {
     final c = context.colors;
     final still = MediaQuery.disableAnimationsOf(context) || PerfMonitor.lite.value;
     final badge = still
-        ? CircleAvatar(radius: 40, backgroundColor: c.container, child: Icon(Icons.check_rounded, size: 40, color: c.onContainer))
+        ? CircleAvatar(radius: 40, backgroundColor: c.container, child: SarvixIcon(SIcon.check, size: 40, color: c.onContainer))
         : Lottie.asset(
             'assets/lottie/goal-reached.json',
             width: 160,

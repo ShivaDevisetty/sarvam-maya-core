@@ -40,4 +40,8 @@ assert.doesNotMatch(route, /params|searchParams|body\.id|dataOwnerOf|\.\.\.body/
 assert.ok(route.indexOf("profilePatch(") < route.indexOf("user.update("));
 const settings = readFileSync(join(__dirname, "../app/api/settings/route.ts"), "utf8");
 assert.match(settings, /const allowed = isAdmin\(user\.role\);/, "/api/settings stays the administrator's");
+// Icon style and colour (ADR 0030): an account may set its own; only the six styles and three modes.
+assert.deepEqual(ok({ display: { iconStyle: "broken", iconColor: "adaptive" } }).display, { iconStyle: "broken", iconColor: "adaptive" });
+assert.ok(profilePatch({ display: { iconStyle: "neon" } }).error, "an unknown icon style is refused");
+assert.ok(profilePatch({ display: { iconColor: "rainbow" } }).error, "an unknown icon colour is refused");
 console.log("account: all checks pass");

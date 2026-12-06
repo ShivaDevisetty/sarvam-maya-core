@@ -28,6 +28,6 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
-// Everything but Next's own files and the category pictures. Paths with a dot stay in: a page id can have one, and a
+// Everything but Next's own files, the category pictures and the app's icons (Solar sprites, app icons). Paths with a dot stay in: a page id can have one, and a
 // skipped path would let a header the browser sent through to the layout.
-export const config = { matcher: ["/((?!_next/|category-icons/|category-packs/).*)"] };
+export const config = { matcher: ["/((?!_next/|category-icons/|category-packs/|icons/).*)"] };

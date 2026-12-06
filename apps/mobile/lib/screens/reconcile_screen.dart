@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../models/account.dart';
 import '../models/payday.dart';
 import '../services/api_client.dart';
@@ -161,7 +163,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
           OutlinedButton.icon(
             onPressed: _busy ? null : _pickDate,
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            icon: const Icon(Icons.event_rounded),
+            icon: const SarvixIcon(SIcon.calendar),
             label: Text('Statement date: ${dayKey(_date)}'),
           ),
           const SizedBox(height: 16),

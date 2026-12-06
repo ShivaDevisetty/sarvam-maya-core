@@ -21,7 +21,7 @@ const startupImage = splashDevices.flatMap(({ width, height, ratio }) =>
 
 export const metadata: Metadata = {
   title: "Sarvix Core",
-  description: "Your whole world, one tap away. One ecosystem. Every part of your life.",
+  description: "Everything That Matters. One Place. Money, notes, tasks, passwords & more.",
   // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
   appleWebApp: { capable: true, title: "Sarvix", statusBarStyle: "black-translucent", startupImage },
   // Listing icons here replaces Next's automatic link for app/icon.png, so the tab icon is named too.
@@ -56,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     // The inline script sets the colour variables from the last cached choice before first paint (no flash);
     // it changes attributes on <html>, hence suppressHydrationWarning.
-    <html lang="en" data-palette="sarvix" className={`${appFont.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
+    <html lang="en" data-palette="sarvix" data-icon-color="colorful" className={`${appFont.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#F9F9F9" />
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />

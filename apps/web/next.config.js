@@ -81,10 +81,12 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
-      { source: "/:dir(api|_next|category-icons|category-packs)/:path*", headers: [{ key: "Content-Security-Policy", value: CSP }] },
+      { source: "/:dir(api|_next|category-icons|category-packs|icons)/:path*", headers: [{ key: "Content-Security-Policy", value: CSP }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
       { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
       { source: "/splash/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      // Solar icon sprites (ADR 0030) are named by their content, so a new set never meets a cached old one.
+      { source: "/icons/solar/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
 };

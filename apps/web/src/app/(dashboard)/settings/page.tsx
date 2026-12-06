@@ -57,7 +57,7 @@ import {
 import { SidebarEditor } from "@/components/settings/SidebarEditor";
 import { ModulesPanel, isModuleId } from "@/components/settings/ModulesPanel";
 import { AboutPanel } from "@/components/settings/AboutPanel";
-import { AccessibilityPanel, FormattingPanel, LanguagePanel, RegionPanel, SELECT } from "@/components/settings/PreferencePanels";
+import { AccessibilityPanel, FormattingPanel, IconsPanel, LanguagePanel, RegionPanel, SELECT } from "@/components/settings/PreferencePanels";
 import { SecurityPanel } from "@/components/settings/SecurityPanel";
 import { ContactPanel } from "@/components/settings/ContactPanel";
 import { HelpGuides, MembershipPanel, PlannedPanel } from "@/components/settings/InfoPanels";
@@ -382,6 +382,7 @@ export default function SettingsPage() {
             <SettingsPanel title="Appearance">
               <AppearancePanel profile={data.profile} />
               <CategoryIconsPanel />
+              <IconsPanel />
               <AccessibilityPanel />
             </SettingsPanel>
           )}

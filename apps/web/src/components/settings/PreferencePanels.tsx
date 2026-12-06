@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Segmented } from "@/components/ui/Segmented";
 import { MacCard, MacField, MacRow, MacSaveButton, MacSelect, MacToggle, UnavailableRow } from "@/components/settings/MacControls";
 import { Globe } from "@/components/icons/lucide";
-import { NUMBER_FORMATS, formatAmount, formatPercent, type DisplayPrefs } from "@/lib/display";
+import { SolarSvg } from "@/components/icons/AppIcon";
+import { DEFAULT_ICON_STYLE, ICON_STYLES, type IconStyle, type SolarId } from "@/components/icons/solarIcons";
+import { DISPLAY_DEFAULTS, NUMBER_FORMATS, formatAmount, formatPercent, type DisplayPrefs } from "@/lib/display";
 
 // Region, formatting and accessibility, shared by Settings (the admin's) and a member's Account (ADR 0028). `own`: saved
 // through /api/account, the account's own route, instead of the admin's settings routes.
@@ -97,6 +99,49 @@ export function AccessibilityPanel({ own = false }: { own?: boolean }) {
       </MacRow>
       <MacRow label="Compact page headers" sub="A small title bar instead of the big title">
         <MacToggle checked={prefs.compactHeader} onChange={(checked) => change({ compactHeader: checked })} aria-label="Compact page headers" />
+      </MacRow>
+      {status && <div className="bg-surface-muted/30 px-4 py-2 text-end text-xs text-accent">{status}</div>}
+    </MacCard>
+  );
+}
+
+const STYLE_LABELS: Record<IconStyle, string> = {
+  broken: "Broken", "line-duotone": "Line duotone", linear: "Linear", outline: "Outline", bold: "Bold", "bold-duotone": "Bold duotone",
+};
+const COLOR_LABELS: Record<DisplayPrefs["iconColor"], string> = { colorful: "Colorful", monochrome: "Monochrome", adaptive: "Theme adaptive" };
+// The preview: four places (in their Icon colour) and four everyday controls.
+const PREVIEW: [SolarId, boolean][] = [["home", true], ["notes", true], ["budget", true], ["vault", true], ["search", false], ["notification", false], ["settings", false], ["add", false]];
+
+// Appearance › Icons (ADR 0030): Solar's six styles and three colour modes, for every page at once and on every
+// device this account signs in on (User.preferences.display). The preview shows a choice before it's saved too.
+export function IconsPanel({ own = false }: { own?: boolean }) {
+  const { prefs, status, change } = useDisplaySettings(own);
+  if (!prefs) return null;
+  const isDefault = prefs.iconStyle === DEFAULT_ICON_STYLE && prefs.iconColor === DISPLAY_DEFAULTS.iconColor;
+  return (
+    <MacCard title="Icons" description="Solar icons in six styles. Places in the app can wear their own colour.">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-4" data-icon-color={prefs.iconColor} aria-label="Icon preview" role="img">
+        {PREVIEW.map(([icon, module]) => (
+          <span key={icon} className="grid h-11 w-11 place-items-center rounded-inner bg-surface-muted text-fg">
+            <SolarSvg icon={icon} size={24} module={module} iconStyle={prefs.iconStyle} />
+          </span>
+        ))}
+      </div>
+      <MacRow label="Icon style" sub="Every icon on every page">
+        <select value={prefs.iconStyle} onChange={(e) => change({ iconStyle: e.target.value as IconStyle })} aria-label="Icon style" className={SELECT}>
+          {ICON_STYLES.map((id) => <option key={id} value={id}>{STYLE_LABELS[id]}</option>)}
+        </select>
+      </MacRow>
+      <MacRow label="Icon colour" sub="Colorful gives each place its own colour; Theme adaptive uses your accent. Warnings keep their colours.">
+        <select value={prefs.iconColor} onChange={(e) => change({ iconColor: e.target.value as DisplayPrefs["iconColor"] })} aria-label="Icon colour" className={SELECT}>
+          {(Object.keys(COLOR_LABELS) as DisplayPrefs["iconColor"][]).map((id) => <option key={id} value={id}>{COLOR_LABELS[id]}</option>)}
+        </select>
+      </MacRow>
+      <MacRow label="Default icons" sub="Bold duotone, Colorful">
+        <button type="button" disabled={isDefault} onClick={() => change({ iconStyle: DEFAULT_ICON_STYLE, iconColor: DISPLAY_DEFAULTS.iconColor })}
+          className="hit-44 rounded-full bg-surface-muted px-4 py-2 text-sm font-medium text-fg transition hover:bg-surface-muted/70 disabled:opacity-50">
+          Reset
+        </button>
       </MacRow>
       {status && <div className="bg-surface-muted/30 px-4 py-2 text-end text-xs text-accent">{status}</div>}
     </MacCard>

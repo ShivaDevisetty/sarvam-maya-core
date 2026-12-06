@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../models/shortcuts.dart';
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
-import '../widgets/duo_icon.dart';
 
 /// Phones (docs/mobile-ui/README.md, ADR 0029, the same rules as the web app's lib/mobileNav.ts and
 /// lib/destinations.ts, compared by its check:destinations): a floating capsule with Home · Notes · Cashflow · Vault ·
@@ -110,7 +111,7 @@ class PhoneCapsule extends StatelessWidget {
                       child: _CapsuleButton(
                         label: item.label,
                         selected: item.selected && !menuOpen,
-                        icon: DuoIcon(item.icon, accent: c.accent, selected: item.selected && !menuOpen),
+                        icon: SarvixIcon(item.icon, module: true),
                         onTap: () => onSelect(item.label),
                       ),
                     ),
@@ -127,7 +128,7 @@ class PhoneCapsule extends StatelessWidget {
                         switchOutCurve: Motion.ease,
                         transitionBuilder: (child, a) => FadeTransition(opacity: a, child: RotationTransition(turns: Tween(begin: -.125, end: 0.0).animate(a), child: child)),
                         child: menuOpen
-                            ? Icon(Icons.close_rounded, key: const ValueKey('close'), size: 24, color: c.onContainer)
+                            ? SarvixIcon(SIcon.close, key: const ValueKey('close'), size: 24, color: c.onContainer)
                             : MuseMenuIcon(key: const ValueKey('menu'), color: c.text),
                       ),
                       onTap: onMenu,
@@ -212,7 +213,7 @@ Future<void> showPeek(BuildContext context, ({String label, String icon}) item, 
             Container(
               width: 56, height: 56,
               decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(18)),
-              child: Center(child: DuoIcon(item.icon, accent: c.accent)),
+              child: Center(child: SarvixIcon(item.icon, module: true)),
             ),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -222,7 +223,7 @@ Future<void> showPeek(BuildContext context, ({String label, String icon}) item, 
           ]),
           const SizedBox(height: 12),
           ListTile(
-            leading: Icon(Icons.open_in_full_rounded, color: c.text),
+            leading: SarvixIcon(SIcon.expand, color: c.text),
             title: Text('Open', style: TextStyle(color: c.text)),
             onTap: () { Navigator.pop(sheet); onOpen(); },
           ),
@@ -232,7 +233,7 @@ Future<void> showPeek(BuildContext context, ({String label, String icon}) item, 
               builder: (_, lists, __) {
                 final on = lists.favorites.any((f) => f.route == route);
                 return ListTile(
-                  leading: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: on ? c.accent : c.text),
+                  leading: SarvixIcon(on ? SIcon.starFilled : SIcon.starOutline, color: on ? c.accent : c.text),
                   title: Text(on ? 'Remove from favorites' : 'Add to favorites', style: TextStyle(color: c.text)),
                   onTap: () async {
                     Navigator.pop(sheet);
@@ -273,7 +274,7 @@ class MenuGrid extends StatelessWidget {
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
           Row(children: [
             Expanded(child: Text('Menu', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: c.text))),
-            IconButton(tooltip: 'Close the menu', icon: Icon(Icons.close_rounded, color: c.text), onPressed: onClose),
+            IconButton(tooltip: 'Close the menu', icon: SarvixIcon(SIcon.close, color: c.text), onPressed: onClose),
           ]),
           Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Explore more of SARVIX', style: TextStyle(color: c.muted))),
           // Two tiles a row; each tile is as tall as its words need (at least 124), so large text never cuts a name or
@@ -305,7 +306,7 @@ class MenuGrid extends StatelessWidget {
                           Container(
                             width: 48, height: 48,
                             decoration: BoxDecoration(color: tints[i % tints.length], borderRadius: BorderRadius.circular(16)),
-                            child: Center(child: DuoIcon(item.icon, accent: c.accent)),
+                            child: Center(child: SarvixIcon(item.icon, module: true)),
                           ),
                           const SizedBox(height: 8),
                           Text(item.label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: c.text)),
@@ -368,10 +369,10 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
             if (trailing != null) trailing,
           ]),
         );
-    Widget tile(IconData icon, String label, VoidCallback onTap, {Color? color}) => ListTile(
+    Widget tile(String icon, String label, VoidCallback onTap, {Color? color}) => ListTile(
           minTileHeight: 48,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
-          leading: Icon(icon, color: color ?? c.text),
+          leading: SarvixIcon(icon, color: color ?? c.text),
           title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: color ?? c.text)),
           onTap: onTap,
         );
@@ -404,14 +405,14 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
                     TextButton(style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)), onPressed: () { Scaffold.of(context).closeDrawer(); widget.onAccount(); }, child: Text('View account', style: TextStyle(color: c.accent))),
                   ]),
                 ),
-                IconButton(tooltip: 'Close menu', icon: Icon(Icons.close_rounded, color: c.text), onPressed: () => Scaffold.of(context).closeDrawer()),
+                IconButton(tooltip: 'Close menu', icon: SarvixIcon(SIcon.close, color: c.text), onPressed: () => Scaffold.of(context).closeDrawer()),
               ]),
             ),
             TextField(
-              decoration: InputDecoration(hintText: 'Search', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: c.surface2, border: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.pill), borderSide: BorderSide.none)),
+              decoration: InputDecoration(hintText: 'Search', prefixIcon: const SarvixIcon(SIcon.search), filled: true, fillColor: c.surface2, border: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.pill), borderSide: BorderSide.none)),
               onChanged: (v) => setState(() => _query = v.trim()),
             ),
-            for (final p in matches) tile(Icons.arrow_forward_rounded, p.label, () => _go(p.label)),
+            for (final p in matches) tile(SIcon.arrowRight, p.label, () => _go(p.label)),
             if (_query.isNotEmpty && matches.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('Nothing here by that name.', style: TextStyle(color: c.muted))),
             heading('Favorites'),
             if (lists.favorites.isEmpty)
@@ -440,7 +441,7 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
                         alignment: AlignmentDirectional.centerEnd,
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: .16), borderRadius: BorderRadius.circular(Radii.pill)),
-                        child: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, semanticLabel: 'Remove'),
+                        child: const SarvixIcon(SIcon.delete, color: AppColors.danger, semanticLabel: 'Remove'),
                       ),
                       onDismissed: (_) => api.toggleFavorite(f).then((r) {
                         if (r == 'failed' && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't remove that. Check the connection.")));
@@ -448,9 +449,9 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
                       child: ListTile(
                         minTileHeight: 48,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
-                        leading: Icon(Icons.star_rounded, color: c.text),
+                        leading: SarvixIcon(SIcon.starFilled, color: c.text),
                         title: Text(f.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text)),
-                        trailing: ReorderableDragStartListener(index: i, child: Tooltip(message: 'Drag to reorder', child: Icon(Icons.drag_indicator_rounded, color: c.muted))),
+                        trailing: ReorderableDragStartListener(index: i, child: Tooltip(message: 'Drag to reorder', child: SarvixIcon(SIcon.dragHandle, color: c.muted))),
                         onTap: () => open(f.route),
                       ),
                     ),
@@ -460,11 +461,11 @@ class _ShortcutsDrawerState extends State<ShortcutsDrawer> {
             if (lists.recents.isEmpty)
               Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: Text('Pages you open show up here.', style: TextStyle(color: c.muted)))
             else
-              for (final r in lists.recents) tile(Icons.history_rounded, r.label, () => open(r.route)),
+              for (final r in lists.recents) tile(SIcon.history, r.label, () => open(r.route)),
             Divider(color: c.line, height: 24),
-            tile(Icons.settings_rounded, (api.account.value?.isAdmin ?? false) ? 'Settings' : 'Account', () { Scaffold.of(context).closeDrawer(); widget.onAccount(); }),
-            tile(Icons.help_outline_rounded, 'Help & Support', () => _openWeb((api.account.value?.isAdmin ?? false) ? '/settings?section=contact' : '/account?section=help')),
-            tile(Icons.logout_rounded, 'Sign out', widget.onSignOut, color: AppColors.danger),
+            tile(SIcon.settings, (api.account.value?.isAdmin ?? false) ? 'Settings' : 'Account', () { Scaffold.of(context).closeDrawer(); widget.onAccount(); }),
+            tile(SIcon.help, 'Help & Support', () => _openWeb((api.account.value?.isAdmin ?? false) ? '/settings?section=contact' : '/account?section=help')),
+            tile(SIcon.logout, 'Sign out', widget.onSignOut, color: AppColors.danger),
             const SizedBox(height: 16),
           ]),
         ),
@@ -505,7 +506,7 @@ class WebModuleScreen extends StatelessWidget {
               height: 72,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(Radii.card)),
-              child: DuoIcon(icon, accent: c.accent, selected: true, size: 34),
+              child: SarvixIcon(icon, size: 34, module: true),
             ),
             const SizedBox(height: 18),
             Text(label, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: c.text)),
@@ -518,7 +519,7 @@ class WebModuleScreen extends StatelessWidget {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: () => openOnWeb(context, path, label),
-              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              icon: const SarvixIcon(SIcon.external, size: 18),
               label: Text('Open $label on the web'),
             ),
           ]),

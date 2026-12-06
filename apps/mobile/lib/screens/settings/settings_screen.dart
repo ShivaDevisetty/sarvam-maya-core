@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/sarvix_icon.dart';
+import '../../theme/solar_icons.dart';
 import '../../models/account_settings.dart';
 import '../../services/api_client.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
-import '../../widgets/duo_icon.dart';
 import '../../shell/phone_navigation.dart' show openOnWeb;
 import 'settings_pages.dart';
 
@@ -81,7 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Widget row(String label, String icon, Widget page, {String? subtitle}) =>
         SettingsRow(label: label, icon: icon, subtitle: subtitle, onTap: () => _open(page));
     Widget onWeb(String label, String icon, String path) => SettingsRow(
-        label: label, icon: icon, subtitle: 'Opens on the web', trailing: Icon(Icons.open_in_new_rounded, size: 18, color: c.muted),
+        label: label, icon: icon, subtitle: 'Opens on the web', trailing: SarvixIcon(SIcon.external, size: 18, color: c.muted),
         onTap: () => openOnWeb(context, path, label));
     final admin = _signedIn && _admin, member = _signedIn && !_admin;
     // The web app's grouping (docs/settings-redesign, the Telegram-style Settings of 2026-12-04): one row per destination.
@@ -142,7 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextField(
             onChanged: (v) => setState(() => _query = v),
             textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(hintText: 'Search settings', prefixIcon: Icon(Icons.search_rounded), isDense: true),
+            decoration: const InputDecoration(hintText: 'Search settings', prefixIcon: SarvixIcon(SIcon.search), isDense: true),
           ),
           const SizedBox(height: 16),
           if (words.isNotEmpty)
@@ -157,7 +158,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsGroup(children: [
             ListTile(
               minVerticalPadding: 12,
-              leading: Icon(Icons.logout_rounded, color: c.expense),
+              leading: SarvixIcon(SIcon.logout, color: c.expense),
               title: Text(_signedIn ? 'Sign out' : 'Leave Look around', style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.of(context).pop();
@@ -278,7 +279,7 @@ class MorePage extends StatelessWidget {
         SettingsRow(label: 'Help & Support', icon: 'help', subtitle: "Guides, answers, what's new, and a way to reach us", onTap: () => open(help)),
         if (admin) ...[
           for (final (label, icon, section) in const [('Automation & Shortcuts', 'repeat', 'automation'), ('Home & Sidebar', 'home', 'home'), ('Modules', 'grid', 'modules')])
-            SettingsRow(label: label, icon: icon, subtitle: 'Opens on the web', trailing: Icon(Icons.open_in_new_rounded, size: 18, color: context.colors.muted),
+            SettingsRow(label: label, icon: icon, subtitle: 'Opens on the web', trailing: SarvixIcon(SIcon.external, size: 18, color: context.colors.muted),
                 onTap: () => openOnWeb(context, '/settings?section=$section', label)),
         ],
         SettingsRow(label: 'Membership', icon: 'gift', subtitle: 'Free', onTap: () => open(membership)),
@@ -308,24 +309,20 @@ class SettingsRow extends StatelessWidget {
         height: 36,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: c.container, borderRadius: BorderRadius.circular(12)),
-        child: settingsIcon(icon, c.accent, c.onContainer),
+        child: settingsIcon(icon, c.onContainer),
       ),
       title: Text(label, style: TextStyle(color: c.text)),
       subtitle: subtitle == null ? null : Text(subtitle!, style: TextStyle(fontSize: 12, color: c.muted)),
-      trailing: trailing ?? Icon(Icons.chevron_right_rounded, color: c.muted),
+      trailing: trailing ?? SarvixIcon(SIcon.chevronRight, color: c.muted),
       onTap: onTap,
     );
   }
 }
 
-/// The row's icon: the two-colour drawing where the app has one, else the matching Material icon.
-Widget settingsIcon(String name, Color accent, Color plain) {
-  const material = {
-    'language': Icons.translate_rounded, 'star': Icons.star_rounded, 'gift': Icons.card_giftcard_rounded, 'lock': Icons.lock_rounded,
-    'key': Icons.key_rounded, 'delete': Icons.delete_outline_rounded, 'camera': Icons.photo_camera_rounded, 'users': Icons.group_rounded,
-    'cpu': Icons.memory_rounded, 'repeat': Icons.repeat_rounded, 'grid': Icons.dashboard_rounded, 'download': Icons.download_rounded,
-  };
-  return material.containsKey(name) ? Icon(material[name], size: 20, color: plain) : DuoIcon(name, accent: accent, size: 20);
+/// The row's icon (Solar, ADR 0030): Settings' own row names, with the few that differ from the icon ids mapped.
+Widget settingsIcon(String name, Color colour) {
+  const ids = {'star': SIcon.starFilled, 'users': SIcon.family, 'grid': SIcon.dashboard, 'signout': SIcon.logout, 'todo': SIcon.tasks, 'ids': SIcon.identity};
+  return SarvixIcon(ids[name] ?? name, size: 20, color: colour);
 }
 
 /// Something the app can't do yet (the Telegram-style Settings, 2026-12-04): shown so people know it's missing, greyed,
@@ -348,7 +345,7 @@ class UnavailableRow extends StatelessWidget {
           height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(12)),
-          child: settingsIcon(icon, c.muted, c.muted),
+          child: settingsIcon(icon, c.muted),
         ),
         title: Text(label, style: TextStyle(color: c.muted)),
         subtitle: Text(reason, style: TextStyle(fontSize: 12, color: c.muted)),

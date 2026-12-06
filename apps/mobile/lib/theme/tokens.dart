@@ -7,6 +7,22 @@ import 'palettes.dart';
 
 /// The design tokens screens use (never raw colours): Material 3 scheme roles for one accent, colour style and
 /// brightness, the same mapping as the web app's `schemeVars` (apps/web/src/theme/palettes.ts, ADR 0008).
+/// WCAG contrast ratio of two colours.
+double contrastRatio(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return (math.max(x, y) + .05) / (math.min(x, y) + .05);
+}
+
+/// `c` moved toward black (on light backgrounds) or white (on dark) until it reaches `min` against `back`.
+Color readableOn(Color c, Color back, double min) {
+  final toward = back.computeLuminance() > .4 ? Colors.black : Colors.white;
+  for (var step = 0; step <= 20; step++) {
+    final m = Color.lerp(c, toward, step / 20)!;
+    if (contrastRatio(m, back) >= min) return m;
+  }
+  return toward;
+}
+
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -112,20 +128,8 @@ class AppColors extends ThemeExtension<AppColors> {
   factory AppColors._pearl(Color accent, bool light) {
     final n = light ? pearlLight : pearlDark;
     final base = accent;
-    double contrast(Color a, Color b) {
-      final x = a.computeLuminance(), y = b.computeLuminance();
-      return (math.max(x, y) + .05) / (math.min(x, y) + .05);
-    }
-
-    // `c` moved toward black (on light backgrounds) or white (on dark) until it reaches `min` against `back`.
-    Color readable(Color c, Color back, double min) {
-      final toward = back.computeLuminance() > .4 ? Colors.black : Colors.white;
-      for (var step = 0; step <= 20; step++) {
-        final m = Color.lerp(c, toward, step / 20)!;
-        if (contrast(m, back) >= min) return m;
-      }
-      return toward;
-    }
+    const contrast = contrastRatio;
+    const readable = readableOn;
 
     const nearBlack = Color(0xFF141414);
     // Aurora Night lifts the accent until it reads as text on the dark page (the web app's schemeVars does the same).

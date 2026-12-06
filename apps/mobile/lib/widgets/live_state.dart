@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../services/live_load.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
@@ -163,7 +165,7 @@ class LiveStatus extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
             child: Row(
               children: [
-                const Icon(Icons.cloud_off_rounded,
+                const SarvixIcon(SIcon.offline,
                     size: 20, color: AppColors.warning),
                 const SizedBox(width: 10),
                 Expanded(
@@ -213,10 +215,10 @@ class LoadFailedCard extends StatelessWidget {
         liveRegion: true,
         child: Column(
           children: [
-            Icon(
+            SarvixIcon(
               failure == LoadFailure.offline
-                  ? Icons.wifi_off_rounded
-                  : Icons.cloud_off_rounded,
+                  ? SIcon.wifiOff
+                  : SIcon.offline,
               size: 36,
               color: c.accent,
             ),
@@ -230,7 +232,7 @@ class LoadFailedCard extends StatelessWidget {
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const SarvixIcon(SIcon.refresh, size: 18),
               label: const Text('Retry'),
             ),
           ],
@@ -244,7 +246,7 @@ class LoadFailedCard extends StatelessWidget {
 class EmptyNote extends StatelessWidget {
   const EmptyNote(
       {super.key, required this.icon, required this.title, required this.body});
-  final IconData icon;
+  final String icon;
   final String title, body;
 
   @override
@@ -253,7 +255,7 @@ class EmptyNote extends StatelessWidget {
     return SurfaceCard(
       child: Column(
         children: [
-          Icon(icon, size: 36, color: c.accent),
+          SarvixIcon(icon, size: 36, color: c.accent),
           const SizedBox(height: 8),
           Text(title,
               textAlign: TextAlign.center,

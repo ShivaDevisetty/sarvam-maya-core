@@ -2,7 +2,7 @@ import { AppIcon } from "./AppIcon";
 import type { IconName } from "./iconRegistry";
 import s from "./sidebarIcon.module.css";
 
-// Sidebar: the icon (AppIcon, follows Settings › Appearance › Icons) with its own small hover motion.
+// Sidebar: the module icon (AppIcon, in Settings › Appearance › Icon style and colour) with its own small hover motion.
 // Each module reuses one of the motions in sidebarIcon.module.css (lift, bounce, pulse, spin, swing, flip, sway).
 const MOTION: Partial<Record<IconName, string>> = {
   home: "home", calendar: "vault", tasks: "dashboard", clock: "tracker", notes: "repos", fitness: "vault",
@@ -10,5 +10,5 @@ const MOTION: Partial<Record<IconName, string>> = {
 };
 
 export function SidebarIcon({ name, size = 18, className = "" }: { name: IconName; size?: number; className?: string }) {
-  return <span className={`${s.icon} ${s[MOTION[name] ?? "other"]} ${className}`}><AppIcon name={name} size={size} /></span>;
+  return <span className={`${s.icon} ${s[MOTION[name] ?? "other"]} ${className}`}><AppIcon name={name} size={size} module /></span>;
 }

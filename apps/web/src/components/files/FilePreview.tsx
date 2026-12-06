@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "@/components/icons/lucide";
 import { HEIC_EXT, NO_BROWSER_VIEW, TEXT_EXT, extensionOf } from "@/lib/fileKinds";
 import { CopyButton, DeleteButton, DuplicateButton, HideButton, SaveButton } from "./FxButtons";
 import { dateLocale, hour12 } from "@/lib/displayState";

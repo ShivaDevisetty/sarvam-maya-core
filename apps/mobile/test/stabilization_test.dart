@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sarvam_maya_core/theme/solar_icons.dart';
+import 'package:sarvam_maya_core/widgets/sarvix_icon.dart';
 import 'package:sarvam_maya_core/data/sample.dart';
 import 'package:sarvam_maya_core/screens/home_screen.dart';
 import 'package:sarvam_maya_core/screens/journey/journey_screen.dart';
@@ -219,7 +221,7 @@ void main() {
             .byWidgetPredicate((w) => w is ExpandableCard || w is SurfaceCard));
     Finder arrow(String title) => find.descendant(
         of: card(title).first,
-        matching: find.byIcon(Icons.expand_more_rounded));
+        matching: find.byWidgetPredicate((w) => w is SarvixIcon && w.icon == SIcon.chevronDown));
     expect(arrow('First school'), findsNothing); // short: nothing hidden
     expect(arrow('Degree'), findsOneWidget); // clipped at two lines
     expect(arrow('Internship'), findsOneWidget); // has tags

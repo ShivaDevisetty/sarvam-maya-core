@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../models/file_item.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
@@ -151,7 +153,7 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 36, color: c.accent),
+            SarvixIcon(SIcon.offline, size: 36, color: c.accent),
             const SizedBox(height: 10),
             Text(_why(error), textAlign: TextAlign.center),
             const SizedBox(height: 14),

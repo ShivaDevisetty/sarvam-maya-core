@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../widgets/sarvix_icon.dart';
+import '../../theme/solar_icons.dart';
 import '../../app_info.dart';
 import '../../data/category_look.dart';
 import '../../models/account_settings.dart';
@@ -170,7 +172,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             label: 'Change photo',
             icon: 'profile',
             subtitle: 'Opens on the web: photos come from your Files',
-            trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+            trailing: const SarvixIcon(SIcon.external, size: 18),
             onTap: () => openOnWeb(context, '/settings?section=account', 'Edit profile'),
           ),
         ])
@@ -320,13 +322,94 @@ class _AppearancePageState extends State<AppearancePage> {
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           child: Text(
             widget.syncs
-                ? 'Theme and accent are saved to your account, so the web app uses them too. The rest is this phone only.'
+                ? 'Theme, accent and icons are saved to your account, so the web app uses them too. The rest is this phone only.'
                 : 'Saved on this phone only.',
             style: TextStyle(fontSize: 13, color: c.muted),
           ),
         ),
+        const _IconStylePicker(),
         if (widget.categoryLook) const _CategoryShapePicker(),
       ]),
+    );
+  }
+}
+
+const _styleLabels = {
+  'broken': 'Broken', 'line-duotone': 'Line duotone', 'linear': 'Linear', 'outline': 'Outline', 'bold': 'Bold', 'bold-duotone': 'Bold duotone',
+};
+const _colorLabels = {'colorful': 'Colorful', 'monochrome': 'Monochrome', 'adaptive': 'Theme adaptive'};
+const _preview = [(SIcon.home, true), (SIcon.notes, true), (SIcon.cashflow, true), (SIcon.vault, true), (SIcon.search, false), (SIcon.notification, false), (SIcon.settings, false), (SIcon.add, false)];
+
+/// Settings › Appearance › Icons (ADR 0030): Solar's six styles and three colour modes, applied at once everywhere.
+/// Signed in they're the account's (the web app uses them too); in Look around, this phone's.
+class _IconStylePicker extends StatelessWidget {
+  const _IconStylePicker();
+
+  Future<void> _save(BuildContext context, {String? style, String? color}) async {
+    try {
+      await ApiClient.instance.saveIconPrefs(style: style, color: color);
+    } catch (e) {
+      if (context.mounted) _say(context, _reason(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted)),
+        );
+    return ListenableBuilder(
+      listenable: Listenable.merge([IconPrefs.style, IconPrefs.color]),
+      builder: (context, _) {
+        final style = IconPrefs.style.value, colour = IconPrefs.color.value;
+        final isDefault = style == defaultSolarStyle && colour == defaultIconColor;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            label('Icons'),
+            Semantics(
+              label: 'Icon preview: ${_styleLabels[style]}, ${_colorLabels[colour]}',
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (icon, module) in _preview)
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(14)),
+                    alignment: Alignment.center,
+                    child: SarvixIcon(icon, size: 24, color: module ? null : c.text, module: module),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              key: ValueKey('icon-style-$style'), // shows a change made elsewhere (Reset, another device)
+              initialValue: style,
+              decoration: const InputDecoration(labelText: 'Icon style'),
+              isExpanded: true, // large text on a narrow phone: the choice shortens instead of overflowing
+              items: [for (final id in solarStyles) DropdownMenuItem(value: id, child: Text(_styleLabels[id]!, overflow: TextOverflow.ellipsis))],
+              onChanged: (v) => v == null ? null : _save(context, style: v),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              key: ValueKey('icon-colour-$colour'),
+              initialValue: colour,
+              decoration: const InputDecoration(labelText: 'Icon colour', helperText: 'Colorful gives each place its own colour. Warnings keep theirs.', helperMaxLines: 2),
+              isExpanded: true,
+              items: [for (final id in iconColors) DropdownMenuItem(value: id, child: Text(_colorLabels[id]!, overflow: TextOverflow.ellipsis))],
+              onChanged: (v) => v == null ? null : _save(context, color: v),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: isDefault ? null : () => _save(context, style: defaultSolarStyle, color: defaultIconColor),
+                child: const Text('Reset icons'),
+              ),
+            ),
+          ]),
+        );
+      },
     );
   }
 }
@@ -696,14 +779,14 @@ class _SyncBackupPageState extends State<SyncBackupPage> {
           label: 'Export & import',
           icon: 'backup',
           subtitle: 'Opens on the web: the full archive download',
-          trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+          trailing: const SarvixIcon(SIcon.external, size: 18),
           onTap: () => openOnWeb(context, '/settings?section=sync', 'Sync & Backup'),
         ),
         SettingsRow(
           label: 'Calendar sync',
           icon: 'calendar',
           subtitle: 'Opens on the web: the feed for Google Calendar and iPhones',
-          trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+          trailing: const SarvixIcon(SIcon.external, size: 18),
           onTap: () => openOnWeb(context, '/settings?section=modules&module=calendar', 'Calendar sync'),
         ),
       ]),
@@ -793,6 +876,8 @@ class AboutPage extends StatelessWidget {
     return SettingsPage(title: 'About SARVIX CORE', children: [
       SettingsGroup(children: [
         const ListTile(title: Text('Version'), subtitle: Text(kAppVersion)),
+        // Solar's licence (CC BY 4.0, ADR 0030) asks for its credit where the icons are used.
+        const ListTile(title: Text('Icons'), subtitle: Text('Solar by 480 Design, CC BY 4.0')),
         SettingsRow(
           label: 'Open-source licences',
           icon: 'info',
@@ -803,7 +888,7 @@ class AboutPage extends StatelessWidget {
             label: 'Credits',
             icon: 'help',
             subtitle: 'Opens on the web',
-            trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+            trailing: const SarvixIcon(SIcon.external, size: 18),
             onTap: () => openOnWeb(context, '/settings?section=credits', 'Credits'),
           ),
       ]),

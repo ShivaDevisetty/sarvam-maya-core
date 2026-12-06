@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MacCard, MacField, MacSaveButton, SettingsPanel, UnavailableRow } from "@/components/settings/MacControls";
-import { AccessibilityPanel, FormattingPanel, LanguagePanel, RegionPanel, type RegionProfile } from "@/components/settings/PreferencePanels";
+import { AccessibilityPanel, FormattingPanel, IconsPanel, LanguagePanel, RegionPanel, type RegionProfile } from "@/components/settings/PreferencePanels";
 import { Camera } from "@/components/icons/lucide";
 import { AppearanceControls } from "@/theme/AppearanceControls";
 
@@ -69,6 +69,7 @@ export function MemberProfile({ profile, part }: { profile: MemberProfileData; p
           <MacCard title="Theme" description="Accent colour and light or dark.">
             <div className="px-5 py-2 sm:px-10"><AppearanceControls own initialTheme={profile.theme} initialAccent={profile.accentColor} /></div>
           </MacCard>
+          <IconsPanel own />
           <AccessibilityPanel own />
         </SettingsPanel>
       </div>}

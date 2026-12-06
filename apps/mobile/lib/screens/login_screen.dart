@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../services/api_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
@@ -47,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (ok) {
       await api.refreshStorageStatus();
       api.refreshCategoryLook();
+      api.refreshIconPrefs();
     }
     if (!mounted) return;
     if (ok) {
@@ -148,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: _email,
-            decoration: const InputDecoration(hintText: 'you@example.com', prefixIcon: Icon(Icons.mail_outline_rounded, size: 20)),
+            decoration: const InputDecoration(hintText: 'you@example.com', prefixIcon: SarvixIcon(SIcon.mail, size: 20)),
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
             textInputAction: TextInputAction.next,
@@ -168,10 +171,10 @@ class _LoginScreenState extends State<LoginScreen> {
             controller: _password,
             decoration: InputDecoration(
               hintText: 'Your password',
-              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+              prefixIcon: const SarvixIcon(SIcon.lock, size: 20),
               suffixIcon: IconButton(
                 tooltip: _shown ? 'Hide password' : 'Show password',
-                icon: Icon(_shown ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                icon: SarvixIcon(_shown ? SIcon.eyeOff : SIcon.eye, size: 20),
                 onPressed: () => setState(() => _shown = !_shown),
               ),
             ),
@@ -280,8 +283,9 @@ class _Hero extends StatelessWidget {
                   SizedBox(height: wide ? 16 : 12),
                   Text.rich(
                     TextSpan(children: [
-                      const TextSpan(text: 'Your whole world,\n'),
-                      TextSpan(text: 'one tap away.', style: tagline.copyWith(color: const Color(0xFFFFE7B3))),
+                      // The tagline (the web's TAGLINE, components/brand/SarvixLockup.tsx) in its two sentences.
+                      const TextSpan(text: 'Everything That Matters.\n'),
+                      TextSpan(text: 'One Place.', style: tagline.copyWith(color: const Color(0xFFFFE7B3))),
                     ]),
                     textAlign: wide ? TextAlign.start : TextAlign.center,
                     style: tagline.copyWith(fontSize: wide ? 42 : 24),

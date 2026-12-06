@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../models/file_item.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
@@ -85,7 +87,7 @@ class _FilesScreenState extends State<FilesScreen>
               : const Padding(
                   padding: EdgeInsets.only(bottom: 14),
                   child: EmptyNote(
-                    icon: Icons.cloud_off_rounded,
+                    icon: SIcon.offline,
                     title: 'Google Drive isn\'t connected',
                     body:
                         'Files are kept in your own Google Drive. Connect it in Appearance › Personal Cloud Storage or on the web '
@@ -99,7 +101,7 @@ class _FilesScreenState extends State<FilesScreen>
           LoadFailedCard(failure: failure!, onRetry: _load, what: 'your files')
         else if (_files.isEmpty)
           const EmptyNote(
-            icon: Icons.folder_open_rounded,
+            icon: SIcon.files,
             title: 'No files yet',
             body:
                 'Upload photos and documents in Files on the web, and they show here.',
@@ -111,7 +113,7 @@ class _FilesScreenState extends State<FilesScreen>
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'Search files',
-              prefixIcon: const Icon(Icons.search_rounded),
+              prefixIcon: const SarvixIcon(SIcon.search),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
@@ -120,7 +122,7 @@ class _FilesScreenState extends State<FilesScreen>
                         _search.clear();
                         _query = '';
                       }),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const SarvixIcon(SIcon.close),
                     ),
             ),
           ).enter(1),
@@ -185,11 +187,11 @@ class _FileRow extends StatelessWidget {
     'Dec'
   ];
 
-  IconData get _icon => switch (file.shelf) {
-        'PHOTO' => Icons.image_rounded,
-        'VIDEO' => Icons.movie_rounded,
-        'ZIP' => Icons.folder_zip_rounded,
-        _ => Icons.description_rounded,
+  String get _icon => switch (file.shelf) {
+        'PHOTO' => SIcon.image,
+        'VIDEO' => SIcon.film,
+        'ZIP' => SIcon.archive,
+        _ => SIcon.document,
       };
 
   @override
@@ -204,14 +206,14 @@ class _FileRow extends StatelessWidget {
     ].join(' · ');
     final here = canPreview(file.mimeType, file.size);
     return ListTile(
-      leading: Icon(_icon, color: c.accent),
+      leading: SarvixIcon(_icon, color: c.accent),
       title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(meta,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(color: c.muted)),
-      trailing: Icon(
-          here ? Icons.chevron_right_rounded : Icons.open_in_new_rounded,
+      trailing: SarvixIcon(
+          here ? SIcon.chevronRight : SIcon.external,
           color: c.muted),
       onTap: () => openFile(context,
           id: file.id,

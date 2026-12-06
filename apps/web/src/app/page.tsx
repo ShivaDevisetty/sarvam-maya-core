@@ -4,14 +4,14 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions, isAuthorizedUser, isMember } from "@/lib/auth";
 import { MEMBER_HOME } from "@/lib/admins";
-import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
+import { SarvixStag, SarvixWordmark, TAGLINE, TAGLINE_DETAIL } from "@/components/brand/SarvixLockup";
 import { AppIcon } from "@/components/icons/AppIcon";
 import type { IconName } from "@/components/icons/iconRegistry";
 
 // The public landing page (ADR 0029, P05): who SARVIX is for, what it does, plans as a concept, privacy and questions.
 // Signed in, it goes straight to the account's home. Sign-in works as always; joining stays by invitation, so "Request an
 // invite" is a labelled placeholder with no form and no endpoint behind it. No data, no tracking, nothing per visitor.
-export const metadata: Metadata = { title: "SARVIX CORE · your money, plans and records in one private place" };
+export const metadata: Metadata = { title: "SARVIX CORE · Everything That Matters. One Place." };
 
 const FEATURES: [IconName, string, string][] = [
   ["budget", "Cashflow", "Accounts in their own currencies, budgets, bills and how much is safe to spend until payday."],
@@ -43,8 +43,10 @@ export default async function Landing() {
         </header>
 
         <section className="sx-hero grid justify-items-center gap-4 rounded-card px-6 py-12 text-center">
-          <h1 className="max-w-2xl text-[clamp(28px,5vw,44px)] font-semibold leading-tight [text-wrap:balance]">Your money, plans and records in one private place</h1>
-          <p className="max-w-xl text-[15px] opacity-95">Cashflow, a Vault, your IDs, fitness and travel, for you and the people you invite.</p>
+          <h1 className="max-w-2xl text-[clamp(28px,5vw,44px)] font-semibold leading-tight [text-wrap:balance]">{TAGLINE}</h1>
+          <p className="max-w-xl text-[15px] opacity-95">{TAGLINE_DETAIL} For you and the people you invite.</p>
+          {/* True today: the Free plan has everything; data stays in each account and its own Drive; web, Android and the installed app on iPhone. */}
+          <p className="text-sm font-medium opacity-95">Free · Private · Cross-platform (web &amp; mobile)</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/login" className="sx-press inline-flex min-h-[44px] items-center rounded-full bg-surface px-6 text-sm font-semibold text-fg">Sign in</Link>
             <button type="button" disabled aria-describedby="invite-note" className="min-h-[44px] cursor-not-allowed rounded-full border border-white/40 px-6 text-sm font-semibold">Request an invite</button>

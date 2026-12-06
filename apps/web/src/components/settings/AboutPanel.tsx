@@ -1,6 +1,7 @@
 "use client";
 
 import { APP_VERSION, BUILD_ID } from "@/lib/pwa";
+import { TAGLINE } from "@/components/brand/SarvixLockup";
 
 // Settings › About (since 2026-11-18): the app's own screen, laid out like Sarvix's About (the owner's choice): logo
 // and name at the top, centred bold headings, soft rounded boxes with centred text, the developer card with a large
@@ -38,7 +39,7 @@ export function AboutPanel() {
             <img src="/icons/icon-192.png" alt="" width={70} height={70} className="h-[70px] w-[70px]" />
             <div>
               <p className="text-2xl font-bold text-fg">Sarvix Core</p>
-              <p className="text-sm text-fg">Your whole world, one away.</p>
+              <p className="text-sm text-fg">{TAGLINE}</p>
               {BUILD_ID !== "dev" && <p className="text-sm text-muted">Version {APP_VERSION} · release {BUILD_ID}</p>}
             </div>
           </div>

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../data/sample.dart';
 import '../models/task.dart';
 import '../services/api_client.dart';
@@ -267,25 +269,25 @@ class _TodoScreenState extends State<TodoScreen> with LiveLoad<TodoScreen, _Todo
                 label: 'Today',
                 count: _rows.where((t) => !t.done && (t.daysUntil(today) ?? 1) <= 0).length,
                 color: AppColors.chart[0],
-                icon: Icons.today_rounded,
+                icon: SIcon.calendar,
               ),
               _SmartTile(
                 label: 'Overdue',
                 count: _rows.where((t) => !t.done && (t.daysUntil(today) ?? 0) < 0).length,
                 color: AppColors.danger,
-                icon: Icons.warning_amber_rounded,
+                icon: SIcon.warning,
               ),
               _SmartTile(
                 label: 'Important',
                 count: _rows.where((t) => !t.done && t.important).length,
                 color: AppColors.warning,
-                icon: Icons.star_rounded,
+                icon: SIcon.starFilled,
               ),
               _SmartTile(
                 label: 'Completed',
                 count: _rows.where((t) => t.done).length,
                 color: c.muted,
-                icon: Icons.done_all_rounded,
+                icon: SIcon.checkAll,
               ),
             ],
           ).enter(1),
@@ -303,7 +305,7 @@ class _TodoScreenState extends State<TodoScreen> with LiveLoad<TodoScreen, _Todo
           const SizedBox(height: 18),
           if (shown.isEmpty)
             EmptyNote(
-              icon: Icons.task_alt_rounded,
+              icon: SIcon.success,
               title: _filter == null ? 'Nothing to do' : 'Nothing in $_filter',
               body: 'Add a task with the button below.',
             ).enter(2)
@@ -329,7 +331,7 @@ class _TodoScreenState extends State<TodoScreen> with LiveLoad<TodoScreen, _Todo
                       alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.only(left: 22),
                       color: AppColors.success.withValues(alpha: .18),
-                      child: const Icon(Icons.check_rounded, color: AppColors.success),
+                      child: const SarvixIcon(SIcon.check, color: AppColors.success),
                     ),
                     child: _TaskRow(
                       index: i,
@@ -361,7 +363,7 @@ class _SmartTile extends StatelessWidget {
   final String label;
   final int count;
   final Color color;
-  final IconData icon;
+  final String icon;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -373,7 +375,7 @@ class _SmartTile extends StatelessWidget {
           CircleAvatar(
             radius: 16,
             backgroundColor: color,
-            child: Icon(icon, size: 17, color: Colors.white),
+            child: SarvixIcon(icon, size: 17, color: Colors.white),
           ),
           const SizedBox(width: 8),
           // The label side shrinks (and truncates) so a longer word or a wider font can't overflow the tile.
@@ -522,7 +524,7 @@ class _TaskRow extends StatelessWidget {
             IconButton(
               tooltip: row.important ? 'Not important' : 'Mark important',
               onPressed: onStar,
-              icon: Icon(row.important ? Icons.star_rounded : Icons.star_outline_rounded,
+              icon: SarvixIcon(row.important ? SIcon.starFilled : SIcon.starOutline,
                   color: row.important ? AppColors.warning : c.muted),
             ),
             if (canReorder)
@@ -530,7 +532,7 @@ class _TaskRow extends StatelessWidget {
                 index: index,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(2, 12, 10, 12),
-                  child: Icon(Icons.drag_indicator_rounded, color: c.muted, size: 20),
+                  child: SarvixIcon(SIcon.dragHandle, color: c.muted, size: 20),
                 ),
               ),
           ],
@@ -574,8 +576,7 @@ class _CheckCircle extends StatelessWidget {
               duration: Motion.medium,
               curve: Motion.ease,
               scale: done ? 1 : 0,
-              child: const Icon(
-                Icons.check_rounded,
+              child: const SarvixIcon(SIcon.check,
                 size: 17,
                 color: Colors.white,
               ),
@@ -721,7 +722,7 @@ class _TaskSheetState extends State<_TaskSheet> {
                   onPressed: () =>
                       Navigator.pop(context, _Draft(title: widget.task!.title, list: widget.task!.list, delete: true)),
                   style: TextButton.styleFrom(foregroundColor: AppColors.danger, minimumSize: const Size(48, 48)),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const SarvixIcon(SIcon.delete),
                   label: const Text('Delete task'),
                 ),
               ),

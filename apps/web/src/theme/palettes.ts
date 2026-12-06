@@ -88,5 +88,8 @@ export function schemeVars(accentHex: string | null | undefined, mode: Mode): Re
     "--sb-bg": "var(--surface)", "--sb-text": "var(--text)", "--sb-active-bg": container, "--sb-active-text": readable(accent, container, 4.5),
     "--sb-muted": "var(--text-muted)", "--sb-dim": "var(--text-muted)", "--sb-icon": n.ink2, "--sb-danger": "var(--danger)",
     "--sb-divider": "var(--sb-border)", "--sb-hover": "color-mix(in oklab, var(--text) 6%, transparent)", "--sb-input-bg": "var(--surface-2)",
+    // Module hues for Appearance › Icon colour › Colorful (ADR 0030): the category colours, moved until an icon reads
+    // at 3:1 on cards and on the page in this mode (the same as Flutter's moduleHue in palettes.dart).
+    ...Object.fromEntries(CATEGORY_COLORS.map((c, i) => [`--mod-${i}`, readable(readable(c, n.surface, 3), n.bg, 3)])),
   };
 }

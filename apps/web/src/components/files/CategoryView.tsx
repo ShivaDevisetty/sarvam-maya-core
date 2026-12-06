@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowDownUp, Check, ChevronDown, ChevronRight, MoreHorizontal, Search } from "lucide-react";
+import { ArrowDownUp, Check, ChevronDown, ChevronRight, MoreHorizontal, Search } from "@/components/icons/lucide";
 import { KIND_ACCEPT, KIND_LABEL, NO_BROWSER_VIEW, extensionOf, type FileKind } from "@/lib/fileKinds";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/Segmented";

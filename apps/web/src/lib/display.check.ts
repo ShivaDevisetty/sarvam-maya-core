@@ -75,4 +75,13 @@ assert.equal(demoFactor("spent", 7), demoFactor("spent", 7));
 for (let t = 1; t < 200; t++) { const f = demoFactor(`v${t % 9}`, t, 0.05); assert.ok(f >= 0.95 && f <= 1.05, `factor ${f} at tick ${t}`); }
 assert.notEqual(demoFactor("spent", 5), demoFactor("income", 5));
 
+// Icons (ADR 0030): Bold duotone and Colorful until chosen; only Solar's six styles and the three colour modes stay.
+assert.equal(DISPLAY_DEFAULTS.iconStyle, "bold-duotone");
+assert.equal(DISPLAY_DEFAULTS.iconColor, "colorful");
+assert.equal(toDisplayPrefs({ iconStyle: "line-duotone", iconColor: "adaptive" }).iconStyle, "line-duotone");
+assert.equal(toDisplayPrefs({ iconStyle: "neon", iconColor: "rainbow" }).iconStyle, "bold-duotone", "an unknown style falls back");
+assert.equal(toDisplayPrefs({ iconColor: "rainbow" }).iconColor, "colorful", "an unknown colour falls back");
+const keep = toDisplayPrefs({ iconStyle: "outline", iconColor: "monochrome", animations: "off" });
+assert.deepEqual([toDisplayPrefs({ iconStyle: "bold" }, keep).iconColor, toDisplayPrefs({ iconStyle: "bold" }, keep).animations], ["monochrome", "off"], "a partial change keeps the rest");
+
 console.log("display: all checks pass");

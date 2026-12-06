@@ -2,7 +2,9 @@
 // change it. The mark is the kit's swirl-S (public/brand/v3/mark-*.png); the wordmark is the kit's traced SVG (its
 // custom split X can't be typed in Bruno Ace SC), light or dark to match the theme; the tagline is Rajdhani
 // (.brand-tagline in globals.css). `SarvixStag` keeps its name so callers didn't change when the stag was retired.
-export const TAGLINE = "Your whole world, one tap away.";
+export const TAGLINE = "Everything That Matters. One Place.";
+// What the tagline stands for, wherever a line of description follows it (pages, the installed app, store listings).
+export const TAGLINE_DETAIL = "Money, notes, tasks, passwords & more.";
 
 export function SarvixStag({ size, alt = "", className = "" }: { size: number; alt?: string; className?: string }) {
   return (

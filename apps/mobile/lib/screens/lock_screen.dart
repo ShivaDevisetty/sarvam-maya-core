@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../services/app_lock.dart';
 import '../theme/tokens.dart';
 
@@ -69,7 +71,7 @@ class _LockScreenState extends State<LockScreen> {
                     height: 72,
                     decoration: BoxDecoration(
                         color: c.container, shape: BoxShape.circle),
-                    child: Icon(Icons.lock_rounded,
+                    child: SarvixIcon(SIcon.lock,
                         size: 34, color: c.onContainer),
                   ),
                   const SizedBox(height: 18),
@@ -94,7 +96,7 @@ class _LockScreenState extends State<LockScreen> {
                       width: double.infinity,
                       child: FilledButton.icon(
                         onPressed: _busy ? null : _unlock,
-                        icon: const Icon(Icons.fingerprint_rounded),
+                        icon: const SarvixIcon(SIcon.privacy),
                         label: Text(_busy ? 'Waiting…' : 'Unlock'),
                       ),
                     ),

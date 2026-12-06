@@ -1,22 +1,43 @@
-import { DEFAULT_ICONS, type IconName } from "./iconRegistry";
-import { MATERIAL_ICONS } from "./roundedIcons";
-import { DUO_ICONS } from "./duoIcons";
-import { DuoSvg } from "./duoSvg";
+"use client";
+
+import { forwardRef, type CSSProperties, type SVGAttributes } from "react";
+import { useDisplay } from "@/components/DisplayProvider";
+import type { IconName } from "./iconRegistry";
+import { MODULE_HUES, SOLAR_SPRITES, SOLAR_SYMBOL, type IconStyle, type SolarId } from "./solarIcons";
+
+// Every interface icon is a Solar icon (ADR 0030), drawn from the sprite of the account's style (Settings › Appearance ›
+// Icon style; public/icons/solar/, made by scripts/make-solar-icons.mjs). Nothing is fetched from anywhere else and no
+// icon art ships in JavaScript: <use> points into the sprite, which the browser caches. The colour is currentColor;
+// Solar's duotone parts keep their own opacity.
+// iconStyle draws one style whatever the account's is (Settings' preview).
+type SolarSvgProps = Omit<SVGAttributes<SVGSVGElement>, "ref"> & { icon: SolarId; size?: number | string; module?: boolean; iconStyle?: IconStyle };
+
+export const SolarSvg = forwardRef<SVGSVGElement, SolarSvgProps>(function SolarSvg({ icon, size = 18, module = false, iconStyle: chosen, className = "", style, ...rest }, ref) {
+  const display = useDisplay();
+  const iconStyle = chosen ?? display.iconStyle;
+  const label = rest["aria-label"];
+  const a11y = label ? { role: "img" } : { "aria-hidden": true as const, focusable: "false" as const };
+  // A place in the app (navigation): Icon colour gives it its module's hue (Colorful) or the accent (Theme adaptive).
+  const hue = module ? MODULE_HUES[icon] : undefined;
+  const mod = hue === undefined ? undefined : ({ ...style, "--icon-mod": `var(--mod-${hue})` } as CSSProperties);
+  return (
+    <svg ref={ref} viewBox="0 0 24 24" width={size} height={size} fill="currentColor" data-icon={icon} {...a11y} {...rest}
+      className={`sicon shrink-0 ${hue === undefined ? "" : "sicon-mod"} ${className}`} style={mod ?? style}>
+      <use href={`${SOLAR_SPRITES[iconStyle]}#${SOLAR_SYMBOL[icon]}`} />
+    </svg>
+  );
+});
 
 type AppIconProps = {
   name: IconName;
   size?: number;
   className?: string;
+  /** A place in the app (navigation): coloured by Settings › Appearance › Icon colour. */
+  module?: boolean;
   // Decorative by default. Pass a label for an icon that carries meaning on its own.
   "aria-label"?: string;
 };
 
-// Every interface icon is Two-colour (the only style since 28 Nov 2026): Lucide's line art, outline in the text colour
-// and details in the accent (globals.css .duo). A name with no Two-colour drawing uses its Rounded icon.
-export function AppIcon({ name, size = 18, className = "", "aria-label": label }: AppIconProps) {
-  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };
-  const duo = DUO_ICONS[DEFAULT_ICONS[name]?.displayName ?? ""];
-  if (duo) return <DuoSvg markup={duo} size={size} className={className} data-icon={name} {...a11y} />;
-  // Static markup from roundedIcons.ts (generated from Google's SVGs), never user input.
-  return <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" className={`shrink-0 ${className}`} data-icon={name} {...a11y} dangerouslySetInnerHTML={{ __html: MATERIAL_ICONS[name] ?? MATERIAL_ICONS.more }} />;
+export function AppIcon({ name, size = 18, className = "", module = false, "aria-label": label }: AppIconProps) {
+  return <SolarSvg icon={name} size={size} className={className} module={module} aria-label={label} />;
 }

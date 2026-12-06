@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/sarvix_icon.dart';
+import '../theme/solar_icons.dart';
 import '../models/identity.dart';
 import '../services/api_client.dart';
 import '../services/live_load.dart';
@@ -96,7 +98,7 @@ class _IdsScreenState extends State<IdsScreen>
           LoadFailedCard(failure: failure!, onRetry: _load, what: 'My IDs')
         else if (_docs.isEmpty)
           const EmptyNote(
-            icon: Icons.verified_user_rounded,
+            icon: SIcon.security,
             title: 'No IDs yet',
             body:
                 'Add your passport, licence and other documents in My IDs on the web.',
@@ -225,10 +227,10 @@ class _IdCard extends StatelessWidget {
             IconButton(
               tooltip: shown ? 'Hide number' : 'Show number',
               onPressed: onToggleNumber,
-              icon: Icon(
+              icon: SarvixIcon(
                   shown
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
+                      ? SIcon.eyeOff
+                      : SIcon.eye,
                   color: c.muted),
             ),
         ],
@@ -257,10 +259,10 @@ class _IdCard extends StatelessWidget {
                   for (final p in doc.proofs)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(
+                      leading: SarvixIcon(
                           p.isImage
-                              ? Icons.image_rounded
-                              : Icons.description_rounded,
+                              ? SIcon.image
+                              : SIcon.document,
                           color: c.accent),
                       title: Text(p.name,
                           maxLines: 1, overflow: TextOverflow.ellipsis),

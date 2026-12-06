@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/solar_icons.dart';
 import '../data/sample.dart';
 import '../models/account.dart';
 import '../models/transaction.dart';
@@ -254,7 +255,7 @@ class _NetWorthScreenState extends State<NetWorthScreen>
               failure: failure!, onRetry: _loadData, what: 'your balances')
         else if (_noAccounts)
           const EmptyNote(
-            icon: Icons.account_balance_wallet_rounded,
+            icon: SIcon.wallet,
             title: 'No accounts yet',
             body:
                 'Add your bank accounts, cards and investments in Budget on the web, and your net worth shows here.',
