@@ -113,17 +113,17 @@ export function RealmMap({ milestones, atmosphere, onOpen, onOpenLandmark }: { m
           return (
             <foreignObject key={`pill-${l.id}`} x={Math.min(Math.max(l.x - PILL_W / 2, 0), REALM.width - PILL_W)} y={l.y - PILL_RISE[l.id] - PILL_H + 8} width={PILL_W} height={PILL_H}>
               <div className="flex h-full items-end justify-center px-2 pb-2">
-                <button type="button" onClick={() => open(l.id)} aria-label={top ? `${top.title}, ${top.year}${here.length > 1 ? `, and ${here.length - 1} more at ${l.name}` : ""}` : `${l.name}: nothing here yet`}
+                <button type="button" onClick={() => open(l.id)}
                   className={`flex max-w-full flex-col gap-0.5 rounded-2xl border border-line px-3 py-1 text-start text-[13px] leading-tight drop-shadow-md transition-transform hover:-translate-y-0.5 ${top ? "bg-surface text-fg" : "bg-surface/80 text-muted"}`}>
                   <span className="flex min-w-0 items-center gap-1.5">
                     <AppIcon name={ICONS[l.id]} size={14} className="shrink-0" />
-                    <span className="truncate font-semibold">{top ? top.title : l.name}</span>
+                    <span className="truncate font-semibold">{top ? top.title : l.name}</span>{!top && <span className="sr-only">: nothing here yet</span>}
                   </span>
                   {top && (
                     <span className="flex items-center gap-1.5 whitespace-nowrap text-[12px]">
                       <span className="tabular-nums text-muted">{top.year}</span>
                       {progress && <span className="rounded-full bg-tint-peach px-1.5 font-semibold tabular-nums text-fg">{progress}</span>}
-                      {here.length > 1 && <span className="rounded-full bg-container px-1.5 font-semibold text-on-container">+{here.length - 1}</span>}
+                      {here.length > 1 && <span className="rounded-full bg-container px-1.5 font-semibold text-on-container">+{here.length - 1}<span className="sr-only"> more at {l.name}</span></span>}
                     </span>
                   )}
                 </button>

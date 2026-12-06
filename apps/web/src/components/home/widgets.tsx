@@ -321,7 +321,7 @@ function Chart() {
               const on = t.month === shown?.month;
               return (
                 <button key={t.month} type="button" onClick={() => setPicked(t.month)} aria-pressed={on}
-                  aria-label={`${monthName(t.month, "long")}: income ${formatMoney(t.income, currency)}, spent ${formatMoney(t.expense, currency)}`}
+                  aria-label={`${monthName(t.month, "short")}: income ${formatMoney(t.income, currency)}, spent ${formatMoney(t.expense, currency)}`}
                   className={`flex h-full min-h-[120px] flex-col items-center justify-end gap-1.5 rounded-xl pt-1 ${on ? "bg-surface" : ""}`}>
                   <span className="flex h-full w-full items-end justify-center gap-[3px]">
                     <span className="sx-grow-y sx-bar-y sx-hatch w-[38%] max-w-4 rounded-t-md rounded-b-sm" style={{ height: bar(t.income) }} />

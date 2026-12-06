@@ -26,18 +26,20 @@ export function MonthGrid({ month, days, itemsOf, selected, onSelect }: {
         const label = `${day.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" })}, ${items.length ? plural(items.length, "date") : "nothing"}${isToday ? ", today" : ""}`;
         const dots = [...new Set(items.map((i) => i.color))].slice(0, 3);
         return (
-          <button key={key} type="button" onClick={() => onSelect(key)} aria-pressed={isSelected} aria-label={label}
+          <button key={key} type="button" onClick={() => onSelect(key)} aria-pressed={isSelected}
             style={heat ? { background: tint("var(--accent)", HEAT_TINT[heat]) } : undefined}
             className={[
               "relative flex min-w-0 flex-col rounded-xl p-1 text-left max-sm:aspect-square max-sm:items-center max-sm:justify-between sm:min-h-[104px] sm:gap-0.5 sm:rounded-2xl sm:p-2",
               heat ? "" : "border border-line bg-surface",
-              outside ? "opacity-50" : "",
+              outside ? "opacity-75" : "", // still 4.5:1 for its day number on every tint
               isToday ? "ring-2 ring-fg" : isSelected ? "ring-2 ring-accent" : "sm:hover:ring-1 sm:hover:ring-accent",
             ].join(" ")}>
+            {/* Named by what the cell shows (WCAG 2.5.3): the full date for screen readers, then the day and its events. */}
+            <span className="sr-only">{label}: </span>
             <span className="flex w-full min-w-0 items-center gap-1.5 max-sm:justify-center">
               <span className={`text-[13px] tabular-nums sm:text-sm ${isToday || isSelected ? "font-extrabold" : "font-bold"}`}>{day.getDate()}</span>
               {isToday && <span className="rounded-full bg-fg px-2 py-0.5 text-[10px] font-bold text-surface max-xl:hidden">Today</span>}
-              {items.length > 0 && <span aria-hidden className="ms-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-fg opacity-70 max-sm:hidden">{items.length}<span className="max-xl:hidden"> {items.length === 1 ? "date" : "dates"}</span></span>}
+              {items.length > 0 && <span aria-hidden className="ms-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-fg max-sm:hidden">{items.length}<span className="max-xl:hidden"> {items.length === 1 ? "date" : "dates"}</span></span>}
             </span>
             {items.slice(0, LINES).map((item) => (
               <span key={item.id} className="flex w-full min-w-0 items-center gap-1.5 text-[11px] text-fg max-sm:hidden">

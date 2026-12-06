@@ -229,11 +229,12 @@ export default function TasksPage() {
                 const n = open.filter((t) => dayOf(t) === d).length;
                 const label = new Date(`${d}T00:00:00Z`).toLocaleDateString(dateLocale(), { weekday: "short", timeZone: "UTC" });
                 return (
-                  <button key={d} type="button" onClick={() => pick({ kind: "day", date: d })} aria-pressed={on} aria-label={`${dayLabel(d, today)}: ${n} open`}
+                  <button key={d} type="button" onClick={() => pick({ kind: "day", date: d })} aria-pressed={on} title={`${dayLabel(d, today)}: ${n} open`}
                     className={`flex flex-col items-center gap-px rounded-xl py-1.5 ${on ? "bg-accent text-on-accent" : d === today ? "bg-container text-on-container" : "hover:bg-surface-muted"}`}>
                     <span className="text-[10px] font-bold">{label}</span>
-                    <b className="text-sm">{Number(d.slice(8))}</b>
-                    <span className="text-[10px] font-bold tabular-nums">{n || "·"}</span>
+                    {/* Named by what it shows (WCAG 2.5.3), completed for screen readers: "Wed 2: 3 open". */}
+                    <b className="text-sm"><span className="sr-only"> </span>{Number(d.slice(8))}<span className="sr-only">:</span></b>
+                    <span className="text-[10px] font-bold tabular-nums">{n ? <>{n}<span className="sr-only"> open</span></> : <><span aria-hidden>·</span><span className="sr-only"> nothing open</span></>}</span>
                   </button>
                 );
               })}

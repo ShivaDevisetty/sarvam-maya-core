@@ -135,7 +135,7 @@ export function TripleWalletShowcase({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-bold tracking-tight">Personal Digital Wallets</h2>
-            <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent">
+            <span className="rounded-full bg-container px-2.5 py-0.5 text-xs font-semibold text-on-container">
               3 Distinct Wallets
             </span>
           </div>

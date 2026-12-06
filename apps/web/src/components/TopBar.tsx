@@ -200,7 +200,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
             <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-container text-sm font-bold text-on-container">{displayName.charAt(0).toUpperCase()}</span>
           )}
           <span className="hidden text-start leading-tight lg:grid">
-            <span title={displayName} className="max-w-[160px] truncate text-[15px] font-medium">{displayName}</span>
+            <span title={displayName} className="max-w-[160px] truncate text-[15px] font-medium">{displayName}</span>{" "}
             <span className="text-xs text-muted">{member ? "Member" : "Administrator"}</span>
           </span>
           <AppIcon name="arrow-down" size={16} className={`text-muted transition-transform duration-300 ${open === "account" ? "rotate-180" : ""}`} />

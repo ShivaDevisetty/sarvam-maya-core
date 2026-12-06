@@ -347,7 +347,7 @@ export default function SettingsPage() {
           )}
 
           <button type="button" onClick={() => signOutAndClear()}
-            className="flex min-h-[52px] w-full items-center gap-4 rounded-card bg-surface px-4 py-3 text-start text-[15px] text-danger shadow-card hover:bg-danger/10">
+            className="flex min-h-[52px] w-full items-center gap-4 rounded-card bg-surface px-4 py-3 text-start text-[15px] text-expense shadow-card hover:bg-danger/10">
             <LogOut size={22} />
             <span>Sign out</span>
           </button>

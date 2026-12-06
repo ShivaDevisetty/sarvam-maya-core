@@ -190,7 +190,7 @@ export function NotificationCenter() {
         type="button"
         onClick={() => setOpen(!open)}
         className="relative grid h-10 w-10 place-items-center rounded-full text-fg transition hover:bg-surface-muted focus:outline-none"
-        aria-label="In-App Notifications"
+        aria-label={unreadCount > 0 ? `In-App Notifications, ${unreadCount > 9 ? "9+" : unreadCount} unread` : "In-App Notifications"} // the visible badge is in the name (WCAG 2.5.3)
         title="In-App Notifications"
       >
         <AppIcon name="notification" size={20} />
