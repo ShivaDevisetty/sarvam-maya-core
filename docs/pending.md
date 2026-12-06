@@ -561,7 +561,11 @@ CLAUDE.md's section A rule).
   motion (debug builds).
 - **Found and fixed on the web (25bb823):** with the device's reduce-motion setting on, the sign-in and sign-up forms
   never appeared (the server rendered the entrance at opacity 0 and the browser dropped the animation). The new visual
-  test caught it in Web stages 47703039430; the cards now use a MotionConfig like the dashboard's.
+  test caught it in Web stages 47703039430; the cards now use a MotionConfig like the dashboard's. Live since PROD
+  [47711852198](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47711852198) (`15ce5ad`, a feature
+  release; the first try, 47711316627, stopped at the Guard because the review record wasn't committed yet). Monitor
+  47713482013 got one 503 from Neon waking (`database: unreachable`); the next, 47713589238, was all ok. Evidence page:
+  https://claude.ai/artifact/WMTGAHFvANw6dFzp9oZL8j. APK built in 47703043091 (`f194050`, the mobile code released).
 - **Owner to decide:** which concept becomes the startup animation (recommended: Precision Assembly, ADR 0031). Until
   then the approved startup is unchanged: the static launch screen on the phone, `AppSplash` on the web.
 - **Vercel production domain (owner, report only):** the app's own configuration is right (sign-in callbacks, the Drive
