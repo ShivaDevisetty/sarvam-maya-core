@@ -17,7 +17,7 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 Last updated 6 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
-- **Live on production:** `9e131aa`, 6 Dec 2026: Solar icons on web and Flutter in six styles with icon style and colour
+- **Live on production:** `9e131aa`, 6 Dec 2026 (`main` may be ahead with docs only; pushing `main` never deploys): Solar icons on web and Flutter in six styles with icon style and colour
   per account (ADR 0030), and the tagline "Everything That Matters. One Place." with Google Play and App Store listing
   text as files only (`apps/mobile/fastlane`, publishing deferred: both stores need a paid account). PROD
   [47657694579](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47657694579) (restore point
@@ -377,8 +377,9 @@ CLAUDE.md's section A rule).
   pass `flutter analyze` and 168 tests, but none has run on Android hardware. This machine has no emulator (Android
   cmdline-tools missing, licences not accepted). APK distribution is on hold until this passes.
 - **Where:** `apps/mobile/`, the "Build Android APK" workflow, `docs/test-plan.md` (the Flutter rows).
-- **Next:** build the APK from the workflow, install it, and run: sign-in as the admin and as a member (a member sees no
-  To-Do, My IDs or Files); kill and relaunch (the session is restored after the site confirms it); sign out (the store
+- **Next:** build the APK from the workflow, install it, and run: the Solar icons and Metropolis 400/500/600 in Look
+  around (Settings › Appearance › Icons: each of the six styles and three colour modes, light and dark; ADR 0030);
+  sign-in as the admin and as a member (a member sees no To-Do, My IDs or Files); kill and relaunch (the session is restored after the site confirms it); sign out (the store
   is cleared); 5 minutes in the background, then the biometric lock; screenshots blocked on My IDs and Files; a To-Do
   change; opening an ID; downloading and previewing a file; airplane mode (the last figures stay with their time).
 - **Depends on:** a phone or an emulator.
@@ -508,6 +509,53 @@ CLAUDE.md's section A rule).
 - **Done when:** the Home pill opens a search that finds pages and records, with widget tests and a `contract-audit` of
   `/api/search` against the Flutter client.
 - **Evidence:** the 5 Dec 2026 Home review (design-review record, one open low finding about this pill).
+
+#### P2-9 The phone sheet-drag browser test is flaky
+
+- **Status:** Pending (a test, not the app). **Owner:** Claude Code (after approval).
+- **Why open:** `e2e/phone.spec.ts` "the Log weight sheet closes when its handle is dragged down" failed its first try
+  and passed on retry in Web stages [47615689936](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47615689936)
+  (6 Dec 2026, the Solar release); the sheet stayed open after the drag. Playwright counts it flaky; the release gate
+  passed because CI allows one retry.
+- **Where:** `apps/web/e2e/phone.spec.ts:28`, `apps/web/src/components/ui/Sheet.tsx` (the drag).
+- **Next:** read the trace of the failed try; most likely the drag starts before the sheet's entrance has settled, so
+  wait for the open state (`data-state`) before dragging rather than raising timeouts.
+- **Done when:** the test passes first time in five Web stages runs in a row.
+
+#### P2-10 Glyphs Metropolis doesn't draw
+
+- **Status:** Accepted (low), kept on record. **Owner:** none until it matters.
+- **Why open:** Metropolis 11.000 has no rupee sign (₹) and no up and down triangles (▲ ▼), so those draw in the
+  device's fallback font, which can look slightly different beside Metropolis text. The middle dot and bullet now draw in
+  Metropolis. The app's money arrows are Solar icons, so they aren't affected.
+- **Next:** only if it shows: a subset font for ₹ (open licence) or Solar icons in place of typed triangles.
+
+#### P2-11 The web phone tab bar's icons aren't in module colours
+
+- **Status:** Pending (low, the next release). **Owner:** Claude Code (after approval).
+- **Why open:** DESIGN.md says places in the app take their module colour (Icon colour › Colorful). The laptop rail, the
+  Menu grid and the Flutter tab bar do; the web's phone tab bar draws its icons without `module`, so they stay grey
+  (Web stages 47617045174, the phone Vault screenshot).
+- **Where:** `apps/web/src/components/Sidebar.tsx:402` (`<AppIcon name={icon} size={24} />`).
+- **Next:** pass `module` there and check the selected tab's contrast on its pill, in light and dark.
+- **Done when:** the phone tab bar matches the rail in all three colour modes, with a screenshot from Web stages.
+
+### Approved icon exceptions and audit findings (6 Dec 2026, ADR 0030)
+
+- **Not interface icons, by design:** logos and wordmarks, the launcher icon and splash, category pictures, charts, the
+  progress ring, illustrations and artwork (module tiles, the mascot, the realm map, the wallet and card art), the
+  animated Files controls (bin lid, download arrow), emoji and OS or browser controls. The web list, with a reason for
+  each file, is `SVG_EXCEPTIONS` in `apps/web/scripts/check-icons.mjs`.
+- **Mask fallbacks:** the magnifier in Line duotone draws Solar's Linear one, and QR payment uses Solar's scanner
+  (masked SVGs don't draw reliably from a sprite or in flutter_svg); the generator refuses any other masked drawing.
+- **Visual baselines:** Membership, Planned and the phone Menu grid baselines predate Solar; the icons change under 1%
+  of their pixels, so they pass; refresh them with the next visual change on those pages.
+- **Visual review page (6 Dec 2026):** https://claude.ai/artifact/ToYcsweASR9Nhs4cfpCMF6 (phone renders, six styles by three
+  colour modes in light and dark, and CI's web screenshots).
+- **Production audit (88/100) left open:** the phone app on a device (P1-7), the flaky sheet test (P2-9), and the
+  running app on the emulator: launching a new debug build was refused by Claude Code's safety classifier on 6 Dec,
+  so it waits for the owner's F5 in VS Code (Look around, then Settings › Appearance › Icons). Code review:
+  8 of 10 findings fixed, 2 needed no change (recorded in `.claude/review-log/`).
 
 ### Done: evidence kept from the 22 Nov audits
 
