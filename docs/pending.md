@@ -17,15 +17,24 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 Last updated 5 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
-- **On the branch, not released (5 Dec 2026):** Pearl Aurora and the 118 approved design and motion capabilities (ADR 0029):
-  tokens and Brand Kit V3.2, one destination list, the phone Menu grid and shortcuts drawer, favorites and recents
-  (`/api/preferences/shortcuts`, no migration), Cashflow's five areas, the landing page and the pricing, paywall and
-  provider sign-in placeholders, predictive back. Status per capability: [pearl-aurora/register.md](pearl-aurora/register.md);
-  tests: [pearl-aurora/tests.md](pearl-aurora/tests.md). Web stages [47528806884](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47528806884)
-  on `1a5423c` passed (Checks, build, smoke, browser tests, screenshots); 574 Flutter tests pass. Not built yet: 16
-  capabilities (register); RTL; device checks. The postcss fix has been live since 2 Dec (section A). Release approved by
-  the owner on 5 Dec 2026, once every gate passes; main is untouched until then.
-- **Live on production:** `f40b9cd`, 4 Dec 2026: the Telegram-style Settings and member Account on web and phone, with
+- **Live on production:** `a5f5087`, 5 Dec 2026: Pearl Aurora and the 118 approved design and motion capabilities
+  (ADR 0029): tokens and Brand Kit V3.2, one destination list, the phone Menu grid and shortcuts drawer, favorites and
+  recents (`/api/preferences/shortcuts`, no migration), Cashflow's five areas, the landing page and the pricing, paywall
+  and provider sign-in placeholders, the motion details and goal celebration (Lottie), web right to left, unsaved-changes
+  questions, and accessibility clean on every page. Status: [pearl-aurora/register.md](pearl-aurora/register.md), tests:
+  [pearl-aurora/tests.md](pearl-aurora/tests.md) (38 passed, 9 need a device, 1 a person). Released at the owner's
+  instruction (5 Dec) once every gate passed on `a5f5087`: the full OWASP scan [47590103015](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47590103015)
+  (with Web stages: 113 browser tests, axe clean, vitals within limits), the APK [47590105273](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47590105273),
+  592 Flutter tests, every review recorded. A backup by hand [47591973889](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47591973889)
+  first; PROD [47592036653](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47592036653), restore point
+  `prod-pre-migrate-47592036653` (`br-hidden-wildflower-b87l9vm1`), no migration pending; Monitor
+  [47593726606](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47593726606) passed. Checked live from
+  outside: the bundle names `a5f5087`, the landing page has "Request an invite" and no form, CSP, HSTS, `nosniff` and
+  `X-Frame-Options` are sent, signed-out `/api/preferences/shortcuts`, `/api/account` and `/api/settings` answer 401.
+  Still by hand: the APK on the owner's phone and an iPhone (R04, R05) and the other device checks in
+  [pearl-aurora/device-validation.md](pearl-aurora/device-validation.md); the five-second test (P08). Follow-up: the
+  Flutter sign-in hero is still the older orange gradient, not Pearl's.
+- **Before it:** `f40b9cd`, 4 Dec 2026: the Telegram-style Settings and member Account on web and phone, with
   placeholders for what the app can't do yet (owner's preview approved 4 Dec). PROD [47449659324](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449659324), restore
   point `prod-pre-migrate-47449659324`, no migration; Web stages [47446221575](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47446221575), APK [47449694437](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47449694437)
   and Monitor [47451652460](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47451652460) passed; 563 Flutter tests.
@@ -45,8 +54,8 @@ on the owner's laptop only.
 - **Before any rollback past it:** `docs/deploy.md` §3c (accounts kept in CAD, GBP, AUD or MXN).
 - **Backups:** daily, and passing (the newest checked 4 Dec). After the 2 Dec release a backup by hand and the restore test
   passed (above). Old `sarvix-backup-*.zip` files in Drive stay until the owner decides (P0-5).
-- **Branch:** `feat/sarvam-maya-core` is ahead of `main` (`6d1e253`) with the Pearl Aurora work; the live site is
-  `f40b9cd` (pushing `main` never deploys).
+- **Branch:** `feat/sarvam-maya-core` and `main` are both `a5f5087` (plus this note), the live site (pushing `main` never
+  deploys).
 - **Strategy (owner, 2 Dec 2026):** a PROD-only prototype. No DEV site, deployment or infrastructure; Web stages on a
   throwaway database is the check before a release; DEV comes back only with the owner's approval (`deploy.md` §3a).
   Web Settings stays the admin's; members use Account. Permanently excluded: bank sync and in-app generative AI
