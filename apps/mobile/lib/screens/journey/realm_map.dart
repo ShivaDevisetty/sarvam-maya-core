@@ -113,7 +113,7 @@ class _RealmMapState extends State<RealmMap> {
                         label: '${b.name}: ${counts[b.id] ?? 0} milestones',
                         child: GestureDetector(
                           onTap: () => _openBiome(b),
-                          child: Text(b.name, textAlign: TextAlign.center, style: TextStyle(color: sky.label, fontSize: 18, fontWeight: FontWeight.w700)),
+                          child: Text(b.name, textAlign: TextAlign.center, style: TextStyle(color: sky.label, fontSize: 18, fontWeight: FontWeight.w600)),
                         ),
                       ),
                     ),
@@ -277,7 +277,7 @@ class _LandmarkSheetState extends State<_LandmarkSheet> {
               Row(
                 children: [
                   Expanded(child: Text('${fmt(_value)}$unit of ${fmt(p.target)}$unit')),
-                  Text('${(_value / p.target * 100).clamp(0, 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('${(_value / p.target * 100).clamp(0, 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w600)),
                 ],
               ),
               Slider(value: _value.clamp(0, p.target), max: p.target, onChanged: (v) => setState(() => _value = v), label: fmt(_value)),

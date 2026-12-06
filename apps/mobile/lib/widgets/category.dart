@@ -256,10 +256,10 @@ class _CategorySheetState extends State<_CategorySheet> {
                   child: widget.nameEditable
                       ? TextField(
                           controller: _name,
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                           decoration: const InputDecoration(hintText: 'Name'),
                         )
-                      : Text(widget.category.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                      : Text(widget.category.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),

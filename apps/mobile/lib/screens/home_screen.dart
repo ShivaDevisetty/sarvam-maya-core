@@ -451,7 +451,7 @@ class _HomeScreenState extends State<HomeScreen>
   /// Net worth, the one figure the page leads with.
   static TextStyle _hero(AppColors c) => TextStyle(
         fontSize: 32,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         height: 1.15,
         color: c.text,
         fontFeatures: const [FontFeature.tabularFigures()],
@@ -460,7 +460,7 @@ class _HomeScreenState extends State<HomeScreen>
   /// The smaller figures under it.
   static TextStyle _stat(AppColors c) => TextStyle(
         fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         height: 1.2,
         color: c.text,
         fontFeatures: const [FontFeature.tabularFigures()],

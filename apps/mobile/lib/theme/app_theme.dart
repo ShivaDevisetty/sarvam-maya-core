@@ -99,7 +99,7 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
           fontFamily: 'Metropolis',
           fontSize: 13,
           color: c.text,
-          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w400,
+          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
         ),
       ),
     ),
@@ -116,15 +116,15 @@ TextTheme _text(AppColors c) {
     height: 1.25,
   );
   return TextTheme(
-    displaySmall: s(34, FontWeight.w700),
-    headlineSmall: s(30, FontWeight.w700), // Sarvix's big page titles
-    titleLarge: s(20, FontWeight.w700),
-    titleMedium: s(16, FontWeight.w700),
+    displaySmall: s(34, FontWeight.w600),
+    headlineSmall: s(30, FontWeight.w600), // Sarvix's big page titles
+    titleLarge: s(20, FontWeight.w600),
+    titleMedium: s(16, FontWeight.w600),
     bodyLarge: s(15, FontWeight.w400),
     bodyMedium: s(14, FontWeight.w400),
     bodySmall: s(13, FontWeight.w400, c.muted),
-    labelLarge: s(15, FontWeight.w700),
-    labelSmall: s(12, FontWeight.w700, c.muted),
+    labelLarge: s(15, FontWeight.w600),
+    labelSmall: s(12, FontWeight.w600, c.muted),
   );
 }
 

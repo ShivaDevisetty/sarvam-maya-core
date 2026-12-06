@@ -444,7 +444,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                             const Text('No loans or IOUs recorded.'),
                           if (loans.isNotEmpty) ...[
                             const Text('Loans',
-                                style: TextStyle(fontWeight: FontWeight.bold)),
+                                style: TextStyle(fontWeight: FontWeight.w600)),
                             for (final loan in loans)
                               ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -470,7 +470,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                           if (ious.isNotEmpty) ...[
                             const SizedBox(height: 14),
                             const Text('IOUs',
-                                style: TextStyle(fontWeight: FontWeight.bold)),
+                                style: TextStyle(fontWeight: FontWeight.w600)),
                             for (final iou in ious)
                               ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -860,7 +860,7 @@ class _SpendingScreenState extends State<SpendingScreen>
                         color: remaining >= 0
                             ? AppColors.success
                             : AppColors.warning,
-                        fontWeight: FontWeight.w700))),
+                        fontWeight: FontWeight.w600))),
           ]),
           const SizedBox(height: 8),
           Text(
@@ -1466,7 +1466,7 @@ class _PlanningMetric extends StatelessWidget {
           const SizedBox(height: 6),
           Text(value,
               style:
-                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         ]),
       );
 }
@@ -1488,7 +1488,7 @@ class _Stat {
               value,
               format: money,
               duration: Motion.chart,
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(sub, style: Theme.of(context).textTheme.bodySmall),
@@ -1533,7 +1533,7 @@ class _SavingsGauge extends StatelessWidget {
                   Text(
                     '${(v * 100).round()}%',
                     style: const TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 16,
                     ),
                   ),

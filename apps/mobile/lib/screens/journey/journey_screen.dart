@@ -216,7 +216,7 @@ class _Chips extends StatelessWidget {
               style: TextStyle(
                   color: c.onContainer,
                   fontSize: 12,
-                  fontWeight: FontWeight.w700)),
+                  fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 6),
         Container(
@@ -231,7 +231,7 @@ class _Chips extends StatelessWidget {
         Text(milestone.year,
             style: TextStyle(
                 color: c.muted,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()])),
       ],
     );
@@ -267,7 +267,7 @@ class _GoalCard extends StatelessWidget {
                         '${_amount(p.current)}$unit of ${_amount(p.target)}$unit',
                         style: TextStyle(color: c.muted, fontSize: 13))),
                 Text('${(p.ratio * 100).round()}%',
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
               ],
             ),
             const SizedBox(height: 6),

@@ -80,7 +80,7 @@ class _StorageCardState extends State<StorageCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Google Drive', style: TextStyle(fontWeight: FontWeight.w700, color: c.onContainer)),
+                          Text('Google Drive', style: TextStyle(fontWeight: FontWeight.w600, color: c.onContainer)),
                           Text(
                             status == null ? 'Checking…' : connected ? status.email ?? 'Connected' : 'Not connected',
                             overflow: TextOverflow.ellipsis,

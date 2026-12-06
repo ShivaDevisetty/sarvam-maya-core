@@ -292,7 +292,7 @@ class _PageFrameState extends State<PageFrame> {
                 child: Text(
                   widget.title,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: wide ? 38 : 32, fontWeight: FontWeight.w700, height: 1.15),
+                  style: TextStyle(fontSize: wide ? 38 : 32, fontWeight: FontWeight.w600, height: 1.15),
                 ),
               ),
               if (widget.actions != null) Align(alignment: Alignment.centerRight, child: widget.actions),
@@ -351,7 +351,7 @@ class _PageFrameState extends State<PageFrame> {
                 child: Text(
                   widget.title,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: c.onContainer),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: c.onContainer),
                 ),
               ),
             ),

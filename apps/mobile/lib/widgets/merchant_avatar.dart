@@ -45,7 +45,7 @@ class MerchantAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
       child: Text(
         initialOf(name),
-        style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: size * .42),
+        style: TextStyle(color: c.text, fontWeight: FontWeight.w600, fontSize: size * .42),
       ),
     );
     if (key.length < 2) return monogram;

@@ -99,7 +99,8 @@ void main() {
   setUpAll(() async {
     await (FontLoader('Metropolis')
           ..addFont(rootBundle.load('assets/fonts/Metropolis-Regular.otf'))
-          ..addFont(rootBundle.load('assets/fonts/Metropolis-Bold.otf')))
+          ..addFont(rootBundle.load('assets/fonts/Metropolis-Medium.otf'))
+          ..addFont(rootBundle.load('assets/fonts/Metropolis-SemiBold.otf')))
         .load();
   });
   setUp(() {

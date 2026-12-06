@@ -312,7 +312,7 @@ class _NetWorthScreenState extends State<NetWorthScreen>
                           duration: Motion.chart,
                           style: const TextStyle(
                             fontSize: 24,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -349,7 +349,7 @@ class _NetWorthScreenState extends State<NetWorthScreen>
                               ? 'Native balances stay grouped by currency.'
                               : money(_convertedNetWorth!),
                           style: const TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.w800)),
+                              fontSize: 22, fontWeight: FontWeight.w600)),
                       if (_fxNote != null)
                         Text(_fxNote!,
                             style: Theme.of(context).textTheme.bodySmall),
@@ -536,7 +536,7 @@ class _WalletViewState extends State<_WalletView> {
                 style: TextStyle(
                   fontSize: 11.5,
                   letterSpacing: 1.4,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: context.colors.muted,
                 ),
               ),
@@ -611,7 +611,7 @@ class _WalletViewState extends State<_WalletView> {
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 22,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       )
                                     : const Text(
@@ -699,12 +699,13 @@ class _CardFace extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: onBg,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 12,
                       letterSpacing: .8,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   width: 26,
                   height: 18,
