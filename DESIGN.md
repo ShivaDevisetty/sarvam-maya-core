@@ -85,11 +85,17 @@ Hierarchy comes from size and weight. Monospace is kept only for keyboard keys, 
   - Four destinations: Home, Money, Calendar, To-Do, then More.
   - The selected one has a 64×32 `--nav-indicator` pill behind its icon and a bold 13px label.
   - More opens the full list as a drawer.
+- **Summary cards and list rows** (first on Flutter Home, Dec 2026; use them for any dashboard card):
+  - A summary card leads with one figure (32px, tabular), its label above and one muted line under it. Secondary figures (20px) sit under a divider, two side by side, stacked when a column would be narrower than about 11 characters (a narrow phone, large text).
+  - A card's title and count wrap as a pair: with large text the count moves under the title, which never breaks mid-word.
+  - A list row is a 40px picture (category tile or merchant circle), the name (up to two lines) over one muted line (date · category, or renewal · cycle), and the `Amount` at the end. The row measures its amount: when that leaves the name under about 9 characters of room, the amount moves under the name.
+  - Money is never shortened or shrunk to fit. A figure wider than its line wraps between digit groups (Flutter `breakableNumber`, `Amount(wrap: true)`).
+  - In-page cards are plain cards (Flutter `SurfaceCard`); the floating style below is never a page's own card.
 - **Floating layers** (dialogs, popovers, command palette, toasts): `.liquid-glass`, which is now solid like Sarvix's popups (page background, deep soft shadow). Never stack them.
 - **Icons:**
   - `<AppIcon name="..." />`. Interface icons are **Two-colour** only (since 2026-11-28; no style choice): Lucide's line icons with the outline in the icon's text colour and the details in the accent (`components/icons/duoIcons.ts`, from `scripts/make-duo-icons.mjs`; `.duo` in globals.css). The details draw in once (0.28 s) on hover (mouse), on press (touch) and when an item becomes current or selected; with reduced motion they're simply there. On an accent fill or a status colour (delete, income, warning) the whole icon takes that one colour. The Flutter app's navigation uses the same drawings (`DuoIcon`).
   - A name with no two-colour drawing uses its Rounded icon (Material Icons Round, credited in docs/icon-sources.md).
-  - Category pictures are separate: an artwork pack on one of six background shapes chosen in Settings › Appearance › Category icons (`lib/categoryLook.ts`, docs/category-icon-packs.md).
+  - Category pictures are separate: an artwork pack on one of six background shapes chosen in Settings › Appearance › Category icons (`lib/categoryLook.ts`, docs/category-icon-packs.md). A record whose picture name the device doesn't bundle shows one found from its name (Flutter `pictureFor` in `widgets/category.dart`), never a generic glyph.
   - Country flags are circles (Travel); brand, merchant and account logos are circles too.
 - **Focus:** a 3px ring of `--focus-ring` (accent at 55%) with a 2px offset. Never remove it.
 - **Motion** (web `lib/motion.ts` and `theme/sarvix.css` at 5/10; Flutter `Motion` in `lib/theme/tokens.dart` at 6/10, ADR 0006):

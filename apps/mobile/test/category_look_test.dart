@@ -87,4 +87,14 @@ void main() {
     expect(find.byType(SvgPicture), findsNothing);
     expect(find.byType(Image), findsOneWidget);
   });
+
+  // A picture name from the site that the phone doesn't bundle falls back to one found from the category's name
+  // (Home's recent transactions), never Material's generic glyph.
+  test('pictureFor keeps bundled pictures and emoji, and finds one by name otherwise', () {
+    expect(pictureFor('groceries', 'Food'), 'groceries');
+    expect(pictureFor('emoji:🍕', 'Food'), 'emoji:🍕');
+    expect(pictureFor('shopping-cart-web-only', 'groceries'), 'groceries');
+    expect(pictureFor(null, 'groceries'), 'groceries');
+    expect(pictureFor('unknown', 'Zzz qq'), 'clipboard');
+  });
 }

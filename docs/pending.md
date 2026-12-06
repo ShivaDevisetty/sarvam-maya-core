@@ -482,6 +482,22 @@ CLAUDE.md's section A rule).
 - **Done when:** a build with the VAPID variables Sensitive passes, and Test Push still delivers.
 - **Evidence:** the three PROD logs above.
 
+#### P2-8 Quick Command on the phone
+
+- **Status:** Pending (a future capability). **Owner:** Claude Code (after approval).
+- **Why open:** Flutter Home showed a "Quick Command" pill that did nothing when tapped; it was hidden on 5 Dec 2026
+  (Home redesign). The web's command palette (`components/palette/CommandPalette.tsx`) is React, so only its server
+  half can be shared. The phone's drawer (☰) already searches pages.
+- **Where:** `apps/mobile/lib/screens/home_screen.dart` (the hidden pill), `apps/mobile/lib/shell/phone_navigation.dart`
+  (`ShortcutsDrawer`'s Search), `apps/web/src/app/api/search/route.ts` (record search, signed in only, rate limited).
+- **Next:** one phone search for pages and the account's records: `ApiClient.search` calling `GET /api/search`, results
+  grouped as the web shows them, opening a record's module; pages from the drawer's list. Then show the pill again,
+  opening it. Look around has no records, so it searches pages only there.
+- **Depends on:** nothing on the server (the route and its limits exist).
+- **Done when:** the Home pill opens a search that finds pages and records, with widget tests and a `contract-audit` of
+  `/api/search` against the Flutter client.
+- **Evidence:** the 5 Dec 2026 Home review (design-review record, one open low finding about this pill).
+
 ### Done: evidence kept from the 22 Nov audits
 
 - **The five planning documents** (commit `0926144`): product requirements in `docs/prd.md`, with acceptance in

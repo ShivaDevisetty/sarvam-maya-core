@@ -451,29 +451,49 @@ class _SegmentOptionState extends State<_SegmentOption> {
   }
 }
 
+/// [text] with a break allowed after each group separator, so a number too long for its line (a large amount at
+/// large text) wraps between digit groups instead of shrinking or being cut. The marks added are zero-width.
+String breakableNumber(String text) => text.replaceAllMapped(RegExp('[,   \']'), (m) => '${m[0]}​');
+
 /// Sarvix's amount with arrows (the web app's Amount): money in green with ▲, money out red with ▼, else plain.
+/// With [wrap] it may take more than one line, breaking only between digit groups (give it a bounded width).
 class Amount extends StatelessWidget {
-  const Amount(this.text, {super.key, required this.incoming, this.style});
+  const Amount(this.text, {super.key, required this.incoming, this.style, this.wrap = false});
   final String text;
   final bool? incoming;
   final TextStyle? style;
+  final bool wrap;
+
+  /// The style the figure is drawn in, for measuring it before layout.
+  static TextStyle styleFor(BuildContext context, TextStyle? style) =>
+      DefaultTextStyle.of(context).style.merge(style).copyWith(fontWeight: FontWeight.w600);
+
+  /// The arrow's size beside a figure in [style].
+  static double arrowSize(TextStyle style) => (style.fontSize ?? 14) + 6;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final colour = incoming == null ? null : (incoming! ? c.income : c.expense);
     final base = (style ?? const TextStyle()).copyWith(color: colour, fontWeight: FontWeight.w600);
+    final arrow = incoming == null
+        ? null
+        : Icon(incoming! ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: colour, size: arrowSize(base));
     return Semantics(
       label: incoming == null ? text : '${incoming! ? 'in' : 'out'} $text',
       excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (incoming != null)
-            Icon(incoming! ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: colour, size: (base.fontSize ?? 14) + 6),
-          Text(text, style: base),
-        ],
-      ),
+      child: wrap
+          ? Text.rich(TextSpan(children: [
+              if (arrow != null) WidgetSpan(alignment: PlaceholderAlignment.middle, child: arrow),
+              TextSpan(text: breakableNumber(text), style: base),
+            ]))
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (arrow != null) arrow,
+                Text(text, style: base),
+              ],
+            ),
     );
   }
 }

@@ -201,8 +201,6 @@ class _HomeScreenState extends State<HomeScreen>
     final yearDone = 1 -
         daysLeft /
             (DateTime(now.year + 1).difference(DateTime(now.year)).inDays);
-    final width = MediaQuery.sizeOf(context).width;
-    final narrow = width < 700;
 
     final txs = _effectiveTransactions;
     final subs = _effectiveSubscriptions;
@@ -253,44 +251,13 @@ class _HomeScreenState extends State<HomeScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                // Quick Command waits for a phone search over the site's records (docs/pending.md); the drawer's
+                // Search (☰) finds pages meanwhile.
+                const Row(
                   mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    const HideAmountsButton(),
-                    const SizedBox(width: 8),
-                    Flexible(child: Glass(
-                      radius: Radii.pill,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.search_rounded,
-                            size: 18,
-                            color: c.accent,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(child: Text(
-                            'Quick Command',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: c.text,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          )),
-                        ],
-                      ),
-                    )
-                        .animate()
-                        .fadeIn(duration: Motion.slow)
-                        .slideX(begin: .1, end: 0, curve: Motion.ease)),
-                  ],
+                  children: [HideAmountsButton()],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
                 Text(
                   'Good ${now.hour < 12 ? 'morning' : now.hour < 17 ? 'afternoon' : 'evening'}',
                   style: Theme.of(context)
@@ -301,74 +268,80 @@ class _HomeScreenState extends State<HomeScreen>
                     .animate()
                     .fadeIn(duration: Motion.slow, delay: Motion.delay(120))
                     .slideY(begin: .2, end: 0, curve: Motion.ease),
-                const SizedBox(height: 18),
+                const SizedBox(height: 4),
+                Text(
+                  _dayLine(now),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyLarge
+                      ?.copyWith(color: c.muted),
+                )
+                    .animate()
+                    .fadeIn(duration: Motion.slow, delay: Motion.delay(160)),
+                const SizedBox(height: 20),
                 if (isLive)
                   LiveStatus(
                       loadedAt: loadedAt,
                       failure: failure,
                       loading: loading,
                       onRetry: _loadData),
-                Glass(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: GridView(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    // Each cell is as tall as its three lines at this text size (four with large text, when the label wraps).
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: narrow ? 2 : 4,
-                      mainAxisExtent: 30 +
-                          MediaQuery.textScalerOf(context).scale(12) * (MediaQuery.textScalerOf(context).scale(1) > 1.15 ? 4.6 : 2.9) +
-                          MediaQuery.textScalerOf(context).scale(26) * 1.4,
-                    ),
+                // Net worth leads; the year and reminders sit under it, smaller.
+                SurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _InfoCell(
-                        label: 'Date and time',
-                        value: Text(_hhmm(now), style: _big(c)),
-                        sub: _dayLine(now),
-                      ),
-                      _InfoCell(
-                        label: 'Days left in ${now.year}',
-                        value: CountUp(
-                          daysLeft.toDouble(),
-                          format: (v) => '${v.round()} days',
-                          style: _big(c),
-                        ),
-                        sub: '${(yearDone * 100).round()}% of ${now.year} done',
-                      ),
-                      // The phone has no reminders from the site yet: signed in it says so instead of the sample.
-                      _InfoCell(
-                        label: 'Reminders',
-                        value: isLive
-                            ? Text('—', style: _big(c))
-                            : CountUp(
-                                reminders.today.toDouble(),
-                                format: (v) => '${v.round()} today',
-                                style: _big(c),
-                              ),
-                        sub: isLive
-                            ? 'Not on the phone yet'
-                            : 'Next: ${reminders.next}',
-                      ),
-                      _InfoCell(
-                        label: 'Net worth',
-                        value: !isLive || _liveNetWorth != null
-                            ? CountUp(
-                                isLive ? _liveNetWorth! : netWorth.netWorth,
-                                format: money,
-                                style: _big(c),
-                                duration: Motion.chart,
-                              )
-                            : awaitingFirst
-                                ? const Shimmer(
-                                    label: 'Loading net worth',
-                                    child: Skeleton(width: 120, height: 26),
-                                  )
-                                : Text('—', style: _big(c)),
-                        sub: !isLive || _liveNetWorth != null || awaitingFirst
+                      Text('Net worth',
+                          style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 6),
+                      // Full size always: a figure too wide for the card wraps between digit groups.
+                      !isLive || _liveNetWorth != null
+                          ? _Hero(
+                              isLive ? _liveNetWorth! : netWorth.netWorth,
+                              style: _hero(c),
+                            )
+                          : awaitingFirst
+                              ? const Shimmer(
+                                  label: 'Loading net worth',
+                                  child: Skeleton(width: 180, height: 34),
+                                )
+                              : Text('—', style: _hero(c)),
+                      const SizedBox(height: 4),
+                      Text(
+                        !isLive || _liveNetWorth != null || awaitingFirst
                             ? 'Bank, cards, loans and investments'
                             : failedFirst
                                 ? "Couldn't load"
                                 : 'No accounts yet',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Divider(height: 1),
+                      ),
+                      _StatPair(
+                            first: _Stat(
+                              label: 'Days left in ${now.year}',
+                              value: CountUp(
+                                daysLeft.toDouble(),
+                                format: (v) => '${v.round()} days',
+                                style: _stat(c),
+                              ),
+                              sub: '${(yearDone * 100).round()}% of the year done',
+                            ),
+                            // The phone has no reminders from the site yet: signed in it says so instead of the sample.
+                            second: _Stat(
+                              label: 'Reminders',
+                              value: isLive
+                                  ? Text('—', style: _stat(c))
+                                  : CountUp(
+                                      reminders.today.toDouble(),
+                                      format: (v) => '${v.round()} today',
+                                      style: _stat(c),
+                                    ),
+                              sub: isLive
+                                  ? 'Not on the phone yet'
+                                  : 'Next: ${reminders.next}',
+                            ),
                       ),
                     ],
                   ),
@@ -381,7 +354,7 @@ class _HomeScreenState extends State<HomeScreen>
                       duration: Motion.slow,
                       curve: Motion.ease,
                     ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 // Recent transactions: placeholders until the first answer, why it failed, or the list.
                 (awaitingFirst
                         ? const SkeletonCard(
@@ -395,93 +368,44 @@ class _HomeScreenState extends State<HomeScreen>
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(child: Text(
-                                          'Recent transactions',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium,
-                                        )),
-                                        Text(
-                                          loading
-                                              ? 'Refreshing…'
-                                              : '${txs.length} recent',
-                                          style: TextStyle(
-                                              fontSize: 12, color: c.muted),
-                                        ),
-                                      ],
+                                    _SectionHeader(
+                                      'Recent transactions',
+                                      loading
+                                          ? 'Refreshing…'
+                                          : '${txs.length} recent',
                                     ),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: 8),
                                     if (txs.isEmpty)
                                       Text(
                                           'No transactions yet. Add one in Budget on the web.',
-                                          style: TextStyle(
-                                              fontSize: 13.5, color: c.muted)),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall),
                                     for (final tx in txs)
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            vertical: 6),
-                                        child: Row(
-                                          children: [
-                                            CategoryTile(
-                                              icon: tx.categoryIcon ??
-                                                  listLook(tx.categoryName ??
-                                                          tx.description)
-                                                      .icon,
-                                              colour: _parseColor(
-                                                tx.categoryColor,
-                                                Color(listLook(
-                                                        tx.categoryName ??
-                                                            tx.description)
-                                                    .colour),
-                                              ),
-                                              size: 38,
-                                            ),
-                                            const SizedBox(width: 12),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    tx.description.isNotEmpty
-                                                        ? tx.description
-                                                        : (tx.merchant ??
-                                                            'Expense'),
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      fontSize: 14,
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    _formatTxDate(tx.date),
-                                                    style: TextStyle(
-                                                      color: c.muted,
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            Amount(
-                                              money(tx.amount,
-                                                  symbol: currencySymbol(tx.currency)),
-                                              incoming: tx.type == 'INCOME',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ],
+                                      _ListRow(
+                                        leading: CategoryTile(
+                                          icon: pictureFor(tx.categoryIcon,
+                                              tx.categoryName ?? tx.description),
+                                          colour: _parseColor(
+                                            tx.categoryColor,
+                                            Color(listLook(tx.categoryName ??
+                                                    tx.description)
+                                                .colour),
+                                          ),
+                                          size: 40,
                                         ),
+                                        title: tx.description.isNotEmpty
+                                            ? tx.description
+                                            : (tx.merchant ?? 'Expense'),
+                                        subtitle: [
+                                          _formatTxDate(tx.date),
+                                          if (tx.categoryName != null &&
+                                              tx.categoryName!.isNotEmpty)
+                                            tx.categoryName!,
+                                        ].join(' · '),
+                                        amount: money(tx.amount,
+                                            symbol: currencySymbol(tx.currency)),
+                                        incoming: tx.type == 'INCOME',
                                       ),
                                   ],
                                 ),
@@ -490,71 +414,24 @@ class _HomeScreenState extends State<HomeScreen>
                     .fadeIn(duration: Motion.slow, delay: Motion.delay(280))
                     .slideY(begin: .15, end: 0, curve: Motion.ease),
                 if (subs.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  // Active Subscriptions Card
+                  const SizedBox(height: 16),
                   SurfaceCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(child: Text(
-                              'Active subscriptions',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            )),
-                            Text(
-                              '${subs.length} active',
-                              style: TextStyle(fontSize: 12, color: c.muted),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
+                        _SectionHeader(
+                            'Active subscriptions', '${subs.length} active'),
+                        const SizedBox(height: 8),
                         for (final sub in subs.take(3))
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Row(
-                              children: [
-                                MerchantAvatar(name: sub.name, size: 38),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        sub.name,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        sub.nextRenewal != null
-                                            ? 'Renews ${_formatTxDate(sub.nextRenewal!)} · ${sub.billingCycle}'
-                                            : sub.billingCycle,
-                                        style: TextStyle(
-                                          color: c.muted,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  money(sub.amount,
-                                      symbol:
-                                          currencySymbol(sub.currency)),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          _ListRow(
+                            leading: MerchantAvatar(name: sub.name, size: 40),
+                            title: sub.name,
+                            subtitle: sub.nextRenewal != null
+                                ? 'Renews ${_formatTxDate(sub.nextRenewal!)} · ${sub.billingCycle}'
+                                : sub.billingCycle,
+                            amount: money(sub.amount,
+                                symbol: currencySymbol(sub.currency)),
+                            incoming: null,
                           ),
                       ],
                     ),
@@ -571,15 +448,29 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  static TextStyle _big(AppColors c) => TextStyle(
-        fontSize: 26,
+  /// Net worth, the one figure the page leads with.
+  static TextStyle _hero(AppColors c) => TextStyle(
+        fontSize: 32,
         fontWeight: FontWeight.w700,
+        height: 1.15,
         color: c.text,
         fontFeatures: const [FontFeature.tabularFigures()],
       );
 
-  static String _hhmm(DateTime d) =>
-      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  /// The smaller figures under it.
+  static TextStyle _stat(AppColors c) => TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
+        color: c.text,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
+  /// Every amount at the end of a list row.
+  static const _amount = TextStyle(
+    fontSize: 14,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
 
   static String _dayLine(DateTime d) {
     const days = [
@@ -627,8 +518,40 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
-class _InfoCell extends StatelessWidget {
-  const _InfoCell({
+/// Net worth, counting up to [value] at full size. Only when the whole figure is wider than the card does it get
+/// breaks between digit groups ([breakableNumber]), so it wraps instead of shrinking; otherwise it's the plain text.
+class _Hero extends StatelessWidget {
+  const _Hero(this.value, {required this.style});
+  final double value;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(text: money(value), style: DefaultTextStyle.of(context).style.merge(style)),
+          textScaler: MediaQuery.textScalerOf(context),
+          textDirection: Directionality.of(context),
+          maxLines: 1,
+        )..layout();
+        final wraps = painter.width > box.maxWidth;
+        painter.dispose();
+        return Semantics(
+          container: true,
+          label: money(value),
+          excludeSemantics: true,
+          child: CountUp(
+            value,
+            format: (v) => wraps ? breakableNumber(money(v)) : money(v),
+            style: style,
+            duration: Motion.chart,
+          ),
+        );
+      });
+}
+
+/// A smaller figure under net worth: what it is, the figure, and one line of detail.
+class _Stat extends StatelessWidget {
+  const _Stat({
     required this.label,
     required this.value,
     required this.sub,
@@ -638,29 +561,145 @@ class _InfoCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: small),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: value,
+        ),
+        const SizedBox(height: 2),
+        Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: small),
+      ],
+    );
+  }
+}
+
+/// Two [_Stat]s side by side, or one under the other when a column would be narrower than about 11 characters
+/// (a narrow phone, large text).
+class _StatPair extends StatelessWidget {
+  const _StatPair({required this.first, required this.second});
+  final Widget first, second;
+
+  @override
+  Widget build(BuildContext context) {
+    final em = MediaQuery.textScalerOf(context).scale(13);
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < em * 22
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [first, const SizedBox(height: 12), second],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: first),
+                const SizedBox(width: 16),
+                Expanded(child: second),
+              ],
+            ),
+    );
+  }
+}
+
+/// A card's title with its count at the end.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title, this.note);
+  final String title, note;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    // A Wrap, so with large text the count moves under the title instead of splitting its words.
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 2,
         children: [
-          Text(label, style: TextStyle(fontSize: 12, color: c.muted)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: value,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            sub,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: c.muted),
-          ),
+          Text(title, style: t.titleMedium),
+          Text(note, style: t.bodySmall),
         ],
       ),
+    );
+  }
+}
+
+/// One row of a Home list: a 40px picture, the name over one muted line, and the amount at the end. The row measures
+/// its amount: when that leaves the name less than about 9 characters' width (a long amount, a narrow phone, large
+/// text), the amount moves under the name and wraps between digit groups if it must. Amounts are never shortened.
+class _ListRow extends StatelessWidget {
+  const _ListRow({
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.incoming,
+  });
+  final Widget leading;
+  final String title, subtitle, amount;
+  final bool? incoming;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    final style = Amount.styleFor(context, _HomeScreenState._amount);
+    final painter = TextPainter(
+      text: TextSpan(text: amount, style: style),
+      textScaler: scaler,
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout();
+    final amountWidth = painter.width + (incoming == null ? 0 : Amount.arrowSize(style));
+    painter.dispose();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: LayoutBuilder(builder: (context, box) {
+        final nameRoom = box.maxWidth - 52 - 12 - amountWidth;
+        final stacked = nameRoom < scaler.scale(14) * 9;
+        return Row(
+          crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          children: [
+            leading,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: stacked ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodySmall,
+                  ),
+                  if (stacked) ...[
+                    const SizedBox(height: 4),
+                    Amount(amount, incoming: incoming, style: _HomeScreenState._amount, wrap: true),
+                  ],
+                ],
+              ),
+            ),
+            if (!stacked) ...[
+              const SizedBox(width: 12),
+              Amount(amount, incoming: incoming, style: _HomeScreenState._amount),
+            ],
+          ],
+        );
+      }),
     );
   }
 }

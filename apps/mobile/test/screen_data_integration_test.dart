@@ -48,8 +48,7 @@ void main() {
 
       expect(find.text('Recent transactions'), findsOneWidget);
       expect(find.byType(RefreshIndicator), findsOneWidget);
-      expect(find.text('Quick Command'), findsOneWidget);
-      expect(find.text('⌘K'), findsNothing); // Material search: no Apple shortcut badge
+      expect(find.text('Quick Command'), findsNothing); // hidden until the phone has a record search
       expect(find.text('Active subscriptions'), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
     });

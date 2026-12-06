@@ -116,6 +116,14 @@ Category listLook(String name) => _listLooks.putIfAbsent(name, () {
   return Category(name, picture, categoryColours[hash % categoryColours.length].toARGB32());
 });
 
+final _bundled = {for (final (name, _) in categoryIcons) name};
+
+/// The picture to draw for a record's [icon] (a category from the site): the icon itself when this app bundles it or
+/// it's an emoji, else one found from [name] like [listLook], so a picture name the phone doesn't have never shows as
+/// a generic glyph.
+String pictureFor(String? icon, String name) =>
+    icon != null && (icon.startsWith('emoji:') || _bundled.contains(icon)) ? icon : listLook(name).icon;
+
 /// Sarvix's add/edit category page as a bottom sheet: the icon beside a big name field (tap it to pick a picture or
 /// type an emoji), Sarvix's colours and a full-width save button. Returns true when saved. With [nameEditable] false
 /// only the picture and colour change (a list's look).
