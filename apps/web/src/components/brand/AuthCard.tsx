@@ -1,20 +1,23 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
 import { pageEnter } from "@/lib/motion";
 import { AuthIllustration } from "./AuthIllustration";
 
 // Sign in and sign up (2026-11-22): one centred card, the illustration on the left (above the form on phones) and the
 // page's form on the right under the stag and SARVIX CORE. Recovery keeps AuthShell.
+// Reduced motion (6 Dec 2026): these pages sit outside the dashboard's MotionProvider, so MotionConfig here skips the
+// movement (slide, rise, drift) and keeps the fade. The motion props never depend on useReducedMotion(): the server
+// can't know the setting, and dropping them on the client left the server's opacity 0 in place, so the form never showed.
 export function AuthCard({ children }: { children: React.ReactNode }) {
-  const still = useReducedMotion();
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex min-h-dvh items-center justify-center sm:p-5 lg:p-6" style={{ background: "color-mix(in oklab, var(--accent) 7%, var(--bg))" }}>
       <div className="grid w-full max-w-[1140px] overflow-hidden bg-surface sm:rounded-card sm:shadow-card lg:grid-cols-[52%_48%]">
         <AuthIllustration />
         <main className="flex items-center justify-center px-6 pb-12 pt-9 sm:px-10 lg:px-12 lg:py-12">
-          <motion.div className="w-full max-w-[415px]" {...(still ? {} : pageEnter)}>
+          <motion.div className="w-full max-w-[415px]" {...pageEnter}>
             <span className="flex items-center gap-3">
               <SarvixStag size={64} />
               <SarvixWordmark large tagline={false} />
@@ -24,6 +27,7 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </div>
+    </MotionConfig>
   );
 }
 

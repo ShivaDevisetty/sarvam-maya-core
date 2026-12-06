@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { SarvixStag } from "@/components/brand/SarvixLockup";
 import { AppIcon } from "@/components/icons/AppIcon";
 
@@ -12,10 +12,10 @@ const ease = [0.22, 1, 0.36, 1] as const;
 const LINE = "M0 110 C22 105 26 99 44 103 S70 113 83 98 S110 89 127 98 S151 92 163 86 S192 88 210 77 S237 88 254 71 S282 78 299 66 S331 78 344 44 L358 32";
 
 export function AuthIllustration() {
-  const still = useReducedMotion();
-  // Cards rise in turn once, then the group drifts gently; reduced motion keeps them still.
-  const rise = (order: number) => (still ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, delay: 0.15 + order * 0.08, ease } });
-  const drift = (seconds: number, delay = 0) => (still ? {} : { animate: { y: [0, -8, 0] }, transition: { duration: seconds, delay, ease: "easeInOut" as const, repeat: Infinity } });
+  // Cards rise in turn once, then the group drifts gently. Under reduced motion AuthCard's MotionConfig skips the rise
+  // and the drift (they fade in, then stay still); the props are the same on the server and in the browser.
+  const rise = (order: number) => ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, delay: 0.15 + order * 0.08, ease } });
+  const drift = (seconds: number, delay = 0) => ({ animate: { y: [0, -8, 0] }, transition: { duration: seconds, delay, ease: "easeInOut" as const, repeat: Infinity } });
   const card = "absolute rounded-2xl bg-surface text-fg shadow-card";
 
   return (
@@ -47,7 +47,7 @@ export function AuthIllustration() {
               </defs>
               <path d={`${LINE} L358 125 L0 125 Z`} fill="url(#login-chart-fill)" />
               <motion.path d={LINE} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round"
-                {...(still ? {} : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: 1.1, delay: 0.35, ease } })} />
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, delay: 0.35, ease }} />
               <circle cx="358" cy="32" r="8" fill="var(--surface)" stroke="var(--accent)" strokeWidth="2" />
               <circle cx="358" cy="32" r="4" fill="var(--accent)" />
             </svg>
