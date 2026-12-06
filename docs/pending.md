@@ -540,6 +540,20 @@ CLAUDE.md's section A rule).
 - **Next:** pass `module` there and check the selected tab's contrast on its pill, in light and dark.
 - **Done when:** the phone tab bar matches the rail in all three colour modes, with a screenshot from Web stages.
 
+### Brand Kit V3.2 logo check (6 Dec 2026)
+
+- **Checked:** every brand image in both apps hashed against the kit zip; 42 already identical. Corrected from the kit's
+  own files: the iOS app icons and the Flutter web icons (both were Flutter's default logo), the iPhone launch screens
+  of the installed web app (showed the retired stag), the notification badge (a placeholder), and shared-link previews
+  (none; then pointed at www.sarvix.com, fixed in a14c848). Retired stag files removed. Evidence:
+  https://claude.ai/artifact/F9DWnrwm2WF13F9nMhbs3B
+- **Owner to look at:** Vercel's project production domain names `www.sarvix.com`, which isn't this site (it redirects
+  to a domain-sales page); the app no longer relies on it, but the project setting should be checked in Vercel.
+- **Exceptions kept:** the native Android and iOS launch screens are plain white before Flutter draws; the phone
+  sign-in's coral panel colour; the sign-in visual baselines are captured before the form renders (a test fix);
+  the desktop `app.ico`/`app.icns` and 3D render aren't used (no desktop app); icons already on a home screen keep the
+  old launch image until the app is added again.
+
 ### Approved icon exceptions and audit findings (6 Dec 2026, ADR 0030)
 
 - **Not interface icons, by design:** logos and wordmarks, the launcher icon and splash, category pictures, charts, the
