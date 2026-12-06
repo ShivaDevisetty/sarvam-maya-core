@@ -15,6 +15,10 @@
     "bold-duotone"
   ],
   "defaultStyle": "bold-duotone",
+  "styleFallbacks": {
+    "$comment": "A Solar icon whose drawing needs an SVG mask (which external sprites and flutter_svg don't draw reliably) uses its nearest mask-free style here instead. The generator refuses any other masked drawing.",
+    "magnifer-line-duotone": "magnifer-linear"
+  },
   "icons": {
     "home": "home-smile",
     "dashboard": "widget",
@@ -174,7 +178,7 @@
     "atm": "banknote-2",
     "recharge": "smartphone-2",
     "upi": "rupee",
-    "qr-payment": "qr-code",
+    "qr-payment": "scanner-2",
     "neft": "round-transfer-horizontal",
     "rtgs": "round-transfer-horizontal",
     "imps": "round-transfer-horizontal",

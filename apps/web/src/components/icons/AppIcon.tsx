@@ -23,10 +23,18 @@ export const SolarSvg = forwardRef<SVGSVGElement, SolarSvgProps>(function SolarS
   return (
     <svg ref={ref} viewBox="0 0 24 24" width={size} height={size} fill="currentColor" data-icon={icon} {...a11y} {...rest}
       className={`sicon shrink-0 ${hue === undefined ? "" : "sicon-mod"} ${className}`} style={mod ?? style}>
-      <use href={`${SOLAR_SPRITES[iconStyle]}#${SOLAR_SYMBOL[icon]}`} />
+      <use href={`${SOLAR_SPRITES[iconStyle]}#${symbolOf(icon)}`} />
     </svg>
   );
 });
+
+// A name cast from data (a destination, a saved favourite) that the registry doesn't have draws "more", never nothing.
+function symbolOf(icon: string): string {
+  const symbol = SOLAR_SYMBOL[icon as SolarId];
+  if (symbol) return symbol;
+  if (process.env.NODE_ENV !== "production") console.warn(`AppIcon: "${icon}" isn't in solar.registry.json`);
+  return SOLAR_SYMBOL.more;
+}
 
 type AppIconProps = {
   name: IconName;

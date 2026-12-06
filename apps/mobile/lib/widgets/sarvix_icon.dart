@@ -66,13 +66,32 @@ abstract final class SolarIcons {
   /// Ticks when a style has loaded, so icons drawn before it show.
   static final loaded = ValueNotifier<int>(0);
 
+  /// Loads a style once; a load that fails is forgotten, so the next icon to ask tries again.
   static Future<void> load(String style) => _loading.putIfAbsent(style, () async {
-        final raw = await rootBundle.loadString('assets/icons/solar/$style.json');
-        _styles[style] = (jsonDecode(raw) as Map<String, dynamic>).cast<String, String>();
-        loaded.value++;
+        try {
+          final raw = await rootBundle.loadString('assets/icons/solar/$style.json');
+          _styles[style] = (jsonDecode(raw) as Map<String, dynamic>).cast<String, String>();
+          loaded.value++;
+        } catch (e) {
+          _loading.remove(style);
+          debugPrint('SolarIcons: $style did not load: $e');
+        }
       });
 
-  static String? body(String style, String id) => _styles[style]?[id];
+  static bool hasStyle(String style) => _styles.containsKey(style);
+
+  /// An icon's drawing; an id the registry doesn't have draws "more", never nothing.
+  static String? body(String style, String id) {
+    final icons = _styles[style];
+    if (icons == null) return null;
+    final found = icons[id];
+    if (found != null) return found;
+    assert(() {
+      debugPrint('SarvixIcon: "$id" is not in solar.registry.json');
+      return true;
+    }());
+    return icons[SIcon.more];
+  }
 }
 
 /// A Solar icon in the account's style (SIcon ids, theme/solar_icons.dart): the app's one icon widget, in place of

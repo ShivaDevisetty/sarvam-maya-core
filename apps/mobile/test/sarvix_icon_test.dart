@@ -104,6 +104,11 @@ void main() {
     expect(find.descendant(of: find.byType(SarvixIcon), matching: find.byType(Transform)), findsOneWidget);
   });
 
+  testWidgets('an id the registry does not have draws "more", never an empty space', (tester) async {
+    await tester.runAsync(() => SolarIcons.load(IconPrefs.style.value));
+    expect(SolarIcons.body(IconPrefs.style.value, 'no-such-icon'), SolarIcons.body(IconPrefs.style.value, SIcon.more));
+  });
+
   testWidgets('decorative unless labelled', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpIcon(tester, const SarvixIcon(SIcon.vault, semanticLabel: 'Vault'));

@@ -8,9 +8,10 @@
 // animated controls whose moving parts a still icon can't draw. Add one only with its reason.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const web = new URL("../src/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
-const mobile = new URL("../../mobile/lib/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const web = fileURLToPath(new URL("../src/", import.meta.url));
+const mobile = fileURLToPath(new URL("../../mobile/lib/", import.meta.url));
 
 const SVG_EXCEPTIONS = {
   "components/icons/AppIcon.tsx": "the Solar wrapper itself (<svg><use>)",
@@ -36,7 +37,7 @@ const SVG_EXCEPTIONS = {
   "components/ui/Sparkline.tsx": "a chart",
   "components/UsedReposView.tsx": "the GitHub logo (brand) and a gradient definition",
 };
-const WEB_FAMILIES = /from\s+["'](lucide-react|react-icons[^"']*|@heroicons\/[^"']+|@material-design-icons\/[^"']+|@mui\/icons-material[^"']*|@tabler\/icons[^"']*|@phosphor-icons\/[^"']+|@iconify\/[^"']+|@iconify-json\/[^"']+)["']/;
+const WEB_FAMILIES = /(?:from\s+|import\(\s*|require\(\s*)["'](lucide-react|react-icons[^"']*|@heroicons\/[^"']+|@material-design-icons\/[^"']+|@mui\/icons-material[^"']*|@tabler\/icons[^"']*|@phosphor-icons\/[^"']+|@iconify\/[^"']+|@iconify-json\/[^"']+)["']/;
 const FLUTTER = [
   [/(?<![A-Za-z_.])Icons\.[a-z]/, "Material Icons"],
   [/CupertinoIcons\./, "Cupertino icons"],
@@ -49,7 +50,7 @@ const walk = (dir, ext) => readdirSync(dir).flatMap((f) => {
   return statSync(p).isDirectory() ? walk(p, ext) : ext.test(f) ? [p] : [];
 });
 const problems = [];
-for (const file of walk(web, /\.(tsx?|mjs)$/)) {
+for (const file of walk(web, /\.(tsx?|jsx?|mjs)$/)) {
   const rel = relative(web, file).replaceAll("\\", "/");
   const src = readFileSync(file, "utf8");
   const family = src.match(WEB_FAMILIES);
