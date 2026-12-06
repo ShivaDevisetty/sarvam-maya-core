@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/solar_icons.dart';
+import '../widgets/sarvix_icon.dart';
 import '../data/regional_presets.dart';
 import '../models/account.dart';
 import '../models/expense_category.dart';
@@ -267,6 +269,7 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
       ),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
+              icon: const SarvixIcon(SIcon.chevronDown),
         initialValue: _categoryId,
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Category'),
@@ -275,6 +278,7 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
       ),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
+              icon: const SarvixIcon(SIcon.chevronDown),
         initialValue: _accountId,
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Paid from'),
@@ -303,6 +307,7 @@ class _QuickExpenseScreenState extends State<QuickExpenseScreen> {
       if (apps.isNotEmpty) ...[
         const SizedBox(height: 8),
         DropdownButtonFormField<String?>(
+              icon: const SarvixIcon(SIcon.chevronDown),
           initialValue: _app,
           isExpanded: true,
           decoration: InputDecoration(labelText: '$_method app (optional)'),

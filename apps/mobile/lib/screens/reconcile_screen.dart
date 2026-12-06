@@ -144,6 +144,7 @@ class _ReconcileScreenState extends State<ReconcileScreen> with RebuildsOnAmount
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
           DropdownButtonFormField<String>(
+              icon: const SarvixIcon(SIcon.chevronDown),
             initialValue: _accountId,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Account'),

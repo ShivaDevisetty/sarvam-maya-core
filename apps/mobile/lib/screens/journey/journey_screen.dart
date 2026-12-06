@@ -580,6 +580,7 @@ class _AddSheetState extends State<_AddSheet> {
                 style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              icon: const SarvixIcon(SIcon.chevronDown),
               initialValue: _category,
               decoration: const InputDecoration(labelText: 'Category'),
               items: [
@@ -593,6 +594,7 @@ class _AddSheetState extends State<_AddSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
+              icon: const SarvixIcon(SIcon.chevronDown),
               key: ValueKey(_category),
               initialValue: _sub,
               decoration: const InputDecoration(labelText: 'Kind'),
@@ -621,6 +623,7 @@ class _AddSheetState extends State<_AddSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
+              icon: const SarvixIcon(SIcon.chevronDown),
                     initialValue: _status,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: [

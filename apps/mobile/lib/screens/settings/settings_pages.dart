@@ -234,6 +234,7 @@ class _RegionPageState extends State<RegionPage> {
     // A value set elsewhere that isn't on a list stays, rather than turning into the list's first.
     List<String> withCurrent(List<String> list, String current) => list.contains(current) ? list : [current, ...list];
     Widget pick(String label, String value, List<String> options, void Function(String) set) => DropdownButtonFormField<String>(
+              icon: const SarvixIcon(SIcon.chevronDown),
           initialValue: value,
           isExpanded: true,
           decoration: InputDecoration(labelText: label),
@@ -388,6 +389,7 @@ class _IconStylePicker extends StatelessWidget {
               initialValue: style,
               decoration: const InputDecoration(labelText: 'Icon style'),
               isExpanded: true, // large text on a narrow phone: the choice shortens instead of overflowing
+              icon: const SarvixIcon(SIcon.chevronDown),
               items: [for (final id in solarStyles) DropdownMenuItem(value: id, child: Text(_styleLabels[id]!, overflow: TextOverflow.ellipsis))],
               onChanged: (v) => v == null ? null : _save(context, style: v),
             ),
@@ -397,6 +399,7 @@ class _IconStylePicker extends StatelessWidget {
               initialValue: colour,
               decoration: const InputDecoration(labelText: 'Icon colour', helperText: 'Colorful gives each place its own colour. Warnings keep theirs.', helperMaxLines: 2),
               isExpanded: true,
+              icon: const SarvixIcon(SIcon.chevronDown),
               items: [for (final id in iconColors) DropdownMenuItem(value: id, child: Text(_colorLabels[id]!, overflow: TextOverflow.ellipsis))],
               onChanged: (v) => v == null ? null : _save(context, color: v),
             ),

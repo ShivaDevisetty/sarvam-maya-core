@@ -1,7 +1,9 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../widgets/sarvix_icon.dart';
 import 'palettes.dart';
+import 'solar_icons.dart';
 import 'tokens.dart';
 
 /// Settings › Appearance, Sarvix's way: an accent colour, the colourful style, full black dark mode and light/dark/system,
@@ -104,6 +106,13 @@ ThemeData buildTheme(Color accent, ColourStyle style, Brightness brightness) {
       ),
     ),
     dividerTheme: DividerThemeData(color: c.line),
+    // The framework's own back, close and drawer buttons draw Solar too (ADR 0030), in the account's style.
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const SarvixIcon(SIcon.arrowLeft),
+      closeButtonIconBuilder: (_) => const SarvixIcon(SIcon.close),
+      drawerButtonIconBuilder: (_) => const SarvixIcon(SIcon.menu),
+      endDrawerButtonIconBuilder: (_) => const SarvixIcon(SIcon.menu),
+    ),
   );
 }
 
