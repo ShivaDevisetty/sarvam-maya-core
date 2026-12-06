@@ -14,9 +14,20 @@ and `.claude/review-log/` are the record of what changed and how it was reviewed
 
 ## Current state (handover)
 
-Last updated 5 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
+Last updated 6 Dec 2026. Facts marked GitHub are checked against the repository and its workflow runs; "local" means
 on the owner's laptop only.
 
+- **Live on production:** `9e131aa`, 6 Dec 2026: Solar icons on web and Flutter in six styles with icon style and colour
+  per account (ADR 0030), and the tagline "Everything That Matters. One Place." with Google Play and App Store listing
+  text as files only (`apps/mobile/fastlane`, publishing deferred: both stores need a paid account). PROD
+  [47657694579](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47657694579) (restore point
+  `prod-pre-migrate-47657694579`, no migration), Web stages [47617045174](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47617045174)
+  (axe clean, vitals good, the landing baselines replaced on purpose), APK [47657697648](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47657697648),
+  Monitor [47659660653](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47659660653); 615 Flutter tests; every
+  review recorded. Before it, `1efe72a` (PROD [47611768090](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/47611768090)):
+  Flutter Home's net worth lead and Metropolis 11.000 at 400/500/600. Still to do: the icons and fonts on a real phone
+  (the APK isn't installed anywhere yet), the phone sheet drag test that passed on retry, P2-8 (Quick Command on the
+  phone), and the Flutter session needs a full restart to load the new assets.
 - **Live on production:** `a5f5087`, 5 Dec 2026: Pearl Aurora and the 118 approved design and motion capabilities
   (ADR 0029): tokens and Brand Kit V3.2, one destination list, the phone Menu grid and shortcuts drawer, favorites and
   recents (`/api/preferences/shortcuts`, no migration), Cashflow's five areas, the landing page and the pricing, paywall
