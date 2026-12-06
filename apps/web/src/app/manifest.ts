@@ -16,8 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "any", // it turns with the phone, as a browser tab does (WCAG 1.3.4)
     // The default scheme's page colour (palettes.ts, light): the launch screen and title bar until the app paints the
     // account's own colours (applyPalette sets theme-color live).
-    background_color: "#F9F9F9",
-    theme_color: "#F9F9F9",
+    background_color: "#F7FAFC", // Pearl Aurora's page colour (theme/palettes.ts NEUTRALS.light.bg)
+    theme_color: "#F7FAFC",
     icons: [
       ...sizes.map((size) => ({ src: `/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" as const })),
       ...sizes.map((size) => ({ src: `/icons/maskable-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "maskable" as const })),

@@ -26,6 +26,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Sarvix", statusBarStyle: "black-translucent", startupImage },
   // Listing icons here replaces Next's automatic link for app/icon.png, so the tab icon is named too.
   icons: { icon: "/icon.png", apple: "/icons/apple-touch-icon.png" },
+  // A shared link's preview: Brand Kit V3.2's 512 icon, square (a wide card would crop the mark). The site's own address
+  // comes from Vercel at build time (Next's metadataBase fallback), never a hard-coded host.
+  openGraph: { type: "website", siteName: "SARVIX CORE", title: "SARVIX CORE", description: "Everything That Matters. One Place. Money, notes, tasks, passwords & more.", images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "SARVIX CORE" }] },
+  twitter: { card: "summary", title: "SARVIX CORE", description: "Everything That Matters. One Place.", images: ["/icons/icon-512.png"] },
   other: { "apple-mobile-web-app-capable": "yes" }, // Next 15 now writes only mobile-web-app-capable for appleWebApp.capable
 };
 
@@ -58,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // it changes attributes on <html>, hence suppressHydrationWarning.
     <html lang="en" data-palette="sarvix" data-icon-color="colorful" className={`${appFont.variable} ${brandFont.variable} ${taglineFont.variable}`} suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#F9F9F9" />
+        <meta name="theme-color" content="#F7FAFC" />
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: paletteBootScript() }} />
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SPLASH_SEEN_SCRIPT }} />
       </head>
