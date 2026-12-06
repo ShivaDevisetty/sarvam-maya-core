@@ -813,6 +813,13 @@ if (ciDb) {
   await ciDb.$disconnect();
 }
 
+// A shared link's preview points back at the site that served it, never another host (Brand Kit V3.2 icon, square).
+{
+  const landing = await fetch(`${BASE}/`).then((r) => r.text());
+  const og = landing.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? "";
+  check("the Open Graph image is this site's own Brand Kit icon", og.startsWith(`${new URL(BASE).origin}/`) && og.endsWith("/icons/icon-512.png"), og || "no og:image");
+}
+
 // Sign-in lock: five wrong passwords lock an email for 15 minutes, except in a browser that signed in to it before
 // (lib/trustedDevice.ts), so failing on purpose can't keep the owner out.
 check("marking a trusted browser needs a sign-in", (await call("/api/user/device", { method: "POST" })).status === 401);

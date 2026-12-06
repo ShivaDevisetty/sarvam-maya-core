@@ -19,19 +19,30 @@ const startupImage = splashDevices.flatMap(({ width, height, ratio }) =>
     media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait) and (prefers-color-scheme: ${mode})`,
   })));
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: "Sarvix Core",
   description: "Everything That Matters. One Place. Money, notes, tasks, passwords & more.",
   // iPhone "Add to Home Screen": opens full-screen under the status bar with this name and icon.
   appleWebApp: { capable: true, title: "Sarvix", statusBarStyle: "black-translucent", startupImage },
   // Listing icons here replaces Next's automatic link for app/icon.png, so the tab icon is named too.
   icons: { icon: "/icon.png", apple: "/icons/apple-touch-icon.png" },
-  // A shared link's preview: Brand Kit V3.2's 512 icon, square (a wide card would crop the mark). The site's own address
-  // comes from Vercel at build time (Next's metadataBase fallback), never a hard-coded host.
+  // A shared link's preview: Brand Kit V3.2's 512 icon, square (a wide card would crop the mark); its address is made
+  // absolute in generateMetadata below.
   openGraph: { type: "website", siteName: "SARVIX CORE", title: "SARVIX CORE", description: "Everything That Matters. One Place. Money, notes, tasks, passwords & more.", images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "SARVIX CORE" }] },
   twitter: { card: "summary", title: "SARVIX CORE", description: "Everything That Matters. One Place.", images: ["/icons/icon-512.png"] },
   other: { "apple-mobile-web-app-capable": "yes" }, // Next 15 now writes only mobile-web-app-capable for appleWebApp.capable
 };
+
+// A shared link's preview needs absolute addresses. They're built from the host that served this request, so the
+// preview always points back at the site itself: never a hard-coded host, and never Vercel's project-domain setting
+// (which named an address that isn't this site). A malformed host simply leaves the previews relative.
+export async function generateMetadata(): Promise<Metadata> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") === "https" ? "https" : "http"; // Vercel always sends https; a plain server none
+  const valid = /^[a-z0-9.-]+(:\d{1,5})?$/i.test(host);
+  return valid ? { ...baseMetadata, metadataBase: new URL(`${proto}://${host}`) } : baseMetadata;
+}
 
 // Edge to edge in standalone mode: PageHeader, the sidebar and the phone bar pad themselves with env(safe-area-inset-*).
 // interactiveWidget: Android's keyboard shrinks the layout, as iPhone's does, so bottom-pinned fields stay above it.
