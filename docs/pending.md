@@ -559,6 +559,9 @@ CLAUDE.md's section A rule).
   `.sx-auth-hero`), and the sign-in visual test now waits for the rendered form under reduced motion. Previews:
   https://claude.ai/artifact/1czTzMoXKtwofMmZjxySzH and `docs/logo-motion/index.html`; in the app, Appearance › Startup
   motion (debug builds).
+- **Found and fixed on the web (25bb823):** with the device's reduce-motion setting on, the sign-in and sign-up forms
+  never appeared (the server rendered the entrance at opacity 0 and the browser dropped the animation). The new visual
+  test caught it in Web stages 47703039430; the cards now use a MotionConfig like the dashboard's.
 - **Owner to decide:** which concept becomes the startup animation (recommended: Precision Assembly, ADR 0031). Until
   then the approved startup is unchanged: the static launch screen on the phone, `AppSplash` on the web.
 - **Vercel production domain (owner, report only):** the app's own configuration is right (sign-in callbacks, the Drive
