@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import 'logo_motion_lab.dart';
 
 import '../widgets/sarvix_icon.dart';
 import '../theme/solar_icons.dart';
@@ -166,6 +169,19 @@ class AppearanceScreen extends StatelessWidget {
                   leading: SarvixIcon(SIcon.logout, color: c.expense),
                   title: Text('Sign out', style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
                   onTap: onSignOut,
+                ),
+              ).enter(3),
+            ],
+            // The startup motion concepts, for the owner's choice (ADR 0031); never in a release build.
+            if (kDebugMode) ...[
+              const SizedBox(height: 14),
+              SurfaceCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: SarvixIcon(SIcon.play, color: c.secondary),
+                  title: const Text('Startup motion (preview)'),
+                  subtitle: const Text('Debug builds only'),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LogoMotionLab())),
                 ),
               ).enter(3),
             ],

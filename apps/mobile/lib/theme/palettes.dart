@@ -26,6 +26,15 @@ class PearlNeutrals {
 const pearlLight = PearlNeutrals(bg: Color(0xFFF7FAFC), surface: Color(0xFFFFFFFF), soft: Color(0xFFF1F6F8), soft3: Color(0xFFDCE6EA), line: Color(0xFFE3ECEF), ink: Color(0xFF172530), ink2: Color(0xFF33434C), muted: Color(0xFF5A6B75), onSolid: Color(0xFFFFFFFF));
 const pearlDark = PearlNeutrals(bg: Color(0xFF0E161B), surface: Color(0xFF152129), soft: Color(0xFF1B2A33), soft3: Color(0xFF2A3C46), line: Color(0xFF24343D), ink: Color(0xFFE8F1F4), ink2: Color(0xFFC5D3D9), muted: Color(0xFF9DB0BA), onSolid: Color(0xFF0E161B));
 
+/// The sign-in panel, fixed like the logo: the web app's .sx-auth-hero (theme/sarvix.css), Pearl Aurora's teal in
+/// place of the retired stag's coral (6 Dec 2026). White text reads at 4.8:1 or more on both ends of the gradient.
+abstract final class AuthHero {
+  static const from = Color(0xFF0F6F86), to = Color(0xFF127F7A);
+  static const glow = Color(0x5969D8C8); // rgb(105 216 200 / .35), top right
+  static const lilac = Color(0x409A8BF0); // rgb(154 139 240 / .25), bottom left on a wide window
+  static const second = Color(0xFFCFF5EF); // "One Place."
+}
+
 /// The fills that go with each accent (the web app's accent2): mint, sky, lavender, blush, honey.
 const pearlAccent2 = {
   0xFF067F7B: Color(0xFF69D8C8),

@@ -308,3 +308,7 @@ abstract final class Radii {
 
 /// From this width the app shows Sarvix's sidebar (with Sign out); below it, the navigation bar.
 const double kWideLayout = 900;
+
+/// The kit mark's size on the launch screens (Android's splash drawable, iOS's LaunchImage) and on the first Flutter
+/// screen that carries them on, so the hand-over doesn't move it (ADR 0031).
+const double kLaunchMark = 128;

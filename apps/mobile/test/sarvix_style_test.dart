@@ -65,6 +65,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const SarvamApp());
+    // The launch hold (_Checking) is still for its first 800 ms; let the session check finish behind it.
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(GestureDetector).last);
     await tester.pump(const Duration(seconds: 2));
@@ -87,6 +89,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const SarvamApp());
+    // The launch hold (_Checking) is still for its first 800 ms; let the session check finish behind it.
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(GestureDetector).last);
     await tester.pump(const Duration(seconds: 2));

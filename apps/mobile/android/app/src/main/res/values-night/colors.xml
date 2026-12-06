@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aurora Night's page colour (lib/theme/palettes.dart pearlDark.bg). -->
+    <color name="splash_background">#0E161B</color>
+</resources>

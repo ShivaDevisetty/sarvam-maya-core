@@ -1,0 +1,283 @@
+<title>SARVIX Startup Motion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a working preview. Concept picker, the stage with its transport, then what each concept does and the pick.
+     Pearl Aurora's own neutrals and teal; the stage keeps Pearl or Aurora Night whatever the page theme is. */
+  :root {
+    --bg: #f7fafc; --surface: #ffffff; --soft: #f1f6f8; --line: #e3ecef; --fg: #172530; --muted: #5a6b75;
+    --accent: #067f7b; --on-accent: #ffffff; --chip: #e1f2f0;
+    --body: "Metropolis", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0e161b; --surface: #152129; --soft: #1b2a33; --line: #24343d; --fg: #e8f1f4; --muted: #9db0ba; --accent: #4fc2bc; --on-accent: #0e161b; --chip: #183235; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --bg: #0e161b; --surface: #152129; --soft: #1b2a33; --line: #24343d; --fg: #e8f1f4; --muted: #9db0ba; --accent: #4fc2bc; --on-accent: #0e161b; --chip: #183235; color-scheme: dark; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+  .wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 48px; display: grid; gap: 18px; }
+  h1 { font-size: clamp(1.5rem, 3.6vw, 2rem); font-weight: 600; margin: 0; text-wrap: balance; }
+  h2 { font-size: 1.1rem; font-weight: 600; margin: 0; }
+  p { margin: 0; max-width: 68ch; }
+  .lede { color: var(--muted); }
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; }
+  .picker button, .tool button { font: inherit; font-size: .92rem; border-radius: 999px; padding: 8px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+  .picker button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tool button:disabled { opacity: .45; cursor: default; }
+  .stagecard { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 12px; display: grid; gap: 12px; }
+  .stage { position: relative; border-radius: 14px; overflow: hidden; display: grid; justify-items: center; padding-block: 18px 26px; gap: 4px; }
+  .stage.light { background: #f7fafc; --stage-ink: #33434c; }
+  .stage.dark { background: #0e161b; --stage-ink: #c5d3d9; }
+  canvas { display: block; width: 100%; max-width: 520px; height: auto; aspect-ratio: 520 / 330; }
+  .lockup { display: grid; justify-items: center; gap: 8px; will-change: opacity, transform; }
+  .lockup img { width: 184px; height: auto; }
+  .lockup span { color: var(--stage-ink); font-weight: 500; font-size: 14px; }
+  .tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .tool .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .scrub { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 10px; }
+  .scrub input { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .scrub output { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; min-width: 7ch; text-align: end; }
+  .switches { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .9rem; }
+  .switches label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .switches input { accent-color: var(--accent); }
+  .concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .concept { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .concept h3 { margin: 0; font-size: .98rem; font-weight: 600; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .concept p { font-size: .88rem; color: var(--muted); }
+  .pill { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; background: var(--chip); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .note { font-size: .85rem; color: var(--muted); }
+  code { font-size: .85em; background: var(--soft); padding: 1px 5px; border-radius: 6px; overflow-wrap: anywhere; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>SARVIX startup motion: four concepts</h1>
+    <p class="lede">Each concept animates the Brand Kit V3.2 mark's own seven pieces, cut from the kit file without redrawing, so all four end on the exact mark with its hidden S. Preview only: the app's startup is unchanged until one is chosen.</p>
+  </header>
+
+  <div class="picker" id="picker" role="group" aria-label="Concept"></div>
+
+  <section class="stagecard" aria-label="Preview">
+    <div class="stage light" id="stage">
+      <canvas id="canvas" width="520" height="330" aria-label="Logo animation"></canvas>
+      <div class="lockup" id="lockup" aria-hidden="true"><img id="wordmark" alt=""><span>Everything That Matters. One Place.</span></div>
+    </div>
+    <div class="tool">
+      <button class="primary" id="replay" type="button">Replay</button>
+      <button id="pause" type="button">Pause</button>
+      <button id="skip" type="button" disabled>Skip</button>
+      <div class="scrub"><input id="scrub" type="range" min="0" max="3200" step="10" value="0" aria-label="Time"><output id="time" for="scrub">0.00 s</output></div>
+    </div>
+    <div class="switches">
+      <label><input id="dark" type="checkbox"> Dark stage</label>
+      <label><input id="reduced" type="checkbox"> Reduced motion (shows the finished mark at once)</label>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:10px">
+    <h2>What each one does</h2>
+    <div class="concepts" id="concepts"></div>
+    <p class="note">3.2 s in all; Skip after 1 s; the pieces are at rest by 2.4 s and SARVIX CORE comes in from 2.3 s to 2.9 s. The same timeline and maths run in the phone app (<code>lib/widgets/logo_motion.dart</code>), where the turn is a true 3D turn; here it's drawn as a narrowing.</p>
+  </section>
+</div>
+
+<script src="motion-data.js"></script>
+<script>
+(() => {
+  const D = window.SARVIX_MOTION;
+  const PICK = "assembly";
+  const NOTES = {
+    continuum: "Opens on seven modules in their segment colours; each stretches into a ribbon that runs along the hidden S, and the mark turns square as the ribbons fade. Tells the product's story. The busiest: 14 moving parts with glow.",
+    assembly: "Only the real pieces move: each glides in on its own line, one after another, and they lock together; the S appears where they meet. No invented shapes at any frame and the cheapest to draw.",
+    signature: "One S of teal light is drawn, turns through a fold, and the swirl opens around it before the light fades into the mark's own S. The S leads; the stroke is a traced centre line, not kit geometry.",
+    prism: "A pearl of light splits into seven colours that open like a flower without spinning, then fold back into their pieces. Calm and soft; the petals are generic shapes until the fold."
+  };
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("canvas"), g = canvas.getContext("2d");
+  let concept = PICK, t = 0, playing = false, start = 0, frame = 0, dark = false;
+  const reducedQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  $("reduced").checked = reducedQuery.matches;
+
+  // Assets: the seven layers, the module glyphs (white), the wordmarks.
+  const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const svgUrl = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+  const layers = D.segments.map((s) => load(D.layerBase + s.file));
+  const glyphs = D.modules.map((id) => load(svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48" style="color:#fff">${D.moduleGlyphs[id]}</svg>`)));
+
+  // The same maths as lib/widgets/logo_motion.dart.
+  const span = (ms, a, b) => Math.min(1, Math.max(0, (ms - a) / (b - a)));
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const T = D.timeline;
+  function pose(c, i, ms) {
+    if (ms >= T.markRestMs) return { dx: 0, dy: 0, scale: 1, alpha: 1 };
+    const s = D.segments[i];
+    if (c === "continuum") { const k = easeOut(span(ms, 1250 + 50 * i, 1950 + 50 * i)); return { dx: 0, dy: 0, scale: 0.94 + 0.06 * k, alpha: k }; }
+    if (c === "assembly") {
+      const st = 100 + 110 * i, k = easeOut(span(ms, st, st + 700));
+      const vx = s.cx - 0.5, vy = s.cy - 0.5, len = Math.hypot(vx, vy), dist = 0.55 + 0.07 * ((i * 3) % 7);
+      return { dx: (vx / len) * dist * (1 - k), dy: (vy / len) * dist * (1 - k), scale: 1, alpha: span(ms, st, st + 250) };
+    }
+    if (c === "signature") { const k = easeOut(span(ms, 1150 + 70 * i, 1750 + 70 * i)); return { dx: 0, dy: 0, scale: 0.85 + 0.15 * k, alpha: k }; }
+    const k = easeOut(span(ms, 1150 + 40 * i, 1850 + 40 * i));
+    return { dx: 0, dy: 0, scale: 1.08 - 0.08 * k, alpha: k };
+  }
+  const turn = (c, ms) => (c === "continuum" && ms < T.markRestMs ? 0.5 * (1 - easeOut(span(ms, 1250, T.markRestMs))) : 0);
+
+  // Path measuring through an unseen SVG path element.
+  const svgNS = "http://www.w3.org/2000/svg";
+  const host = document.createElementNS(svgNS, "svg");
+  host.setAttribute("width", "0"); host.setAttribute("height", "0"); host.style.position = "absolute";
+  const probe = document.createElementNS(svgNS, "path"); host.appendChild(probe); document.body.appendChild(host);
+  function sD(x0, y0, m) {
+    const p = D.sPath.map((v) => v.map((n, k) => (k % 2 ? y0 : x0) + n * m));
+    return "M" + p[0].join(" ") + p.slice(1).map((c) => " C" + c.join(" ")).join("");
+  }
+  function strokePart(d, from, to, colour, width, glow) {
+    probe.setAttribute("d", d);
+    const len = probe.getTotalLength();
+    g.save();
+    g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = width; g.strokeStyle = colour;
+    if (glow) { g.shadowColor = glow; g.shadowBlur = width * 1.4; }
+    g.setLineDash([Math.max(0.01, (to - from) * len), len * 2]);
+    g.lineDashOffset = -from * len;
+    g.stroke(new Path2D(d));
+    g.restore();
+    return len;
+  }
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+  function draw(ms, imgs, icons) {
+    const W = canvas.width, H = canvas.height, m = 150 * (W / 520); // the mark: 150 CSS px
+    const cx = W / 2, cy = H / 2, x0 = cx - m / 2, y0 = cy - m / 2;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, W, H);
+
+    if (concept === "prism") {
+      const pearl = m * 0.09 * easeOut(span(ms, 0, 450)), pa = 1 - span(ms, 900, 1500);
+      if (pearl > 0 && pa > 0) {
+        g.save(); g.shadowColor = dark ? "#4FC2BC" : "#7FCFC8"; g.shadowBlur = pearl * 2.4;
+        const r = g.createRadialGradient(cx, cy, 0, cx, cy, pearl);
+        r.addColorStop(0, `rgba(255,255,255,${pa})`); r.addColorStop(1, `rgba(220,239,243,${pa})`);
+        g.fillStyle = r; g.beginPath(); g.arc(cx, cy, pearl, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+      const e = easeOut(span(ms, 450, 1100)), f = easeInOut(span(ms, 1100, 1750));
+      if (e > 0 && f < 1) for (const s of D.segments) {
+        const a = (s.angle * Math.PI) / 180, sh = 1 - 0.6 * f;
+        const bx = cx + Math.sin(a) * m * 0.36 * e, by = cy - Math.cos(a) * m * 0.36 * e;
+        const px = bx + (x0 + s.cx * m - bx) * f, py = by + (y0 + s.cy * m - by) * f;
+        g.fillStyle = rgba(s.colour, 0.9 * (1 - f) * Math.min(1, e * 2));
+        g.beginPath(); g.ellipse(px, py, m * 0.07 * e * sh, m * 0.16 * e * sh, a, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // The kit mark's pieces.
+    g.save();
+    const tn = turn(concept, ms);
+    if (tn) { g.translate(cx, cy); g.scale(Math.cos(tn), 1); g.translate(-cx, -cy); }
+    imgs.forEach((img, i) => {
+      if (!img) return;
+      const p = pose(concept, i, ms);
+      if (p.alpha <= 0) return;
+      g.save(); g.globalAlpha = p.alpha;
+      g.translate(cx + p.dx * m, cy + p.dy * m); g.scale(p.scale, p.scale); g.translate(-cx, -cy);
+      g.drawImage(img, x0, y0, m, m); g.restore();
+    });
+    g.restore();
+
+    if (concept === "continuum") {
+      const fade = 1 - span(ms, 1700, 2050);
+      if (fade > 0 && ms >= 600) {
+        probe.setAttribute("d", sD(x0, y0, m));
+        const sl = probe.getTotalLength();
+        D.segments.forEach((s, i) => {
+          const head = easeInOut(span(ms, 600 + 40 * i, 1400 + 40 * i)), tail = easeInOut(span(ms, 1100 + 40 * i, 1850));
+          if (head <= tail) return;
+          probe.setAttribute("d", sD(x0, y0, m));
+          const p3 = probe.getPointAtLength((sl * i) / 6), q = probe.getPointAtLength(Math.min(sl, (sl * i) / 6 + 1));
+          const tl = Math.hypot(q.x - p3.x, q.y - p3.y) || 1, tx = (q.x - p3.x) / tl, ty = (q.y - p3.y) / tl;
+          const a = (s.angle * Math.PI) / 180;
+          const p0 = [cx + Math.sin(a) * m * 0.78, cy - Math.cos(a) * m * 0.78], p1 = [cx + Math.sin(a + 0.7) * m * 0.55, cy - Math.cos(a + 0.7) * m * 0.55];
+          const p2 = [p3.x - tx * m * 0.25, p3.y - ty * m * 0.25];
+          strokePart(`M${p0} C${p1} ${p2} ${p3.x},${p3.y}`, tail, head, rgba(s.colour, 0.95 * fade), m * 0.05, rgba(s.colour, 0.6 * fade));
+        });
+      }
+      D.segments.forEach((s, i) => {
+        const appear = easeOut(span(ms, 60 * i, 60 * i + 300)), gone = span(ms, 700, 1100), al = appear * (1 - gone);
+        if (al <= 0) return;
+        const a = (s.angle * Math.PI) / 180, tile = m * 0.2, sc = (0.9 + 0.1 * appear) * (1 - 0.4 * gone);
+        const px = cx + Math.sin(a) * m * 0.78, py = cy - Math.cos(a) * m * 0.78;
+        g.save(); g.globalAlpha = al; g.translate(px, py); g.scale(sc, sc);
+        g.fillStyle = s.colour; g.beginPath(); g.roundRect(-tile / 2, -tile / 2, tile, tile, tile * 0.3); g.fill();
+        if (icons[i]) g.drawImage(icons[i], -tile * 0.28, -tile * 0.28, tile * 0.56, tile * 0.56);
+        g.restore();
+      });
+    }
+
+    if (concept === "signature") {
+      const alpha = 1 - span(ms, 1700, 2200), head = easeInOut(span(ms, 0, 950));
+      if (alpha > 0 && head > 0) {
+        const fold = Math.cos((Math.PI / 2) * Math.sin(Math.PI * span(ms, 950, 1550))); // edge-on and back, never mirrored
+        g.save(); g.translate(cx, cy); g.scale(fold, 1); g.translate(-cx, -cy);
+        const glow = dark ? "#4FC2BC" : "#2BB3A8", core = dark ? "#E8FFFB" : "#067F7B";
+        const len = strokePart(sD(x0, y0, m), 0, head, core, m * 0.06, rgba(glow, 0.9 * alpha));
+        if (head < 1) {
+          const tip = probe.getPointAtLength(len * head);
+          g.shadowColor = glow; g.shadowBlur = m * 0.08; g.fillStyle = rgba(glow, 0.8 * alpha);
+          g.beginPath(); g.arc(tip.x, tip.y, m * 0.05, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+      }
+    }
+
+    const lock = easeOut(span(ms, T.lockupInMs[0], T.lockupInMs[1]));
+    const l = $("lockup"); l.style.opacity = lock; l.style.transform = `translateY(${8 * (1 - lock)}px)`;
+    $("scrub").value = Math.round(ms); $("time").textContent = (ms / 1000).toFixed(2) + " s";
+    $("skip").disabled = !(playing && ms >= T.skipAfterMs);
+    $("pause").textContent = playing ? "Pause" : "Play";
+  }
+
+  Promise.all([Promise.all(layers), Promise.all(glyphs)]).then(([imgs, icons]) => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = 520 * dpr; canvas.height = 330 * dpr;
+    const render = () => draw(t, imgs, icons);
+    const tick = (now) => {
+      t = Math.min(T.totalMs, now - start);
+      render();
+      if (t >= T.totalMs) { playing = false; render(); return; }
+      frame = requestAnimationFrame(tick);
+    };
+    const play = (from) => { cancelAnimationFrame(frame); playing = true; start = performance.now() - from; frame = requestAnimationFrame(tick); };
+    const stop = () => { cancelAnimationFrame(frame); playing = false; render(); };
+    const replay = () => { if ($("reduced").checked) { cancelAnimationFrame(frame); playing = false; t = T.totalMs; render(); } else play(0); };
+    const setWordmark = () => { $("wordmark").src = svgUrl(D.wordmarks[dark ? "dark" : "light"]); $("stage").className = "stage " + (dark ? "dark" : "light"); };
+
+    const picker = $("picker"), cards = $("concepts");
+    D.concepts.forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = c.name; b.dataset.id = c.id; b.setAttribute("aria-pressed", String(c.id === concept));
+      b.onclick = () => { concept = c.id; picker.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.id === concept))); replay(); };
+      picker.appendChild(b);
+      const card = document.createElement("article");
+      card.className = "concept";
+      card.innerHTML = `<h3>${c.name}${c.id === PICK ? ' <span class="pill">Recommended</span>' : ""}</h3><p>${NOTES[c.id]}</p>`;
+      cards.appendChild(card);
+    });
+    $("replay").onclick = replay;
+    $("pause").onclick = () => (playing ? stop() : play(t >= T.totalMs ? 0 : t));
+    $("skip").onclick = () => { cancelAnimationFrame(frame); playing = false; t = T.totalMs; render(); };
+    $("scrub").oninput = (e) => { cancelAnimationFrame(frame); playing = false; t = +e.target.value; render(); };
+    $("dark").onchange = (e) => { dark = e.target.checked; setWordmark(); render(); };
+    $("reduced").onchange = replay;
+    // Hidden: it stops where it is and never replays on its own when the tab comes back.
+    document.addEventListener("visibilitychange", () => { if (document.hidden && playing) stop(); });
+    try { const r = document.documentElement.dataset.theme; dark = r ? r === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; } catch { /* light */ }
+    $("dark").checked = dark;
+    setWordmark();
+    // At rest the page shows a finished frame (for thumbnails); the first replay starts the motion.
+    t = T.totalMs; render();
+    if (!$("reduced").checked) play(0);
+  });
+})();
+</script>

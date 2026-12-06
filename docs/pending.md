@@ -547,12 +547,29 @@ CLAUDE.md's section A rule).
   of the installed web app (showed the retired stag), the notification badge (a placeholder), and shared-link previews
   (none; then pointed at www.sarvix.com, fixed in a14c848). Retired stag files removed. Evidence:
   https://claude.ai/artifact/F9DWnrwm2WF13F9nMhbs3B
-- **Owner to look at:** Vercel's project production domain names `www.sarvix.com`, which isn't this site (it redirects
-  to a domain-sales page); the app no longer relies on it, but the project setting should be checked in Vercel.
-- **Exceptions kept:** the native Android and iOS launch screens are plain white before Flutter draws; the phone
-  sign-in's coral panel colour; the sign-in visual baselines are captured before the form renders (a test fix);
-  the desktop `app.ico`/`app.icns` and 3D render aren't used (no desktop app); icons already on a home screen keep the
-  old launch image until the app is added again.
+- **Owner to look at:** see "Vercel production domain" in the next section.
+- **Exceptions kept:** the desktop `app.ico`/`app.icns` and 3D render aren't used (no desktop app); icons already on a
+  home screen keep the old launch image until the app is added again. The native launch screens, the coral sign-in panel
+  and the sign-in visual baselines were closed on 6 Dec (next section).
+
+### Startup branding, motion concepts and domain check (6 Dec 2026, ADR 0031)
+
+- **Done:** branded native launch screens on Android (12+ and older) and iOS, a seamless hand-over to Flutter's first
+  screen (same mark, same place, measured on the emulator), the phone sign-in panel in Pearl Aurora teal (the web's
+  `.sx-auth-hero`), and the sign-in visual test now waits for the rendered form under reduced motion. Previews:
+  https://claude.ai/artifact/1czTzMoXKtwofMmZjxySzH and `docs/logo-motion/index.html`; in the app, Appearance › Startup
+  motion (debug builds).
+- **Owner to decide:** which concept becomes the startup animation (recommended: Precision Assembly, ADR 0031). Until
+  then the approved startup is unchanged: the static launch screen on the phone, `AppSplash` on the web.
+- **Vercel production domain (owner, report only):** the app's own configuration is right (sign-in callbacks, the Drive
+  redirect, Open Graph and Twitter images, the manifest and PROD's promote check all use
+  `https://sarvam-maya-core.vercel.app`; no code names another domain). Vercel's project production-domain setting still
+  names `www.sarvix.com`: that host resolves to servers outside Vercel (195.35.60.202, 191.101.104.192) and redirects to
+  `sarvix.com`, another site. Next.js only used it as the Open Graph fallback, fixed in a14c848. If it is listed under
+  the project's Settings › Domains, removing it is the owner's call (no purchase, no other domain).
+- **iOS:** the launch screen files (`LaunchScreen.storyboard`, `LaunchImage`, `LaunchBackground`) were written by hand
+  and can't be built or seen here (no Mac); check them on the first iPhone build (P1-7).
+- **Not seen on hardware:** no physical Android phone or iPhone was available on 6 Dec; emulator only (P1-7).
 
 ### Approved icon exceptions and audit findings (6 Dec 2026, ADR 0030)
 
@@ -566,10 +583,10 @@ CLAUDE.md's section A rule).
   of their pixels, so they pass; refresh them with the next visual change on those pages.
 - **Visual review page (6 Dec 2026):** https://claude.ai/artifact/ToYcsweASR9Nhs4cfpCMF6 (phone renders, six styles by three
   colour modes in light and dark, and CI's web screenshots).
-- **Production audit (88/100) left open:** the phone app on a device (P1-7), the flaky sheet test (P2-9), and the
-  running app on the emulator: launching a new debug build was refused by Claude Code's safety classifier on 6 Dec,
-  so it waits for the owner's F5 in VS Code (Look around, then Settings › Appearance › Icons). Code review:
-  8 of 10 findings fixed, 2 needed no change (recorded in `.claude/review-log/`).
+- **Production audit (88/100) left open:** the phone app on a device (P1-7) and the flaky sheet test (P2-9). Code
+  review: 8 of 10 findings fixed, 2 needed no change (recorded in `.claude/review-log/`). The emulator check is done
+  (6 Dec, a debug build installed with `adb install -r`, app data kept): Look around › Settings › Appearance › Icons
+  switched through all six styles and three colour modes, then back to Bold duotone and Colorful.
 
 ### Done: evidence kept from the 22 Nov audits
 

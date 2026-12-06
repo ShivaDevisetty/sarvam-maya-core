@@ -19,11 +19,15 @@ import 'services/session.dart';
 import 'shell/app_shell.dart';
 import 'theme/app_theme.dart';
 import 'theme/motion_state.dart';
+import 'theme/palettes.dart';
 import 'theme/tokens.dart';
 import 'widgets/common.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // The launch screen stays up until Flutter's first frame; that frame waits for the logo to be decoded (_Checking),
+  // so the system's picture hands over to the same picture, never to an empty page (ADR 0031).
+  WidgetsFlutterBinding.ensureInitialized().deferFirstFrame();
+  _CheckingState.firstFrameHeld = true;
   // The category icon packs' map (data/category_look.dart); without it every tile keeps its Classic picture.
   try {
     CategoryPacks.read(jsonDecode(await rootBundle.loadString('assets/category-packs/manifest.json')) as Map<String, dynamic>);
@@ -281,17 +285,71 @@ class _SarvamAppState extends State<SarvamApp> with WidgetsBindingObserver {
   );
 }
 
-/// While the kept session is checked at launch: the page colour and a spinner, never a signed-in screen.
-class _Checking extends StatelessWidget {
+/// While the kept session is checked at launch, never a signed-in screen: the native launch screen's picture (ADR 0031)
+/// carried on, the kit mark at [kLaunchMark] on the phone's own page colour, so the hand-over doesn't flash. A spinner
+/// joins it only if the check takes a while; nothing here waits on purpose.
+class _Checking extends StatefulWidget {
   const _Checking({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
+  State<_Checking> createState() => _CheckingState();
+}
+
+class _CheckingState extends State<_Checking> {
+  /// main() held back the first frame; the first _Checking lets it go once the logo is ready (at most 500 ms).
+  static bool firstFrameHeld = false;
+  static const _logo = AssetImage('assets/images/sarvix-logo.png');
+  bool _slow = false, _started = false;
+  Timer? _wait;
+
+  // The spinner's 800 ms count from when the screen is actually on show, not from while the first frame was held.
+  void _startWait() {
+    if (!mounted) return;
+    _wait = Timer(const Duration(milliseconds: 800), () => setState(() => _slow = true));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!firstFrameHeld) return _startWait();
+    firstFrameHeld = false;
+    Future.any([precacheImage(_logo, context), Future<void>.delayed(const Duration(milliseconds: 500))]).whenComplete(() {
+      WidgetsBinding.instance.allowFirstFrame();
+      _startWait();
+    });
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // The native screen follows the phone's light or dark setting, not the app's own choice.
+    final page = MediaQuery.platformBrightnessOf(context) == Brightness.dark ? pearlDark.bg : pearlLight.bg;
+    return ColoredBox(
+      color: page,
       child: Semantics(
         label: 'Checking your session',
-        child: CircularProgressIndicator(color: context.colors.accent),
+        child: Center(
+          child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            const Image(image: _logo, width: kLaunchMark, height: kLaunchMark, excludeFromSemantics: true),
+            if (_slow)
+              Transform.translate(
+                offset: const Offset(0, kLaunchMark / 2 + 40),
+                child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: context.colors.accent)),
+              ),
+          ],
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

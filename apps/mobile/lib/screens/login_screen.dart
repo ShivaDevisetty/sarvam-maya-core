@@ -5,10 +5,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets/sarvix_icon.dart';
 import '../theme/solar_icons.dart';
 import '../services/api_client.dart';
+import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 
-/// Sign-in like the web app's /login (2026-11-21): the stag's coral panel (beside the form on a wide window, a header
+/// Sign-in like the web app's /login (2026-11-21): the teal panel (beside the form on a wide window, a header
 /// above it on a phone), then a labelled email and password with show/hide, Forgot password and the invite link, a full-
 /// width black pill and the sample-data way in. Connected to the live backend with a graceful offline fallback.
 class LoginScreen extends StatefulWidget {
@@ -220,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// The stag's coral panel: its own gradient (fixed, like the logo), soft rings, and the tagline.
+/// The panel: Pearl Aurora's teal (AuthHero, the web's .sx-auth-hero), fixed like the logo, soft rings, and the tagline.
 class _Hero extends StatelessWidget {
   const _Hero({required this.wide});
   final bool wide;
@@ -245,8 +246,7 @@ class _Hero extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFB350), Color(0xFFFF671E), Color(0xFFE93125), Color(0xFFBF1E32)],
-            stops: [0, .36, .73, 1],
+            colors: [AuthHero.from, AuthHero.to],
           ),
           borderRadius: wide ? null : const BorderRadius.vertical(bottom: Radius.circular(36)),
         ),
@@ -255,18 +255,22 @@ class _Hero extends StatelessWidget {
           Positioned(left: -140, bottom: 30, child: _ring(300)),
           Positioned(right: -150, top: 150, child: _ring(380)),
           Positioned(right: -320, top: -340, child: _ring(620)),
-          // A soft dark wash where the text sits keeps white text readable on the light end of the gradient.
-          Positioned.fill(
+          // The web panel's soft light: teal at the top right, and lilac at the bottom left on a wide window.
+          const Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: wide ? const Alignment(-0.4, -0.25) : Alignment.center,
-                  radius: wide ? 0.85 : 0.75,
-                  colors: const [Color(0x73781810), Color(0x00781810)],
-                ),
+                gradient: RadialGradient(center: Alignment(.6, -.8), radius: .75, colors: [AuthHero.glow, Color(0x0069D8C8)]),
               ),
             ),
           ),
+          if (wide)
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(center: Alignment(-.7, .8), radius: .6, colors: [AuthHero.lilac, Color(0x009A8BF0)]),
+                ),
+              ),
+            ),
           SafeArea(
             bottom: false,
             child: Padding(
@@ -285,7 +289,7 @@ class _Hero extends StatelessWidget {
                     TextSpan(children: [
                       // The tagline (the web's TAGLINE, components/brand/SarvixLockup.tsx) in its two sentences.
                       const TextSpan(text: 'Everything That Matters.\n'),
-                      TextSpan(text: 'One Place.', style: tagline.copyWith(color: const Color(0xFFFFE7B3))),
+                      TextSpan(text: 'One Place.', style: tagline.copyWith(color: AuthHero.second)),
                     ]),
                     textAlign: wide ? TextAlign.start : TextAlign.center,
                     style: tagline.copyWith(fontSize: wide ? 42 : 24),

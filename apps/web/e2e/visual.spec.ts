@@ -30,8 +30,25 @@ test.describe("signed out", () => {
 
   test("sign-in page", async ({ page }) => {
     await steady(page);
+    // Reduced motion: the illustration's cards stay still instead of drifting forever, so the picture is the same
+    // every run. The form and the cards come in with Framer Motion (JavaScript, which `animations: "disabled"` can't
+    // finish), so the picture waits until both are actually on screen; before 6 Dec 2026 it caught them at opacity 0.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/login");
     await settle(page);
+    const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+    await expect(signIn).toBeVisible();
+    const shown = (selector: string) =>
+      page.evaluate((s) => {
+        const found = [...document.querySelectorAll<HTMLElement>(s)];
+        // Nothing found counts as not shown, so a renamed class can't quietly bring back the blank picture.
+        return found.length > 0 && found.every((el) => {
+          for (let e: HTMLElement | null = el; e; e = e.parentElement) if (getComputedStyle(e).opacity !== "1") return false;
+          return true;
+        });
+      }, selector);
+    await expect.poll(() => shown("form")).toBe(true);
+    await expect.poll(() => shown("section[aria-hidden] .shadow-card")).toBe(true);
     await expect(page).toHaveScreenshot("login.png", SHOT);
   });
 });

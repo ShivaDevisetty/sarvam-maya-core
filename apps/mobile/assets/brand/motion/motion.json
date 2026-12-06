@@ -1,0 +1,144 @@
+{
+  "note": "Made by apps/web/scripts/make-logo-layers.mjs from the Brand Kit V3.2 mark; ADR 0031. Don't edit by hand.",
+  "source": {
+    "file": "assets/images/sarvix-logo.png",
+    "sha1": "06e365f8301a76b9e4bc2cb1aeb00aad59ac89e2",
+    "size": 512
+  },
+  "timeline": {
+    "totalMs": 3200,
+    "skipAfterMs": 1000,
+    "markRestMs": 2400,
+    "lockupInMs": [
+      2300,
+      2900
+    ]
+  },
+  "concepts": [
+    {
+      "id": "continuum",
+      "name": "Continuum Flow",
+      "summary": "Module icons become ribbons of light that trace the S and turn into the mark."
+    },
+    {
+      "id": "assembly",
+      "name": "Precision Assembly",
+      "summary": "The seven real pieces glide in from their own directions and lock together."
+    },
+    {
+      "id": "signature",
+      "name": "Signature S",
+      "summary": "One luminous S is drawn, folds through a turn, and the swirl opens around it."
+    },
+    {
+      "id": "prism",
+      "name": "Prism Bloom",
+      "summary": "A pearl of light splits into seven colours, blooms out and folds into the mark."
+    }
+  ],
+  "modules": [
+    "notes",
+    "tasks",
+    "calendar",
+    "trips",
+    "vault",
+    "fitness",
+    "cashflow"
+  ],
+  "sPath": [
+    [
+      0.629,
+      0.441
+    ],
+    [
+      0.586,
+      0.361,
+      0.43,
+      0.322,
+      0.355,
+      0.391
+    ],
+    [
+      0.313,
+      0.434,
+      0.348,
+      0.473,
+      0.42,
+      0.492
+    ],
+    [
+      0.512,
+      0.516,
+      0.629,
+      0.551,
+      0.613,
+      0.621
+    ],
+    [
+      0.598,
+      0.688,
+      0.512,
+      0.73,
+      0.391,
+      0.754
+    ]
+  ],
+  "segments": [
+    {
+      "name": "red",
+      "colour": "#F24563",
+      "cx": 0.5836,
+      "cy": 0.2433,
+      "angle": 18,
+      "file": "segment-0.png"
+    },
+    {
+      "name": "magenta",
+      "colour": "#BC0E97",
+      "cx": 0.7155,
+      "cy": 0.408,
+      "angle": 66.9,
+      "file": "segment-1.png"
+    },
+    {
+      "name": "purple",
+      "colour": "#7B4FCB",
+      "cx": 0.6877,
+      "cy": 0.6014,
+      "angle": 118.4,
+      "file": "segment-2.png"
+    },
+    {
+      "name": "blue",
+      "colour": "#217DF0",
+      "cx": 0.5428,
+      "cy": 0.7817,
+      "angle": 171.4,
+      "file": "segment-3.png"
+    },
+    {
+      "name": "teal",
+      "colour": "#0FB492",
+      "cx": 0.3347,
+      "cy": 0.7044,
+      "angle": 219,
+      "file": "segment-4.png"
+    },
+    {
+      "name": "green",
+      "colour": "#39A82F",
+      "cx": 0.2571,
+      "cy": 0.5257,
+      "angle": 264,
+      "file": "segment-5.png"
+    },
+    {
+      "name": "orange",
+      "colour": "#FD900E",
+      "cx": 0.3563,
+      "cy": 0.2488,
+      "angle": 330.2,
+      "file": "segment-6.png"
+    }
+  ]
+}

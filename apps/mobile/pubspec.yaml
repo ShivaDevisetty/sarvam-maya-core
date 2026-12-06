@@ -68,6 +68,9 @@ flutter:
     - assets/categories/
     - assets/images/
     - assets/brand/
+    # The kit mark's seven segments and the startup concepts' timeline (ADR 0031; made by
+    # apps/web/scripts/make-logo-layers.mjs).
+    - assets/brand/motion/
     - assets/lottie/
     # Solar icons, one file per style (ADR 0030; made by apps/web/scripts/make-solar-icons.mjs, CC BY 4.0).
     - assets/icons/solar/
