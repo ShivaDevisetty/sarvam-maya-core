@@ -2,7 +2,7 @@
 
 The pictures beside categories and accounts (Cashflow, budgets, charts, To-Do lists; `components/expenses/Chip.tsx`
 on the web, `widgets/category.dart` in Flutter) can come from an artwork pack, drawn on one of six background shapes.
-Interface icons (buttons, navigation, Settings) are a separate system and always Two-colour (`docs/icon-sources.md`).
+Interface icons (buttons, navigation, Settings) are a separate system: Solar, in the account's icon style (ADR 0030, `docs/icon-sources.md`).
 
 ## Where it lives
 

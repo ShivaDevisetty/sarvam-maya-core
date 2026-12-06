@@ -84,7 +84,7 @@ the owner's conditions apply (O20 Rive).
 | O15 | Dependency and licence inventory | Built (branch) | Credits + preview licence registry |
 | O16 | Hero / shared element | Built (branch) | Web: a Menu tile grows into its page (View Transitions). Flutter: a module grows from its tile and leaves with the standard fade, since Back returns to the tab (approved adaptation, 5 Dec 2026) |
 | O17 | Icon morphing | Built (branch) | The Menu mark morphs into a close mark (web SVG, Flutter AnimatedSwitcher); still under reduced motion |
-| O18 | Animated SVG | In the app | Duo icons draw in |
+| O18 | Animated SVG | In the app | The Files controls (bin lid, download arrow) and the module tiles; the icons' draw-in retired with Two-colour (ADR 0030) |
 | O19 | Lottie | Built (branch) | lottie-web 5.13.0 (light, no eval) and lottie 3.8.2: one original animation, recoloured to the accent |
 | O20 | Rive | Reference only | Assessed, not adopted (rive-assessment.md): needs a native SDK (rive_native) and a hosted editor; Lottie and code cover every use. Adoption needs the owner's approval of the native SDK |
 | O21 | Predictive back (Android) | Built (branch) | Android 14 predictive back enabled; device check pending |

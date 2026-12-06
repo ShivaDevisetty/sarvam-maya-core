@@ -22,6 +22,7 @@ preview) stays with the owner, outside the repository; memory points to it.
 | Colours | `src/theme/palettes.ts` (`ACCENTS`, `NEUTRALS`, `schemeVars`) | `lib/theme/palettes.dart`, `tokens.dart` (`AppColors._pearl`) | `check:palettes` |
 | Depth, wash, hero | `src/theme/sarvix.css` | `AppColors.cardShadow` | `check:tokens` |
 | Motion (M14) | `src/lib/motion.ts` (`DUR`, `EASE_OUT`, `SPRING`) | `Motion` in `tokens.dart` | `check:motion` |
+| Icons (ADR 0030) | `components/icons/solar.registry.json` -> `AppIcon`, `public/icons/solar/` | `SarvixIcon`, `theme/solar_icons.dart`, `assets/icons/solar/` | `check:solar`, `check:icons` |
 | Places | `src/lib/destinations.ts` | `kPrimary`, `kModules`, `kRoutes` in `shell/phone_navigation.dart` | `check:destinations` |
 | Favorites, recents | `src/lib/shortcuts.ts`, `/api/preferences/shortcuts` | `ApiClient.shortcuts` | `check:shortcuts`, smoke |
 | Brand (V3.2) | `public/brand/v3/`, `public/icons/` | `android/app/src/main/res/`, `assets/brand/` | |

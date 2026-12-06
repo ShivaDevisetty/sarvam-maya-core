@@ -82,9 +82,10 @@ the record; this index only points to them. Statuses are the ADRs' own.
 | [0027](adr/0027-reconciliation-history.md) | Reopening a reconciled period keeps its history | accepted | 2026-12-01 |
 | [0028](adr/0028-member-profile-and-preferences.md) | Members edit their own profile and preferences | accepted | 2026-12-01 |
 | [0029](adr/0029-pearl-aurora.md) | Pearl Aurora look, navigation model, motion tokens, prototype placeholders, Brand Kit V3.2 | accepted | 2026-12-04 |
+| [0030](adr/0030-solar-icons.md) | Solar icons on web and Flutter in six styles, with icon style and colour per account | accepted | 2026-12-05 |
 
-Decisions made since without an ADR yet (recorded where they were made): interface icons Two-colour only and the
-category icon packs (28 Nov 2026, [icon-sources.md](icon-sources.md), [category-icon-packs.md](category-icon-packs.md)).
+Decisions made since without an ADR yet (recorded where they were made): the category icon packs (28 Nov 2026,
+[category-icon-packs.md](category-icon-packs.md)). Interface icons: ADR 0030 (Solar), which replaced the Two-colour-only rule.
 
 ## Documentation responsibilities
 

@@ -4,7 +4,7 @@ Before changing anything in this repository, read these files. They are the sour
 
 1. [`CLAUDE.md`](CLAUDE.md): project rules that apply to every AI assistant (security, Vercel/Neon hosting constraints, pipelines, UI rules, workflow). If anything here disagrees with it, CLAUDE.md wins.
 2. [`docs/ai-reference.md`](docs/ai-reference.md): architecture, modules, the theme and colour system, and runbooks (build, checks, database migrations, demo data, Git).
-3. [`DESIGN.md`](DESIGN.md): design tokens and UI rules (Sarvix, ADR 0024: grey neutrals and five accents, Metropolis, Two-colour interface icons).
+3. [`DESIGN.md`](DESIGN.md): design tokens and UI rules (Sarvix, ADR 0024: grey neutrals and five accents, Metropolis, Solar interface icons, ADR 0030).
    Status of all work: [`docs/pending.md`](docs/pending.md); the documentation map: [`docs/README.md`](docs/README.md).
 4. [`GEMINI.md`](GEMINI.md): detailed rules for Gemini / Antigravity.
 

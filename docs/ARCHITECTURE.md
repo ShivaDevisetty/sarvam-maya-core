@@ -62,7 +62,7 @@ flowchart LR
 | Notifications | In-app bell; Web Push with VAPID keys; reminders sent by the daily cron and a GitHub schedule | `src/lib/pushServer.ts`, `src/lib/cron.ts`, `.github/workflows/reminders.yml` |
 | Installed web app | Manifest, service worker, offline page, iPhone splash screens | `src/app/manifest.ts`, `public/sw.js` (ADR 0015) |
 | Flutter app | Native screens for Home, To-Do, My Journey, Cashflow, Wealth, My IDs, Files and Settings; other modules open the web page. Signs in to the live site and keeps the session cookie in the phone's secure store | `apps/mobile/lib/` (ADR 0006) |
-| Design system | Sarvix tokens and five accents; interface icons Two-colour only; category pictures from a chosen pack on one of six shapes | `src/theme/`, `src/components/icons/`, `src/lib/categoryLook.ts`, [DESIGN.md](../DESIGN.md) (ADR 0024) |
+| Design system | Sarvix tokens and five accents; interface icons Solar in six styles (ADR 0030); category pictures from a chosen pack on one of six shapes | `src/theme/`, `src/components/icons/`, `src/lib/categoryLook.ts`, [DESIGN.md](../DESIGN.md) (ADR 0024) |
 
 ## Requests and trust
 

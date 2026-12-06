@@ -44,7 +44,7 @@ Membership, Planned Features, About & Legal.
 
 The app knows the account's email and role but not its name or photo, so the account button shows the email's first
 letter. `lib/shell/app_shell.dart` uses the capsule and drawer under 900 px (`kWideLayout`); wide windows keep the
-sidebar. The new icons come from `apps/web/scripts/make-duo-icons.mjs` (the web's own Lucide icons).
+sidebar. Its icons are Solar (ADR 0030), from `apps/web/scripts/make-solar-icons.mjs`, the same registry as the web's.
 
 ## Screenshots
 
