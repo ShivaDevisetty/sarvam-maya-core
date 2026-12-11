@@ -574,6 +574,13 @@ CLAUDE.md's section A rule).
   are SARVIX's; the Flutter licences page shows the mark. The kit files not shown yet (stacked lockups, monochrome and
   flat variants, traced SVG, 3D concept, desktop icons) are kept in `docs/brand/v3.2/` with `INDEX.md` saying what each
   suits; nothing forced in where it would lower quality or redesign a screen.
+- **Last stag remnants removed (11 Dec 2026, owner: "fix from all places and push to prod"; live since PROD
+  [48852518543](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/48852518543), `1b46459`, Monitor
+  48855297725 ok; APK 48852626368 built from `1b46459`):** the public sarvix-app page shows the kit's hidden-S mark
+  (pushed as `87fb7f0`, live file SHA1 `06e365f8…` = the kit's `02-png/logo-transparent-512.png`) with updated alt
+  text and trademark wording; the web startup dots use `--brand-orange` (no `#ff6a13` in the live CSS); dead stag
+  animation rules gone; `SarvixStag` is `SarvixMark`. Checked first: 29 logo images byte-identical to the kit, 28 resizes
+  within 1/255 per pixel, the rest generated from the kit mark. Only ADRs and this file's history still say "stag".
 - **Owner to decide:** which concept becomes the startup animation (recommended: Precision Assembly, ADR 0031). Until
   then the approved startup is unchanged: the static launch screen on the phone, `AppSplash` on the web.
 - **Vercel production domain (owner, report only):** the app's own configuration is right (sign-in callbacks, the Drive
