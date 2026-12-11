@@ -234,7 +234,7 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stag = Image.asset('assets/images/sarvix-logo.png', width: wide ? 128 : 88, excludeFromSemantics: true)
+    final mark = Image.asset('assets/images/sarvix-logo.png', width: wide ? 128 : 88, excludeFromSemantics: true)
         .animate()
         .fadeIn(duration: Motion.slow)
         .slideY(begin: .06, end: 0, duration: Motion.slow, curve: Motion.ease);
@@ -279,7 +279,7 @@ class _Hero extends StatelessWidget {
                 crossAxisAlignment: wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  stag,
+                  mark,
                   if (wide) ...[
                     const SizedBox(height: 24),
                     Text('WELCOME TO SARVIX CORE', style: tagline.copyWith(fontSize: 10, letterSpacing: 2.4)),

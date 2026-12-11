@@ -1998,13 +1998,12 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; }
 .brand-wordmark { font-family: var(--font-brand), var(--font-app), sans-serif; font-weight: 400; letter-spacing: 0.03em; -webkit-text-stroke: 0.55px currentColor; paint-order: stroke fill; }
 .brand-tagline { font-family: var(--font-tagline), var(--font-app), sans-serif; font-weight: 600; letter-spacing: 0.03em; line-height: 1.25; }
 
-/* The startup screen (components/brand/AppSplash.tsx): the stag forms (shield 0-0.81 s, face 0.45-1.44 s, antlers
-   0.99-2.07 s), SARVIX CORE rises at 1.44 s, a light sweeps across at 1.89-2.97 s, and Fluent-style dots orbit underneath,
+/* The startup screen (components/brand/AppSplash.tsx): Brand Kit V3.2's swirl-S settles and turns into place
+   (0-0.81 s), SARVIX CORE rises at 1.44 s, a light sweeps across at 1.89-2.97 s, and Fluent-style dots orbit underneath,
    on the palette's own background. The same reveal as before at 0.6x its first pace (2026-11-21; the startup sound in
    startupSound.ts uses the same factor). Leaves when AppSplashGate says so (3.2 s, or a tap/key after 1 s), or by itself
    after 5 s. */
 .app-splash {
-  --brand-flame: #ff6a13; /* the stag's own orange: a brand colour, fixed like the logo, not a palette colour */
   position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 14px;
   background: var(--bg, #ffffff); color: var(--text, #000000);
   animation: app-splash-out 0.35s linear 5s forwards;
@@ -2018,11 +2017,9 @@ html[data-splash="seen"] .app-splash { display: none; }
   90% { opacity: 0; transform: scale(1.02); }
   100% { opacity: 0; transform: scale(1.02); visibility: hidden; pointer-events: none; }
 }
-.app-splash-stag { position: relative; width: 84px; height: 84px; }
-.app-splash-stag img, .app-splash-shine { position: absolute; inset: 0; width: 100%; height: 100%; }
+.app-splash-mark { position: relative; width: 84px; height: 84px; }
+.app-splash-mark img, .app-splash-shine { position: absolute; inset: 0; width: 100%; height: 100%; }
 .app-splash-body { animation: app-splash-body 0.81s cubic-bezier(0.2, 0, 0, 1) both; }
-.app-splash-face { transform-origin: 50% 56.8%; animation: app-splash-face 0.99s cubic-bezier(0.2, 0, 0, 1) 0.45s both; }
-.app-splash-antlers { transform-origin: 50% 54.4%; animation: app-splash-antlers 1.08s cubic-bezier(0.2, 0, 0, 1) 0.99s both; }
 /* The light only lands on the logo itself: the mark is its mask. */
 .app-splash-shine {
   pointer-events: none;
@@ -2031,16 +2028,14 @@ html[data-splash="seen"] .app-splash { display: none; }
   animation: app-splash-shine 1.08s cubic-bezier(0.4, 0, 0.2, 1) 1.89s both;
 }
 @keyframes app-splash-body { from { opacity: 0; transform: scale(0.9) rotate(-24deg); } }
-@keyframes app-splash-face { from { opacity: 0; transform: scale(0.6); } }
-@keyframes app-splash-antlers { from { opacity: 0; transform: scale(0.5); clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes app-splash-shine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .app-splash .brand-wordmark { font-size: 22px; }
 .app-splash .brand-wordmark + .brand-wordmark { font-size: 11px; }
-.app-splash > span:not(.app-splash-dots):not(.app-splash-stag) { animation: app-splash-rise 0.54s cubic-bezier(0.2, 0, 0, 1) 1.44s both; }
+.app-splash > span:not(.app-splash-dots):not(.app-splash-mark) { animation: app-splash-rise 0.54s cubic-bezier(0.2, 0, 0, 1) 1.44s both; }
 @keyframes app-splash-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .app-splash-dots { position: relative; width: 34px; height: 34px; margin-top: 8px; }
 .app-splash-dots i { position: absolute; inset: 0; opacity: 0; animation: app-splash-orbit 2.6s infinite; }
-.app-splash-dots i::before { content: ""; position: absolute; left: 50%; top: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--brand-flame); }
+.app-splash-dots i::before { content: ""; position: absolute; left: 50%; top: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--brand-orange); /* the logo's orange (theme/sarvix.css), fixed whatever the accent */ }
 .app-splash-dots i:nth-child(2) { animation-delay: 0.12s; }
 .app-splash-dots i:nth-child(3) { animation-delay: 0.24s; }
 .app-splash-dots i:nth-child(4) { animation-delay: 0.36s; }
@@ -2055,7 +2050,7 @@ html[data-splash="seen"] .app-splash { display: none; }
   76%, 100% { transform: rotate(945deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-splash-stag *, .app-splash > span:not(.app-splash-dots) { animation: none; }
+  .app-splash-mark *, .app-splash > span:not(.app-splash-dots) { animation: none; }
   .app-splash-dots i { animation: none; opacity: 1; }
   .app-splash-dots i:nth-child(2) { transform: rotate(72deg); } .app-splash-dots i:nth-child(3) { transform: rotate(144deg); }
   .app-splash-dots i:nth-child(4) { transform: rotate(216deg); } .app-splash-dots i:nth-child(5) { transform: rotate(288deg); }

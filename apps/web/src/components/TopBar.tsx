@@ -9,7 +9,7 @@ import { AppIcon } from "@/components/icons/AppIcon";
 import { FramedPhoto } from "@/components/ui/FramedPhoto";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { DemoBadge } from "@/components/ui/LiveNumber";
-import { SarvixStag, SarvixWordmark } from "@/components/brand/SarvixLockup";
+import { SarvixMark, SarvixWordmark } from "@/components/brand/SarvixLockup";
 import { BOTTOM_NAV, groupsOf } from "@/components/sidebar/nav-config";
 import { navFromLayout, type NavLayout } from "@/components/sidebar/navLayout";
 import { MEMBER_HOME, memberCanOpen, quickAddFor } from "@/lib/admins";
@@ -114,7 +114,7 @@ export function TopBar({ role, name, avatarUrl, navLayout = null }: { role: stri
       {/* The mark stands on the frame with nothing behind it: Brand Kit V3.2's swirl-S and its SARVIX CORE wordmark.
           Small laptops keep the mark only, so the tabs have room. */}
       <Link href={member ? MEMBER_HOME : "/dashboard"} aria-label="Sarvix Core, Home" className="flex h-[60px] shrink-0 items-center gap-3 pe-2">
-        <SarvixStag size={52} />
+        <SarvixMark size={52} />
         <span aria-hidden="true" className="hidden leading-none lg:grid">
           <SarvixWordmark tagline={false} />
         </span>

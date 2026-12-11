@@ -11,7 +11,7 @@ import { SPLASH_SEEN_SCRIPT } from "@/components/brand/AppSplash";
 import { NONCE_HEADER } from "@/lib/csp";
 import splashDevices from "@/data/splash-devices.json";
 
-// iPhone launch screens for the installed app (scripts/make-splash.mjs, ADR 0015): the stag on the default page colour,
+// iPhone launch screens for the installed app (scripts/make-splash.mjs, ADR 0015): the Brand Kit V3.2 mark on the default page colour,
 // light or dark to match the phone.
 const startupImage = splashDevices.flatMap(({ width, height, ratio }) =>
   (["light", "dark"] as const).map((mode) => ({

@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions, isAuthorizedUser, isMember } from "@/lib/auth";
 import { MEMBER_HOME } from "@/lib/admins";
-import { SarvixStag, SarvixWordmark, TAGLINE, TAGLINE_DETAIL } from "@/components/brand/SarvixLockup";
+import { SarvixMark, SarvixWordmark, TAGLINE, TAGLINE_DETAIL } from "@/components/brand/SarvixLockup";
 import { AppIcon } from "@/components/icons/AppIcon";
 import type { IconName } from "@/components/icons/iconRegistry";
 
@@ -38,7 +38,7 @@ export default async function Landing() {
     <main className="min-h-screen bg-[var(--bg)] [background-image:var(--sx-wash)] text-fg">
       <div className="mx-auto grid max-w-5xl gap-10 px-[max(16px,env(safe-area-inset-left))] pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
         <header className="flex items-center justify-between gap-4">
-          <Link href="/" aria-label="SARVIX CORE" className="flex items-center gap-3"><SarvixStag size={44} /><span className="hidden sm:inline"><SarvixWordmark tagline={false} /></span></Link>
+          <Link href="/" aria-label="SARVIX CORE" className="flex items-center gap-3"><SarvixMark size={44} /><span className="hidden sm:inline"><SarvixWordmark tagline={false} /></span></Link>
           <Link href="/login" className="sx-press inline-flex min-h-[44px] items-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">Sign in</Link>
         </header>
 

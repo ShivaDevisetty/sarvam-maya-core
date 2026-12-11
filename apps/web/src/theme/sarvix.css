@@ -29,7 +29,7 @@ html[data-palette="sarvix"] [data-app-panel], html[data-palette="sarvix"] body {
 /* O38 (lib/perfMode.ts): a device measured as too slow keeps every control and drops decoration: the wash, looping
    ornaments and the cards' stagger. */
 html[data-perf="lite"] body, html[data-perf="lite"] [data-app-panel] { background-image: none; }
-html[data-perf="lite"] :is(.demo-dot, .sx-auth-stag, .sx-plane, .sx-bubble, .sx-vault-ring) { animation: none; }
+html[data-perf="lite"] :is(.demo-dot, .sx-auth-mark, .sx-plane, .sx-bubble, .sx-vault-ring) { animation: none; }
 html[data-perf="lite"] [data-page-enter] .rounded-card { animation: none; }
 @media (prefers-contrast: more) { html[data-palette="sarvix"] { --text-muted: var(--text); } }
 .sx-hero { background: var(--sx-hero); color: #fff; }
@@ -94,8 +94,8 @@ html[data-palette="sarvix"] .sb-glass { border-inline-end: 0; }
   html[data-palette="sarvix"] [data-phone-bar] > * { height: 64px; }
 }
 
-/* The top bar's mark (components/TopBar.tsx): SARVIX with an orange full stop and CORE under it in bold orange. The
-   stag's own orange, so it stays orange whatever the accent. Bruno Ace SC has one weight; a thin outline in the same
+/* The top bar's mark (components/TopBar.tsx): SARVIX with an orange full stop and CORE under it in bold orange.
+   Bruno Ace SC has one weight; a thin outline in the same
    colour makes CORE bold, as .brand-wordmark does for SARVIX. */
 /* Brand Kit V3.2: the dot and CORE carry the logo's gradient, fixed whatever the accent. --brand-orange stays the
    gradient's first stop for the places that need one colour. */
@@ -147,13 +147,13 @@ html[data-palette="sarvix"] .sb-glass { border-inline-end: 0; }
 }
 /* Budget bars fill by transform (GPU) at any setting; the width stays 100%. */
 .sx-bar-x { transform-origin: left; }
-/* Signed-out pages (components/brand/AuthShell.tsx): the stag's own coral gradient (fixed, like the logo, whatever the
+/* Signed-out pages (components/brand/AuthShell.tsx): a fixed teal gradient (like the logo, the same whatever the
    accent), soft rings and two waves; a header above the form on phones. */
 .sx-auth-page { background: var(--sx-page, var(--bg)); }
 /* A soft dark wash where the text sits keeps white text readable on the light end of the gradient (about 4.8:1). */
 .sx-auth-hero { color: #fff; background: radial-gradient(ellipse 70% 55% at 80% 10%, rgb(105 216 200 / 0.35), transparent 70%), var(--sx-hero, linear-gradient(135deg, #0F6F86, #127F7A)); min-height: 220px; border-radius: 0 0 36px 36px; }
 .sx-auth-hero-in { padding: 30px 24px 64px; text-align: center; display: grid; justify-items: center; }
-.sx-auth-stag { width: 88px !important; height: 88px !important; filter: drop-shadow(0 14px 18px rgb(4 40 44 / 0.3)); }
+.sx-auth-mark { width: 88px !important; height: 88px !important; filter: drop-shadow(0 14px 18px rgb(4 40 44 / 0.3)); }
 .sx-auth-eyebrow, .sx-auth-copy { display: none; }
 .sx-auth-title { margin: 12px 0 0; font-size: 24px; line-height: 1.1; }
 .sx-auth-title span { color: #CFF5EF; }
@@ -167,7 +167,7 @@ html[data-palette="sarvix"] .sb-glass { border-inline-end: 0; }
   .sx-auth-shell { border-radius: 30px; min-height: 640px; box-shadow: 0 24px 80px rgb(23 37 48 / 0.12); }
   .sx-auth-hero { border-radius: 0; min-height: 640px; background: radial-gradient(ellipse 70% 50% at 75% 15%, rgb(105 216 200 / 0.35), transparent 70%), radial-gradient(ellipse 60% 45% at 15% 90%, rgb(154 139 240 / 0.25), transparent 70%), var(--sx-hero, linear-gradient(135deg, #0F6F86, #127F7A)); }
   .sx-auth-hero-in { padding-block: 17% 0; padding-inline: 11% 10%; text-align: start; justify-items: start; }
-  .sx-auth-stag { width: 128px !important; height: 128px !important; }
+  .sx-auth-mark { width: 128px !important; height: 128px !important; }
   .sx-auth-eyebrow { display: block; margin: 24px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.24em; }
   .sx-auth-title { margin: 16px 0; font-size: clamp(32px, 3.6vw, 46px); }
   .sx-auth-copy { display: block; margin: 0; max-width: 300px; line-height: 1.7; font-size: 14px; }
@@ -175,7 +175,7 @@ html[data-palette="sarvix"] .sb-glass { border-inline-end: 0; }
   .sx-auth-wave-back { bottom: -95px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion="all"] .sx-auth-stag, .sx-auth-page .sx-auth-stag { animation: sx-bob 5s ease-in-out infinite; }
+  [data-motion="all"] .sx-auth-mark, .sx-auth-page .sx-auth-mark { animation: sx-bob 5s ease-in-out infinite; }
   .sx-auth-ring-a, .sx-auth-ring-b { animation: sx-drift 7s ease-in-out infinite; }
   .sx-auth-ring-b { animation-delay: -2s; }
   .sx-auth-wave:not(.sx-auth-wave-back) { animation: sx-sway 8s ease-in-out infinite; }

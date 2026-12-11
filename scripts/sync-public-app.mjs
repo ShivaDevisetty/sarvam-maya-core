@@ -27,7 +27,7 @@ const ALLOWED = /(^LICENSE$|\.(md|txt|png|jpe?g|webp|svg)$)/i;
 // The only images that may be published, by path and SHA-256: each one looked at and cleared by hand (our own art, no
 // screenshots of the app, nothing from Cashew, Freepik or pch.vector). A new or changed image needs a line here.
 const IMAGES = {
-  "assets/sarvix-logo.png": "59cb099f28d77963e3f67e89ae78d37a5230711ce04618a538089ab370d1156c", // the stag mark
+  "assets/sarvix-logo.png": "86a57a7e9b27853c5948425ab7247435229b2f54384a9e72ab1c9c69a07d145c", // Brand Kit V3.2 hidden-S mark (02-png/logo-transparent-512.png)
 };
 const IMAGE = /\.(png|jpe?g|webp|svg)$/i;
 // What must never appear in a published text file.

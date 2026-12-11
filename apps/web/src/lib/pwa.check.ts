@@ -32,7 +32,7 @@ if (!SW_ENABLED) {
   assert.ok(PRIVATE_PREFIXES.includes("/api/") && PRIVATE_PREFIXES.includes("/vault"));
 }
 
-// The manifest: the app's name, full-screen, opening the dashboard, with the stag icons.
+// The manifest: the app's name, full-screen, opening the dashboard, with the Brand Kit V3.2 icons.
 const m = manifest();
 assert.equal(m.name, "Sarvix Core");
 assert.equal(m.short_name, "Sarvix");

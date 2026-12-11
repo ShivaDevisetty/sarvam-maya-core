@@ -1,6 +1,6 @@
 # Trademarks
 
-**Sarvix™**, **Sarvix Core™** and the Sarvix stag logo (`assets/sarvix-logo.png`) are trademarks of Shiva Devisetty. All rights reserved.
+**Sarvix™**, **Sarvix Core™** and the Sarvix swirl-S logo (`assets/sarvix-logo.png`) are trademarks of Shiva Devisetty. All rights reserved.
 
 They are **not** covered by the MIT licence in [LICENSE](LICENSE). That licence applies only to the text in this repository: the README and the user guide.
 

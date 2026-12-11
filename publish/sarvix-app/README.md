@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/sarvix-logo.png" alt="Sarvix Core logo: an orange stag's head" width="140">
+  <img src="assets/sarvix-logo.png" alt="Sarvix Core logo: a swirl of orange, pink, violet and blue around a hidden S" width="140">
 </p>
 
 <h1 align="center">Sarvix Core™</h1>
@@ -12,7 +12,7 @@
 ![Web and home screen](https://img.shields.io/badge/runs_on-web_%7C_home_screen-1B447A)
 ![Your Google Drive](https://img.shields.io/badge/your_files-your_Google_Drive-4285F4?logo=googledrive&logoColor=white)
 ![Costs](https://img.shields.io/badge/cost_to_you-%240-16a34a)
-![No ads](https://img.shields.io/badge/ads_and_tracking-none-ff6a13)
+![No ads](https://img.shields.io/badge/ads_and_tracking-none-F26A1B)
 ![MIT licence for the text](https://img.shields.io/badge/text-MIT-555)
 ![Name and logo are trademarks](https://img.shields.io/badge/name_%26_logo-trademark%E2%84%A2-555)
 
@@ -93,7 +93,7 @@ Every step is covered in more detail in the [user guide](docs/user-guide.md).
 
 ## Use it on your phone
 
-Open Sarvix Core on your phone and choose **Add to Home Screen** (Safari: the Share button; Chrome: the ⋮ menu). It then opens full-screen with its own stag icon, like an app. It needs an internet connection and a sign-in.
+Open Sarvix Core on your phone and choose **Add to Home Screen** (Safari: the Share button; Chrome: the ⋮ menu). It then opens full-screen with its own Sarvix icon, like an app. It needs an internet connection and a sign-in.
 
 A phone app for Android, iPhone and the web is on the way. When it's ready, downloads will appear under **Releases** in this repository.
 
@@ -142,4 +142,4 @@ Not here. This repository is the public home of Sarvix Core for its users: what 
 This repository contains no source code.
 
 - **The text** (this README and the user guide) is under the [MIT licence](LICENSE).
-- **The name and the logo are not.** **Sarvix™**, **Sarvix Core™** and the stag logo are trademarks, all rights reserved: you may mention the name to refer to the app, but not use the name or the logo for anything else without permission. See [TRADEMARKS.md](TRADEMARKS.md).
+- **The name and the logo are not.** **Sarvix™**, **Sarvix Core™** and the swirl-S logo are trademarks, all rights reserved: you may mention the name to refer to the app, but not use the name or the logo for anything else without permission. See [TRADEMARKS.md](TRADEMARKS.md).

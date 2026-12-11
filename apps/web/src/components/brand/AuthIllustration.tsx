@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { SarvixStag } from "@/components/brand/SarvixLockup";
+import { SarvixMark } from "@/components/brand/SarvixLockup";
 import { AppIcon } from "@/components/icons/AppIcon";
 
 // The sign-in and sign-up pages' left panel (AuthCard.tsx, 2026-11-22): overlapping example cards that float together, an orb, and a caption, on
@@ -21,7 +21,7 @@ export function AuthIllustration() {
   return (
     <section aria-hidden="true" className="relative min-h-[380px] overflow-hidden sm:min-h-[440px] lg:min-h-[700px]"
       style={{ background: `linear-gradient(160deg, ${tint(8)} 0%, ${tint(30)} 58%, ${tint(24, "var(--accent-2)")} 100%)` }}>
-      <SarvixStag size={56} className="absolute start-4 top-4 lg:start-5 lg:top-5" />
+      <SarvixMark size={56} className="absolute start-4 top-4 lg:start-5 lg:top-5" />
 
       {/* The cards are laid out at 520 x 430 and scaled to the panel. */}
       <div className="absolute left-1/2 top-10 h-[430px] w-[520px] origin-top -translate-x-1/2 scale-[0.56] sm:top-12 sm:scale-[0.66] lg:top-[9%] lg:scale-[0.86] xl:scale-100">

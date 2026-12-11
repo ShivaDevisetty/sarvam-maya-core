@@ -8,7 +8,7 @@ Design system for AI agents building UI in `apps/web/`. Source of truth for toke
 - **Cards:** white (#152129 in dark mode), 22px corners, a soft two-layer shadow (`--shadow-card`).
 - **Hero:** `.sx-hero`, the teal gradient #0F6F86 → #127F7A with white text (AA on every stop).
 - **Buttons:** the accent's solid pill (teal by default) with white text, lifting on hover; its soft tint (`--container`) marks selected things and the open page.
-- **Frame:** Sarvix's pill top bar (this account's sidebar groups as tabs with a sliding solid pill; search, quick add, bell; the account menu) over a round rail of every page, the open one a solid circle, which starts level with the top of the page panel. At the top left the mark stands on the frame with nothing behind it: the stag, SARVIX with an orange full stop and CORE under it in bold orange (`--brand-orange`, the stag's own orange whatever the accent; `theme/sarvix.css`); small laptops show the stag only. Phones get a floating pill navigation bar.
+- **Frame:** Sarvix's pill top bar (this account's sidebar groups as tabs with a sliding solid pill; search, quick add, bell; the account menu) over a round rail of every page, the open one a solid circle, which starts level with the top of the page panel. At the top left the mark stands on the frame with nothing behind it: the Brand Kit V3.2 mark, SARVIX with an orange full stop and CORE under it in bold orange (`--brand-orange`, the logo's own orange whatever the accent; `theme/sarvix.css`); small laptops show the mark only. Phones get a floating pill navigation bar.
 - **Titles and text:** page titles 44px at weight 500 on laptops (32px on phones); nothing above semibold.
 - **Pop-ups:** the card colour with a hairline and a deep soft shadow.
 

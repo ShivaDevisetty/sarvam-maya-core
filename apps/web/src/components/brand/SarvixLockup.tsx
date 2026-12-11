@@ -1,12 +1,12 @@
 // The SARVIX CORE brand (Brand Kit V3.2, ADR 0029): the same for every account, with nothing in Settings or the API to
 // change it. The mark is the kit's swirl-S (public/brand/v3/mark-*.png); the wordmark is the kit's traced SVG (its
 // custom split X can't be typed in Bruno Ace SC), light or dark to match the theme; the tagline is Rajdhani
-// (.brand-tagline in globals.css). `SarvixStag` keeps its name so callers didn't change when the stag was retired.
+// (.brand-tagline in globals.css).
 export const TAGLINE = "Everything That Matters. One Place.";
 // What the tagline stands for, wherever a line of description follows it (pages, the installed app, store listings).
 export const TAGLINE_DETAIL = "Money, notes, tasks, passwords & more.";
 
-export function SarvixStag({ size, alt = "", className = "" }: { size: number; alt?: string; className?: string }) {
+export function SarvixMark({ size, alt = "", className = "" }: { size: number; alt?: string; className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a fixed brand file in public/brand
     <img src={size > 128 ? "/brand/v3/mark-512.png" : "/brand/v3/mark-256.png"} alt={alt} width={size} height={size} style={{ width: size, height: size }} className={`shrink-0 object-contain ${className}`} />

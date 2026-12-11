@@ -1,6 +1,6 @@
-import { SarvixStag, TAGLINE } from "@/components/brand/SarvixLockup";
+import { SarvixMark, TAGLINE } from "@/components/brand/SarvixLockup";
 
-// The signed-out pages (sign in, invite sign-up, recovery; 2026-11-21): the coral panel with the floating stag beside
+// The signed-out pages (sign in, invite sign-up, recovery; 2026-11-21): the teal panel with the floating mark beside
 // the form on laptops, above it as a header on phones and in the installed app. Colours, rings and waves live in
 // theme/sarvix.css (.sx-auth-*); motion stops under reduced motion.
 export function AuthShell({ children }: { children: React.ReactNode }) {
@@ -14,7 +14,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <span className="sx-auth-ring sx-auth-ring-b" />
           <span className="sx-auth-ring sx-auth-ring-c" />
           <div className="sx-auth-hero-in relative z-10">
-            <SarvixStag size={128} className="sx-auth-stag" />
+            <SarvixMark size={128} className="sx-auth-mark" />
             <p className="sx-auth-eyebrow">WELCOME TO SARVIX CORE</p>
             <p className="sx-auth-title brand-wordmark">{first}<br /><span>{rest}</span></p>
             <p className="sx-auth-copy">Money, plans, health and papers in one private place, for you and the people you invite.</p>

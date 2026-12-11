@@ -3,10 +3,10 @@
 import { useEffect } from "react";
 import { playStartupSound } from "./startupSound";
 
-// Hides the startup screen once the app has loaded, but not before it has been up for MIN_MS, so the stag can finish
-// forming. A tap, click or key after SKIP_AFTER_MS leaves at once and stops the startup sound. The screen also removes
+// Hides the startup screen once the app has loaded, but not before it has been up for MIN_MS, so the mark can finish
+// settling. A tap, click or key after SKIP_AFTER_MS leaves at once and stops the startup sound. The screen also removes
 // itself with CSS after 5 s, so a script that never runs can't leave it in place.
-const MIN_MS = 3200; // the stag forms, the light sweeps across (ends at 2.97 s), then a short beat
+const MIN_MS = 3200; // the mark settles, the light sweeps across (ends at 2.97 s), then a short beat
 const SKIP_AFTER_MS = 1000;
 
 export function AppSplashGate() {

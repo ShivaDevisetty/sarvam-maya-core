@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { listContainer, listItem } from "@/lib/motion";
 import { AppIcon } from "@/components/icons/AppIcon";
-import { SarvixStag } from "@/components/brand/SarvixLockup";
+import { SarvixMark } from "@/components/brand/SarvixLockup";
 import type { IconName } from "@/components/icons/iconRegistry";
 import credits from "@/data/credits.json";
 
@@ -86,7 +86,7 @@ export function UsedReposView() {
               <div className="flex-1" />
               <span className="rw-icon max-sm:hidden" title="Implemented"><AppIcon name="used-repos" size={14} />{count("implemented")}</span>
               <span className="rw-icon max-sm:hidden" title="Reference only"><AppIcon name="link" size={14} />{count("reference")}</span>
-              <span className="rw-pfp" aria-hidden="true"><SarvixStag size={20} /></span>
+              <span className="rw-pfp" aria-hidden="true"><SarvixMark size={20} /></span>
             </div>
             <div role="tablist" aria-label="Filter credits" className="rw-tabs">
               {tabs.map((tab) => (

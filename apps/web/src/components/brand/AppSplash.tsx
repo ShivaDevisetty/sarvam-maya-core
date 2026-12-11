@@ -9,7 +9,7 @@ import { AppSplashGate } from "./AppSplashGate";
 export function AppSplash() {
   return (
     <div className="app-splash" aria-hidden="true">
-      <span className="app-splash-stag">
+      <span className="app-splash-mark">
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed brand file in public/brand */}
         <img src="/brand/v3/mark-256.png" alt="" width={84} height={84} className="app-splash-body" />
         <i className="app-splash-shine" />

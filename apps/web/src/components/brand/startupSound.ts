@@ -1,4 +1,4 @@
-// The startup sound (Ambient rise): a warm swell that opens up as the antlers grow, and a shimmer with two high notes for
+// The startup sound (Ambient rise): a warm swell that opens up as the mark settles, and a shimmer with two high notes for
 // the light sweep. It is made with Web Audio, so there is no file to load. `lagMs` is how far the startup screen's
 // animation already is, so the sound lines up with it. Browsers only let it play without a click in an installed app;
 // anywhere else the audio stays locked and it is dropped silently. The score is written for the first, slower reveal and
@@ -64,9 +64,9 @@ export async function playStartupSound(lagMs: number, stop?: AbortSignal) {
     src.connect(bp); bp.connect(g); g.connect(out); src.start(t);
   };
 
-  pad([48, 55], 0, 0.07);        // shield
-  pad([64], 0.75, 0.05);         // face
-  pad([67, 71], 1.65, 0.035);    // antlers
+  pad([48, 55], 0, 0.07);        // first swell
+  pad([64], 0.75, 0.05);         // second swell
+  pad([67, 71], 1.65, 0.035);    // the swell opens up
   shimmer(3.15, 1.8 * PACE, 0.05); // light sweep
   bell(84, 3.4, 0.07, 2.4); bell(91, 3.7, 0.04, 2.2);
   setTimeout(close, 9000 * PACE);

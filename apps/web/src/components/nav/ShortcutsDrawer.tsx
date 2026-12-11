@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { GripVertical } from "@/components/icons/lucide";
 import { AppIcon } from "@/components/icons/AppIcon";
-import { SarvixStag } from "@/components/brand/SarvixLockup";
+import { SarvixMark } from "@/components/brand/SarvixLockup";
 import { moveBy } from "@/lib/motionState";
 import type { Shortcut } from "@/lib/shortcuts";
 import { clearRecents, reorderFavorites, toggleFavorite, useShortcuts } from "./shortcutsStore";
@@ -75,7 +75,7 @@ export function ShortcutsDrawer({ member, name, roleLabel, avatar, buddy, onClos
           <li><button type="button" onClick={onSignOut} className={`${row} w-full text-sb-danger`}><AppIcon name="logout" size={20} />Sign out</button></li>
         </ul>
       </div>
-      <div className="mt-auto flex items-center gap-2 px-5 pt-4"><SarvixStag size={28} /><span className="flex-1 text-xs text-sb-muted">SARVIX CORE</span>{buddy}</div>
+      <div className="mt-auto flex items-center gap-2 px-5 pt-4"><SarvixMark size={28} /><span className="flex-1 text-xs text-sb-muted">SARVIX CORE</span>{buddy}</div>
     </div>
   );
 }
