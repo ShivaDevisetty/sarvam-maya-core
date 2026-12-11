@@ -1,7 +1,7 @@
 "use client";
 
 import { APP_VERSION, BUILD_ID } from "@/lib/pwa";
-import { TAGLINE } from "@/components/brand/SarvixLockup";
+import { SarvixMark, TAGLINE } from "@/components/brand/SarvixLockup";
 
 // Settings › About (since 2026-11-18): the app's own screen, laid out like Sarvix's About (the owner's choice): logo
 // and name at the top, centred bold headings, soft rounded boxes with centred text, the developer card with a large
@@ -36,7 +36,7 @@ export function AboutPanel() {
       <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
         <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-2">
-            <img src="/icons/icon-192.png" alt="" width={70} height={70} className="h-[70px] w-[70px]" />
+            <SarvixMark size={70} />
             <div>
               <p className="text-2xl font-bold text-fg">Sarvix Core</p>
               <p className="text-sm text-fg">{TAGLINE}</p>

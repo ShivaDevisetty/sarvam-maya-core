@@ -12,7 +12,7 @@ Reviewed 6 Dec 2026 (all 81 files): https://claude.ai/artifact/H3GEEni7wui9cmDaG
 |---|---|---|
 | Web in-app mark (header, rail, sign-in, startup, About, realm map) | `02-png/logo-transparent-256.png`, `-512.png` | `apps/web/public/brand/v3/mark-256.png`, `mark-512.png` |
 | Web wordmark and horizontal lockups | `07-in-app-branding/wordmark-light.svg`, `wordmark-dark.svg`, `lockup-horizontal-*-transparent.png` | `apps/web/public/brand/v3/` |
-| Web favicon, app icon, apple-touch, PWA icons (any and maskable) | `04-web-desktop/favicon.ico`, `icon-*.png`, `apple-touch-icon.png`, `maskable-512.png` | `apps/web/src/app/favicon.ico`, `app/icon.png`, `public/icons/`, `public/icon-192.png` |
+| Web favicon, app icon, apple-touch, PWA icons (any and maskable), system notification icon; never inside a page (they sit on a white square: in-app logos use the transparent mark) | `04-web-desktop/favicon.ico`, `icon-*.png`, `apple-touch-icon.png`, `maskable-512.png` | `apps/web/src/app/favicon.ico`, `app/icon.png`, `public/icons/`, `public/icon-192.png` |
 | Web manifest colours | `04-web-desktop/manifest-icons.json` (`background_color #FFFFFF`) | `apps/web/src/app/manifest.ts` (theme colour stays Pearl `#F7FAFC`) |
 | Shared-link previews (Open Graph, Twitter) | `04-web-desktop/icon-512.png` | `/icons/icon-512.png` from `app/layout.tsx` |
 | Push-notification badge (Android draws its alpha only) | `03-app-icons/android-adaptive/.../drawable-xxxhdpi/sarvix_monochrome.png`, trimmed, white, 96 px | `apps/web/public/badge.png` |
