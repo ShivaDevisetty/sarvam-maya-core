@@ -33,6 +33,7 @@ Known traps:
 - Error log: `src/lib/errorLog.ts` (what's kept), `errorLogServer.ts`, `POST /api/errors`, `src/instrumentation.ts`, Settings › System Telemetry (`docs/data-storage.md`)
 - Prisma singleton `src/lib/prisma.ts`; encryption `src/lib/fieldCrypto.ts`; daily cron `src/app/api/cron/daily-runner` (jobs in `src/lib/cron.ts`)
 - UI: `src/components/ui/`, `src/components/icons/` (`AppIcon`), `src/lib/motion.ts`, `src/theme/palettes.ts`, `src/app/globals.css`, sidebar list `src/components/sidebar/nav-config.ts`
+- Logos: Brand Kit V3.2 only, unchanged or resized, never redrawn (hidden S in the mark, X only in the wordmark). `docs/brand/v3.2/INDEX.md` says which kit file goes where and keeps the kit files not used yet; startup motion layers come from `scripts/make-logo-layers.mjs` (ADR 0031)
 - Docs: `DESIGN.md` (design system); in `docs/`: `prd.md` (who uses what, and what's out of scope: check it before adding a feature), `test-plan.md` (what proves each module works; update it when a flow or check changes), `ai-reference.md` (per-module notes), `data-storage.md`, `deploy.md`, `adr/` (index: `docs/README.md`)
 
 ## Target platform: Vercel Hobby + Neon + Google Drive

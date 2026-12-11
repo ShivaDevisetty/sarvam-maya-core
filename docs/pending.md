@@ -566,6 +566,12 @@ CLAUDE.md's section A rule).
   release; the first try, 47711316627, stopped at the Guard because the review record wasn't committed yet). Monitor
   47713482013 got one 503 from Neon waking (`database: unreachable`); the next, 47713589238, was all ok. Evidence page:
   https://claude.ai/artifact/WMTGAHFvANw6dFzp9oZL8j. APK built in 47703043091 (`f194050`, the mobile code released).
+- **Brand Kit placement (7 Dec 2026, approved; on `main`, waiting for the next PROD release):** the web manifest's
+  `background_color` is the kit's `#FFFFFF`; the notification badge is the kit's Android monochrome layer in white
+  (cleaner than the trace-derived white variant); the Flutter web build's template name, colours and apple-touch icon
+  are SARVIX's; the Flutter licences page shows the mark. The kit files not shown yet (stacked lockups, monochrome and
+  flat variants, traced SVG, 3D concept, desktop icons) are kept in `docs/brand/v3.2/` with `INDEX.md` saying what each
+  suits; nothing forced in where it would lower quality or redesign a screen.
 - **Owner to decide:** which concept becomes the startup animation (recommended: Precision Assembly, ADR 0031). Until
   then the approved startup is unchanged: the static launch screen on the phone, `AppSplash` on the web.
 - **Vercel production domain (owner, report only):** the app's own configuration is right (sign-in callbacks, the Drive

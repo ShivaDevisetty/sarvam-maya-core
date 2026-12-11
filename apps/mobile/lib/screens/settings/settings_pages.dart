@@ -884,7 +884,16 @@ class AboutPage extends StatelessWidget {
         SettingsRow(
           label: 'Open-source licences',
           icon: 'info',
-          onTap: () => showLicensePage(context: context, applicationName: 'SARVIX CORE', applicationVersion: kAppVersion),
+          // The licences page heads itself with the app's icon: Brand Kit V3.2's transparent mark.
+          onTap: () => showLicensePage(
+            context: context,
+            applicationName: 'SARVIX CORE',
+            applicationVersion: kAppVersion,
+            applicationIcon: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Image.asset('assets/images/sarvix-logo.png', width: 56, height: 56, excludeFromSemantics: true),
+            ),
+          ),
         ),
         if (admin)
           SettingsRow(
