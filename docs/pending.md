@@ -566,7 +566,9 @@ CLAUDE.md's section A rule).
   release; the first try, 47711316627, stopped at the Guard because the review record wasn't committed yet). Monitor
   47713482013 got one 503 from Neon waking (`database: unreachable`); the next, 47713589238, was all ok. Evidence page:
   https://claude.ai/artifact/WMTGAHFvANw6dFzp9oZL8j. APK built in 47703043091 (`f194050`, the mobile code released).
-- **Brand Kit placement (7 Dec 2026, approved; on `main`, waiting for the next PROD release):** the web manifest's
+- **Brand Kit placement (7 Dec 2026, approved; live since PROD
+  [48830076632](https://github.com/ShivaDevisetty/sarvam-maya-core/actions/runs/48830076632), `f47ba7f`, Monitor
+  48832864585 ok; live manifest background `#FFFFFF`, live badge identical to the repository's):** the web manifest's
   `background_color` is the kit's `#FFFFFF`; the notification badge is the kit's Android monochrome layer in white
   (cleaner than the trace-derived white variant); the Flutter web build's template name, colours and apple-touch icon
   are SARVIX's; the Flutter licences page shows the mark. The kit files not shown yet (stacked lockups, monochrome and
